@@ -6,7 +6,7 @@ import (
 )
 
 // The tables of operations the runtime does not have yet: the string, byte and bit operators with IS INITIAL
-// (comparison_predicate*.tsv), their case mapping (case_upper.tsv) and the string templates (template.tsv,
+// (comparison_predicate*.tsv), their case mapping (case_upper.tsv) and the string templates (template*.tsv,
 // special_template.tsv). Their runners read every cell and check its operands, then report it as unsupported; the
 // operation is called here once the runtime has it.
 
@@ -47,7 +47,15 @@ func TestSpecialTemplateTable(t *testing.T) {
 	runTable(t, "special_template.tsv", 4, 1, templateCell)
 }
 
-func templateCell(t *testing.T, cols []string, _ string) string {
+func TestTemplateOptionsTable(t *testing.T) {
+	runTable(t, "template_options.tsv", 4, 1, templateCell)
+}
+
+func templateCell(t *testing.T, cols []string, want string) string {
+	if want == "SYNTAX" {
+		// a generic operand takes only the options that every type takes, so the generic path has no such cell
+		panic(notRun("a syntax error with static types"))
+	}
 	typ := parseTypeName(t, cols[0])
 	v, err := cellValue(typ, unbracket(cols[1]))
 	if err != nil {
