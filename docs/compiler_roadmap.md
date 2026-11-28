@@ -185,7 +185,8 @@ later; the generic path is the runtime's, and the static path dispatches to the 
      option, with cells; then the cells of `special_template.tsv` and the template cells of
      `calculation_contexts.tsv` pass. The options that read customizing (`CURRENCY`, `COUNTRY`, `ENVIRONMENT`,
      `TIMEZONE`) are specified in full, and what they read is a static input of the session, taken from the user
-     setup file as the user settings are (decided 2026-11-28)
+     setup file as the user settings are (decided 2026-11-28). Specified so far (2026-11-28): the text of an embedded
+     expression without format options, 1,991 cells (`template.tsv`)
    - the numeric built-in functions: the rest of the calculation type table (`sign ceil floor trunc frac exp log
      log10 nmax nmin round rescale` and the trigonometric and hyperbolic functions), with `**`, `exp` and `log` on
      `f` settled first (see "Data-dependent differences"); then their cells of `special_calculation.tsv` pass

@@ -6,8 +6,8 @@ import (
 )
 
 // The tables of operations the runtime does not have yet: the string, byte and bit operators with IS INITIAL
-// (comparison_predicate*.tsv), their case mapping (case_upper.tsv) and the string templates of the special values
-// (special_template.tsv). Their runners read every cell and check its operands, then report it as unsupported; the
+// (comparison_predicate*.tsv), their case mapping (case_upper.tsv) and the string templates (template.tsv,
+// special_template.tsv). Their runners read every cell and check its operands, then report it as unsupported; the
 // operation is called here once the runtime has it.
 
 func TestComparisonPredicateTable(t *testing.T) {
@@ -39,14 +39,20 @@ func TestCaseUpperTable(t *testing.T) {
 	})
 }
 
+func TestTemplateTable(t *testing.T) {
+	runTable(t, "template.tsv", 4, 1, templateCell)
+}
+
 func TestSpecialTemplateTable(t *testing.T) {
-	runTable(t, "special_template.tsv", 4, 1, func(t *testing.T, cols []string, _ string) string {
-		typ := parseTypeName(t, cols[0])
-		v, err := cellValue(typ, unbracket(cols[1]))
-		if err != nil {
-			t.Fatalf("%s %s: %v", cols[0], cols[1], err)
-		}
-		checkValue(t, typ, v)
-		panic(unsupported("string templates"))
-	})
+	runTable(t, "special_template.tsv", 4, 1, templateCell)
+}
+
+func templateCell(t *testing.T, cols []string, _ string) string {
+	typ := parseTypeName(t, cols[0])
+	v, err := cellValue(typ, unbracket(cols[1]))
+	if err != nil {
+		t.Fatalf("%s %s: %v", cols[0], cols[1], err)
+	}
+	checkValue(t, typ, v)
+	panic(unsupported("string templates"))
 }

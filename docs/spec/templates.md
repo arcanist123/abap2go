@@ -6,10 +6,12 @@ its literal parts and for an embedded expression `{ x }` of each elementary kind
 and the chaining operator `&&`. The structure follows the ABAP keyword documentation, *String Templates*, *Embedded
 Expressions* and *Formatting Options*.
 
-**Status (2026-11-28): skeleton.** The inventory below lists what is to be specified; no rule and no cell is written
-down yet. The special values in templates are already specified, in [special_values.md](special_values.md), "String
+**Status (2026-11-28).** Specified: the text of an embedded expression without format options, with 1,991 cells
+([`template.tsv`](../../runtime/go/abap/testdata/template.tsv)). The rest of the inventory below lists what is to be
+specified. The special values in templates are specified in [special_values.md](special_values.md), "String
 templates", with 315 cells (`special_template.tsv`), and the embedded arithmetic expressions in
-[calculation.md](calculation.md) (calculation type, 77 cells of `calculation_contexts.tsv`).
+[calculation.md](calculation.md) (calculation type, 77 cells of `calculation_contexts.tsv`). No part is implemented
+yet.
 
 `WRITE` takes strings only ([compiler_roadmap.md](../compiler_roadmap.md), "Purpose"), so string templates are
 where a program formats a value. [write.md](write.md) stays as the reference for the options that follow the user
@@ -39,19 +41,38 @@ unknown sequences.
 
 ## Embedded expressions without format options
 
-The text per kind, to be specified with cells for each:
+`|{ x }|` gives the value in a form of its own: no digit separators, no date or time separators, no conversion exit
+of the data type (`ALPHA` is only applied on request), and nothing read from the user settings. The text is that of
+the value, never padded to an output length, and it differs from the move of the value into a `string` where the
+table says so.
 
-| Kind | To settle |
-|---|---|
-| `c` | trailing blanks; an initial field |
-| `n`, `d`, `t` | the characters as they are (no separators) |
-| `string` | the value as it is, trailing blanks kept |
-| `x`, `xstring` | the hexadecimal digits |
-| `i`, `int8`, `b`, `s` | the sign, its position, no separators |
-| `p` | the decimals, the sign, a `p` without decimals |
-| `f` | the notation (mathematical or scientific), the number of digits, rounding |
-| `decfloat16`, `decfloat34` | the notation, the scale, trailing zeros |
-| `utclong` | the form of the time stamp, the initial value |
+| Kind | Text | Examples |
+|---|---|---|
+| `c` | the characters without trailing blanks (U+0020 only: a tab or U+3000 at the end stays) | `'ab '` is `ab`, an initial field is empty |
+| `n`, `d`, `t` | the characters as they are, without separators, invalid content included, without trailing blanks, as for `c` | `20240229`, `00000000`, `123456` |
+| `string` | the value as it is, trailing blanks kept | `` `a ` `` is `a ` |
+| `x`, `xstring` | two upper case hexadecimal digits per byte, every byte of an `x` field | `0AFF00`, an empty `xstring` is empty |
+| `i`, `int8`, `b`, `s` | the digits, a negative number with `-` in front, no place for a sign otherwise | `0`, `-1000` |
+| `p` | all its decimals, at least one digit before the decimal point, `-` in front | `0.00`, `-0.50`, `7` |
+| `f` | mathematical notation, never an exponent, see below | `0.10000000000000001`, `100000000000000000000` |
+| `decfloat16`, `decfloat34` | mathematical notation, never an exponent, without trailing zeros of the decimals; zero is `0`, whatever its sign and exponent | `1.50` is `1.5`, `1.00` is `1`, `1.5E+3` is `1500`, `-0.00` is `0` |
+| `utclong` | `YYYY-MM-DD hh:mm:ss.fffffff`, seven decimals, a blank between date and time; the initial value is 27 blanks | `2024-02-29 12:34:56.5000000` |
+
+**`f`.** The exact binary value is rounded to 17 significant digits, a tie to the even digit (3.65085601806640625 is
+`3.6508560180664062`). If that number has more than 325 decimal places, which only values below 10⁻³⁰⁹ can, it is
+rounded again, to 325 places and half away from zero; the second rounding starts from the 17 digits, not from the
+binary value. Trailing zeros of the decimals are dropped, and the places before the decimal point beyond the 17
+digits are zeros (`1E23` is `99999999999999992000000`). The smallest value is `0.`, 323 zeros and `49`. Zero of
+either sign is `0`.
+
+**Decimal floating point** numbers keep every digit, whatever the exponent: `1E+6144` is a `1` and 6,144 zeros.
+
+**Calculated expressions** give the text of their result by the same rules, with one addition for `p`: the result is
+formatted as for a `string` target ([calculation.md](calculation.md), "calculation type p, text target"), so its
+decimals follow the operation (`p * 1` with a `p` of 7.00 is `7.000`, `p / 1` is `7`, `p - p` is `0`), and the sign
+stands in front. A decimal floating point result loses its trailing zeros as a data object does (`d * 1` with `d` 1.50
+is `1.5`), while `CONV string( d )` is the move and keeps them (`1.50`). A literal is a data object of its type:
+`|{ 'ab ' }|` is `ab`, `` |{ `a ` }| `` keeps its blank.
 
 ## Format options
 
@@ -95,5 +116,10 @@ key is not in the setup.
 
 ## Test cases
 
-To come in `runtime/go/abap/testdata/template*.tsv`, in the notation of `special_template.tsv`: kind, value, format
-options, expected text or exception, and the setup for the options that read one.
+[`runtime/go/abap/testdata/template.tsv`](../../runtime/go/abap/testdata/template.tsv) holds the cells without
+format options, in the notation of `special_template.tsv`: kind, value, format options (`-`), expected text. They
+cover every kind with its boundaries, and for `f` and decimal floating point numbers powers of ten, exact ties,
+subnormal values and random values. Characters the table has no notation for (tab, line feed) have no cells.
+
+To come: the cells of the format options, with the expected text or exception, and the setup for the options that
+read one.
