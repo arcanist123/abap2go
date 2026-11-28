@@ -87,7 +87,8 @@ forms of the functions, `matches( )`, `match( )`, `FIND` and `REPLACE` with `REG
 table forms of the string statements (`CONCATENATE LINES OF`, `SPLIT … INTO TABLE`, `FIND` and `REPLACE … IN
 TABLE`, `RESULTS`), the obsolete forms (`SEARCH`, `REPLACE` without `OCCURRENCE`), functions of tables (`lines( )`,
 `concat_lines_of( )`), `DESCRIBE FIELD` with `OUTPUT-LENGTH`, `EDIT MASK`, `HELP-ID` or `COMPONENTS`, RTTI,
-structures, internal tables, field symbols, references and objects.
+structures, internal tables, field symbols, references and objects. Macros are not part of it either (2026-11-28): no
+milestone program has a `DEFINE`, so the work on macros waits.
 
 **The memory layout.** It is written down per kind: the Go representation, its size, the range of lengths and
 values, the initial value, and the invariants every operation keeps (a `c` field always holds its full length, a
@@ -132,7 +133,7 @@ Exit criteria:
 - [ ] the data-dependent items on elementary fields are settled (see "Data-dependent differences"): `**`, `exp`,
   `log` on `f`, case mapping, `DO n TIMES` and subfield bounds beyond the range of `i`
 - [ ] benchmarks of the static path against hand-written Go for integer, `p`, `f` and text kernels, recorded here
-- [ ] CI runs `npm test`
+- [x] CI runs `npm test`
 
 ### Steps
 
@@ -143,7 +144,7 @@ decfloat that holds infinities and NaN, the sign of a NaN) and add cells to the 
 is built on the final value model (revised 2026-11-28). The specifications of steps 6, 8 and 9 do not depend on the
 compiler and can be written ahead of their step.
 
-1. [ ] **Layer 2 and the scope pass** (in progress, priority set 2026-11-27; details under "Next"): the `VALUE` literal
+1. [x] **Layer 2 and the scope pass** (priority set 2026-11-27; details under "Next"): the `VALUE` literal
    that does not convert (abaplint#4712, done 2026-11-28), the Unicode flag and fixed-point arithmetic in the scope
    pass (done 2026-11-28), the non-Unicode-only forms (those of the statements done 2026-11-28; those of the
    operators and functions come with steps 7 and 8), and the ports of the PRs that only add checks, of those the
@@ -153,7 +154,7 @@ compiler and can be written ahead of their step.
    (`src/check/comparison.ts`,
    `src/check/case.ts`) and out of the patch (`patches/abaplint-skipped.txt`, which keeps the fork's #4 to #6 out
    as well). `COMPUTE` can be compiled now. Done 2026-11-28: the lowering collects every "not compiled yet" finding
-   instead of stopping at the first, so what a program still lacks shows in one run. Left: CI runs `npm test`
+   instead of stopping at the first, so what a program still lacks shows in one run. Done 2026-11-28: CI runs `npm test`
 2. [ ] **The value model and the test harness**
    - `spec/storage.md`: the layout per kind (Go representation, size, ranges of lengths and values, initial value,
      invariants), the special values included (a decfloat that holds infinities and NaN, the sign of a NaN), and a
@@ -205,7 +206,8 @@ compiler and can be written ahead of their step.
 ## The compiler (status 2026-11-27)
 
 TypeScript on `@abaplint/core`, emitting Go (`src/`, runtime in `runtime/go`); `npm test` builds and runs small
-programs end to end and runs the Go runtime's tests. No CI yet.
+programs end to end and runs the Go runtime's tests. CI runs it on Linux for every pull request and every push to
+`main` (`.github/workflows/test.yml`), with Node 22 and the Go version of `runtime/go/go.mod`.
 
 Done:
 - hello world, PR #1 (`a6f3f83`): an abapGit package is syntax-checked as v758, one root is lowered to a
@@ -447,8 +449,9 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
   - `b` and `s`: the size, value range and overflow of `INT1` and `INT2`, once abaplint gives the size on the type
     (abaplint#4631, in the patch); the overflow at run time belongs to the lowering, the static range checks here (of
     `VALUE`, done)
-  - macros: map each expanded token back to its absolute position, in the `DEFINE` body or in an argument at the
-    call, by rebuilding the text abaplint lexes for the expansion; a test fails if abaplint changes how it expands
+  - macros (not part of milestone 1, 2026-11-28): map each expanded token back to its absolute position, in the
+    `DEFINE` body or in an argument at the call, by rebuilding the text abaplint lexes for the expansion; a test fails
+    if abaplint changes how it expands
   - a layer 2 check goes once an abaplint release reports its case in every form; its tests then expect abaplint's
     finding
   - not syntax checks: the scope pass (next item), and in the lowering the refusals of valid code not compiled yet, a `utclong` after
@@ -466,7 +469,8 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
     whose XML lacks the flag (`unicode_flag`) or `FIXPT` (`fixed_point_arithmetic`) is refused, one without an XML file
     is taken to have both ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md), "Program attributes"). The
     exception classes of `lib/` had no `FIXPT` and have it now
-  - an object that defines the same macro name more than once
+  - an object that defines the same macro name more than once (not part of milestone 1, 2026-11-28; until then every
+    call expands the first definition, as abaplint does)
   - the restrictions of AOT compilation the lowering refuses today (code named dynamically, `CASTING`, ...), as they
     come up
 - [x] the lowering's refusals (2026-11-28, `src/errors.ts`, `test/not_compiled.test.ts`): every "not compiled yet"
@@ -521,7 +525,7 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
   `field: value, field: value` line, a table as a header row and tab-separated rows)
 - [ ] the cells of `conversion_target.tsv` and `conversion_edges.tsv` end to end through `TRY … CATCH`, as the
   result-field grid of `test/result_field.test.ts` runs; `CATCH … INTO` once object references are compiled
-- [ ] CI (Node and Go, `npm test`)
+- [x] CI (2026-11-28): Node and Go, `npm test`
 
 ## Critical path: the specification of ABAP's rule tables
 
