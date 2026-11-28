@@ -35,7 +35,9 @@ func TestValueLiteralTable(t *testing.T) {
 		}
 		cells++
 		src, v := literalValue(t, cols[1])
-		_, err := Convert(src, v, dst)
+		checkValue(t, src, v)
+		r, err := Convert(src, v, dst)
+		checkLeft(t, dst, r, err)
 		if got := map[bool]string{false: "ok", true: "error"}[err != nil]; got != cols[2] {
 			t.Errorf("line %d: %s VALUE %s: conversion gives %v, the cell says %s", line, cols[0], cols[1], err, cols[2])
 		}
@@ -87,6 +89,7 @@ func TestDecfloatHugeExponent(t *testing.T) {
 			"0.0E-99999999999":           "0",
 		} {
 			r, err := Convert(TypeString, FromUTF8(text), dst)
+			checkLeft(t, dst, r, err)
 			got := "0"
 			if err != nil {
 				got = describe(err)

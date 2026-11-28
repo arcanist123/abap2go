@@ -34,6 +34,8 @@ func runComparisonFile(t *testing.T, file string) {
 		cells++
 		ta, tb := parseTypeName(t, cols[0]), parseTypeName(t, cols[2])
 		a, b := comparisonCellValue(t, ta, cols[1]), comparisonCellValue(t, tb, cols[3])
+		checkValue(t, ta, a)
+		checkValue(t, tb, b)
 		got := comparisonOutcome(Compare(ta, a, tb, b))
 		if got != cols[4] {
 			failed++

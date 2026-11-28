@@ -66,6 +66,7 @@ func formatCell(t *testing.T, settings Settings, typeName, value string) string 
 			t.Fatalf("%s %q: %v", typeName, value, err)
 		}
 	}
+	checkValue(t, typ, v)
 	s := Format(settings, typ, v)
 	if n := OutputLength(typ); n > 0 && textLen(s) != n {
 		t.Errorf("%s %q: %q is not %d code units", typeName, value, ToUTF8(s), n)
