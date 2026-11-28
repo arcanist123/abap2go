@@ -6,10 +6,10 @@ package abap
 import "math/big"
 
 // negated is -d (a zero changes its sign too).
-func (d decimal) negated() decimal { return decimal{neg: !d.neg, coef: d.coef, exp: d.exp} }
+func (d decimal) negated() decimal { return decimal{neg: !d.neg, coef: d.coef, exp: d.exp, form: d.form} }
 
 // abs is d without its sign.
-func (d decimal) abs() decimal { return decimal{coef: d.coef, exp: d.exp} }
+func (d decimal) abs() decimal { return decimal{coef: d.coef, exp: d.exp, form: d.form} }
 
 // adjusted is the exponent of the first digit (0 for 1 to 9.99…, -1 for 0.1 to 0.99…). Zero gives exp.
 func (d decimal) adjusted() int {

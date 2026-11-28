@@ -176,9 +176,17 @@ func calculate(e Expr, dst Type, exact bool) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if exact && specialResult(ct, n) {
+		if err := exactSpecial(ct, dst); err != nil {
+			return nil, err
+		}
+	}
 	r, err := moveResult(ct, n, dst)
 	if err != nil && exact {
 		return nil, err // EXACT keeps the result field
+	}
+	if exact && specialResult(ct, n) {
+		return r, err
 	}
 	if err == nil && exact {
 		if want, ok := resultDecimal(ct, n); ok {
@@ -300,7 +308,7 @@ func moveResult(ct CalcType, n num, dst Type) (any, error) {
 		}
 		return fromInteger(n.i, true, dst)
 	case CalcF:
-		if dst.Kind == KindInt8 {
+		if dst.Kind == KindInt8 && !isSpecialFloat(n.f) {
 			// unlike the conversion of an f data object (its 17-digit form), the exact value, rounded
 			v, ok := exactFloat(n.f).int64()
 			if !ok {
@@ -313,6 +321,29 @@ func moveResult(ct CalcType, n num, dst Type) (any, error) {
 		return fromDecfloat(n.d, dst)
 	}
 	return pResult(n.d, dst)
+}
+
+// specialResult reports an infinity or a NaN as the result.
+func specialResult(ct CalcType, n num) bool {
+	switch ct {
+	case CalcF:
+		return isSpecialFloat(n.f)
+	case CalcDecfloat34:
+		return n.d.special()
+	}
+	return false
+}
+
+// exactSpecial is the exception of EXACT with a special result: from decfloat34 into any other type, and from f into
+// a decimal floating point type, CX_SY_CONVERSION_NO_NUMBER; from f into any other type CX_SY_CONVERSION_OVERFLOW.
+func exactSpecial(ct CalcType, dst Type) error {
+	switch {
+	case ct == CalcDecfloat34 && dst.Kind == KindDecfloat34:
+		return nil
+	case ct == CalcDecfloat34, dst.Kind == KindDecfloat16, dst.Kind == KindDecfloat34:
+		return errNoNumber
+	}
+	return errOverflow
 }
 
 // resultDecimal is the exact value of a result, for EXACT.
@@ -460,6 +491,9 @@ func (u unary) eval(c *calc) num {
 		}
 		return num{i: c.intOp(OpSubtract, 0, x.i)}
 	case CalcF:
+		if isSpecialFloat(x.f) {
+			return num{f: floatSpecialUnary(u.fn, x.f)}
+		}
 		switch u.fn {
 		case fnNegate:
 			return num{f: 0 - x.f}
@@ -471,6 +505,9 @@ func (u unary) eval(c *calc) num {
 		}
 		return num{f: math.Sqrt(x.f)}
 	case CalcDecfloat34:
+		if x.d.special() {
+			return num{d: dfSpecialUnary(u.fn, x.d)}
+		}
 		switch u.fn {
 		case fnNegate:
 			return num{d: x.d.negated()}
@@ -491,6 +528,17 @@ func (p ipow) scan(s *scanState) { p.base.scan(s) }
 
 func (p ipow) eval(c *calc) num {
 	base := p.base.eval(c)
+	// the exponent on its own: an infinite or NaN f does not end, a decimal floating point one counts as 0
+	var s scanState
+	p.exp.scan(&s)
+	if ect := s.calcType(); ect == CalcF || ect == CalcDecfloat34 {
+		if e, err := evaluate(p.exp, ect, false); err == nil && specialResult(ect, e) {
+			if ect == CalcDecfloat34 {
+				return c.one()
+			}
+			return floatSpecialExponent(c, base)
+		}
+	}
 	r, err := Calculate(p.exp, TypeI)
 	if err != nil {
 		raise(err)
@@ -498,6 +546,15 @@ func (p ipow) eval(c *calc) num {
 	n := int64(r.(int32))
 	if n == 0 {
 		return c.one()
+	}
+	switch {
+	case c.ct == CalcF && isSpecialFloat(base.f):
+		if math.IsNaN(base.f) {
+			return base
+		}
+		raise(errArithmeticOverflow)
+	case c.ct == CalcDecfloat34 && base.d.special():
+		return num{d: dfSpecialBase(base.d, n)}
 	}
 	if n < 0 && c.isZero(base) {
 		raise(errArithmeticOverflow)
@@ -648,6 +705,17 @@ func (c *calc) intOp(op Op, a, b int64) int64 {
 // --- f
 
 func (c *calc) floatOp(op Op, a, b float64) float64 {
+	if isSpecialFloat(a) || isSpecialFloat(b) {
+		if op == OpDivide || op == OpDiv || op == OpMod {
+			if a == 0 {
+				return 0
+			}
+			if b == 0 {
+				raise(errZerodivide)
+			}
+		}
+		return floatSpecialOp(op, a, b)
+	}
 	var r float64
 	switch op {
 	case OpAdd:
@@ -700,6 +768,9 @@ func euclidQuotient(q, b float64) float64 {
 }
 
 func (c *calc) floatPow(a, b float64) float64 {
+	if isSpecialFloat(a) || isSpecialFloat(b) {
+		return floatSpecialPow(a, b)
+	}
 	if b == 0 {
 		return 1
 	}
@@ -911,6 +982,12 @@ func (c *calc) dfFit(d decimal) decimal {
 }
 
 func (c *calc) dfOp(op Op, a, b decimal) decimal {
+	if a.special() || b.special() {
+		if (op == OpDivide || op == OpDiv || op == OpMod) && a.isZero() {
+			return decimal{coef: new(big.Int), exp: a.exp} // the zero with its scale
+		}
+		return dfSpecialOp(op, a, b)
+	}
 	switch op {
 	case OpAdd:
 		return c.dfFit(decSum(a, b))
@@ -971,6 +1048,9 @@ func (c *calc) dfDiv(a, b decimal) decimal {
 }
 
 func (c *calc) dfPow(a, b decimal) decimal {
+	if a.special() || b.special() {
+		return dfSpecialPow(a, b)
+	}
 	if b.isZero() {
 		return decimalFromInt64(1)
 	}

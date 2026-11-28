@@ -218,7 +218,8 @@ test("the result field after an exception, by calculation type and result field"
           "  CATCH cx_sy_conversion_overflow.", "    cls = `CO`.",
           "  CATCH cx_sy_arithmetic_overflow.", "    cls = `AO`.",
           "ENDTRY.",
-          "out->write( cls ).", `out->write( r_${t} ).`);
+          // out->write( ) of f and decimal floating point numbers is refused: through a string, as the console writes it
+          "out->write( cls ).", ...t === "f" || t === "d16" ? [`txt = r_${t}.`, "out->write( txt )."] : [`out->write( r_${t} ).`]);
       }
     }
   }

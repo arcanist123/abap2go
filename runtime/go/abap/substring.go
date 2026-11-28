@@ -50,6 +50,38 @@ func Substring(t Type, v string, off, length int32, hasLength bool) (Type, strin
 	panic("abap: no subfields of " + t.String())
 }
 
+// Bound is an offset or length of a subfield, v of type t, as an i. An f special value raises
+// CX_SY_RANGE_OUT_OF_BOUNDS, a decimal floating point one counts as 0 (docs/spec/special_values.md, "Other
+// statements").
+func Bound(t Type, v any) int32 {
+	switch t.Kind {
+	case KindF:
+		if isSpecialFloat(v.(float64)) {
+			panic(errRangeOutOfBounds)
+		}
+	case KindDecfloat16, KindDecfloat34:
+		if v.(Decfloat).form != formFinite {
+			return 0
+		}
+	}
+	return MustConvert[int32](t, v, TypeI)
+}
+
+// Times is n of DO n TIMES, v of type t, as an i: a special value makes no pass and raises nothing.
+func Times(t Type, v any) int32 {
+	switch t.Kind {
+	case KindF:
+		if isSpecialFloat(v.(float64)) {
+			return 0
+		}
+	case KindDecfloat16, KindDecfloat34:
+		if v.(Decfloat).form != formFinite {
+			return 0
+		}
+	}
+	return MustConvert[int32](t, v, TypeI)
+}
+
 // Overwrite is v of flat type t with the subfield starting at off replaced by sub, which has the subfield's type
 // (Substring gives it and checks the bounds).
 func Overwrite(t Type, v string, off int32, sub string) string {

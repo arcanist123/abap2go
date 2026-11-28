@@ -176,8 +176,18 @@ function hoist(lines: string[], source: IRComparand | undefined): void {
 
 /** The offset and length of a subfield as Go expressions, 0 for the one not given. */
 function bounds(source: IRSubstring): [string, string] {
-  const bound = (b: IRSubstring["offset"]) => b === undefined ? "0" : convert(b, { kind: "i" });
+  const bound = (b: IRSubstring["offset"]) => b === undefined ? "0" : integer(b, "Bound");
   return [bound(source.offset), bound(source.length)];
+}
+
+/**
+ * A source as an i: an offset or length of a subfield (abap.Bound) or the number of passes of DO (abap.Times), which
+ * take an infinity or a NaN of f and decimal floating point by their own rules, otherwise converted.
+ */
+function integer(source: IRSource, fn: "Bound" | "Times"): string {
+  const k = source.type.kind;
+  return k === "f" || k === "decfloat16" || k === "decfloat34"
+    ? `abap.${fn}(${typeValue(source)}, ${operand(source)})` : convert(source, { kind: "i" });
 }
 
 /** The abap.Substring call that gives the type and the value of a subfield at offset off with length len. */
@@ -220,7 +230,7 @@ function assign(target: IRTarget, value: string): string {
   if (target.kind === "variable") {
     return `${goName(target)} = ${value}`;
   }
-  const off = target.offset === undefined ? "0" : convert(target.offset, { kind: "i" });
+  const off = target.offset === undefined ? "0" : integer(target.offset, "Bound");
   return `${goName(target.base)} = abap.Overwrite(${goTypeValue(target.base.type)}, ${goName(target.base)}, ${off}, ${value})`;
 }
 
@@ -375,7 +385,7 @@ function statementOnly(s: IRStatement): string[] {
       }
       const times = s.times.kind === "into_i"
         ? `abap.MustCalculate[int32](${expr(s.times.expression)}, abap.TypeI)`
-        : convert(s.times, { kind: "i" });
+        : integer(s.times, "Times");
       return loop("pass := int32(1); pass <= times; pass++", [`times := ${times}`], [], s.body);
     }
     case "while":
@@ -457,6 +467,10 @@ const GO_COMPARE: Record<IRCompareOp, string> = { "=": "==", "<>": "!=", "<": "<
 function condition(c: IRCondition): string {
   switch (c.kind) {
     case "compare":
+      if (staticFloat(c.left) && staticFloat(c.right)) {
+        // a NaN orders two statically typed f otherwise than other data objects (docs/spec/special_values.md)
+        return `(abap.CompareFloat(${operand(c.left)}, ${operand(c.right)}) ${GO_COMPARE[c.op]} 0)`;
+      }
       return relational([c.left, c.right], [], () =>
         `(abap.MustCompare(${typeValue(c.left)}, ${operand(c.left)}, ${typeValue(c.right)}, ${operand(c.right)}) ${GO_COMPARE[c.op]} 0)`);
     case "compare_calc":
@@ -475,6 +489,9 @@ function condition(c: IRCondition): string {
       return `(${condition(c.left)} == ${condition(c.right)})`;
   }
 }
+
+/** A statically typed f data object, not a built-in function of one. */
+const staticFloat = (c: IRComparand) => c.kind === "variable" && c.type.kind === "f";
 
 /** A relational expression; with subfields or functions, a function literal that computes them first, from the left. */
 function relational(sources: IRComparand[], exprs: IRExpr[], build: () => string): string {

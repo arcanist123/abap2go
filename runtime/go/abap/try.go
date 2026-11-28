@@ -8,10 +8,6 @@ package abap
 // CLEANUP block, and one that is caught further out runs the CLEANUP blocks of the TRYs it leaves, innermost first,
 // before its CATCH block. A runtime error (*RuntimeError) is never caught and runs no CLEANUP.
 
-import (
-	"fmt"
-	"math"
-)
 
 // Retry is the jump a CATCH block returns for RETRY: the TRY block runs again.
 const Retry = "retry"
@@ -59,10 +55,6 @@ func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func(
 		k = catching(catches, e.Class)
 		if k < 0 && !s.handled(e.Class) {
 			panic(e) // nobody catches it: the program ends, no CLEANUP runs
-		}
-		if e.gap != "" {
-			panic(&RuntimeError{Name: "SPECIAL_VALUE_NOT_SUPPORTED",
-				Text: fmt.Sprintf("exception %s leaves %s, which is not supported yet", e.Class, e.gap)})
 		}
 		s.Sy.Index = index
 		if k < 0 {
@@ -120,65 +112,41 @@ func catching(catches [][]string, class string) int {
 // first.
 func Move[T any](dst *T, src Type, v any, t Type) {
 	r, err := Convert(src, v, t)
-	store(dst, r, err, t, src.Kind == KindDecfloat34)
+	store(dst, r, err)
 }
 
 // MoveTo is Move for a target known as a setter, such as a subfield.
 func MoveTo[T any](set func(T), src Type, v any, t Type) {
 	r, err := Convert(src, v, t)
-	storeTo(set, r, err, t, src.Kind == KindDecfloat34)
+	storeTo(set, r, err)
 }
 
 // Compute is dst = e for a result field of type t, storing the value an exception leaves first, as Move does.
 func Compute[T any](dst *T, e Expr, t Type) {
 	r, err := Calculate(e, t)
-	store(dst, r, err, t, err != nil && CalculationType(e, t) == CalcDecfloat34)
+	store(dst, r, err)
 }
 
 // ComputeTo is Compute for a target known as a setter, such as a subfield.
 func ComputeTo[T any](set func(T), e Expr, t Type) {
 	r, err := Calculate(e, t)
-	storeTo(set, r, err, t, err != nil && CalculationType(e, t) == CalcDecfloat34)
+	storeTo(set, r, err)
 }
 
-func store[T any](dst *T, r any, err error, t Type, fromDecfloat34 bool) {
-	if err == nil {
-		*dst = r.(T)
-		return
-	}
-	r, err = special(r, err, t, fromDecfloat34)
+func store[T any](dst *T, r any, err error) {
 	if r != nil {
 		*dst = r.(T)
 	}
-	panic(err)
+	if err != nil {
+		panic(err)
+	}
 }
 
-func storeTo[T any](set func(T), r any, err error, t Type, fromDecfloat34 bool) {
-	if err == nil {
-		set(r.(T))
-		return
-	}
-	r, err = special(r, err, t, fromDecfloat34)
+func storeTo[T any](set func(T), r any, err error) {
 	if r != nil {
 		set(r.(T))
 	}
-	panic(err)
-}
-
-// special holds back a value the runtime does not support yet (docs/spec/conversion.md, "Known gaps"): +Inf, -Inf
-// or NaN left in an f field, and the infinity a decfloat34 value too large for decfloat16 leaves there, which the
-// runtime cannot hold yet. The exception then carries the gap, and Try turns it into a runtime error if anything
-// would see the field; uncaught, it ends the program as the exception would.
-func special(r any, err error, t Type, fromDecfloat34 bool) (any, error) {
-	e, ok := err.(*Exception)
-	if !ok {
-		return r, err
+	if err != nil {
+		panic(err)
 	}
-	if f, ok := r.(float64); ok && (math.IsInf(f, 0) || math.IsNaN(f)) {
-		return nil, &Exception{Class: e.Class, gap: "+Inf, -Inf or NaN in an f field"}
-	}
-	if r == nil && t.Kind == KindDecfloat16 && fromDecfloat34 && e.Class == CxConversionOverflow {
-		return nil, &Exception{Class: e.Class, gap: "an infinity in a decfloat16 field"}
-	}
-	return r, err
 }

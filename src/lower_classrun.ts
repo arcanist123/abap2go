@@ -1,7 +1,7 @@
 import * as abaplint from "@abaplint/core";
 import { BuildError, lowerAll, lowerEach, notCompiled } from "./errors";
 import { IRClassrun, IRStatement } from "./ir";
-import { lowerSource, Variables, Where } from "./lower_common";
+import { lowerSource, refuseSpecialOutput, Variables, Where } from "./lower_common";
 import { BlockLowerer } from "./lower_block";
 
 const { Statements, Expressions, Structures } = abaplint;
@@ -100,5 +100,6 @@ function lowerOutWrite(statement: abaplint.Nodes.StatementNode, variables: Varia
   const [value, label] = lowerAll(
     () => lowerSource(dataSource, variables, where, "out->write of"),
     () => name === undefined ? undefined : lowerSource(name, variables, where, "out->write name"));
+  refuseSpecialOutput(value, "out->write", where);
   return { kind: "console_write", value, name: label };
 }

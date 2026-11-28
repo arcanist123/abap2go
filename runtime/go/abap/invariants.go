@@ -127,11 +127,18 @@ func checkPacked(t Type, p Packed) error {
 	return nil
 }
 
-// checkDecfloat: the coefficient and the exponent lie within the format. A zero keeps its sign and exponent.
+// checkDecfloat: the coefficient and the exponent lie within the format. A zero keeps its sign and exponent. An
+// infinity and a NaN have a zero coefficient and exponent.
 func checkDecfloat(t Type, v Decfloat) error {
 	f := decfloat16Format
 	if t.Kind == KindDecfloat34 {
 		f = decfloat34Format
+	}
+	if v.form != formFinite {
+		if v.form > formNaN || v.hi != 0 || v.lo != 0 || v.exp != 0 {
+			return fmt.Errorf("%v: an infinity or NaN with form %d, coefficient and exponent", t, v.form)
+		}
+		return nil
 	}
 	d := v.decimal()
 	if d.coef.CmpAbs(pow10(f.digits)) >= 0 {

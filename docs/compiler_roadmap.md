@@ -79,8 +79,7 @@ inline declarations (`DATA(x) = …`); `sy-index`, `sy-fdpos` and `sy-subrc` as 
   `SET BIT` and `GET BIT`. They share the specification of the functions (see the exit criteria)
 - `DESCRIBE FIELD` with `TYPE`, `LENGTH … IN CHARACTER MODE` or `IN BYTE MODE` and `DECIMALS`: with static types
   each result is a constant of the build
-- special values ([spec/special_values.md](spec/special_values.md)): every cell, with
-  `SPECIAL_VALUE_NOT_SUPPORTED` gone
+- special values ([spec/special_values.md](spec/special_values.md)): every cell
 
 Not part of the milestone: `IN` (ranges tables are internal tables), regular expressions (the `regex` and `pcre`
 forms of the functions, `matches( )`, `match( )`, `FIND` and `REPLACE` with `REGEX` or `PCRE`, `SUBMATCHES`), the
@@ -169,12 +168,14 @@ compiler and can be written ahead of their step.
    - an end-to-end runner that turns the cells of a table into compiled programs, many cells per program to keep
      builds short, as `test/result_field.test.ts` does for the result fields; the same todo rule. Done 2026-11-28
      (`test/cells/`, under "The compiler")
-3. [ ] **Special values on the generic path** (details under "Next"): decided first how an executable ends where
+3. [x] **Special values on the generic path** (done 2026-11-28): decided first how an executable ends where
    ABAP is expected to raise an internal runtime error (`MOD` of two decimal infinities) or not to finish (`ipow( )`
-   with base 1 and an infinite `f` exponent); then the runtime holds them as `spec/storage.md` says, the cells of
+   with base 1 and an infinite `f` exponent); then the runtime holds them as `spec/storage.md` says, every cell of
    `special_conversion.tsv`, `special_calculation.tsv`, `special_comparison.tsv` and
-   `special_comparison_expr.tsv` pass on the generic path and end to end, and `SPECIAL_VALUE_NOT_SUPPORTED` goes.
-   The cells of `special_template.tsv` follow with string templates in step 6
+   `special_comparison_expr.tsv` of an operation that exists passes, on the generic path those the runtime has, end
+   to end those the compiler compiles, and `SPECIAL_VALUE_NOT_SUPPORTED` goes. The other cells pass with the step
+   that adds their operation: `CONV` and `EXACT` in step 5, the cells of `special_template.tsv` with string templates
+   in step 6, the other numeric functions and `IS INITIAL` in step 7. Done 2026-11-28 (under "The compiler")
 4. [ ] **The static path for what compiles today** ([aot_for_abap.md](aot_for_abap.md), "Static operands"): the
    conversion cells as Go functions with `abap.Convert` dispatching to them, direct calls for static moves, the
    calculation type and the comparison type fixed at build time, native `i`, `int8` and `f` arithmetic with
@@ -208,7 +209,7 @@ compiler and can be written ahead of their step.
 11. [ ] **Close**: every transpiler fixture within the milestone runs, every exit criterion is checked off, and the
     benchmarks are recorded here
 
-## The compiler (status 2026-11-27)
+## The compiler (status 2026-11-28)
 
 TypeScript on `@abaplint/core`, emitting Go (`src/`, runtime in `runtime/go`); `npm test` builds and runs small
 programs end to end, the cells of the rule tables among them, and runs the Go runtime's tests. CI runs its suites
@@ -319,7 +320,7 @@ Done:
     predicates (`IS`, `IN`, `CO`, …)
 - the memory layout (2026-11-28, [spec/storage.md](spec/storage.md), `runtime/go/abap/invariants.go`): per kind the
   Go representation, its size, the lengths and values, the initial value and the invariants, with the representation of
-  the decimal floating point special values decided for step 3. `abap.CheckType` and `abap.CheckValue` check them, and
+  the decimal floating point special values (done in step 3). `abap.CheckType` and `abap.CheckValue` check them, and
   the Go test runners call the check after each cell; every cell they run holds. Found on the way and fixed: a `d`
   started as blanks instead of `00000000`
 - every rule table on the generic path (2026-11-28, `runtime/go/abap/table_test.go`), `comparison_in*.tsv` apart
@@ -330,12 +331,10 @@ Done:
   for it: the test fails when an unlisted cell differs, when a listed one passes and when a listed line is no pending
   cell any more; `go test ./abap -update-pending` rewrites the lists, and `go test ./abap -run Table -v` shows the
   counts. `go test ./abap` shows none of them otherwise
-  - pending: 1,453 cells, all of special values (step 3). Converting an `f` special value (in a move, in a
-    comparison with a decimal floating point number, for `DO` or a subfield) mostly crashes the runtime today, which
-    a compiled program cannot reach (`SPECIAL_VALUE_NOT_SUPPORTED`)
-  - unsupported: 12,654 cells, those of the predicates and string, byte and bit operators, the case mapping, string
-    templates, the numeric functions the runtime lacks, `EXACT` of a data object, `boolc( )`, `xsdbool( )`,
-    `utclong_current( )` and the decimal floating point special values
+  - pending: 7 cells, the conversions of `conversion.tsv` below
+  - unsupported: 7,578 cells, those of the predicates and string, byte and bit operators, the case mapping, string
+    templates, the numeric functions the runtime lacks, `EXACT` of a data object, `boolc( )`, `xsdbool( )` and
+    `utclong_current( )`
   - found on the way and fixed: a `d` compared with a `string` kept the trailing blanks, so the `d` of 2024-02-29
     did not equal `` `20240229 ` ``, against the cell of `comparison_expr.tsv`. Both operands are expected to lose
     their trailing blanks ([spec/comparison.md](spec/comparison.md))
@@ -344,13 +343,12 @@ Done:
   built as cells (`BuildOptions.cells`): each block runs on its own, however it ends, runtime errors included, then
   `abap.CheckValue` checks its data objects and they are written in the notation of the tables (`abap.RunCell`,
   `abap.ReportCell`). A cell passes, is pending (it runs, or is a syntax error, and differs; listed line for line in
-  `runtime/go/abap/testdata/compiled/`), is unsupported (the compiler refuses it as not compiled yet, or it needs a
-  special value the runtime does not support) or is not run (`IN`, a static `f` pair with a NaN). The lists also
+  `runtime/go/abap/testdata/compiled/`), is unsupported (the compiler refuses it as not compiled yet) or is not run (`IN`, a static `f` pair with a NaN). The lists also
   record how many cells pass, so that a compiled cell that becomes refused fails the test. `UPDATE_CELLS=1 npm test`
   rewrites the lists; `CELLS_REPORT=1` shows the differences and the reasons
   - where the specifications make a cell a syntax error with static types, the refusal is its expected result. The
     comparisons evaluate three of the six operators per cell, every other cell the other three
-  - 53,277 of 68,990 cells pass and 72 are pending (below). Unsupported: those of special values (step 3), the
+  - 60,869 of 68,990 cells pass and 72 are pending (below). Unsupported: the
     predicates and string, byte and bit operators, the case mapping, string templates, `CONV`, `EXACT`, the numeric
     functions the compiler lacks, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, inline declarations and field symbols
   - `value_literal.tsv` says what each valid declaration starts with (2026-11-28), and `conversion.tsv` has cells for
@@ -360,6 +358,17 @@ Done:
     one time stamp), and 7 conversions (the last second of 9999-12-31 into `utclong`, `-0.0` and `-1E-400` into `f`)
     ([spec/conversion.md](spec/conversion.md), "The literal of VALUE" and "Known gaps")
   - `test/contexts.test.ts` and `test/comparison_expr.test.ts` are gone: the runner runs every cell they ran
+- special values (2026-11-28, [spec/special_values.md](spec/special_values.md), `runtime/go/abap/special.go`): a
+  decimal floating point value holds the infinities and NaN (`form`), the runtime sets the sign of an `f` NaN, and
+  conversions, arithmetic, comparisons, `DO` and subfields follow the specification; the compiler compares two
+  statically typed `f` with `abap.CompareFloat`. The value an exception leaves is stored and the program goes on, so
+  `SPECIAL_VALUE_NOT_SUPPORTED` and its exception to the guiding principle are gone. `WRITE` and `out->write( )` of
+  `f` and decimal floating point numbers are refused instead, ahead of step 6. `MOD` of two decimal infinities ends
+  with `RUNT_INTERNAL_ERROR`; `ipow( )` that does not finish waits without using the processor
+  - every cell of the four tables that the runtime runs passes on the generic path, and every one the compiler
+    compiles passes end to end (2,577 of `special_calculation.tsv`, 817 of `special_comparison.tsv`, 3,877 of
+    `special_comparison_expr.tsv`, 312 of `special_conversion.tsv`); the rest need the numeric functions, `CONV`,
+    `EXACT`, string templates or `IS INITIAL`
 - the arithmetic tests of abaplint/transpiler as end-to-end fixtures (2026-11-25, `test/transpiler/*.txt`, run by
   `test/transpiler.test.ts`, MIT, see `NOTICE`): the 157 ABAP snippets of `test/operators/arithmetics*.ts`,
   `mod.ts`, `test/types/*_operations.ts`, `integer8_calculation_type.ts` and `conversion_no_number.ts`, one
@@ -405,9 +414,6 @@ Done:
     `int8` data object
   - the exception classes the runtime raises are global classes of the built-in library (`lib/`), with their
     superclasses up to `CX_ROOT`; a `CATCH` of another class is refused as unknown
-  - special values: an exception that would leave `+Inf`, `-Inf` or NaN in an `f` field, or an infinity in a
-    `decfloat16` field, is a runtime error naming the gap when a `TRY` could read the field (an exception to the
-    guiding principle, see [aot_for_abap.md](aot_for_abap.md)); uncaught, it ends the program as the exception does
   - refused: `CATCH … INTO` and `CLEANUP INTO` (object references are not compiled), `CATCH BEFORE UNWIND`, and,
     as ABAP syntax errors reported by abaplint, `RETURN`, `EXIT`, `CONTINUE` and `CHECK` leaving a `CLEANUP` block,
     `RETRY` outside a `CATCH` block and a `CATCH` of a class not derived from `CX_ROOT`; constants and built-in data
@@ -565,13 +571,6 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
   other operands (`sy-index` and number literals included) are rewritten to `WRITE |{ x }|`, which changes their
   expected output. `abap.Format` and [spec/write.md](spec/write.md) stay in the runtime only as far as the string
   templates reuse them
-- [ ] special values ([spec/special_values.md](spec/special_values.md), "Implementation"): a decfloat value that
-  holds infinities and NaN, the sign of a NaN set by the runtime, the cells of the `special_*.tsv` files run by the
-  tests, and the comparisons of a statically typed `f` pair, other data objects and arithmetic operands told apart.
-  Then `SPECIAL_VALUE_NOT_SUPPORTED` goes, with its exception in [aot_for_abap.md](aot_for_abap.md). Decide first
-  how an executable ends where ABAP is expected to raise an internal runtime error (`MOD` of two decimal infinities)
-  or not to finish (`ipow( )` with base 1 and an infinite `f` exponent). The cells of string templates follow with
-  string templates
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
   `field: value, field: value` line, a table as a header row and tab-separated rows)
 - [ ] the cells of `conversion_target.tsv` and `conversion_edges.tsv` end to end through `TRY … CATCH`, as the

@@ -92,12 +92,16 @@ func pComparand(d decimal) (decimal, error) {
 	return d, nil
 }
 
+// compareNum compares two results of the calculation type ct. A NaN in f makes x less than y, on either side, as for
+// data objects; in decfloat34 it is ordered by its sign (compareCalculatedDecimal).
 func compareNum(ct CalcType, x, y num) int {
 	switch ct {
 	case CalcI, CalcInt8:
 		return cmpInt(x.i, y.i)
 	case CalcF:
-		return cmpFloat(x.f, y.f)
+		return compareDataFloat(x.f, y.f)
+	case CalcDecfloat34:
+		return compareCalculatedDecimal(x.d, y.d)
 	}
 	return decCompare(x.d, y.d)
 }

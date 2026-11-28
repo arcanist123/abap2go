@@ -52,9 +52,6 @@ const calculation: Table = {
   expected: 1,
   cell(cols, want, n): Cell {
     const [target, expression] = cols;
-    if (want === "NOEND") {
-      return { unsupported: "a statement that does not finish" };
-    }
     const r = `r_${n}`;
     const setup: string[] = [];
     const names: string[] = [];

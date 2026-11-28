@@ -236,7 +236,7 @@ keeps the target, as do the other exceptions (`CX_SY_CONVERSION_NOT_SUPPORTED`, 
 | c, string, n | f | **not a number**: the longest number at the start of the text as the *float* rule reads it (after leading blanks, with its sign, `.5` and `5.` included, an exponent only if it has digits), `0` if there is none: `12abc34` → `12`, `1.5E2.5` → `150`, `1E+x` → `1`, `1,5` → `1`, `- 12x` → `0`; a number below the range of f gives `0`. **Overflow**: `+Inf` or `-Inf` (`1E400`, `-INF`, `Infinity`, and a number prefix out of range such as `1E999x`, which is an overflow rather than not a number), the quiet NaN `7FF8000000000000` for `NAN` |
 | decfloat16, decfloat34 | f | `+Inf` or `-Inf` |
 | decfloat16, decfloat34 | n | the **absolute value as a c field of the same length would show it** (the *fit* rule), if it fits: `12345.678` → n4 `1E+4`, `-1E100` → n10 `    1E+100`, `1234567890123456` → n10 `1.2346E+15`; otherwise the target is kept (`1E+100` in n4) |
-| decfloat34 | decfloat16 | `+Infinity` or `-Infinity` (see *Known gaps*) |
+| decfloat34 | decfloat16 | `+Infinity` or `-Infinity` ([special_values.md](special_values.md)) |
 
 Kept, by contrast: p targets from every source but text; i and int8 targets from p, f, n and decfloat; b and s
 targets from decfloat; d, t, x and xstring targets (the *via i* overflow); c targets of decfloat; decfloat targets
@@ -295,14 +295,6 @@ That is not checked yet.
 - The compiler uses the cells for `=` between variables and literals, `VALUE` and `out->write( )`. Other places
   that convert (parameter passing, `MOVE-CORRESPONDING`, table keys, string templates) follow as those statements
   are compiled; they call the same `abap.Convert`.
-- **Special values after an exception.** An f target can be left holding `+Inf`, `-Inf` or NaN and a decfloat16
-  target `+Infinity` or `-Infinity` (see *The target after an exception*). What the conversions, comparisons,
-  arithmetic and string templates do with these values is specified in [special_values.md](special_values.md), not
-  implemented yet, and a decfloat value cannot hold an infinity yet. So the runtime does not store them: when a
-  `TRY` catches such an exception, or a `CLEANUP` block would run for it, the program ends with the run-time error
-  `SPECIAL_VALUE_NOT_SUPPORTED` instead of going on with the target (an exception to the guiding principle, see
-  [aot_for_abap.md](../aot_for_abap.md)); uncaught, the exception ends the program as it does in ABAP. Closing the
-  gap is a matter of implementation.
 - The value left in a target is stored for `=` and `result = expression` (`abap.Move` and `abap.Compute`). Other
   places that convert follow as those statements are compiled.
 - Speed: the cell is chosen at run time, also for static operands, and every numeric cell goes through exact

@@ -18,12 +18,10 @@ import (
 
 // CellEnd is how the statements of a cell ended.
 type CellEnd struct {
-	// End is "" when they ran to their end, else EXC:<class> for an exception nobody caught, DUMP:<runtime error>, or
-	// PANIC:<message> for a panic of Go, which is a defect of abap2go.
+	// End is "" when they ran to their end, else EXC:<class> for an exception nobody caught, DUMP:<runtime error>,
+	// NOEND for a statement that would not finish (noEnd), or PANIC:<message> for a panic of Go, which is a defect of
+	// abap2go.
 	End string
-	// Gap says that the exception leaves a value in its target that the runtime does not store yet (see special in
-	// try.go): the target does not hold what it should.
-	Gap bool
 }
 
 // CellData is a data object of a cell: its name, type and value.
@@ -33,18 +31,24 @@ type CellData struct {
 	Value any
 }
 
+// cellNoEnd is the panic of noEnd in a cell: the statement would not finish, and the next cell runs instead.
+type cellNoEnd struct{}
+
 // RunCell runs the statements of one cell. The session starts as that of a new program, so no cell sees another.
 func RunCell(session *Session, statements func()) (end CellEnd) {
 	session.Sy, session.handlers = Sy{}, nil
+	noEnd = func() { panic(cellNoEnd{}) }
 	defer func() {
 		switch r := recover().(type) {
 		case nil:
+		case cellNoEnd:
+			end = CellEnd{End: "NOEND"}
 		case error:
 			var exc *Exception
 			var rte *RuntimeError
 			switch {
 			case errors.As(r, &exc):
-				end = CellEnd{End: "EXC:" + exc.Class, Gap: exc.gap != ""}
+				end = CellEnd{End: "EXC:" + exc.Class}
 			case errors.As(r, &rte):
 				end = CellEnd{End: "DUMP:" + rte.Name}
 			default:
@@ -63,7 +67,6 @@ func ReportCell(end CellEnd, data ...CellData) { reportCell(os.Stdout, end, data
 
 type cellReport struct {
 	End string `json:"end,omitempty"`
-	Gap bool   `json:"gap,omitempty"`
 	// Data holds per data object its type, as TypeName names it, and its value, as Notation writes it.
 	Data map[string][2]string `json:"data"`
 	// Invalid holds the data objects that break an invariant, with what is wrong.
@@ -71,7 +74,7 @@ type cellReport struct {
 }
 
 func reportCell(w io.Writer, end CellEnd, data []CellData) {
-	report := cellReport{End: end.End, Gap: end.Gap, Data: map[string][2]string{}}
+	report := cellReport{End: end.End, Data: map[string][2]string{}}
 	for _, d := range data {
 		// a value that breaks an invariant may not be one Notation can write
 		if err := CheckValue(d.Type, d.Value); err != nil {
@@ -102,7 +105,7 @@ func TypeName(t Type) string {
 
 // Notation is a value of type t as the rule tables write it (the header of testdata/conversion.tsv): text in
 // brackets, x and xstring as hex digits, f as the hex digits of its IEEE 754 bits, decfloat as its coefficient digits
-// d.ddd with a four-digit exponent, p with all its decimals, utclong as YYYY-MM-DD hh:mm:ss.fffffff.
+// d.ddd with a four-digit exponent (+Infinity, -Infinity, NaN, -NaN), p with all its decimals, utclong as YYYY-MM-DD hh:mm:ss.fffffff.
 func Notation(t Type, v any) string {
 	switch t.Kind {
 	case KindC, KindN, KindD, KindT, KindString:
@@ -123,6 +126,9 @@ func Notation(t Type, v any) string {
 		return fmt.Sprintf("%016X", math.Float64bits(v.(float64)))
 	case KindDecfloat16, KindDecfloat34:
 		d := v.(Decfloat).decimal()
+		if d.special() {
+			return decfloatSpecialText(d)
+		}
 		c := d.digits()
 		s := c[:1]
 		if len(c) > 1 {

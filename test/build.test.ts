@@ -43,8 +43,6 @@ WRITE / '|'. WRITE 1234567890123456789012345678901. WRITE '|'.`,
     "|           1.000.000.000.000.000  |\n|           1.000.000.000.000.000- |\n| 1234567890123456789012345678901  |\n"],
   ["p with separators, d in the date format", "DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '-1234.5'.\nDATA d TYPE d VALUE '20240229'.\nWRITE: p, d.",
     "        1.234,50- 29022024\n"],
-  ["f in scientific notation, decfloat without its scale", "DATA f TYPE f VALUE '0.1'.\nDATA x TYPE decfloat34 VALUE '-1.50'.\nWRITE / f. WRITE / x.",
-    "  1,0000000000000001E-01\n" + " ".repeat(42) + "-1,5\n"],
   ["utclong in 30 columns", "DATA u TYPE utclong.\nDATA s TYPE string VALUE `2024-02-29T12:34:56`.\nu = s.\nWRITE u. WRITE 'end'.",
     "29.02.2024 12:34:56,0000000    end\n"],
   ["n, x, c and t as they are", "DATA n TYPE n LENGTH 4 VALUE '12'.\nDATA x TYPE x LENGTH 2 VALUE 'AB01'.\nDATA c TYPE c LENGTH 4 VALUE 'ab'.\nDATA t TYPE t VALUE '123456'.\nWRITE: n, x, c, t, '|'.",
@@ -102,6 +100,12 @@ test("a move out of the range of b is an overflow", () => {
   assert.match(result.failed ?? "", /CX_SY_CONVERSION_OVERFLOW/);
 });
 
+test("classrun: out->write of f and decimal floating point numbers is refused", () => {
+  assert.match(run("clas", classrun("DATA x TYPE decfloat34. out->write( x ).")).refused ?? "",
+    /out->write of decfloat34 is not compiled: it can hold an infinity or a NaN/);
+  assert.match(run("clas", classrun("DATA x TYPE f. out->write( data = x name = `x` ).")).refused ?? "", /out->write of f/);
+});
+
 test("classrun: out->write of b and s converts to string", () => {
   assert.deepEqual(run("clas", classrun("DATA s TYPE zshort VALUE -5. DATA b TYPE zbyte VALUE 200. out->write( s ). out->write( b )."), undefined, DDIC),
     { stdout: "5-\n200 \n" });
@@ -130,6 +134,8 @@ const reportRefusals: [string, string, RegExp][] = [
   ["a method call in an expression","REPORT zprobe.\nDATA x TYPE i.\nx = cl_abap_random=>create( )->int( ) + 1.", /not compiled|syntax check/],
   ["WRITE of an expression", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x + 1.", /WRITE of x \+ 1: only a literal, a variable or a subfield/],
   ["WRITE addition", "REPORT zprobe.\nWRITE 'a' COLOR 1.", /no additions/],
+  ["WRITE of f", "REPORT zprobe.\nDATA x TYPE f.\nWRITE x.", /WRITE of f is not compiled: it can hold an infinity or a NaN/],
+  ["WRITE of decfloat16", "REPORT zprobe.\nDATA x TYPE decfloat16.\nWRITE / x.", /WRITE of decfloat16 is not compiled/],
   ["WRITE of a constant", "REPORT zprobe.\nCONSTANTS c TYPE string VALUE `a`.\nWRITE c.", /statement Constant is not compiled yet/],
   ["other events", "REPORT zprobe.\nINITIALIZATION.\nSTART-OF-SELECTION.\nWRITE 'a'.", /statement Initialization is not compiled yet/],
   ["TOP-OF-PAGE", "REPORT zprobe.\nTOP-OF-PAGE.\nWRITE 'h'.\nSTART-OF-SELECTION.\nWRITE 'a'.", /statement TopOfPage is not compiled yet/],
@@ -155,7 +161,7 @@ const calculations: [string, string, string][] = [
   ["priorities, parentheses, ** from the right", "DATA r TYPE i.\nr = 2 + 3 * 4 ** 2 - ( 1 + 1 ) * 3 DIV 2. out->write( r ).\nr = 2 ** 3 ** 2. out->write( r ).", "47 \n512 \n"],
   ["a string result calculates in p", "DATA s TYPE string.\ns = 1 / 3. out->write( s ).", "0.33333333333333 \n"],
   ["assignment operators", "DATA r TYPE i VALUE 7.\nr += 3. r *= 2. r -= 1. r /= 4. out->write( r ).", "5 \n"],
-  ["abs, ipow, sqrt", "DATA a TYPE i VALUE -3.\nDATA r TYPE i.\nDATA f TYPE f.\nr = ipow( base = 2 exp = 10 ) + abs( a ). out->write( r ).\nf = sqrt( 16 ). out->write( f ).", "1027 \n4.0000000000000000E+00\n"],
+  ["abs, ipow, sqrt", "DATA a TYPE i VALUE -3.\nDATA r TYPE i.\nDATA f TYPE f.\nr = ipow( base = 2 exp = 10 ) + abs( a ). out->write( r ).\nDATA s TYPE string.\nf = sqrt( 16 ). s = f. out->write( s ).", "1027 \n4.0000000000000000E+00\n"],
   ["a number literal beyond i is a p", "DATA r TYPE int8.\nr = 3000000000 + 1. out->write( r ).", "3000000001 \n"],
   ["a lone + makes an arithmetic expression", "DATA t TYPE c LENGTH 6 VALUE '1.25'.\nDATA n TYPE n LENGTH 4.\nn = t. out->write( n ).\nn = + t. out->write( n ).", "0125\n0001\n"],
   ["parentheses around a data object do not make an arithmetic expression", "DATA t TYPE c LENGTH 6 VALUE '1.25'.\nDATA n TYPE n LENGTH 4.\nn = ( t ). out->write( n ).\nn = ( ( t ) ). out->write( n ).\nn = + ( t ). out->write( n ).", "0125\n0125\n0001\n"],
@@ -215,8 +221,8 @@ const conversions: [string, string, string][] = [
   ["text to i, sign at the end","DATA s TYPE string VALUE ` 12- `. DATA i TYPE i. i = s. out->write( i ).", "12-\n"],
   ["d to i counts days on the Julian calendar before 1582", "DATA d TYPE d VALUE '19000101'. DATA i TYPE i. i = d. out->write( i ).", "693597 \n"],
   ["i to d", "DATA i TYPE i VALUE 577737. DATA d TYPE d. d = i. out->write( d ).", "15821015\n"],
-  ["f to string", "DATA f TYPE f VALUE '0.1'. out->write( f ).", "1.0000000000000001E-01\n"],
-  ["decfloat34 keeps its scale", "DATA d TYPE decfloat34 VALUE '1.00'. out->write( d ).", "1.00\n"],
+  ["f to string", "DATA f TYPE f VALUE '0.1'. DATA s TYPE string. s = f. out->write( s ).", "1.0000000000000001E-01\n"],
+  ["decfloat34 keeps its scale", "DATA d TYPE decfloat34 VALUE '1.00'. DATA s TYPE string. s = d. out->write( s ).", "1.00\n"],
   ["x from i", "DATA i TYPE i VALUE -7. DATA x TYPE x LENGTH 4. x = i. out->write( x ).", "FFFFFFF9\n"],
   ["utclong from text", "DATA u TYPE utclong. DATA s TYPE string VALUE `2024-02-29T12:34:56,5`. u = s. out->write( u ).", "2024-02-29 12:34:56.5000000\n"],
   ["n keeps only the digits of text", "DATA n TYPE n LENGTH 4. n = 'a1b2c3'. out->write( n ).", "0123\n"],

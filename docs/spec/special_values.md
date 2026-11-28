@@ -7,12 +7,10 @@ rules apply wherever nothing else is said here. The keyword documentation says l
 floating point special value is not a valid number for a conversion into another kind of type, and `EXACT` rejects
 it); the rest is worked out cell by cell.
 
-**Status (2026-11-28): specified, not implemented.** The runtime does not store these values yet: where a `TRY`
-could read one, the program ends with `SPECIAL_VALUE_NOT_SUPPORTED` (see "Implementation" below). The Go tests run
-the test cases on the generic path (`runtime/go/abap/table_test.go`): the cells whose outcome differs today are
-listed in `runtime/go/abap/testdata/pending/`, and cells the runtime cannot hold or run, those with a decimal floating
-point special value among them, are counted as unsupported. The end-to-end runner (`test/cells/`) counts every cell
-that needs a special value as unsupported. The special value cells are in:
+**Status (2026-11-28): implemented** for the statements the compiler compiles (see "Implementation" below). The Go
+tests run the test cases on the generic path (`runtime/go/abap/table_test.go`) and the end-to-end runner
+(`test/cells/`) compiles them; cells of operations that come later (the other numeric functions, `EXACT` of a data
+object, string templates, `IS INITIAL`) count as unsupported until their step. The special value cells are in:
 
 | File in `runtime/go/abap/testdata/` | Cells | Content |
 |---|---|---|
@@ -214,13 +212,14 @@ cuts it, `SIGN = LEFTPLUS` and `RIGHTPLUS` add a `+` and `LEFTSPACE` and `RIGHTS
 `-Infinity` and NaN**. The options covered by cells are `WIDTH`, `ALIGN`, `PAD`, `SIGN`, `NUMBER`, `DECIMALS`,
 `ZERO`, `XSD`, `STYLE`, `EXPONENT`, `CURRENCY` and `COUNTRY`.
 
-`WRITE` takes strings only, so it never formats a special value.
+`WRITE` takes strings only, so it never formats a special value. Until then, `WRITE` and `out->write( )` of an `f`
+or a decimal floating point number are refused at build time.
 
 ## Other statements
 
-- `DO a TIMES` makes no pass and raises nothing, for every special value.
+- `DO a TIMES` makes no pass and raises nothing, for every special value (`abap.Times`).
 - As an offset or length of a subfield, an `f` special value raises `CX_SY_RANGE_OUT_OF_BOUNDS`. A decimal floating
-  point special value counts as 0: as an offset it is accepted, as a length it raises.
+  point special value counts as 0: as an offset it is accepted, as a length it raises (`abap.Bound`).
 
 ## Runtime errors and statements that do not finish
 
@@ -230,17 +229,26 @@ cuts it, `SIGN = LEFTPLUS` and `RIGHTPLUS` add a `+` and `LEFTSPACE` and `RIGHTS
 | `CONVT_NO_NUMBER`, `CONVT_OVERFLOW` | comparisons with text, as above |
 | does not finish | `ipow( )` calculated in `f` with base 1 and an `f` exponent `+Inf` |
 
-How an executable ends in the first and the last case is to be decided when they are implemented.
+How an executable ends (decided 2026-11-28):
+
+- `RUNT_INTERNAL_ERROR` ends it as every runtime error does: it cannot be caught, no `CLEANUP` block runs, and the
+  exit code is 1.
+- The statement that does not finish does not finish: the program waits without using processor time
+  (`noEnd` in `runtime/go/abap/special.go`). It behaves as ABAP is expected to, so it is no exception to the guiding
+  principle; a limit on the run time is one of resources ([aot_for_abap.md](../aot_for_abap.md), "Assumption on
+  resources"). The runners of the cells replace the wait and report `NOEND`.
 
 ## Implementation
 
-What the runtime needs to close the gap listed in [aot_for_abap.md](../aot_for_abap.md):
-
-- a decimal floating point value that holds the two infinities and a NaN of either sign;
-- the sign of a NaN set by the runtime itself: processors differ in the NaN they make, and the sign can be seen;
-- comparisons that tell a statically typed `f` pair, other data objects and arithmetic operands apart. This is a
-  place where the static and the generic path differ by design, so the cells of a static comparison chosen at build
-  time ([aot_for_abap.md](../aot_for_abap.md), "Static operands") have their own expected results.
+- A decimal floating point value holds the two infinities and a NaN of either sign in its field `form`
+  ([storage.md](storage.md)).
+- The runtime sets the sign of an `f` NaN itself, as above: processors differ in the NaN they make, and the sign can be
+  seen. The arithmetic with special operands is in `runtime/go/abap/special.go`; the operations hand over to it as
+  soon as an operand is special, so finite operands take the paths they took before.
+- Comparisons tell the three kinds of operands apart. Two statically typed `f` data objects are compared by
+  `abap.CompareFloat`, which the compiler chooses at build time; this is where the static and the generic path differ
+  by design, so the Go runner leaves these cells to the end-to-end runner. Other data objects go through
+  `abap.Compare`, arithmetic operands through `abap.CompareCalculated`.
 
 ## Open points
 
@@ -249,4 +257,8 @@ What the runtime needs to close the gap listed in [aot_for_abap.md](../aot_for_a
   the other built-in functions (trigonometric and hyperbolic functions, `round`, `rescale`).
 - NaNs with other payloads can only come from casts onto raw bytes, which depend on ABAP's memory layout and are
   refused at build time.
-- `ipow( )` with a special exponent has cells for the bases listed only.
+- `ipow( )` with a special exponent has cells for the bases listed only. For the others the runtime assumes that the
+  exponent never ends, as the two cells suggest: a base of an absolute value above 1 overflows as 2 does, any other
+  base (0, 1, -1, and between them) does not finish as 1 does, also with `-Inf` and NaN.
+- `DO n TIMES` with an arithmetic expression whose result is special has no cells: the result is moved into an `i`
+  by *Conversions*.

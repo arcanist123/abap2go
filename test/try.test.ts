@@ -323,7 +323,8 @@ TRY.
 ENDTRY.
 out->write( i ).
 out->write( p ).
-out->write( f ).
+t = f.
+out->write( t ).
 i = 5.
 TRY.
     i = i8 * 2.
@@ -353,33 +354,38 @@ out->write( i ).`);
   assert.deepEqual(run("clas", source), { stdout: lines(1, "0.00 ", "1.2000000000000000E+01", 5, "1E+4", "1E+4", 5) });
 });
 
-// An exception to the guiding principle (docs/aot_for_abap.md): ABAP runs the CLEANUP and CATCH blocks below with
-// the special value in the target; the runtime cannot hold or use it yet, so it ends the program before them.
-test("a special value left in a target that a CATCH could read is a runtime error naming the gap", () => {
+// The value an exception leaves can be an infinity or a NaN (docs/spec/special_values.md): the CLEANUP and CATCH
+// blocks read it as ABAP is expected to.
+test("a special value left in a target is held for the CLEANUP and CATCH blocks", () => {
   const caught = run("clas", classrun(`DATA f TYPE f.
 DATA t TYPE string VALUE \`1E400\`.
 TRY.
     f = t.
   CATCH cx_sy_conversion_overflow.
-    out->write( 'caught' ).
+    IF f > 0.
+      out->write( 'caught +Inf' ).
+    ENDIF.
 ENDTRY.`));
-  assert.equal(caught.stdout, "");
-  assert.match(caught.failed ?? "", /SPECIAL_VALUE_NOT_SUPPORTED: exception CX_SY_CONVERSION_OVERFLOW leaves \+Inf, -Inf or NaN in an f field/);
+  assert.deepEqual(caught, { stdout: "caught +Inf\n" });
   const decfloat16 = run("clas", classrun(`DATA d16 TYPE decfloat16.
 DATA d34 TYPE decfloat34.
-DATA t TYPE string VALUE \`1E400\`.
+DATA t TYPE string VALUE \`-1E400\`.
 d34 = t.
 TRY.
     TRY.
         d16 = d34.
       CLEANUP.
-        out->write( 'cleanup' ).
+        IF d16 < -1.
+          out->write( 'cleanup -Inf' ).
+        ENDIF.
     ENDTRY.
   CATCH cx_sy_conversion_error.
-    out->write( 'caught' ).
+    d34 = d16.
+    IF d34 = d16.
+      out->write( 'caught' ).
+    ENDIF.
 ENDTRY.`));
-  assert.equal(decfloat16.stdout, "");
-  assert.match(decfloat16.failed ?? "", /SPECIAL_VALUE_NOT_SUPPORTED: .* an infinity in a decfloat16 field/);
+  assert.deepEqual(decfloat16, { stdout: "cleanup -Inf\ncaught\n" });
   // nothing can read the target when nothing catches the exception
   const uncaught = run("clas", classrun(`DATA f TYPE f.
 DATA t TYPE string VALUE \`1E400\`.
