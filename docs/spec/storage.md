@@ -33,7 +33,7 @@ their fixed length.
 
 *Bytes in ABAP* is the length `DESCRIBE FIELD … LENGTH … IN BYTE MODE` is expected to give; for `string` and `xstring`
 that is the reference, not the content. abap2go keeps no such layout, so a program sees these numbers only there.
-Their test cases come with `DESCRIBE FIELD` (`describe.md`, step 9 of the milestone).
+Their test cases come with `DESCRIBE FIELD` (`describe.md`, specified in step 4 of the milestone).
 
 The decimals of a `p` do not depend on its length. More decimals than the 2 × length - 1 digits are expected to give
 only a warning: the field holds as many digits as its length gives, so `p LENGTH 1 DECIMALS 2` takes -0.09 to 0.09.
@@ -73,7 +73,7 @@ A value is a sequence of UTF-16 code units, big-endian, two bytes each ([`text.g
 - Lengths, offsets and order count code units. A surrogate without its partner is a valid content: a text can be cut
   between the two code units of a character.
 - A `string` has an even number of bytes and no fixed length. No upper limit is checked; offsets and lengths beyond the
-  range of `i` are step 10 of the milestone.
+  range of `i` are specified in step 4 of the milestone.
 
 ## Bytes: x, xstring
 

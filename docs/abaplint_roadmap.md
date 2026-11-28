@@ -283,7 +283,7 @@ at run time (`CX_SY_RANGE_OUT_OF_BOUNDS`), while a constant counts as static.
 [PR #4727](https://github.com/abaplint/abaplint/pull/4727), in 2.120.121.
 
 Valid code mistyped: [arcanist123/abaplint#36](https://github.com/arcanist123/abaplint/issues/36), an inline
-declaration from a signed or parenthesised calculation, is open and waits for compiler step 5 (see "Later").
+declaration from a signed or parenthesised calculation, is open and waits for compiler step 6 (see "Later").
 [arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22), the same from a calculation with a
 character-like operand, is fixed by [PR #4851](https://github.com/abaplint/abaplint/pull/4851), in the patch
 (2026-11-28). Before them, a number literal beyond the range of `i` typed `i`
@@ -497,8 +497,8 @@ Valid ABAP that abaplint mistypes, fails to parse or rejects:
 
 | Issue | What | Pick up with |
 |---|---|---|
-| [arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22) | an inline declaration from a calculation with a `c`, `n` or `string` operand (`DATA(x) = i * '2'.`, `i + n`, `i8 + '1'`, `+ n`) was typed `i`, `int8` or `n`; `p LENGTH 8 DECIMALS 0` is expected ([spec/calculation.md](spec/calculation.md), "Inline declarations"). Found 2026-11-28 through open-steamgate's `ANOMALY-2026-09-17-character-operand-calculation-type`. Fixed by [PR #4851](https://github.com/abaplint/abaplint/pull/4851), in the patch (2026-11-28): such an operand counts as `p` in every calculation, so conditions, parameters and the other uses see `p` too, also after a sign and for a string template after an operator. A signed packed value now fits a packed parameter of any length and decimals. Close the issue once the PR is merged | inline declarations (compiler step 5) |
-| [arcanist123/abaplint#36](https://github.com/arcanist123/abaplint/issues/36) | an inline declaration from a calculation that starts with a sign or is in parentheses (`DATA(x) = - p.`, `( p + 1 )`, `+ d`) gets the type of the operand; `p LENGTH 8 DECIMALS 0`, and `i` for `d`, `t` and `x`, are expected. Found 2026-11-28 while fixing #22. It changes `source.ts`, which [PR #4851](https://github.com/abaplint/abaplint/pull/4851) changes too, so the fix builds on that PR unless it is merged first | inline declarations (compiler step 5) |
+| [arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22) | an inline declaration from a calculation with a `c`, `n` or `string` operand (`DATA(x) = i * '2'.`, `i + n`, `i8 + '1'`, `+ n`) was typed `i`, `int8` or `n`; `p LENGTH 8 DECIMALS 0` is expected ([spec/calculation.md](spec/calculation.md), "Inline declarations"). Found 2026-11-28 through open-steamgate's `ANOMALY-2026-09-17-character-operand-calculation-type`. Fixed by [PR #4851](https://github.com/abaplint/abaplint/pull/4851), in the patch (2026-11-28): such an operand counts as `p` in every calculation, so conditions, parameters and the other uses see `p` too, also after a sign and for a string template after an operator. A signed packed value now fits a packed parameter of any length and decimals. Close the issue once the PR is merged | inline declarations (compiler step 6) |
+| [arcanist123/abaplint#36](https://github.com/arcanist123/abaplint/issues/36) | an inline declaration from a calculation that starts with a sign or is in parentheses (`DATA(x) = - p.`, `( p + 1 )`, `+ d`) gets the type of the operand; `p LENGTH 8 DECIMALS 0`, and `i` for `d`, `t` and `x`, are expected. Found 2026-11-28 while fixing #22. It changes `source.ts`, which [PR #4851](https://github.com/abaplint/abaplint/pull/4851) changes too, so the fix builds on that PR unless it is merged first | inline declarations (compiler step 6) |
 | [arcanist123/abaplint#28](https://github.com/arcanist123/abaplint/issues/28) | `strlen( )` and `numofchar( )` of a flat character-like structure are reported as not compatible: valid code rejected | structures |
 | [arcanist123/abaplint#29](https://github.com/arcanist123/abaplint/issues/29) | a move of an `x`, `xstring` or `i` field into a flat character-like structure is reported as incompatible: valid code rejected | structure assignments |
 | [arcanist123/abaplint#30](https://github.com/arcanist123/abaplint/issues/30) | `SET BIT` and `GET BIT` of a parameter of type `data` or `simple` are reported as not byte-like: valid code rejected | parameters of subroutines and methods |
@@ -520,7 +520,7 @@ Invalid ABAP that abaplint accepts:
 | [arcanist123/abaplint#32](https://github.com/arcanist123/abaplint/issues/32) | a move or comparison between a structure and a field, and a comparison between two structures, whose fragment views do not match (`c = s.` with a numeric component in `s`) are accepted | structure assignments, with #4642 |
 | [arcanist123/abaplint#33](https://github.com/arcanist123/abaplint/issues/33) | a structure as an operand of `&&`, also a character-like one, is accepted | `&&` and string templates |
 | [arcanist123/abaplint#34](https://github.com/arcanist123/abaplint/issues/34) | `DO ... VARYING` and `WHILE ... VARY` without `RANGE` are accepted where the two fields are not components of one structure | `DO ... VARYING`, once structures are compiled |
-| [arcanist123/abaplint#35](https://github.com/arcanist123/abaplint/issues/35) | `BIT-NOT` and `xstrlen( )` of an operand that is not byte-like are accepted | milestone steps 7 and 8 |
+| [arcanist123/abaplint#35](https://github.com/arcanist123/abaplint/issues/35) | `BIT-NOT` and `xstrlen( )` of an operand that is not byte-like are accepted | milestone steps 8 and 9 |
 | [#4772](https://github.com/abaplint/abaplint/issues/4772) | parentheses around an actual parameter of a method are accepted when the formal parameter is character-like, a date, a table or of type `data`; with a numeric parameter they are valid | method calls with parameters |
 | [#4775](https://github.com/abaplint/abaplint/issues/4775) | parentheses around a single operand in `NEW`. A check has to cover the forms of [#4779](https://github.com/abaplint/abaplint/issues/4779) too once they parse | objects and `NEW` |
 | [#4776](https://github.com/abaplint/abaplint/issues/4776) | parentheses around the work area of `MODIFY`, `COLLECT`, `READ TABLE` and `DELETE TABLE`, and a calculation there for the last three | internal tables |
@@ -784,11 +784,11 @@ Found and left for later (invalid code that is accepted; the issues are describe
   ([arcanist123/abaplint#33](https://github.com/arcanist123/abaplint/issues/33)), and `DO ... VARYING` and
   `WHILE ... VARY` without a `RANGE` that is needed
   ([arcanist123/abaplint#34](https://github.com/arcanist123/abaplint/issues/34))
-- [ ] with the string, byte and bit operators (milestone step 7): their operand types
+- [ ] with the string, byte and bit operators (milestone step 8): their operand types
   ([#4799](https://github.com/abaplint/abaplint/issues/4799),
   [#4800](https://github.com/abaplint/abaplint/issues/4800), fork #4 to #6) and `BIT-NOT` of an operand that is not
   byte-like ([arcanist123/abaplint#35](https://github.com/arcanist123/abaplint/issues/35))
-- [ ] with the built-in functions (milestone step 8): `xstrlen( )` of a field that is not byte-like (also #35)
+- [ ] with the built-in functions (milestone step 9): `xstrlen( )` of a field that is not byte-like (also #35)
 - [ ] rest of the inventory, not gone through yet: parameter passing, `EXPORT` and `IMPORT`, the database and file
   statements other than `OPEN DATASET`, table statements with structures, `ASSIGN ... CASTING` and Open SQL work
   areas

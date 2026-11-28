@@ -137,19 +137,19 @@ Exit criteria:
 
 ### Steps
 
-In this order. Each step leaves `npm test` passing and records its status under "The compiler". The static path
-comes before the language is widened, so every operation added after it is built on that path once, instead of on
-the generic path first and moved later. It comes after the special values, which still change the value model (a
-decfloat that holds infinities and NaN, the sign of a NaN) and add cells to the three tables it makes static, so it
-is built on the final value model (revised 2026-11-28). The specifications of steps 6, 8 and 9 do not depend on the
-compiler and can be written ahead of their step.
+In this order. Each step leaves `npm test` passing and records its status under "The compiler". **Every rule of
+the milestone is specified, with its cells, and run on the generic path before any path is made faster** (revised
+2026-11-28): the static path is built on the full rule tables and the final value model, so no rule found later
+changes a cell function it has already fixed. The static path still comes before the compiler is widened, so every
+operation the compiler adds after it is compiled on that path once, instead of on the generic path first and moved
+later; the generic path is the runtime's, and the static path dispatches to the same functions.
 
 1. [x] **Layer 2 and the scope pass** (priority set 2026-11-27; details under "Next"): the `VALUE` literal
    that does not convert (abaplint#4712, done 2026-11-28), the Unicode flag and fixed-point arithmetic in the scope
    pass (done 2026-11-28), the non-Unicode-only forms (those of the statements done 2026-11-28; those of the
-   operators and functions come with steps 7 and 8), and the ports of the PRs that only add checks, of those the
+   operators and functions come with steps 8 and 9), and the ports of the PRs that only add checks, of those the
    milestone needs only: for the statements compiled today abaplint#4739, #4741, #4761 and fork #1 to #3 (the fork's
-   #4 to #6 come in step 7, abaplint#4635 waits for classes). Done 2026-11-28: the pin is on 2.120.125, which has
+   #4 to #6 come in step 8, abaplint#4635 waits for classes). Done 2026-11-28: the pin is on 2.120.125, which has
    #4739 and the `COMPUTE` fix (PR abaplint#4844), and #4741, #4761 and fork #1 to #3 are ported
    (`src/check/comparison.ts`,
    `src/check/case.ts`) and out of the patch (`patches/abaplint-skipped.txt`, which keeps the fork's #4 to #6 out
@@ -173,15 +173,40 @@ compiler and can be written ahead of their step.
    with base 1 and an infinite `f` exponent); then the runtime holds them as `spec/storage.md` says, every cell of
    `special_conversion.tsv`, `special_calculation.tsv`, `special_comparison.tsv` and
    `special_comparison_expr.tsv` of an operation that exists passes, on the generic path those the runtime has, end
-   to end those the compiler compiles, and `SPECIAL_VALUE_NOT_SUPPORTED` goes. The other cells pass with the step
-   that adds their operation: `CONV` and `EXACT` in step 5, the cells of `special_template.tsv` with string templates
-   in step 6, the other numeric functions and `IS INITIAL` in step 7. Done 2026-11-28 (under "The compiler")
-4. [ ] **The static path for what compiles today** ([aot_for_abap.md](aot_for_abap.md), "Static operands"): the
+   to end those the compiler compiles, and `SPECIAL_VALUE_NOT_SUPPORTED` goes. The other cells pass on the
+   generic path in step 4, and end to end with the step that compiles their operation: `CONV` and `EXACT` in step 6,
+   the cells of `special_template.tsv` with string templates in step 7, the other numeric functions and `IS INITIAL`
+   in step 8. Done 2026-11-28 (under "The compiler")
+4. [ ] **Every rule of the milestone specified and run on the generic path** (decided 2026-11-28). Each item is a
+   specification with its cells first, then the runtime, until its cells pass on the generic path. The step is done
+   when no cell of `runtime/go/abap/testdata` is pending or unsupported on the generic path; the cells that say
+   nothing about it (`IN`, a syntax error with static types, a static `f` pair with a NaN) stay as they are
+   - string templates and their format options: `spec/templates.md`, the template rules per kind and every format
+     option, with cells; then the cells of `special_template.tsv` and the template cells of
+     `calculation_contexts.tsv` pass. The options that read customizing (`CURRENCY`, `COUNTRY`, `ENVIRONMENT`,
+     `TIMEZONE`) are specified in full, and what they read is a static input of the session, taken from the user
+     setup file as the user settings are (decided 2026-11-28)
+   - the numeric built-in functions: the rest of the calculation type table (`sign ceil floor trunc frac exp log
+     log10 nmax nmin round rescale` and the trigonometric and hyperbolic functions), with `**`, `exp` and `log` on
+     `f` settled first (see "Data-dependent differences"); then their cells of `special_calculation.tsv` pass
+   - subfields: `spec/substring.md` with a table of cells, offset and length on every kind, the whole-field forms
+     (`u(*)`, `i+0`, `i(4)`), static and variable bounds, and bounds beyond the range of `i`
+   - the text, byte, length, bit and `utclong` functions and the string and byte processing statements:
+     `spec/functions.md` and its cells, the case mapping over non-ASCII characters settled first
+   - `DESCRIBE FIELD`: `spec/describe.md` and its cells
+   - what is specified and not run yet: the predicates and the string, byte and bit operators with `sy-fdpos`
+     (`comparison_predicate*.tsv`, `case_upper.tsv`), `IS INITIAL`, `boolc( )`, `xsdbool( )`, `utclong_current( )`,
+     `EXACT` of a data object, and the 72 pending cells (7 conversions, 65 `VALUE` start values)
+   - the open points of the specifications: a sum with an inexact interim result into a `string`, `ipow( )` with a
+     special exponent for the other bases, `DO n TIMES` with a special result and with a value beyond the range of
+     `i`; and, written down as refusals at build time with their cells, a `CP` pattern ending in a `#` that escapes
+     nothing and a numeric function as the right operand of a string, byte or bit operator
+5. [ ] **The static path for what compiles today** ([aot_for_abap.md](aot_for_abap.md), "Static operands"): the
    conversion cells as Go functions with `abap.Convert` dispatching to them, direct calls for static moves, the
    calculation type and the comparison type fixed at build time, native `i`, `int8` and `f` arithmetic with
    overflow checks, all checked against every cell, the special values included. A test asserts that the Go of every
    end-to-end program has no call of the generic path. The benchmarks are recorded before and after
-5. [ ] **Declarations and moves**: `CONSTANTS`, `TYPES`, every data element and domain of the package, inline
+6. [ ] **Declarations and moves**: `CONSTANTS`, `TYPES`, every data element and domain of the package, inline
    declarations, `MOVE`, `CLEAR`, `CONV`, `EXACT`, `abap_true` and `abap_false`, `sy-subrc`; the whole-field
    subfields (`u(*)`, `i+0`, `i(4)`, compiled as the field); the six transpiler fixtures that move a literal, run
    as written. Before them, in abaplint, the types the compiler would take over wrongly: an operand after a
@@ -190,22 +215,18 @@ compiler and can be written ahead of their step.
    typed `i`, arcanist123/abaplint#22). #18 (PR abaplint#4850; the rest is arcanist123/abaplint#24 to #27) and #22
    (PR abaplint#4851) are fixed and in the patch (2026-11-28). Left are #17, and an inline declaration from a signed
    or parenthesised calculation (`DATA(x) = ( p + 1 ).` keeps the operand's decimals, arcanist123/abaplint#36)
-6. [ ] **String templates, then `WRITE` of strings only**: the rest of the output formatting table specified (the
-   template rules per kind and the format options), templates and `&&` compiled, then `WRITE` of other operands
-   refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
-7. [ ] **Arithmetic and predicates**
+7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled on the static path, then
+   `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
+8. [ ] **Arithmetic and predicates**, compiled on the static path
    - `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and the rest of `calculation_contexts.tsv`
-   - the numeric built-in functions: the rest of the calculation type table specified, `**`, `exp` and `log` on `f`
-     settled first (see "Data-dependent differences")
+   - the numeric built-in functions
    - `b` and `s` with their ranges and overflow, on the patch, which carries PR abaplint#4631 until a release has it
    - `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
      all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN`, with the checks of fork #4 to #6
      ported to layer 2 first
-8. [ ] **Built-in functions and string statements**: `spec/functions.md` and its test cases, the case mapping
-   settled over non-ASCII characters first, then the functions and statements compiled on the static path
-9. [ ] **`DESCRIBE FIELD`**: `spec/describe.md` and its test cases, then compiled as constants of the build
-10. [ ] **The last data-dependent items**: `DO n TIMES` and the offsets and lengths of subfields beyond the range of
-    `i`, specified, then matched or made a runtime error
+9. [ ] **Built-in functions and string statements**, compiled on the static path
+10. [ ] **Subfields and `DESCRIBE FIELD`**: the whole-field forms compiled as the field, the bounds beyond the range
+    of `i` as specified, `DESCRIBE FIELD` as constants of the build
 11. [ ] **Close**: every transpiler fixture within the milestone runs, every exit criterion is checked off, and the
     benchmarks are recorded here
 
@@ -363,7 +384,7 @@ Done:
   conversions, arithmetic, comparisons, `DO` and subfields follow the specification; the compiler compares two
   statically typed `f` with `abap.CompareFloat`. The value an exception leaves is stored and the program goes on, so
   `SPECIAL_VALUE_NOT_SUPPORTED` and its exception to the guiding principle are gone. `WRITE` and `out->write( )` of
-  `f` and decimal floating point numbers are refused instead, ahead of step 6. `MOD` of two decimal infinities ends
+  `f` and decimal floating point numbers are refused instead, ahead of step 7. `MOD` of two decimal infinities ends
   with `RUNT_INTERNAL_ERROR`; `ipow( )` that does not finish waits without using the processor
   - every cell of the four tables that the runtime runs passes on the generic path, and every one the compiler
     compiles passes end to end (2,577 of `special_calculation.tsv`, 817 of `special_comparison.tsv`, 3,877 of
@@ -488,14 +509,14 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
       and `s`, are in [spec/conversion.md](spec/conversion.md), "The literal of VALUE", with 3,637 cells
       (`value_literal.tsv`). A move of such a literal (`b = 300.`) stays valid and a run-time error. The cells found
       that the runtime did not finish a conversion of a text with an exponent far beyond a decimal floating point
-      number (`'1E99999999999'`): fixed. Left: a constant named after `VALUE`, with `CONSTANTS` in step 5
+      number (`'1E99999999999'`): fixed. Left: a constant named after `VALUE`, with `CONSTANTS` in step 6
     - [x] the Unicode flag (2026-11-28): the compiler did not read `UCCHECK`, so a program without it was compiled as
       Unicode. The scope pass refuses it now (below)
   - port the checks of the waiting PRs on the abaplint fork and of the abaplint PRs that only add checks (listed in
     [abaplint_roadmap.md](abaplint_roadmap.md), "Invalid syntax to fix, without a check in the compiler"), one at a
     time, each leaving the abaplint patch as its port lands, and only those milestone 1 needs (decided 2026-11-28):
     abaplint#4739 (`RETRY`), #4741 (comparison types) and #4761, then fork #1 to #3 (`CASE`, `WHEN` and parentheses
-    in comparisons) in step 1; fork #4 to #6 (string and byte operators) in step 7, with those operators.
+    in comparisons) in step 1; fork #4 to #6 (string and byte operators) in step 8, with those operators.
     abaplint#4635 (a `READ-ONLY` attribute written from outside its class) waits until classes are compiled, and
     stays in the patch until then. The upstream PRs stay open for the maintainer, without further rebasing
   - [x] the non-Unicode-only forms in a Unicode program (2026-11-28, `src/check/additions.ts`,
