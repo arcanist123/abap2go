@@ -158,7 +158,9 @@ compiler and can be written ahead of their step.
 2. [ ] **The value model and the test harness**
    - `spec/storage.md`: the layout per kind (Go representation, size, ranges of lengths and values, initial value,
      invariants), the special values included (a decfloat that holds infinities and NaN, the sign of a NaN), and a
-     check of the invariants in the runtime that every test runner calls after each cell
+     check of the invariants in the runtime that every test runner calls after each cell. Done 2026-11-28:
+     [spec/storage.md](spec/storage.md) and `abap.CheckValue`, called by the Go runners; the end-to-end runner (the
+     third item) is to call it from the programs it builds
    - every rule table run against the generic path. Runners are added for the tables no test reads yet
      (`calculation_contexts`, `comparison_expr`, `comparison_predicate*`, `case_upper`, `special_*`); cells of
      operations the runtime lacks run as todos, as the transpiler fixtures do, so progress shows
@@ -309,6 +311,11 @@ Done:
     first `WHEN` (syntax errors there), comparisons of kinds without a comparison type (`d` with `t`, `utclong` with
     anything but `c`, `string` and `utclong`), a non-numeric single operand against an arithmetic expression, the other
     predicates (`IS`, `IN`, `CO`, …)
+- the memory layout (2026-11-28, [spec/storage.md](spec/storage.md), `runtime/go/abap/invariants.go`): per kind the
+  Go representation, its size, the lengths and values, the initial value and the invariants, with the representation of
+  the decimal floating point special values decided for step 3. `abap.CheckType` and `abap.CheckValue` check them, and
+  the Go test runners call the check after each cell; every cell they run holds. Found on the way and fixed: a `d`
+  started as blanks instead of `00000000`
 - the arithmetic tests of abaplint/transpiler as end-to-end fixtures (2026-11-25, `test/transpiler/*.txt`, run by
   `test/transpiler.test.ts`, MIT, see `NOTICE`): the 157 ABAP snippets of `test/operators/arithmetics*.ts`,
   `mod.ts`, `test/types/*_operations.ts`, `integer8_calculation_type.ts` and `conversion_no_number.ts`, one

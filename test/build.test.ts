@@ -221,6 +221,8 @@ const conversions: [string, string, string][] = [
   ["utclong from text", "DATA u TYPE utclong. DATA s TYPE string VALUE `2024-02-29T12:34:56,5`. u = s. out->write( u ).", "2024-02-29 12:34:56.5000000\n"],
   ["n keeps only the digits of text", "DATA n TYPE n LENGTH 4. n = 'a1b2c3'. out->write( n ).", "0123\n"],
   ["same type is a copy", "DATA a TYPE c LENGTH 3 VALUE 'ab'. DATA b TYPE c LENGTH 3. b = a. out->write( data = b name = 'b' ).", "b = ab\n"],
+  ["d and t start as zeros", "DATA d TYPE d. DATA t TYPE t. out->write( d ). out->write( t ).", "00000000\n000000\n"],
+  ["p with more decimals than digits", "DATA p TYPE p LENGTH 1 DECIMALS 2 VALUE '0.09'. out->write( p ).", "0.09 \n"],
 ];
 for (const [name, body, stdout] of conversions) {
   test(`classrun conversion: ${name}`, () => {

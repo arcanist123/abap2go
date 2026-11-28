@@ -1,7 +1,8 @@
 package abap
 
 // The elementary types and how their values are held. Values are native Go values, never byte layouts (see the
-// storage decision in docs/aot_for_abap.md):
+// storage decision in docs/aot_for_abap.md; the ranges and invariants per kind are in docs/spec/storage.md, and
+// invariants.go checks them):
 //
 //	c, n, d, t   string of exactly Length UTF-16 code units, big-endian (d: 8, t: 6), see text.go
 //	string       string of UTF-16 code units, big-endian
@@ -103,9 +104,9 @@ func TypeP(length, decimals int) Type { return Type{Kind: KindP, Length: length,
 // Initial is the initial value of t, in its Go representation.
 func Initial(t Type) any {
 	switch t.Kind {
-	case KindC, KindD:
+	case KindC:
 		return repeatText(' ', t.textLength())
-	case KindN, KindT:
+	case KindN, KindD, KindT:
 		return repeatText('0', t.textLength())
 	case KindString:
 		return ""

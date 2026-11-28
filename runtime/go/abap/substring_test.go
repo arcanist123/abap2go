@@ -61,6 +61,9 @@ func TestSubstring(t *testing.T) {
 	for _, c := range cases {
 		hasLength := c.len != rest
 		st, sv, exc := substring(c.t, c.v, c.off, c.len, hasLength)
+		if exc == "" {
+			checkValue(t, st, sv)
+		}
 		got := exc
 		if exc == "" {
 			got = ToUTF8(sv)
@@ -86,7 +89,9 @@ func TestOverwrite(t *testing.T) {
 	v := FromUTF8("abcdefghij")
 	st, _ := Substring(TypeC(10), v, 2, 3, true)
 	sub := MustConvert[string](TypeString, FromUTF8("XYZW"), st)
-	if got := ToUTF8(Overwrite(TypeC(10), v, 2, sub)); got != "abXYZfghij" {
+	r := Overwrite(TypeC(10), v, 2, sub)
+	checkValue(t, TypeC(10), r)
+	if got := ToUTF8(r); got != "abXYZfghij" {
 		t.Errorf("c: got %q", got)
 	}
 	if got := Overwrite(TypeX(4), "\x01\x02\x03\x04", 1, "\xff\xee"); got != "\x01\xff\xee\x04" {

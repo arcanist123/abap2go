@@ -99,7 +99,9 @@ func convertCell(t *testing.T, srcName, value, dstName string) string {
 			return "SET:" + describe(err)
 		}
 	}
+	checkValue(t, src, v)
 	r, err := Convert(src, v, dst)
+	checkLeft(t, dst, r, err)
 	if err != nil {
 		return describe(err)
 	}
@@ -114,6 +116,7 @@ func convertTargetCell(t *testing.T, srcName, value, dstName, start string) stri
 	if err != nil {
 		t.Fatalf("start value %q of %s: %v", start, dstName, err)
 	}
+	checkValue(t, dst, before)
 	var v any
 	switch src.Kind {
 	case KindC, KindN, KindD, KindT:
@@ -123,7 +126,9 @@ func convertTargetCell(t *testing.T, srcName, value, dstName, start string) stri
 			return "SET:" + describe(err)
 		}
 	}
+	checkValue(t, src, v)
 	r, err := Convert(src, v, dst)
+	checkLeft(t, dst, r, err)
 	if err == nil {
 		return readout(dst, r)
 	}

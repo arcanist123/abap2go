@@ -94,6 +94,7 @@ func calculationCell(t *testing.T, cols []string) string {
 			if o.set != nil {
 				return "SET:" + describe(o.set)
 			}
+			checkValue(t, o.t, o.v)
 			ops[name] = o
 		}
 	}
@@ -110,10 +111,12 @@ func calculationCell(t *testing.T, cols []string) string {
 		if err != nil {
 			t.Fatalf("result field %s: %v", target, err)
 		}
+		checkValue(t, dst, v)
 		opText, rest, _ := strings.Cut(expr, " ")
 		op := map[string]Op{"+=": OpAdd, "-=": OpSubtract, "*=": OpMultiply, "/=": OpDivide}[opText]
 		e := Binary(op, Operand(dst, v), p.parse(rest))
 		r, err := Calculate(e, dst)
+		checkLeft(t, dst, r, err)
 		if err != nil {
 			return describe(err)
 		}
@@ -130,6 +133,7 @@ func calculationCell(t *testing.T, cols []string) string {
 		} else {
 			typ, r, err = CalculateInline(p.parse(expr))
 		}
+		checkLeft(t, typ, r, err)
 		prefix := typeNameOf(typ) + ":"
 		if err != nil {
 			return prefix + describe(err)
@@ -150,12 +154,14 @@ func calculationCell(t *testing.T, cols []string) string {
 			typ = parseTypeName(t, strings.ReplaceAll(typeName, "_", "."))
 		}
 		r, err = CalculateExact(p.parse(inner), typ)
+		checkLeft(t, typ, r, err)
 		if err == nil {
 			r, err = Convert(typ, r, dst)
 		}
 	} else {
 		r, err = Calculate(p.parse(expr), dst)
 	}
+	checkLeft(t, dst, r, err)
 	if err != nil {
 		return describe(err)
 	}
