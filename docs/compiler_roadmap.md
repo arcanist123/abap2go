@@ -124,9 +124,9 @@ Exit criteria:
 - [ ] `DESCRIBE FIELD` specified per kind (`spec/describe.md` and its test cases): the type code, the length in
   both modes and the decimals, for every kind and length, also for fields typed through a data element
 - [ ] the syntax errors on elementary fields are reported before the lowering: the `VALUE` literal that does not
-  convert (abaplint#4712), the ranges of `b` and `s`, the non-Unicode-only forms; the scope pass refuses a program
-  without the Unicode flag or without fixed-point arithmetic; `COMPUTE` is typed by abaplint (PR abaplint#4844, in
-  2.120.125)
+  convert (abaplint#4712), the ranges of `b` and `s`, the non-Unicode-only forms, the format options of string
+  templates (arcanist123/abaplint#38 to arcanist123/abaplint#42); the scope pass refuses a program without the Unicode
+  flag or without fixed-point arithmetic; `COMPUTE` is typed by abaplint (PR abaplint#4844, in 2.120.125)
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
   milestone
 - [ ] the transpiler fixtures within the milestone run end to end, the six literal moves as written
@@ -189,10 +189,13 @@ later; the generic path is the runtime's, and the static path dispatches to the 
      expression without format options, 1,991 cells (`template.tsv`), and `WIDTH`, `ALIGN`, `PAD`, `CASE`, `SIGN`
      and `ZERO`, 3,819 cells (`template_options.tsv`); a `WIDTH` that gives no result in ABAP ends the program with
      `RUNT_INTERNAL_ERROR` (decided 2026-11-28). Next: `DECIMALS`, `STYLE` and `EXPONENT`.
-     **Priority (set 2026-11-28): abaplint's handling of the format options**, before the next round is specified: the
-     options that do not parse (arcanist123/abaplint#37, 797 cells), the invalid values accepted (#38) and `SIGN` and
-     `ZERO` on operands that are not numeric (#39), each a PR upstream and then in the patch, as for `COMPUTE`
-     ([abaplint_roadmap.md](abaplint_roadmap.md), "Now")
+     **Priority (set 2026-11-28): abaplint's handling of the format options**, before the next round is specified. The
+     options that do not parse (arcanist123/abaplint#37, 797 cells) are valid code: fixed in abaplint, PR
+     abaplint#4853 (open), and then in the patch, as for `COMPUTE` ([abaplint_roadmap.md](abaplint_roadmap.md), "Now").
+     Invalid code that abaplint accepts is not fixed there: it is checked in layer 2, in `src/check/` (as
+     [abaplint_roadmap.md](abaplint_roadmap.md), "Two layers", decides): invalid values (arcanist123/abaplint#38),
+     `SIGN` and `ZERO` on operands that are not numeric (arcanist123/abaplint#39) and options which exclude each other
+     (arcanist123/abaplint#40 to arcanist123/abaplint#42); details under "Next"
    - the numeric built-in functions: the rest of the calculation type table (`sign ceil floor trunc frac exp log
      log10 nmax nmin round rescale` and the trigonometric and hyperbolic functions), with `**`, `exp` and `log` on
      `f` settled first (see "Data-dependent differences"); then their cells of `special_calculation.tsv` pass
@@ -386,7 +389,7 @@ Done:
     one time stamp), and 7 conversions (the last second of 9999-12-31 into `utclong`, `-0.0` and `-1E-400` into `f`)
     ([spec/conversion.md](spec/conversion.md), "The literal of VALUE" and "Known gaps"). 797 cells of
     `template_options.tsv` wait for abaplint to parse their options (2026-11-28, arcanist123/abaplint#37, a priority,
-    see step 4); the static path refuses them as syntax errors
+    PR abaplint#4853, see step 4); the static path refuses them as syntax errors
   - `test/contexts.test.ts` and `test/comparison_expr.test.ts` are gone: the runner runs every cell they ran
 - special values (2026-11-28, [spec/special_values.md](spec/special_values.md), `runtime/go/abap/special.go`): a
   decimal floating point value holds the infinities and NaN (`form`), the runtime sets the sign of an `f` NaN, and
@@ -528,6 +531,19 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
     in comparisons) in step 1; fork #4 to #6 (string and byte operators) in step 8, with those operators.
     abaplint#4635 (a `READ-ONLY` attribute written from outside its class) waits until classes are compiled, and
     stays in the patch until then. The upstream PRs stay open for the maintainer, without further rebasing
+  - [ ] the format options of string templates (priority, see step 4): the invalid code abaplint accepts, with no
+    abaplint PR. The snippets, valid ones included, are in the issues
+    - [ ] a data object, literal, built-in function or arithmetic expression where a keyword is expected, `PAD` other
+      than a `c` or `string` data object, a `utclong` as `WIDTH` or as a dynamic value (arcanist123/abaplint#38)
+    - [ ] `SIGN` and `ZERO` on an operand that is not numeric, `ALPHA` with `ALIGN` or `PAD`
+      (arcanist123/abaplint#39)
+    - [ ] `XSD` with any option but `WIDTH`, `ALIGN`, `PAD`, `CASE` and `ZERO` (arcanist123/abaplint#40)
+    - [ ] date, time and time stamp options with options they exclude (arcanist123/abaplint#41)
+    - [ ] `CURRENCY` with `DECIMALS`, `EXPONENT` or a `STYLE` keyword, `NUMBER` with `COUNTRY`, `DECIMALS` with the
+      two scale preserving styles (arcanist123/abaplint#42). abaplint reports `STYLE` with `SIGN`, and `EXPONENT` with
+      another `STYLE` keyword than `SCIENTIFIC`
+    - the code of arcanist123/abaplint#40 and arcanist123/abaplint#41 parses only with PR abaplint#4853, so the patch
+      takes that first
   - [x] the non-Unicode-only forms in a Unicode program (2026-11-28, `src/check/additions.ts`,
     `string_operands.ts`, `structure_offset.ts`): missing additions of `OPEN DATASET` and `DESCRIBE`, operands of
     string and byte statements that are not character-like or byte-like, offsets and lengths on structures. What is
