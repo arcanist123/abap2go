@@ -57,7 +57,7 @@ The design follows from this:
 
 ## Getting started
 
-1. Install [Node.js](https://nodejs.org) and [Go](https://go.dev) 1.24 or later.
+1. Install [Node.js](https://nodejs.org) and [Go](https://go.dev) 1.27 or later.
 2. Run `npm install`.
 3. Build and run the examples:
 
