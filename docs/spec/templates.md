@@ -8,7 +8,7 @@ Expressions* and *Formatting Options*.
 
 **Status (2026-11-28).** Specified: the text of an embedded expression without format options, with 1,991 cells
 ([`template.tsv`](../../runtime/go/abap/testdata/template.tsv)), and the options `WIDTH`, `ALIGN`, `PAD`, `CASE`,
-`SIGN` and `ZERO`, with 3,812 cells
+`SIGN` and `ZERO`, with 3,819 cells
 ([`template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv)). The rest of the inventory below
 lists what is to be specified. The special values in templates are specified in [special_values.md](special_values.md), "String
 templates", with 315 cells (`special_template.tsv`), and the embedded arithmetic expressions in
@@ -83,7 +83,7 @@ it combines with the others. Cells over every kind it applies to and the boundar
 
 ### Layout, case and sign: `WIDTH`, `ALIGN`, `PAD`, `CASE`, `SIGN`, `ZERO`
 
-Specified 2026-11-28, with 3,812 cells
+Specified 2026-11-28, with 3,819 cells
 ([`template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv)). A statically typed operand and a
 generic one give the same text.
 
@@ -157,8 +157,9 @@ A text longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE` (`WIDT
 expected to give a result at all: as far as we know, the kernel ends the session or does not return, without a
 runtime error a program could see, for a negative `WIDTH` together with `CENTER` (also through `ALIGN = (3)`), and for
 a `WIDTH` more than 2³¹ below the length of the text (`-2147483647` with `ab`, while `-2147483646` has no effect).
-**Open:** what an abap2go program does then; a runtime error that ends it, as `RUNT_INTERNAL_ERROR` does
-([special_values.md](special_values.md)), is the candidate. These have no cells.
+An abap2go program ends then with the runtime error `RUNT_INTERNAL_ERROR` (decided 2026-11-28), as for `MOD` of two
+decimal infinities ([special_values.md](special_values.md)): it cannot be caught, and no `CLEANUP` block runs. Their
+cells expect `DUMP:RUNT_INTERNAL_ERROR`; this result is abap2go's, not ABAP's.
 
 **Calculated expressions** give the text of their result as without format options, then the options apply:
 `p * 1` with a `p` of -1.50 and `SIGN = RIGHT` is `1.500-`, `i * 0` with `ZERO = NO` is empty.
@@ -206,14 +207,13 @@ cover every kind with its boundaries, and for `f` and decimal floating point num
 subnormal values and random values. Characters the table has no notation for (tab, line feed) have no cells.
 
 [`runtime/go/abap/testdata/template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv) holds the
-cells of the options, in the same notation, with `EXC:<class>` for an exception and `SYNTAX` for a syntax error with
-the static type: 3,547 texts, 183 exceptions, 82 syntax errors. They cover `WIDTH` from -1 to 40 on every kind,
+cells of the options, in the same notation, with `EXC:<class>` for an exception, `SYNTAX` for a syntax error with
+the static type and `DUMP:<runtime error>`: 3,547 texts, 183 exceptions, 82 syntax errors, 7 runtime errors. They cover `WIDTH` from -1 to 40 on every kind,
 `ALIGN` with widths around the length of the text, `PAD` with empty, blank and longer texts, `CASE` on every kind and
 on letters beyond ASCII, `SIGN` and `ZERO` on every numeric kind with zeros of both signs and with the layout options,
 the dynamic values from -1 to 7 and 99, values of other types, the order of the checks, and 685 random combinations
 of the six options. Without cells: a `PAD` whose first code unit is one half of a character outside the Basic
-Multilingual Plane (the table has no notation for a lone surrogate), results of 100,000 characters and more, and the
-widths that give no result.
+Multilingual Plane (the table has no notation for a lone surrogate), and results of 100,000 characters and more.
 
 To come: the cells of the other options, with the expected text or exception, and the setup for the options that
 read one.

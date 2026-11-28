@@ -1,6 +1,6 @@
 # The format options WIDTH, ALIGN, PAD, CASE, SIGN and ZERO of an embedded expression, see docs/spec/templates.md.
-# Columns: type, value, format options, expected: the result of |{ a <options> }| in [], EXC:<class>, or SYNTAX
-# for a syntax error with the static type. The value is set as in template.tsv.
+# Columns: type, value, format options, expected: the result of |{ a <options> }| in [], EXC:<class>, SYNTAX for a
+# syntax error with the static type, or DUMP:<runtime error>. The value is set as in template.tsv.
 c5	[]	WIDTH = -1	[]
 c5	[]	WIDTH = 0	[]
 c5	[]	WIDTH = 1	[ ]
@@ -3731,6 +3731,13 @@ c5	[ab]	WIDTH = 0 ALIGN = RIGHT	[ab]
 c5	[ab]	WIDTH = 1 ALIGN = RIGHT	[ab]
 c5	[ab]	WIDTH = 0 ALIGN = CENTER	[ab]
 c5	[ab]	WIDTH = 2147483647	EXC:CX_SY_STRING_SIZE_TOO_LARGE
+c5	[ab]	WIDTH = -1 ALIGN = CENTER	DUMP:RUNT_INTERNAL_ERROR
+c5	[ab]	WIDTH = -5 ALIGN = CENTER	DUMP:RUNT_INTERNAL_ERROR
+c5	[ab]	WIDTH = -1 ALIGN = (3)	DUMP:RUNT_INTERNAL_ERROR
+utclong	2024-02-29T12:34:56	WIDTH = -1 ALIGN = CENTER	DUMP:RUNT_INTERNAL_ERROR
+c5	[ab]	WIDTH = -2147483647	DUMP:RUNT_INTERNAL_ERROR
+c5	[ab]	WIDTH = -2147483648	DUMP:RUNT_INTERNAL_ERROR
+c5	[abcde]	WIDTH = -2147483644	DUMP:RUNT_INTERNAL_ERROR
 c5	[ab]	SIGN = LEFT	SYNTAX
 n5	[00123]	SIGN = LEFT	SYNTAX
 d	[20240229]	SIGN = LEFT	SYNTAX

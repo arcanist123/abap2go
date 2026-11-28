@@ -233,6 +233,22 @@ argument otherwise).
 Reviewed 2026-11-26 against abaplint `main` `fc504b57`: every open issue in this file still behaves on `main` as it
 describes. PRs and fork issues reviewed again on 2026-11-27.
 
+**Next, priority set 2026-11-28: the format options of string templates.** Found with the cells of
+[spec/templates.md](spec/templates.md), "Layout, case and sign" (`template_options.tsv`); each issue becomes a PR
+upstream and then goes into the patch, in this order:
+- [ ] [arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37) valid options that do not parse:
+  `CASE`, `ZERO`, `XSD`, `DATE` and `TIME` only parse as the single option of an embedded expression
+  (`{ c WIDTH = 10 PAD = 'x' CASE = UPPER }`, `{ i SIGN = LEFTPLUS ZERO = NO }` fail), `SIGN` and `ZERO` have no
+  dynamic form (`SIGN = (k)`), and the dynamic form takes no negative number (`ALIGN = (-1)`). 797 cells wait for
+  it. Which combinations exclude each other is a matter of the check, not of the parser
+- [ ] [arcanist123/abaplint#38](https://github.com/arcanist123/abaplint/issues/38) invalid values accepted: a data
+  object, a literal, a built-in function or an arithmetic expression where a keyword is expected (`ALIGN = c`,
+  `ALIGN = 1`, `ZERO = abap_true`, `ALIGN = abs( i )`), `PAD` of a type other than `c` and `string` or as an
+  expression, a `utclong` as `WIDTH` or as a dynamic value
+- [ ] [arcanist123/abaplint#39](https://github.com/arcanist123/abaplint/issues/39) `SIGN` and `ZERO` on an operand
+  that is not numeric (also a text literal and a generic operand such as `TYPE data`), and `ALPHA` with `ALIGN` or
+  `PAD`, are accepted
+
 **Done 2026-11-28: `COMPUTE` upstream** (priority set the same day). abaplint's syntax check skipped the statement,
 so valid code in it got no types or references (see "Open, layer 1" under "Syntax checks to move out of the
 compiler"). [PR #4844](https://github.com/abaplint/abaplint/pull/4844) adds a `Compute` handler that checks the
@@ -497,7 +513,6 @@ Valid ABAP that abaplint mistypes, fails to parse or rejects:
 
 | Issue | What | Pick up with |
 |---|---|---|
-| none yet, a PR to come | format options of a string template that do not parse (found 2026-11-28 through `template_options.tsv`, 797 cells): `CASE`, `ZERO`, `DATE`, `TIME` and `XSD` only parse as the single option of an embedded expression (`{ x WIDTH = 10 PAD = 'x' CASE = UPPER }`, `{ x SIGN = LEFT ZERO = NO }` fail), `SIGN` and `ZERO` have no dynamic form (`SIGN = (k)`), and the dynamic form takes neither a text literal nor a negative number (`ALIGN = ('2')`, `ALIGN = (-1)`). ABAP is expected to accept every combination of these options in any order, the combinations that exclude each other being syntax errors of the check, not of the parser ([spec/templates.md](spec/templates.md), "Layout, case and sign") | string templates, before their cells run end to end (compiler step 7) |
 | [arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22) | an inline declaration from a calculation with a `c`, `n` or `string` operand (`DATA(x) = i * '2'.`, `i + n`, `i8 + '1'`, `+ n`) was typed `i`, `int8` or `n`; `p LENGTH 8 DECIMALS 0` is expected ([spec/calculation.md](spec/calculation.md), "Inline declarations"). Found 2026-11-28 through open-steamgate's `ANOMALY-2026-09-17-character-operand-calculation-type`. Fixed by [PR #4851](https://github.com/abaplint/abaplint/pull/4851), in the patch (2026-11-28): such an operand counts as `p` in every calculation, so conditions, parameters and the other uses see `p` too, also after a sign and for a string template after an operator. A signed packed value now fits a packed parameter of any length and decimals. Close the issue once the PR is merged | inline declarations (compiler step 6) |
 | [arcanist123/abaplint#36](https://github.com/arcanist123/abaplint/issues/36) | an inline declaration from a calculation that starts with a sign or is in parentheses (`DATA(x) = - p.`, `( p + 1 )`, `+ d`) gets the type of the operand; `p LENGTH 8 DECIMALS 0`, and `i` for `d`, `t` and `x`, are expected. Found 2026-11-28 while fixing #22. It changes `source.ts`, which [PR #4851](https://github.com/abaplint/abaplint/pull/4851) changes too, so the fix builds on that PR unless it is merged first | inline declarations (compiler step 6) |
 | [arcanist123/abaplint#28](https://github.com/arcanist123/abaplint/issues/28) | `strlen( )` and `numofchar( )` of a flat character-like structure are reported as not compatible: valid code rejected | structures |
