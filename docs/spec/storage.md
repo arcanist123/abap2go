@@ -146,6 +146,6 @@ representation of its type or breaks an invariant above:
 | `decfloat16`, `decfloat34` | the coefficient and the exponent within the format |
 | `utclong` | 0 to the largest value |
 
-The Go test runners of the rule tables call it **after each cell**, for the operands of the cell and for the value it
-leaves, the one a target is left with after an exception included. Generated code does not call it. The compiled
-programs of the end-to-end tests do not check it yet.
+The runners of the rule tables call it **after each cell**, for the operands of the cell and for the value it leaves,
+the one a target is left with after an exception included: the Go test runners on the generic path, and the programs
+of the end-to-end runner (`test/cells/`) for every data object of a cell. Generated code does not call it otherwise.

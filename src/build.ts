@@ -15,6 +15,8 @@ export interface BuildOptions {
   root: string;
   /** Output folder, replaced on every build. */
   out: string;
+  /** For the runner of the rule table cells: see EmitOptions. */
+  cells?: boolean;
 }
 
 /**
@@ -31,7 +33,7 @@ export function build(options: BuildOptions): string {
   fs.cpSync(RUNTIME_MODULE, options.out, { recursive: true, filter: src => !src.endsWith("_test.go") });
   const cmd = path.join(options.out, "cmd", name);
   fs.mkdirSync(cmd, { recursive: true });
-  fs.writeFileSync(path.join(cmd, "main.go"), emitGo(root));
+  fs.writeFileSync(path.join(cmd, "main.go"), emitGo(root, { cells: options.cells }));
 
   const exe = name + (process.platform === "win32" ? ".exe" : "");
   execFileSync("go", ["build", "-trimpath", "-ldflags=-s -w", "-o", exe, "./cmd/" + name], { cwd: options.out, stdio: "inherit" });

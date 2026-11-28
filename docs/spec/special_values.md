@@ -11,7 +11,8 @@ it); the rest is worked out cell by cell.
 could read one, the program ends with `SPECIAL_VALUE_NOT_SUPPORTED` (see "Implementation" below). The Go tests run
 the test cases on the generic path (`runtime/go/abap/table_test.go`): the cells whose outcome differs today are
 listed in `runtime/go/abap/testdata/pending/`, and cells the runtime cannot hold or run, those with a decimal floating
-point special value among them, are counted as unsupported. The special value cells are in:
+point special value among them, are counted as unsupported. The end-to-end runner (`test/cells/`) counts every cell
+that needs a special value as unsupported. The special value cells are in:
 
 | File in `runtime/go/abap/testdata/` | Cells | Content |
 |---|---|---|

@@ -2,7 +2,7 @@ package abap
 
 // The invariants of docs/spec/storage.md: what holds for every type of a data object and for every value of it,
 // whichever operation made the value, the one a target is left with after an exception included. The test runners
-// check them after each cell; generated code does not.
+// check them after each cell; generated code does not, except the programs of the end-to-end runner (cells.go).
 
 import (
 	"fmt"

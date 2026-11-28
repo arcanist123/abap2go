@@ -1,11 +1,20 @@
-import { InternalError } from "./errors";
+import { BuildError, InternalError } from "./errors";
 import {
   IRArithOp, IRComparand, IRCompareOp, IRCondition, IRData, IRExpr, IRFunction, IRRoot, IRSource, IRStatement,
   IRResult, IRSubstring, IRTarget, IRType, IRVariable,
 } from "./ir";
 
+export interface EmitOptions {
+  /**
+   * For the runner of the rule table cells (test/cells): the root is a report whose processing blocks are cells that
+   * do not read each other's data objects. Each runs on its own, however it ends, and then the data objects it
+   * declares are checked against their invariants and written (abap.RunCell and abap.ReportCell). A cell has no list.
+   */
+  cells?: boolean;
+}
+
 /** Emits package main for one root. The runtime is imported from the runtime module as `abap2go/abap`. */
-export function emitGo(root: IRRoot): string {
+export function emitGo(root: IRRoot, options: EmitOptions = {}): string {
   temporaryCount = 0;
   labelCount = 0;
   targets.clear();
@@ -16,6 +25,13 @@ export function emitGo(root: IRRoot): string {
   out.push("");
   out.push(`import "abap2go/abap"`);
   out.push("");
+  if (options.cells) {
+    if (root.kind !== "report") {
+      throw new BuildError(`root ${root.name}: only a report can be built as cells`);
+    }
+    out.push(...cells(root.blocks), "");
+    return out.join("\n");
+  }
   out.push("func main() {");
   out.push("\tabap.Run(func(session *abap.Session) {");
   out.push("\t\t_ = session");
@@ -39,6 +55,40 @@ export function emitGo(root: IRRoot): string {
 
 function indent(lines: string[], depth = 1): string[] {
   return lines.map(l => "\t".repeat(depth) + l);
+}
+
+/** main running the cells, one function per cell: Go compiles many small functions much faster than one large one. */
+function cells(blocks: IRStatement[][]): string[] {
+  const functions = blocks.flatMap((body, k) => {
+    const data = declarations(body);
+    current = { label: "", last: true, used: false };
+    // the data objects exist with their initial values, so they can be written however the cell ends; a VALUE is
+    // moved into its data object as part of the cell
+    const declare = data.flatMap(d => statement({ ...d, value: undefined }));
+    const values = data.filter(d => d.value !== undefined)
+      .map(d => `${goName(d.variable)} = ${convert(d.value!, d.variable.type)}`);
+    return [
+      "",
+      `func cell${k}(session *abap.Session) {`,
+      ...indent([
+        ...declare,
+        "end := abap.RunCell(session, func() {",
+        ...indent([...values, ...block(body)]),
+        "})",
+        ...call("abap.ReportCell", [["end"], ...data.map(({ variable: v }) =>
+          [`abap.CellData{Name: ${JSON.stringify(v.name)}, Type: ${goTypeValue(v.type)}, Value: ${goName(v)}}`])]),
+      ]),
+      "}",
+    ];
+  });
+  return [
+    "func main() {",
+    "\tabap.Run(func(session *abap.Session) {",
+    ...indent(blocks.map((_, k) => `cell${k}(session)`), 2),
+    "\t})",
+    "}",
+    ...functions,
+  ];
 }
 
 /** The processing block being emitted, which CHECK outside a loop leaves. */

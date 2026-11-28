@@ -161,7 +161,7 @@ func TestPackedDecimalsBeyondDigits(t *testing.T) {
 		if err != nil {
 			got = describe(err)
 		} else {
-			got = readout(typ, r)
+			got = Notation(typ, r)
 		}
 		if got != want {
 			t.Errorf("%s into %v: got %s, want %s", text, typ, got, want)

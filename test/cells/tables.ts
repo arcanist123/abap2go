@@ -1,0 +1,300 @@
+import * as assert from "node:assert/strict";
+import { Cell, CellRun, runTable, Table } from "./runner";
+import { abapType, assign, constructorTypes, declare, operand, rename } from "./values";
+
+// What the cells of each rule table are in ABAP. The header of a table explains its columns.
+
+const unbracket = (s: string) => s.replace(/^\[/, "").replace(/\]$/, "");
+
+/** type[value] as its parts, the value undefined without brackets. */
+function typed(column: string): { type: string; value: string | undefined } {
+  const m = /^([^[]*)\[(.*)\]$/.exec(column);
+  return m === null ? { type: column, value: undefined } : { type: m[1], value: m[2] };
+}
+
+/** The value of a data object of type c in a run. */
+const text = (run: CellRun, name: string) => unbracket(run.value(name));
+
+/** r is 'T' when the condition holds and 'F' when it does not. */
+const holds = (condition: string, r: string) => [`IF ${condition}.`, `  ${r} = 'T'.`, "ELSE.", `  ${r} = 'F'.`, "ENDIF."];
+
+// source type, source value, target type[start value], expected
+const conversion: Table = {
+  columns: 4,
+  expected: 1,
+  cell([source, value, target], want, n): Cell {
+    const a = `a_${n}`;
+    const r = `r_${n}`;
+    const { type, value: start } = typed(target);
+    const setup = operand(a, source, unbracket(value));
+    setup.push(declare(r, type));
+    if (start !== undefined) {
+      // as a move from a string sets it, a text field too
+      setup.push(`DATA hr_${n} TYPE string.`, `hr_${n} = \`${start}\`.`, `${r} = hr_${n}.`);
+    }
+    return {
+      setup,
+      tested: [`${r} = ${a}.`],
+      // with static types a conversion that is not supported is a syntax error
+      want: want.startsWith("EXC:CX_SY_CONVERSION_NOT_SUPPORTED") ? "SYNTAX" : undefined,
+      outcome: run => run.end === "" ? run.value(r) : start !== undefined ? `${run.end},${run.value(r)}` : run.end,
+    };
+  },
+};
+
+/** The statements on a result field that name it themselves: the assignment operators and their siblings. */
+const ASSIGNMENT_OPERATOR = /^(?:r )?([-+*/]= .*)$/;
+const ARITHMETIC_STATEMENT = /^(ADD|SUBTRACT|MULTIPLY|DIVIDE)\b/;
+
+// target, expression or statement, operands a, b and c, expected
+const calculation: Table = {
+  columns: 6,
+  expected: 1,
+  cell(cols, want, n): Cell {
+    const [target, expression] = cols;
+    if (want === "NOEND") {
+      return { unsupported: "a statement that does not finish" };
+    }
+    const r = `r_${n}`;
+    const setup: string[] = [];
+    const names: string[] = [];
+    for (const [k, name] of ["a", "b", "c"].entries()) {
+      const column = cols[2 + k];
+      if (column === "-") {
+        continue;
+      }
+      if (column.startsWith("<")) {
+        return { unsupported: "a field symbol of a generic type" };
+      }
+      const { type, value } = typed(column);
+      setup.push(...operand(`${name}_${n}`, type, type === "utclong" ? "" : value!));
+      names.push(name);
+    }
+    const constructed = constructorTypes(expression, n);
+    setup.push(...constructed.types);
+    const source = rename(constructed.text, names, n);
+
+    if (target === "DATA") {
+      return {
+        setup,
+        tested: [`DATA(${r}) = ${source}.`],
+        outcome: run => run.end === "" ? `${run.type(r)}:${run.value(r)}`
+          : want.startsWith("EXC:") ? run.end : `${run.type(r)}:${run.end}`,
+      };
+    }
+    const { type, value: start } = typed(target);
+    setup.push(declare(r, type));
+    if (start !== undefined) {
+      setup.push(...assign(r, type, start));
+    }
+    const operator = ASSIGNMENT_OPERATOR.exec(source);
+    const statement = operator !== null ? `${r} ${operator[1]}.`
+      : ARITHMETIC_STATEMENT.test(source) ? `${source.replace(/\b(result|r)\b/, r)}.`
+        : `${r} = ${source}.`;
+    return {
+      setup,
+      tested: [statement],
+      outcome: run => run.end === "" ? run.value(r)
+        : start !== undefined && want.includes(",") ? `${run.end},${run.value(r)}` : run.end,
+    };
+  },
+};
+
+/** What each three operators give for the three results of a comparison. */
+const OPERATORS = [
+  { operators: ["<", "=", ">"], results: { TFF: "<", FTF: "=", FFT: ">" } as Record<string, string> },
+  { operators: ["<=", "<>", ">="], results: { TTF: "<", TFT: "=", FTT: ">" } as Record<string, string> },
+];
+
+// type of a, value of a, type of b, value of b, expected
+const comparison: Table = {
+  columns: 5,
+  expected: 1,
+  cell([typeA, valueA, typeB, valueB], want, n): Cell {
+    if (typeA === "f" && typeB === "f" && `${valueA}${valueB}`.includes("NaN")) {
+      return { notRun: "a static f pair with a NaN, which differs by design and is in special_comparison_expr.tsv" };
+    }
+    const a = operand(`a_${n}`, typeA, unbracket(valueA));
+    const b = operand(`b_${n}`, typeB, unbracket(valueB));
+    // the six operators agree with the result: a cell evaluates three of them, every other cell the others
+    const { operators, results } = OPERATORS[n % 2];
+    const flags = operators.map((_, k) => `x${k}_${n}`);
+    return {
+      setup: [...a, ...b, ...flags.map(x => `DATA ${x} TYPE c LENGTH 1.`)],
+      tested: operators.flatMap((op, k) => [`IF a_${n} ${op} b_${n}.`, `  ${flags[k]} = 'T'.`, "ENDIF."]),
+      // with static types a pair without a comparison type is a syntax error
+      want: want === "DUMP:COMPARE_NOT_SUPPORTED" ? "SYNTAX" : undefined,
+      outcome: run => {
+        if (run.end !== "") {
+          return run.end;
+        }
+        const pattern = flags.map(x => text(run, x) === "T" ? "T" : "F").join("");
+        return results[pattern] ?? `${operators.join(" ")} give ${pattern}`;
+      },
+    };
+  },
+};
+
+// logical expression or statement, operands name=type[value], expected
+const expressions: Table = {
+  columns: 3,
+  expected: 1,
+  cell([expression, operandColumn], _, n): Cell {
+    if (expression.split(/\s+/).includes("IN")) {
+      return { notRun: "IN, outside the milestone" };
+    }
+    const setup: string[] = [];
+    const names: string[] = [];
+    if (operandColumn !== "-") {
+      const operands = [...operandColumn.matchAll(/(\w+)=([\w.]+)\[([^\]]*)\]/g)];
+      assert.equal(operands.map(m => m[0]).join(" "), operandColumn, `operands ${operandColumn}`);
+      for (const [, name, type, value] of operands) {
+        setup.push(...operand(`${name}_${n}`, type, value));
+        names.push(name);
+      }
+    }
+    const r = `r_${n}`;
+    const source = (s: string) => {
+      const constructed = constructorTypes(s, n);
+      setup.push(...constructed.types);
+      return rename(constructed.text, names, n);
+    };
+    const flag = (run: CellRun) => run.end || text(run, r);
+    let m: RegExpExecArray | null;
+    if ((m = /^DO (.*) TIMES\.$/.exec(expression)) !== null) {
+      const times = source(m[1]);
+      setup.push(declare(r, "i"));
+      return { setup, tested: [`DO ${times} TIMES.`, `  ${r} = sy-index.`, "ENDDO."], outcome: run => run.end || `passes:${run.value(r)}` };
+    }
+    if ((m = /^CASE (.*)\. WHEN (.*)\.$/.exec(expression)) !== null) {
+      const [compared, value] = [source(m[1]), source(m[2])];
+      setup.push(declare(r, "c1"));
+      return {
+        setup,
+        tested: [`CASE ${compared}.`, `  WHEN ${value}.`, `    ${r} = 'T'.`, "  WHEN OTHERS.", `    ${r} = 'F'.`, "ENDCASE."],
+        outcome: flag,
+      };
+    }
+    if ((m = /^r = (\S+)\. \(c TYPE c LENGTH 5 VALUE 'abcde'\)$/.exec(expression)) !== null) {
+      names.push("c");
+      const subfield = source(m[1]);
+      setup.push(`DATA c_${n} TYPE c LENGTH 5 VALUE 'abcde'.`, declare(r, "string"));
+      return { setup, tested: [`${r} = ${subfield}.`], outcome: run => run.end || run.value(r) };
+    }
+    const condition = source(expression);
+    setup.push(declare(r, "c1"));
+    return { setup, tested: holds(condition, r), outcome: flag };
+  },
+};
+
+// operator, type of a, value of a, type of b, value of b, expected, expected sy-fdpos
+const predicates: Table = {
+  columns: 7,
+  expected: 2,
+  cell([operator, typeA, valueA, typeB, valueB, , fdpos], want, n): Cell {
+    const setup: string[] = [];
+    for (const [name, type, value] of [["a", typeA, valueA], ["b", typeB, valueB]]) {
+      if (type === "-") {
+        continue; // IS INITIAL has a single operand
+      }
+      setup.push(...operand(`${name}_${n}`, type, unbracket(value)));
+    }
+    const r = `r_${n}`;
+    const p = `p_${n}`;
+    setup.push(declare(r, "c1"), declare(p, "i"));
+    const condition = typeB === "-" ? `a_${n} ${operator}` : `a_${n} ${operator} b_${n}`;
+    return {
+      setup,
+      tested: [...holds(condition, r), ...fdpos === "-" ? [] : [`${p} = sy-fdpos.`]],
+      // with static types the cells that end the program on the generic path are syntax errors
+      want: want.startsWith("DUMP:") ? "SYNTAX" : undefined,
+      outcome: run => run.end || `${text(run, r)}\t${fdpos === "-" ? "-" : run.value(p)}`,
+    };
+  },
+};
+
+// a UTF-16 code unit and its upper case, which CS is expected to take for each other
+const caseMapping: Table = {
+  columns: 2,
+  expected: 1,
+  cell([lower, upper], want, n): Cell {
+    const [a, b] = [lower, upper].map(c => String.fromCharCode(parseInt(c, 16)));
+    const r = `r_${n}`;
+    return {
+      setup: [declare(r, "c1")],
+      tested: holds(`\`${a}\` CS \`${b}\``, r),
+      outcome: run => run.end || (text(run, r) === "T" ? want : "CS does not take them for each other"),
+    };
+  },
+};
+
+// type, value, format options, expected
+const template: Table = {
+  columns: 4,
+  expected: 1,
+  cell([type, value, options], _, n): Cell {
+    const setup = operand(`a_${n}`, type, unbracket(value));
+    const r = `r_${n}`;
+    setup.push(declare(r, "string"));
+    return {
+      setup,
+      tested: [`${r} = |{ a_${n}${options === "-" ? "" : ` ${options}`} }|.`],
+      outcome: run => run.end || run.value(r),
+    };
+  },
+};
+
+// type of the data object, the operand of VALUE, "error" (a syntax error) or "ok", the start value of an "ok" cell
+const valueLiteral: Table = {
+  columns: 4,
+  expected: 2,
+  cell([type, literal, validity, start], _, n): Cell {
+    const v = `v_${n}`;
+    return {
+      setup: [],
+      tested: [`DATA ${v} TYPE ${abapType(type)} VALUE ${literal}.`],
+      want: validity === "error" ? "SYNTAX" : start,
+      outcome: run => run.end || run.value(v),
+    };
+  },
+};
+
+/** The tables, grouped as the test files run them. */
+export const GROUPS: Record<string, Record<string, Table>> = {
+  conversion: {
+    "conversion.tsv": conversion,
+    "conversion_edges.tsv": conversion,
+    "conversion_random.tsv": conversion,
+    "conversion_target.tsv": conversion,
+    "special_conversion.tsv": conversion,
+  },
+  calculation: {
+    "calculation.tsv": calculation,
+    "calculation_contexts.tsv": calculation,
+    "special_calculation.tsv": calculation,
+  },
+  comparison: {
+    "comparison.tsv": comparison,
+    "comparison_random.tsv": comparison,
+    "special_comparison.tsv": comparison,
+  },
+  expressions: {
+    "comparison_expr.tsv": expressions,
+    "comparison_predicate_expr.tsv": expressions,
+    "special_comparison_expr.tsv": expressions,
+    "comparison_predicate.tsv": predicates,
+    "comparison_predicate_random.tsv": predicates,
+    "case_upper.tsv": caseMapping,
+    "special_template.tsv": template,
+    "value_literal.tsv": valueLiteral,
+  },
+};
+
+/** The tables that do not run end to end: IN takes an internal table, and WRITE of these types is to be refused. */
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "write.tsv"];
+
+export function runGroup(group: keyof typeof GROUPS): void {
+  for (const [name, table] of Object.entries(GROUPS[group])) {
+    runTable(name, table);
+  }
+}

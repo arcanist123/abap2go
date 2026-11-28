@@ -1,7 +1,6 @@
 package abap
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -111,14 +110,14 @@ func calculationCell(t *testing.T, cols []string, want string) string {
 			typ, r, err = CalculateInline(n.expr())
 		}
 		checkLeft(t, typ, r, err)
-		prefix := typeNameOf(typ) + ":"
+		prefix := TypeName(typ) + ":"
 		if err != nil {
 			if strings.HasPrefix(want, "EXC:") {
 				return describe(err) // the special value table names no type with an exception
 			}
 			return prefix + describe(err)
 		}
-		return prefix + readout(typ, r)
+		return prefix + Notation(typ, r)
 	}
 
 	name, start, hasStart := strings.Cut(strings.TrimSuffix(target, "]"), "[")
@@ -138,14 +137,14 @@ func calculationCell(t *testing.T, cols []string, want string) string {
 	r, err := calculationStatement(t, p, expr, dst, before)
 	checkLeft(t, dst, r, err)
 	if err == nil {
-		return readout(dst, r)
+		return Notation(dst, r)
 	}
 	if hasStart && strings.Contains(want, ",") {
 		// the expected outcome says what the result field holds afterwards
 		if r == nil {
 			r = before
 		}
-		return describe(err) + "," + readout(dst, r)
+		return describe(err) + "," + Notation(dst, r)
 	}
 	return describe(err)
 }
@@ -195,14 +194,4 @@ func conversionValue(n *cellNode) (any, error) {
 		_, v := n.value()
 		return v, nil
 	})
-}
-
-func typeNameOf(t Type) string {
-	switch t.Kind {
-	case KindC, KindN, KindX:
-		return fmt.Sprintf("%s%d", t.Kind, t.Length)
-	case KindP:
-		return fmt.Sprintf("p%d.%d", t.Length, t.Decimals)
-	}
-	return t.Kind.String()
 }

@@ -7,10 +7,11 @@ Objects* (sections *Numeric Source Fields*, *Character-Like Source Fields*, *Byt
 and Time Fields*, *Time Stamp Fields*); the details below go further than the documentation where it is silent
 (sign placement, padding, which text counts as a number).
 
-**Status (2026-11-24): all 16 × 16 cells are specified and implemented** in the Go runtime,
+**Status (2026-11-24): all 16 × 16 cells are specified and implemented**, apart from two rules added later (see
+*Known gaps*), in the Go runtime,
 [`runtime/go/abap/conv.go`](../../runtime/go/abap/conv.go), one implementation per cell for static and generic
 operands (`abap.Convert`). The test cases are
-[`testdata/conversion.tsv`](../../runtime/go/abap/testdata/conversion.tsv) (7,427 cells, chosen at the edges of
+[`testdata/conversion.tsv`](../../runtime/go/abap/testdata/conversion.tsv) (7,449 cells, chosen at the edges of
 each rule), [`testdata/conversion_random.tsv`](../../runtime/go/abap/testdata/conversion_random.tsv) (4,275
 cells from random values), [`testdata/conversion_edges.tsv`](../../runtime/go/abap/testdata/conversion_edges.tsv)
 (2,102 cells at and beyond the ranges of the integer, p and n targets) and
@@ -91,14 +92,15 @@ not.
   is 7, `1.5 E2` is 1.5); anything else right after the number is an error (`1-2`, `1.5E2.5`, `1E 2`);
 - a number is an optional sign, digits with an optional point, and an optional exponent `E`/`e` with digits
   (`1E` alone is not a number); `INF`, `INFINITY` and `NAN` in any case are read and are an overflow, as is a value
-  beyond the range of f; a value below it becomes 0, a subnormal value is kept;
-- the text `-0` gives +0.
+  beyond the range of f; a value below it becomes 0 with the sign of the number, a subnormal value is kept;
+- the text `-0` gives +0, while `-0.0` and `-1E-400` give -0.
 
 **stamp** (target utclong): `YYYY-MM-DD`, a blank or `T` (upper case), `hh:mm:ss`, optionally a point or comma and 0
 to 7 digits of fraction, then only blanks. A blank text is the initial value. `24:00:00` is the next day; seconds
 60 and minutes 60 are errors, as are leading blanks, `Z`, a fraction of 8 digits and a five-digit year. The date
-follows the calendar described under d below, except that the ten days 1582-10-05 to 1582-10-14 are refused. The
-exception is `CX_SY_CONVERSION_NO_DATE_TIME`.
+follows the calendar described under d below, except that the ten days 1582-10-05 to 1582-10-14 are refused. A
+time within the last second of that calendar, `9999-12-31 23:59:59` with or without a fraction, is expected to give
+the largest value, with the fraction `.9999999`. The exception is `CX_SY_CONVERSION_NO_DATE_TIME`.
 
 ## n
 
@@ -263,15 +265,31 @@ code, which raises when it runs.
 | c, n, string, xstring | none |
 
 A literal that converts without being represented exactly is valid (`DATA i TYPE i VALUE '2.5'.`), as is every
-number literal for xstring, whatever its conversion does at run time. The cells, one declaration each, are in
-[`testdata/value_literal.tsv`](../../runtime/go/abap/testdata/value_literal.tsv): the layer 2 check
-(`src/check/value.ts`) and, for the numeric types, d, t, x and utclong, the runtime's conversion are run over them.
+number literal for xstring.
+
+**The start value.** The data object of a valid literal is expected to start with what a move of the literal into it
+gives, with these exceptions:
+
+| Data object | Literal | Starts with |
+|---|---|---|
+| xstring | a number literal | the digits of its value, without sign and leading zeros, read as hexadecimal digits, a 0 added behind an odd number of them: `255` gives `2550`, `-007` gives `70`. Nothing is raised beyond the range of i (a move goes via i) |
+| f, decfloat16, decfloat34 | a text whose value is zero in that type | the initial value, without the sign and the exponent a move keeps: `'-0.0'`, `'0.00'`, `'0E+5'`, `'1E-400'` for decfloat16 |
+| d | an empty string literal | blanks, not `00000000` |
+| t | an empty text field literal `''` | `000000`, not a blank and five zeros |
+
+The cells, one declaration each with its start value, are in
+[`testdata/value_literal.tsv`](../../runtime/go/abap/testdata/value_literal.tsv). The layer 2 check
+(`src/check/value.ts`) and, for the numeric types, d, t, x and utclong, the runtime's conversion are run over the
+syntax errors; the end-to-end runner (`test/cells/`) compiles every cell and compares the start value.
 
 A constant named after `VALUE` is expected to be checked the same way, with the constant's own literal in its place.
 That is not checked yet.
 
 ## Known gaps
 
+- **Specified on 2026-11-28, not implemented yet:** the largest time stamp for a time within the last second of
+  9999-12-31, the negative zero of `-0.0` and `-1E-400` in f, and the start values of `VALUE` that differ from a
+  move. Their cells are listed in `runtime/go/abap/testdata/pending/` and `testdata/compiled/`.
 - **b and s** are implemented, but the compiler cannot declare them yet: abaplint does not type them, so a
   declaration with a DDIC type such as INT1 or INT2 is a build error for now.
 - The compiler uses the cells for `=` between variables and literals, `VALUE` and `out->write( )`. Other places
