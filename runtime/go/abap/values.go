@@ -42,15 +42,49 @@ func (p Packed) decimal(decimals int) decimal {
 }
 
 // Decfloat is the value of a decfloat16 or decfloat34 field: (-1)^neg * coef * 10^exp, with its scale (1.0 and
-// 1.00 differ) and a signed zero, as IEEE 754 decimal floating point. The precision and exponent range belong
-// to the type.
+// 1.00 differ) and a signed zero, as IEEE 754 decimal floating point, or an infinity or a NaN of either sign (form;
+// coef and exp are 0 then). The precision and exponent range belong to the type.
 type Decfloat struct {
 	neg    bool
+	form   form
 	hi, lo uint64
 	exp    int32
 }
 
+// form says what a decimal floating point value is: a finite number, an infinity or a NaN.
+type form uint8
+
+const (
+	formFinite form = iota
+	formInf
+	formNaN
+)
+
+// The special values of a decimal floating point field.
+var (
+	DecfloatInf    = Decfloat{form: formInf}
+	DecfloatNegInf = Decfloat{neg: true, form: formInf}
+	DecfloatNaN    = Decfloat{form: formNaN}
+	DecfloatNegNaN = Decfloat{neg: true, form: formNaN}
+)
+
+// decfloatSpecialText is an infinity or a NaN as text: +Infinity, -Infinity, NaN, -NaN.
+func decfloatSpecialText(d decimal) string {
+	switch {
+	case d.isInf() && d.neg:
+		return "-Infinity"
+	case d.isInf():
+		return "+Infinity"
+	case d.neg:
+		return "-NaN"
+	}
+	return "NaN"
+}
+
 func decfloatFromDecimal(d decimal) Decfloat {
+	if d.form != formFinite {
+		return Decfloat{neg: d.neg, form: d.form}
+	}
 	lo := new(big.Int).And(d.coef, new(big.Int).SetUint64(^uint64(0)))
 	return Decfloat{neg: d.neg, hi: new(big.Int).Rsh(d.coef, 64).Uint64(), lo: lo.Uint64(), exp: int32(d.exp)}
 }
@@ -58,7 +92,7 @@ func decfloatFromDecimal(d decimal) Decfloat {
 func (v Decfloat) decimal() decimal {
 	c := new(big.Int).SetUint64(v.hi)
 	c.Lsh(c, 64).Or(c, new(big.Int).SetUint64(v.lo))
-	return decimal{neg: v.neg, coef: c, exp: int(v.exp)}
+	return decimal{neg: v.neg, coef: c, exp: int(v.exp), form: v.form}
 }
 
 // decfloat precision and quantum exponent range (IEEE 754 decimal64 and decimal128).
@@ -77,6 +111,9 @@ var (
 // toDecfloat rounds d into the format, half away from zero, keeping its scale where it fits. Too large is
 // overflow; too small rounds to the smallest quantum (and may become zero).
 func (f decfloatFormat) toDecfloat(d decimal) (Decfloat, bool) {
+	if d.form != formFinite {
+		return decfloatFromDecimal(d), true // the same in both formats
+	}
 	r := decimal{neg: d.neg, coef: d.coef, exp: d.exp}
 	if n := len(r.digits()); r.coef.Sign() != 0 && n > f.digits {
 		r = r.roundAway(r.exp + n - f.digits)

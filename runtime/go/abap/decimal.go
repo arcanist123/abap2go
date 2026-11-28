@@ -10,11 +10,21 @@ import (
 )
 
 // decimal is (-1)^neg * coef * 10^exp. coef is never negative. Zero may carry a sign (decfloat -0.0) and an exponent.
+// A decimal floating point infinity or NaN has its form, a zero coef and exp 0; only the conversions and the
+// calculation in decfloat34 meet one, and they look at the form first.
 type decimal struct {
 	neg  bool
 	coef *big.Int
 	exp  int
+	form form
 }
+
+// specialDecimal is an infinity or a NaN.
+func specialDecimal(f form, neg bool) decimal { return decimal{neg: neg, coef: new(big.Int), form: f} }
+
+func (d decimal) special() bool { return d.form != formFinite }
+func (d decimal) isNaN() bool   { return d.form == formNaN }
+func (d decimal) isInf() bool   { return d.form == formInf }
 
 var (
 	bigOne = big.NewInt(1)
@@ -46,7 +56,7 @@ func decimalFromInt64(v int64) decimal {
 	return d
 }
 
-func (d decimal) isZero() bool { return d.coef.Sign() == 0 }
+func (d decimal) isZero() bool { return d.form == formFinite && d.coef.Sign() == 0 }
 
 // digits is the decimal representation of coef.
 func (d decimal) digits() string { return d.coef.String() }

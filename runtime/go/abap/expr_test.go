@@ -65,7 +65,12 @@ func (n *cellNode) expr() Expr {
 // specialValue is the value written @+Inf, @-Inf, @NaN or @-NaN (docs/spec/special_values.md, "Notation").
 func specialValue(typ Type, name string) any {
 	if typ.Kind == KindDecfloat16 || typ.Kind == KindDecfloat34 {
-		panic(unsupported("a decimal floating point infinity or NaN"))
+		d, ok := map[string]Decfloat{"@+Inf": DecfloatInf, "@-Inf": DecfloatNegInf, "@NaN": DecfloatNaN,
+			"@-NaN": DecfloatNegNaN}[name]
+		if !ok {
+			panic(fmt.Sprintf("no special value %s of %v", name, typ))
+		}
+		return d
 	}
 	bits, ok := map[string]uint64{"@+Inf": math.Float64bits(math.Inf(1)), "@-Inf": math.Float64bits(math.Inf(-1)),
 		"@NaN": bitsNaN, "@-NaN": bitsNegativeNaN}[name]
@@ -275,11 +280,7 @@ func (p *exprParser) subfield(o *calcCellOperand, off, length string) *cellNode 
 	from, n := bound(off), bound(length)
 	asInt := func(x *cellNode) int32 {
 		t, v := x.value()
-		r, err := Convert(t, v, TypeI)
-		if err != nil {
-			panic(err)
-		}
-		return r.(int32)
+		return Bound(t, v)
 	}
 	return leaf(func() (Type, any) {
 		t, v := Substring(o.t, o.v.(string), asInt(from), asInt(n), length != "")

@@ -5,8 +5,7 @@ layout"): for each of the 16 elementary kinds the Go representation, its size, t
 initial value and the invariants every operation keeps. Why values are native values and text is UTF-16 is decided in
 [aot_for_abap.md](../aot_for_abap.md), "Storage".
 
-**Status (2026-11-28): implemented, except the special values of decimal floating point numbers** (see *Decimal
-floating point*). [`runtime/go/abap/types.go`](../../runtime/go/abap/types.go) holds the types and initial values,
+**Status (2026-11-28): implemented**, the special values included. [`runtime/go/abap/types.go`](../../runtime/go/abap/types.go) holds the types and initial values,
 [`invariants.go`](../../runtime/go/abap/invariants.go) the check (see *The check*).
 
 ## Types
@@ -103,8 +102,8 @@ An IEEE 754 binary64, with a signed zero, subnormal numbers and infinities.
 `FFF8000000000000`. Processors differ in the NaN an operation makes, so the runtime sets it itself and never stores
 one as computed. Go's `math.NaN()` is neither of the two.
 
-An infinity or a NaN is a value of the type. Until their operations are implemented, a program that could read one ends
-with `SPECIAL_VALUE_NOT_SUPPORTED` ([special_values.md](special_values.md)).
+An infinity or a NaN is a value of the type; what the operations do with them is in
+[special_values.md](special_values.md).
 
 ## Decimal floating point
 
@@ -119,7 +118,7 @@ with `SPECIAL_VALUE_NOT_SUPPORTED` ([special_values.md](special_values.md)).
 - A **zero keeps its sign and its exponent** (`-0`, `0.00`, `0E+100`).
 - Equal Go values are therefore the same representation; numeric equality is `abap.Compare`.
 
-**Special values (step 3 of the milestone, not implemented):** a further field `form` says what the value is: 0 a
+**Special values:** a further field `form` says what the value is: 0 a
 finite number, 1 an infinity, 2 a NaN. `neg` is the sign of all three. For an infinity and a NaN, `coef` and `exp` are
 0, so each of `+Infinity`, `-Infinity`, `NaN` and `-NaN` has one representation, the same in both formats. The field
 fits into the padding of the struct, so its size stays 32 bytes. There are no other NaN: no payload, no signalling NaN.

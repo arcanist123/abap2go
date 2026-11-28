@@ -208,7 +208,7 @@ function runProgram(cells: Runnable[], results: Results): void {
   // the first block holds the statements before the first START-OF-SELECTION, here none
   assert.equal(lines.length, left.length + 1, "one line of output per cell");
   left.forEach((cell, k) => {
-    const report = JSON.parse(lines[k + 1]) as { end?: string; gap?: boolean; data: Record<string, [string, string]>; invalid?: string[] };
+    const report = JSON.parse(lines[k + 1]) as { end?: string; data: Record<string, [string, string]>; invalid?: string[] };
     for (const finding of report.invalid ?? []) {
       results.invalid.push(`line ${cell.line}: ${cell.text}: ${finding}`);
     }
@@ -221,10 +221,7 @@ function runProgram(cells: Runnable[], results: Results): void {
       return d;
     };
     const end = report.end ?? "";
-    const want = cell.code.want ?? cell.want;
-    if (end === "DUMP:SPECIAL_VALUE_NOT_SUPPORTED" || (report.gap && want.startsWith(`${end},`))) {
-      results.unsupported.add("a special value the runtime does not support yet");
-    } else if (cell.code.setup.length > 0 && data(`ready_${cell.n}`)[1] !== "[X]") {
+    if (cell.code.setup.length > 0 && data(`ready_${cell.n}`)[1] !== "[X]") {
       results.judge(cell, `SET:${end}`);
     } else {
       results.judge(cell, cell.code.outcome({ end, type: n => data(n)[0], value: n => data(n)[1] }));

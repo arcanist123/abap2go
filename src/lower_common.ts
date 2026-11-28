@@ -196,6 +196,17 @@ export function irType(type: abaplint.AbstractType, name: string, where: Where):
 const SIMPLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** A Source that is a literal, a variable or a subfield of a variable, perhaps in parentheses; any other is refused. */
+/**
+ * WRITE and out->write( ) of an f or a decimal floating point number are refused: either can hold an infinity or a
+ * NaN, whose output is not specified (docs/spec/special_values.md). String templates will take their place.
+ */
+export function refuseSpecialOutput(value: IRSource, statement: string, where: Where): void {
+  const k = value.type.kind;
+  if (k === "f" || k === "decfloat16" || k === "decfloat34") {
+    throw notCompiled(`${statement} of ${k} is not compiled: it can hold an infinity or a NaN, whose output is not specified`, where);
+  }
+}
+
 export function lowerSource(node: abaplint.Nodes.ExpressionNode, variables: Variables, where: Where, what: string): IRSource {
   const source = unparenthesized(node);
   const constant = source.getChildren().length === 1 ? source.findDirectExpression(Expressions.Constant) : undefined;

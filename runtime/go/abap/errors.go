@@ -6,9 +6,6 @@ package abap
 type Exception struct {
 	// Class is the exception class name, upper case.
 	Class string
-	// gap is set when the exception leaves a value in its target that the runtime does not support yet: what the
-	// target would hold. See special in try.go.
-	gap string
 	// uncaught is set when the exception left a CLEANUP block: nothing catches it any more.
 	uncaught bool
 }

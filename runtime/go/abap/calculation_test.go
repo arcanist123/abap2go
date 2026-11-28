@@ -75,9 +75,6 @@ var exactExpression = regexp.MustCompile(`^EXACT (\S+)\( (.*) \)$`)
 
 func calculationCell(t *testing.T, cols []string, want string) string {
 	target, expr := cols[0], cols[1]
-	if want == "NOEND" {
-		panic(unsupported("a statement that does not finish"))
-	}
 	if strings.Contains(expr, "|{") {
 		panic(unsupported("string templates"))
 	}

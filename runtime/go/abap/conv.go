@@ -398,6 +398,9 @@ func fromPacked(d decimal, dst Type) (any, error) {
 // fromFloat: f. Text targets get scientific notation; decfloat targets the 17 (decfloat16: 16) digit decimal
 // form without trailing zeros; other numeric targets round the 17-digit form.
 func fromFloat(v float64, dst Type) (any, error) {
+	if math.IsInf(v, 0) || math.IsNaN(v) {
+		return fromSpecialFloat(v, dst)
+	}
 	switch dst.Kind {
 	case KindC:
 		return floatToC(v, dst.Length), nil
@@ -437,10 +440,58 @@ func fromFloat(v float64, dst Type) (any, error) {
 	return toNumeric(floatDecimal(v, 17), dst, false)
 }
 
-// fromDecfloat: decfloat16 and decfloat34. Text targets get the IEEE string form (c: fitted, see decfloatToC); n
-// raises an overflow when the digits do not fit; f keeps a negative zero.
-func fromDecfloat(d decimal, dst Type) (any, error) {
+// fromSpecialFloat: an f holding +Inf, -Inf or NaN (docs/spec/special_values.md, "Conversions"). A decimal floating
+// point target takes it over; a NaN becomes the smallest i or int8 and 0 in b and s; anything else overflows, b and s
+// being left 0 then.
+func fromSpecialFloat(v float64, dst Type) (any, error) {
+	nan := math.IsNaN(v)
 	switch dst.Kind {
+	case KindF:
+		return v, nil
+	case KindDecfloat16, KindDecfloat34:
+		if nan {
+			return decfloatFromDecimal(specialDecimal(formNaN, math.Signbit(v))), nil
+		}
+		return decfloatFromDecimal(specialDecimal(formInf, v < 0)), nil
+	case KindI:
+		if nan {
+			return int32(math.MinInt32), nil
+		}
+	case KindInt8:
+		if nan {
+			return int64(math.MinInt64), nil
+		}
+	case KindB:
+		if nan {
+			return uint8(0), nil
+		}
+		return uint8(0), errOverflow
+	case KindS:
+		if nan {
+			return int16(0), nil
+		}
+		return int16(0), errOverflow
+	}
+	return nil, errOverflow
+}
+
+// fromDecfloat: decfloat16 and decfloat34. Text targets get the IEEE string form (c: fitted, see decfloatToC); n
+// raises an overflow when the digits do not fit; f keeps a negative zero; a decfloat16 too small for the value is
+// left with an infinity of its sign.
+func fromDecfloat(d decimal, dst Type) (any, error) {
+	if d.special() {
+		// an infinity or a NaN is a number for decimal floating point targets only
+		if dst.Kind == KindDecfloat16 || dst.Kind == KindDecfloat34 {
+			return decfloatFromDecimal(d), nil
+		}
+		return nil, errNoNumber
+	}
+	switch dst.Kind {
+	case KindDecfloat16:
+		if r, ok := decfloat16Format.toDecfloat(d); ok {
+			return r, nil
+		}
+		return decfloatFromDecimal(specialDecimal(formInf, d.neg)), errOverflow // the infinity is left
 	case KindC:
 		c, err := decfloatToC(d, dst.Length)
 		if err != nil {

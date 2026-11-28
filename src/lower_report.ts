@@ -2,7 +2,7 @@ import * as abaplint from "@abaplint/core";
 import { BuildError, InternalError, lowerEach, notCompiled } from "./errors";
 import { IRReport, IRStatement } from "./ir";
 import { BlockLowerer } from "./lower_block";
-import { lowerSource, Variables, Where } from "./lower_common";
+import { lowerSource, refuseSpecialOutput, Variables, Where } from "./lower_common";
 
 const { Statements, Expressions } = abaplint;
 
@@ -89,6 +89,7 @@ function lowerWrite(statement: abaplint.Nodes.StatementNode, variables: Variable
     throw notCompiled("only WRITE [/] <literal or variable>. is compiled yet, no additions", where);
   }
   const value = lowerSource(source, variables, where, "WRITE of");
+  refuseSpecialOutput(value, "WRITE", where);
   // sy-index needs no check: its data element, SYST_INDEX, is expected to have the output length of its type i
   // and no conversion exit
   if (value.kind === "variable") {

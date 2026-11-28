@@ -46,7 +46,7 @@ func Compare(ta Type, a any, tb Type, b any) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		return decCompare(x, y), nil
+		return compareDataDecimal(x, y), nil
 	case KindF:
 		x, err := comparisonFloat(ta, a)
 		if err != nil {
@@ -56,7 +56,7 @@ func Compare(ta Type, a any, tb Type, b any) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		return cmpFloat(x, y), nil
+		return compareDataFloat(x, y), nil
 	case KindX, KindXString:
 		x, y := a.(string), b.(string)
 		if ct.Kind == KindX {
@@ -223,14 +223,14 @@ func conversionError(err error, text string) error {
 
 // comparisonDecimal is the exact value of an operand in a numeric comparison type other than f.
 func comparisonDecimal(t Type, v any, ct Type) (decimal, error) {
-	if d, ok := numericDecimal(t, v); ok {
-		if t.Kind == KindF && ct.Kind == KindDecfloat34 {
-			r, err := convert8(t, v, TypeDecfloat34) // through the 17-digit form
-			if err != nil {
-				return decimal{}, err
-			}
-			return r.(Decfloat).decimal(), nil
+	if t.Kind == KindF && ct.Kind == KindDecfloat34 {
+		r, err := convert8(t, v, TypeDecfloat34) // through the 17-digit form, a special value carried over
+		if err != nil {
+			return decimal{}, err
 		}
+		return r.(Decfloat).decimal(), nil
+	}
+	if d, ok := numericDecimal(t, v); ok {
 		return d, nil
 	}
 	switch t.Kind {
@@ -372,6 +372,72 @@ func comparisonUtclong(t Type, v any) (Utclong, error) {
 		return 0, err
 	}
 	return r.(Utclong), nil
+}
+
+// The order of the special values (docs/spec/special_values.md, "Comparisons"): the infinities lie beyond every
+// finite value, and a NaN is ordered by where it is compared. Two data objects in the comparison type f, other than a
+// pair of statically typed f (CompareFloat), have a NaN less than the other operand, on either side; in decfloat34 a
+// NaN equals every value. With an arithmetic expression, see compareNum.
+
+// compareDataFloat compares two data objects in the comparison type f: a NaN makes a less than b.
+func compareDataFloat(x, y float64) int {
+	if x != x || y != y {
+		return -1
+	}
+	return cmpFloat(x, y)
+}
+
+// CompareFloat compares two statically typed f data objects: a NaN makes a greater than b, on either side.
+func CompareFloat(x, y float64) int {
+	if x != x || y != y {
+		return 1
+	}
+	return cmpFloat(x, y)
+}
+
+// compareDataDecimal compares two data objects in a numeric comparison type other than f: a NaN is equal to b.
+func compareDataDecimal(x, y decimal) int {
+	if x.isNaN() || y.isNaN() {
+		return 0
+	}
+	return compareOrdered(x, y)
+}
+
+// compareOrdered compares two decimals that are no NaN, the infinities included.
+func compareOrdered(x, y decimal) int {
+	rank := func(d decimal) int {
+		switch {
+		case !d.isInf():
+			return 0
+		case d.neg:
+			return -1
+		}
+		return 1
+	}
+	if rx, ry := rank(x), rank(y); rx != 0 || ry != 0 {
+		return cmpInt(int64(rx), int64(ry))
+	}
+	return decCompare(x, y)
+}
+
+// compareCalculatedDecimal compares two results in decfloat34: a NaN is greater than a number if it is positive and
+// less if it is negative, on either side; two NaN of the same sign are equal, and NaN is greater than -NaN.
+func compareCalculatedDecimal(x, y decimal) int {
+	sign := func(d decimal) int {
+		if d.neg {
+			return -1
+		}
+		return 1
+	}
+	switch {
+	case x.isNaN() && y.isNaN():
+		return cmpInt(int64(sign(x)), int64(sign(y)))
+	case x.isNaN():
+		return sign(x)
+	case y.isNaN():
+		return sign(y)
+	}
+	return compareOrdered(x, y)
 }
 
 func cmpFloat(x, y float64) int {
