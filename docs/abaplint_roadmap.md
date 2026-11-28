@@ -234,13 +234,21 @@ Reviewed 2026-11-26 against abaplint `main` `fc504b57`: every open issue in this
 describes. PRs and fork issues reviewed again on 2026-11-27.
 
 **Next, priority set 2026-11-28: the format options of string templates.** Found with the cells of
-[spec/templates.md](spec/templates.md), "Layout, case and sign" (`template_options.tsv`); each issue becomes a PR
-upstream and then goes into the patch, in this order:
+[spec/templates.md](spec/templates.md), "Layout, case and sign" (`template_options.tsv`). Only the valid code that
+does not parse is fixed in abaplint (layer 1, see "Two layers"), as a PR upstream which then goes into the patch:
 - [ ] [arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37) valid options that do not parse:
   `CASE`, `ZERO`, `XSD`, `DATE` and `TIME` only parse as the single option of an embedded expression
   (`{ c WIDTH = 10 PAD = 'x' CASE = UPPER }`, `{ i SIGN = LEFTPLUS ZERO = NO }` fail), `SIGN` and `ZERO` have no
   dynamic form (`SIGN = (k)`), and the dynamic form takes no negative number (`ALIGN = (-1)`). 797 cells wait for
-  it. Which combinations exclude each other is a matter of the check, not of the parser
+  it. Which combinations exclude each other is a matter of the check, not of the parser. Fixed by
+  [PR #4853](https://github.com/abaplint/abaplint/pull/4853), open (2026-11-28), not in the patch yet: also the
+  dynamic form of `STYLE`, `ALPHA` and `XSD`, `(+1)`, and references for the data object of a dynamic option. The
+  parser no longer rejects options which exclude each other
+  ([arcanist123/abaplint#40](https://github.com/arcanist123/abaplint/issues/40),
+  [#41](https://github.com/arcanist123/abaplint/issues/41))
+
+The invalid code that abaplint accepts gets no abaplint PR: it is checked in layer 2, in `src/check/` (see
+[compiler_roadmap.md](compiler_roadmap.md), "Next"). The issues stay open and are linked from the check:
 - [ ] [arcanist123/abaplint#38](https://github.com/arcanist123/abaplint/issues/38) invalid values accepted: a data
   object, a literal, a built-in function or an arithmetic expression where a keyword is expected (`ALIGN = c`,
   `ALIGN = 1`, `ZERO = abap_true`, `ALIGN = abs( i )`), `PAD` of a type other than `c` and `string` or as an
@@ -248,6 +256,12 @@ upstream and then goes into the patch, in this order:
 - [ ] [arcanist123/abaplint#39](https://github.com/arcanist123/abaplint/issues/39) `SIGN` and `ZERO` on an operand
   that is not numeric (also a text literal and a generic operand such as `TYPE data`), and `ALPHA` with `ALIGN` or
   `PAD`, are accepted
+- [ ] [arcanist123/abaplint#40](https://github.com/arcanist123/abaplint/issues/40) `XSD` with an option it excludes is
+  accepted, once PR #4853 makes it parse
+- [ ] [arcanist123/abaplint#41](https://github.com/arcanist123/abaplint/issues/41) date, time and time stamp options
+  with options they exclude are accepted, once PR #4853 makes them parse
+- [ ] [arcanist123/abaplint#42](https://github.com/arcanist123/abaplint/issues/42) `CURRENCY`, `DECIMALS`, `NUMBER`
+  and `COUNTRY` with options they exclude are accepted, on `main` already
 
 **Done 2026-11-28: `COMPUTE` upstream** (priority set the same day). abaplint's syntax check skipped the statement,
 so valid code in it got no types or references (see "Open, layer 1" under "Syntax checks to move out of the
