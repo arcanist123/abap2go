@@ -7,8 +7,10 @@ and the chaining operator `&&`. The structure follows the ABAP keyword documenta
 Expressions* and *Formatting Options*.
 
 **Status (2026-11-28).** Specified: the text of an embedded expression without format options, with 1,991 cells
-([`template.tsv`](../../runtime/go/abap/testdata/template.tsv)). The rest of the inventory below lists what is to be
-specified. The special values in templates are specified in [special_values.md](special_values.md), "String
+([`template.tsv`](../../runtime/go/abap/testdata/template.tsv)), and the options `WIDTH`, `ALIGN`, `PAD`, `CASE`,
+`SIGN` and `ZERO`, with 3,812 cells
+([`template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv)). The rest of the inventory below
+lists what is to be specified. The special values in templates are specified in [special_values.md](special_values.md), "String
 templates", with 315 cells (`special_template.tsv`), and the embedded arithmetic expressions in
 [calculation.md](calculation.md) (calculation type, 77 cells of `calculation_contexts.tsv`). No part is implemented
 yet.
@@ -79,16 +81,98 @@ is `1.5`), while `CONV string( d )` is the move and keeps them (`1.50`). A liter
 Each option: the kinds it applies to (a syntax error for the others, or ignored), its values, its default, and how
 it combines with the others. Cells over every kind it applies to and the boundaries of its value.
 
+### Layout, case and sign: `WIDTH`, `ALIGN`, `PAD`, `CASE`, `SIGN`, `ZERO`
+
+Specified 2026-11-28, with 3,812 cells
+([`template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv)). A statically typed operand and a
+generic one give the same text.
+
+**The kinds.** `WIDTH`, `ALIGN`, `PAD` and `CASE` take every kind. `SIGN` and `ZERO` take the numeric kinds only (`i`,
+`int8`, `b`, `s`, `p`, `f`, `decfloat16`, `decfloat34`, an arithmetic expression, a numeric function, a number
+literal); with any other kind they are a syntax error, also with a text literal such as `'5'` and with a generic
+operand that is not numeric (`TYPE data`, `simple`, `any`, `clike`), while `numeric`, `p` and `decfloat` take them. An
+option given twice and a keyword that does not exist (`ALIGN = MIDDLE`, `SIGN = PLUS`, `ZERO = X`) are syntax errors.
+Among the six options any combination is valid, in any order. How they combine with the other options is part of
+those options' rows below.
+
+**The values.**
+- `WIDTH = len`: a numeric operand, a data object of any kind but `utclong` (a syntax error), a literal or an
+  expression; `WIDTH = (dobj)` is a syntax error. The value is converted to `i` as a move is: text may have blanks
+  around it and a trailing sign, an empty text is 0, a fraction is rounded half away from zero (`'5.5'` is 6, `7 / 2`
+  is 4 in the calculation type `i`). Text that is no number raises `CX_SY_CONVERSION_NO_NUMBER`, a value beyond `i`
+  `CX_SY_CONVERSION_OVERFLOW`.
+- `ALIGN`, `CASE`, `SIGN`, `ZERO`: the keyword, or a dynamic value: a data object in parentheses, of any kind but
+  `utclong`, a literal in parentheses (`ALIGN = (2)`, `('2')`), or a functional method or constructor expression
+  (`CONV i( 2 )`; a `CONV string( … )` or `CONV d( … )` is a syntax error, a built-in function too). A data object
+  without parentheses is taken for a keyword and is a syntax error. The value is converted to `i` as `WIDTH` is
+  (`CONV f( '2.5' )` is 3) and names the format by the numbers of the constants of `CL_ABAP_FORMAT`:
+
+  | Option | Numbers |
+  |---|---|
+  | `ALIGN` | 1 `LEFT`, 2 `RIGHT`, 3 `CENTER` |
+  | `CASE` | 0 `RAW`, 1 `UPPER`, 2 `LOWER` |
+  | `SIGN` | 0 and 1 `LEFT`, 2 `LEFTPLUS`, 3 `LEFTSPACE`, 4 `RIGHT`, 5 `RIGHTPLUS`, 6 `RIGHTSPACE` |
+  | `ZERO` | 0 `YES`, 1 `NO` |
+
+  Any other number raises `CX_SY_STRG_FORMAT`, where the order below has the value checked.
+- `PAD = c`: a data object of type `c` or `string` (a literal, a constant, a field, a field symbol of a generic
+  character type, `simple` or `data`). Other kinds (`n`, `d` and `t` included), parentheses and expressions (`|a|`,
+  `c && c`, `to_upper( c )`) are syntax errors. Its first UTF-16 code unit pads, a blank if it is empty (`''`,
+  ` `` `), also when that unit is one half of a character outside the Basic Multilingual Plane.
+
+**The order at run time.**
+1. `WIDTH` and every dynamic value are converted to `i`. An exception of a conversion is raised first, whatever
+   the order in which the options are written.
+2. The value of `ZERO` is checked.
+3. A numeric value that is zero, of either sign (`-0`, `0.00`, `0E+10`), with `ZERO = NO` gives an empty text; the
+   values of `ALIGN`, `SIGN` and `CASE` are not checked then. Step 6 still applies.
+4. Otherwise the values of `ALIGN` and `SIGN` are checked, and that of `CASE` for a kind that is not numeric and
+   whose text is not empty (the 27 blanks of an initial `utclong` are a text). For the numeric kinds the value of
+   `CASE` is not checked and has no effect.
+5. The text of a number gets its sign: a zero is positive.
+
+   | `SIGN` | negative | positive or zero |
+   |---|---|---|
+   | `LEFT` (the default) | `-7` | `7` |
+   | `LEFTPLUS` | `-7` | `+7` |
+   | `LEFTSPACE` | `-7` | ` 7` |
+   | `RIGHT` | `7-` | `7` |
+   | `RIGHTPLUS` | `7-` | `7+` |
+   | `RIGHTSPACE` | `7-` | `7 ` |
+
+   `CASE = UPPER` and `CASE = LOWER` map every UTF-16 code unit of the text as `to_upper( )` and `to_lower( )` do,
+   for every code unit of the Basic Multilingual Plane. The upper case is that of
+   [`case_upper.tsv`](../../runtime/go/abap/testdata/case_upper.tsv) ([comparison.md](comparison.md)); the lower case
+   comes with `spec/functions.md`. `ǅ` is `Ǆ` in upper case, `İ` is `i` in lower case, and `ß`, `ﬃ` and characters
+   outside the Basic Multilingual Plane stay as they are. The hexadecimal digits of `x` and `xstring` are affected
+   (`0aff`); the text of the other kinds here has no letters.
+6. If `WIDTH` is greater than the length of the text, counted in UTF-16 code units (a character outside the Basic
+   Multilingual Plane counts two), the text is padded to that length: `LEFT` pads on the right, `RIGHT` on the left,
+   `CENTER` puts half of the padding, rounded down, on the left and the rest on the right (`ab` in 7 is `  ab   `).
+   `CASE` does not affect the padding. A `WIDTH` that is not greater, 0 or negative has no effect, and so have
+   `ALIGN` and `PAD` without it. The text is the one without format options (above): the blanks of a `string` and
+   the leading blanks of a `c` count, the trailing blanks of a `c` are gone before.
+
+A text longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE` (`WIDTH = 2147483647`). Two widths are not
+expected to give a result at all: as far as we know, the kernel ends the session or does not return, without a
+runtime error a program could see, for a negative `WIDTH` together with `CENTER` (also through `ALIGN = (3)`), and for
+a `WIDTH` more than 2³¹ below the length of the text (`-2147483647` with `ab`, while `-2147483646` has no effect).
+**Open:** what an abap2go program does then; a runtime error that ends it, as `RUNT_INTERNAL_ERROR` does
+([special_values.md](special_values.md)), is the candidate. These have no cells.
+
+**Calculated expressions** give the text of their result as without format options, then the options apply:
+`p * 1` with a `p` of -1.50 and `SIGN = RIGHT` is `1.500-`, `i * 0` with `ZERO = NO` is empty.
+
+**With the other options**, as far as written down yet (the rows below complete it): `SIGN` cannot be combined with
+`STYLE`, `XSD` and `DATE`, `ZERO` not with `TIMESTAMP`, `TIMEZONE` and `DATE` (syntax errors); `SIGN` and `ZERO` with `CURRENCY`, `NUMBER` and `DECIMALS`, and `ZERO` with `XSD`, are valid. `ALPHA`
+excludes `ALIGN` and `PAD` and takes `WIDTH` and `CASE`.
+
+### The other options
+
 | Option | Values | To settle |
 |---|---|---|
-| `WIDTH` | a length | shorter than the result; with `ALIGN` and `PAD` |
-| `ALIGN` | `LEFT`, `RIGHT`, `CENTER` | an odd remainder with `CENTER` |
-| `PAD` | a character | a blank, a string longer than one character |
-| `CASE` | `RAW`, `UPPER`, `LOWER` | the case mapping beyond ASCII (with `spec/functions.md`) |
-| `SIGN` | `LEFT`, `LEFTPLUS`, `LEFTSPACE`, `RIGHT`, `RIGHTPLUS`, `RIGHTSPACE` | zero, with `STYLE` and `CURRENCY` |
 | `EXPONENT` | a number | the kinds it applies to; with `STYLE` |
 | `DECIMALS` | a number | rounding; negative values; with `f` and decfloat |
-| `ZERO` | `YES`, `NO` | which kinds |
 | `XSD` | `YES`, `NO` | the XML Schema form of every kind; which options it excludes |
 | `STYLE` | `SIMPLE`, `SIGN_AS_POSTFIX`, `SCALE_PRESERVING`, `SCIENTIFIC`, `SCIENTIFIC_WITH_LEADING_ZERO`, `SCALE_PRESERVING_SCIENTIFIC`, `ENGINEERING` | decfloat only or every numeric kind |
 | `CURRENCY` | a currency key | the decimals it reads, a key that is not in the setup |
@@ -121,5 +205,15 @@ format options, in the notation of `special_template.tsv`: kind, value, format o
 cover every kind with its boundaries, and for `f` and decimal floating point numbers powers of ten, exact ties,
 subnormal values and random values. Characters the table has no notation for (tab, line feed) have no cells.
 
-To come: the cells of the format options, with the expected text or exception, and the setup for the options that
+[`runtime/go/abap/testdata/template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv) holds the
+cells of the options, in the same notation, with `EXC:<class>` for an exception and `SYNTAX` for a syntax error with
+the static type: 3,547 texts, 183 exceptions, 82 syntax errors. They cover `WIDTH` from -1 to 40 on every kind,
+`ALIGN` with widths around the length of the text, `PAD` with empty, blank and longer texts, `CASE` on every kind and
+on letters beyond ASCII, `SIGN` and `ZERO` on every numeric kind with zeros of both signs and with the layout options,
+the dynamic values from -1 to 7 and 99, values of other types, the order of the checks, and 685 random combinations
+of the six options. Without cells: a `PAD` whose first code unit is one half of a character outside the Basic
+Multilingual Plane (the table has no notation for a lone surrogate), results of 100,000 characters and more, and the
+widths that give no result.
+
+To come: the cells of the other options, with the expected text or exception, and the setup for the options that
 read one.

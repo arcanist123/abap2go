@@ -283,6 +283,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "comparison_predicate_random.tsv": predicates,
     "case_upper.tsv": caseMapping,
     "template.tsv": template,
+    "template_options.tsv": template,
     "special_template.tsv": template,
     "value_literal.tsv": valueLiteral,
   },

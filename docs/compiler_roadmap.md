@@ -186,7 +186,9 @@ later; the generic path is the runtime's, and the static path dispatches to the 
      `calculation_contexts.tsv` pass. The options that read customizing (`CURRENCY`, `COUNTRY`, `ENVIRONMENT`,
      `TIMEZONE`) are specified in full, and what they read is a static input of the session, taken from the user
      setup file as the user settings are (decided 2026-11-28). Specified so far (2026-11-28): the text of an embedded
-     expression without format options, 1,991 cells (`template.tsv`)
+     expression without format options, 1,991 cells (`template.tsv`), and `WIDTH`, `ALIGN`, `PAD`, `CASE`, `SIGN`
+     and `ZERO`, 3,812 cells (`template_options.tsv`). Next: `DECIMALS`, `STYLE` and `EXPONENT`. Open: what a
+     program does with a `WIDTH` that gives no result (a negative one with `CENTER`), see the specification
    - the numeric built-in functions: the rest of the calculation type table (`sign ceil floor trunc frac exp log
      log10 nmax nmin round rescale` and the trigonometric and hyperbolic functions), with `**`, `exp` and `log` on
      `f` settled first (see "Data-dependent differences"); then their cells of `special_calculation.tsv` pass
@@ -354,7 +356,7 @@ Done:
   cell any more; `go test ./abap -update-pending` rewrites the lists, and `go test ./abap -run Table -v` shows the
   counts. `go test ./abap` shows none of them otherwise
   - pending: 7 cells, the conversions of `conversion.tsv` below
-  - unsupported: 7,578 cells, those of the predicates and string, byte and bit operators, the case mapping, string
+  - unsupported: 11,308 cells, those of the predicates and string, byte and bit operators, the case mapping, string
     templates, the numeric functions the runtime lacks, `EXACT` of a data object, `boolc( )`, `xsdbool( )` and
     `utclong_current( )`
   - found on the way and fixed: a `d` compared with a `string` kept the trailing blanks, so the `d` of 2024-02-29
@@ -370,7 +372,7 @@ Done:
   rewrites the lists; `CELLS_REPORT=1` shows the differences and the reasons
   - where the specifications make a cell a syntax error with static types, the refusal is its expected result. The
     comparisons evaluate three of the six operators per cell, every other cell the other three
-  - 60,869 of 68,990 cells pass and 72 are pending (below). Unsupported: the
+  - 60,883 of 72,802 cells pass and 869 are pending (below). Unsupported: the
     predicates and string, byte and bit operators, the case mapping, string templates, `CONV`, `EXACT`, the numeric
     functions the compiler lacks, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, inline declarations and field symbols
   - `value_literal.tsv` says what each valid declaration starts with (2026-11-28), and `conversion.tsv` has cells for
@@ -378,7 +380,9 @@ Done:
     start values that differ from a move of the literal (a number literal for `xstring`, 41 cells, twelve of which
     raise `CX_SY_CONVERSION_OVERFLOW` today; zero in a decimal floating point type; an empty literal for `d` and `t`;
     one time stamp), and 7 conversions (the last second of 9999-12-31 into `utclong`, `-0.0` and `-1E-400` into `f`)
-    ([spec/conversion.md](spec/conversion.md), "The literal of VALUE" and "Known gaps")
+    ([spec/conversion.md](spec/conversion.md), "The literal of VALUE" and "Known gaps"). 797 cells of
+    `template_options.tsv` wait for abaplint to parse their options (2026-11-28,
+    [abaplint_roadmap.md](abaplint_roadmap.md), "Later"); the static path refuses them as syntax errors
   - `test/contexts.test.ts` and `test/comparison_expr.test.ts` are gone: the runner runs every cell they ran
 - special values (2026-11-28, [spec/special_values.md](spec/special_values.md), `runtime/go/abap/special.go`): a
   decimal floating point value holds the infinities and NaN (`form`), the runtime sets the sign of an `f` NaN, and
