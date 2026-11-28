@@ -3,7 +3,7 @@ import * as assert from "node:assert/strict";
 import { classrun, run } from "./harness";
 
 // IF, CASE, DO, WHILE, EXIT, CONTINUE, CHECK, RETURN and sy-index. Conditions follow docs/spec/comparison.md; the
-// cells of comparison_expr.tsv run in comparison_expr.test.ts.
+// cells of comparison_expr.tsv run in test/cells/.
 
 // out->write( ) of an i writes it converted to a string, with the blank of its sign after it
 const lines = (...l: (string | number)[]) => l.map(x => typeof x === "number" ? `${x} \n` : `${x}\n`).join("");

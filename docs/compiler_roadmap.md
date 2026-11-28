@@ -109,11 +109,12 @@ Exit criteria:
   `abap.Compare` or `abap.CompareCalculated`, and no `abap.Expr` tree
 - [ ] every cell of every rule table in `runtime/go/abap/testdata` (other than `IN` and `write.tsv`) is run against
   the generic path, and end to end as a compiled program with static operands; the two agree, also in the exception
-  and in the value the target is left with, except where the specifications say they differ by design: a pair
-  without a comparison type (a syntax error with static types, `COMPARE_NOT_SUPPORTED` on the generic path) and an
-  `f` NaN compared with an `f` ([spec/special_values.md](spec/special_values.md)). Those cells have their own
-  expected result on the static path. Today every one of these tables is read by a runner on the generic path (step
-  2; the cells of operations the runtime lacks wait), and few of them also run end to end
+  and in the value the target is left with, except where the specifications say they differ by design: what is a
+  syntax error with static types (a pair without a comparison type, `COMPARE_NOT_SUPPORTED` on the generic path; a
+  conversion that is not supported; an operand type a string, byte or bit operator does not take) and an `f` NaN
+  compared with an `f` ([spec/special_values.md](spec/special_values.md)). Those cells have their own expected result
+  on the static path. Today every one of these tables is read by a runner on both paths (step 2); the cells of
+  operations the runtime or the compiler lacks wait
 - [ ] the memory layout written down per kind, its invariants checked by the tests
 - [ ] the built-in functions and the string and byte processing statements of the milestone specified as a rule
   table (`spec/functions.md` and its test cases): per function or statement form and operand kind the result type
@@ -155,18 +156,19 @@ compiler and can be written ahead of their step.
    `src/check/case.ts`) and out of the patch (`patches/abaplint-skipped.txt`, which keeps the fork's #4 to #6 out
    as well). `COMPUTE` can be compiled now. Done 2026-11-28: the lowering collects every "not compiled yet" finding
    instead of stopping at the first, so what a program still lacks shows in one run. Done 2026-11-28: CI runs `npm test`
-2. [ ] **The value model and the test harness**
+2. [x] **The value model and the test harness** (done 2026-11-28)
    - `spec/storage.md`: the layout per kind (Go representation, size, ranges of lengths and values, initial value,
      invariants), the special values included (a decfloat that holds infinities and NaN, the sign of a NaN), and a
      check of the invariants in the runtime that every test runner calls after each cell. Done 2026-11-28:
-     [spec/storage.md](spec/storage.md) and `abap.CheckValue`, called by the Go runners; the end-to-end runner (the
-     third item) is to call it from the programs it builds
+     [spec/storage.md](spec/storage.md) and `abap.CheckValue`, called by the Go runners and by the programs of the
+     end-to-end runner
    - every rule table run against the generic path. Runners are added for the tables no test reads yet
      (`calculation_contexts`, `comparison_expr`, `comparison_predicate*`, `case_upper`, `special_*`); cells of
      operations the runtime lacks run as todos, as the transpiler fixtures do, so progress shows. Done 2026-11-28
      (`runtime/go/abap/table_test.go`, under "The compiler")
    - an end-to-end runner that turns the cells of a table into compiled programs, many cells per program to keep
-     builds short, as `test/result_field.test.ts` does for the result fields; the same todo rule
+     builds short, as `test/result_field.test.ts` does for the result fields; the same todo rule. Done 2026-11-28
+     (`test/cells/`, under "The compiler")
 3. [ ] **Special values on the generic path** (details under "Next"): decided first how an executable ends where
    ABAP is expected to raise an internal runtime error (`MOD` of two decimal infinities) or not to finish (`ipow( )`
    with base 1 and an infinite `f` exponent); then the runtime holds them as `spec/storage.md` says, the cells of
@@ -209,8 +211,10 @@ compiler and can be written ahead of their step.
 ## The compiler (status 2026-11-27)
 
 TypeScript on `@abaplint/core`, emitting Go (`src/`, runtime in `runtime/go`); `npm test` builds and runs small
-programs end to end and runs the Go runtime's tests. CI runs it on Linux for every pull request and every push to
-`main` (`.github/workflows/test.yml`), with Node 22 and the Go version of `runtime/go/go.mod`.
+programs end to end, the cells of the rule tables among them, and runs the Go runtime's tests. CI runs its suites
+(`npm run test:check`, `test:programs`, `test:cells` in two halves, `test:go`) as parallel jobs on Linux for every
+pull request and every push to `main` (`.github/workflows/test.yml`), with Node 22 and the Go version of
+`runtime/go/go.mod`; the job `test` gives one result for all of them.
 
 Done:
 - hello world, PR #1 (`a6f3f83`): an abapGit package is syntax-checked as v758, one root is lowered to a
@@ -263,7 +267,7 @@ Done:
     parentheses and the three functions, as an `abap.Expr` tree
   - signs and priorities (2026-11-25): `**`, then the sign (`-`, `+`, repeated), then `* / DIV MOD`, then `+ -`;
     `- 7` is a sign, `-7` one operand; a lone `+ a` is an arithmetic expression. The cells of
-    `calculation_contexts.tsv` the compiler supports run end to end (`test/contexts.test.ts`)
+    `calculation_contexts.tsv` the compiler supports run end to end (`test/cells/`)
 - text as UTF-16 (2026-11-25, decision "Storage" in [aot_for_abap.md](aot_for_abap.md)): `c`, `n`, `d`, `t` and
   `string` hold UTF-16 code units, big-endian, in a Go `string` (`runtime/go/abap/text.go`); moves between text
   kinds, text comparisons and the list work on code units, the rules for numbers, dates and times read and write
@@ -303,7 +307,8 @@ Done:
     `abap.Compare`; arithmetic expressions as operands, with one calculation type for all operands of the comparison
     (`abap.CompareCalculated`); `[NOT] BETWEEN`; `NOT`, `AND`, `OR`, `EQUIV` and parentheses with their priorities
     and short-circuit evaluation (a subfield is computed only when its comparison is evaluated). 340 of the 404 cells
-    of `comparison_expr.tsv` run end to end (`test/comparison_expr.test.ts`); the others wait for `IS INITIAL`,
+    of `comparison_expr.tsv` run end to end (`test/cells/`, with one more cell since 2026-11-28); the others wait for
+    `IS INITIAL`,
     `CONV`, `boolc( )`, `xsdbool( )`, `utclong_current( )` and `abap_true`
   - `NOT` repeated any number of times (2026-11-25, abaplint #4714, PR abaplint#4716, in 2.120.121): an even number cancels out
   - `DATA` is not executable: every variable of a processing block exists from its start with its start value, also
@@ -334,6 +339,27 @@ Done:
   - found on the way and fixed: a `d` compared with a `string` kept the trailing blanks, so the `d` of 2024-02-29
     did not equal `` `20240229 ` ``, against the cell of `comparison_expr.tsv`. Both operands are expected to lose
     their trailing blanks ([spec/comparison.md](spec/comparison.md))
+- every rule table end to end (2026-11-28, `test/cells/`), `comparison_in*.tsv` and `write.tsv` apart: the cells of a
+  table become the `START-OF-SELECTION` blocks of reports, 2,000 to a report, with statically typed operands. They are
+  built as cells (`BuildOptions.cells`): each block runs on its own, however it ends, runtime errors included, then
+  `abap.CheckValue` checks its data objects and they are written in the notation of the tables (`abap.RunCell`,
+  `abap.ReportCell`). A cell passes, is pending (it runs, or is a syntax error, and differs; listed line for line in
+  `runtime/go/abap/testdata/compiled/`), is unsupported (the compiler refuses it as not compiled yet, or it needs a
+  special value the runtime does not support) or is not run (`IN`, a static `f` pair with a NaN). The lists also
+  record how many cells pass, so that a compiled cell that becomes refused fails the test. `UPDATE_CELLS=1 npm test`
+  rewrites the lists; `CELLS_REPORT=1` shows the differences and the reasons
+  - where the specifications make a cell a syntax error with static types, the refusal is its expected result. The
+    comparisons evaluate three of the six operators per cell, every other cell the other three
+  - 53,277 of 68,990 cells pass and 72 are pending (below). Unsupported: those of special values (step 3), the
+    predicates and string, byte and bit operators, the case mapping, string templates, `CONV`, `EXACT`, the numeric
+    functions the compiler lacks, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, inline declarations and field symbols
+  - `value_literal.tsv` says what each valid declaration starts with (2026-11-28), and `conversion.tsv` has cells for
+    two rules the runtime lacks. Pending, not implemented yet: 65 `VALUE`
+    start values that differ from a move of the literal (a number literal for `xstring`, 41 cells, twelve of which
+    raise `CX_SY_CONVERSION_OVERFLOW` today; zero in a decimal floating point type; an empty literal for `d` and `t`;
+    one time stamp), and 7 conversions (the last second of 9999-12-31 into `utclong`, `-0.0` and `-1E-400` into `f`)
+    ([spec/conversion.md](spec/conversion.md), "The literal of VALUE" and "Known gaps")
+  - `test/contexts.test.ts` and `test/comparison_expr.test.ts` are gone: the runner runs every cell they ran
 - the arithmetic tests of abaplint/transpiler as end-to-end fixtures (2026-11-25, `test/transpiler/*.txt`, run by
   `test/transpiler.test.ts`, MIT, see `NOTICE`): the 157 ABAP snippets of `test/operators/arithmetics*.ts`,
   `mod.ts`, `test/types/*_operations.ts`, `integer8_calculation_type.ts` and `conversion_no_number.ts`, one

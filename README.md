@@ -42,7 +42,8 @@ The design follows from this:
 - `lib/` - the abapGit package that is part of every build: the interfaces a root implements and the exception classes
   the runtime raises
 - `examples/` - a report and a console class
-- `test/` - end-to-end tests that build and run small programs
+- `test/` - tests: the checks before the compiler (`check/`, `scope/`), end-to-end tests that build and run small
+  programs, and the cells of the rule tables compiled and run (`cells/`)
 - `patches/`, `scripts/` - the abaplint fixes that are not released yet, and the script that collects them
 - `docs/` - design, specification and status:
   - [aot_for_abap.md](docs/aot_for_abap.md): the design, its guiding principle and its decisions
@@ -80,7 +81,9 @@ Output goes to stdout while the program runs: a list line as soon as it is finis
 `DD.MM.YYYY`), or as a user from a user setup file: `out/hello/zhello --user-setup users.json --user alice`. The file
 format is in [docs/spec/write.md](docs/spec/write.md#the-user-setup-file).
 
-`npm test` runs the end-to-end builds of small programs and the Go runtime's tests.
+`npm test` runs every test. Each kind also runs on its own: `npm run test:check` (the checks before the compiler),
+`test:programs` (end-to-end builds of small programs), `test:cells` (the rule tables, compiled) and `test:go` (the Go
+runtime).
 
 abap2go uses an abaplint release plus the fixes it needs that are not released yet: each fix is a PR to abaplint, and
 until a release contains it, `patch-package` applies it from `patches/` on `npm install`

@@ -15,9 +15,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
+  # the suites of npm test, each on a runner of its own
+  suite:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: check
+            run: npm run test:check
+          - name: programs
+            run: npm run test:programs
+          # --test-shard splits the files of test/cells, so a new one cannot be left out
+          - name: cells 1 of 2
+            run: npx tsc && node --test --test-shard=1/2 "build/test/cells/*.test.js"
+          - name: cells 2 of 2
+            run: npx tsc && node --test --test-shard=2/2 "build/test/cells/*.test.js"
+          - name: runtime
+            run: npm run test:go
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,4 +47,13 @@ jobs:
           # the runtime has no dependencies and so no go.sum
           cache-dependency-path: runtime/go/go.mod
       - run: npm ci
-      - run: npm test
+      - run: ${{ matrix.run }}
+
+  # one result for all suites
+  test:
+    needs: suite
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.suite.result }}" = success

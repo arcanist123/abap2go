@@ -25,7 +25,7 @@ func TestValueLiteralTable(t *testing.T) {
 			continue
 		}
 		cols := strings.Split(text, "\t")
-		if len(cols) != 3 {
+		if len(cols) != 4 {
 			t.Fatalf("line %d: %d columns", line, len(cols))
 		}
 		dst := parseTypeName(t, cols[0])

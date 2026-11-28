@@ -10,7 +10,11 @@
   "scripts": {
     "postinstall": "patch-package --error-on-fail",
     "build": "tsc",
-    "test": "tsc && node --test --test-concurrency=4 \"build/test/**/*.test.js\" && cd runtime/go && go vet ./... && go test ./...",
+    "test": "tsc && node --test \"build/test/**/*.test.js\" && npm run test:go",
+    "test:check": "tsc && node --test \"build/test/check/*.test.js\" \"build/test/scope/*.test.js\"",
+    "test:programs": "tsc && node --test \"build/test/*.test.js\"",
+    "test:cells": "tsc && node --test \"build/test/cells/*.test.js\"",
+    "test:go": "cd runtime/go && go vet ./... && go test ./...",
     "hello": "tsc && node build/src/cli.js --input examples/hello --root ZHELLO --out out/hello",
     "classrun": "tsc && node build/src/cli.js --input examples/classrun --root ZCL_HELLO --out out/classrun"
   },

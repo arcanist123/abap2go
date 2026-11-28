@@ -62,6 +62,15 @@ export function syntaxCheck(kind: "prog" | "clas", source: string, files: Record
 }
 
 /**
+ * Builds a report as the cells of a rule table (BuildOptions.cells) and returns the executable; throws BuildError
+ * when it is refused. files are more files of the package, by file name (data elements, domains).
+ */
+export function buildCells(source: string, files: Record<string, string> = {}): string {
+  const { dir, name } = writePackage("prog", source, files);
+  return build({ inputs: [dir], root: name, out: path.join(dir, "out"), cells: true });
+}
+
+/**
  * Builds the root from one source file and returns its stdout, or the refusal message, or the runtime error.
  * With a user setup, the executable runs with --user-setup pointing at it; a run it rejects (exit code 2) gives
  * rejected with its message. files are more files of the package, by file name (data elements, domains).

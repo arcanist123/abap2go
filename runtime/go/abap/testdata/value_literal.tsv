@@ -1,3640 +1,3685 @@
-# Which literals of a VALUE addition are syntax errors, see docs/spec/conversion.md, "The literal of VALUE".
-# Columns: type of the data object, the operand of VALUE as written, "error" (a syntax error) or "ok".
+# Which literals of a VALUE addition are syntax errors and what the data object starts with otherwise, see
+# docs/spec/conversion.md, "The literal of VALUE".
+# Columns: type of the data object, the operand of VALUE as written, "error" (a syntax error) or "ok", and the start
+# value of an "ok" cell in the notation of conversion.tsv ("-" for an "error" cell).
 # b and s are declared through data elements of the types INT1 and INT2.
-i	0	ok
-i	7	ok
-i	-0	ok
-i	-1	ok
-i	9	ok
-i	10	ok
-i	-9	ok
-i	-10	ok
-i	99	ok
-i	100	ok
-i	127	ok
-i	128	ok
-i	255	ok
-i	256	ok
-i	-128	ok
-i	-129	ok
-i	999	ok
-i	1000	ok
-i	-999	ok
-i	-1000	ok
-i	32767	ok
-i	32768	ok
-i	-32768	ok
-i	-32769	ok
-i	65535	ok
-i	65536	ok
-i	2147483647	ok
-i	2147483648	error
-i	-2147483648	ok
-i	-2147483649	error
-i	999999999999999	error
-i	1000000000000000	error
-i	9223372036854775807	error
-i	9223372036854775808	error
-i	-9223372036854775808	error
-i	-9223372036854775809	error
-i	9999999999999999	error
-i	10000000000000000	error
-i	12345678901234567	error
-i	9999999999999999999999999999999	error
-i	''	ok
-i	' '	ok
-i	'abc'	error
-i	'7'	ok
-i	' 12 '	ok
-i	'12'	ok
-i	'+7'	ok
-i	'-7'	ok
-i	'7-'	ok
-i	'7+'	ok
-i	'- 3'	ok
-i	'7 -'	ok
-i	' - 3'	ok
-i	' 7- '	ok
-i	'+-1'	error
-i	'-1-'	error
-i	'--1'	error
-i	'.'	error
-i	'.5'	ok
-i	'5.'	ok
-i	'-.5'	ok
-i	'1,5'	error
-i	'1.2.3'	error
-i	'1 2'	error
-i	'0x10'	error
-i	'1E'	error
-i	'1E3'	error
-i	'1e3'	error
-i	'-1.5E+2'	error
-i	'1E-2'	error
-i	'1E 3'	error
-i	'- 1E2'	error
-i	'1E2-'	error
-i	'1.5 E2'	error
-i	'1E2 x'	error
-i	'1 x'	error
-i	' + 7'	ok
-i	' 7-x'	error
-i	'  1 2'	error
-i	'INF'	error
-i	'-Infinity'	error
-i	'NaN'	error
-i	'1E400'	error
-i	'-1E400'	error
-i	'1E-400'	error
-i	'1E308'	error
-i	'2E308'	error
-i	'1E384'	error
-i	'1E385'	error
-i	'9.999999999999999E384'	error
-i	'9.9999999999999999E384'	error
-i	'1E6144'	error
-i	'1E6145'	error
-i	'1E-398'	error
-i	'1E-399'	error
-i	'1E-6176'	error
-i	'1E-6177'	error
-i	'2.5'	ok
-i	'-2.5'	ok
-i	'1.234'	ok
-i	'-1.234'	ok
-i	'0.000000000000001'	ok
-i	'-1'	ok
-i	'-0'	ok
-i	'-0.4'	ok
-i	'-0.5'	ok
-i	'127'	ok
-i	'255'	ok
-i	'255.4'	ok
-i	'255.5'	ok
-i	'256'	ok
-i	'300'	ok
-i	'32767.4'	ok
-i	'32767.5'	ok
-i	'32768'	ok
-i	'-32768.4'	ok
-i	'-32768.5'	ok
-i	'-32769'	ok
-i	'2147483647.4'	ok
-i	'2147483647.5'	error
-i	'-2147483648.4'	ok
-i	'-2147483648.5'	error
-i	'3000000000'	error
-i	'9223372036854775807.4'	error
-i	'9223372036854775807.5'	error
-i	'-9223372036854775808.5'	error
-i	'9223372036854775808'	error
-i	'9'	ok
-i	'9.4'	ok
-i	'9.5'	ok
-i	'999'	ok
-i	'999.4'	ok
-i	'999.5'	ok
-i	'-999.5'	ok
-i	'1000'	ok
-i	'9999999999999.99'	error
-i	'9999999999999.994'	error
-i	'9999999999999.995'	error
-i	'10000000000000'	error
-i	'9.999999999999999'	ok
-i	'10'	ok
-i	'10.0'	ok
-i	'9999999999999999999999999999999'	error
-i	'10000000000000000000000000000000'	error
-i	'0000000000000000000000000000000000000001'	ok
-i	'1.00000000000000000000000000000000000000000001'	ok
-i	'123456789012345678901234567890123456789'	error
-i	'abcdef'	error
-i	'0A'	error
-i	'0a'	error
-i	'FFFF'	error
-i	'A12'	error
-i	'20240229'	ok
-i	'20240230'	ok
-i	'240000'	ok
-i	'x10'	error
-i	'2024-01-01T00:00:00'	error
-i	'2024-01-01 12:34:56.1234567'	error
-i	'2024-13-01T00:00:00'	error
-i	``	ok
-i	` `	ok
-i	`7`	ok
-i	`7 `	ok
-i	`abc`	error
-i	`300`	ok
-i	`2.5`	ok
-i	`1E3`	error
-i	`3000000000`	error
-i	'- '	error
-i	'-'	error
-i	'+'	error
-i	' -'	error
-i	'- .5'	ok
-i	'.5 -'	ok
-i	'+ 5 '	ok
-i	'5 5'	error
-i	'5..'	error
-i	'..5'	error
-int8	0	ok
-int8	7	ok
-int8	-0	ok
-int8	-1	ok
-int8	9	ok
-int8	10	ok
-int8	-9	ok
-int8	-10	ok
-int8	99	ok
-int8	100	ok
-int8	127	ok
-int8	128	ok
-int8	255	ok
-int8	256	ok
-int8	-128	ok
-int8	-129	ok
-int8	999	ok
-int8	1000	ok
-int8	-999	ok
-int8	-1000	ok
-int8	32767	ok
-int8	32768	ok
-int8	-32768	ok
-int8	-32769	ok
-int8	65535	ok
-int8	65536	ok
-int8	2147483647	ok
-int8	2147483648	ok
-int8	-2147483648	ok
-int8	-2147483649	ok
-int8	999999999999999	ok
-int8	1000000000000000	ok
-int8	9223372036854775807	ok
-int8	9223372036854775808	error
-int8	-9223372036854775808	ok
-int8	-9223372036854775809	error
-int8	9999999999999999	ok
-int8	10000000000000000	ok
-int8	12345678901234567	ok
-int8	9999999999999999999999999999999	error
-int8	''	ok
-int8	' '	ok
-int8	'abc'	error
-int8	'7'	ok
-int8	' 12 '	ok
-int8	'12'	ok
-int8	'+7'	ok
-int8	'-7'	ok
-int8	'7-'	ok
-int8	'7+'	ok
-int8	'- 3'	ok
-int8	'7 -'	ok
-int8	' - 3'	ok
-int8	' 7- '	ok
-int8	'+-1'	error
-int8	'-1-'	error
-int8	'--1'	error
-int8	'.'	error
-int8	'.5'	ok
-int8	'5.'	ok
-int8	'-.5'	ok
-int8	'1,5'	error
-int8	'1.2.3'	error
-int8	'1 2'	error
-int8	'0x10'	error
-int8	'1E'	error
-int8	'1E3'	error
-int8	'1e3'	error
-int8	'-1.5E+2'	error
-int8	'1E-2'	error
-int8	'1E 3'	error
-int8	'- 1E2'	error
-int8	'1E2-'	error
-int8	'1.5 E2'	error
-int8	'1E2 x'	error
-int8	'1 x'	error
-int8	' + 7'	ok
-int8	' 7-x'	error
-int8	'  1 2'	error
-int8	'INF'	error
-int8	'-Infinity'	error
-int8	'NaN'	error
-int8	'1E400'	error
-int8	'-1E400'	error
-int8	'1E-400'	error
-int8	'1E308'	error
-int8	'2E308'	error
-int8	'1E384'	error
-int8	'1E385'	error
-int8	'9.999999999999999E384'	error
-int8	'9.9999999999999999E384'	error
-int8	'1E6144'	error
-int8	'1E6145'	error
-int8	'1E-398'	error
-int8	'1E-399'	error
-int8	'1E-6176'	error
-int8	'1E-6177'	error
-int8	'2.5'	ok
-int8	'-2.5'	ok
-int8	'1.234'	ok
-int8	'-1.234'	ok
-int8	'0.000000000000001'	ok
-int8	'-1'	ok
-int8	'-0'	ok
-int8	'-0.4'	ok
-int8	'-0.5'	ok
-int8	'127'	ok
-int8	'255'	ok
-int8	'255.4'	ok
-int8	'255.5'	ok
-int8	'256'	ok
-int8	'300'	ok
-int8	'32767.4'	ok
-int8	'32767.5'	ok
-int8	'32768'	ok
-int8	'-32768.4'	ok
-int8	'-32768.5'	ok
-int8	'-32769'	ok
-int8	'2147483647.4'	ok
-int8	'2147483647.5'	ok
-int8	'-2147483648.4'	ok
-int8	'-2147483648.5'	ok
-int8	'3000000000'	ok
-int8	'9223372036854775807.4'	ok
-int8	'9223372036854775807.5'	error
-int8	'-9223372036854775808.5'	error
-int8	'9223372036854775808'	error
-int8	'9'	ok
-int8	'9.4'	ok
-int8	'9.5'	ok
-int8	'999'	ok
-int8	'999.4'	ok
-int8	'999.5'	ok
-int8	'-999.5'	ok
-int8	'1000'	ok
-int8	'9999999999999.99'	ok
-int8	'9999999999999.994'	ok
-int8	'9999999999999.995'	ok
-int8	'10000000000000'	ok
-int8	'9.999999999999999'	ok
-int8	'10'	ok
-int8	'10.0'	ok
-int8	'9999999999999999999999999999999'	error
-int8	'10000000000000000000000000000000'	error
-int8	'0000000000000000000000000000000000000001'	ok
-int8	'1.00000000000000000000000000000000000000000001'	ok
-int8	'123456789012345678901234567890123456789'	error
-int8	'abcdef'	error
-int8	'0A'	error
-int8	'0a'	error
-int8	'FFFF'	error
-int8	'A12'	error
-int8	'20240229'	ok
-int8	'20240230'	ok
-int8	'240000'	ok
-int8	'x10'	error
-int8	'2024-01-01T00:00:00'	error
-int8	'2024-01-01 12:34:56.1234567'	error
-int8	'2024-13-01T00:00:00'	error
-int8	``	ok
-int8	` `	ok
-int8	`7`	ok
-int8	`7 `	ok
-int8	`abc`	error
-int8	`300`	ok
-int8	`2.5`	ok
-int8	`1E3`	error
-int8	`3000000000`	ok
-b	0	ok
-b	7	ok
-b	-0	ok
-b	-1	error
-b	9	ok
-b	10	ok
-b	-9	error
-b	-10	error
-b	99	ok
-b	100	ok
-b	127	ok
-b	128	ok
-b	255	ok
-b	256	error
-b	-128	error
-b	-129	error
-b	999	error
-b	1000	error
-b	-999	error
-b	-1000	error
-b	32767	error
-b	32768	error
-b	-32768	error
-b	-32769	error
-b	65535	error
-b	65536	error
-b	2147483647	error
-b	2147483648	error
-b	-2147483648	error
-b	-2147483649	error
-b	999999999999999	error
-b	1000000000000000	error
-b	9223372036854775807	error
-b	9223372036854775808	error
-b	-9223372036854775808	error
-b	-9223372036854775809	error
-b	9999999999999999	error
-b	10000000000000000	error
-b	12345678901234567	error
-b	9999999999999999999999999999999	error
-b	''	ok
-b	' '	ok
-b	'abc'	error
-b	'7'	ok
-b	' 12 '	ok
-b	'12'	ok
-b	'+7'	ok
-b	'-7'	error
-b	'7-'	error
-b	'7+'	ok
-b	'- 3'	error
-b	'7 -'	error
-b	' - 3'	error
-b	' 7- '	error
-b	'+-1'	error
-b	'-1-'	error
-b	'--1'	error
-b	'.'	error
-b	'.5'	ok
-b	'5.'	ok
-b	'-.5'	error
-b	'1,5'	error
-b	'1.2.3'	error
-b	'1 2'	error
-b	'0x10'	error
-b	'1E'	error
-b	'1E3'	error
-b	'1e3'	error
-b	'-1.5E+2'	error
-b	'1E-2'	error
-b	'1E 3'	error
-b	'- 1E2'	error
-b	'1E2-'	error
-b	'1.5 E2'	error
-b	'1E2 x'	error
-b	'1 x'	error
-b	' + 7'	ok
-b	' 7-x'	error
-b	'  1 2'	error
-b	'INF'	error
-b	'-Infinity'	error
-b	'NaN'	error
-b	'1E400'	error
-b	'-1E400'	error
-b	'1E-400'	error
-b	'1E308'	error
-b	'2E308'	error
-b	'1E384'	error
-b	'1E385'	error
-b	'9.999999999999999E384'	error
-b	'9.9999999999999999E384'	error
-b	'1E6144'	error
-b	'1E6145'	error
-b	'1E-398'	error
-b	'1E-399'	error
-b	'1E-6176'	error
-b	'1E-6177'	error
-b	'2.5'	ok
-b	'-2.5'	error
-b	'1.234'	ok
-b	'-1.234'	error
-b	'0.000000000000001'	ok
-b	'-1'	error
-b	'-0'	ok
-b	'-0.4'	ok
-b	'-0.5'	error
-b	'127'	ok
-b	'255'	ok
-b	'255.4'	ok
-b	'255.5'	error
-b	'256'	error
-b	'300'	error
-b	'32767.4'	error
-b	'32767.5'	error
-b	'32768'	error
-b	'-32768.4'	error
-b	'-32768.5'	error
-b	'-32769'	error
-b	'2147483647.4'	error
-b	'2147483647.5'	error
-b	'-2147483648.4'	error
-b	'-2147483648.5'	error
-b	'3000000000'	error
-b	'9223372036854775807.4'	error
-b	'9223372036854775807.5'	error
-b	'-9223372036854775808.5'	error
-b	'9223372036854775808'	error
-b	'9'	ok
-b	'9.4'	ok
-b	'9.5'	ok
-b	'999'	error
-b	'999.4'	error
-b	'999.5'	error
-b	'-999.5'	error
-b	'1000'	error
-b	'9999999999999.99'	error
-b	'9999999999999.994'	error
-b	'9999999999999.995'	error
-b	'10000000000000'	error
-b	'9.999999999999999'	ok
-b	'10'	ok
-b	'10.0'	ok
-b	'9999999999999999999999999999999'	error
-b	'10000000000000000000000000000000'	error
-b	'0000000000000000000000000000000000000001'	ok
-b	'1.00000000000000000000000000000000000000000001'	ok
-b	'123456789012345678901234567890123456789'	error
-b	'abcdef'	error
-b	'0A'	error
-b	'0a'	error
-b	'FFFF'	error
-b	'A12'	error
-b	'20240229'	error
-b	'20240230'	error
-b	'240000'	error
-b	'x10'	error
-b	'2024-01-01T00:00:00'	error
-b	'2024-01-01 12:34:56.1234567'	error
-b	'2024-13-01T00:00:00'	error
-b	``	ok
-b	` `	ok
-b	`7`	ok
-b	`7 `	ok
-b	`abc`	error
-b	`300`	error
-b	`2.5`	ok
-b	`1E3`	error
-b	`3000000000`	error
-b	9999	error
-b	99999	error
-b	999999	error
-b	9999999	error
-s	0	ok
-s	7	ok
-s	-0	ok
-s	-1	ok
-s	9	ok
-s	10	ok
-s	-9	ok
-s	-10	ok
-s	99	ok
-s	100	ok
-s	127	ok
-s	128	ok
-s	255	ok
-s	256	ok
-s	-128	ok
-s	-129	ok
-s	999	ok
-s	1000	ok
-s	-999	ok
-s	-1000	ok
-s	32767	ok
-s	32768	error
-s	-32768	ok
-s	-32769	error
-s	65535	error
-s	65536	error
-s	2147483647	error
-s	2147483648	error
-s	-2147483648	error
-s	-2147483649	error
-s	999999999999999	error
-s	1000000000000000	error
-s	9223372036854775807	error
-s	9223372036854775808	error
-s	-9223372036854775808	error
-s	-9223372036854775809	error
-s	9999999999999999	error
-s	10000000000000000	error
-s	12345678901234567	error
-s	9999999999999999999999999999999	error
-s	''	ok
-s	' '	ok
-s	'abc'	error
-s	'7'	ok
-s	' 12 '	ok
-s	'12'	ok
-s	'+7'	ok
-s	'-7'	ok
-s	'7-'	ok
-s	'7+'	ok
-s	'- 3'	ok
-s	'7 -'	ok
-s	' - 3'	ok
-s	' 7- '	ok
-s	'+-1'	error
-s	'-1-'	error
-s	'--1'	error
-s	'.'	error
-s	'.5'	ok
-s	'5.'	ok
-s	'-.5'	ok
-s	'1,5'	error
-s	'1.2.3'	error
-s	'1 2'	error
-s	'0x10'	error
-s	'1E'	error
-s	'1E3'	error
-s	'1e3'	error
-s	'-1.5E+2'	error
-s	'1E-2'	error
-s	'1E 3'	error
-s	'- 1E2'	error
-s	'1E2-'	error
-s	'1.5 E2'	error
-s	'1E2 x'	error
-s	'1 x'	error
-s	' + 7'	ok
-s	' 7-x'	error
-s	'  1 2'	error
-s	'INF'	error
-s	'-Infinity'	error
-s	'NaN'	error
-s	'1E400'	error
-s	'-1E400'	error
-s	'1E-400'	error
-s	'1E308'	error
-s	'2E308'	error
-s	'1E384'	error
-s	'1E385'	error
-s	'9.999999999999999E384'	error
-s	'9.9999999999999999E384'	error
-s	'1E6144'	error
-s	'1E6145'	error
-s	'1E-398'	error
-s	'1E-399'	error
-s	'1E-6176'	error
-s	'1E-6177'	error
-s	'2.5'	ok
-s	'-2.5'	ok
-s	'1.234'	ok
-s	'-1.234'	ok
-s	'0.000000000000001'	ok
-s	'-1'	ok
-s	'-0'	ok
-s	'-0.4'	ok
-s	'-0.5'	ok
-s	'127'	ok
-s	'255'	ok
-s	'255.4'	ok
-s	'255.5'	ok
-s	'256'	ok
-s	'300'	ok
-s	'32767.4'	ok
-s	'32767.5'	error
-s	'32768'	error
-s	'-32768.4'	ok
-s	'-32768.5'	error
-s	'-32769'	error
-s	'2147483647.4'	error
-s	'2147483647.5'	error
-s	'-2147483648.4'	error
-s	'-2147483648.5'	error
-s	'3000000000'	error
-s	'9223372036854775807.4'	error
-s	'9223372036854775807.5'	error
-s	'-9223372036854775808.5'	error
-s	'9223372036854775808'	error
-s	'9'	ok
-s	'9.4'	ok
-s	'9.5'	ok
-s	'999'	ok
-s	'999.4'	ok
-s	'999.5'	ok
-s	'-999.5'	ok
-s	'1000'	ok
-s	'9999999999999.99'	error
-s	'9999999999999.994'	error
-s	'9999999999999.995'	error
-s	'10000000000000'	error
-s	'9.999999999999999'	ok
-s	'10'	ok
-s	'10.0'	ok
-s	'9999999999999999999999999999999'	error
-s	'10000000000000000000000000000000'	error
-s	'0000000000000000000000000000000000000001'	ok
-s	'1.00000000000000000000000000000000000000000001'	ok
-s	'123456789012345678901234567890123456789'	error
-s	'abcdef'	error
-s	'0A'	error
-s	'0a'	error
-s	'FFFF'	error
-s	'A12'	error
-s	'20240229'	error
-s	'20240230'	error
-s	'240000'	error
-s	'x10'	error
-s	'2024-01-01T00:00:00'	error
-s	'2024-01-01 12:34:56.1234567'	error
-s	'2024-13-01T00:00:00'	error
-s	``	ok
-s	` `	ok
-s	`7`	ok
-s	`7 `	ok
-s	`abc`	error
-s	`300`	ok
-s	`2.5`	ok
-s	`1E3`	error
-s	`3000000000`	error
-s	9999	ok
-s	99999	error
-s	999999	error
-s	9999999	error
-p1.0	0	ok
-p1.0	7	ok
-p1.0	-0	ok
-p1.0	-1	ok
-p1.0	9	ok
-p1.0	10	error
-p1.0	-9	ok
-p1.0	-10	error
-p1.0	99	error
-p1.0	100	error
-p1.0	127	error
-p1.0	128	error
-p1.0	255	error
-p1.0	256	error
-p1.0	-128	error
-p1.0	-129	error
-p1.0	999	error
-p1.0	1000	error
-p1.0	-999	error
-p1.0	-1000	error
-p1.0	32767	error
-p1.0	32768	error
-p1.0	-32768	error
-p1.0	-32769	error
-p1.0	65535	error
-p1.0	65536	error
-p1.0	2147483647	error
-p1.0	2147483648	error
-p1.0	-2147483648	error
-p1.0	-2147483649	error
-p1.0	999999999999999	error
-p1.0	1000000000000000	error
-p1.0	9223372036854775807	error
-p1.0	9223372036854775808	error
-p1.0	-9223372036854775808	error
-p1.0	-9223372036854775809	error
-p1.0	9999999999999999	error
-p1.0	10000000000000000	error
-p1.0	12345678901234567	error
-p1.0	9999999999999999999999999999999	error
-p1.0	''	ok
-p1.0	' '	ok
-p1.0	'abc'	error
-p1.0	'7'	ok
-p1.0	' 12 '	error
-p1.0	'12'	error
-p1.0	'+7'	ok
-p1.0	'-7'	ok
-p1.0	'7-'	ok
-p1.0	'7+'	ok
-p1.0	'- 3'	ok
-p1.0	'7 -'	ok
-p1.0	' - 3'	ok
-p1.0	' 7- '	ok
-p1.0	'+-1'	error
-p1.0	'-1-'	error
-p1.0	'--1'	error
-p1.0	'.'	error
-p1.0	'.5'	ok
-p1.0	'5.'	ok
-p1.0	'-.5'	ok
-p1.0	'1,5'	error
-p1.0	'1.2.3'	error
-p1.0	'1 2'	error
-p1.0	'0x10'	error
-p1.0	'1E'	error
-p1.0	'1E3'	error
-p1.0	'1e3'	error
-p1.0	'-1.5E+2'	error
-p1.0	'1E-2'	error
-p1.0	'1E 3'	error
-p1.0	'- 1E2'	error
-p1.0	'1E2-'	error
-p1.0	'1.5 E2'	error
-p1.0	'1E2 x'	error
-p1.0	'1 x'	error
-p1.0	' + 7'	ok
-p1.0	' 7-x'	error
-p1.0	'  1 2'	error
-p1.0	'INF'	error
-p1.0	'-Infinity'	error
-p1.0	'NaN'	error
-p1.0	'1E400'	error
-p1.0	'-1E400'	error
-p1.0	'1E-400'	error
-p1.0	'1E308'	error
-p1.0	'2E308'	error
-p1.0	'1E384'	error
-p1.0	'1E385'	error
-p1.0	'9.999999999999999E384'	error
-p1.0	'9.9999999999999999E384'	error
-p1.0	'1E6144'	error
-p1.0	'1E6145'	error
-p1.0	'1E-398'	error
-p1.0	'1E-399'	error
-p1.0	'1E-6176'	error
-p1.0	'1E-6177'	error
-p1.0	'2.5'	ok
-p1.0	'-2.5'	ok
-p1.0	'1.234'	ok
-p1.0	'-1.234'	ok
-p1.0	'0.000000000000001'	ok
-p1.0	'-1'	ok
-p1.0	'-0'	ok
-p1.0	'-0.4'	ok
-p1.0	'-0.5'	ok
-p1.0	'127'	error
-p1.0	'255'	error
-p1.0	'255.4'	error
-p1.0	'255.5'	error
-p1.0	'256'	error
-p1.0	'300'	error
-p1.0	'32767.4'	error
-p1.0	'32767.5'	error
-p1.0	'32768'	error
-p1.0	'-32768.4'	error
-p1.0	'-32768.5'	error
-p1.0	'-32769'	error
-p1.0	'2147483647.4'	error
-p1.0	'2147483647.5'	error
-p1.0	'-2147483648.4'	error
-p1.0	'-2147483648.5'	error
-p1.0	'3000000000'	error
-p1.0	'9223372036854775807.4'	error
-p1.0	'9223372036854775807.5'	error
-p1.0	'-9223372036854775808.5'	error
-p1.0	'9223372036854775808'	error
-p1.0	'9'	ok
-p1.0	'9.4'	ok
-p1.0	'9.5'	error
-p1.0	'999'	error
-p1.0	'999.4'	error
-p1.0	'999.5'	error
-p1.0	'-999.5'	error
-p1.0	'1000'	error
-p1.0	'9999999999999.99'	error
-p1.0	'9999999999999.994'	error
-p1.0	'9999999999999.995'	error
-p1.0	'10000000000000'	error
-p1.0	'9.999999999999999'	error
-p1.0	'10'	error
-p1.0	'10.0'	error
-p1.0	'9999999999999999999999999999999'	error
-p1.0	'10000000000000000000000000000000'	error
-p1.0	'0000000000000000000000000000000000000001'	ok
-p1.0	'1.00000000000000000000000000000000000000000001'	ok
-p1.0	'123456789012345678901234567890123456789'	error
-p1.0	'abcdef'	error
-p1.0	'0A'	error
-p1.0	'0a'	error
-p1.0	'FFFF'	error
-p1.0	'A12'	error
-p1.0	'20240229'	error
-p1.0	'20240230'	error
-p1.0	'240000'	error
-p1.0	'x10'	error
-p1.0	'2024-01-01T00:00:00'	error
-p1.0	'2024-01-01 12:34:56.1234567'	error
-p1.0	'2024-13-01T00:00:00'	error
-p1.0	``	ok
-p1.0	` `	ok
-p1.0	`7`	ok
-p1.0	`7 `	ok
-p1.0	`abc`	error
-p1.0	`300`	error
-p1.0	`2.5`	ok
-p1.0	`1E3`	error
-p1.0	`3000000000`	error
-p2.0	0	ok
-p2.0	7	ok
-p2.0	-0	ok
-p2.0	-1	ok
-p2.0	9	ok
-p2.0	10	ok
-p2.0	-9	ok
-p2.0	-10	ok
-p2.0	99	ok
-p2.0	100	ok
-p2.0	127	ok
-p2.0	128	ok
-p2.0	255	ok
-p2.0	256	ok
-p2.0	-128	ok
-p2.0	-129	ok
-p2.0	999	ok
-p2.0	1000	error
-p2.0	-999	ok
-p2.0	-1000	error
-p2.0	32767	error
-p2.0	32768	error
-p2.0	-32768	error
-p2.0	-32769	error
-p2.0	65535	error
-p2.0	65536	error
-p2.0	2147483647	error
-p2.0	2147483648	error
-p2.0	-2147483648	error
-p2.0	-2147483649	error
-p2.0	999999999999999	error
-p2.0	1000000000000000	error
-p2.0	9223372036854775807	error
-p2.0	9223372036854775808	error
-p2.0	-9223372036854775808	error
-p2.0	-9223372036854775809	error
-p2.0	9999999999999999	error
-p2.0	10000000000000000	error
-p2.0	12345678901234567	error
-p2.0	9999999999999999999999999999999	error
-p2.0	''	ok
-p2.0	' '	ok
-p2.0	'abc'	error
-p2.0	'7'	ok
-p2.0	' 12 '	ok
-p2.0	'12'	ok
-p2.0	'+7'	ok
-p2.0	'-7'	ok
-p2.0	'7-'	ok
-p2.0	'7+'	ok
-p2.0	'- 3'	ok
-p2.0	'7 -'	ok
-p2.0	' - 3'	ok
-p2.0	' 7- '	ok
-p2.0	'+-1'	error
-p2.0	'-1-'	error
-p2.0	'--1'	error
-p2.0	'.'	error
-p2.0	'.5'	ok
-p2.0	'5.'	ok
-p2.0	'-.5'	ok
-p2.0	'1,5'	error
-p2.0	'1.2.3'	error
-p2.0	'1 2'	error
-p2.0	'0x10'	error
-p2.0	'1E'	error
-p2.0	'1E3'	error
-p2.0	'1e3'	error
-p2.0	'-1.5E+2'	error
-p2.0	'1E-2'	error
-p2.0	'1E 3'	error
-p2.0	'- 1E2'	error
-p2.0	'1E2-'	error
-p2.0	'1.5 E2'	error
-p2.0	'1E2 x'	error
-p2.0	'1 x'	error
-p2.0	' + 7'	ok
-p2.0	' 7-x'	error
-p2.0	'  1 2'	error
-p2.0	'INF'	error
-p2.0	'-Infinity'	error
-p2.0	'NaN'	error
-p2.0	'1E400'	error
-p2.0	'-1E400'	error
-p2.0	'1E-400'	error
-p2.0	'1E308'	error
-p2.0	'2E308'	error
-p2.0	'1E384'	error
-p2.0	'1E385'	error
-p2.0	'9.999999999999999E384'	error
-p2.0	'9.9999999999999999E384'	error
-p2.0	'1E6144'	error
-p2.0	'1E6145'	error
-p2.0	'1E-398'	error
-p2.0	'1E-399'	error
-p2.0	'1E-6176'	error
-p2.0	'1E-6177'	error
-p2.0	'2.5'	ok
-p2.0	'-2.5'	ok
-p2.0	'1.234'	ok
-p2.0	'-1.234'	ok
-p2.0	'0.000000000000001'	ok
-p2.0	'-1'	ok
-p2.0	'-0'	ok
-p2.0	'-0.4'	ok
-p2.0	'-0.5'	ok
-p2.0	'127'	ok
-p2.0	'255'	ok
-p2.0	'255.4'	ok
-p2.0	'255.5'	ok
-p2.0	'256'	ok
-p2.0	'300'	ok
-p2.0	'32767.4'	error
-p2.0	'32767.5'	error
-p2.0	'32768'	error
-p2.0	'-32768.4'	error
-p2.0	'-32768.5'	error
-p2.0	'-32769'	error
-p2.0	'2147483647.4'	error
-p2.0	'2147483647.5'	error
-p2.0	'-2147483648.4'	error
-p2.0	'-2147483648.5'	error
-p2.0	'3000000000'	error
-p2.0	'9223372036854775807.4'	error
-p2.0	'9223372036854775807.5'	error
-p2.0	'-9223372036854775808.5'	error
-p2.0	'9223372036854775808'	error
-p2.0	'9'	ok
-p2.0	'9.4'	ok
-p2.0	'9.5'	ok
-p2.0	'999'	ok
-p2.0	'999.4'	ok
-p2.0	'999.5'	error
-p2.0	'-999.5'	error
-p2.0	'1000'	error
-p2.0	'9999999999999.99'	error
-p2.0	'9999999999999.994'	error
-p2.0	'9999999999999.995'	error
-p2.0	'10000000000000'	error
-p2.0	'9.999999999999999'	ok
-p2.0	'10'	ok
-p2.0	'10.0'	ok
-p2.0	'9999999999999999999999999999999'	error
-p2.0	'10000000000000000000000000000000'	error
-p2.0	'0000000000000000000000000000000000000001'	ok
-p2.0	'1.00000000000000000000000000000000000000000001'	ok
-p2.0	'123456789012345678901234567890123456789'	error
-p2.0	'abcdef'	error
-p2.0	'0A'	error
-p2.0	'0a'	error
-p2.0	'FFFF'	error
-p2.0	'A12'	error
-p2.0	'20240229'	error
-p2.0	'20240230'	error
-p2.0	'240000'	error
-p2.0	'x10'	error
-p2.0	'2024-01-01T00:00:00'	error
-p2.0	'2024-01-01 12:34:56.1234567'	error
-p2.0	'2024-13-01T00:00:00'	error
-p2.0	``	ok
-p2.0	` `	ok
-p2.0	`7`	ok
-p2.0	`7 `	ok
-p2.0	`abc`	error
-p2.0	`300`	ok
-p2.0	`2.5`	ok
-p2.0	`1E3`	error
-p2.0	`3000000000`	error
-p8.2	0	ok
-p8.2	7	ok
-p8.2	-0	ok
-p8.2	-1	ok
-p8.2	9	ok
-p8.2	10	ok
-p8.2	-9	ok
-p8.2	-10	ok
-p8.2	99	ok
-p8.2	100	ok
-p8.2	127	ok
-p8.2	128	ok
-p8.2	255	ok
-p8.2	256	ok
-p8.2	-128	ok
-p8.2	-129	ok
-p8.2	999	ok
-p8.2	1000	ok
-p8.2	-999	ok
-p8.2	-1000	ok
-p8.2	32767	ok
-p8.2	32768	ok
-p8.2	-32768	ok
-p8.2	-32769	ok
-p8.2	65535	ok
-p8.2	65536	ok
-p8.2	2147483647	ok
-p8.2	2147483648	ok
-p8.2	-2147483648	ok
-p8.2	-2147483649	ok
-p8.2	999999999999999	error
-p8.2	1000000000000000	error
-p8.2	9223372036854775807	error
-p8.2	9223372036854775808	error
-p8.2	-9223372036854775808	error
-p8.2	-9223372036854775809	error
-p8.2	9999999999999999	error
-p8.2	10000000000000000	error
-p8.2	12345678901234567	error
-p8.2	9999999999999999999999999999999	error
-p8.2	''	ok
-p8.2	' '	ok
-p8.2	'abc'	error
-p8.2	'7'	ok
-p8.2	' 12 '	ok
-p8.2	'12'	ok
-p8.2	'+7'	ok
-p8.2	'-7'	ok
-p8.2	'7-'	ok
-p8.2	'7+'	ok
-p8.2	'- 3'	ok
-p8.2	'7 -'	ok
-p8.2	' - 3'	ok
-p8.2	' 7- '	ok
-p8.2	'+-1'	error
-p8.2	'-1-'	error
-p8.2	'--1'	error
-p8.2	'.'	error
-p8.2	'.5'	ok
-p8.2	'5.'	ok
-p8.2	'-.5'	ok
-p8.2	'1,5'	error
-p8.2	'1.2.3'	error
-p8.2	'1 2'	error
-p8.2	'0x10'	error
-p8.2	'1E'	error
-p8.2	'1E3'	error
-p8.2	'1e3'	error
-p8.2	'-1.5E+2'	error
-p8.2	'1E-2'	error
-p8.2	'1E 3'	error
-p8.2	'- 1E2'	error
-p8.2	'1E2-'	error
-p8.2	'1.5 E2'	error
-p8.2	'1E2 x'	error
-p8.2	'1 x'	error
-p8.2	' + 7'	ok
-p8.2	' 7-x'	error
-p8.2	'  1 2'	error
-p8.2	'INF'	error
-p8.2	'-Infinity'	error
-p8.2	'NaN'	error
-p8.2	'1E400'	error
-p8.2	'-1E400'	error
-p8.2	'1E-400'	error
-p8.2	'1E308'	error
-p8.2	'2E308'	error
-p8.2	'1E384'	error
-p8.2	'1E385'	error
-p8.2	'9.999999999999999E384'	error
-p8.2	'9.9999999999999999E384'	error
-p8.2	'1E6144'	error
-p8.2	'1E6145'	error
-p8.2	'1E-398'	error
-p8.2	'1E-399'	error
-p8.2	'1E-6176'	error
-p8.2	'1E-6177'	error
-p8.2	'2.5'	ok
-p8.2	'-2.5'	ok
-p8.2	'1.234'	ok
-p8.2	'-1.234'	ok
-p8.2	'0.000000000000001'	ok
-p8.2	'-1'	ok
-p8.2	'-0'	ok
-p8.2	'-0.4'	ok
-p8.2	'-0.5'	ok
-p8.2	'127'	ok
-p8.2	'255'	ok
-p8.2	'255.4'	ok
-p8.2	'255.5'	ok
-p8.2	'256'	ok
-p8.2	'300'	ok
-p8.2	'32767.4'	ok
-p8.2	'32767.5'	ok
-p8.2	'32768'	ok
-p8.2	'-32768.4'	ok
-p8.2	'-32768.5'	ok
-p8.2	'-32769'	ok
-p8.2	'2147483647.4'	ok
-p8.2	'2147483647.5'	ok
-p8.2	'-2147483648.4'	ok
-p8.2	'-2147483648.5'	ok
-p8.2	'3000000000'	ok
-p8.2	'9223372036854775807.4'	error
-p8.2	'9223372036854775807.5'	error
-p8.2	'-9223372036854775808.5'	error
-p8.2	'9223372036854775808'	error
-p8.2	'9'	ok
-p8.2	'9.4'	ok
-p8.2	'9.5'	ok
-p8.2	'999'	ok
-p8.2	'999.4'	ok
-p8.2	'999.5'	ok
-p8.2	'-999.5'	ok
-p8.2	'1000'	ok
-p8.2	'9999999999999.99'	ok
-p8.2	'9999999999999.994'	ok
-p8.2	'9999999999999.995'	error
-p8.2	'10000000000000'	error
-p8.2	'9.999999999999999'	ok
-p8.2	'10'	ok
-p8.2	'10.0'	ok
-p8.2	'9999999999999999999999999999999'	error
-p8.2	'10000000000000000000000000000000'	error
-p8.2	'0000000000000000000000000000000000000001'	ok
-p8.2	'1.00000000000000000000000000000000000000000001'	ok
-p8.2	'123456789012345678901234567890123456789'	error
-p8.2	'abcdef'	error
-p8.2	'0A'	error
-p8.2	'0a'	error
-p8.2	'FFFF'	error
-p8.2	'A12'	error
-p8.2	'20240229'	ok
-p8.2	'20240230'	ok
-p8.2	'240000'	ok
-p8.2	'x10'	error
-p8.2	'2024-01-01T00:00:00'	error
-p8.2	'2024-01-01 12:34:56.1234567'	error
-p8.2	'2024-13-01T00:00:00'	error
-p8.2	``	ok
-p8.2	` `	ok
-p8.2	`7`	ok
-p8.2	`7 `	ok
-p8.2	`abc`	error
-p8.2	`300`	ok
-p8.2	`2.5`	ok
-p8.2	`1E3`	error
-p8.2	`3000000000`	ok
-p8.14	0	ok
-p8.14	7	ok
-p8.14	-0	ok
-p8.14	-1	ok
-p8.14	9	ok
-p8.14	10	error
-p8.14	-9	ok
-p8.14	-10	error
-p8.14	99	error
-p8.14	100	error
-p8.14	127	error
-p8.14	128	error
-p8.14	255	error
-p8.14	256	error
-p8.14	-128	error
-p8.14	-129	error
-p8.14	999	error
-p8.14	1000	error
-p8.14	-999	error
-p8.14	-1000	error
-p8.14	32767	error
-p8.14	32768	error
-p8.14	-32768	error
-p8.14	-32769	error
-p8.14	65535	error
-p8.14	65536	error
-p8.14	2147483647	error
-p8.14	2147483648	error
-p8.14	-2147483648	error
-p8.14	-2147483649	error
-p8.14	999999999999999	error
-p8.14	1000000000000000	error
-p8.14	9223372036854775807	error
-p8.14	9223372036854775808	error
-p8.14	-9223372036854775808	error
-p8.14	-9223372036854775809	error
-p8.14	9999999999999999	error
-p8.14	10000000000000000	error
-p8.14	12345678901234567	error
-p8.14	9999999999999999999999999999999	error
-p8.14	''	ok
-p8.14	' '	ok
-p8.14	'abc'	error
-p8.14	'7'	ok
-p8.14	' 12 '	error
-p8.14	'12'	error
-p8.14	'+7'	ok
-p8.14	'-7'	ok
-p8.14	'7-'	ok
-p8.14	'7+'	ok
-p8.14	'- 3'	ok
-p8.14	'7 -'	ok
-p8.14	' - 3'	ok
-p8.14	' 7- '	ok
-p8.14	'+-1'	error
-p8.14	'-1-'	error
-p8.14	'--1'	error
-p8.14	'.'	error
-p8.14	'.5'	ok
-p8.14	'5.'	ok
-p8.14	'-.5'	ok
-p8.14	'1,5'	error
-p8.14	'1.2.3'	error
-p8.14	'1 2'	error
-p8.14	'0x10'	error
-p8.14	'1E'	error
-p8.14	'1E3'	error
-p8.14	'1e3'	error
-p8.14	'-1.5E+2'	error
-p8.14	'1E-2'	error
-p8.14	'1E 3'	error
-p8.14	'- 1E2'	error
-p8.14	'1E2-'	error
-p8.14	'1.5 E2'	error
-p8.14	'1E2 x'	error
-p8.14	'1 x'	error
-p8.14	' + 7'	ok
-p8.14	' 7-x'	error
-p8.14	'  1 2'	error
-p8.14	'INF'	error
-p8.14	'-Infinity'	error
-p8.14	'NaN'	error
-p8.14	'1E400'	error
-p8.14	'-1E400'	error
-p8.14	'1E-400'	error
-p8.14	'1E308'	error
-p8.14	'2E308'	error
-p8.14	'1E384'	error
-p8.14	'1E385'	error
-p8.14	'9.999999999999999E384'	error
-p8.14	'9.9999999999999999E384'	error
-p8.14	'1E6144'	error
-p8.14	'1E6145'	error
-p8.14	'1E-398'	error
-p8.14	'1E-399'	error
-p8.14	'1E-6176'	error
-p8.14	'1E-6177'	error
-p8.14	'2.5'	ok
-p8.14	'-2.5'	ok
-p8.14	'1.234'	ok
-p8.14	'-1.234'	ok
-p8.14	'0.000000000000001'	ok
-p8.14	'-1'	ok
-p8.14	'-0'	ok
-p8.14	'-0.4'	ok
-p8.14	'-0.5'	ok
-p8.14	'127'	error
-p8.14	'255'	error
-p8.14	'255.4'	error
-p8.14	'255.5'	error
-p8.14	'256'	error
-p8.14	'300'	error
-p8.14	'32767.4'	error
-p8.14	'32767.5'	error
-p8.14	'32768'	error
-p8.14	'-32768.4'	error
-p8.14	'-32768.5'	error
-p8.14	'-32769'	error
-p8.14	'2147483647.4'	error
-p8.14	'2147483647.5'	error
-p8.14	'-2147483648.4'	error
-p8.14	'-2147483648.5'	error
-p8.14	'3000000000'	error
-p8.14	'9223372036854775807.4'	error
-p8.14	'9223372036854775807.5'	error
-p8.14	'-9223372036854775808.5'	error
-p8.14	'9223372036854775808'	error
-p8.14	'9'	ok
-p8.14	'9.4'	ok
-p8.14	'9.5'	ok
-p8.14	'999'	error
-p8.14	'999.4'	error
-p8.14	'999.5'	error
-p8.14	'-999.5'	error
-p8.14	'1000'	error
-p8.14	'9999999999999.99'	error
-p8.14	'9999999999999.994'	error
-p8.14	'9999999999999.995'	error
-p8.14	'10000000000000'	error
-p8.14	'9.999999999999999'	error
-p8.14	'10'	error
-p8.14	'10.0'	error
-p8.14	'9999999999999999999999999999999'	error
-p8.14	'10000000000000000000000000000000'	error
-p8.14	'0000000000000000000000000000000000000001'	ok
-p8.14	'1.00000000000000000000000000000000000000000001'	ok
-p8.14	'123456789012345678901234567890123456789'	error
-p8.14	'abcdef'	error
-p8.14	'0A'	error
-p8.14	'0a'	error
-p8.14	'FFFF'	error
-p8.14	'A12'	error
-p8.14	'20240229'	error
-p8.14	'20240230'	error
-p8.14	'240000'	error
-p8.14	'x10'	error
-p8.14	'2024-01-01T00:00:00'	error
-p8.14	'2024-01-01 12:34:56.1234567'	error
-p8.14	'2024-13-01T00:00:00'	error
-p8.14	``	ok
-p8.14	` `	ok
-p8.14	`7`	ok
-p8.14	`7 `	ok
-p8.14	`abc`	error
-p8.14	`300`	error
-p8.14	`2.5`	ok
-p8.14	`1E3`	error
-p8.14	`3000000000`	error
-p16.0	0	ok
-p16.0	7	ok
-p16.0	-0	ok
-p16.0	-1	ok
-p16.0	9	ok
-p16.0	10	ok
-p16.0	-9	ok
-p16.0	-10	ok
-p16.0	99	ok
-p16.0	100	ok
-p16.0	127	ok
-p16.0	128	ok
-p16.0	255	ok
-p16.0	256	ok
-p16.0	-128	ok
-p16.0	-129	ok
-p16.0	999	ok
-p16.0	1000	ok
-p16.0	-999	ok
-p16.0	-1000	ok
-p16.0	32767	ok
-p16.0	32768	ok
-p16.0	-32768	ok
-p16.0	-32769	ok
-p16.0	65535	ok
-p16.0	65536	ok
-p16.0	2147483647	ok
-p16.0	2147483648	ok
-p16.0	-2147483648	ok
-p16.0	-2147483649	ok
-p16.0	999999999999999	ok
-p16.0	1000000000000000	ok
-p16.0	9223372036854775807	ok
-p16.0	9223372036854775808	ok
-p16.0	-9223372036854775808	ok
-p16.0	-9223372036854775809	ok
-p16.0	9999999999999999	ok
-p16.0	10000000000000000	ok
-p16.0	12345678901234567	ok
-p16.0	9999999999999999999999999999999	ok
-p16.0	''	ok
-p16.0	' '	ok
-p16.0	'abc'	error
-p16.0	'7'	ok
-p16.0	' 12 '	ok
-p16.0	'12'	ok
-p16.0	'+7'	ok
-p16.0	'-7'	ok
-p16.0	'7-'	ok
-p16.0	'7+'	ok
-p16.0	'- 3'	ok
-p16.0	'7 -'	ok
-p16.0	' - 3'	ok
-p16.0	' 7- '	ok
-p16.0	'+-1'	error
-p16.0	'-1-'	error
-p16.0	'--1'	error
-p16.0	'.'	error
-p16.0	'.5'	ok
-p16.0	'5.'	ok
-p16.0	'-.5'	ok
-p16.0	'1,5'	error
-p16.0	'1.2.3'	error
-p16.0	'1 2'	error
-p16.0	'0x10'	error
-p16.0	'1E'	error
-p16.0	'1E3'	error
-p16.0	'1e3'	error
-p16.0	'-1.5E+2'	error
-p16.0	'1E-2'	error
-p16.0	'1E 3'	error
-p16.0	'- 1E2'	error
-p16.0	'1E2-'	error
-p16.0	'1.5 E2'	error
-p16.0	'1E2 x'	error
-p16.0	'1 x'	error
-p16.0	' + 7'	ok
-p16.0	' 7-x'	error
-p16.0	'  1 2'	error
-p16.0	'INF'	error
-p16.0	'-Infinity'	error
-p16.0	'NaN'	error
-p16.0	'1E400'	error
-p16.0	'-1E400'	error
-p16.0	'1E-400'	error
-p16.0	'1E308'	error
-p16.0	'2E308'	error
-p16.0	'1E384'	error
-p16.0	'1E385'	error
-p16.0	'9.999999999999999E384'	error
-p16.0	'9.9999999999999999E384'	error
-p16.0	'1E6144'	error
-p16.0	'1E6145'	error
-p16.0	'1E-398'	error
-p16.0	'1E-399'	error
-p16.0	'1E-6176'	error
-p16.0	'1E-6177'	error
-p16.0	'2.5'	ok
-p16.0	'-2.5'	ok
-p16.0	'1.234'	ok
-p16.0	'-1.234'	ok
-p16.0	'0.000000000000001'	ok
-p16.0	'-1'	ok
-p16.0	'-0'	ok
-p16.0	'-0.4'	ok
-p16.0	'-0.5'	ok
-p16.0	'127'	ok
-p16.0	'255'	ok
-p16.0	'255.4'	ok
-p16.0	'255.5'	ok
-p16.0	'256'	ok
-p16.0	'300'	ok
-p16.0	'32767.4'	ok
-p16.0	'32767.5'	ok
-p16.0	'32768'	ok
-p16.0	'-32768.4'	ok
-p16.0	'-32768.5'	ok
-p16.0	'-32769'	ok
-p16.0	'2147483647.4'	ok
-p16.0	'2147483647.5'	ok
-p16.0	'-2147483648.4'	ok
-p16.0	'-2147483648.5'	ok
-p16.0	'3000000000'	ok
-p16.0	'9223372036854775807.4'	ok
-p16.0	'9223372036854775807.5'	ok
-p16.0	'-9223372036854775808.5'	ok
-p16.0	'9223372036854775808'	ok
-p16.0	'9'	ok
-p16.0	'9.4'	ok
-p16.0	'9.5'	ok
-p16.0	'999'	ok
-p16.0	'999.4'	ok
-p16.0	'999.5'	ok
-p16.0	'-999.5'	ok
-p16.0	'1000'	ok
-p16.0	'9999999999999.99'	ok
-p16.0	'9999999999999.994'	ok
-p16.0	'9999999999999.995'	ok
-p16.0	'10000000000000'	ok
-p16.0	'9.999999999999999'	ok
-p16.0	'10'	ok
-p16.0	'10.0'	ok
-p16.0	'9999999999999999999999999999999'	ok
-p16.0	'10000000000000000000000000000000'	error
-p16.0	'0000000000000000000000000000000000000001'	ok
-p16.0	'1.00000000000000000000000000000000000000000001'	ok
-p16.0	'123456789012345678901234567890123456789'	error
-p16.0	'abcdef'	error
-p16.0	'0A'	error
-p16.0	'0a'	error
-p16.0	'FFFF'	error
-p16.0	'A12'	error
-p16.0	'20240229'	ok
-p16.0	'20240230'	ok
-p16.0	'240000'	ok
-p16.0	'x10'	error
-p16.0	'2024-01-01T00:00:00'	error
-p16.0	'2024-01-01 12:34:56.1234567'	error
-p16.0	'2024-13-01T00:00:00'	error
-p16.0	``	ok
-p16.0	` `	ok
-p16.0	`7`	ok
-p16.0	`7 `	ok
-p16.0	`abc`	error
-p16.0	`300`	ok
-p16.0	`2.5`	ok
-p16.0	`1E3`	error
-p16.0	`3000000000`	ok
-f	0	ok
-f	7	ok
-f	-0	ok
-f	-1	ok
-f	9	ok
-f	10	ok
-f	-9	ok
-f	-10	ok
-f	99	ok
-f	100	ok
-f	127	ok
-f	128	ok
-f	255	ok
-f	256	ok
-f	-128	ok
-f	-129	ok
-f	999	ok
-f	1000	ok
-f	-999	ok
-f	-1000	ok
-f	32767	ok
-f	32768	ok
-f	-32768	ok
-f	-32769	ok
-f	65535	ok
-f	65536	ok
-f	2147483647	ok
-f	2147483648	ok
-f	-2147483648	ok
-f	-2147483649	ok
-f	999999999999999	ok
-f	1000000000000000	ok
-f	9223372036854775807	ok
-f	9223372036854775808	ok
-f	-9223372036854775808	ok
-f	-9223372036854775809	ok
-f	9999999999999999	ok
-f	10000000000000000	ok
-f	12345678901234567	ok
-f	9999999999999999999999999999999	ok
-f	''	ok
-f	' '	ok
-f	'abc'	error
-f	'7'	ok
-f	' 12 '	ok
-f	'12'	ok
-f	'+7'	ok
-f	'-7'	ok
-f	'7-'	ok
-f	'7+'	ok
-f	'- 3'	error
-f	'7 -'	ok
-f	' - 3'	ok
-f	' 7- '	error
-f	'+-1'	error
-f	'-1-'	error
-f	'--1'	error
-f	'.'	error
-f	'.5'	ok
-f	'5.'	ok
-f	'-.5'	ok
-f	'1,5'	error
-f	'1.2.3'	error
-f	'1 2'	ok
-f	'0x10'	error
-f	'1E'	error
-f	'1E3'	ok
-f	'1e3'	ok
-f	'-1.5E+2'	ok
-f	'1E-2'	ok
-f	'1E 3'	error
-f	'- 1E2'	error
-f	'1E2-'	ok
-f	'1.5 E2'	ok
-f	'1E2 x'	ok
-f	'1 x'	ok
-f	' + 7'	ok
-f	' 7-x'	error
-f	'  1 2'	ok
-f	'INF'	error
-f	'-Infinity'	error
-f	'NaN'	error
-f	'1E400'	error
-f	'-1E400'	error
-f	'1E-400'	ok
-f	'1E308'	ok
-f	'2E308'	error
-f	'1E384'	error
-f	'1E385'	error
-f	'9.999999999999999E384'	error
-f	'9.9999999999999999E384'	error
-f	'1E6144'	error
-f	'1E6145'	error
-f	'1E-398'	ok
-f	'1E-399'	ok
-f	'1E-6176'	ok
-f	'1E-6177'	ok
-f	'2.5'	ok
-f	'-2.5'	ok
-f	'1.234'	ok
-f	'-1.234'	ok
-f	'0.000000000000001'	ok
-f	'-1'	ok
-f	'-0'	ok
-f	'-0.4'	ok
-f	'-0.5'	ok
-f	'127'	ok
-f	'255'	ok
-f	'255.4'	ok
-f	'255.5'	ok
-f	'256'	ok
-f	'300'	ok
-f	'32767.4'	ok
-f	'32767.5'	ok
-f	'32768'	ok
-f	'-32768.4'	ok
-f	'-32768.5'	ok
-f	'-32769'	ok
-f	'2147483647.4'	ok
-f	'2147483647.5'	ok
-f	'-2147483648.4'	ok
-f	'-2147483648.5'	ok
-f	'3000000000'	ok
-f	'9223372036854775807.4'	ok
-f	'9223372036854775807.5'	ok
-f	'-9223372036854775808.5'	ok
-f	'9223372036854775808'	ok
-f	'9'	ok
-f	'9.4'	ok
-f	'9.5'	ok
-f	'999'	ok
-f	'999.4'	ok
-f	'999.5'	ok
-f	'-999.5'	ok
-f	'1000'	ok
-f	'9999999999999.99'	ok
-f	'9999999999999.994'	ok
-f	'9999999999999.995'	ok
-f	'10000000000000'	ok
-f	'9.999999999999999'	ok
-f	'10'	ok
-f	'10.0'	ok
-f	'9999999999999999999999999999999'	ok
-f	'10000000000000000000000000000000'	ok
-f	'0000000000000000000000000000000000000001'	ok
-f	'1.00000000000000000000000000000000000000000001'	ok
-f	'123456789012345678901234567890123456789'	ok
-f	'abcdef'	error
-f	'0A'	error
-f	'0a'	error
-f	'FFFF'	error
-f	'A12'	error
-f	'20240229'	ok
-f	'20240230'	ok
-f	'240000'	ok
-f	'x10'	error
-f	'2024-01-01T00:00:00'	error
-f	'2024-01-01 12:34:56.1234567'	error
-f	'2024-13-01T00:00:00'	error
-f	``	ok
-f	` `	ok
-f	`7`	ok
-f	`7 `	ok
-f	`abc`	error
-f	`300`	ok
-f	`2.5`	ok
-f	`1E3`	ok
-f	`3000000000`	ok
-f	'1.7976931348623157E308'	ok
-f	'1.7976931348623158E308'	ok
-f	'1.7976931348623159E308'	error
-f	' 1E400'	error
-f	' INF'	error
-f	'INFx'	error
-f	'+nan'	error
-f	'infinity'	error
-f	' x'	ok
-f	'x '	error
-f	' -x'	ok
-f	' .'	ok
-f	'.E1'	error
-f	'1.E1'	ok
-f	'+.5'	ok
-f	'- '	error
-f	'-'	error
-f	'+'	error
-f	' -'	ok
-f	'1+x'	error
-f	'1 +x'	ok
-f	'1+ x'	ok
-f	'0E99999'	ok
-f	' 12-'	error
-f	' 12 -'	ok
-decfloat16	0	ok
-decfloat16	7	ok
-decfloat16	-0	ok
-decfloat16	-1	ok
-decfloat16	9	ok
-decfloat16	10	ok
-decfloat16	-9	ok
-decfloat16	-10	ok
-decfloat16	99	ok
-decfloat16	100	ok
-decfloat16	127	ok
-decfloat16	128	ok
-decfloat16	255	ok
-decfloat16	256	ok
-decfloat16	-128	ok
-decfloat16	-129	ok
-decfloat16	999	ok
-decfloat16	1000	ok
-decfloat16	-999	ok
-decfloat16	-1000	ok
-decfloat16	32767	ok
-decfloat16	32768	ok
-decfloat16	-32768	ok
-decfloat16	-32769	ok
-decfloat16	65535	ok
-decfloat16	65536	ok
-decfloat16	2147483647	ok
-decfloat16	2147483648	ok
-decfloat16	-2147483648	ok
-decfloat16	-2147483649	ok
-decfloat16	999999999999999	ok
-decfloat16	1000000000000000	ok
-decfloat16	9223372036854775807	ok
-decfloat16	9223372036854775808	ok
-decfloat16	-9223372036854775808	ok
-decfloat16	-9223372036854775809	ok
-decfloat16	9999999999999999	ok
-decfloat16	10000000000000000	ok
-decfloat16	12345678901234567	ok
-decfloat16	9999999999999999999999999999999	ok
-decfloat16	''	ok
-decfloat16	' '	ok
-decfloat16	'abc'	error
-decfloat16	'7'	ok
-decfloat16	' 12 '	ok
-decfloat16	'12'	ok
-decfloat16	'+7'	ok
-decfloat16	'-7'	ok
-decfloat16	'7-'	ok
-decfloat16	'7+'	ok
-decfloat16	'- 3'	ok
-decfloat16	'7 -'	ok
-decfloat16	' - 3'	ok
-decfloat16	' 7- '	ok
-decfloat16	'+-1'	error
-decfloat16	'-1-'	error
-decfloat16	'--1'	error
-decfloat16	'.'	error
-decfloat16	'.5'	ok
-decfloat16	'5.'	ok
-decfloat16	'-.5'	ok
-decfloat16	'1,5'	error
-decfloat16	'1.2.3'	error
-decfloat16	'1 2'	error
-decfloat16	'0x10'	error
-decfloat16	'1E'	error
-decfloat16	'1E3'	ok
-decfloat16	'1e3'	ok
-decfloat16	'-1.5E+2'	ok
-decfloat16	'1E-2'	ok
-decfloat16	'1E 3'	error
-decfloat16	'- 1E2'	error
-decfloat16	'1E2-'	error
-decfloat16	'1.5 E2'	error
-decfloat16	'1E2 x'	error
-decfloat16	'1 x'	error
-decfloat16	' + 7'	ok
-decfloat16	' 7-x'	error
-decfloat16	'  1 2'	error
-decfloat16	'INF'	error
-decfloat16	'-Infinity'	error
-decfloat16	'NaN'	error
-decfloat16	'1E400'	error
-decfloat16	'-1E400'	error
-decfloat16	'1E-400'	ok
-decfloat16	'1E308'	ok
-decfloat16	'2E308'	ok
-decfloat16	'1E384'	ok
-decfloat16	'1E385'	error
-decfloat16	'9.999999999999999E384'	ok
-decfloat16	'9.9999999999999999E384'	error
-decfloat16	'1E6144'	error
-decfloat16	'1E6145'	error
-decfloat16	'1E-398'	ok
-decfloat16	'1E-399'	ok
-decfloat16	'1E-6176'	ok
-decfloat16	'1E-6177'	ok
-decfloat16	'2.5'	ok
-decfloat16	'-2.5'	ok
-decfloat16	'1.234'	ok
-decfloat16	'-1.234'	ok
-decfloat16	'0.000000000000001'	ok
-decfloat16	'-1'	ok
-decfloat16	'-0'	ok
-decfloat16	'-0.4'	ok
-decfloat16	'-0.5'	ok
-decfloat16	'127'	ok
-decfloat16	'255'	ok
-decfloat16	'255.4'	ok
-decfloat16	'255.5'	ok
-decfloat16	'256'	ok
-decfloat16	'300'	ok
-decfloat16	'32767.4'	ok
-decfloat16	'32767.5'	ok
-decfloat16	'32768'	ok
-decfloat16	'-32768.4'	ok
-decfloat16	'-32768.5'	ok
-decfloat16	'-32769'	ok
-decfloat16	'2147483647.4'	ok
-decfloat16	'2147483647.5'	ok
-decfloat16	'-2147483648.4'	ok
-decfloat16	'-2147483648.5'	ok
-decfloat16	'3000000000'	ok
-decfloat16	'9223372036854775807.4'	ok
-decfloat16	'9223372036854775807.5'	ok
-decfloat16	'-9223372036854775808.5'	ok
-decfloat16	'9223372036854775808'	ok
-decfloat16	'9'	ok
-decfloat16	'9.4'	ok
-decfloat16	'9.5'	ok
-decfloat16	'999'	ok
-decfloat16	'999.4'	ok
-decfloat16	'999.5'	ok
-decfloat16	'-999.5'	ok
-decfloat16	'1000'	ok
-decfloat16	'9999999999999.99'	ok
-decfloat16	'9999999999999.994'	ok
-decfloat16	'9999999999999.995'	ok
-decfloat16	'10000000000000'	ok
-decfloat16	'9.999999999999999'	ok
-decfloat16	'10'	ok
-decfloat16	'10.0'	ok
-decfloat16	'9999999999999999999999999999999'	ok
-decfloat16	'10000000000000000000000000000000'	ok
-decfloat16	'0000000000000000000000000000000000000001'	ok
-decfloat16	'1.00000000000000000000000000000000000000000001'	ok
-decfloat16	'123456789012345678901234567890123456789'	ok
-decfloat16	'abcdef'	error
-decfloat16	'0A'	error
-decfloat16	'0a'	error
-decfloat16	'FFFF'	error
-decfloat16	'A12'	error
-decfloat16	'20240229'	ok
-decfloat16	'20240230'	ok
-decfloat16	'240000'	ok
-decfloat16	'x10'	error
-decfloat16	'2024-01-01T00:00:00'	error
-decfloat16	'2024-01-01 12:34:56.1234567'	error
-decfloat16	'2024-13-01T00:00:00'	error
-decfloat16	``	ok
-decfloat16	` `	ok
-decfloat16	`7`	ok
-decfloat16	`7 `	ok
-decfloat16	`abc`	error
-decfloat16	`300`	ok
-decfloat16	`2.5`	ok
-decfloat16	`1E3`	ok
-decfloat16	`3000000000`	ok
-decfloat16	'0E7000'	ok
-decfloat16	'0.0E-99999999999'	ok
-decfloat16	'1E99999999999'	error
-decfloat16	'1E+385'	error
-decfloat16	'1E+0000000000384'	ok
-decfloat16	'0.1E385'	ok
-decfloat16	'0.01E385'	ok
-decfloat16	'10E383'	ok
-decfloat16	'10E384'	error
-decfloat16	'9999999999999999.4E369'	ok
-decfloat16	'9999999999999999.5E369'	error
-decfloat16	'-9999999999999999.5E369'	error
-decfloat16	'1.E5'	ok
-decfloat16	'.5E5'	ok
-decfloat16	'E5'	error
-decfloat16	'+ 1E5'	error
-decfloat16	' 1E5 '	ok
-decfloat16	'1E+'	error
-decfloat16	'1E5.'	error
-decfloat34	0	ok
-decfloat34	7	ok
-decfloat34	-0	ok
-decfloat34	-1	ok
-decfloat34	9	ok
-decfloat34	10	ok
-decfloat34	-9	ok
-decfloat34	-10	ok
-decfloat34	99	ok
-decfloat34	100	ok
-decfloat34	127	ok
-decfloat34	128	ok
-decfloat34	255	ok
-decfloat34	256	ok
-decfloat34	-128	ok
-decfloat34	-129	ok
-decfloat34	999	ok
-decfloat34	1000	ok
-decfloat34	-999	ok
-decfloat34	-1000	ok
-decfloat34	32767	ok
-decfloat34	32768	ok
-decfloat34	-32768	ok
-decfloat34	-32769	ok
-decfloat34	65535	ok
-decfloat34	65536	ok
-decfloat34	2147483647	ok
-decfloat34	2147483648	ok
-decfloat34	-2147483648	ok
-decfloat34	-2147483649	ok
-decfloat34	999999999999999	ok
-decfloat34	1000000000000000	ok
-decfloat34	9223372036854775807	ok
-decfloat34	9223372036854775808	ok
-decfloat34	-9223372036854775808	ok
-decfloat34	-9223372036854775809	ok
-decfloat34	9999999999999999	ok
-decfloat34	10000000000000000	ok
-decfloat34	12345678901234567	ok
-decfloat34	9999999999999999999999999999999	ok
-decfloat34	''	ok
-decfloat34	' '	ok
-decfloat34	'abc'	error
-decfloat34	'7'	ok
-decfloat34	' 12 '	ok
-decfloat34	'12'	ok
-decfloat34	'+7'	ok
-decfloat34	'-7'	ok
-decfloat34	'7-'	ok
-decfloat34	'7+'	ok
-decfloat34	'- 3'	ok
-decfloat34	'7 -'	ok
-decfloat34	' - 3'	ok
-decfloat34	' 7- '	ok
-decfloat34	'+-1'	error
-decfloat34	'-1-'	error
-decfloat34	'--1'	error
-decfloat34	'.'	error
-decfloat34	'.5'	ok
-decfloat34	'5.'	ok
-decfloat34	'-.5'	ok
-decfloat34	'1,5'	error
-decfloat34	'1.2.3'	error
-decfloat34	'1 2'	error
-decfloat34	'0x10'	error
-decfloat34	'1E'	error
-decfloat34	'1E3'	ok
-decfloat34	'1e3'	ok
-decfloat34	'-1.5E+2'	ok
-decfloat34	'1E-2'	ok
-decfloat34	'1E 3'	error
-decfloat34	'- 1E2'	error
-decfloat34	'1E2-'	error
-decfloat34	'1.5 E2'	error
-decfloat34	'1E2 x'	error
-decfloat34	'1 x'	error
-decfloat34	' + 7'	ok
-decfloat34	' 7-x'	error
-decfloat34	'  1 2'	error
-decfloat34	'INF'	error
-decfloat34	'-Infinity'	error
-decfloat34	'NaN'	error
-decfloat34	'1E400'	ok
-decfloat34	'-1E400'	ok
-decfloat34	'1E-400'	ok
-decfloat34	'1E308'	ok
-decfloat34	'2E308'	ok
-decfloat34	'1E384'	ok
-decfloat34	'1E385'	ok
-decfloat34	'9.999999999999999E384'	ok
-decfloat34	'9.9999999999999999E384'	ok
-decfloat34	'1E6144'	ok
-decfloat34	'1E6145'	error
-decfloat34	'1E-398'	ok
-decfloat34	'1E-399'	ok
-decfloat34	'1E-6176'	ok
-decfloat34	'1E-6177'	ok
-decfloat34	'2.5'	ok
-decfloat34	'-2.5'	ok
-decfloat34	'1.234'	ok
-decfloat34	'-1.234'	ok
-decfloat34	'0.000000000000001'	ok
-decfloat34	'-1'	ok
-decfloat34	'-0'	ok
-decfloat34	'-0.4'	ok
-decfloat34	'-0.5'	ok
-decfloat34	'127'	ok
-decfloat34	'255'	ok
-decfloat34	'255.4'	ok
-decfloat34	'255.5'	ok
-decfloat34	'256'	ok
-decfloat34	'300'	ok
-decfloat34	'32767.4'	ok
-decfloat34	'32767.5'	ok
-decfloat34	'32768'	ok
-decfloat34	'-32768.4'	ok
-decfloat34	'-32768.5'	ok
-decfloat34	'-32769'	ok
-decfloat34	'2147483647.4'	ok
-decfloat34	'2147483647.5'	ok
-decfloat34	'-2147483648.4'	ok
-decfloat34	'-2147483648.5'	ok
-decfloat34	'3000000000'	ok
-decfloat34	'9223372036854775807.4'	ok
-decfloat34	'9223372036854775807.5'	ok
-decfloat34	'-9223372036854775808.5'	ok
-decfloat34	'9223372036854775808'	ok
-decfloat34	'9'	ok
-decfloat34	'9.4'	ok
-decfloat34	'9.5'	ok
-decfloat34	'999'	ok
-decfloat34	'999.4'	ok
-decfloat34	'999.5'	ok
-decfloat34	'-999.5'	ok
-decfloat34	'1000'	ok
-decfloat34	'9999999999999.99'	ok
-decfloat34	'9999999999999.994'	ok
-decfloat34	'9999999999999.995'	ok
-decfloat34	'10000000000000'	ok
-decfloat34	'9.999999999999999'	ok
-decfloat34	'10'	ok
-decfloat34	'10.0'	ok
-decfloat34	'9999999999999999999999999999999'	ok
-decfloat34	'10000000000000000000000000000000'	ok
-decfloat34	'0000000000000000000000000000000000000001'	ok
-decfloat34	'1.00000000000000000000000000000000000000000001'	ok
-decfloat34	'123456789012345678901234567890123456789'	ok
-decfloat34	'abcdef'	error
-decfloat34	'0A'	error
-decfloat34	'0a'	error
-decfloat34	'FFFF'	error
-decfloat34	'A12'	error
-decfloat34	'20240229'	ok
-decfloat34	'20240230'	ok
-decfloat34	'240000'	ok
-decfloat34	'x10'	error
-decfloat34	'2024-01-01T00:00:00'	error
-decfloat34	'2024-01-01 12:34:56.1234567'	error
-decfloat34	'2024-13-01T00:00:00'	error
-decfloat34	``	ok
-decfloat34	` `	ok
-decfloat34	`7`	ok
-decfloat34	`7 `	ok
-decfloat34	`abc`	error
-decfloat34	`300`	ok
-decfloat34	`2.5`	ok
-decfloat34	`1E3`	ok
-decfloat34	`3000000000`	ok
-decfloat34	'0E7000'	ok
-decfloat34	'0.0E-99999999999'	ok
-decfloat34	'1E99999999999'	error
-decfloat34	'1E+385'	ok
-decfloat34	'1E+0000000000384'	ok
-decfloat34	'0.1E385'	ok
-decfloat34	'0.01E385'	ok
-decfloat34	'10E383'	ok
-decfloat34	'10E384'	ok
-decfloat34	'9999999999999999.4E369'	ok
-decfloat34	'9999999999999999.5E369'	ok
-decfloat34	'-9999999999999999.5E369'	ok
-decfloat34	'1.E5'	ok
-decfloat34	'.5E5'	ok
-decfloat34	'E5'	error
-decfloat34	'+ 1E5'	error
-decfloat34	' 1E5 '	ok
-decfloat34	'1E+'	error
-decfloat34	'1E5.'	error
-c1	0	ok
-c1	7	ok
-c1	-0	ok
-c1	-1	ok
-c1	9	ok
-c1	10	ok
-c1	-9	ok
-c1	-10	ok
-c1	99	ok
-c1	100	ok
-c1	127	ok
-c1	128	ok
-c1	255	ok
-c1	256	ok
-c1	-128	ok
-c1	-129	ok
-c1	999	ok
-c1	1000	ok
-c1	-999	ok
-c1	-1000	ok
-c1	32767	ok
-c1	32768	ok
-c1	-32768	ok
-c1	-32769	ok
-c1	65535	ok
-c1	65536	ok
-c1	2147483647	ok
-c1	2147483648	ok
-c1	-2147483648	ok
-c1	-2147483649	ok
-c1	999999999999999	ok
-c1	1000000000000000	ok
-c1	9223372036854775807	ok
-c1	9223372036854775808	ok
-c1	-9223372036854775808	ok
-c1	-9223372036854775809	ok
-c1	9999999999999999	ok
-c1	10000000000000000	ok
-c1	12345678901234567	ok
-c1	9999999999999999999999999999999	ok
-c1	''	ok
-c1	' '	ok
-c1	'abc'	ok
-c1	'7'	ok
-c1	' 12 '	ok
-c1	'12'	ok
-c1	'+7'	ok
-c1	'-7'	ok
-c1	'7-'	ok
-c1	'7+'	ok
-c1	'- 3'	ok
-c1	'7 -'	ok
-c1	' - 3'	ok
-c1	' 7- '	ok
-c1	'+-1'	ok
-c1	'-1-'	ok
-c1	'--1'	ok
-c1	'.'	ok
-c1	'.5'	ok
-c1	'5.'	ok
-c1	'-.5'	ok
-c1	'1,5'	ok
-c1	'1.2.3'	ok
-c1	'1 2'	ok
-c1	'0x10'	ok
-c1	'1E'	ok
-c1	'1E3'	ok
-c1	'1e3'	ok
-c1	'-1.5E+2'	ok
-c1	'1E-2'	ok
-c1	'1E 3'	ok
-c1	'- 1E2'	ok
-c1	'1E2-'	ok
-c1	'1.5 E2'	ok
-c1	'1E2 x'	ok
-c1	'1 x'	ok
-c1	' + 7'	ok
-c1	' 7-x'	ok
-c1	'  1 2'	ok
-c1	'INF'	ok
-c1	'-Infinity'	ok
-c1	'NaN'	ok
-c1	'1E400'	ok
-c1	'-1E400'	ok
-c1	'1E-400'	ok
-c1	'1E308'	ok
-c1	'2E308'	ok
-c1	'1E384'	ok
-c1	'1E385'	ok
-c1	'9.999999999999999E384'	ok
-c1	'9.9999999999999999E384'	ok
-c1	'1E6144'	ok
-c1	'1E6145'	ok
-c1	'1E-398'	ok
-c1	'1E-399'	ok
-c1	'1E-6176'	ok
-c1	'1E-6177'	ok
-c1	'2.5'	ok
-c1	'-2.5'	ok
-c1	'1.234'	ok
-c1	'-1.234'	ok
-c1	'0.000000000000001'	ok
-c1	'-1'	ok
-c1	'-0'	ok
-c1	'-0.4'	ok
-c1	'-0.5'	ok
-c1	'127'	ok
-c1	'255'	ok
-c1	'255.4'	ok
-c1	'255.5'	ok
-c1	'256'	ok
-c1	'300'	ok
-c1	'32767.4'	ok
-c1	'32767.5'	ok
-c1	'32768'	ok
-c1	'-32768.4'	ok
-c1	'-32768.5'	ok
-c1	'-32769'	ok
-c1	'2147483647.4'	ok
-c1	'2147483647.5'	ok
-c1	'-2147483648.4'	ok
-c1	'-2147483648.5'	ok
-c1	'3000000000'	ok
-c1	'9223372036854775807.4'	ok
-c1	'9223372036854775807.5'	ok
-c1	'-9223372036854775808.5'	ok
-c1	'9223372036854775808'	ok
-c1	'9'	ok
-c1	'9.4'	ok
-c1	'9.5'	ok
-c1	'999'	ok
-c1	'999.4'	ok
-c1	'999.5'	ok
-c1	'-999.5'	ok
-c1	'1000'	ok
-c1	'9999999999999.99'	ok
-c1	'9999999999999.994'	ok
-c1	'9999999999999.995'	ok
-c1	'10000000000000'	ok
-c1	'9.999999999999999'	ok
-c1	'10'	ok
-c1	'10.0'	ok
-c1	'9999999999999999999999999999999'	ok
-c1	'10000000000000000000000000000000'	ok
-c1	'0000000000000000000000000000000000000001'	ok
-c1	'1.00000000000000000000000000000000000000000001'	ok
-c1	'123456789012345678901234567890123456789'	ok
-c1	'abcdef'	ok
-c1	'0A'	ok
-c1	'0a'	ok
-c1	'FFFF'	ok
-c1	'A12'	ok
-c1	'20240229'	ok
-c1	'20240230'	ok
-c1	'240000'	ok
-c1	'x10'	ok
-c1	'2024-01-01T00:00:00'	ok
-c1	'2024-01-01 12:34:56.1234567'	ok
-c1	'2024-13-01T00:00:00'	ok
-c1	``	ok
-c1	` `	ok
-c1	`7`	ok
-c1	`7 `	ok
-c1	`abc`	ok
-c1	`300`	ok
-c1	`2.5`	ok
-c1	`1E3`	ok
-c1	`3000000000`	ok
-c30	0	ok
-c30	7	ok
-c30	-0	ok
-c30	-1	ok
-c30	9	ok
-c30	10	ok
-c30	-9	ok
-c30	-10	ok
-c30	99	ok
-c30	100	ok
-c30	127	ok
-c30	128	ok
-c30	255	ok
-c30	256	ok
-c30	-128	ok
-c30	-129	ok
-c30	999	ok
-c30	1000	ok
-c30	-999	ok
-c30	-1000	ok
-c30	32767	ok
-c30	32768	ok
-c30	-32768	ok
-c30	-32769	ok
-c30	65535	ok
-c30	65536	ok
-c30	2147483647	ok
-c30	2147483648	ok
-c30	-2147483648	ok
-c30	-2147483649	ok
-c30	999999999999999	ok
-c30	1000000000000000	ok
-c30	9223372036854775807	ok
-c30	9223372036854775808	ok
-c30	-9223372036854775808	ok
-c30	-9223372036854775809	ok
-c30	9999999999999999	ok
-c30	10000000000000000	ok
-c30	12345678901234567	ok
-c30	9999999999999999999999999999999	ok
-c30	''	ok
-c30	' '	ok
-c30	'abc'	ok
-c30	'7'	ok
-c30	' 12 '	ok
-c30	'12'	ok
-c30	'+7'	ok
-c30	'-7'	ok
-c30	'7-'	ok
-c30	'7+'	ok
-c30	'- 3'	ok
-c30	'7 -'	ok
-c30	' - 3'	ok
-c30	' 7- '	ok
-c30	'+-1'	ok
-c30	'-1-'	ok
-c30	'--1'	ok
-c30	'.'	ok
-c30	'.5'	ok
-c30	'5.'	ok
-c30	'-.5'	ok
-c30	'1,5'	ok
-c30	'1.2.3'	ok
-c30	'1 2'	ok
-c30	'0x10'	ok
-c30	'1E'	ok
-c30	'1E3'	ok
-c30	'1e3'	ok
-c30	'-1.5E+2'	ok
-c30	'1E-2'	ok
-c30	'1E 3'	ok
-c30	'- 1E2'	ok
-c30	'1E2-'	ok
-c30	'1.5 E2'	ok
-c30	'1E2 x'	ok
-c30	'1 x'	ok
-c30	' + 7'	ok
-c30	' 7-x'	ok
-c30	'  1 2'	ok
-c30	'INF'	ok
-c30	'-Infinity'	ok
-c30	'NaN'	ok
-c30	'1E400'	ok
-c30	'-1E400'	ok
-c30	'1E-400'	ok
-c30	'1E308'	ok
-c30	'2E308'	ok
-c30	'1E384'	ok
-c30	'1E385'	ok
-c30	'9.999999999999999E384'	ok
-c30	'9.9999999999999999E384'	ok
-c30	'1E6144'	ok
-c30	'1E6145'	ok
-c30	'1E-398'	ok
-c30	'1E-399'	ok
-c30	'1E-6176'	ok
-c30	'1E-6177'	ok
-c30	'2.5'	ok
-c30	'-2.5'	ok
-c30	'1.234'	ok
-c30	'-1.234'	ok
-c30	'0.000000000000001'	ok
-c30	'-1'	ok
-c30	'-0'	ok
-c30	'-0.4'	ok
-c30	'-0.5'	ok
-c30	'127'	ok
-c30	'255'	ok
-c30	'255.4'	ok
-c30	'255.5'	ok
-c30	'256'	ok
-c30	'300'	ok
-c30	'32767.4'	ok
-c30	'32767.5'	ok
-c30	'32768'	ok
-c30	'-32768.4'	ok
-c30	'-32768.5'	ok
-c30	'-32769'	ok
-c30	'2147483647.4'	ok
-c30	'2147483647.5'	ok
-c30	'-2147483648.4'	ok
-c30	'-2147483648.5'	ok
-c30	'3000000000'	ok
-c30	'9223372036854775807.4'	ok
-c30	'9223372036854775807.5'	ok
-c30	'-9223372036854775808.5'	ok
-c30	'9223372036854775808'	ok
-c30	'9'	ok
-c30	'9.4'	ok
-c30	'9.5'	ok
-c30	'999'	ok
-c30	'999.4'	ok
-c30	'999.5'	ok
-c30	'-999.5'	ok
-c30	'1000'	ok
-c30	'9999999999999.99'	ok
-c30	'9999999999999.994'	ok
-c30	'9999999999999.995'	ok
-c30	'10000000000000'	ok
-c30	'9.999999999999999'	ok
-c30	'10'	ok
-c30	'10.0'	ok
-c30	'9999999999999999999999999999999'	ok
-c30	'10000000000000000000000000000000'	ok
-c30	'0000000000000000000000000000000000000001'	ok
-c30	'1.00000000000000000000000000000000000000000001'	ok
-c30	'123456789012345678901234567890123456789'	ok
-c30	'abcdef'	ok
-c30	'0A'	ok
-c30	'0a'	ok
-c30	'FFFF'	ok
-c30	'A12'	ok
-c30	'20240229'	ok
-c30	'20240230'	ok
-c30	'240000'	ok
-c30	'x10'	ok
-c30	'2024-01-01T00:00:00'	ok
-c30	'2024-01-01 12:34:56.1234567'	ok
-c30	'2024-13-01T00:00:00'	ok
-c30	``	ok
-c30	` `	ok
-c30	`7`	ok
-c30	`7 `	ok
-c30	`abc`	ok
-c30	`300`	ok
-c30	`2.5`	ok
-c30	`1E3`	ok
-c30	`3000000000`	ok
-n5	0	ok
-n5	7	ok
-n5	-0	ok
-n5	-1	ok
-n5	9	ok
-n5	10	ok
-n5	-9	ok
-n5	-10	ok
-n5	99	ok
-n5	100	ok
-n5	127	ok
-n5	128	ok
-n5	255	ok
-n5	256	ok
-n5	-128	ok
-n5	-129	ok
-n5	999	ok
-n5	1000	ok
-n5	-999	ok
-n5	-1000	ok
-n5	32767	ok
-n5	32768	ok
-n5	-32768	ok
-n5	-32769	ok
-n5	65535	ok
-n5	65536	ok
-n5	2147483647	ok
-n5	2147483648	ok
-n5	-2147483648	ok
-n5	-2147483649	ok
-n5	999999999999999	ok
-n5	1000000000000000	ok
-n5	9223372036854775807	ok
-n5	9223372036854775808	ok
-n5	-9223372036854775808	ok
-n5	-9223372036854775809	ok
-n5	9999999999999999	ok
-n5	10000000000000000	ok
-n5	12345678901234567	ok
-n5	9999999999999999999999999999999	ok
-n5	''	ok
-n5	' '	ok
-n5	'abc'	ok
-n5	'7'	ok
-n5	' 12 '	ok
-n5	'12'	ok
-n5	'+7'	ok
-n5	'-7'	ok
-n5	'7-'	ok
-n5	'7+'	ok
-n5	'- 3'	ok
-n5	'7 -'	ok
-n5	' - 3'	ok
-n5	' 7- '	ok
-n5	'+-1'	ok
-n5	'-1-'	ok
-n5	'--1'	ok
-n5	'.'	ok
-n5	'.5'	ok
-n5	'5.'	ok
-n5	'-.5'	ok
-n5	'1,5'	ok
-n5	'1.2.3'	ok
-n5	'1 2'	ok
-n5	'0x10'	ok
-n5	'1E'	ok
-n5	'1E3'	ok
-n5	'1e3'	ok
-n5	'-1.5E+2'	ok
-n5	'1E-2'	ok
-n5	'1E 3'	ok
-n5	'- 1E2'	ok
-n5	'1E2-'	ok
-n5	'1.5 E2'	ok
-n5	'1E2 x'	ok
-n5	'1 x'	ok
-n5	' + 7'	ok
-n5	' 7-x'	ok
-n5	'  1 2'	ok
-n5	'INF'	ok
-n5	'-Infinity'	ok
-n5	'NaN'	ok
-n5	'1E400'	ok
-n5	'-1E400'	ok
-n5	'1E-400'	ok
-n5	'1E308'	ok
-n5	'2E308'	ok
-n5	'1E384'	ok
-n5	'1E385'	ok
-n5	'9.999999999999999E384'	ok
-n5	'9.9999999999999999E384'	ok
-n5	'1E6144'	ok
-n5	'1E6145'	ok
-n5	'1E-398'	ok
-n5	'1E-399'	ok
-n5	'1E-6176'	ok
-n5	'1E-6177'	ok
-n5	'2.5'	ok
-n5	'-2.5'	ok
-n5	'1.234'	ok
-n5	'-1.234'	ok
-n5	'0.000000000000001'	ok
-n5	'-1'	ok
-n5	'-0'	ok
-n5	'-0.4'	ok
-n5	'-0.5'	ok
-n5	'127'	ok
-n5	'255'	ok
-n5	'255.4'	ok
-n5	'255.5'	ok
-n5	'256'	ok
-n5	'300'	ok
-n5	'32767.4'	ok
-n5	'32767.5'	ok
-n5	'32768'	ok
-n5	'-32768.4'	ok
-n5	'-32768.5'	ok
-n5	'-32769'	ok
-n5	'2147483647.4'	ok
-n5	'2147483647.5'	ok
-n5	'-2147483648.4'	ok
-n5	'-2147483648.5'	ok
-n5	'3000000000'	ok
-n5	'9223372036854775807.4'	ok
-n5	'9223372036854775807.5'	ok
-n5	'-9223372036854775808.5'	ok
-n5	'9223372036854775808'	ok
-n5	'9'	ok
-n5	'9.4'	ok
-n5	'9.5'	ok
-n5	'999'	ok
-n5	'999.4'	ok
-n5	'999.5'	ok
-n5	'-999.5'	ok
-n5	'1000'	ok
-n5	'9999999999999.99'	ok
-n5	'9999999999999.994'	ok
-n5	'9999999999999.995'	ok
-n5	'10000000000000'	ok
-n5	'9.999999999999999'	ok
-n5	'10'	ok
-n5	'10.0'	ok
-n5	'9999999999999999999999999999999'	ok
-n5	'10000000000000000000000000000000'	ok
-n5	'0000000000000000000000000000000000000001'	ok
-n5	'1.00000000000000000000000000000000000000000001'	ok
-n5	'123456789012345678901234567890123456789'	ok
-n5	'abcdef'	ok
-n5	'0A'	ok
-n5	'0a'	ok
-n5	'FFFF'	ok
-n5	'A12'	ok
-n5	'20240229'	ok
-n5	'20240230'	ok
-n5	'240000'	ok
-n5	'x10'	ok
-n5	'2024-01-01T00:00:00'	ok
-n5	'2024-01-01 12:34:56.1234567'	ok
-n5	'2024-13-01T00:00:00'	ok
-n5	``	ok
-n5	` `	ok
-n5	`7`	ok
-n5	`7 `	ok
-n5	`abc`	ok
-n5	`300`	ok
-n5	`2.5`	ok
-n5	`1E3`	ok
-n5	`3000000000`	ok
-d	0	ok
-d	7	ok
-d	-0	ok
-d	-1	ok
-d	9	ok
-d	10	ok
-d	-9	ok
-d	-10	ok
-d	99	ok
-d	100	ok
-d	127	ok
-d	128	ok
-d	255	ok
-d	256	ok
-d	-128	ok
-d	-129	ok
-d	999	ok
-d	1000	ok
-d	-999	ok
-d	-1000	ok
-d	32767	ok
-d	32768	ok
-d	-32768	ok
-d	-32769	ok
-d	65535	ok
-d	65536	ok
-d	2147483647	ok
-d	2147483648	error
-d	-2147483648	ok
-d	-2147483649	error
-d	999999999999999	error
-d	1000000000000000	error
-d	9223372036854775807	error
-d	9223372036854775808	error
-d	-9223372036854775808	error
-d	-9223372036854775809	error
-d	9999999999999999	error
-d	10000000000000000	error
-d	12345678901234567	error
-d	9999999999999999999999999999999	error
-d	''	ok
-d	' '	ok
-d	'abc'	ok
-d	'7'	ok
-d	' 12 '	ok
-d	'12'	ok
-d	'+7'	ok
-d	'-7'	ok
-d	'7-'	ok
-d	'7+'	ok
-d	'- 3'	ok
-d	'7 -'	ok
-d	' - 3'	ok
-d	' 7- '	ok
-d	'+-1'	ok
-d	'-1-'	ok
-d	'--1'	ok
-d	'.'	ok
-d	'.5'	ok
-d	'5.'	ok
-d	'-.5'	ok
-d	'1,5'	ok
-d	'1.2.3'	ok
-d	'1 2'	ok
-d	'0x10'	ok
-d	'1E'	ok
-d	'1E3'	ok
-d	'1e3'	ok
-d	'-1.5E+2'	ok
-d	'1E-2'	ok
-d	'1E 3'	ok
-d	'- 1E2'	ok
-d	'1E2-'	ok
-d	'1.5 E2'	ok
-d	'1E2 x'	ok
-d	'1 x'	ok
-d	' + 7'	ok
-d	' 7-x'	ok
-d	'  1 2'	ok
-d	'INF'	ok
-d	'-Infinity'	ok
-d	'NaN'	ok
-d	'1E400'	ok
-d	'-1E400'	ok
-d	'1E-400'	ok
-d	'1E308'	ok
-d	'2E308'	ok
-d	'1E384'	ok
-d	'1E385'	ok
-d	'9.999999999999999E384'	ok
-d	'9.9999999999999999E384'	ok
-d	'1E6144'	ok
-d	'1E6145'	ok
-d	'1E-398'	ok
-d	'1E-399'	ok
-d	'1E-6176'	ok
-d	'1E-6177'	ok
-d	'2.5'	ok
-d	'-2.5'	ok
-d	'1.234'	ok
-d	'-1.234'	ok
-d	'0.000000000000001'	ok
-d	'-1'	ok
-d	'-0'	ok
-d	'-0.4'	ok
-d	'-0.5'	ok
-d	'127'	ok
-d	'255'	ok
-d	'255.4'	ok
-d	'255.5'	ok
-d	'256'	ok
-d	'300'	ok
-d	'32767.4'	ok
-d	'32767.5'	ok
-d	'32768'	ok
-d	'-32768.4'	ok
-d	'-32768.5'	ok
-d	'-32769'	ok
-d	'2147483647.4'	ok
-d	'2147483647.5'	ok
-d	'-2147483648.4'	ok
-d	'-2147483648.5'	ok
-d	'3000000000'	ok
-d	'9223372036854775807.4'	ok
-d	'9223372036854775807.5'	ok
-d	'-9223372036854775808.5'	ok
-d	'9223372036854775808'	ok
-d	'9'	ok
-d	'9.4'	ok
-d	'9.5'	ok
-d	'999'	ok
-d	'999.4'	ok
-d	'999.5'	ok
-d	'-999.5'	ok
-d	'1000'	ok
-d	'9999999999999.99'	ok
-d	'9999999999999.994'	ok
-d	'9999999999999.995'	ok
-d	'10000000000000'	ok
-d	'9.999999999999999'	ok
-d	'10'	ok
-d	'10.0'	ok
-d	'9999999999999999999999999999999'	ok
-d	'10000000000000000000000000000000'	ok
-d	'0000000000000000000000000000000000000001'	ok
-d	'1.00000000000000000000000000000000000000000001'	ok
-d	'123456789012345678901234567890123456789'	ok
-d	'abcdef'	ok
-d	'0A'	ok
-d	'0a'	ok
-d	'FFFF'	ok
-d	'A12'	ok
-d	'20240229'	ok
-d	'20240230'	ok
-d	'240000'	ok
-d	'x10'	ok
-d	'2024-01-01T00:00:00'	ok
-d	'2024-01-01 12:34:56.1234567'	ok
-d	'2024-13-01T00:00:00'	ok
-d	``	ok
-d	` `	ok
-d	`7`	ok
-d	`7 `	ok
-d	`abc`	ok
-d	`300`	ok
-d	`2.5`	ok
-d	`1E3`	ok
-d	`3000000000`	ok
-t	0	ok
-t	7	ok
-t	-0	ok
-t	-1	ok
-t	9	ok
-t	10	ok
-t	-9	ok
-t	-10	ok
-t	99	ok
-t	100	ok
-t	127	ok
-t	128	ok
-t	255	ok
-t	256	ok
-t	-128	ok
-t	-129	ok
-t	999	ok
-t	1000	ok
-t	-999	ok
-t	-1000	ok
-t	32767	ok
-t	32768	ok
-t	-32768	ok
-t	-32769	ok
-t	65535	ok
-t	65536	ok
-t	2147483647	ok
-t	2147483648	error
-t	-2147483648	ok
-t	-2147483649	error
-t	999999999999999	error
-t	1000000000000000	error
-t	9223372036854775807	error
-t	9223372036854775808	error
-t	-9223372036854775808	error
-t	-9223372036854775809	error
-t	9999999999999999	error
-t	10000000000000000	error
-t	12345678901234567	error
-t	9999999999999999999999999999999	error
-t	''	ok
-t	' '	ok
-t	'abc'	ok
-t	'7'	ok
-t	' 12 '	ok
-t	'12'	ok
-t	'+7'	ok
-t	'-7'	ok
-t	'7-'	ok
-t	'7+'	ok
-t	'- 3'	ok
-t	'7 -'	ok
-t	' - 3'	ok
-t	' 7- '	ok
-t	'+-1'	ok
-t	'-1-'	ok
-t	'--1'	ok
-t	'.'	ok
-t	'.5'	ok
-t	'5.'	ok
-t	'-.5'	ok
-t	'1,5'	ok
-t	'1.2.3'	ok
-t	'1 2'	ok
-t	'0x10'	ok
-t	'1E'	ok
-t	'1E3'	ok
-t	'1e3'	ok
-t	'-1.5E+2'	ok
-t	'1E-2'	ok
-t	'1E 3'	ok
-t	'- 1E2'	ok
-t	'1E2-'	ok
-t	'1.5 E2'	ok
-t	'1E2 x'	ok
-t	'1 x'	ok
-t	' + 7'	ok
-t	' 7-x'	ok
-t	'  1 2'	ok
-t	'INF'	ok
-t	'-Infinity'	ok
-t	'NaN'	ok
-t	'1E400'	ok
-t	'-1E400'	ok
-t	'1E-400'	ok
-t	'1E308'	ok
-t	'2E308'	ok
-t	'1E384'	ok
-t	'1E385'	ok
-t	'9.999999999999999E384'	ok
-t	'9.9999999999999999E384'	ok
-t	'1E6144'	ok
-t	'1E6145'	ok
-t	'1E-398'	ok
-t	'1E-399'	ok
-t	'1E-6176'	ok
-t	'1E-6177'	ok
-t	'2.5'	ok
-t	'-2.5'	ok
-t	'1.234'	ok
-t	'-1.234'	ok
-t	'0.000000000000001'	ok
-t	'-1'	ok
-t	'-0'	ok
-t	'-0.4'	ok
-t	'-0.5'	ok
-t	'127'	ok
-t	'255'	ok
-t	'255.4'	ok
-t	'255.5'	ok
-t	'256'	ok
-t	'300'	ok
-t	'32767.4'	ok
-t	'32767.5'	ok
-t	'32768'	ok
-t	'-32768.4'	ok
-t	'-32768.5'	ok
-t	'-32769'	ok
-t	'2147483647.4'	ok
-t	'2147483647.5'	ok
-t	'-2147483648.4'	ok
-t	'-2147483648.5'	ok
-t	'3000000000'	ok
-t	'9223372036854775807.4'	ok
-t	'9223372036854775807.5'	ok
-t	'-9223372036854775808.5'	ok
-t	'9223372036854775808'	ok
-t	'9'	ok
-t	'9.4'	ok
-t	'9.5'	ok
-t	'999'	ok
-t	'999.4'	ok
-t	'999.5'	ok
-t	'-999.5'	ok
-t	'1000'	ok
-t	'9999999999999.99'	ok
-t	'9999999999999.994'	ok
-t	'9999999999999.995'	ok
-t	'10000000000000'	ok
-t	'9.999999999999999'	ok
-t	'10'	ok
-t	'10.0'	ok
-t	'9999999999999999999999999999999'	ok
-t	'10000000000000000000000000000000'	ok
-t	'0000000000000000000000000000000000000001'	ok
-t	'1.00000000000000000000000000000000000000000001'	ok
-t	'123456789012345678901234567890123456789'	ok
-t	'abcdef'	ok
-t	'0A'	ok
-t	'0a'	ok
-t	'FFFF'	ok
-t	'A12'	ok
-t	'20240229'	ok
-t	'20240230'	ok
-t	'240000'	ok
-t	'x10'	ok
-t	'2024-01-01T00:00:00'	ok
-t	'2024-01-01 12:34:56.1234567'	ok
-t	'2024-13-01T00:00:00'	ok
-t	``	ok
-t	` `	ok
-t	`7`	ok
-t	`7 `	ok
-t	`abc`	ok
-t	`300`	ok
-t	`2.5`	ok
-t	`1E3`	ok
-t	`3000000000`	ok
-x1	0	ok
-x1	7	ok
-x1	-0	ok
-x1	-1	ok
-x1	9	ok
-x1	10	ok
-x1	-9	ok
-x1	-10	ok
-x1	99	ok
-x1	100	ok
-x1	127	ok
-x1	128	ok
-x1	255	ok
-x1	256	ok
-x1	-128	ok
-x1	-129	ok
-x1	999	ok
-x1	1000	ok
-x1	-999	ok
-x1	-1000	ok
-x1	32767	ok
-x1	32768	ok
-x1	-32768	ok
-x1	-32769	ok
-x1	65535	ok
-x1	65536	ok
-x1	2147483647	ok
-x1	2147483648	error
-x1	-2147483648	ok
-x1	-2147483649	error
-x1	999999999999999	error
-x1	1000000000000000	error
-x1	9223372036854775807	error
-x1	9223372036854775808	error
-x1	-9223372036854775808	error
-x1	-9223372036854775809	error
-x1	9999999999999999	error
-x1	10000000000000000	error
-x1	12345678901234567	error
-x1	9999999999999999999999999999999	error
-x1	''	ok
-x1	' '	ok
-x1	'abc'	ok
-x1	'7'	ok
-x1	' 12 '	ok
-x1	'12'	ok
-x1	'+7'	ok
-x1	'-7'	ok
-x1	'7-'	ok
-x1	'7+'	ok
-x1	'- 3'	ok
-x1	'7 -'	ok
-x1	' - 3'	ok
-x1	' 7- '	ok
-x1	'+-1'	ok
-x1	'-1-'	ok
-x1	'--1'	ok
-x1	'.'	ok
-x1	'.5'	ok
-x1	'5.'	ok
-x1	'-.5'	ok
-x1	'1,5'	ok
-x1	'1.2.3'	ok
-x1	'1 2'	ok
-x1	'0x10'	ok
-x1	'1E'	ok
-x1	'1E3'	ok
-x1	'1e3'	ok
-x1	'-1.5E+2'	ok
-x1	'1E-2'	ok
-x1	'1E 3'	ok
-x1	'- 1E2'	ok
-x1	'1E2-'	ok
-x1	'1.5 E2'	ok
-x1	'1E2 x'	ok
-x1	'1 x'	ok
-x1	' + 7'	ok
-x1	' 7-x'	ok
-x1	'  1 2'	ok
-x1	'INF'	ok
-x1	'-Infinity'	ok
-x1	'NaN'	ok
-x1	'1E400'	ok
-x1	'-1E400'	ok
-x1	'1E-400'	ok
-x1	'1E308'	ok
-x1	'2E308'	ok
-x1	'1E384'	ok
-x1	'1E385'	ok
-x1	'9.999999999999999E384'	ok
-x1	'9.9999999999999999E384'	ok
-x1	'1E6144'	ok
-x1	'1E6145'	ok
-x1	'1E-398'	ok
-x1	'1E-399'	ok
-x1	'1E-6176'	ok
-x1	'1E-6177'	ok
-x1	'2.5'	ok
-x1	'-2.5'	ok
-x1	'1.234'	ok
-x1	'-1.234'	ok
-x1	'0.000000000000001'	ok
-x1	'-1'	ok
-x1	'-0'	ok
-x1	'-0.4'	ok
-x1	'-0.5'	ok
-x1	'127'	ok
-x1	'255'	ok
-x1	'255.4'	ok
-x1	'255.5'	ok
-x1	'256'	ok
-x1	'300'	ok
-x1	'32767.4'	ok
-x1	'32767.5'	ok
-x1	'32768'	ok
-x1	'-32768.4'	ok
-x1	'-32768.5'	ok
-x1	'-32769'	ok
-x1	'2147483647.4'	ok
-x1	'2147483647.5'	ok
-x1	'-2147483648.4'	ok
-x1	'-2147483648.5'	ok
-x1	'3000000000'	ok
-x1	'9223372036854775807.4'	ok
-x1	'9223372036854775807.5'	ok
-x1	'-9223372036854775808.5'	ok
-x1	'9223372036854775808'	ok
-x1	'9'	ok
-x1	'9.4'	ok
-x1	'9.5'	ok
-x1	'999'	ok
-x1	'999.4'	ok
-x1	'999.5'	ok
-x1	'-999.5'	ok
-x1	'1000'	ok
-x1	'9999999999999.99'	ok
-x1	'9999999999999.994'	ok
-x1	'9999999999999.995'	ok
-x1	'10000000000000'	ok
-x1	'9.999999999999999'	ok
-x1	'10'	ok
-x1	'10.0'	ok
-x1	'9999999999999999999999999999999'	ok
-x1	'10000000000000000000000000000000'	ok
-x1	'0000000000000000000000000000000000000001'	ok
-x1	'1.00000000000000000000000000000000000000000001'	ok
-x1	'123456789012345678901234567890123456789'	ok
-x1	'abcdef'	ok
-x1	'0A'	ok
-x1	'0a'	ok
-x1	'FFFF'	ok
-x1	'A12'	ok
-x1	'20240229'	ok
-x1	'20240230'	ok
-x1	'240000'	ok
-x1	'x10'	ok
-x1	'2024-01-01T00:00:00'	ok
-x1	'2024-01-01 12:34:56.1234567'	ok
-x1	'2024-13-01T00:00:00'	ok
-x1	``	ok
-x1	` `	ok
-x1	`7`	ok
-x1	`7 `	ok
-x1	`abc`	ok
-x1	`300`	ok
-x1	`2.5`	ok
-x1	`1E3`	ok
-x1	`3000000000`	ok
-string	0	ok
-string	7	ok
-string	-0	ok
-string	-1	ok
-string	9	ok
-string	10	ok
-string	-9	ok
-string	-10	ok
-string	99	ok
-string	100	ok
-string	127	ok
-string	128	ok
-string	255	ok
-string	256	ok
-string	-128	ok
-string	-129	ok
-string	999	ok
-string	1000	ok
-string	-999	ok
-string	-1000	ok
-string	32767	ok
-string	32768	ok
-string	-32768	ok
-string	-32769	ok
-string	65535	ok
-string	65536	ok
-string	2147483647	ok
-string	2147483648	ok
-string	-2147483648	ok
-string	-2147483649	ok
-string	999999999999999	ok
-string	1000000000000000	ok
-string	9223372036854775807	ok
-string	9223372036854775808	ok
-string	-9223372036854775808	ok
-string	-9223372036854775809	ok
-string	9999999999999999	ok
-string	10000000000000000	ok
-string	12345678901234567	ok
-string	9999999999999999999999999999999	ok
-string	''	ok
-string	' '	ok
-string	'abc'	ok
-string	'7'	ok
-string	' 12 '	ok
-string	'12'	ok
-string	'+7'	ok
-string	'-7'	ok
-string	'7-'	ok
-string	'7+'	ok
-string	'- 3'	ok
-string	'7 -'	ok
-string	' - 3'	ok
-string	' 7- '	ok
-string	'+-1'	ok
-string	'-1-'	ok
-string	'--1'	ok
-string	'.'	ok
-string	'.5'	ok
-string	'5.'	ok
-string	'-.5'	ok
-string	'1,5'	ok
-string	'1.2.3'	ok
-string	'1 2'	ok
-string	'0x10'	ok
-string	'1E'	ok
-string	'1E3'	ok
-string	'1e3'	ok
-string	'-1.5E+2'	ok
-string	'1E-2'	ok
-string	'1E 3'	ok
-string	'- 1E2'	ok
-string	'1E2-'	ok
-string	'1.5 E2'	ok
-string	'1E2 x'	ok
-string	'1 x'	ok
-string	' + 7'	ok
-string	' 7-x'	ok
-string	'  1 2'	ok
-string	'INF'	ok
-string	'-Infinity'	ok
-string	'NaN'	ok
-string	'1E400'	ok
-string	'-1E400'	ok
-string	'1E-400'	ok
-string	'1E308'	ok
-string	'2E308'	ok
-string	'1E384'	ok
-string	'1E385'	ok
-string	'9.999999999999999E384'	ok
-string	'9.9999999999999999E384'	ok
-string	'1E6144'	ok
-string	'1E6145'	ok
-string	'1E-398'	ok
-string	'1E-399'	ok
-string	'1E-6176'	ok
-string	'1E-6177'	ok
-string	'2.5'	ok
-string	'-2.5'	ok
-string	'1.234'	ok
-string	'-1.234'	ok
-string	'0.000000000000001'	ok
-string	'-1'	ok
-string	'-0'	ok
-string	'-0.4'	ok
-string	'-0.5'	ok
-string	'127'	ok
-string	'255'	ok
-string	'255.4'	ok
-string	'255.5'	ok
-string	'256'	ok
-string	'300'	ok
-string	'32767.4'	ok
-string	'32767.5'	ok
-string	'32768'	ok
-string	'-32768.4'	ok
-string	'-32768.5'	ok
-string	'-32769'	ok
-string	'2147483647.4'	ok
-string	'2147483647.5'	ok
-string	'-2147483648.4'	ok
-string	'-2147483648.5'	ok
-string	'3000000000'	ok
-string	'9223372036854775807.4'	ok
-string	'9223372036854775807.5'	ok
-string	'-9223372036854775808.5'	ok
-string	'9223372036854775808'	ok
-string	'9'	ok
-string	'9.4'	ok
-string	'9.5'	ok
-string	'999'	ok
-string	'999.4'	ok
-string	'999.5'	ok
-string	'-999.5'	ok
-string	'1000'	ok
-string	'9999999999999.99'	ok
-string	'9999999999999.994'	ok
-string	'9999999999999.995'	ok
-string	'10000000000000'	ok
-string	'9.999999999999999'	ok
-string	'10'	ok
-string	'10.0'	ok
-string	'9999999999999999999999999999999'	ok
-string	'10000000000000000000000000000000'	ok
-string	'0000000000000000000000000000000000000001'	ok
-string	'1.00000000000000000000000000000000000000000001'	ok
-string	'123456789012345678901234567890123456789'	ok
-string	'abcdef'	ok
-string	'0A'	ok
-string	'0a'	ok
-string	'FFFF'	ok
-string	'A12'	ok
-string	'20240229'	ok
-string	'20240230'	ok
-string	'240000'	ok
-string	'x10'	ok
-string	'2024-01-01T00:00:00'	ok
-string	'2024-01-01 12:34:56.1234567'	ok
-string	'2024-13-01T00:00:00'	ok
-string	``	ok
-string	` `	ok
-string	`7`	ok
-string	`7 `	ok
-string	`abc`	ok
-string	`300`	ok
-string	`2.5`	ok
-string	`1E3`	ok
-string	`3000000000`	ok
-xstring	0	ok
-xstring	7	ok
-xstring	-0	ok
-xstring	-1	ok
-xstring	9	ok
-xstring	10	ok
-xstring	-9	ok
-xstring	-10	ok
-xstring	99	ok
-xstring	100	ok
-xstring	127	ok
-xstring	128	ok
-xstring	255	ok
-xstring	256	ok
-xstring	-128	ok
-xstring	-129	ok
-xstring	999	ok
-xstring	1000	ok
-xstring	-999	ok
-xstring	-1000	ok
-xstring	32767	ok
-xstring	32768	ok
-xstring	-32768	ok
-xstring	-32769	ok
-xstring	65535	ok
-xstring	65536	ok
-xstring	2147483647	ok
-xstring	2147483648	ok
-xstring	-2147483648	ok
-xstring	-2147483649	ok
-xstring	999999999999999	ok
-xstring	1000000000000000	ok
-xstring	9223372036854775807	ok
-xstring	9223372036854775808	ok
-xstring	-9223372036854775808	ok
-xstring	-9223372036854775809	ok
-xstring	9999999999999999	ok
-xstring	10000000000000000	ok
-xstring	12345678901234567	ok
-xstring	9999999999999999999999999999999	ok
-xstring	''	ok
-xstring	' '	ok
-xstring	'abc'	ok
-xstring	'7'	ok
-xstring	' 12 '	ok
-xstring	'12'	ok
-xstring	'+7'	ok
-xstring	'-7'	ok
-xstring	'7-'	ok
-xstring	'7+'	ok
-xstring	'- 3'	ok
-xstring	'7 -'	ok
-xstring	' - 3'	ok
-xstring	' 7- '	ok
-xstring	'+-1'	ok
-xstring	'-1-'	ok
-xstring	'--1'	ok
-xstring	'.'	ok
-xstring	'.5'	ok
-xstring	'5.'	ok
-xstring	'-.5'	ok
-xstring	'1,5'	ok
-xstring	'1.2.3'	ok
-xstring	'1 2'	ok
-xstring	'0x10'	ok
-xstring	'1E'	ok
-xstring	'1E3'	ok
-xstring	'1e3'	ok
-xstring	'-1.5E+2'	ok
-xstring	'1E-2'	ok
-xstring	'1E 3'	ok
-xstring	'- 1E2'	ok
-xstring	'1E2-'	ok
-xstring	'1.5 E2'	ok
-xstring	'1E2 x'	ok
-xstring	'1 x'	ok
-xstring	' + 7'	ok
-xstring	' 7-x'	ok
-xstring	'  1 2'	ok
-xstring	'INF'	ok
-xstring	'-Infinity'	ok
-xstring	'NaN'	ok
-xstring	'1E400'	ok
-xstring	'-1E400'	ok
-xstring	'1E-400'	ok
-xstring	'1E308'	ok
-xstring	'2E308'	ok
-xstring	'1E384'	ok
-xstring	'1E385'	ok
-xstring	'9.999999999999999E384'	ok
-xstring	'9.9999999999999999E384'	ok
-xstring	'1E6144'	ok
-xstring	'1E6145'	ok
-xstring	'1E-398'	ok
-xstring	'1E-399'	ok
-xstring	'1E-6176'	ok
-xstring	'1E-6177'	ok
-xstring	'2.5'	ok
-xstring	'-2.5'	ok
-xstring	'1.234'	ok
-xstring	'-1.234'	ok
-xstring	'0.000000000000001'	ok
-xstring	'-1'	ok
-xstring	'-0'	ok
-xstring	'-0.4'	ok
-xstring	'-0.5'	ok
-xstring	'127'	ok
-xstring	'255'	ok
-xstring	'255.4'	ok
-xstring	'255.5'	ok
-xstring	'256'	ok
-xstring	'300'	ok
-xstring	'32767.4'	ok
-xstring	'32767.5'	ok
-xstring	'32768'	ok
-xstring	'-32768.4'	ok
-xstring	'-32768.5'	ok
-xstring	'-32769'	ok
-xstring	'2147483647.4'	ok
-xstring	'2147483647.5'	ok
-xstring	'-2147483648.4'	ok
-xstring	'-2147483648.5'	ok
-xstring	'3000000000'	ok
-xstring	'9223372036854775807.4'	ok
-xstring	'9223372036854775807.5'	ok
-xstring	'-9223372036854775808.5'	ok
-xstring	'9223372036854775808'	ok
-xstring	'9'	ok
-xstring	'9.4'	ok
-xstring	'9.5'	ok
-xstring	'999'	ok
-xstring	'999.4'	ok
-xstring	'999.5'	ok
-xstring	'-999.5'	ok
-xstring	'1000'	ok
-xstring	'9999999999999.99'	ok
-xstring	'9999999999999.994'	ok
-xstring	'9999999999999.995'	ok
-xstring	'10000000000000'	ok
-xstring	'9.999999999999999'	ok
-xstring	'10'	ok
-xstring	'10.0'	ok
-xstring	'9999999999999999999999999999999'	ok
-xstring	'10000000000000000000000000000000'	ok
-xstring	'0000000000000000000000000000000000000001'	ok
-xstring	'1.00000000000000000000000000000000000000000001'	ok
-xstring	'123456789012345678901234567890123456789'	ok
-xstring	'abcdef'	ok
-xstring	'0A'	ok
-xstring	'0a'	ok
-xstring	'FFFF'	ok
-xstring	'A12'	ok
-xstring	'20240229'	ok
-xstring	'20240230'	ok
-xstring	'240000'	ok
-xstring	'x10'	ok
-xstring	'2024-01-01T00:00:00'	ok
-xstring	'2024-01-01 12:34:56.1234567'	ok
-xstring	'2024-13-01T00:00:00'	ok
-xstring	``	ok
-xstring	` `	ok
-xstring	`7`	ok
-xstring	`7 `	ok
-xstring	`abc`	ok
-xstring	`300`	ok
-xstring	`2.5`	ok
-xstring	`1E3`	ok
-xstring	`3000000000`	ok
-utclong	0	error
-utclong	7	error
-utclong	-0	error
-utclong	-1	error
-utclong	9	error
-utclong	10	error
-utclong	-9	error
-utclong	-10	error
-utclong	99	error
-utclong	100	error
-utclong	127	error
-utclong	128	error
-utclong	255	error
-utclong	256	error
-utclong	-128	error
-utclong	-129	error
-utclong	999	error
-utclong	1000	error
-utclong	-999	error
-utclong	-1000	error
-utclong	32767	error
-utclong	32768	error
-utclong	-32768	error
-utclong	-32769	error
-utclong	65535	error
-utclong	65536	error
-utclong	2147483647	error
-utclong	2147483648	error
-utclong	-2147483648	error
-utclong	-2147483649	error
-utclong	999999999999999	error
-utclong	1000000000000000	error
-utclong	9223372036854775807	error
-utclong	9223372036854775808	error
-utclong	-9223372036854775808	error
-utclong	-9223372036854775809	error
-utclong	9999999999999999	error
-utclong	10000000000000000	error
-utclong	12345678901234567	error
-utclong	9999999999999999999999999999999	error
-utclong	''	ok
-utclong	' '	ok
-utclong	'abc'	error
-utclong	'7'	error
-utclong	' 12 '	error
-utclong	'12'	error
-utclong	'+7'	error
-utclong	'-7'	error
-utclong	'7-'	error
-utclong	'7+'	error
-utclong	'- 3'	error
-utclong	'7 -'	error
-utclong	' - 3'	error
-utclong	' 7- '	error
-utclong	'+-1'	error
-utclong	'-1-'	error
-utclong	'--1'	error
-utclong	'.'	error
-utclong	'.5'	error
-utclong	'5.'	error
-utclong	'-.5'	error
-utclong	'1,5'	error
-utclong	'1.2.3'	error
-utclong	'1 2'	error
-utclong	'0x10'	error
-utclong	'1E'	error
-utclong	'1E3'	error
-utclong	'1e3'	error
-utclong	'-1.5E+2'	error
-utclong	'1E-2'	error
-utclong	'1E 3'	error
-utclong	'- 1E2'	error
-utclong	'1E2-'	error
-utclong	'1.5 E2'	error
-utclong	'1E2 x'	error
-utclong	'1 x'	error
-utclong	' + 7'	error
-utclong	' 7-x'	error
-utclong	'  1 2'	error
-utclong	'INF'	error
-utclong	'-Infinity'	error
-utclong	'NaN'	error
-utclong	'1E400'	error
-utclong	'-1E400'	error
-utclong	'1E-400'	error
-utclong	'1E308'	error
-utclong	'2E308'	error
-utclong	'1E384'	error
-utclong	'1E385'	error
-utclong	'9.999999999999999E384'	error
-utclong	'9.9999999999999999E384'	error
-utclong	'1E6144'	error
-utclong	'1E6145'	error
-utclong	'1E-398'	error
-utclong	'1E-399'	error
-utclong	'1E-6176'	error
-utclong	'1E-6177'	error
-utclong	'2.5'	error
-utclong	'-2.5'	error
-utclong	'1.234'	error
-utclong	'-1.234'	error
-utclong	'0.000000000000001'	error
-utclong	'-1'	error
-utclong	'-0'	error
-utclong	'-0.4'	error
-utclong	'-0.5'	error
-utclong	'127'	error
-utclong	'255'	error
-utclong	'255.4'	error
-utclong	'255.5'	error
-utclong	'256'	error
-utclong	'300'	error
-utclong	'32767.4'	error
-utclong	'32767.5'	error
-utclong	'32768'	error
-utclong	'-32768.4'	error
-utclong	'-32768.5'	error
-utclong	'-32769'	error
-utclong	'2147483647.4'	error
-utclong	'2147483647.5'	error
-utclong	'-2147483648.4'	error
-utclong	'-2147483648.5'	error
-utclong	'3000000000'	error
-utclong	'9223372036854775807.4'	error
-utclong	'9223372036854775807.5'	error
-utclong	'-9223372036854775808.5'	error
-utclong	'9223372036854775808'	error
-utclong	'9'	error
-utclong	'9.4'	error
-utclong	'9.5'	error
-utclong	'999'	error
-utclong	'999.4'	error
-utclong	'999.5'	error
-utclong	'-999.5'	error
-utclong	'1000'	error
-utclong	'9999999999999.99'	error
-utclong	'9999999999999.994'	error
-utclong	'9999999999999.995'	error
-utclong	'10000000000000'	error
-utclong	'9.999999999999999'	error
-utclong	'10'	error
-utclong	'10.0'	error
-utclong	'9999999999999999999999999999999'	error
-utclong	'10000000000000000000000000000000'	error
-utclong	'0000000000000000000000000000000000000001'	error
-utclong	'1.00000000000000000000000000000000000000000001'	error
-utclong	'123456789012345678901234567890123456789'	error
-utclong	'abcdef'	error
-utclong	'0A'	error
-utclong	'0a'	error
-utclong	'FFFF'	error
-utclong	'A12'	error
-utclong	'20240229'	error
-utclong	'20240230'	error
-utclong	'240000'	error
-utclong	'x10'	error
-utclong	'2024-01-01T00:00:00'	ok
-utclong	'2024-01-01 12:34:56.1234567'	ok
-utclong	'2024-13-01T00:00:00'	error
-utclong	``	ok
-utclong	` `	ok
-utclong	`7`	error
-utclong	`7 `	error
-utclong	`abc`	error
-utclong	`300`	error
-utclong	`2.5`	error
-utclong	`1E3`	error
-utclong	`3000000000`	error
-utclong	'9999-12-31T23:59:59'	ok
-utclong	'9999-12-31T24:00:00'	error
-utclong	'2024-01-01T24:00:00'	ok
-utclong	'2024-01-01T24:00:01'	error
-utclong	'2024-01-01T25:00:00'	error
-utclong	'2024-01-01T23:60:00'	error
-utclong	'2024-01-01T23:59:60'	error
-utclong	'1582-10-04T00:00:00'	ok
-utclong	'1582-10-05T00:00:00'	error
-utclong	'1582-10-14T00:00:00'	error
-utclong	'1582-10-15T00:00:00'	ok
-utclong	'1500-02-29T00:00:00'	ok
-utclong	'1700-02-29T00:00:00'	error
-utclong	'2023-02-29T00:00:00'	error
-utclong	'0000-01-01T00:00:00'	error
-utclong	'0001-01-01T00:00:00'	ok
-utclong	'2024-01-01t00:00:00'	error
-utclong	'2024-01-01T00:00:00,5'	ok
-utclong	'2024-01-01T00:00:00.'	ok
-utclong	'2024-01-01T00:00:00.12345678'	error
-utclong	'2024-01-01T00:00:00Z'	error
-utclong	' 2024-01-01T00:00:00'	error
-utclong	'2024-01-01T00:00'	error
-utclong	'2024-1-01T00:00:00'	error
-utclong	`2024-01-01T00:00:00   `	ok
-utclong	'2024-00-10T00:00:00'	error
-utclong	'2024-04-31T00:00:00'	error
-utclong	'12024-01-01T00:00:00'	error
+i	0	ok	0
+i	7	ok	7
+i	-0	ok	0
+i	-1	ok	-1
+i	9	ok	9
+i	10	ok	10
+i	-9	ok	-9
+i	-10	ok	-10
+i	99	ok	99
+i	100	ok	100
+i	127	ok	127
+i	128	ok	128
+i	255	ok	255
+i	256	ok	256
+i	-128	ok	-128
+i	-129	ok	-129
+i	999	ok	999
+i	1000	ok	1000
+i	-999	ok	-999
+i	-1000	ok	-1000
+i	32767	ok	32767
+i	32768	ok	32768
+i	-32768	ok	-32768
+i	-32769	ok	-32769
+i	65535	ok	65535
+i	65536	ok	65536
+i	2147483647	ok	2147483647
+i	2147483648	error	-
+i	-2147483648	ok	-2147483648
+i	-2147483649	error	-
+i	999999999999999	error	-
+i	1000000000000000	error	-
+i	9223372036854775807	error	-
+i	9223372036854775808	error	-
+i	-9223372036854775808	error	-
+i	-9223372036854775809	error	-
+i	9999999999999999	error	-
+i	10000000000000000	error	-
+i	12345678901234567	error	-
+i	9999999999999999999999999999999	error	-
+i	007	ok	7
+i	-007	ok	-7
+i	0012	ok	12
+i	000	ok	0
+i	''	ok	0
+i	' '	ok	0
+i	'abc'	error	-
+i	'7'	ok	7
+i	' 12 '	ok	12
+i	'12'	ok	12
+i	'+7'	ok	7
+i	'-7'	ok	-7
+i	'7-'	ok	-7
+i	'7+'	ok	7
+i	'- 3'	ok	-3
+i	'7 -'	ok	-7
+i	' - 3'	ok	-3
+i	' 7- '	ok	-7
+i	'+-1'	error	-
+i	'-1-'	error	-
+i	'--1'	error	-
+i	'.'	error	-
+i	'.5'	ok	1
+i	'5.'	ok	5
+i	'-.5'	ok	-1
+i	'1,5'	error	-
+i	'1.2.3'	error	-
+i	'1 2'	error	-
+i	'0x10'	error	-
+i	'1E'	error	-
+i	'1E3'	error	-
+i	'1e3'	error	-
+i	'-1.5E+2'	error	-
+i	'1E-2'	error	-
+i	'1E 3'	error	-
+i	'- 1E2'	error	-
+i	'1E2-'	error	-
+i	'1.5 E2'	error	-
+i	'1E2 x'	error	-
+i	'1 x'	error	-
+i	' + 7'	ok	7
+i	' 7-x'	error	-
+i	'  1 2'	error	-
+i	'INF'	error	-
+i	'-Infinity'	error	-
+i	'NaN'	error	-
+i	'1E400'	error	-
+i	'-1E400'	error	-
+i	'1E-400'	error	-
+i	'1E308'	error	-
+i	'2E308'	error	-
+i	'1E384'	error	-
+i	'1E385'	error	-
+i	'9.999999999999999E384'	error	-
+i	'9.9999999999999999E384'	error	-
+i	'1E6144'	error	-
+i	'1E6145'	error	-
+i	'1E-398'	error	-
+i	'1E-399'	error	-
+i	'1E-6176'	error	-
+i	'1E-6177'	error	-
+i	'2.5'	ok	3
+i	'-2.5'	ok	-3
+i	'1.234'	ok	1
+i	'-1.234'	ok	-1
+i	'0.000000000000001'	ok	0
+i	'-1'	ok	-1
+i	'-0'	ok	0
+i	'-0.4'	ok	0
+i	'-0.5'	ok	-1
+i	'127'	ok	127
+i	'255'	ok	255
+i	'255.4'	ok	255
+i	'255.5'	ok	256
+i	'256'	ok	256
+i	'300'	ok	300
+i	'32767.4'	ok	32767
+i	'32767.5'	ok	32768
+i	'32768'	ok	32768
+i	'-32768.4'	ok	-32768
+i	'-32768.5'	ok	-32769
+i	'-32769'	ok	-32769
+i	'2147483647.4'	ok	2147483647
+i	'2147483647.5'	error	-
+i	'-2147483648.4'	ok	-2147483648
+i	'-2147483648.5'	error	-
+i	'3000000000'	error	-
+i	'9223372036854775807.4'	error	-
+i	'9223372036854775807.5'	error	-
+i	'-9223372036854775808.5'	error	-
+i	'9223372036854775808'	error	-
+i	'9'	ok	9
+i	'9.4'	ok	9
+i	'9.5'	ok	10
+i	'999'	ok	999
+i	'999.4'	ok	999
+i	'999.5'	ok	1000
+i	'-999.5'	ok	-1000
+i	'1000'	ok	1000
+i	'9999999999999.99'	error	-
+i	'9999999999999.994'	error	-
+i	'9999999999999.995'	error	-
+i	'10000000000000'	error	-
+i	'9.999999999999999'	ok	10
+i	'10'	ok	10
+i	'10.0'	ok	10
+i	'9999999999999999999999999999999'	error	-
+i	'10000000000000000000000000000000'	error	-
+i	'0000000000000000000000000000000000000001'	ok	1
+i	'1.00000000000000000000000000000000000000000001'	ok	1
+i	'123456789012345678901234567890123456789'	error	-
+i	'abcdef'	error	-
+i	'0A'	error	-
+i	'0a'	error	-
+i	'FFFF'	error	-
+i	'A12'	error	-
+i	'20240229'	ok	20240229
+i	'20240230'	ok	20240230
+i	'240000'	ok	240000
+i	'x10'	error	-
+i	'2024-01-01T00:00:00'	error	-
+i	'2024-01-01 12:34:56.1234567'	error	-
+i	'2024-13-01T00:00:00'	error	-
+i	``	ok	0
+i	` `	ok	0
+i	`7`	ok	7
+i	`7 `	ok	7
+i	`abc`	error	-
+i	`300`	ok	300
+i	`2.5`	ok	3
+i	`1E3`	error	-
+i	`3000000000`	error	-
+i	'- '	error	-
+i	'-'	error	-
+i	'+'	error	-
+i	' -'	error	-
+i	'- .5'	ok	-1
+i	'.5 -'	ok	-1
+i	'+ 5 '	ok	5
+i	'5 5'	error	-
+i	'5..'	error	-
+i	'..5'	error	-
+int8	0	ok	0
+int8	7	ok	7
+int8	-0	ok	0
+int8	-1	ok	-1
+int8	9	ok	9
+int8	10	ok	10
+int8	-9	ok	-9
+int8	-10	ok	-10
+int8	99	ok	99
+int8	100	ok	100
+int8	127	ok	127
+int8	128	ok	128
+int8	255	ok	255
+int8	256	ok	256
+int8	-128	ok	-128
+int8	-129	ok	-129
+int8	999	ok	999
+int8	1000	ok	1000
+int8	-999	ok	-999
+int8	-1000	ok	-1000
+int8	32767	ok	32767
+int8	32768	ok	32768
+int8	-32768	ok	-32768
+int8	-32769	ok	-32769
+int8	65535	ok	65535
+int8	65536	ok	65536
+int8	2147483647	ok	2147483647
+int8	2147483648	ok	2147483648
+int8	-2147483648	ok	-2147483648
+int8	-2147483649	ok	-2147483649
+int8	999999999999999	ok	999999999999999
+int8	1000000000000000	ok	1000000000000000
+int8	9223372036854775807	ok	9223372036854775807
+int8	9223372036854775808	error	-
+int8	-9223372036854775808	ok	-9223372036854775808
+int8	-9223372036854775809	error	-
+int8	9999999999999999	ok	9999999999999999
+int8	10000000000000000	ok	10000000000000000
+int8	12345678901234567	ok	12345678901234567
+int8	9999999999999999999999999999999	error	-
+int8	''	ok	0
+int8	' '	ok	0
+int8	'abc'	error	-
+int8	'7'	ok	7
+int8	' 12 '	ok	12
+int8	'12'	ok	12
+int8	'+7'	ok	7
+int8	'-7'	ok	-7
+int8	'7-'	ok	-7
+int8	'7+'	ok	7
+int8	'- 3'	ok	-3
+int8	'7 -'	ok	-7
+int8	' - 3'	ok	-3
+int8	' 7- '	ok	-7
+int8	'+-1'	error	-
+int8	'-1-'	error	-
+int8	'--1'	error	-
+int8	'.'	error	-
+int8	'.5'	ok	1
+int8	'5.'	ok	5
+int8	'-.5'	ok	-1
+int8	'1,5'	error	-
+int8	'1.2.3'	error	-
+int8	'1 2'	error	-
+int8	'0x10'	error	-
+int8	'1E'	error	-
+int8	'1E3'	error	-
+int8	'1e3'	error	-
+int8	'-1.5E+2'	error	-
+int8	'1E-2'	error	-
+int8	'1E 3'	error	-
+int8	'- 1E2'	error	-
+int8	'1E2-'	error	-
+int8	'1.5 E2'	error	-
+int8	'1E2 x'	error	-
+int8	'1 x'	error	-
+int8	' + 7'	ok	7
+int8	' 7-x'	error	-
+int8	'  1 2'	error	-
+int8	'INF'	error	-
+int8	'-Infinity'	error	-
+int8	'NaN'	error	-
+int8	'1E400'	error	-
+int8	'-1E400'	error	-
+int8	'1E-400'	error	-
+int8	'1E308'	error	-
+int8	'2E308'	error	-
+int8	'1E384'	error	-
+int8	'1E385'	error	-
+int8	'9.999999999999999E384'	error	-
+int8	'9.9999999999999999E384'	error	-
+int8	'1E6144'	error	-
+int8	'1E6145'	error	-
+int8	'1E-398'	error	-
+int8	'1E-399'	error	-
+int8	'1E-6176'	error	-
+int8	'1E-6177'	error	-
+int8	'2.5'	ok	3
+int8	'-2.5'	ok	-3
+int8	'1.234'	ok	1
+int8	'-1.234'	ok	-1
+int8	'0.000000000000001'	ok	0
+int8	'-1'	ok	-1
+int8	'-0'	ok	0
+int8	'-0.4'	ok	0
+int8	'-0.5'	ok	-1
+int8	'127'	ok	127
+int8	'255'	ok	255
+int8	'255.4'	ok	255
+int8	'255.5'	ok	256
+int8	'256'	ok	256
+int8	'300'	ok	300
+int8	'32767.4'	ok	32767
+int8	'32767.5'	ok	32768
+int8	'32768'	ok	32768
+int8	'-32768.4'	ok	-32768
+int8	'-32768.5'	ok	-32769
+int8	'-32769'	ok	-32769
+int8	'2147483647.4'	ok	2147483647
+int8	'2147483647.5'	ok	2147483648
+int8	'-2147483648.4'	ok	-2147483648
+int8	'-2147483648.5'	ok	-2147483649
+int8	'3000000000'	ok	3000000000
+int8	'9223372036854775807.4'	ok	9223372036854775807
+int8	'9223372036854775807.5'	error	-
+int8	'-9223372036854775808.5'	error	-
+int8	'9223372036854775808'	error	-
+int8	'9'	ok	9
+int8	'9.4'	ok	9
+int8	'9.5'	ok	10
+int8	'999'	ok	999
+int8	'999.4'	ok	999
+int8	'999.5'	ok	1000
+int8	'-999.5'	ok	-1000
+int8	'1000'	ok	1000
+int8	'9999999999999.99'	ok	10000000000000
+int8	'9999999999999.994'	ok	10000000000000
+int8	'9999999999999.995'	ok	10000000000000
+int8	'10000000000000'	ok	10000000000000
+int8	'9.999999999999999'	ok	10
+int8	'10'	ok	10
+int8	'10.0'	ok	10
+int8	'9999999999999999999999999999999'	error	-
+int8	'10000000000000000000000000000000'	error	-
+int8	'0000000000000000000000000000000000000001'	ok	1
+int8	'1.00000000000000000000000000000000000000000001'	ok	1
+int8	'123456789012345678901234567890123456789'	error	-
+int8	'abcdef'	error	-
+int8	'0A'	error	-
+int8	'0a'	error	-
+int8	'FFFF'	error	-
+int8	'A12'	error	-
+int8	'20240229'	ok	20240229
+int8	'20240230'	ok	20240230
+int8	'240000'	ok	240000
+int8	'x10'	error	-
+int8	'2024-01-01T00:00:00'	error	-
+int8	'2024-01-01 12:34:56.1234567'	error	-
+int8	'2024-13-01T00:00:00'	error	-
+int8	``	ok	0
+int8	` `	ok	0
+int8	`7`	ok	7
+int8	`7 `	ok	7
+int8	`abc`	error	-
+int8	`300`	ok	300
+int8	`2.5`	ok	3
+int8	`1E3`	error	-
+int8	`3000000000`	ok	3000000000
+b	0	ok	0
+b	7	ok	7
+b	-0	ok	0
+b	-1	error	-
+b	9	ok	9
+b	10	ok	10
+b	-9	error	-
+b	-10	error	-
+b	99	ok	99
+b	100	ok	100
+b	127	ok	127
+b	128	ok	128
+b	255	ok	255
+b	256	error	-
+b	-128	error	-
+b	-129	error	-
+b	999	error	-
+b	1000	error	-
+b	-999	error	-
+b	-1000	error	-
+b	32767	error	-
+b	32768	error	-
+b	-32768	error	-
+b	-32769	error	-
+b	65535	error	-
+b	65536	error	-
+b	2147483647	error	-
+b	2147483648	error	-
+b	-2147483648	error	-
+b	-2147483649	error	-
+b	999999999999999	error	-
+b	1000000000000000	error	-
+b	9223372036854775807	error	-
+b	9223372036854775808	error	-
+b	-9223372036854775808	error	-
+b	-9223372036854775809	error	-
+b	9999999999999999	error	-
+b	10000000000000000	error	-
+b	12345678901234567	error	-
+b	9999999999999999999999999999999	error	-
+b	''	ok	0
+b	' '	ok	0
+b	'abc'	error	-
+b	'7'	ok	7
+b	' 12 '	ok	12
+b	'12'	ok	12
+b	'+7'	ok	7
+b	'-7'	error	-
+b	'7-'	error	-
+b	'7+'	ok	7
+b	'- 3'	error	-
+b	'7 -'	error	-
+b	' - 3'	error	-
+b	' 7- '	error	-
+b	'+-1'	error	-
+b	'-1-'	error	-
+b	'--1'	error	-
+b	'.'	error	-
+b	'.5'	ok	1
+b	'5.'	ok	5
+b	'-.5'	error	-
+b	'1,5'	error	-
+b	'1.2.3'	error	-
+b	'1 2'	error	-
+b	'0x10'	error	-
+b	'1E'	error	-
+b	'1E3'	error	-
+b	'1e3'	error	-
+b	'-1.5E+2'	error	-
+b	'1E-2'	error	-
+b	'1E 3'	error	-
+b	'- 1E2'	error	-
+b	'1E2-'	error	-
+b	'1.5 E2'	error	-
+b	'1E2 x'	error	-
+b	'1 x'	error	-
+b	' + 7'	ok	7
+b	' 7-x'	error	-
+b	'  1 2'	error	-
+b	'INF'	error	-
+b	'-Infinity'	error	-
+b	'NaN'	error	-
+b	'1E400'	error	-
+b	'-1E400'	error	-
+b	'1E-400'	error	-
+b	'1E308'	error	-
+b	'2E308'	error	-
+b	'1E384'	error	-
+b	'1E385'	error	-
+b	'9.999999999999999E384'	error	-
+b	'9.9999999999999999E384'	error	-
+b	'1E6144'	error	-
+b	'1E6145'	error	-
+b	'1E-398'	error	-
+b	'1E-399'	error	-
+b	'1E-6176'	error	-
+b	'1E-6177'	error	-
+b	'2.5'	ok	3
+b	'-2.5'	error	-
+b	'1.234'	ok	1
+b	'-1.234'	error	-
+b	'0.000000000000001'	ok	0
+b	'-1'	error	-
+b	'-0'	ok	0
+b	'-0.4'	ok	0
+b	'-0.5'	error	-
+b	'127'	ok	127
+b	'255'	ok	255
+b	'255.4'	ok	255
+b	'255.5'	error	-
+b	'256'	error	-
+b	'300'	error	-
+b	'32767.4'	error	-
+b	'32767.5'	error	-
+b	'32768'	error	-
+b	'-32768.4'	error	-
+b	'-32768.5'	error	-
+b	'-32769'	error	-
+b	'2147483647.4'	error	-
+b	'2147483647.5'	error	-
+b	'-2147483648.4'	error	-
+b	'-2147483648.5'	error	-
+b	'3000000000'	error	-
+b	'9223372036854775807.4'	error	-
+b	'9223372036854775807.5'	error	-
+b	'-9223372036854775808.5'	error	-
+b	'9223372036854775808'	error	-
+b	'9'	ok	9
+b	'9.4'	ok	9
+b	'9.5'	ok	10
+b	'999'	error	-
+b	'999.4'	error	-
+b	'999.5'	error	-
+b	'-999.5'	error	-
+b	'1000'	error	-
+b	'9999999999999.99'	error	-
+b	'9999999999999.994'	error	-
+b	'9999999999999.995'	error	-
+b	'10000000000000'	error	-
+b	'9.999999999999999'	ok	10
+b	'10'	ok	10
+b	'10.0'	ok	10
+b	'9999999999999999999999999999999'	error	-
+b	'10000000000000000000000000000000'	error	-
+b	'0000000000000000000000000000000000000001'	ok	1
+b	'1.00000000000000000000000000000000000000000001'	ok	1
+b	'123456789012345678901234567890123456789'	error	-
+b	'abcdef'	error	-
+b	'0A'	error	-
+b	'0a'	error	-
+b	'FFFF'	error	-
+b	'A12'	error	-
+b	'20240229'	error	-
+b	'20240230'	error	-
+b	'240000'	error	-
+b	'x10'	error	-
+b	'2024-01-01T00:00:00'	error	-
+b	'2024-01-01 12:34:56.1234567'	error	-
+b	'2024-13-01T00:00:00'	error	-
+b	``	ok	0
+b	` `	ok	0
+b	`7`	ok	7
+b	`7 `	ok	7
+b	`abc`	error	-
+b	`300`	error	-
+b	`2.5`	ok	3
+b	`1E3`	error	-
+b	`3000000000`	error	-
+b	9999	error	-
+b	99999	error	-
+b	999999	error	-
+b	9999999	error	-
+s	0	ok	0
+s	7	ok	7
+s	-0	ok	0
+s	-1	ok	-1
+s	9	ok	9
+s	10	ok	10
+s	-9	ok	-9
+s	-10	ok	-10
+s	99	ok	99
+s	100	ok	100
+s	127	ok	127
+s	128	ok	128
+s	255	ok	255
+s	256	ok	256
+s	-128	ok	-128
+s	-129	ok	-129
+s	999	ok	999
+s	1000	ok	1000
+s	-999	ok	-999
+s	-1000	ok	-1000
+s	32767	ok	32767
+s	32768	error	-
+s	-32768	ok	-32768
+s	-32769	error	-
+s	65535	error	-
+s	65536	error	-
+s	2147483647	error	-
+s	2147483648	error	-
+s	-2147483648	error	-
+s	-2147483649	error	-
+s	999999999999999	error	-
+s	1000000000000000	error	-
+s	9223372036854775807	error	-
+s	9223372036854775808	error	-
+s	-9223372036854775808	error	-
+s	-9223372036854775809	error	-
+s	9999999999999999	error	-
+s	10000000000000000	error	-
+s	12345678901234567	error	-
+s	9999999999999999999999999999999	error	-
+s	''	ok	0
+s	' '	ok	0
+s	'abc'	error	-
+s	'7'	ok	7
+s	' 12 '	ok	12
+s	'12'	ok	12
+s	'+7'	ok	7
+s	'-7'	ok	-7
+s	'7-'	ok	-7
+s	'7+'	ok	7
+s	'- 3'	ok	-3
+s	'7 -'	ok	-7
+s	' - 3'	ok	-3
+s	' 7- '	ok	-7
+s	'+-1'	error	-
+s	'-1-'	error	-
+s	'--1'	error	-
+s	'.'	error	-
+s	'.5'	ok	1
+s	'5.'	ok	5
+s	'-.5'	ok	-1
+s	'1,5'	error	-
+s	'1.2.3'	error	-
+s	'1 2'	error	-
+s	'0x10'	error	-
+s	'1E'	error	-
+s	'1E3'	error	-
+s	'1e3'	error	-
+s	'-1.5E+2'	error	-
+s	'1E-2'	error	-
+s	'1E 3'	error	-
+s	'- 1E2'	error	-
+s	'1E2-'	error	-
+s	'1.5 E2'	error	-
+s	'1E2 x'	error	-
+s	'1 x'	error	-
+s	' + 7'	ok	7
+s	' 7-x'	error	-
+s	'  1 2'	error	-
+s	'INF'	error	-
+s	'-Infinity'	error	-
+s	'NaN'	error	-
+s	'1E400'	error	-
+s	'-1E400'	error	-
+s	'1E-400'	error	-
+s	'1E308'	error	-
+s	'2E308'	error	-
+s	'1E384'	error	-
+s	'1E385'	error	-
+s	'9.999999999999999E384'	error	-
+s	'9.9999999999999999E384'	error	-
+s	'1E6144'	error	-
+s	'1E6145'	error	-
+s	'1E-398'	error	-
+s	'1E-399'	error	-
+s	'1E-6176'	error	-
+s	'1E-6177'	error	-
+s	'2.5'	ok	3
+s	'-2.5'	ok	-3
+s	'1.234'	ok	1
+s	'-1.234'	ok	-1
+s	'0.000000000000001'	ok	0
+s	'-1'	ok	-1
+s	'-0'	ok	0
+s	'-0.4'	ok	0
+s	'-0.5'	ok	-1
+s	'127'	ok	127
+s	'255'	ok	255
+s	'255.4'	ok	255
+s	'255.5'	ok	256
+s	'256'	ok	256
+s	'300'	ok	300
+s	'32767.4'	ok	32767
+s	'32767.5'	error	-
+s	'32768'	error	-
+s	'-32768.4'	ok	-32768
+s	'-32768.5'	error	-
+s	'-32769'	error	-
+s	'2147483647.4'	error	-
+s	'2147483647.5'	error	-
+s	'-2147483648.4'	error	-
+s	'-2147483648.5'	error	-
+s	'3000000000'	error	-
+s	'9223372036854775807.4'	error	-
+s	'9223372036854775807.5'	error	-
+s	'-9223372036854775808.5'	error	-
+s	'9223372036854775808'	error	-
+s	'9'	ok	9
+s	'9.4'	ok	9
+s	'9.5'	ok	10
+s	'999'	ok	999
+s	'999.4'	ok	999
+s	'999.5'	ok	1000
+s	'-999.5'	ok	-1000
+s	'1000'	ok	1000
+s	'9999999999999.99'	error	-
+s	'9999999999999.994'	error	-
+s	'9999999999999.995'	error	-
+s	'10000000000000'	error	-
+s	'9.999999999999999'	ok	10
+s	'10'	ok	10
+s	'10.0'	ok	10
+s	'9999999999999999999999999999999'	error	-
+s	'10000000000000000000000000000000'	error	-
+s	'0000000000000000000000000000000000000001'	ok	1
+s	'1.00000000000000000000000000000000000000000001'	ok	1
+s	'123456789012345678901234567890123456789'	error	-
+s	'abcdef'	error	-
+s	'0A'	error	-
+s	'0a'	error	-
+s	'FFFF'	error	-
+s	'A12'	error	-
+s	'20240229'	error	-
+s	'20240230'	error	-
+s	'240000'	error	-
+s	'x10'	error	-
+s	'2024-01-01T00:00:00'	error	-
+s	'2024-01-01 12:34:56.1234567'	error	-
+s	'2024-13-01T00:00:00'	error	-
+s	``	ok	0
+s	` `	ok	0
+s	`7`	ok	7
+s	`7 `	ok	7
+s	`abc`	error	-
+s	`300`	ok	300
+s	`2.5`	ok	3
+s	`1E3`	error	-
+s	`3000000000`	error	-
+s	9999	ok	9999
+s	99999	error	-
+s	999999	error	-
+s	9999999	error	-
+p1.0	0	ok	0
+p1.0	7	ok	7
+p1.0	-0	ok	0
+p1.0	-1	ok	-1
+p1.0	9	ok	9
+p1.0	10	error	-
+p1.0	-9	ok	-9
+p1.0	-10	error	-
+p1.0	99	error	-
+p1.0	100	error	-
+p1.0	127	error	-
+p1.0	128	error	-
+p1.0	255	error	-
+p1.0	256	error	-
+p1.0	-128	error	-
+p1.0	-129	error	-
+p1.0	999	error	-
+p1.0	1000	error	-
+p1.0	-999	error	-
+p1.0	-1000	error	-
+p1.0	32767	error	-
+p1.0	32768	error	-
+p1.0	-32768	error	-
+p1.0	-32769	error	-
+p1.0	65535	error	-
+p1.0	65536	error	-
+p1.0	2147483647	error	-
+p1.0	2147483648	error	-
+p1.0	-2147483648	error	-
+p1.0	-2147483649	error	-
+p1.0	999999999999999	error	-
+p1.0	1000000000000000	error	-
+p1.0	9223372036854775807	error	-
+p1.0	9223372036854775808	error	-
+p1.0	-9223372036854775808	error	-
+p1.0	-9223372036854775809	error	-
+p1.0	9999999999999999	error	-
+p1.0	10000000000000000	error	-
+p1.0	12345678901234567	error	-
+p1.0	9999999999999999999999999999999	error	-
+p1.0	''	ok	0
+p1.0	' '	ok	0
+p1.0	'abc'	error	-
+p1.0	'7'	ok	7
+p1.0	' 12 '	error	-
+p1.0	'12'	error	-
+p1.0	'+7'	ok	7
+p1.0	'-7'	ok	-7
+p1.0	'7-'	ok	-7
+p1.0	'7+'	ok	7
+p1.0	'- 3'	ok	-3
+p1.0	'7 -'	ok	-7
+p1.0	' - 3'	ok	-3
+p1.0	' 7- '	ok	-7
+p1.0	'+-1'	error	-
+p1.0	'-1-'	error	-
+p1.0	'--1'	error	-
+p1.0	'.'	error	-
+p1.0	'.5'	ok	1
+p1.0	'5.'	ok	5
+p1.0	'-.5'	ok	-1
+p1.0	'1,5'	error	-
+p1.0	'1.2.3'	error	-
+p1.0	'1 2'	error	-
+p1.0	'0x10'	error	-
+p1.0	'1E'	error	-
+p1.0	'1E3'	error	-
+p1.0	'1e3'	error	-
+p1.0	'-1.5E+2'	error	-
+p1.0	'1E-2'	error	-
+p1.0	'1E 3'	error	-
+p1.0	'- 1E2'	error	-
+p1.0	'1E2-'	error	-
+p1.0	'1.5 E2'	error	-
+p1.0	'1E2 x'	error	-
+p1.0	'1 x'	error	-
+p1.0	' + 7'	ok	7
+p1.0	' 7-x'	error	-
+p1.0	'  1 2'	error	-
+p1.0	'INF'	error	-
+p1.0	'-Infinity'	error	-
+p1.0	'NaN'	error	-
+p1.0	'1E400'	error	-
+p1.0	'-1E400'	error	-
+p1.0	'1E-400'	error	-
+p1.0	'1E308'	error	-
+p1.0	'2E308'	error	-
+p1.0	'1E384'	error	-
+p1.0	'1E385'	error	-
+p1.0	'9.999999999999999E384'	error	-
+p1.0	'9.9999999999999999E384'	error	-
+p1.0	'1E6144'	error	-
+p1.0	'1E6145'	error	-
+p1.0	'1E-398'	error	-
+p1.0	'1E-399'	error	-
+p1.0	'1E-6176'	error	-
+p1.0	'1E-6177'	error	-
+p1.0	'2.5'	ok	3
+p1.0	'-2.5'	ok	-3
+p1.0	'1.234'	ok	1
+p1.0	'-1.234'	ok	-1
+p1.0	'0.000000000000001'	ok	0
+p1.0	'-1'	ok	-1
+p1.0	'-0'	ok	0
+p1.0	'-0.4'	ok	0
+p1.0	'-0.5'	ok	-1
+p1.0	'127'	error	-
+p1.0	'255'	error	-
+p1.0	'255.4'	error	-
+p1.0	'255.5'	error	-
+p1.0	'256'	error	-
+p1.0	'300'	error	-
+p1.0	'32767.4'	error	-
+p1.0	'32767.5'	error	-
+p1.0	'32768'	error	-
+p1.0	'-32768.4'	error	-
+p1.0	'-32768.5'	error	-
+p1.0	'-32769'	error	-
+p1.0	'2147483647.4'	error	-
+p1.0	'2147483647.5'	error	-
+p1.0	'-2147483648.4'	error	-
+p1.0	'-2147483648.5'	error	-
+p1.0	'3000000000'	error	-
+p1.0	'9223372036854775807.4'	error	-
+p1.0	'9223372036854775807.5'	error	-
+p1.0	'-9223372036854775808.5'	error	-
+p1.0	'9223372036854775808'	error	-
+p1.0	'9'	ok	9
+p1.0	'9.4'	ok	9
+p1.0	'9.5'	error	-
+p1.0	'999'	error	-
+p1.0	'999.4'	error	-
+p1.0	'999.5'	error	-
+p1.0	'-999.5'	error	-
+p1.0	'1000'	error	-
+p1.0	'9999999999999.99'	error	-
+p1.0	'9999999999999.994'	error	-
+p1.0	'9999999999999.995'	error	-
+p1.0	'10000000000000'	error	-
+p1.0	'9.999999999999999'	error	-
+p1.0	'10'	error	-
+p1.0	'10.0'	error	-
+p1.0	'9999999999999999999999999999999'	error	-
+p1.0	'10000000000000000000000000000000'	error	-
+p1.0	'0000000000000000000000000000000000000001'	ok	1
+p1.0	'1.00000000000000000000000000000000000000000001'	ok	1
+p1.0	'123456789012345678901234567890123456789'	error	-
+p1.0	'abcdef'	error	-
+p1.0	'0A'	error	-
+p1.0	'0a'	error	-
+p1.0	'FFFF'	error	-
+p1.0	'A12'	error	-
+p1.0	'20240229'	error	-
+p1.0	'20240230'	error	-
+p1.0	'240000'	error	-
+p1.0	'x10'	error	-
+p1.0	'2024-01-01T00:00:00'	error	-
+p1.0	'2024-01-01 12:34:56.1234567'	error	-
+p1.0	'2024-13-01T00:00:00'	error	-
+p1.0	``	ok	0
+p1.0	` `	ok	0
+p1.0	`7`	ok	7
+p1.0	`7 `	ok	7
+p1.0	`abc`	error	-
+p1.0	`300`	error	-
+p1.0	`2.5`	ok	3
+p1.0	`1E3`	error	-
+p1.0	`3000000000`	error	-
+p2.0	0	ok	0
+p2.0	7	ok	7
+p2.0	-0	ok	0
+p2.0	-1	ok	-1
+p2.0	9	ok	9
+p2.0	10	ok	10
+p2.0	-9	ok	-9
+p2.0	-10	ok	-10
+p2.0	99	ok	99
+p2.0	100	ok	100
+p2.0	127	ok	127
+p2.0	128	ok	128
+p2.0	255	ok	255
+p2.0	256	ok	256
+p2.0	-128	ok	-128
+p2.0	-129	ok	-129
+p2.0	999	ok	999
+p2.0	1000	error	-
+p2.0	-999	ok	-999
+p2.0	-1000	error	-
+p2.0	32767	error	-
+p2.0	32768	error	-
+p2.0	-32768	error	-
+p2.0	-32769	error	-
+p2.0	65535	error	-
+p2.0	65536	error	-
+p2.0	2147483647	error	-
+p2.0	2147483648	error	-
+p2.0	-2147483648	error	-
+p2.0	-2147483649	error	-
+p2.0	999999999999999	error	-
+p2.0	1000000000000000	error	-
+p2.0	9223372036854775807	error	-
+p2.0	9223372036854775808	error	-
+p2.0	-9223372036854775808	error	-
+p2.0	-9223372036854775809	error	-
+p2.0	9999999999999999	error	-
+p2.0	10000000000000000	error	-
+p2.0	12345678901234567	error	-
+p2.0	9999999999999999999999999999999	error	-
+p2.0	''	ok	0
+p2.0	' '	ok	0
+p2.0	'abc'	error	-
+p2.0	'7'	ok	7
+p2.0	' 12 '	ok	12
+p2.0	'12'	ok	12
+p2.0	'+7'	ok	7
+p2.0	'-7'	ok	-7
+p2.0	'7-'	ok	-7
+p2.0	'7+'	ok	7
+p2.0	'- 3'	ok	-3
+p2.0	'7 -'	ok	-7
+p2.0	' - 3'	ok	-3
+p2.0	' 7- '	ok	-7
+p2.0	'+-1'	error	-
+p2.0	'-1-'	error	-
+p2.0	'--1'	error	-
+p2.0	'.'	error	-
+p2.0	'.5'	ok	1
+p2.0	'5.'	ok	5
+p2.0	'-.5'	ok	-1
+p2.0	'1,5'	error	-
+p2.0	'1.2.3'	error	-
+p2.0	'1 2'	error	-
+p2.0	'0x10'	error	-
+p2.0	'1E'	error	-
+p2.0	'1E3'	error	-
+p2.0	'1e3'	error	-
+p2.0	'-1.5E+2'	error	-
+p2.0	'1E-2'	error	-
+p2.0	'1E 3'	error	-
+p2.0	'- 1E2'	error	-
+p2.0	'1E2-'	error	-
+p2.0	'1.5 E2'	error	-
+p2.0	'1E2 x'	error	-
+p2.0	'1 x'	error	-
+p2.0	' + 7'	ok	7
+p2.0	' 7-x'	error	-
+p2.0	'  1 2'	error	-
+p2.0	'INF'	error	-
+p2.0	'-Infinity'	error	-
+p2.0	'NaN'	error	-
+p2.0	'1E400'	error	-
+p2.0	'-1E400'	error	-
+p2.0	'1E-400'	error	-
+p2.0	'1E308'	error	-
+p2.0	'2E308'	error	-
+p2.0	'1E384'	error	-
+p2.0	'1E385'	error	-
+p2.0	'9.999999999999999E384'	error	-
+p2.0	'9.9999999999999999E384'	error	-
+p2.0	'1E6144'	error	-
+p2.0	'1E6145'	error	-
+p2.0	'1E-398'	error	-
+p2.0	'1E-399'	error	-
+p2.0	'1E-6176'	error	-
+p2.0	'1E-6177'	error	-
+p2.0	'2.5'	ok	3
+p2.0	'-2.5'	ok	-3
+p2.0	'1.234'	ok	1
+p2.0	'-1.234'	ok	-1
+p2.0	'0.000000000000001'	ok	0
+p2.0	'-1'	ok	-1
+p2.0	'-0'	ok	0
+p2.0	'-0.4'	ok	0
+p2.0	'-0.5'	ok	-1
+p2.0	'127'	ok	127
+p2.0	'255'	ok	255
+p2.0	'255.4'	ok	255
+p2.0	'255.5'	ok	256
+p2.0	'256'	ok	256
+p2.0	'300'	ok	300
+p2.0	'32767.4'	error	-
+p2.0	'32767.5'	error	-
+p2.0	'32768'	error	-
+p2.0	'-32768.4'	error	-
+p2.0	'-32768.5'	error	-
+p2.0	'-32769'	error	-
+p2.0	'2147483647.4'	error	-
+p2.0	'2147483647.5'	error	-
+p2.0	'-2147483648.4'	error	-
+p2.0	'-2147483648.5'	error	-
+p2.0	'3000000000'	error	-
+p2.0	'9223372036854775807.4'	error	-
+p2.0	'9223372036854775807.5'	error	-
+p2.0	'-9223372036854775808.5'	error	-
+p2.0	'9223372036854775808'	error	-
+p2.0	'9'	ok	9
+p2.0	'9.4'	ok	9
+p2.0	'9.5'	ok	10
+p2.0	'999'	ok	999
+p2.0	'999.4'	ok	999
+p2.0	'999.5'	error	-
+p2.0	'-999.5'	error	-
+p2.0	'1000'	error	-
+p2.0	'9999999999999.99'	error	-
+p2.0	'9999999999999.994'	error	-
+p2.0	'9999999999999.995'	error	-
+p2.0	'10000000000000'	error	-
+p2.0	'9.999999999999999'	ok	10
+p2.0	'10'	ok	10
+p2.0	'10.0'	ok	10
+p2.0	'9999999999999999999999999999999'	error	-
+p2.0	'10000000000000000000000000000000'	error	-
+p2.0	'0000000000000000000000000000000000000001'	ok	1
+p2.0	'1.00000000000000000000000000000000000000000001'	ok	1
+p2.0	'123456789012345678901234567890123456789'	error	-
+p2.0	'abcdef'	error	-
+p2.0	'0A'	error	-
+p2.0	'0a'	error	-
+p2.0	'FFFF'	error	-
+p2.0	'A12'	error	-
+p2.0	'20240229'	error	-
+p2.0	'20240230'	error	-
+p2.0	'240000'	error	-
+p2.0	'x10'	error	-
+p2.0	'2024-01-01T00:00:00'	error	-
+p2.0	'2024-01-01 12:34:56.1234567'	error	-
+p2.0	'2024-13-01T00:00:00'	error	-
+p2.0	``	ok	0
+p2.0	` `	ok	0
+p2.0	`7`	ok	7
+p2.0	`7 `	ok	7
+p2.0	`abc`	error	-
+p2.0	`300`	ok	300
+p2.0	`2.5`	ok	3
+p2.0	`1E3`	error	-
+p2.0	`3000000000`	error	-
+p8.2	0	ok	0.00
+p8.2	7	ok	7.00
+p8.2	-0	ok	0.00
+p8.2	-1	ok	-1.00
+p8.2	9	ok	9.00
+p8.2	10	ok	10.00
+p8.2	-9	ok	-9.00
+p8.2	-10	ok	-10.00
+p8.2	99	ok	99.00
+p8.2	100	ok	100.00
+p8.2	127	ok	127.00
+p8.2	128	ok	128.00
+p8.2	255	ok	255.00
+p8.2	256	ok	256.00
+p8.2	-128	ok	-128.00
+p8.2	-129	ok	-129.00
+p8.2	999	ok	999.00
+p8.2	1000	ok	1000.00
+p8.2	-999	ok	-999.00
+p8.2	-1000	ok	-1000.00
+p8.2	32767	ok	32767.00
+p8.2	32768	ok	32768.00
+p8.2	-32768	ok	-32768.00
+p8.2	-32769	ok	-32769.00
+p8.2	65535	ok	65535.00
+p8.2	65536	ok	65536.00
+p8.2	2147483647	ok	2147483647.00
+p8.2	2147483648	ok	2147483648.00
+p8.2	-2147483648	ok	-2147483648.00
+p8.2	-2147483649	ok	-2147483649.00
+p8.2	999999999999999	error	-
+p8.2	1000000000000000	error	-
+p8.2	9223372036854775807	error	-
+p8.2	9223372036854775808	error	-
+p8.2	-9223372036854775808	error	-
+p8.2	-9223372036854775809	error	-
+p8.2	9999999999999999	error	-
+p8.2	10000000000000000	error	-
+p8.2	12345678901234567	error	-
+p8.2	9999999999999999999999999999999	error	-
+p8.2	''	ok	0.00
+p8.2	' '	ok	0.00
+p8.2	'abc'	error	-
+p8.2	'7'	ok	7.00
+p8.2	' 12 '	ok	12.00
+p8.2	'12'	ok	12.00
+p8.2	'+7'	ok	7.00
+p8.2	'-7'	ok	-7.00
+p8.2	'7-'	ok	-7.00
+p8.2	'7+'	ok	7.00
+p8.2	'- 3'	ok	-3.00
+p8.2	'7 -'	ok	-7.00
+p8.2	' - 3'	ok	-3.00
+p8.2	' 7- '	ok	-7.00
+p8.2	'+-1'	error	-
+p8.2	'-1-'	error	-
+p8.2	'--1'	error	-
+p8.2	'.'	error	-
+p8.2	'.5'	ok	0.50
+p8.2	'5.'	ok	5.00
+p8.2	'-.5'	ok	-0.50
+p8.2	'1,5'	error	-
+p8.2	'1.2.3'	error	-
+p8.2	'1 2'	error	-
+p8.2	'0x10'	error	-
+p8.2	'1E'	error	-
+p8.2	'1E3'	error	-
+p8.2	'1e3'	error	-
+p8.2	'-1.5E+2'	error	-
+p8.2	'1E-2'	error	-
+p8.2	'1E 3'	error	-
+p8.2	'- 1E2'	error	-
+p8.2	'1E2-'	error	-
+p8.2	'1.5 E2'	error	-
+p8.2	'1E2 x'	error	-
+p8.2	'1 x'	error	-
+p8.2	' + 7'	ok	7.00
+p8.2	' 7-x'	error	-
+p8.2	'  1 2'	error	-
+p8.2	'INF'	error	-
+p8.2	'-Infinity'	error	-
+p8.2	'NaN'	error	-
+p8.2	'1E400'	error	-
+p8.2	'-1E400'	error	-
+p8.2	'1E-400'	error	-
+p8.2	'1E308'	error	-
+p8.2	'2E308'	error	-
+p8.2	'1E384'	error	-
+p8.2	'1E385'	error	-
+p8.2	'9.999999999999999E384'	error	-
+p8.2	'9.9999999999999999E384'	error	-
+p8.2	'1E6144'	error	-
+p8.2	'1E6145'	error	-
+p8.2	'1E-398'	error	-
+p8.2	'1E-399'	error	-
+p8.2	'1E-6176'	error	-
+p8.2	'1E-6177'	error	-
+p8.2	'2.5'	ok	2.50
+p8.2	'-2.5'	ok	-2.50
+p8.2	'1.234'	ok	1.23
+p8.2	'-1.234'	ok	-1.23
+p8.2	'0.000000000000001'	ok	0.00
+p8.2	'-1'	ok	-1.00
+p8.2	'-0'	ok	0.00
+p8.2	'-0.4'	ok	-0.40
+p8.2	'-0.5'	ok	-0.50
+p8.2	'127'	ok	127.00
+p8.2	'255'	ok	255.00
+p8.2	'255.4'	ok	255.40
+p8.2	'255.5'	ok	255.50
+p8.2	'256'	ok	256.00
+p8.2	'300'	ok	300.00
+p8.2	'32767.4'	ok	32767.40
+p8.2	'32767.5'	ok	32767.50
+p8.2	'32768'	ok	32768.00
+p8.2	'-32768.4'	ok	-32768.40
+p8.2	'-32768.5'	ok	-32768.50
+p8.2	'-32769'	ok	-32769.00
+p8.2	'2147483647.4'	ok	2147483647.40
+p8.2	'2147483647.5'	ok	2147483647.50
+p8.2	'-2147483648.4'	ok	-2147483648.40
+p8.2	'-2147483648.5'	ok	-2147483648.50
+p8.2	'3000000000'	ok	3000000000.00
+p8.2	'9223372036854775807.4'	error	-
+p8.2	'9223372036854775807.5'	error	-
+p8.2	'-9223372036854775808.5'	error	-
+p8.2	'9223372036854775808'	error	-
+p8.2	'9'	ok	9.00
+p8.2	'9.4'	ok	9.40
+p8.2	'9.5'	ok	9.50
+p8.2	'999'	ok	999.00
+p8.2	'999.4'	ok	999.40
+p8.2	'999.5'	ok	999.50
+p8.2	'-999.5'	ok	-999.50
+p8.2	'1000'	ok	1000.00
+p8.2	'9999999999999.99'	ok	9999999999999.99
+p8.2	'9999999999999.994'	ok	9999999999999.99
+p8.2	'9999999999999.995'	error	-
+p8.2	'10000000000000'	error	-
+p8.2	'9.999999999999999'	ok	10.00
+p8.2	'10'	ok	10.00
+p8.2	'10.0'	ok	10.00
+p8.2	'9999999999999999999999999999999'	error	-
+p8.2	'10000000000000000000000000000000'	error	-
+p8.2	'0000000000000000000000000000000000000001'	ok	1.00
+p8.2	'1.00000000000000000000000000000000000000000001'	ok	1.00
+p8.2	'123456789012345678901234567890123456789'	error	-
+p8.2	'abcdef'	error	-
+p8.2	'0A'	error	-
+p8.2	'0a'	error	-
+p8.2	'FFFF'	error	-
+p8.2	'A12'	error	-
+p8.2	'20240229'	ok	20240229.00
+p8.2	'20240230'	ok	20240230.00
+p8.2	'240000'	ok	240000.00
+p8.2	'x10'	error	-
+p8.2	'2024-01-01T00:00:00'	error	-
+p8.2	'2024-01-01 12:34:56.1234567'	error	-
+p8.2	'2024-13-01T00:00:00'	error	-
+p8.2	``	ok	0.00
+p8.2	` `	ok	0.00
+p8.2	`7`	ok	7.00
+p8.2	`7 `	ok	7.00
+p8.2	`abc`	error	-
+p8.2	`300`	ok	300.00
+p8.2	`2.5`	ok	2.50
+p8.2	`1E3`	error	-
+p8.2	`3000000000`	ok	3000000000.00
+p8.14	0	ok	0.00000000000000
+p8.14	7	ok	7.00000000000000
+p8.14	-0	ok	0.00000000000000
+p8.14	-1	ok	-1.00000000000000
+p8.14	9	ok	9.00000000000000
+p8.14	10	error	-
+p8.14	-9	ok	-9.00000000000000
+p8.14	-10	error	-
+p8.14	99	error	-
+p8.14	100	error	-
+p8.14	127	error	-
+p8.14	128	error	-
+p8.14	255	error	-
+p8.14	256	error	-
+p8.14	-128	error	-
+p8.14	-129	error	-
+p8.14	999	error	-
+p8.14	1000	error	-
+p8.14	-999	error	-
+p8.14	-1000	error	-
+p8.14	32767	error	-
+p8.14	32768	error	-
+p8.14	-32768	error	-
+p8.14	-32769	error	-
+p8.14	65535	error	-
+p8.14	65536	error	-
+p8.14	2147483647	error	-
+p8.14	2147483648	error	-
+p8.14	-2147483648	error	-
+p8.14	-2147483649	error	-
+p8.14	999999999999999	error	-
+p8.14	1000000000000000	error	-
+p8.14	9223372036854775807	error	-
+p8.14	9223372036854775808	error	-
+p8.14	-9223372036854775808	error	-
+p8.14	-9223372036854775809	error	-
+p8.14	9999999999999999	error	-
+p8.14	10000000000000000	error	-
+p8.14	12345678901234567	error	-
+p8.14	9999999999999999999999999999999	error	-
+p8.14	''	ok	0.00000000000000
+p8.14	' '	ok	0.00000000000000
+p8.14	'abc'	error	-
+p8.14	'7'	ok	7.00000000000000
+p8.14	' 12 '	error	-
+p8.14	'12'	error	-
+p8.14	'+7'	ok	7.00000000000000
+p8.14	'-7'	ok	-7.00000000000000
+p8.14	'7-'	ok	-7.00000000000000
+p8.14	'7+'	ok	7.00000000000000
+p8.14	'- 3'	ok	-3.00000000000000
+p8.14	'7 -'	ok	-7.00000000000000
+p8.14	' - 3'	ok	-3.00000000000000
+p8.14	' 7- '	ok	-7.00000000000000
+p8.14	'+-1'	error	-
+p8.14	'-1-'	error	-
+p8.14	'--1'	error	-
+p8.14	'.'	error	-
+p8.14	'.5'	ok	0.50000000000000
+p8.14	'5.'	ok	5.00000000000000
+p8.14	'-.5'	ok	-0.50000000000000
+p8.14	'1,5'	error	-
+p8.14	'1.2.3'	error	-
+p8.14	'1 2'	error	-
+p8.14	'0x10'	error	-
+p8.14	'1E'	error	-
+p8.14	'1E3'	error	-
+p8.14	'1e3'	error	-
+p8.14	'-1.5E+2'	error	-
+p8.14	'1E-2'	error	-
+p8.14	'1E 3'	error	-
+p8.14	'- 1E2'	error	-
+p8.14	'1E2-'	error	-
+p8.14	'1.5 E2'	error	-
+p8.14	'1E2 x'	error	-
+p8.14	'1 x'	error	-
+p8.14	' + 7'	ok	7.00000000000000
+p8.14	' 7-x'	error	-
+p8.14	'  1 2'	error	-
+p8.14	'INF'	error	-
+p8.14	'-Infinity'	error	-
+p8.14	'NaN'	error	-
+p8.14	'1E400'	error	-
+p8.14	'-1E400'	error	-
+p8.14	'1E-400'	error	-
+p8.14	'1E308'	error	-
+p8.14	'2E308'	error	-
+p8.14	'1E384'	error	-
+p8.14	'1E385'	error	-
+p8.14	'9.999999999999999E384'	error	-
+p8.14	'9.9999999999999999E384'	error	-
+p8.14	'1E6144'	error	-
+p8.14	'1E6145'	error	-
+p8.14	'1E-398'	error	-
+p8.14	'1E-399'	error	-
+p8.14	'1E-6176'	error	-
+p8.14	'1E-6177'	error	-
+p8.14	'2.5'	ok	2.50000000000000
+p8.14	'-2.5'	ok	-2.50000000000000
+p8.14	'1.234'	ok	1.23400000000000
+p8.14	'-1.234'	ok	-1.23400000000000
+p8.14	'0.000000000000001'	ok	0.00000000000000
+p8.14	'-1'	ok	-1.00000000000000
+p8.14	'-0'	ok	0.00000000000000
+p8.14	'-0.4'	ok	-0.40000000000000
+p8.14	'-0.5'	ok	-0.50000000000000
+p8.14	'127'	error	-
+p8.14	'255'	error	-
+p8.14	'255.4'	error	-
+p8.14	'255.5'	error	-
+p8.14	'256'	error	-
+p8.14	'300'	error	-
+p8.14	'32767.4'	error	-
+p8.14	'32767.5'	error	-
+p8.14	'32768'	error	-
+p8.14	'-32768.4'	error	-
+p8.14	'-32768.5'	error	-
+p8.14	'-32769'	error	-
+p8.14	'2147483647.4'	error	-
+p8.14	'2147483647.5'	error	-
+p8.14	'-2147483648.4'	error	-
+p8.14	'-2147483648.5'	error	-
+p8.14	'3000000000'	error	-
+p8.14	'9223372036854775807.4'	error	-
+p8.14	'9223372036854775807.5'	error	-
+p8.14	'-9223372036854775808.5'	error	-
+p8.14	'9223372036854775808'	error	-
+p8.14	'9'	ok	9.00000000000000
+p8.14	'9.4'	ok	9.40000000000000
+p8.14	'9.5'	ok	9.50000000000000
+p8.14	'999'	error	-
+p8.14	'999.4'	error	-
+p8.14	'999.5'	error	-
+p8.14	'-999.5'	error	-
+p8.14	'1000'	error	-
+p8.14	'9999999999999.99'	error	-
+p8.14	'9999999999999.994'	error	-
+p8.14	'9999999999999.995'	error	-
+p8.14	'10000000000000'	error	-
+p8.14	'9.999999999999999'	error	-
+p8.14	'10'	error	-
+p8.14	'10.0'	error	-
+p8.14	'9999999999999999999999999999999'	error	-
+p8.14	'10000000000000000000000000000000'	error	-
+p8.14	'0000000000000000000000000000000000000001'	ok	1.00000000000000
+p8.14	'1.00000000000000000000000000000000000000000001'	ok	1.00000000000000
+p8.14	'123456789012345678901234567890123456789'	error	-
+p8.14	'abcdef'	error	-
+p8.14	'0A'	error	-
+p8.14	'0a'	error	-
+p8.14	'FFFF'	error	-
+p8.14	'A12'	error	-
+p8.14	'20240229'	error	-
+p8.14	'20240230'	error	-
+p8.14	'240000'	error	-
+p8.14	'x10'	error	-
+p8.14	'2024-01-01T00:00:00'	error	-
+p8.14	'2024-01-01 12:34:56.1234567'	error	-
+p8.14	'2024-13-01T00:00:00'	error	-
+p8.14	``	ok	0.00000000000000
+p8.14	` `	ok	0.00000000000000
+p8.14	`7`	ok	7.00000000000000
+p8.14	`7 `	ok	7.00000000000000
+p8.14	`abc`	error	-
+p8.14	`300`	error	-
+p8.14	`2.5`	ok	2.50000000000000
+p8.14	`1E3`	error	-
+p8.14	`3000000000`	error	-
+p16.0	0	ok	0
+p16.0	7	ok	7
+p16.0	-0	ok	0
+p16.0	-1	ok	-1
+p16.0	9	ok	9
+p16.0	10	ok	10
+p16.0	-9	ok	-9
+p16.0	-10	ok	-10
+p16.0	99	ok	99
+p16.0	100	ok	100
+p16.0	127	ok	127
+p16.0	128	ok	128
+p16.0	255	ok	255
+p16.0	256	ok	256
+p16.0	-128	ok	-128
+p16.0	-129	ok	-129
+p16.0	999	ok	999
+p16.0	1000	ok	1000
+p16.0	-999	ok	-999
+p16.0	-1000	ok	-1000
+p16.0	32767	ok	32767
+p16.0	32768	ok	32768
+p16.0	-32768	ok	-32768
+p16.0	-32769	ok	-32769
+p16.0	65535	ok	65535
+p16.0	65536	ok	65536
+p16.0	2147483647	ok	2147483647
+p16.0	2147483648	ok	2147483648
+p16.0	-2147483648	ok	-2147483648
+p16.0	-2147483649	ok	-2147483649
+p16.0	999999999999999	ok	999999999999999
+p16.0	1000000000000000	ok	1000000000000000
+p16.0	9223372036854775807	ok	9223372036854775807
+p16.0	9223372036854775808	ok	9223372036854775808
+p16.0	-9223372036854775808	ok	-9223372036854775808
+p16.0	-9223372036854775809	ok	-9223372036854775809
+p16.0	9999999999999999	ok	9999999999999999
+p16.0	10000000000000000	ok	10000000000000000
+p16.0	12345678901234567	ok	12345678901234567
+p16.0	9999999999999999999999999999999	ok	9999999999999999999999999999999
+p16.0	''	ok	0
+p16.0	' '	ok	0
+p16.0	'abc'	error	-
+p16.0	'7'	ok	7
+p16.0	' 12 '	ok	12
+p16.0	'12'	ok	12
+p16.0	'+7'	ok	7
+p16.0	'-7'	ok	-7
+p16.0	'7-'	ok	-7
+p16.0	'7+'	ok	7
+p16.0	'- 3'	ok	-3
+p16.0	'7 -'	ok	-7
+p16.0	' - 3'	ok	-3
+p16.0	' 7- '	ok	-7
+p16.0	'+-1'	error	-
+p16.0	'-1-'	error	-
+p16.0	'--1'	error	-
+p16.0	'.'	error	-
+p16.0	'.5'	ok	1
+p16.0	'5.'	ok	5
+p16.0	'-.5'	ok	-1
+p16.0	'1,5'	error	-
+p16.0	'1.2.3'	error	-
+p16.0	'1 2'	error	-
+p16.0	'0x10'	error	-
+p16.0	'1E'	error	-
+p16.0	'1E3'	error	-
+p16.0	'1e3'	error	-
+p16.0	'-1.5E+2'	error	-
+p16.0	'1E-2'	error	-
+p16.0	'1E 3'	error	-
+p16.0	'- 1E2'	error	-
+p16.0	'1E2-'	error	-
+p16.0	'1.5 E2'	error	-
+p16.0	'1E2 x'	error	-
+p16.0	'1 x'	error	-
+p16.0	' + 7'	ok	7
+p16.0	' 7-x'	error	-
+p16.0	'  1 2'	error	-
+p16.0	'INF'	error	-
+p16.0	'-Infinity'	error	-
+p16.0	'NaN'	error	-
+p16.0	'1E400'	error	-
+p16.0	'-1E400'	error	-
+p16.0	'1E-400'	error	-
+p16.0	'1E308'	error	-
+p16.0	'2E308'	error	-
+p16.0	'1E384'	error	-
+p16.0	'1E385'	error	-
+p16.0	'9.999999999999999E384'	error	-
+p16.0	'9.9999999999999999E384'	error	-
+p16.0	'1E6144'	error	-
+p16.0	'1E6145'	error	-
+p16.0	'1E-398'	error	-
+p16.0	'1E-399'	error	-
+p16.0	'1E-6176'	error	-
+p16.0	'1E-6177'	error	-
+p16.0	'2.5'	ok	3
+p16.0	'-2.5'	ok	-3
+p16.0	'1.234'	ok	1
+p16.0	'-1.234'	ok	-1
+p16.0	'0.000000000000001'	ok	0
+p16.0	'-1'	ok	-1
+p16.0	'-0'	ok	0
+p16.0	'-0.4'	ok	0
+p16.0	'-0.5'	ok	-1
+p16.0	'127'	ok	127
+p16.0	'255'	ok	255
+p16.0	'255.4'	ok	255
+p16.0	'255.5'	ok	256
+p16.0	'256'	ok	256
+p16.0	'300'	ok	300
+p16.0	'32767.4'	ok	32767
+p16.0	'32767.5'	ok	32768
+p16.0	'32768'	ok	32768
+p16.0	'-32768.4'	ok	-32768
+p16.0	'-32768.5'	ok	-32769
+p16.0	'-32769'	ok	-32769
+p16.0	'2147483647.4'	ok	2147483647
+p16.0	'2147483647.5'	ok	2147483648
+p16.0	'-2147483648.4'	ok	-2147483648
+p16.0	'-2147483648.5'	ok	-2147483649
+p16.0	'3000000000'	ok	3000000000
+p16.0	'9223372036854775807.4'	ok	9223372036854775807
+p16.0	'9223372036854775807.5'	ok	9223372036854775808
+p16.0	'-9223372036854775808.5'	ok	-9223372036854775809
+p16.0	'9223372036854775808'	ok	9223372036854775808
+p16.0	'9'	ok	9
+p16.0	'9.4'	ok	9
+p16.0	'9.5'	ok	10
+p16.0	'999'	ok	999
+p16.0	'999.4'	ok	999
+p16.0	'999.5'	ok	1000
+p16.0	'-999.5'	ok	-1000
+p16.0	'1000'	ok	1000
+p16.0	'9999999999999.99'	ok	10000000000000
+p16.0	'9999999999999.994'	ok	10000000000000
+p16.0	'9999999999999.995'	ok	10000000000000
+p16.0	'10000000000000'	ok	10000000000000
+p16.0	'9.999999999999999'	ok	10
+p16.0	'10'	ok	10
+p16.0	'10.0'	ok	10
+p16.0	'9999999999999999999999999999999'	ok	9999999999999999999999999999999
+p16.0	'10000000000000000000000000000000'	error	-
+p16.0	'0000000000000000000000000000000000000001'	ok	1
+p16.0	'1.00000000000000000000000000000000000000000001'	ok	1
+p16.0	'123456789012345678901234567890123456789'	error	-
+p16.0	'abcdef'	error	-
+p16.0	'0A'	error	-
+p16.0	'0a'	error	-
+p16.0	'FFFF'	error	-
+p16.0	'A12'	error	-
+p16.0	'20240229'	ok	20240229
+p16.0	'20240230'	ok	20240230
+p16.0	'240000'	ok	240000
+p16.0	'x10'	error	-
+p16.0	'2024-01-01T00:00:00'	error	-
+p16.0	'2024-01-01 12:34:56.1234567'	error	-
+p16.0	'2024-13-01T00:00:00'	error	-
+p16.0	``	ok	0
+p16.0	` `	ok	0
+p16.0	`7`	ok	7
+p16.0	`7 `	ok	7
+p16.0	`abc`	error	-
+p16.0	`300`	ok	300
+p16.0	`2.5`	ok	3
+p16.0	`1E3`	error	-
+p16.0	`3000000000`	ok	3000000000
+f	0	ok	0000000000000000
+f	7	ok	401C000000000000
+f	-0	ok	0000000000000000
+f	-1	ok	BFF0000000000000
+f	9	ok	4022000000000000
+f	10	ok	4024000000000000
+f	-9	ok	C022000000000000
+f	-10	ok	C024000000000000
+f	99	ok	4058C00000000000
+f	100	ok	4059000000000000
+f	127	ok	405FC00000000000
+f	128	ok	4060000000000000
+f	255	ok	406FE00000000000
+f	256	ok	4070000000000000
+f	-128	ok	C060000000000000
+f	-129	ok	C060200000000000
+f	999	ok	408F380000000000
+f	1000	ok	408F400000000000
+f	-999	ok	C08F380000000000
+f	-1000	ok	C08F400000000000
+f	32767	ok	40DFFFC000000000
+f	32768	ok	40E0000000000000
+f	-32768	ok	C0E0000000000000
+f	-32769	ok	C0E0002000000000
+f	65535	ok	40EFFFE000000000
+f	65536	ok	40F0000000000000
+f	2147483647	ok	41DFFFFFFFC00000
+f	2147483648	ok	41E0000000000000
+f	-2147483648	ok	C1E0000000000000
+f	-2147483649	ok	C1E0000000200000
+f	999999999999999	ok	430C6BF52633FFF8
+f	1000000000000000	ok	430C6BF526340000
+f	9223372036854775807	ok	43E0000000000000
+f	9223372036854775808	ok	43E0000000000000
+f	-9223372036854775808	ok	C3E0000000000000
+f	-9223372036854775809	ok	C3E0000000000000
+f	9999999999999999	ok	4341C37937E08000
+f	10000000000000000	ok	4341C37937E08000
+f	12345678901234567	ok	4345EE2A2EB5A5C4
+f	9999999999999999999999999999999	ok	465F8DEF8808B024
+f	'-0.0'	ok	0000000000000000
+f	'-1E-400'	ok	0000000000000000
+f	''	ok	0000000000000000
+f	' '	ok	0000000000000000
+f	'abc'	error	-
+f	'7'	ok	401C000000000000
+f	' 12 '	ok	4028000000000000
+f	'12'	ok	4028000000000000
+f	'+7'	ok	401C000000000000
+f	'-7'	ok	C01C000000000000
+f	'7-'	ok	C01C000000000000
+f	'7+'	ok	401C000000000000
+f	'- 3'	error	-
+f	'7 -'	ok	401C000000000000
+f	' - 3'	ok	0000000000000000
+f	' 7- '	error	-
+f	'+-1'	error	-
+f	'-1-'	error	-
+f	'--1'	error	-
+f	'.'	error	-
+f	'.5'	ok	3FE0000000000000
+f	'5.'	ok	4014000000000000
+f	'-.5'	ok	BFE0000000000000
+f	'1,5'	error	-
+f	'1.2.3'	error	-
+f	'1 2'	ok	3FF0000000000000
+f	'0x10'	error	-
+f	'1E'	error	-
+f	'1E3'	ok	408F400000000000
+f	'1e3'	ok	408F400000000000
+f	'-1.5E+2'	ok	C062C00000000000
+f	'1E-2'	ok	3F847AE147AE147B
+f	'1E 3'	error	-
+f	'- 1E2'	error	-
+f	'1E2-'	ok	C059000000000000
+f	'1.5 E2'	ok	3FF8000000000000
+f	'1E2 x'	ok	4059000000000000
+f	'1 x'	ok	3FF0000000000000
+f	' + 7'	ok	0000000000000000
+f	' 7-x'	error	-
+f	'  1 2'	ok	3FF0000000000000
+f	'INF'	error	-
+f	'-Infinity'	error	-
+f	'NaN'	error	-
+f	'1E400'	error	-
+f	'-1E400'	error	-
+f	'1E-400'	ok	0000000000000000
+f	'1E308'	ok	7FE1CCF385EBC8A0
+f	'2E308'	error	-
+f	'1E384'	error	-
+f	'1E385'	error	-
+f	'9.999999999999999E384'	error	-
+f	'9.9999999999999999E384'	error	-
+f	'1E6144'	error	-
+f	'1E6145'	error	-
+f	'1E-398'	ok	0000000000000000
+f	'1E-399'	ok	0000000000000000
+f	'1E-6176'	ok	0000000000000000
+f	'1E-6177'	ok	0000000000000000
+f	'2.5'	ok	4004000000000000
+f	'-2.5'	ok	C004000000000000
+f	'1.234'	ok	3FF3BE76C8B43958
+f	'-1.234'	ok	BFF3BE76C8B43958
+f	'0.000000000000001'	ok	3CD203AF9EE75616
+f	'-1'	ok	BFF0000000000000
+f	'-0'	ok	0000000000000000
+f	'-0.4'	ok	BFD999999999999A
+f	'-0.5'	ok	BFE0000000000000
+f	'127'	ok	405FC00000000000
+f	'255'	ok	406FE00000000000
+f	'255.4'	ok	406FECCCCCCCCCCD
+f	'255.5'	ok	406FF00000000000
+f	'256'	ok	4070000000000000
+f	'300'	ok	4072C00000000000
+f	'32767.4'	ok	40DFFFD99999999A
+f	'32767.5'	ok	40DFFFE000000000
+f	'32768'	ok	40E0000000000000
+f	'-32768.4'	ok	C0E0000CCCCCCCCD
+f	'-32768.5'	ok	C0E0001000000000
+f	'-32769'	ok	C0E0002000000000
+f	'2147483647.4'	ok	41DFFFFFFFD9999A
+f	'2147483647.5'	ok	41DFFFFFFFE00000
+f	'-2147483648.4'	ok	C1E00000000CCCCD
+f	'-2147483648.5'	ok	C1E0000000100000
+f	'3000000000'	ok	41E65A0BC0000000
+f	'9223372036854775807.4'	ok	43E0000000000000
+f	'9223372036854775807.5'	ok	43E0000000000000
+f	'-9223372036854775808.5'	ok	C3E0000000000000
+f	'9223372036854775808'	ok	43E0000000000000
+f	'9'	ok	4022000000000000
+f	'9.4'	ok	4022CCCCCCCCCCCD
+f	'9.5'	ok	4023000000000000
+f	'999'	ok	408F380000000000
+f	'999.4'	ok	408F3B3333333333
+f	'999.5'	ok	408F3C0000000000
+f	'-999.5'	ok	C08F3C0000000000
+f	'1000'	ok	408F400000000000
+f	'9999999999999.99'	ok	42A2309CE53FFFFB
+f	'9999999999999.994'	ok	42A2309CE53FFFFD
+f	'9999999999999.995'	ok	42A2309CE53FFFFD
+f	'10000000000000'	ok	42A2309CE5400000
+f	'9.999999999999999'	ok	4023FFFFFFFFFFFF
+f	'10'	ok	4024000000000000
+f	'10.0'	ok	4024000000000000
+f	'9999999999999999999999999999999'	ok	465F8DEF8808B024
+f	'10000000000000000000000000000000'	ok	465F8DEF8808B024
+f	'0000000000000000000000000000000000000001'	ok	3FF0000000000000
+f	'1.00000000000000000000000000000000000000000001'	ok	3FF0000000000000
+f	'123456789012345678901234567890123456789'	ok	47D7383A69580580
+f	'abcdef'	error	-
+f	'0A'	error	-
+f	'0a'	error	-
+f	'FFFF'	error	-
+f	'A12'	error	-
+f	'20240229'	ok	41734D7650000000
+f	'20240230'	ok	41734D7660000000
+f	'240000'	ok	410D4C0000000000
+f	'x10'	error	-
+f	'2024-01-01T00:00:00'	error	-
+f	'2024-01-01 12:34:56.1234567'	error	-
+f	'2024-13-01T00:00:00'	error	-
+f	``	ok	0000000000000000
+f	` `	ok	0000000000000000
+f	`7`	ok	401C000000000000
+f	`7 `	ok	401C000000000000
+f	`abc`	error	-
+f	`300`	ok	4072C00000000000
+f	`2.5`	ok	4004000000000000
+f	`1E3`	ok	408F400000000000
+f	`3000000000`	ok	41E65A0BC0000000
+f	'1.7976931348623157E308'	ok	7FEFFFFFFFFFFFFF
+f	'1.7976931348623158E308'	ok	7FEFFFFFFFFFFFFF
+f	'1.7976931348623159E308'	error	-
+f	' 1E400'	error	-
+f	' INF'	error	-
+f	'INFx'	error	-
+f	'+nan'	error	-
+f	'infinity'	error	-
+f	' x'	ok	0000000000000000
+f	'x '	error	-
+f	' -x'	ok	0000000000000000
+f	' .'	ok	0000000000000000
+f	'.E1'	error	-
+f	'1.E1'	ok	4024000000000000
+f	'+.5'	ok	3FE0000000000000
+f	'- '	error	-
+f	'-'	error	-
+f	'+'	error	-
+f	' -'	ok	0000000000000000
+f	'1+x'	error	-
+f	'1 +x'	ok	3FF0000000000000
+f	'1+ x'	ok	3FF0000000000000
+f	'0E99999'	ok	0000000000000000
+f	' 12-'	error	-
+f	' 12 -'	ok	4028000000000000
+decfloat16	0	ok	0E+0000
+decfloat16	7	ok	7E+0000
+decfloat16	-0	ok	0E+0000
+decfloat16	-1	ok	-1E+0000
+decfloat16	9	ok	9E+0000
+decfloat16	10	ok	1.0E+0001
+decfloat16	-9	ok	-9E+0000
+decfloat16	-10	ok	-1.0E+0001
+decfloat16	99	ok	9.9E+0001
+decfloat16	100	ok	1.00E+0002
+decfloat16	127	ok	1.27E+0002
+decfloat16	128	ok	1.28E+0002
+decfloat16	255	ok	2.55E+0002
+decfloat16	256	ok	2.56E+0002
+decfloat16	-128	ok	-1.28E+0002
+decfloat16	-129	ok	-1.29E+0002
+decfloat16	999	ok	9.99E+0002
+decfloat16	1000	ok	1.000E+0003
+decfloat16	-999	ok	-9.99E+0002
+decfloat16	-1000	ok	-1.000E+0003
+decfloat16	32767	ok	3.2767E+0004
+decfloat16	32768	ok	3.2768E+0004
+decfloat16	-32768	ok	-3.2768E+0004
+decfloat16	-32769	ok	-3.2769E+0004
+decfloat16	65535	ok	6.5535E+0004
+decfloat16	65536	ok	6.5536E+0004
+decfloat16	2147483647	ok	2.147483647E+0009
+decfloat16	2147483648	ok	2.147483648E+0009
+decfloat16	-2147483648	ok	-2.147483648E+0009
+decfloat16	-2147483649	ok	-2.147483649E+0009
+decfloat16	999999999999999	ok	9.99999999999999E+0014
+decfloat16	1000000000000000	ok	1.000000000000000E+0015
+decfloat16	9223372036854775807	ok	9.223372036854776E+0018
+decfloat16	9223372036854775808	ok	9.223372036854776E+0018
+decfloat16	-9223372036854775808	ok	-9.223372036854776E+0018
+decfloat16	-9223372036854775809	ok	-9.223372036854776E+0018
+decfloat16	9999999999999999	ok	9.999999999999999E+0015
+decfloat16	10000000000000000	ok	1.000000000000000E+0016
+decfloat16	12345678901234567	ok	1.234567890123457E+0016
+decfloat16	9999999999999999999999999999999	ok	1.000000000000000E+0031
+decfloat16	'0.00'	ok	0E+0000
+decfloat16	'-0.00'	ok	0E+0000
+decfloat16	'0E+5'	ok	0E+0000
+decfloat16	'0E-5'	ok	0E+0000
+decfloat16	`0.000`	ok	0E+0000
+decfloat16	''	ok	0E+0000
+decfloat16	' '	ok	0E+0000
+decfloat16	'abc'	error	-
+decfloat16	'7'	ok	7E+0000
+decfloat16	' 12 '	ok	1.2E+0001
+decfloat16	'12'	ok	1.2E+0001
+decfloat16	'+7'	ok	7E+0000
+decfloat16	'-7'	ok	-7E+0000
+decfloat16	'7-'	ok	-7E+0000
+decfloat16	'7+'	ok	7E+0000
+decfloat16	'- 3'	ok	-3E+0000
+decfloat16	'7 -'	ok	-7E+0000
+decfloat16	' - 3'	ok	-3E+0000
+decfloat16	' 7- '	ok	-7E+0000
+decfloat16	'+-1'	error	-
+decfloat16	'-1-'	error	-
+decfloat16	'--1'	error	-
+decfloat16	'.'	error	-
+decfloat16	'.5'	ok	5E-0001
+decfloat16	'5.'	ok	5E+0000
+decfloat16	'-.5'	ok	-5E-0001
+decfloat16	'1,5'	error	-
+decfloat16	'1.2.3'	error	-
+decfloat16	'1 2'	error	-
+decfloat16	'0x10'	error	-
+decfloat16	'1E'	error	-
+decfloat16	'1E3'	ok	1E+0003
+decfloat16	'1e3'	ok	1E+0003
+decfloat16	'-1.5E+2'	ok	-1.5E+0002
+decfloat16	'1E-2'	ok	1E-0002
+decfloat16	'1E 3'	error	-
+decfloat16	'- 1E2'	error	-
+decfloat16	'1E2-'	error	-
+decfloat16	'1.5 E2'	error	-
+decfloat16	'1E2 x'	error	-
+decfloat16	'1 x'	error	-
+decfloat16	' + 7'	ok	7E+0000
+decfloat16	' 7-x'	error	-
+decfloat16	'  1 2'	error	-
+decfloat16	'INF'	error	-
+decfloat16	'-Infinity'	error	-
+decfloat16	'NaN'	error	-
+decfloat16	'1E400'	error	-
+decfloat16	'-1E400'	error	-
+decfloat16	'1E-400'	ok	0E+0000
+decfloat16	'1E308'	ok	1E+0308
+decfloat16	'2E308'	ok	2E+0308
+decfloat16	'1E384'	ok	1.000000000000000E+0384
+decfloat16	'1E385'	error	-
+decfloat16	'9.999999999999999E384'	ok	9.999999999999999E+0384
+decfloat16	'9.9999999999999999E384'	error	-
+decfloat16	'1E6144'	error	-
+decfloat16	'1E6145'	error	-
+decfloat16	'1E-398'	ok	1E-0398
+decfloat16	'1E-399'	ok	0E+0000
+decfloat16	'1E-6176'	ok	0E+0000
+decfloat16	'1E-6177'	ok	0E+0000
+decfloat16	'2.5'	ok	2.5E+0000
+decfloat16	'-2.5'	ok	-2.5E+0000
+decfloat16	'1.234'	ok	1.234E+0000
+decfloat16	'-1.234'	ok	-1.234E+0000
+decfloat16	'0.000000000000001'	ok	1E-0015
+decfloat16	'-1'	ok	-1E+0000
+decfloat16	'-0'	ok	0E+0000
+decfloat16	'-0.4'	ok	-4E-0001
+decfloat16	'-0.5'	ok	-5E-0001
+decfloat16	'127'	ok	1.27E+0002
+decfloat16	'255'	ok	2.55E+0002
+decfloat16	'255.4'	ok	2.554E+0002
+decfloat16	'255.5'	ok	2.555E+0002
+decfloat16	'256'	ok	2.56E+0002
+decfloat16	'300'	ok	3.00E+0002
+decfloat16	'32767.4'	ok	3.27674E+0004
+decfloat16	'32767.5'	ok	3.27675E+0004
+decfloat16	'32768'	ok	3.2768E+0004
+decfloat16	'-32768.4'	ok	-3.27684E+0004
+decfloat16	'-32768.5'	ok	-3.27685E+0004
+decfloat16	'-32769'	ok	-3.2769E+0004
+decfloat16	'2147483647.4'	ok	2.1474836474E+0009
+decfloat16	'2147483647.5'	ok	2.1474836475E+0009
+decfloat16	'-2147483648.4'	ok	-2.1474836484E+0009
+decfloat16	'-2147483648.5'	ok	-2.1474836485E+0009
+decfloat16	'3000000000'	ok	3.000000000E+0009
+decfloat16	'9223372036854775807.4'	ok	9.223372036854776E+0018
+decfloat16	'9223372036854775807.5'	ok	9.223372036854776E+0018
+decfloat16	'-9223372036854775808.5'	ok	-9.223372036854776E+0018
+decfloat16	'9223372036854775808'	ok	9.223372036854776E+0018
+decfloat16	'9'	ok	9E+0000
+decfloat16	'9.4'	ok	9.4E+0000
+decfloat16	'9.5'	ok	9.5E+0000
+decfloat16	'999'	ok	9.99E+0002
+decfloat16	'999.4'	ok	9.994E+0002
+decfloat16	'999.5'	ok	9.995E+0002
+decfloat16	'-999.5'	ok	-9.995E+0002
+decfloat16	'1000'	ok	1.000E+0003
+decfloat16	'9999999999999.99'	ok	9.99999999999999E+0012
+decfloat16	'9999999999999.994'	ok	9.999999999999994E+0012
+decfloat16	'9999999999999.995'	ok	9.999999999999995E+0012
+decfloat16	'10000000000000'	ok	1.0000000000000E+0013
+decfloat16	'9.999999999999999'	ok	9.999999999999999E+0000
+decfloat16	'10'	ok	1.0E+0001
+decfloat16	'10.0'	ok	1.00E+0001
+decfloat16	'9999999999999999999999999999999'	ok	1.000000000000000E+0031
+decfloat16	'10000000000000000000000000000000'	ok	1.000000000000000E+0031
+decfloat16	'0000000000000000000000000000000000000001'	ok	1E+0000
+decfloat16	'1.00000000000000000000000000000000000000000001'	ok	1.000000000000000E+0000
+decfloat16	'123456789012345678901234567890123456789'	ok	1.234567890123457E+0038
+decfloat16	'abcdef'	error	-
+decfloat16	'0A'	error	-
+decfloat16	'0a'	error	-
+decfloat16	'FFFF'	error	-
+decfloat16	'A12'	error	-
+decfloat16	'20240229'	ok	2.0240229E+0007
+decfloat16	'20240230'	ok	2.0240230E+0007
+decfloat16	'240000'	ok	2.40000E+0005
+decfloat16	'x10'	error	-
+decfloat16	'2024-01-01T00:00:00'	error	-
+decfloat16	'2024-01-01 12:34:56.1234567'	error	-
+decfloat16	'2024-13-01T00:00:00'	error	-
+decfloat16	``	ok	0E+0000
+decfloat16	` `	ok	0E+0000
+decfloat16	`7`	ok	7E+0000
+decfloat16	`7 `	ok	7E+0000
+decfloat16	`abc`	error	-
+decfloat16	`300`	ok	3.00E+0002
+decfloat16	`2.5`	ok	2.5E+0000
+decfloat16	`1E3`	ok	1E+0003
+decfloat16	`3000000000`	ok	3.000000000E+0009
+decfloat16	'0E7000'	ok	0E+0000
+decfloat16	'0.0E-99999999999'	ok	0E+0000
+decfloat16	'1E99999999999'	error	-
+decfloat16	'1E+385'	error	-
+decfloat16	'1E+0000000000384'	ok	1.000000000000000E+0384
+decfloat16	'0.1E385'	ok	1.000000000000000E+0384
+decfloat16	'0.01E385'	ok	1.00000000000000E+0383
+decfloat16	'10E383'	ok	1.000000000000000E+0384
+decfloat16	'10E384'	error	-
+decfloat16	'9999999999999999.4E369'	ok	9.999999999999999E+0384
+decfloat16	'9999999999999999.5E369'	error	-
+decfloat16	'-9999999999999999.5E369'	error	-
+decfloat16	'1.E5'	ok	1E+0005
+decfloat16	'.5E5'	ok	5E+0004
+decfloat16	'E5'	error	-
+decfloat16	'+ 1E5'	error	-
+decfloat16	' 1E5 '	ok	1E+0005
+decfloat16	'1E+'	error	-
+decfloat16	'1E5.'	error	-
+decfloat34	0	ok	0E+0000
+decfloat34	7	ok	7E+0000
+decfloat34	-0	ok	0E+0000
+decfloat34	-1	ok	-1E+0000
+decfloat34	9	ok	9E+0000
+decfloat34	10	ok	1.0E+0001
+decfloat34	-9	ok	-9E+0000
+decfloat34	-10	ok	-1.0E+0001
+decfloat34	99	ok	9.9E+0001
+decfloat34	100	ok	1.00E+0002
+decfloat34	127	ok	1.27E+0002
+decfloat34	128	ok	1.28E+0002
+decfloat34	255	ok	2.55E+0002
+decfloat34	256	ok	2.56E+0002
+decfloat34	-128	ok	-1.28E+0002
+decfloat34	-129	ok	-1.29E+0002
+decfloat34	999	ok	9.99E+0002
+decfloat34	1000	ok	1.000E+0003
+decfloat34	-999	ok	-9.99E+0002
+decfloat34	-1000	ok	-1.000E+0003
+decfloat34	32767	ok	3.2767E+0004
+decfloat34	32768	ok	3.2768E+0004
+decfloat34	-32768	ok	-3.2768E+0004
+decfloat34	-32769	ok	-3.2769E+0004
+decfloat34	65535	ok	6.5535E+0004
+decfloat34	65536	ok	6.5536E+0004
+decfloat34	2147483647	ok	2.147483647E+0009
+decfloat34	2147483648	ok	2.147483648E+0009
+decfloat34	-2147483648	ok	-2.147483648E+0009
+decfloat34	-2147483649	ok	-2.147483649E+0009
+decfloat34	999999999999999	ok	9.99999999999999E+0014
+decfloat34	1000000000000000	ok	1.000000000000000E+0015
+decfloat34	9223372036854775807	ok	9.223372036854775807E+0018
+decfloat34	9223372036854775808	ok	9.223372036854775808E+0018
+decfloat34	-9223372036854775808	ok	-9.223372036854775808E+0018
+decfloat34	-9223372036854775809	ok	-9.223372036854775809E+0018
+decfloat34	9999999999999999	ok	9.999999999999999E+0015
+decfloat34	10000000000000000	ok	1.0000000000000000E+0016
+decfloat34	12345678901234567	ok	1.2345678901234567E+0016
+decfloat34	9999999999999999999999999999999	ok	9.999999999999999999999999999999E+0030
+decfloat34	'0.00'	ok	0E+0000
+decfloat34	'-0.00'	ok	0E+0000
+decfloat34	'0E+5'	ok	0E+0000
+decfloat34	'0E-5'	ok	0E+0000
+decfloat34	`0.000`	ok	0E+0000
+decfloat34	''	ok	0E+0000
+decfloat34	' '	ok	0E+0000
+decfloat34	'abc'	error	-
+decfloat34	'7'	ok	7E+0000
+decfloat34	' 12 '	ok	1.2E+0001
+decfloat34	'12'	ok	1.2E+0001
+decfloat34	'+7'	ok	7E+0000
+decfloat34	'-7'	ok	-7E+0000
+decfloat34	'7-'	ok	-7E+0000
+decfloat34	'7+'	ok	7E+0000
+decfloat34	'- 3'	ok	-3E+0000
+decfloat34	'7 -'	ok	-7E+0000
+decfloat34	' - 3'	ok	-3E+0000
+decfloat34	' 7- '	ok	-7E+0000
+decfloat34	'+-1'	error	-
+decfloat34	'-1-'	error	-
+decfloat34	'--1'	error	-
+decfloat34	'.'	error	-
+decfloat34	'.5'	ok	5E-0001
+decfloat34	'5.'	ok	5E+0000
+decfloat34	'-.5'	ok	-5E-0001
+decfloat34	'1,5'	error	-
+decfloat34	'1.2.3'	error	-
+decfloat34	'1 2'	error	-
+decfloat34	'0x10'	error	-
+decfloat34	'1E'	error	-
+decfloat34	'1E3'	ok	1E+0003
+decfloat34	'1e3'	ok	1E+0003
+decfloat34	'-1.5E+2'	ok	-1.5E+0002
+decfloat34	'1E-2'	ok	1E-0002
+decfloat34	'1E 3'	error	-
+decfloat34	'- 1E2'	error	-
+decfloat34	'1E2-'	error	-
+decfloat34	'1.5 E2'	error	-
+decfloat34	'1E2 x'	error	-
+decfloat34	'1 x'	error	-
+decfloat34	' + 7'	ok	7E+0000
+decfloat34	' 7-x'	error	-
+decfloat34	'  1 2'	error	-
+decfloat34	'INF'	error	-
+decfloat34	'-Infinity'	error	-
+decfloat34	'NaN'	error	-
+decfloat34	'1E400'	ok	1E+0400
+decfloat34	'-1E400'	ok	-1E+0400
+decfloat34	'1E-400'	ok	1E-0400
+decfloat34	'1E308'	ok	1E+0308
+decfloat34	'2E308'	ok	2E+0308
+decfloat34	'1E384'	ok	1E+0384
+decfloat34	'1E385'	ok	1E+0385
+decfloat34	'9.999999999999999E384'	ok	9.999999999999999E+0384
+decfloat34	'9.9999999999999999E384'	ok	9.9999999999999999E+0384
+decfloat34	'1E6144'	ok	1.000000000000000000000000000000000E+6144
+decfloat34	'1E6145'	error	-
+decfloat34	'1E-398'	ok	1E-0398
+decfloat34	'1E-399'	ok	1E-0399
+decfloat34	'1E-6176'	ok	1E-6176
+decfloat34	'1E-6177'	ok	0E+0000
+decfloat34	'2.5'	ok	2.5E+0000
+decfloat34	'-2.5'	ok	-2.5E+0000
+decfloat34	'1.234'	ok	1.234E+0000
+decfloat34	'-1.234'	ok	-1.234E+0000
+decfloat34	'0.000000000000001'	ok	1E-0015
+decfloat34	'-1'	ok	-1E+0000
+decfloat34	'-0'	ok	0E+0000
+decfloat34	'-0.4'	ok	-4E-0001
+decfloat34	'-0.5'	ok	-5E-0001
+decfloat34	'127'	ok	1.27E+0002
+decfloat34	'255'	ok	2.55E+0002
+decfloat34	'255.4'	ok	2.554E+0002
+decfloat34	'255.5'	ok	2.555E+0002
+decfloat34	'256'	ok	2.56E+0002
+decfloat34	'300'	ok	3.00E+0002
+decfloat34	'32767.4'	ok	3.27674E+0004
+decfloat34	'32767.5'	ok	3.27675E+0004
+decfloat34	'32768'	ok	3.2768E+0004
+decfloat34	'-32768.4'	ok	-3.27684E+0004
+decfloat34	'-32768.5'	ok	-3.27685E+0004
+decfloat34	'-32769'	ok	-3.2769E+0004
+decfloat34	'2147483647.4'	ok	2.1474836474E+0009
+decfloat34	'2147483647.5'	ok	2.1474836475E+0009
+decfloat34	'-2147483648.4'	ok	-2.1474836484E+0009
+decfloat34	'-2147483648.5'	ok	-2.1474836485E+0009
+decfloat34	'3000000000'	ok	3.000000000E+0009
+decfloat34	'9223372036854775807.4'	ok	9.2233720368547758074E+0018
+decfloat34	'9223372036854775807.5'	ok	9.2233720368547758075E+0018
+decfloat34	'-9223372036854775808.5'	ok	-9.2233720368547758085E+0018
+decfloat34	'9223372036854775808'	ok	9.223372036854775808E+0018
+decfloat34	'9'	ok	9E+0000
+decfloat34	'9.4'	ok	9.4E+0000
+decfloat34	'9.5'	ok	9.5E+0000
+decfloat34	'999'	ok	9.99E+0002
+decfloat34	'999.4'	ok	9.994E+0002
+decfloat34	'999.5'	ok	9.995E+0002
+decfloat34	'-999.5'	ok	-9.995E+0002
+decfloat34	'1000'	ok	1.000E+0003
+decfloat34	'9999999999999.99'	ok	9.99999999999999E+0012
+decfloat34	'9999999999999.994'	ok	9.999999999999994E+0012
+decfloat34	'9999999999999.995'	ok	9.999999999999995E+0012
+decfloat34	'10000000000000'	ok	1.0000000000000E+0013
+decfloat34	'9.999999999999999'	ok	9.999999999999999E+0000
+decfloat34	'10'	ok	1.0E+0001
+decfloat34	'10.0'	ok	1.00E+0001
+decfloat34	'9999999999999999999999999999999'	ok	9.999999999999999999999999999999E+0030
+decfloat34	'10000000000000000000000000000000'	ok	1.0000000000000000000000000000000E+0031
+decfloat34	'0000000000000000000000000000000000000001'	ok	1E+0000
+decfloat34	'1.00000000000000000000000000000000000000000001'	ok	1.000000000000000000000000000000000E+0000
+decfloat34	'123456789012345678901234567890123456789'	ok	1.234567890123456789012345678901235E+0038
+decfloat34	'abcdef'	error	-
+decfloat34	'0A'	error	-
+decfloat34	'0a'	error	-
+decfloat34	'FFFF'	error	-
+decfloat34	'A12'	error	-
+decfloat34	'20240229'	ok	2.0240229E+0007
+decfloat34	'20240230'	ok	2.0240230E+0007
+decfloat34	'240000'	ok	2.40000E+0005
+decfloat34	'x10'	error	-
+decfloat34	'2024-01-01T00:00:00'	error	-
+decfloat34	'2024-01-01 12:34:56.1234567'	error	-
+decfloat34	'2024-13-01T00:00:00'	error	-
+decfloat34	``	ok	0E+0000
+decfloat34	` `	ok	0E+0000
+decfloat34	`7`	ok	7E+0000
+decfloat34	`7 `	ok	7E+0000
+decfloat34	`abc`	error	-
+decfloat34	`300`	ok	3.00E+0002
+decfloat34	`2.5`	ok	2.5E+0000
+decfloat34	`1E3`	ok	1E+0003
+decfloat34	`3000000000`	ok	3.000000000E+0009
+decfloat34	'0E7000'	ok	0E+0000
+decfloat34	'0.0E-99999999999'	ok	0E+0000
+decfloat34	'1E99999999999'	error	-
+decfloat34	'1E+385'	ok	1E+0385
+decfloat34	'1E+0000000000384'	ok	1E+0384
+decfloat34	'0.1E385'	ok	1E+0384
+decfloat34	'0.01E385'	ok	1E+0383
+decfloat34	'10E383'	ok	1.0E+0384
+decfloat34	'10E384'	ok	1.0E+0385
+decfloat34	'9999999999999999.4E369'	ok	9.9999999999999994E+0384
+decfloat34	'9999999999999999.5E369'	ok	9.9999999999999995E+0384
+decfloat34	'-9999999999999999.5E369'	ok	-9.9999999999999995E+0384
+decfloat34	'1.E5'	ok	1E+0005
+decfloat34	'.5E5'	ok	5E+0004
+decfloat34	'E5'	error	-
+decfloat34	'+ 1E5'	error	-
+decfloat34	' 1E5 '	ok	1E+0005
+decfloat34	'1E+'	error	-
+decfloat34	'1E5.'	error	-
+c1	0	ok	[0]
+c1	7	ok	[7]
+c1	-0	ok	[0]
+c1	-1	ok	[*]
+c1	9	ok	[9]
+c1	10	ok	[*]
+c1	-9	ok	[*]
+c1	-10	ok	[*]
+c1	99	ok	[*]
+c1	100	ok	[*]
+c1	127	ok	[*]
+c1	128	ok	[*]
+c1	255	ok	[*]
+c1	256	ok	[*]
+c1	-128	ok	[*]
+c1	-129	ok	[*]
+c1	999	ok	[*]
+c1	1000	ok	[*]
+c1	-999	ok	[*]
+c1	-1000	ok	[*]
+c1	32767	ok	[*]
+c1	32768	ok	[*]
+c1	-32768	ok	[*]
+c1	-32769	ok	[*]
+c1	65535	ok	[*]
+c1	65536	ok	[*]
+c1	2147483647	ok	[*]
+c1	2147483648	ok	[*]
+c1	-2147483648	ok	[*]
+c1	-2147483649	ok	[*]
+c1	999999999999999	ok	[*]
+c1	1000000000000000	ok	[*]
+c1	9223372036854775807	ok	[*]
+c1	9223372036854775808	ok	[*]
+c1	-9223372036854775808	ok	[*]
+c1	-9223372036854775809	ok	[*]
+c1	9999999999999999	ok	[*]
+c1	10000000000000000	ok	[*]
+c1	12345678901234567	ok	[*]
+c1	9999999999999999999999999999999	ok	[*]
+c1	''	ok	[ ]
+c1	' '	ok	[ ]
+c1	'abc'	ok	[a]
+c1	'7'	ok	[7]
+c1	' 12 '	ok	[ ]
+c1	'12'	ok	[1]
+c1	'+7'	ok	[+]
+c1	'-7'	ok	[-]
+c1	'7-'	ok	[7]
+c1	'7+'	ok	[7]
+c1	'- 3'	ok	[-]
+c1	'7 -'	ok	[7]
+c1	' - 3'	ok	[ ]
+c1	' 7- '	ok	[ ]
+c1	'+-1'	ok	[+]
+c1	'-1-'	ok	[-]
+c1	'--1'	ok	[-]
+c1	'.'	ok	[.]
+c1	'.5'	ok	[.]
+c1	'5.'	ok	[5]
+c1	'-.5'	ok	[-]
+c1	'1,5'	ok	[1]
+c1	'1.2.3'	ok	[1]
+c1	'1 2'	ok	[1]
+c1	'0x10'	ok	[0]
+c1	'1E'	ok	[1]
+c1	'1E3'	ok	[1]
+c1	'1e3'	ok	[1]
+c1	'-1.5E+2'	ok	[-]
+c1	'1E-2'	ok	[1]
+c1	'1E 3'	ok	[1]
+c1	'- 1E2'	ok	[-]
+c1	'1E2-'	ok	[1]
+c1	'1.5 E2'	ok	[1]
+c1	'1E2 x'	ok	[1]
+c1	'1 x'	ok	[1]
+c1	' + 7'	ok	[ ]
+c1	' 7-x'	ok	[ ]
+c1	'  1 2'	ok	[ ]
+c1	'INF'	ok	[I]
+c1	'-Infinity'	ok	[-]
+c1	'NaN'	ok	[N]
+c1	'1E400'	ok	[1]
+c1	'-1E400'	ok	[-]
+c1	'1E-400'	ok	[1]
+c1	'1E308'	ok	[1]
+c1	'2E308'	ok	[2]
+c1	'1E384'	ok	[1]
+c1	'1E385'	ok	[1]
+c1	'9.999999999999999E384'	ok	[9]
+c1	'9.9999999999999999E384'	ok	[9]
+c1	'1E6144'	ok	[1]
+c1	'1E6145'	ok	[1]
+c1	'1E-398'	ok	[1]
+c1	'1E-399'	ok	[1]
+c1	'1E-6176'	ok	[1]
+c1	'1E-6177'	ok	[1]
+c1	'2.5'	ok	[2]
+c1	'-2.5'	ok	[-]
+c1	'1.234'	ok	[1]
+c1	'-1.234'	ok	[-]
+c1	'0.000000000000001'	ok	[0]
+c1	'-1'	ok	[-]
+c1	'-0'	ok	[-]
+c1	'-0.4'	ok	[-]
+c1	'-0.5'	ok	[-]
+c1	'127'	ok	[1]
+c1	'255'	ok	[2]
+c1	'255.4'	ok	[2]
+c1	'255.5'	ok	[2]
+c1	'256'	ok	[2]
+c1	'300'	ok	[3]
+c1	'32767.4'	ok	[3]
+c1	'32767.5'	ok	[3]
+c1	'32768'	ok	[3]
+c1	'-32768.4'	ok	[-]
+c1	'-32768.5'	ok	[-]
+c1	'-32769'	ok	[-]
+c1	'2147483647.4'	ok	[2]
+c1	'2147483647.5'	ok	[2]
+c1	'-2147483648.4'	ok	[-]
+c1	'-2147483648.5'	ok	[-]
+c1	'3000000000'	ok	[3]
+c1	'9223372036854775807.4'	ok	[9]
+c1	'9223372036854775807.5'	ok	[9]
+c1	'-9223372036854775808.5'	ok	[-]
+c1	'9223372036854775808'	ok	[9]
+c1	'9'	ok	[9]
+c1	'9.4'	ok	[9]
+c1	'9.5'	ok	[9]
+c1	'999'	ok	[9]
+c1	'999.4'	ok	[9]
+c1	'999.5'	ok	[9]
+c1	'-999.5'	ok	[-]
+c1	'1000'	ok	[1]
+c1	'9999999999999.99'	ok	[9]
+c1	'9999999999999.994'	ok	[9]
+c1	'9999999999999.995'	ok	[9]
+c1	'10000000000000'	ok	[1]
+c1	'9.999999999999999'	ok	[9]
+c1	'10'	ok	[1]
+c1	'10.0'	ok	[1]
+c1	'9999999999999999999999999999999'	ok	[9]
+c1	'10000000000000000000000000000000'	ok	[1]
+c1	'0000000000000000000000000000000000000001'	ok	[0]
+c1	'1.00000000000000000000000000000000000000000001'	ok	[1]
+c1	'123456789012345678901234567890123456789'	ok	[1]
+c1	'abcdef'	ok	[a]
+c1	'0A'	ok	[0]
+c1	'0a'	ok	[0]
+c1	'FFFF'	ok	[F]
+c1	'A12'	ok	[A]
+c1	'20240229'	ok	[2]
+c1	'20240230'	ok	[2]
+c1	'240000'	ok	[2]
+c1	'x10'	ok	[x]
+c1	'2024-01-01T00:00:00'	ok	[2]
+c1	'2024-01-01 12:34:56.1234567'	ok	[2]
+c1	'2024-13-01T00:00:00'	ok	[2]
+c1	``	ok	[ ]
+c1	` `	ok	[ ]
+c1	`7`	ok	[7]
+c1	`7 `	ok	[7]
+c1	`abc`	ok	[a]
+c1	`300`	ok	[3]
+c1	`2.5`	ok	[2]
+c1	`1E3`	ok	[1]
+c1	`3000000000`	ok	[3]
+c30	0	ok	[                            0 ]
+c30	7	ok	[                            7 ]
+c30	-0	ok	[                            0 ]
+c30	-1	ok	[                            1-]
+c30	9	ok	[                            9 ]
+c30	10	ok	[                           10 ]
+c30	-9	ok	[                            9-]
+c30	-10	ok	[                           10-]
+c30	99	ok	[                           99 ]
+c30	100	ok	[                          100 ]
+c30	127	ok	[                          127 ]
+c30	128	ok	[                          128 ]
+c30	255	ok	[                          255 ]
+c30	256	ok	[                          256 ]
+c30	-128	ok	[                          128-]
+c30	-129	ok	[                          129-]
+c30	999	ok	[                          999 ]
+c30	1000	ok	[                         1000 ]
+c30	-999	ok	[                          999-]
+c30	-1000	ok	[                         1000-]
+c30	32767	ok	[                        32767 ]
+c30	32768	ok	[                        32768 ]
+c30	-32768	ok	[                        32768-]
+c30	-32769	ok	[                        32769-]
+c30	65535	ok	[                        65535 ]
+c30	65536	ok	[                        65536 ]
+c30	2147483647	ok	[                   2147483647 ]
+c30	2147483648	ok	[                   2147483648 ]
+c30	-2147483648	ok	[                   2147483648-]
+c30	-2147483649	ok	[                   2147483649-]
+c30	999999999999999	ok	[              999999999999999 ]
+c30	1000000000000000	ok	[             1000000000000000 ]
+c30	9223372036854775807	ok	[          9223372036854775807 ]
+c30	9223372036854775808	ok	[          9223372036854775808 ]
+c30	-9223372036854775808	ok	[          9223372036854775808-]
+c30	-9223372036854775809	ok	[          9223372036854775809-]
+c30	9999999999999999	ok	[             9999999999999999 ]
+c30	10000000000000000	ok	[            10000000000000000 ]
+c30	12345678901234567	ok	[            12345678901234567 ]
+c30	9999999999999999999999999999999	ok	[*99999999999999999999999999999]
+c30	007	ok	[                            7 ]
+c30	-007	ok	[                            7-]
+c30	0012	ok	[                           12 ]
+c30	000	ok	[                            0 ]
+c30	''	ok	[                              ]
+c30	' '	ok	[                              ]
+c30	'abc'	ok	[abc                           ]
+c30	'7'	ok	[7                             ]
+c30	' 12 '	ok	[ 12                           ]
+c30	'12'	ok	[12                            ]
+c30	'+7'	ok	[+7                            ]
+c30	'-7'	ok	[-7                            ]
+c30	'7-'	ok	[7-                            ]
+c30	'7+'	ok	[7+                            ]
+c30	'- 3'	ok	[- 3                           ]
+c30	'7 -'	ok	[7 -                           ]
+c30	' - 3'	ok	[ - 3                          ]
+c30	' 7- '	ok	[ 7-                           ]
+c30	'+-1'	ok	[+-1                           ]
+c30	'-1-'	ok	[-1-                           ]
+c30	'--1'	ok	[--1                           ]
+c30	'.'	ok	[.                             ]
+c30	'.5'	ok	[.5                            ]
+c30	'5.'	ok	[5.                            ]
+c30	'-.5'	ok	[-.5                           ]
+c30	'1,5'	ok	[1,5                           ]
+c30	'1.2.3'	ok	[1.2.3                         ]
+c30	'1 2'	ok	[1 2                           ]
+c30	'0x10'	ok	[0x10                          ]
+c30	'1E'	ok	[1E                            ]
+c30	'1E3'	ok	[1E3                           ]
+c30	'1e3'	ok	[1e3                           ]
+c30	'-1.5E+2'	ok	[-1.5E+2                       ]
+c30	'1E-2'	ok	[1E-2                          ]
+c30	'1E 3'	ok	[1E 3                          ]
+c30	'- 1E2'	ok	[- 1E2                         ]
+c30	'1E2-'	ok	[1E2-                          ]
+c30	'1.5 E2'	ok	[1.5 E2                        ]
+c30	'1E2 x'	ok	[1E2 x                         ]
+c30	'1 x'	ok	[1 x                           ]
+c30	' + 7'	ok	[ + 7                          ]
+c30	' 7-x'	ok	[ 7-x                          ]
+c30	'  1 2'	ok	[  1 2                         ]
+c30	'INF'	ok	[INF                           ]
+c30	'-Infinity'	ok	[-Infinity                     ]
+c30	'NaN'	ok	[NaN                           ]
+c30	'1E400'	ok	[1E400                         ]
+c30	'-1E400'	ok	[-1E400                        ]
+c30	'1E-400'	ok	[1E-400                        ]
+c30	'1E308'	ok	[1E308                         ]
+c30	'2E308'	ok	[2E308                         ]
+c30	'1E384'	ok	[1E384                         ]
+c30	'1E385'	ok	[1E385                         ]
+c30	'9.999999999999999E384'	ok	[9.999999999999999E384         ]
+c30	'9.9999999999999999E384'	ok	[9.9999999999999999E384        ]
+c30	'1E6144'	ok	[1E6144                        ]
+c30	'1E6145'	ok	[1E6145                        ]
+c30	'1E-398'	ok	[1E-398                        ]
+c30	'1E-399'	ok	[1E-399                        ]
+c30	'1E-6176'	ok	[1E-6176                       ]
+c30	'1E-6177'	ok	[1E-6177                       ]
+c30	'2.5'	ok	[2.5                           ]
+c30	'-2.5'	ok	[-2.5                          ]
+c30	'1.234'	ok	[1.234                         ]
+c30	'-1.234'	ok	[-1.234                        ]
+c30	'0.000000000000001'	ok	[0.000000000000001             ]
+c30	'-1'	ok	[-1                            ]
+c30	'-0'	ok	[-0                            ]
+c30	'-0.4'	ok	[-0.4                          ]
+c30	'-0.5'	ok	[-0.5                          ]
+c30	'127'	ok	[127                           ]
+c30	'255'	ok	[255                           ]
+c30	'255.4'	ok	[255.4                         ]
+c30	'255.5'	ok	[255.5                         ]
+c30	'256'	ok	[256                           ]
+c30	'300'	ok	[300                           ]
+c30	'32767.4'	ok	[32767.4                       ]
+c30	'32767.5'	ok	[32767.5                       ]
+c30	'32768'	ok	[32768                         ]
+c30	'-32768.4'	ok	[-32768.4                      ]
+c30	'-32768.5'	ok	[-32768.5                      ]
+c30	'-32769'	ok	[-32769                        ]
+c30	'2147483647.4'	ok	[2147483647.4                  ]
+c30	'2147483647.5'	ok	[2147483647.5                  ]
+c30	'-2147483648.4'	ok	[-2147483648.4                 ]
+c30	'-2147483648.5'	ok	[-2147483648.5                 ]
+c30	'3000000000'	ok	[3000000000                    ]
+c30	'9223372036854775807.4'	ok	[9223372036854775807.4         ]
+c30	'9223372036854775807.5'	ok	[9223372036854775807.5         ]
+c30	'-9223372036854775808.5'	ok	[-9223372036854775808.5        ]
+c30	'9223372036854775808'	ok	[9223372036854775808           ]
+c30	'9'	ok	[9                             ]
+c30	'9.4'	ok	[9.4                           ]
+c30	'9.5'	ok	[9.5                           ]
+c30	'999'	ok	[999                           ]
+c30	'999.4'	ok	[999.4                         ]
+c30	'999.5'	ok	[999.5                         ]
+c30	'-999.5'	ok	[-999.5                        ]
+c30	'1000'	ok	[1000                          ]
+c30	'9999999999999.99'	ok	[9999999999999.99              ]
+c30	'9999999999999.994'	ok	[9999999999999.994             ]
+c30	'9999999999999.995'	ok	[9999999999999.995             ]
+c30	'10000000000000'	ok	[10000000000000                ]
+c30	'9.999999999999999'	ok	[9.999999999999999             ]
+c30	'10'	ok	[10                            ]
+c30	'10.0'	ok	[10.0                          ]
+c30	'9999999999999999999999999999999'	ok	[999999999999999999999999999999]
+c30	'10000000000000000000000000000000'	ok	[100000000000000000000000000000]
+c30	'0000000000000000000000000000000000000001'	ok	[000000000000000000000000000000]
+c30	'1.00000000000000000000000000000000000000000001'	ok	[1.0000000000000000000000000000]
+c30	'123456789012345678901234567890123456789'	ok	[123456789012345678901234567890]
+c30	'abcdef'	ok	[abcdef                        ]
+c30	'0A'	ok	[0A                            ]
+c30	'0a'	ok	[0a                            ]
+c30	'FFFF'	ok	[FFFF                          ]
+c30	'A12'	ok	[A12                           ]
+c30	'20240229'	ok	[20240229                      ]
+c30	'20240230'	ok	[20240230                      ]
+c30	'240000'	ok	[240000                        ]
+c30	'x10'	ok	[x10                           ]
+c30	'2024-01-01T00:00:00'	ok	[2024-01-01T00:00:00           ]
+c30	'2024-01-01 12:34:56.1234567'	ok	[2024-01-01 12:34:56.1234567   ]
+c30	'2024-13-01T00:00:00'	ok	[2024-13-01T00:00:00           ]
+c30	``	ok	[                              ]
+c30	` `	ok	[                              ]
+c30	`7`	ok	[7                             ]
+c30	`7 `	ok	[7                             ]
+c30	`abc`	ok	[abc                           ]
+c30	`300`	ok	[300                           ]
+c30	`2.5`	ok	[2.5                           ]
+c30	`1E3`	ok	[1E3                           ]
+c30	`3000000000`	ok	[3000000000                    ]
+n5	0	ok	[00000]
+n5	7	ok	[00007]
+n5	-0	ok	[00000]
+n5	-1	ok	[00001]
+n5	9	ok	[00009]
+n5	10	ok	[00010]
+n5	-9	ok	[00009]
+n5	-10	ok	[00010]
+n5	99	ok	[00099]
+n5	100	ok	[00100]
+n5	127	ok	[00127]
+n5	128	ok	[00128]
+n5	255	ok	[00255]
+n5	256	ok	[00256]
+n5	-128	ok	[00128]
+n5	-129	ok	[00129]
+n5	999	ok	[00999]
+n5	1000	ok	[01000]
+n5	-999	ok	[00999]
+n5	-1000	ok	[01000]
+n5	32767	ok	[32767]
+n5	32768	ok	[32768]
+n5	-32768	ok	[32768]
+n5	-32769	ok	[32769]
+n5	65535	ok	[65535]
+n5	65536	ok	[65536]
+n5	2147483647	ok	[83647]
+n5	2147483648	ok	[83648]
+n5	-2147483648	ok	[83648]
+n5	-2147483649	ok	[83649]
+n5	999999999999999	ok	[99999]
+n5	1000000000000000	ok	[00000]
+n5	9223372036854775807	ok	[75807]
+n5	9223372036854775808	ok	[75808]
+n5	-9223372036854775808	ok	[75808]
+n5	-9223372036854775809	ok	[75809]
+n5	9999999999999999	ok	[99999]
+n5	10000000000000000	ok	[00000]
+n5	12345678901234567	ok	[34567]
+n5	9999999999999999999999999999999	ok	[99999]
+n5	007	ok	[00007]
+n5	-007	ok	[00007]
+n5	0012	ok	[00012]
+n5	000	ok	[00000]
+n5	''	ok	[00000]
+n5	' '	ok	[00000]
+n5	'abc'	ok	[00000]
+n5	'7'	ok	[00007]
+n5	' 12 '	ok	[00012]
+n5	'12'	ok	[00012]
+n5	'+7'	ok	[00007]
+n5	'-7'	ok	[00007]
+n5	'7-'	ok	[00007]
+n5	'7+'	ok	[00007]
+n5	'- 3'	ok	[00003]
+n5	'7 -'	ok	[00007]
+n5	' - 3'	ok	[00003]
+n5	' 7- '	ok	[00007]
+n5	'+-1'	ok	[00001]
+n5	'-1-'	ok	[00001]
+n5	'--1'	ok	[00001]
+n5	'.'	ok	[00000]
+n5	'.5'	ok	[00005]
+n5	'5.'	ok	[00005]
+n5	'-.5'	ok	[00005]
+n5	'1,5'	ok	[00015]
+n5	'1.2.3'	ok	[00123]
+n5	'1 2'	ok	[00012]
+n5	'0x10'	ok	[00010]
+n5	'1E'	ok	[00001]
+n5	'1E3'	ok	[00013]
+n5	'1e3'	ok	[00013]
+n5	'-1.5E+2'	ok	[00152]
+n5	'1E-2'	ok	[00012]
+n5	'1E 3'	ok	[00013]
+n5	'- 1E2'	ok	[00012]
+n5	'1E2-'	ok	[00012]
+n5	'1.5 E2'	ok	[00152]
+n5	'1E2 x'	ok	[00012]
+n5	'1 x'	ok	[00001]
+n5	' + 7'	ok	[00007]
+n5	' 7-x'	ok	[00007]
+n5	'  1 2'	ok	[00012]
+n5	'INF'	ok	[00000]
+n5	'-Infinity'	ok	[00000]
+n5	'NaN'	ok	[00000]
+n5	'1E400'	ok	[01400]
+n5	'-1E400'	ok	[01400]
+n5	'1E-400'	ok	[01400]
+n5	'1E308'	ok	[01308]
+n5	'2E308'	ok	[02308]
+n5	'1E384'	ok	[01384]
+n5	'1E385'	ok	[01385]
+n5	'9.999999999999999E384'	ok	[99384]
+n5	'9.9999999999999999E384'	ok	[99384]
+n5	'1E6144'	ok	[16144]
+n5	'1E6145'	ok	[16145]
+n5	'1E-398'	ok	[01398]
+n5	'1E-399'	ok	[01399]
+n5	'1E-6176'	ok	[16176]
+n5	'1E-6177'	ok	[16177]
+n5	'2.5'	ok	[00025]
+n5	'-2.5'	ok	[00025]
+n5	'1.234'	ok	[01234]
+n5	'-1.234'	ok	[01234]
+n5	'0.000000000000001'	ok	[00001]
+n5	'-1'	ok	[00001]
+n5	'-0'	ok	[00000]
+n5	'-0.4'	ok	[00004]
+n5	'-0.5'	ok	[00005]
+n5	'127'	ok	[00127]
+n5	'255'	ok	[00255]
+n5	'255.4'	ok	[02554]
+n5	'255.5'	ok	[02555]
+n5	'256'	ok	[00256]
+n5	'300'	ok	[00300]
+n5	'32767.4'	ok	[27674]
+n5	'32767.5'	ok	[27675]
+n5	'32768'	ok	[32768]
+n5	'-32768.4'	ok	[27684]
+n5	'-32768.5'	ok	[27685]
+n5	'-32769'	ok	[32769]
+n5	'2147483647.4'	ok	[36474]
+n5	'2147483647.5'	ok	[36475]
+n5	'-2147483648.4'	ok	[36484]
+n5	'-2147483648.5'	ok	[36485]
+n5	'3000000000'	ok	[00000]
+n5	'9223372036854775807.4'	ok	[58074]
+n5	'9223372036854775807.5'	ok	[58075]
+n5	'-9223372036854775808.5'	ok	[58085]
+n5	'9223372036854775808'	ok	[75808]
+n5	'9'	ok	[00009]
+n5	'9.4'	ok	[00094]
+n5	'9.5'	ok	[00095]
+n5	'999'	ok	[00999]
+n5	'999.4'	ok	[09994]
+n5	'999.5'	ok	[09995]
+n5	'-999.5'	ok	[09995]
+n5	'1000'	ok	[01000]
+n5	'9999999999999.99'	ok	[99999]
+n5	'9999999999999.994'	ok	[99994]
+n5	'9999999999999.995'	ok	[99995]
+n5	'10000000000000'	ok	[00000]
+n5	'9.999999999999999'	ok	[99999]
+n5	'10'	ok	[00010]
+n5	'10.0'	ok	[00100]
+n5	'9999999999999999999999999999999'	ok	[99999]
+n5	'10000000000000000000000000000000'	ok	[00000]
+n5	'0000000000000000000000000000000000000001'	ok	[00001]
+n5	'1.00000000000000000000000000000000000000000001'	ok	[00001]
+n5	'123456789012345678901234567890123456789'	ok	[56789]
+n5	'abcdef'	ok	[00000]
+n5	'0A'	ok	[00000]
+n5	'0a'	ok	[00000]
+n5	'FFFF'	ok	[00000]
+n5	'A12'	ok	[00012]
+n5	'20240229'	ok	[40229]
+n5	'20240230'	ok	[40230]
+n5	'240000'	ok	[40000]
+n5	'x10'	ok	[00010]
+n5	'2024-01-01T00:00:00'	ok	[00000]
+n5	'2024-01-01 12:34:56.1234567'	ok	[34567]
+n5	'2024-13-01T00:00:00'	ok	[00000]
+n5	``	ok	[00000]
+n5	` `	ok	[00000]
+n5	`7`	ok	[00007]
+n5	`7 `	ok	[00007]
+n5	`abc`	ok	[00000]
+n5	`300`	ok	[00300]
+n5	`2.5`	ok	[00025]
+n5	`1E3`	ok	[00013]
+n5	`3000000000`	ok	[00000]
+d	0	ok	[00000000]
+d	7	ok	[00010108]
+d	-0	ok	[00000000]
+d	-1	ok	[00000000]
+d	9	ok	[00010110]
+d	10	ok	[00010111]
+d	-9	ok	[00000000]
+d	-10	ok	[00000000]
+d	99	ok	[00010410]
+d	100	ok	[00010411]
+d	127	ok	[00010508]
+d	128	ok	[00010509]
+d	255	ok	[00010913]
+d	256	ok	[00010914]
+d	-128	ok	[00000000]
+d	-129	ok	[00000000]
+d	999	ok	[00030927]
+d	1000	ok	[00030928]
+d	-999	ok	[00000000]
+d	-1000	ok	[00000000]
+d	32767	ok	[00900918]
+d	32768	ok	[00900919]
+d	-32768	ok	[00000000]
+d	-32769	ok	[00000000]
+d	65535	ok	[01800605]
+d	65536	ok	[01800606]
+d	2147483647	ok	[00000000]
+d	2147483648	error	-
+d	-2147483648	ok	[00000000]
+d	-2147483649	error	-
+d	999999999999999	error	-
+d	1000000000000000	error	-
+d	9223372036854775807	error	-
+d	9223372036854775808	error	-
+d	-9223372036854775808	error	-
+d	-9223372036854775809	error	-
+d	9999999999999999	error	-
+d	10000000000000000	error	-
+d	12345678901234567	error	-
+d	9999999999999999999999999999999	error	-
+d	007	ok	[00010108]
+d	-007	ok	[00000000]
+d	0012	ok	[00010113]
+d	000	ok	[00000000]
+d	''	ok	[        ]
+d	' '	ok	[        ]
+d	'abc'	ok	[abc     ]
+d	'7'	ok	[7       ]
+d	' 12 '	ok	[ 12     ]
+d	'12'	ok	[12      ]
+d	'+7'	ok	[+7      ]
+d	'-7'	ok	[-7      ]
+d	'7-'	ok	[7-      ]
+d	'7+'	ok	[7+      ]
+d	'- 3'	ok	[- 3     ]
+d	'7 -'	ok	[7 -     ]
+d	' - 3'	ok	[ - 3    ]
+d	' 7- '	ok	[ 7-     ]
+d	'+-1'	ok	[+-1     ]
+d	'-1-'	ok	[-1-     ]
+d	'--1'	ok	[--1     ]
+d	'.'	ok	[.       ]
+d	'.5'	ok	[.5      ]
+d	'5.'	ok	[5.      ]
+d	'-.5'	ok	[-.5     ]
+d	'1,5'	ok	[1,5     ]
+d	'1.2.3'	ok	[1.2.3   ]
+d	'1 2'	ok	[1 2     ]
+d	'0x10'	ok	[0x10    ]
+d	'1E'	ok	[1E      ]
+d	'1E3'	ok	[1E3     ]
+d	'1e3'	ok	[1e3     ]
+d	'-1.5E+2'	ok	[-1.5E+2 ]
+d	'1E-2'	ok	[1E-2    ]
+d	'1E 3'	ok	[1E 3    ]
+d	'- 1E2'	ok	[- 1E2   ]
+d	'1E2-'	ok	[1E2-    ]
+d	'1.5 E2'	ok	[1.5 E2  ]
+d	'1E2 x'	ok	[1E2 x   ]
+d	'1 x'	ok	[1 x     ]
+d	' + 7'	ok	[ + 7    ]
+d	' 7-x'	ok	[ 7-x    ]
+d	'  1 2'	ok	[  1 2   ]
+d	'INF'	ok	[INF     ]
+d	'-Infinity'	ok	[-Infinit]
+d	'NaN'	ok	[NaN     ]
+d	'1E400'	ok	[1E400   ]
+d	'-1E400'	ok	[-1E400  ]
+d	'1E-400'	ok	[1E-400  ]
+d	'1E308'	ok	[1E308   ]
+d	'2E308'	ok	[2E308   ]
+d	'1E384'	ok	[1E384   ]
+d	'1E385'	ok	[1E385   ]
+d	'9.999999999999999E384'	ok	[9.999999]
+d	'9.9999999999999999E384'	ok	[9.999999]
+d	'1E6144'	ok	[1E6144  ]
+d	'1E6145'	ok	[1E6145  ]
+d	'1E-398'	ok	[1E-398  ]
+d	'1E-399'	ok	[1E-399  ]
+d	'1E-6176'	ok	[1E-6176 ]
+d	'1E-6177'	ok	[1E-6177 ]
+d	'2.5'	ok	[2.5     ]
+d	'-2.5'	ok	[-2.5    ]
+d	'1.234'	ok	[1.234   ]
+d	'-1.234'	ok	[-1.234  ]
+d	'0.000000000000001'	ok	[0.000000]
+d	'-1'	ok	[-1      ]
+d	'-0'	ok	[-0      ]
+d	'-0.4'	ok	[-0.4    ]
+d	'-0.5'	ok	[-0.5    ]
+d	'127'	ok	[127     ]
+d	'255'	ok	[255     ]
+d	'255.4'	ok	[255.4   ]
+d	'255.5'	ok	[255.5   ]
+d	'256'	ok	[256     ]
+d	'300'	ok	[300     ]
+d	'32767.4'	ok	[32767.4 ]
+d	'32767.5'	ok	[32767.5 ]
+d	'32768'	ok	[32768   ]
+d	'-32768.4'	ok	[-32768.4]
+d	'-32768.5'	ok	[-32768.5]
+d	'-32769'	ok	[-32769  ]
+d	'2147483647.4'	ok	[21474836]
+d	'2147483647.5'	ok	[21474836]
+d	'-2147483648.4'	ok	[-2147483]
+d	'-2147483648.5'	ok	[-2147483]
+d	'3000000000'	ok	[30000000]
+d	'9223372036854775807.4'	ok	[92233720]
+d	'9223372036854775807.5'	ok	[92233720]
+d	'-9223372036854775808.5'	ok	[-9223372]
+d	'9223372036854775808'	ok	[92233720]
+d	'9'	ok	[9       ]
+d	'9.4'	ok	[9.4     ]
+d	'9.5'	ok	[9.5     ]
+d	'999'	ok	[999     ]
+d	'999.4'	ok	[999.4   ]
+d	'999.5'	ok	[999.5   ]
+d	'-999.5'	ok	[-999.5  ]
+d	'1000'	ok	[1000    ]
+d	'9999999999999.99'	ok	[99999999]
+d	'9999999999999.994'	ok	[99999999]
+d	'9999999999999.995'	ok	[99999999]
+d	'10000000000000'	ok	[10000000]
+d	'9.999999999999999'	ok	[9.999999]
+d	'10'	ok	[10      ]
+d	'10.0'	ok	[10.0    ]
+d	'9999999999999999999999999999999'	ok	[99999999]
+d	'10000000000000000000000000000000'	ok	[10000000]
+d	'0000000000000000000000000000000000000001'	ok	[00000000]
+d	'1.00000000000000000000000000000000000000000001'	ok	[1.000000]
+d	'123456789012345678901234567890123456789'	ok	[12345678]
+d	'abcdef'	ok	[abcdef  ]
+d	'0A'	ok	[0A      ]
+d	'0a'	ok	[0a      ]
+d	'FFFF'	ok	[FFFF    ]
+d	'A12'	ok	[A12     ]
+d	'20240229'	ok	[20240229]
+d	'20240230'	ok	[20240230]
+d	'240000'	ok	[240000  ]
+d	'x10'	ok	[x10     ]
+d	'2024-01-01T00:00:00'	ok	[2024-01-]
+d	'2024-01-01 12:34:56.1234567'	ok	[2024-01-]
+d	'2024-13-01T00:00:00'	ok	[2024-13-]
+d	``	ok	[        ]
+d	` `	ok	[        ]
+d	`7`	ok	[7       ]
+d	`7 `	ok	[7       ]
+d	`abc`	ok	[abc     ]
+d	`300`	ok	[300     ]
+d	`2.5`	ok	[2.5     ]
+d	`1E3`	ok	[1E3     ]
+d	`3000000000`	ok	[30000000]
+t	0	ok	[000000]
+t	7	ok	[000007]
+t	-0	ok	[000000]
+t	-1	ok	[235959]
+t	9	ok	[000009]
+t	10	ok	[000010]
+t	-9	ok	[235951]
+t	-10	ok	[235950]
+t	99	ok	[000139]
+t	100	ok	[000140]
+t	127	ok	[000207]
+t	128	ok	[000208]
+t	255	ok	[000415]
+t	256	ok	[000416]
+t	-128	ok	[235752]
+t	-129	ok	[235751]
+t	999	ok	[001639]
+t	1000	ok	[001640]
+t	-999	ok	[234321]
+t	-1000	ok	[234320]
+t	32767	ok	[090607]
+t	32768	ok	[090608]
+t	-32768	ok	[145352]
+t	-32769	ok	[145351]
+t	65535	ok	[181215]
+t	65536	ok	[181216]
+t	2147483647	ok	[031407]
+t	2147483648	error	-
+t	-2147483648	ok	[204552]
+t	-2147483649	error	-
+t	999999999999999	error	-
+t	1000000000000000	error	-
+t	9223372036854775807	error	-
+t	9223372036854775808	error	-
+t	-9223372036854775808	error	-
+t	-9223372036854775809	error	-
+t	9999999999999999	error	-
+t	10000000000000000	error	-
+t	12345678901234567	error	-
+t	9999999999999999999999999999999	error	-
+t	007	ok	[000007]
+t	-007	ok	[235953]
+t	0012	ok	[000012]
+t	000	ok	[000000]
+t	''	ok	[000000]
+t	' '	ok	[ 00000]
+t	'abc'	ok	[abc000]
+t	'7'	ok	[700000]
+t	' 12 '	ok	[ 12 00]
+t	'12'	ok	[120000]
+t	'+7'	ok	[+70000]
+t	'-7'	ok	[-70000]
+t	'7-'	ok	[7-0000]
+t	'7+'	ok	[7+0000]
+t	'- 3'	ok	[- 3000]
+t	'7 -'	ok	[7 -000]
+t	' - 3'	ok	[ - 300]
+t	' 7- '	ok	[ 7- 00]
+t	'+-1'	ok	[+-1000]
+t	'-1-'	ok	[-1-000]
+t	'--1'	ok	[--1000]
+t	'.'	ok	[.00000]
+t	'.5'	ok	[.50000]
+t	'5.'	ok	[5.0000]
+t	'-.5'	ok	[-.5000]
+t	'1,5'	ok	[1,5000]
+t	'1.2.3'	ok	[1.2.30]
+t	'1 2'	ok	[1 2000]
+t	'0x10'	ok	[0x1000]
+t	'1E'	ok	[1E0000]
+t	'1E3'	ok	[1E3000]
+t	'1e3'	ok	[1e3000]
+t	'-1.5E+2'	ok	[-1.5E+]
+t	'1E-2'	ok	[1E-200]
+t	'1E 3'	ok	[1E 300]
+t	'- 1E2'	ok	[- 1E20]
+t	'1E2-'	ok	[1E2-00]
+t	'1.5 E2'	ok	[1.5 E2]
+t	'1E2 x'	ok	[1E2 x0]
+t	'1 x'	ok	[1 x000]
+t	' + 7'	ok	[ + 700]
+t	' 7-x'	ok	[ 7-x00]
+t	'  1 2'	ok	[  1 20]
+t	'INF'	ok	[INF000]
+t	'-Infinity'	ok	[-Infin]
+t	'NaN'	ok	[NaN000]
+t	'1E400'	ok	[1E4000]
+t	'-1E400'	ok	[-1E400]
+t	'1E-400'	ok	[1E-400]
+t	'1E308'	ok	[1E3080]
+t	'2E308'	ok	[2E3080]
+t	'1E384'	ok	[1E3840]
+t	'1E385'	ok	[1E3850]
+t	'9.999999999999999E384'	ok	[9.9999]
+t	'9.9999999999999999E384'	ok	[9.9999]
+t	'1E6144'	ok	[1E6144]
+t	'1E6145'	ok	[1E6145]
+t	'1E-398'	ok	[1E-398]
+t	'1E-399'	ok	[1E-399]
+t	'1E-6176'	ok	[1E-617]
+t	'1E-6177'	ok	[1E-617]
+t	'2.5'	ok	[2.5000]
+t	'-2.5'	ok	[-2.500]
+t	'1.234'	ok	[1.2340]
+t	'-1.234'	ok	[-1.234]
+t	'0.000000000000001'	ok	[0.0000]
+t	'-1'	ok	[-10000]
+t	'-0'	ok	[-00000]
+t	'-0.4'	ok	[-0.400]
+t	'-0.5'	ok	[-0.500]
+t	'127'	ok	[127000]
+t	'255'	ok	[255000]
+t	'255.4'	ok	[255.40]
+t	'255.5'	ok	[255.50]
+t	'256'	ok	[256000]
+t	'300'	ok	[300000]
+t	'32767.4'	ok	[32767.]
+t	'32767.5'	ok	[32767.]
+t	'32768'	ok	[327680]
+t	'-32768.4'	ok	[-32768]
+t	'-32768.5'	ok	[-32768]
+t	'-32769'	ok	[-32769]
+t	'2147483647.4'	ok	[214748]
+t	'2147483647.5'	ok	[214748]
+t	'-2147483648.4'	ok	[-21474]
+t	'-2147483648.5'	ok	[-21474]
+t	'3000000000'	ok	[300000]
+t	'9223372036854775807.4'	ok	[922337]
+t	'9223372036854775807.5'	ok	[922337]
+t	'-9223372036854775808.5'	ok	[-92233]
+t	'9223372036854775808'	ok	[922337]
+t	'9'	ok	[900000]
+t	'9.4'	ok	[9.4000]
+t	'9.5'	ok	[9.5000]
+t	'999'	ok	[999000]
+t	'999.4'	ok	[999.40]
+t	'999.5'	ok	[999.50]
+t	'-999.5'	ok	[-999.5]
+t	'1000'	ok	[100000]
+t	'9999999999999.99'	ok	[999999]
+t	'9999999999999.994'	ok	[999999]
+t	'9999999999999.995'	ok	[999999]
+t	'10000000000000'	ok	[100000]
+t	'9.999999999999999'	ok	[9.9999]
+t	'10'	ok	[100000]
+t	'10.0'	ok	[10.000]
+t	'9999999999999999999999999999999'	ok	[999999]
+t	'10000000000000000000000000000000'	ok	[100000]
+t	'0000000000000000000000000000000000000001'	ok	[000000]
+t	'1.00000000000000000000000000000000000000000001'	ok	[1.0000]
+t	'123456789012345678901234567890123456789'	ok	[123456]
+t	'abcdef'	ok	[abcdef]
+t	'0A'	ok	[0A0000]
+t	'0a'	ok	[0a0000]
+t	'FFFF'	ok	[FFFF00]
+t	'A12'	ok	[A12000]
+t	'20240229'	ok	[202402]
+t	'20240230'	ok	[202402]
+t	'240000'	ok	[240000]
+t	'x10'	ok	[x10000]
+t	'2024-01-01T00:00:00'	ok	[2024-0]
+t	'2024-01-01 12:34:56.1234567'	ok	[2024-0]
+t	'2024-13-01T00:00:00'	ok	[2024-1]
+t	``	ok	[000000]
+t	` `	ok	[ 00000]
+t	`7`	ok	[700000]
+t	`7 `	ok	[7 0000]
+t	`abc`	ok	[abc000]
+t	`300`	ok	[300000]
+t	`2.5`	ok	[2.5000]
+t	`1E3`	ok	[1E3000]
+t	`3000000000`	ok	[300000]
+x1	0	ok	00
+x1	7	ok	07
+x1	-0	ok	00
+x1	-1	ok	FF
+x1	9	ok	09
+x1	10	ok	0A
+x1	-9	ok	F7
+x1	-10	ok	F6
+x1	99	ok	63
+x1	100	ok	64
+x1	127	ok	7F
+x1	128	ok	80
+x1	255	ok	FF
+x1	256	ok	00
+x1	-128	ok	80
+x1	-129	ok	7F
+x1	999	ok	E7
+x1	1000	ok	E8
+x1	-999	ok	19
+x1	-1000	ok	18
+x1	32767	ok	FF
+x1	32768	ok	00
+x1	-32768	ok	00
+x1	-32769	ok	FF
+x1	65535	ok	FF
+x1	65536	ok	00
+x1	2147483647	ok	FF
+x1	2147483648	error	-
+x1	-2147483648	ok	00
+x1	-2147483649	error	-
+x1	999999999999999	error	-
+x1	1000000000000000	error	-
+x1	9223372036854775807	error	-
+x1	9223372036854775808	error	-
+x1	-9223372036854775808	error	-
+x1	-9223372036854775809	error	-
+x1	9999999999999999	error	-
+x1	10000000000000000	error	-
+x1	12345678901234567	error	-
+x1	9999999999999999999999999999999	error	-
+x1	007	ok	07
+x1	0012	ok	0C
+x1	000	ok	00
+x1	''	ok	00
+x1	' '	ok	00
+x1	'abc'	ok	00
+x1	'7'	ok	70
+x1	' 12 '	ok	00
+x1	'12'	ok	12
+x1	'+7'	ok	00
+x1	'-7'	ok	00
+x1	'7-'	ok	70
+x1	'7+'	ok	70
+x1	'- 3'	ok	00
+x1	'7 -'	ok	70
+x1	' - 3'	ok	00
+x1	' 7- '	ok	00
+x1	'+-1'	ok	00
+x1	'-1-'	ok	00
+x1	'--1'	ok	00
+x1	'.'	ok	00
+x1	'.5'	ok	00
+x1	'5.'	ok	50
+x1	'-.5'	ok	00
+x1	'1,5'	ok	10
+x1	'1.2.3'	ok	10
+x1	'1 2'	ok	10
+x1	'0x10'	ok	00
+x1	'1E'	ok	1E
+x1	'1E3'	ok	1E
+x1	'1e3'	ok	10
+x1	'-1.5E+2'	ok	00
+x1	'1E-2'	ok	1E
+x1	'1E 3'	ok	1E
+x1	'- 1E2'	ok	00
+x1	'1E2-'	ok	1E
+x1	'1.5 E2'	ok	10
+x1	'1E2 x'	ok	1E
+x1	'1 x'	ok	10
+x1	' + 7'	ok	00
+x1	' 7-x'	ok	00
+x1	'  1 2'	ok	00
+x1	'INF'	ok	00
+x1	'-Infinity'	ok	00
+x1	'NaN'	ok	00
+x1	'1E400'	ok	1E
+x1	'-1E400'	ok	00
+x1	'1E-400'	ok	1E
+x1	'1E308'	ok	1E
+x1	'2E308'	ok	2E
+x1	'1E384'	ok	1E
+x1	'1E385'	ok	1E
+x1	'9.999999999999999E384'	ok	90
+x1	'9.9999999999999999E384'	ok	90
+x1	'1E6144'	ok	1E
+x1	'1E6145'	ok	1E
+x1	'1E-398'	ok	1E
+x1	'1E-399'	ok	1E
+x1	'1E-6176'	ok	1E
+x1	'1E-6177'	ok	1E
+x1	'2.5'	ok	20
+x1	'-2.5'	ok	00
+x1	'1.234'	ok	10
+x1	'-1.234'	ok	00
+x1	'0.000000000000001'	ok	00
+x1	'-1'	ok	00
+x1	'-0'	ok	00
+x1	'-0.4'	ok	00
+x1	'-0.5'	ok	00
+x1	'127'	ok	12
+x1	'255'	ok	25
+x1	'255.4'	ok	25
+x1	'255.5'	ok	25
+x1	'256'	ok	25
+x1	'300'	ok	30
+x1	'32767.4'	ok	32
+x1	'32767.5'	ok	32
+x1	'32768'	ok	32
+x1	'-32768.4'	ok	00
+x1	'-32768.5'	ok	00
+x1	'-32769'	ok	00
+x1	'2147483647.4'	ok	21
+x1	'2147483647.5'	ok	21
+x1	'-2147483648.4'	ok	00
+x1	'-2147483648.5'	ok	00
+x1	'3000000000'	ok	30
+x1	'9223372036854775807.4'	ok	92
+x1	'9223372036854775807.5'	ok	92
+x1	'-9223372036854775808.5'	ok	00
+x1	'9223372036854775808'	ok	92
+x1	'9'	ok	90
+x1	'9.4'	ok	90
+x1	'9.5'	ok	90
+x1	'999'	ok	99
+x1	'999.4'	ok	99
+x1	'999.5'	ok	99
+x1	'-999.5'	ok	00
+x1	'1000'	ok	10
+x1	'9999999999999.99'	ok	99
+x1	'9999999999999.994'	ok	99
+x1	'9999999999999.995'	ok	99
+x1	'10000000000000'	ok	10
+x1	'9.999999999999999'	ok	90
+x1	'10'	ok	10
+x1	'10.0'	ok	10
+x1	'9999999999999999999999999999999'	ok	99
+x1	'10000000000000000000000000000000'	ok	10
+x1	'0000000000000000000000000000000000000001'	ok	00
+x1	'1.00000000000000000000000000000000000000000001'	ok	10
+x1	'123456789012345678901234567890123456789'	ok	12
+x1	'abcdef'	ok	00
+x1	'0A'	ok	0A
+x1	'0a'	ok	00
+x1	'FFFF'	ok	FF
+x1	'A12'	ok	A1
+x1	'20240229'	ok	20
+x1	'20240230'	ok	20
+x1	'240000'	ok	24
+x1	'x10'	ok	00
+x1	'2024-01-01T00:00:00'	ok	20
+x1	'2024-01-01 12:34:56.1234567'	ok	20
+x1	'2024-13-01T00:00:00'	ok	20
+x1	``	ok	00
+x1	` `	ok	00
+x1	`7`	ok	70
+x1	`7 `	ok	70
+x1	`abc`	ok	00
+x1	`300`	ok	30
+x1	`2.5`	ok	20
+x1	`1E3`	ok	1E
+x1	`3000000000`	ok	30
+string	0	ok	[0 ]
+string	7	ok	[7 ]
+string	-0	ok	[0 ]
+string	-1	ok	[1-]
+string	9	ok	[9 ]
+string	10	ok	[10 ]
+string	-9	ok	[9-]
+string	-10	ok	[10-]
+string	99	ok	[99 ]
+string	100	ok	[100 ]
+string	127	ok	[127 ]
+string	128	ok	[128 ]
+string	255	ok	[255 ]
+string	256	ok	[256 ]
+string	-128	ok	[128-]
+string	-129	ok	[129-]
+string	999	ok	[999 ]
+string	1000	ok	[1000 ]
+string	-999	ok	[999-]
+string	-1000	ok	[1000-]
+string	32767	ok	[32767 ]
+string	32768	ok	[32768 ]
+string	-32768	ok	[32768-]
+string	-32769	ok	[32769-]
+string	65535	ok	[65535 ]
+string	65536	ok	[65536 ]
+string	2147483647	ok	[2147483647 ]
+string	2147483648	ok	[2147483648 ]
+string	-2147483648	ok	[2147483648-]
+string	-2147483649	ok	[2147483649-]
+string	999999999999999	ok	[999999999999999 ]
+string	1000000000000000	ok	[1000000000000000 ]
+string	9223372036854775807	ok	[9223372036854775807 ]
+string	9223372036854775808	ok	[9223372036854775808 ]
+string	-9223372036854775808	ok	[9223372036854775808-]
+string	-9223372036854775809	ok	[9223372036854775809-]
+string	9999999999999999	ok	[9999999999999999 ]
+string	10000000000000000	ok	[10000000000000000 ]
+string	12345678901234567	ok	[12345678901234567 ]
+string	9999999999999999999999999999999	ok	[9999999999999999999999999999999 ]
+string	007	ok	[7 ]
+string	-007	ok	[7-]
+string	0012	ok	[12 ]
+string	000	ok	[0 ]
+string	''	ok	[]
+string	' '	ok	[]
+string	'abc'	ok	[abc]
+string	'7'	ok	[7]
+string	' 12 '	ok	[ 12]
+string	'12'	ok	[12]
+string	'+7'	ok	[+7]
+string	'-7'	ok	[-7]
+string	'7-'	ok	[7-]
+string	'7+'	ok	[7+]
+string	'- 3'	ok	[- 3]
+string	'7 -'	ok	[7 -]
+string	' - 3'	ok	[ - 3]
+string	' 7- '	ok	[ 7-]
+string	'+-1'	ok	[+-1]
+string	'-1-'	ok	[-1-]
+string	'--1'	ok	[--1]
+string	'.'	ok	[.]
+string	'.5'	ok	[.5]
+string	'5.'	ok	[5.]
+string	'-.5'	ok	[-.5]
+string	'1,5'	ok	[1,5]
+string	'1.2.3'	ok	[1.2.3]
+string	'1 2'	ok	[1 2]
+string	'0x10'	ok	[0x10]
+string	'1E'	ok	[1E]
+string	'1E3'	ok	[1E3]
+string	'1e3'	ok	[1e3]
+string	'-1.5E+2'	ok	[-1.5E+2]
+string	'1E-2'	ok	[1E-2]
+string	'1E 3'	ok	[1E 3]
+string	'- 1E2'	ok	[- 1E2]
+string	'1E2-'	ok	[1E2-]
+string	'1.5 E2'	ok	[1.5 E2]
+string	'1E2 x'	ok	[1E2 x]
+string	'1 x'	ok	[1 x]
+string	' + 7'	ok	[ + 7]
+string	' 7-x'	ok	[ 7-x]
+string	'  1 2'	ok	[  1 2]
+string	'INF'	ok	[INF]
+string	'-Infinity'	ok	[-Infinity]
+string	'NaN'	ok	[NaN]
+string	'1E400'	ok	[1E400]
+string	'-1E400'	ok	[-1E400]
+string	'1E-400'	ok	[1E-400]
+string	'1E308'	ok	[1E308]
+string	'2E308'	ok	[2E308]
+string	'1E384'	ok	[1E384]
+string	'1E385'	ok	[1E385]
+string	'9.999999999999999E384'	ok	[9.999999999999999E384]
+string	'9.9999999999999999E384'	ok	[9.9999999999999999E384]
+string	'1E6144'	ok	[1E6144]
+string	'1E6145'	ok	[1E6145]
+string	'1E-398'	ok	[1E-398]
+string	'1E-399'	ok	[1E-399]
+string	'1E-6176'	ok	[1E-6176]
+string	'1E-6177'	ok	[1E-6177]
+string	'2.5'	ok	[2.5]
+string	'-2.5'	ok	[-2.5]
+string	'1.234'	ok	[1.234]
+string	'-1.234'	ok	[-1.234]
+string	'0.000000000000001'	ok	[0.000000000000001]
+string	'-1'	ok	[-1]
+string	'-0'	ok	[-0]
+string	'-0.4'	ok	[-0.4]
+string	'-0.5'	ok	[-0.5]
+string	'127'	ok	[127]
+string	'255'	ok	[255]
+string	'255.4'	ok	[255.4]
+string	'255.5'	ok	[255.5]
+string	'256'	ok	[256]
+string	'300'	ok	[300]
+string	'32767.4'	ok	[32767.4]
+string	'32767.5'	ok	[32767.5]
+string	'32768'	ok	[32768]
+string	'-32768.4'	ok	[-32768.4]
+string	'-32768.5'	ok	[-32768.5]
+string	'-32769'	ok	[-32769]
+string	'2147483647.4'	ok	[2147483647.4]
+string	'2147483647.5'	ok	[2147483647.5]
+string	'-2147483648.4'	ok	[-2147483648.4]
+string	'-2147483648.5'	ok	[-2147483648.5]
+string	'3000000000'	ok	[3000000000]
+string	'9223372036854775807.4'	ok	[9223372036854775807.4]
+string	'9223372036854775807.5'	ok	[9223372036854775807.5]
+string	'-9223372036854775808.5'	ok	[-9223372036854775808.5]
+string	'9223372036854775808'	ok	[9223372036854775808]
+string	'9'	ok	[9]
+string	'9.4'	ok	[9.4]
+string	'9.5'	ok	[9.5]
+string	'999'	ok	[999]
+string	'999.4'	ok	[999.4]
+string	'999.5'	ok	[999.5]
+string	'-999.5'	ok	[-999.5]
+string	'1000'	ok	[1000]
+string	'9999999999999.99'	ok	[9999999999999.99]
+string	'9999999999999.994'	ok	[9999999999999.994]
+string	'9999999999999.995'	ok	[9999999999999.995]
+string	'10000000000000'	ok	[10000000000000]
+string	'9.999999999999999'	ok	[9.999999999999999]
+string	'10'	ok	[10]
+string	'10.0'	ok	[10.0]
+string	'9999999999999999999999999999999'	ok	[9999999999999999999999999999999]
+string	'10000000000000000000000000000000'	ok	[10000000000000000000000000000000]
+string	'0000000000000000000000000000000000000001'	ok	[0000000000000000000000000000000000000001]
+string	'1.00000000000000000000000000000000000000000001'	ok	[1.00000000000000000000000000000000000000000001]
+string	'123456789012345678901234567890123456789'	ok	[123456789012345678901234567890123456789]
+string	'abcdef'	ok	[abcdef]
+string	'0A'	ok	[0A]
+string	'0a'	ok	[0a]
+string	'FFFF'	ok	[FFFF]
+string	'A12'	ok	[A12]
+string	'20240229'	ok	[20240229]
+string	'20240230'	ok	[20240230]
+string	'240000'	ok	[240000]
+string	'x10'	ok	[x10]
+string	'2024-01-01T00:00:00'	ok	[2024-01-01T00:00:00]
+string	'2024-01-01 12:34:56.1234567'	ok	[2024-01-01 12:34:56.1234567]
+string	'2024-13-01T00:00:00'	ok	[2024-13-01T00:00:00]
+string	``	ok	[]
+string	` `	ok	[ ]
+string	`7`	ok	[7]
+string	`7 `	ok	[7 ]
+string	`abc`	ok	[abc]
+string	`300`	ok	[300]
+string	`2.5`	ok	[2.5]
+string	`1E3`	ok	[1E3]
+string	`3000000000`	ok	[3000000000]
+xstring	0	ok	00
+xstring	7	ok	70
+xstring	-0	ok	00
+xstring	-1	ok	10
+xstring	9	ok	90
+xstring	10	ok	10
+xstring	-9	ok	90
+xstring	-10	ok	10
+xstring	99	ok	99
+xstring	100	ok	1000
+xstring	127	ok	1270
+xstring	128	ok	1280
+xstring	255	ok	2550
+xstring	256	ok	2560
+xstring	-128	ok	1280
+xstring	-129	ok	1290
+xstring	999	ok	9990
+xstring	1000	ok	1000
+xstring	-999	ok	9990
+xstring	-1000	ok	1000
+xstring	32767	ok	327670
+xstring	32768	ok	327680
+xstring	-32768	ok	327680
+xstring	-32769	ok	327690
+xstring	65535	ok	655350
+xstring	65536	ok	655360
+xstring	2147483647	ok	2147483647
+xstring	2147483648	ok	2147483648
+xstring	-2147483648	ok	2147483648
+xstring	-2147483649	ok	2147483649
+xstring	999999999999999	ok	9999999999999990
+xstring	1000000000000000	ok	1000000000000000
+xstring	9223372036854775807	ok	92233720368547758070
+xstring	9223372036854775808	ok	92233720368547758080
+xstring	-9223372036854775808	ok	92233720368547758080
+xstring	-9223372036854775809	ok	92233720368547758090
+xstring	9999999999999999	ok	9999999999999999
+xstring	10000000000000000	ok	100000000000000000
+xstring	12345678901234567	ok	123456789012345670
+xstring	9999999999999999999999999999999	ok	99999999999999999999999999999990
+xstring	007	ok	70
+xstring	-007	ok	70
+xstring	0012	ok	12
+xstring	000	ok	00
+xstring	''	ok	
+xstring	' '	ok	
+xstring	'abc'	ok	
+xstring	'7'	ok	70
+xstring	' 12 '	ok	
+xstring	'12'	ok	12
+xstring	'+7'	ok	
+xstring	'-7'	ok	
+xstring	'7-'	ok	70
+xstring	'7+'	ok	70
+xstring	'- 3'	ok	
+xstring	'7 -'	ok	70
+xstring	' - 3'	ok	
+xstring	' 7- '	ok	
+xstring	'+-1'	ok	
+xstring	'-1-'	ok	
+xstring	'--1'	ok	
+xstring	'.'	ok	
+xstring	'.5'	ok	
+xstring	'5.'	ok	50
+xstring	'-.5'	ok	
+xstring	'1,5'	ok	10
+xstring	'1.2.3'	ok	10
+xstring	'1 2'	ok	10
+xstring	'0x10'	ok	00
+xstring	'1E'	ok	1E
+xstring	'1E3'	ok	1E30
+xstring	'1e3'	ok	10
+xstring	'-1.5E+2'	ok	
+xstring	'1E-2'	ok	1E
+xstring	'1E 3'	ok	1E
+xstring	'- 1E2'	ok	
+xstring	'1E2-'	ok	1E20
+xstring	'1.5 E2'	ok	10
+xstring	'1E2 x'	ok	1E20
+xstring	'1 x'	ok	10
+xstring	' + 7'	ok	
+xstring	' 7-x'	ok	
+xstring	'  1 2'	ok	
+xstring	'INF'	ok	
+xstring	'-Infinity'	ok	
+xstring	'NaN'	ok	
+xstring	'1E400'	ok	1E4000
+xstring	'-1E400'	ok	
+xstring	'1E-400'	ok	1E
+xstring	'1E308'	ok	1E3080
+xstring	'2E308'	ok	2E3080
+xstring	'1E384'	ok	1E3840
+xstring	'1E385'	ok	1E3850
+xstring	'9.999999999999999E384'	ok	90
+xstring	'9.9999999999999999E384'	ok	90
+xstring	'1E6144'	ok	1E6144
+xstring	'1E6145'	ok	1E6145
+xstring	'1E-398'	ok	1E
+xstring	'1E-399'	ok	1E
+xstring	'1E-6176'	ok	1E
+xstring	'1E-6177'	ok	1E
+xstring	'2.5'	ok	20
+xstring	'-2.5'	ok	
+xstring	'1.234'	ok	10
+xstring	'-1.234'	ok	
+xstring	'0.000000000000001'	ok	00
+xstring	'-1'	ok	
+xstring	'-0'	ok	
+xstring	'-0.4'	ok	
+xstring	'-0.5'	ok	
+xstring	'127'	ok	1270
+xstring	'255'	ok	2550
+xstring	'255.4'	ok	2550
+xstring	'255.5'	ok	2550
+xstring	'256'	ok	2560
+xstring	'300'	ok	3000
+xstring	'32767.4'	ok	327670
+xstring	'32767.5'	ok	327670
+xstring	'32768'	ok	327680
+xstring	'-32768.4'	ok	
+xstring	'-32768.5'	ok	
+xstring	'-32769'	ok	
+xstring	'2147483647.4'	ok	2147483647
+xstring	'2147483647.5'	ok	2147483647
+xstring	'-2147483648.4'	ok	
+xstring	'-2147483648.5'	ok	
+xstring	'3000000000'	ok	3000000000
+xstring	'9223372036854775807.4'	ok	92233720368547758070
+xstring	'9223372036854775807.5'	ok	92233720368547758070
+xstring	'-9223372036854775808.5'	ok	
+xstring	'9223372036854775808'	ok	92233720368547758080
+xstring	'9'	ok	90
+xstring	'9.4'	ok	90
+xstring	'9.5'	ok	90
+xstring	'999'	ok	9990
+xstring	'999.4'	ok	9990
+xstring	'999.5'	ok	9990
+xstring	'-999.5'	ok	
+xstring	'1000'	ok	1000
+xstring	'9999999999999.99'	ok	99999999999990
+xstring	'9999999999999.994'	ok	99999999999990
+xstring	'9999999999999.995'	ok	99999999999990
+xstring	'10000000000000'	ok	10000000000000
+xstring	'9.999999999999999'	ok	90
+xstring	'10'	ok	10
+xstring	'10.0'	ok	10
+xstring	'9999999999999999999999999999999'	ok	99999999999999999999999999999990
+xstring	'10000000000000000000000000000000'	ok	10000000000000000000000000000000
+xstring	'0000000000000000000000000000000000000001'	ok	0000000000000000000000000000000000000001
+xstring	'1.00000000000000000000000000000000000000000001'	ok	10
+xstring	'123456789012345678901234567890123456789'	ok	1234567890123456789012345678901234567890
+xstring	'abcdef'	ok	
+xstring	'0A'	ok	0A
+xstring	'0a'	ok	00
+xstring	'FFFF'	ok	FFFF
+xstring	'A12'	ok	A120
+xstring	'20240229'	ok	20240229
+xstring	'20240230'	ok	20240230
+xstring	'240000'	ok	240000
+xstring	'x10'	ok	
+xstring	'2024-01-01T00:00:00'	ok	2024
+xstring	'2024-01-01 12:34:56.1234567'	ok	2024
+xstring	'2024-13-01T00:00:00'	ok	2024
+xstring	``	ok	
+xstring	` `	ok	
+xstring	`7`	ok	70
+xstring	`7 `	ok	70
+xstring	`abc`	ok	
+xstring	`300`	ok	3000
+xstring	`2.5`	ok	20
+xstring	`1E3`	ok	1E30
+xstring	`3000000000`	ok	3000000000
+utclong	0	error	-
+utclong	7	error	-
+utclong	-0	error	-
+utclong	-1	error	-
+utclong	9	error	-
+utclong	10	error	-
+utclong	-9	error	-
+utclong	-10	error	-
+utclong	99	error	-
+utclong	100	error	-
+utclong	127	error	-
+utclong	128	error	-
+utclong	255	error	-
+utclong	256	error	-
+utclong	-128	error	-
+utclong	-129	error	-
+utclong	999	error	-
+utclong	1000	error	-
+utclong	-999	error	-
+utclong	-1000	error	-
+utclong	32767	error	-
+utclong	32768	error	-
+utclong	-32768	error	-
+utclong	-32769	error	-
+utclong	65535	error	-
+utclong	65536	error	-
+utclong	2147483647	error	-
+utclong	2147483648	error	-
+utclong	-2147483648	error	-
+utclong	-2147483649	error	-
+utclong	999999999999999	error	-
+utclong	1000000000000000	error	-
+utclong	9223372036854775807	error	-
+utclong	9223372036854775808	error	-
+utclong	-9223372036854775808	error	-
+utclong	-9223372036854775809	error	-
+utclong	9999999999999999	error	-
+utclong	10000000000000000	error	-
+utclong	12345678901234567	error	-
+utclong	9999999999999999999999999999999	error	-
+utclong	''	ok	
+utclong	' '	ok	
+utclong	'abc'	error	-
+utclong	'7'	error	-
+utclong	' 12 '	error	-
+utclong	'12'	error	-
+utclong	'+7'	error	-
+utclong	'-7'	error	-
+utclong	'7-'	error	-
+utclong	'7+'	error	-
+utclong	'- 3'	error	-
+utclong	'7 -'	error	-
+utclong	' - 3'	error	-
+utclong	' 7- '	error	-
+utclong	'+-1'	error	-
+utclong	'-1-'	error	-
+utclong	'--1'	error	-
+utclong	'.'	error	-
+utclong	'.5'	error	-
+utclong	'5.'	error	-
+utclong	'-.5'	error	-
+utclong	'1,5'	error	-
+utclong	'1.2.3'	error	-
+utclong	'1 2'	error	-
+utclong	'0x10'	error	-
+utclong	'1E'	error	-
+utclong	'1E3'	error	-
+utclong	'1e3'	error	-
+utclong	'-1.5E+2'	error	-
+utclong	'1E-2'	error	-
+utclong	'1E 3'	error	-
+utclong	'- 1E2'	error	-
+utclong	'1E2-'	error	-
+utclong	'1.5 E2'	error	-
+utclong	'1E2 x'	error	-
+utclong	'1 x'	error	-
+utclong	' + 7'	error	-
+utclong	' 7-x'	error	-
+utclong	'  1 2'	error	-
+utclong	'INF'	error	-
+utclong	'-Infinity'	error	-
+utclong	'NaN'	error	-
+utclong	'1E400'	error	-
+utclong	'-1E400'	error	-
+utclong	'1E-400'	error	-
+utclong	'1E308'	error	-
+utclong	'2E308'	error	-
+utclong	'1E384'	error	-
+utclong	'1E385'	error	-
+utclong	'9.999999999999999E384'	error	-
+utclong	'9.9999999999999999E384'	error	-
+utclong	'1E6144'	error	-
+utclong	'1E6145'	error	-
+utclong	'1E-398'	error	-
+utclong	'1E-399'	error	-
+utclong	'1E-6176'	error	-
+utclong	'1E-6177'	error	-
+utclong	'2.5'	error	-
+utclong	'-2.5'	error	-
+utclong	'1.234'	error	-
+utclong	'-1.234'	error	-
+utclong	'0.000000000000001'	error	-
+utclong	'-1'	error	-
+utclong	'-0'	error	-
+utclong	'-0.4'	error	-
+utclong	'-0.5'	error	-
+utclong	'127'	error	-
+utclong	'255'	error	-
+utclong	'255.4'	error	-
+utclong	'255.5'	error	-
+utclong	'256'	error	-
+utclong	'300'	error	-
+utclong	'32767.4'	error	-
+utclong	'32767.5'	error	-
+utclong	'32768'	error	-
+utclong	'-32768.4'	error	-
+utclong	'-32768.5'	error	-
+utclong	'-32769'	error	-
+utclong	'2147483647.4'	error	-
+utclong	'2147483647.5'	error	-
+utclong	'-2147483648.4'	error	-
+utclong	'-2147483648.5'	error	-
+utclong	'3000000000'	error	-
+utclong	'9223372036854775807.4'	error	-
+utclong	'9223372036854775807.5'	error	-
+utclong	'-9223372036854775808.5'	error	-
+utclong	'9223372036854775808'	error	-
+utclong	'9'	error	-
+utclong	'9.4'	error	-
+utclong	'9.5'	error	-
+utclong	'999'	error	-
+utclong	'999.4'	error	-
+utclong	'999.5'	error	-
+utclong	'-999.5'	error	-
+utclong	'1000'	error	-
+utclong	'9999999999999.99'	error	-
+utclong	'9999999999999.994'	error	-
+utclong	'9999999999999.995'	error	-
+utclong	'10000000000000'	error	-
+utclong	'9.999999999999999'	error	-
+utclong	'10'	error	-
+utclong	'10.0'	error	-
+utclong	'9999999999999999999999999999999'	error	-
+utclong	'10000000000000000000000000000000'	error	-
+utclong	'0000000000000000000000000000000000000001'	error	-
+utclong	'1.00000000000000000000000000000000000000000001'	error	-
+utclong	'123456789012345678901234567890123456789'	error	-
+utclong	'abcdef'	error	-
+utclong	'0A'	error	-
+utclong	'0a'	error	-
+utclong	'FFFF'	error	-
+utclong	'A12'	error	-
+utclong	'20240229'	error	-
+utclong	'20240230'	error	-
+utclong	'240000'	error	-
+utclong	'x10'	error	-
+utclong	'2024-01-01T00:00:00'	ok	2024-01-01 00:00:00.0000000
+utclong	'2024-01-01 12:34:56.1234567'	ok	2024-01-01 12:34:56.1234567
+utclong	'2024-13-01T00:00:00'	error	-
+utclong	``	ok	
+utclong	` `	ok	
+utclong	`7`	error	-
+utclong	`7 `	error	-
+utclong	`abc`	error	-
+utclong	`300`	error	-
+utclong	`2.5`	error	-
+utclong	`1E3`	error	-
+utclong	`3000000000`	error	-
+utclong	'9999-12-31T23:59:59'	ok	9999-12-31 23:59:59.9999999
+utclong	'9999-12-31T24:00:00'	error	-
+utclong	'2024-01-01T24:00:00'	ok	2024-01-02 00:00:00.0000000
+utclong	'2024-01-01T24:00:01'	error	-
+utclong	'2024-01-01T25:00:00'	error	-
+utclong	'2024-01-01T23:60:00'	error	-
+utclong	'2024-01-01T23:59:60'	error	-
+utclong	'1582-10-04T00:00:00'	ok	1582-10-04 00:00:00.0000000
+utclong	'1582-10-05T00:00:00'	error	-
+utclong	'1582-10-14T00:00:00'	error	-
+utclong	'1582-10-15T00:00:00'	ok	1582-10-15 00:00:00.0000000
+utclong	'1500-02-29T00:00:00'	ok	1500-02-29 00:00:00.0000000
+utclong	'1700-02-29T00:00:00'	error	-
+utclong	'2023-02-29T00:00:00'	error	-
+utclong	'0000-01-01T00:00:00'	error	-
+utclong	'0001-01-01T00:00:00'	ok	0001-01-01 00:00:00.0000000
+utclong	'2024-01-01t00:00:00'	error	-
+utclong	'2024-01-01T00:00:00,5'	ok	2024-01-01 00:00:00.5000000
+utclong	'2024-01-01T00:00:00.'	ok	2024-01-01 00:00:00.0000000
+utclong	'2024-01-01T00:00:00.12345678'	error	-
+utclong	'2024-01-01T00:00:00Z'	error	-
+utclong	' 2024-01-01T00:00:00'	error	-
+utclong	'2024-01-01T00:00'	error	-
+utclong	'2024-1-01T00:00:00'	error	-
+utclong	`2024-01-01T00:00:00   `	ok	2024-01-01 00:00:00.0000000
+utclong	'2024-00-10T00:00:00'	error	-
+utclong	'2024-04-31T00:00:00'	error	-
+utclong	'12024-01-01T00:00:00'	error	-

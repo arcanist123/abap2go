@@ -2,8 +2,6 @@ package abap
 
 import (
 	"errors"
-	"fmt"
-	"math"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -82,7 +80,7 @@ func convertCell(t *testing.T, srcName, value, dstName string) string {
 	if err != nil {
 		return describe(err)
 	}
-	return readout(dst, r)
+	return Notation(dst, r)
 }
 
 // convertTargetCell is a cell of conversion_target.tsv: the target holds start before the conversion; after an
@@ -102,12 +100,12 @@ func convertTargetCell(t *testing.T, srcName, value, dstName, start string) stri
 	r, err := Convert(src, v, dst)
 	checkLeft(t, dst, r, err)
 	if err == nil {
-		return readout(dst, r)
+		return Notation(dst, r)
 	}
 	if r == nil {
 		r = before
 	}
-	return describe(err) + "," + readout(dst, r)
+	return describe(err) + "," + Notation(dst, r)
 }
 
 func describe(err error) string {
@@ -120,48 +118,4 @@ func describe(err error) string {
 		return "DUMP:" + rte.Name
 	}
 	return "ERR:" + err.Error()
-}
-
-func readout(t Type, v any) string {
-	switch t.Kind {
-	case KindC, KindN, KindD, KindT, KindString:
-		return "[" + ToUTF8(v.(string)) + "]"
-	case KindX, KindXString:
-		return strings.ToUpper(fmt.Sprintf("%x", v.(string)))
-	case KindI:
-		return strconv.Itoa(int(v.(int32)))
-	case KindInt8:
-		return strconv.FormatInt(v.(int64), 10)
-	case KindB:
-		return strconv.Itoa(int(v.(uint8)))
-	case KindS:
-		return strconv.Itoa(int(v.(int16)))
-	case KindP:
-		return v.(Packed).decimal(t.Decimals).plain()
-	case KindF:
-		return fmt.Sprintf("%016X", math.Float64bits(v.(float64)))
-	case KindDecfloat16, KindDecfloat34:
-		d := v.(Decfloat).decimal()
-		c := d.digits()
-		s := c[:1]
-		if len(c) > 1 {
-			s += "." + c[1:]
-		}
-		e := d.exp + len(c) - 1
-		if d.isZero() {
-			e = d.exp
-		}
-		sign := "+"
-		if e < 0 {
-			sign, e = "-", -e
-		}
-		s += fmt.Sprintf("E%s%04d", sign, e)
-		if d.neg {
-			s = "-" + s
-		}
-		return s
-	case KindUtclong:
-		return formatUtclong(v.(Utclong))
-	}
-	panic(t)
 }

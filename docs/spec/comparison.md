@@ -30,7 +30,7 @@ elementary kinds, and cells on `d` and `t` against `string` (26,256 cells), and
 out while the rules were worked out, which the runtime passed without a change. Logical expressions, arithmetic
 operands, literals and syntax errors are in
 [`testdata/comparison_expr.tsv`](../../runtime/go/abap/testdata/comparison_expr.tsv) (404 cells). Since 2026-11-25
-the compiler compiles them as `IF` (`test/comparison_expr.test.ts`): 340 cells run end to end and pass, arithmetic
+the compiler compiles them as `IF` (`test/cells/`): 341 cells run end to end and pass, arithmetic
 operands on `abap.CompareCalculated` (`compare_calc.go`) and built-in functions on `abap.ValueOf` (`function.go`);
 the others wait for predicates, `CONV`, `boolc( )`, `xsdbool( )`, `utclong_current( )` and `abap_true`. A line of
 `comparison.tsv`
