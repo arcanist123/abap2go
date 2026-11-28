@@ -1,5 +1,5 @@
-# A special value as the embedded expression of a string template, see docs/spec/special_values.md. Not run by the
-# tests yet. Columns: type, value, format options (- for none), expected: the result of |{ a <options> }| in [],
+# A special value as the embedded expression of a string template, see docs/spec/special_values.md.
+# Columns: type, value, format options (- for none), expected: the result of |{ a <options> }| in [],
 # or EXC:<class>. *{n} stands for n asterisks. Special values are written as in special_conversion.tsv.
 f	[@+Inf]	-	EXC:CX_SY_CONVERSION_OVERFLOW
 f	[@+Inf]	WIDTH = 12	EXC:CX_SY_CONVERSION_OVERFLOW

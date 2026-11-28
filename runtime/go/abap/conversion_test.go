@@ -1,11 +1,9 @@
 package abap
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -13,55 +11,40 @@ import (
 	"testing"
 )
 
-// The cells of the conversion table, from testdata/conversion*.tsv (conversion.tsv's header explains the format).
+// The cells of the conversion table, from testdata/conversion*.tsv (conversion.tsv's header explains the format),
+// and those of the special values, from special_conversion.tsv.
 func TestConversionTable(t *testing.T) {
 	files, err := filepath.Glob("testdata/conversion*.tsv")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no test data: %v", err)
 	}
 	for _, file := range files {
-		t.Run(filepath.Base(file), func(t *testing.T) { testConversionFile(t, file) })
+		name := filepath.Base(file)
+		t.Run(name, func(t *testing.T) { runTable(t, name, 4, 1, conversionCell) })
 	}
 }
 
-func testConversionFile(t *testing.T, file string) {
-	f, err := os.Open(file)
-	if err != nil {
-		t.Fatal(err)
+func TestSpecialConversionTable(t *testing.T) {
+	runTable(t, "special_conversion.tsv", 4, 1, conversionCell)
+}
+
+func conversionCell(t *testing.T, cols []string, _ string) string {
+	if dst, start, ok := strings.Cut(strings.TrimSuffix(cols[2], "]"), "["); ok {
+		return convertTargetCell(t, cols[0], unbracket(cols[1]), dst, start)
 	}
-	defer f.Close()
-	scanner := bufio.NewScanner(f)
-	line, failed, cells := 0, 0, 0
-	for scanner.Scan() {
-		line++
-		text := strings.TrimSuffix(scanner.Text(), "\r") // a checkout with CRLF line ends
-		if text == "" || strings.HasPrefix(text, "#") {
-			continue
-		}
-		cols := strings.Split(text, "\t")
-		if len(cols) != 4 {
-			t.Fatalf("line %d: %d columns", line, len(cols))
-		}
-		cells++
-		var got string
-		if dst, start, ok := strings.Cut(strings.TrimSuffix(cols[2], "]"), "["); ok {
-			got = convertTargetCell(t, cols[0], unbracket(cols[1]), dst, start)
-		} else {
-			got = convertCell(t, cols[0], unbracket(cols[1]), cols[2])
-		}
-		if got != cols[3] {
-			failed++
-			if failed <= 60 {
-				t.Errorf("line %d: %s %s -> %s: got %s, want %s", line, cols[0], cols[1], cols[2], got, cols[3])
-			}
-		}
+	return convertCell(t, cols[0], unbracket(cols[1]), cols[2])
+}
+
+// sourceValue is the source of a conversion cell: a text field holds the characters given, any other type gets the
+// text converted to it, and f also a special value.
+func sourceValue(src Type, value string) (any, error) {
+	switch {
+	case strings.HasPrefix(value, "@"):
+		return specialValue(src, value), nil
+	case src.Kind == KindC || src.Kind == KindN || src.Kind == KindD || src.Kind == KindT:
+		return textLeft(FromUTF8(value), src.textLength(), ' '), nil
 	}
-	if err := scanner.Err(); err != nil {
-		t.Fatal(err)
-	}
-	if failed > 0 {
-		t.Errorf("%d of %d cells differ", failed, cells)
-	}
+	return Convert(TypeString, FromUTF8(value), src)
 }
 
 func unbracket(s string) string { return strings.TrimSuffix(strings.TrimPrefix(s, "["), "]") }
@@ -89,15 +72,9 @@ func parseTypeName(t *testing.T, name string) Type {
 
 func convertCell(t *testing.T, srcName, value, dstName string) string {
 	src, dst := parseTypeName(t, srcName), parseTypeName(t, dstName)
-	var v any
-	switch src.Kind {
-	case KindC, KindN, KindD, KindT:
-		v = textLeft(FromUTF8(value), src.textLength(), ' ')
-	default:
-		var err error
-		if v, err = Convert(TypeString, FromUTF8(value), src); err != nil {
-			return "SET:" + describe(err)
-		}
+	v, err := sourceValue(src, value)
+	if err != nil {
+		return "SET:" + describe(err)
 	}
 	checkValue(t, src, v)
 	r, err := Convert(src, v, dst)
@@ -117,14 +94,9 @@ func convertTargetCell(t *testing.T, srcName, value, dstName, start string) stri
 		t.Fatalf("start value %q of %s: %v", start, dstName, err)
 	}
 	checkValue(t, dst, before)
-	var v any
-	switch src.Kind {
-	case KindC, KindN, KindD, KindT:
-		v = textLeft(FromUTF8(value), src.textLength(), ' ')
-	default:
-		if v, err = Convert(TypeString, FromUTF8(value), src); err != nil {
-			return "SET:" + describe(err)
-		}
+	v, err := sourceValue(src, value)
+	if err != nil {
+		return "SET:" + describe(err)
 	}
 	checkValue(t, src, v)
 	r, err := Convert(src, v, dst)

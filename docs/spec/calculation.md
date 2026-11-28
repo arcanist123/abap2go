@@ -22,8 +22,8 @@ result = a / b * b.` with `1` as the expected content of `result`. The header of
 format, which reads values as [`conversion.tsv`](../../runtime/go/abap/testdata/conversion.tsv) does.
 Priority and the sign, and overflow in every place an expression is calculated (assignment operators, `ADD` and
 its siblings, string templates, `CONV`, `EXACT`, inline declarations, the result field after an exception), are in
-[`testdata/calculation_contexts.tsv`](../../runtime/go/abap/testdata/calculation_contexts.tsv) (699 cells; specified,
-not run by the tests yet).
+[`testdata/calculation_contexts.tsv`](../../runtime/go/abap/testdata/calculation_contexts.tsv) (699 cells; the Go
+tests run them on the generic path, those with string templates waiting for the templates).
 
 Throughout, **rounding** is half away from zero (commercial rounding), as in [conversion.md](conversion.md). The
 rules below are for finite operands; what the operators do with an infinity or a NaN is in
