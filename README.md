@@ -1,7 +1,7 @@
 # abap2go
 
 An ahead-of-time (AOT) compiler for ABAP, written in TypeScript and emitting Go. It compiles ABAP from abapGit
-packages into standalone native executables, which are to run at a speed comparable to Go, with no ABAP application
+packages into standalone native executables, with no ABAP application
 server and no JavaScript runtime. A database, embedded or external, is allowed.
 
 The ABAP is parsed and syntax-checked by [abaplint](https://github.com/abaplint/abaplint). For hosting (list
