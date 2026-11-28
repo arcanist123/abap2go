@@ -1,53 +1,23 @@
 package abap
 
 import (
-	"bufio"
 	"fmt"
-	"os"
+	"regexp"
 	"strings"
 	"testing"
 )
 
-// The cells of the calculation type table, from testdata/calculation.tsv (its header explains the format).
-func TestCalculationTable(t *testing.T) {
-	failed, cells := runCalculationFile(t, "testdata/calculation.tsv", t.Errorf)
-	if failed > 0 {
-		t.Errorf("%d of %d cells differ", failed, cells)
-	}
+// The cells of the calculation type table, from testdata/calculation.tsv (its header explains the format), those on
+// precedence and on overflow in every context, from calculation_contexts.tsv, and those of the special values, from
+// special_calculation.tsv.
+func TestCalculationTable(t *testing.T) { runTable(t, "calculation.tsv", 6, 1, calculationCell) }
+
+func TestCalculationContextsTable(t *testing.T) {
+	runTable(t, "calculation_contexts.tsv", 6, 1, calculationCell)
 }
 
-func runCalculationFile(t *testing.T, file string, report func(string, ...any)) (failed, cells int) {
-	f, err := os.Open(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	scanner := bufio.NewScanner(f)
-	line := 0
-	for scanner.Scan() {
-		line++
-		text := strings.TrimSuffix(scanner.Text(), "\r")
-		if text == "" || strings.HasPrefix(text, "#") {
-			continue
-		}
-		cols := strings.Split(text, "\t")
-		if len(cols) != 6 {
-			t.Fatalf("line %d: %d columns", line, len(cols))
-		}
-		cells++
-		got := calculationCell(t, cols)
-		if got != cols[5] {
-			failed++
-			if failed <= 80 {
-				report("line %d: %s = %s with %s %s %s: got %s, want %s", line, cols[0], cols[1], cols[2], cols[3],
-					cols[4], got, cols[5])
-			}
-		}
-	}
-	if err := scanner.Err(); err != nil {
-		t.Fatal(err)
-	}
-	return failed, cells
+func TestSpecialCalculationTable(t *testing.T) {
+	runTable(t, "special_calculation.tsv", 6, 1, calculationCell)
 }
 
 // calcCellOperand is an operand column: type[value], <a>=type[value] or -.
@@ -75,6 +45,9 @@ func parseCellOperand(t *testing.T, col string) *calcCellOperand {
 }
 
 func cellValue(typ Type, value string) (any, error) {
+	if strings.HasPrefix(value, "@") {
+		return specialValue(typ, value), nil
+	}
 	switch typ.Kind {
 	case KindC, KindN, KindD, KindT:
 		return textLeft(FromUTF8(value), typ.textLength(), ' '), nil
@@ -84,7 +57,31 @@ func cellValue(typ Type, value string) (any, error) {
 	return Convert(TypeString, FromUTF8(value), typ)
 }
 
-func calculationCell(t *testing.T, cols []string) string {
+// The statements on a result field: the assignment operators, ADD, SUBTRACT, MULTIPLY and DIVIDE.
+var resultStatements = []struct {
+	form *regexp.Regexp
+	op   Op
+}{
+	{regexp.MustCompile(`^(?:r )?\+= (.*)$`), OpAdd},
+	{regexp.MustCompile(`^(?:r )?-= (.*)$`), OpSubtract},
+	{regexp.MustCompile(`^(?:r )?\*= (.*)$`), OpMultiply},
+	{regexp.MustCompile(`^(?:r )?/= (.*)$`), OpDivide},
+	{regexp.MustCompile(`^ADD (.*) TO (?:result|r)$`), OpAdd},
+	{regexp.MustCompile(`^SUBTRACT (.*) FROM (?:result|r)$`), OpSubtract},
+	{regexp.MustCompile(`^MULTIPLY (?:result|r) BY (.*)$`), OpMultiply},
+	{regexp.MustCompile(`^DIVIDE (?:result|r) BY (.*)$`), OpDivide},
+}
+
+var exactExpression = regexp.MustCompile(`^EXACT (\S+)\( (.*) \)$`)
+
+func calculationCell(t *testing.T, cols []string, want string) string {
+	target, expr := cols[0], cols[1]
+	if want == "NOEND" {
+		panic(unsupported("a statement that does not finish"))
+	}
+	if strings.Contains(expr, "|{") {
+		panic(unsupported("string templates"))
+	}
 	ops := map[string]*calcCellOperand{}
 	for i, name := range []string{"a", "b", "c"} {
 		if o := parseCellOperand(t, cols[2+i]); o != nil {
@@ -101,71 +98,103 @@ func calculationCell(t *testing.T, cols []string) string {
 	if o := ops["a"]; o != nil && o.generic {
 		ops["<a>"] = o
 	}
-	target, expr := cols[0], cols[1]
 	p := &exprParser{t: t, ops: ops}
-
-	// assignment operators: result op= expression
-	if name, start, ok := strings.Cut(target, "["); ok {
-		dst := parseTypeName(t, name)
-		v, err := cellValue(dst, strings.TrimSuffix(start, "]"))
-		if err != nil {
-			t.Fatalf("result field %s: %v", target, err)
-		}
-		checkValue(t, dst, v)
-		opText, rest, _ := strings.Cut(expr, " ")
-		op := map[string]Op{"+=": OpAdd, "-=": OpSubtract, "*=": OpMultiply, "/=": OpDivide}[opText]
-		e := Binary(op, Operand(dst, v), p.parse(rest))
-		r, err := Calculate(e, dst)
-		checkLeft(t, dst, r, err)
-		if err != nil {
-			return describe(err)
-		}
-		return readout(dst, r)
-	}
 
 	if target == "DATA" {
 		var typ Type
 		var r any
 		var err error
-		if inner, typeName, ok := p.conversion(expr, "CONV"); ok {
-			typ = parseTypeName(t, typeName)
-			r, err = Calculate(p.parse(inner), typ)
+		if n := p.parse(expr); n.convType != nil {
+			typ = *n.convType
+			r, err = conversionValue(n)
 		} else {
-			typ, r, err = CalculateInline(p.parse(expr))
+			typ, r, err = CalculateInline(n.expr())
 		}
 		checkLeft(t, typ, r, err)
 		prefix := typeNameOf(typ) + ":"
 		if err != nil {
+			if strings.HasPrefix(want, "EXC:") {
+				return describe(err) // the special value table names no type with an exception
+			}
 			return prefix + describe(err)
 		}
 		return prefix + readout(typ, r)
 	}
 
-	dst := parseTypeName(t, target)
-	var r any
-	var err error
-	if inner, typeName, ok := p.conversion(expr, "EXACT"); ok {
-		typ := dst
-		switch typeName {
-		case "#":
-		case "f":
-			return "SYNTAX"
-		default:
-			typ = parseTypeName(t, strings.ReplaceAll(typeName, "_", "."))
+	name, start, hasStart := strings.Cut(strings.TrimSuffix(target, "]"), "[")
+	dst := parseTypeName(t, name)
+	var before any // the value of the result field before the statement
+	if hasStart {
+		v, err := cellValue(dst, start)
+		if err != nil {
+			t.Fatalf("result field %s: %v", target, err)
 		}
-		r, err = CalculateExact(p.parse(inner), typ)
-		checkLeft(t, typ, r, err)
-		if err == nil {
-			r, err = Convert(typ, r, dst)
-		}
-	} else {
-		r, err = Calculate(p.parse(expr), dst)
+		checkValue(t, dst, v)
+		before = v
 	}
+	if m := exactExpression.FindStringSubmatch(expr); m != nil && m[1] == "f" {
+		return "SYNTAX"
+	}
+	r, err := calculationStatement(t, p, expr, dst, before)
 	checkLeft(t, dst, r, err)
-	if err != nil {
-		return describe(err)
+	if err == nil {
+		return readout(dst, r)
 	}
-	return readout(dst, r)
+	if hasStart && strings.Contains(want, ",") {
+		// the expected outcome says what the result field holds afterwards
+		if r == nil {
+			r = before
+		}
+		return describe(err) + "," + readout(dst, r)
+	}
+	return describe(err)
+}
+
+// calculationStatement is a statement on the result field of type dst: an assignment operator or one of its siblings
+// on the value before, or result = expr. It returns the value of the field, or what an error leaves there, nil when
+// the field keeps its value.
+func calculationStatement(t *testing.T, p *exprParser, expr string, dst Type, before any) (any, error) {
+	for _, s := range resultStatements {
+		if m := s.form.FindStringSubmatch(expr); m != nil {
+			if before == nil {
+				t.Fatalf("%s: no start value", expr)
+			}
+			return Calculate(Binary(s.op, Operand(dst, before), p.parse(m[1]).expr()), dst)
+		}
+	}
+	if m := exactExpression.FindStringSubmatch(expr); m != nil {
+		typ := dst
+		if m[1] != "#" {
+			typ = parseTypeName(t, strings.ReplaceAll(m[1], "_", "."))
+		}
+		n := p.parse(m[2])
+		if n.op == "" {
+			panic(unsupported("a lossless assignment, EXACT of a data object"))
+		}
+		r, err := CalculateExact(n.expr(), typ)
+		checkLeft(t, typ, r, err)
+		if err != nil {
+			return nil, err
+		}
+		return Convert(typ, r, dst)
+	}
+	n := p.parse(expr)
+	if n.convType == nil {
+		return Calculate(n.expr(), dst)
+	}
+	r, err := conversionValue(n)
+	if err != nil {
+		return nil, err
+	}
+	return Convert(*n.convType, r, dst)
+}
+
+// conversionValue is the value of CONV type( ... ).
+func conversionValue(n *cellNode) (any, error) {
+	return attempt(func() (any, error) {
+		_, v := n.value()
+		return v, nil
+	})
 }
 
 func typeNameOf(t Type) string {
@@ -176,141 +205,4 @@ func typeNameOf(t Type) string {
 		return fmt.Sprintf("p%d.%d", t.Length, t.Decimals)
 	}
 	return t.Kind.String()
-}
-
-// exprParser reads the expressions of the test cells: operands a, b, c and <a>, number, text and string literals,
-// + - * / DIV MOD ** with ABAP's priorities, parentheses, a sign, abs( ), sqrt( ) and ipow( base = exp = ).
-type exprParser struct {
-	t      *testing.T
-	ops    map[string]*calcCellOperand
-	tokens []string
-	pos    int
-}
-
-// conversion splits "KEYWORD type( inner )".
-func (p *exprParser) conversion(expr, keyword string) (inner, typeName string, ok bool) {
-	rest, ok := strings.CutPrefix(expr, keyword+" ")
-	if !ok {
-		return "", "", false
-	}
-	typeName, inner, _ = strings.Cut(rest, "( ")
-	return strings.TrimSuffix(inner, " )"), typeName, true
-}
-
-func (p *exprParser) parse(expr string) Expr {
-	p.tokens, p.pos = strings.Fields(expr), 0
-	e := p.sum()
-	if p.pos != len(p.tokens) {
-		p.t.Fatalf("expression %q: unexpected %q", expr, p.tokens[p.pos])
-	}
-	return e
-}
-
-func (p *exprParser) peek() string {
-	if p.pos < len(p.tokens) {
-		return p.tokens[p.pos]
-	}
-	return ""
-}
-
-func (p *exprParser) next() string {
-	s := p.peek()
-	p.pos++
-	return s
-}
-
-func (p *exprParser) expect(s string) {
-	if got := p.next(); got != s {
-		p.t.Fatalf("expected %q, got %q", s, got)
-	}
-}
-
-func (p *exprParser) sum() Expr {
-	e := p.product()
-	for {
-		switch p.peek() {
-		case "+":
-			p.next()
-			e = Binary(OpAdd, e, p.product())
-		case "-":
-			p.next()
-			e = Binary(OpSubtract, e, p.product())
-		default:
-			return e
-		}
-	}
-}
-
-func (p *exprParser) product() Expr {
-	e := p.power()
-	for {
-		op, ok := map[string]Op{"*": OpMultiply, "/": OpDivide, "DIV": OpDiv, "MOD": OpMod}[p.peek()]
-		if !ok {
-			return e
-		}
-		p.next()
-		e = Binary(op, e, p.power())
-	}
-}
-
-func (p *exprParser) power() Expr {
-	e := p.primary()
-	if p.peek() == "**" {
-		p.next()
-		return Binary(OpPower, e, p.power())
-	}
-	return e
-}
-
-func (p *exprParser) primary() Expr {
-	tok := p.next()
-	switch tok {
-	case "-":
-		return Negate(p.primary())
-	case "(":
-		e := p.sum()
-		p.expect(")")
-		return e
-	case "abs(", "sqrt(":
-		e := p.sum()
-		p.expect(")")
-		if tok == "abs(" {
-			return Abs(e)
-		}
-		return Sqrt(e)
-	case "ipow(":
-		p.expect("base")
-		p.expect("=")
-		base := p.sum()
-		p.expect("exp")
-		p.expect("=")
-		exp := p.sum()
-		p.expect(")")
-		return Ipow(base, exp)
-	}
-	if o, ok := p.ops[tok]; ok {
-		if o.generic {
-			return GenericOperand(o.t, o.v)
-		}
-		return Operand(o.t, o.v)
-	}
-	switch {
-	case strings.HasPrefix(tok, "'"):
-		s := FromUTF8(strings.Trim(tok, "'"))
-		return Operand(TypeC(textLen(s)), s)
-	case strings.HasPrefix(tok, "`"):
-		return Operand(TypeString, FromUTF8(strings.Trim(tok, "`")))
-	case tok != "" && tok[0] >= '0' && tok[0] <= '9':
-		v, err := Convert(TypeString, FromUTF8(tok), TypeI)
-		if err == nil {
-			return Operand(TypeI, v)
-		}
-		pv, err := Convert(TypeString, FromUTF8(tok), TypeP(16, 0))
-		if err != nil {
-			p.t.Fatalf("literal %s: %v", tok, err)
-		}
-		return Operand(TypeP(16, 0), pv)
-	}
-	p.t.Fatalf("unexpected token %q", tok)
-	return nil
 }

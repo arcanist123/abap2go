@@ -330,12 +330,15 @@ func compareText(x, y string, k Kind) int {
 
 // compareDateTimeText compares a d or t value with a c, n or string operand (comparison type c, n or string).
 // A string compared with a t is padded with zeros to the six characters of t if it is shorter, then the strings
-// are compared (a longer string is not cut); with a d the strings are compared as they are. Otherwise, if the lengths
-// differ, the longer operand is cut to the length of the shorter one when only blanks (for t also zeros) are cut,
-// else the shorter one is padded with blanks; then the characters are compared.
+// are compared (a longer string is not cut); a d and a string both lose their trailing blanks first. Otherwise, if
+// the lengths differ, the longer operand is cut to the length of the shorter one when only blanks (for t also zeros)
+// are cut, else the shorter one is padded with blanks; then the characters are compared.
 func compareDateTimeText(k Kind, dt string, other Type, s string) int {
 	if other.Kind == KindString {
-		if k == KindT && textLen(s) < 6 {
+		switch {
+		case k == KindD:
+			dt, s = textTrimRight(dt, " "), textTrimRight(s, " ")
+		case textLen(s) < 6:
 			s = textLeft(s, 6, '0')
 		}
 		return strings.Compare(dt, s)

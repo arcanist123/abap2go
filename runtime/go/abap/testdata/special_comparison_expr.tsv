@@ -1,5 +1,5 @@
 # Logical expressions and statements that read a special value, with statically typed operands, see
-# docs/spec/special_values.md. Not run by the tests yet. Columns as in comparison_expr.tsv: expression or
+# docs/spec/special_values.md. Columns as in comparison_expr.tsv: expression or
 # statement, operands name=type[value], expected: T or F, EXC:<class>, passes:<number of loop passes> for DO, or
 # the content of r. Special values are written as in special_conversion.tsv.
 a = b	a=f[@NaN] b=f[0]	F

@@ -1,0 +1,571 @@
+# Cells of ../special_calculation.tsv that run on the generic path and differ, see table_test.go.
+# Remove a line once its cell passes.
+f[5]	a * b	f[@+Inf]	f[0]	-	FFF8000000000000
+f[5]	a * b	f[0]	f[@+Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@+Inf]	f[1]	-	FFF8000000000000
+f[5]	a MOD b	f[1]	f[@+Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@+Inf]	f[1]	-	7FF0000000000000
+f[5]	a MOD b	f[@+Inf]	f[-1]	-	FFF8000000000000
+f[5]	a MOD b	f[-1]	f[@+Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@+Inf]	f[2]	-	FFF8000000000000
+f[5]	a MOD b	f[2]	f[@+Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@+Inf]	f[2]	-	7FF0000000000000
+f[5]	a ** b	f[2]	f[@+Inf]	-	7FF0000000000000
+f[5]	a MOD b	f[@+Inf]	f[0.5]	-	FFF8000000000000
+f[5]	a MOD b	f[0.5]	f[@+Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@+Inf]	f[0.5]	-	7FF0000000000000
+f[5]	a MOD b	f[@+Inf]	f[-0.5]	-	FFF8000000000000
+f[5]	a MOD b	f[-0.5]	f[@+Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@+Inf]	f[3]	-	FFF8000000000000
+f[5]	a MOD b	f[3]	f[@+Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@+Inf]	f[3]	-	7FF0000000000000
+f[5]	a ** b	f[3]	f[@+Inf]	-	7FF0000000000000
+f[5]	a MOD b	f[@+Inf]	f[1E308]	-	FFF8000000000000
+f[5]	a MOD b	f[1E308]	f[@+Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@+Inf]	f[1E308]	-	7FF0000000000000
+f[5]	a ** b	f[1E308]	f[@+Inf]	-	7FF0000000000000
+f[5]	a - b	f[@+Inf]	f[@+Inf]	-	FFF8000000000000
+f[5]	a / b	f[@+Inf]	f[@+Inf]	-	FFF8000000000000
+f[5]	a DIV b	f[@+Inf]	f[@+Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@+Inf]	f[@+Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@+Inf]	f[@+Inf]	-	7FF0000000000000
+f[5]	a + b	f[@+Inf]	f[@-Inf]	-	FFF8000000000000
+f[5]	a / b	f[@+Inf]	f[@-Inf]	-	FFF8000000000000
+f[5]	a DIV b	f[@+Inf]	f[@-Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@+Inf]	f[@-Inf]	-	FFF8000000000000
+f[5]	a + b	f[@+Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@+Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@+Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@+Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@+Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@+Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@+Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@-Inf]	f[0]	-	FFF8000000000000
+f[5]	a * b	f[0]	f[@-Inf]	-	FFF8000000000000
+f[5]	a ** b	f[0]	f[@-Inf]	-	7FF0000000000000
+f[5]	a MOD b	f[@-Inf]	f[1]	-	FFF8000000000000
+f[5]	a MOD b	f[1]	f[@-Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@-Inf]	f[1]	-	FFF0000000000000
+f[5]	a MOD b	f[@-Inf]	f[-1]	-	FFF8000000000000
+f[5]	a MOD b	f[-1]	f[@-Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@-Inf]	f[2]	-	FFF8000000000000
+f[5]	a MOD b	f[2]	f[@-Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@-Inf]	f[2]	-	7FF0000000000000
+f[5]	a MOD b	f[@-Inf]	f[0.5]	-	FFF8000000000000
+f[5]	a MOD b	f[0.5]	f[@-Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@-Inf]	f[0.5]	-	7FF0000000000000
+f[5]	a ** b	f[0.5]	f[@-Inf]	-	7FF0000000000000
+f[5]	a MOD b	f[@-Inf]	f[-0.5]	-	FFF8000000000000
+f[5]	a MOD b	f[-0.5]	f[@-Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@-Inf]	f[-0.5]	-	0000000000000000
+f[5]	a ** b	f[-0.5]	f[@-Inf]	-	7FF0000000000000
+f[5]	a MOD b	f[@-Inf]	f[3]	-	FFF8000000000000
+f[5]	a MOD b	f[3]	f[@-Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@-Inf]	f[3]	-	FFF0000000000000
+f[5]	a MOD b	f[@-Inf]	f[1E308]	-	FFF8000000000000
+f[5]	a MOD b	f[1E308]	f[@-Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@-Inf]	f[1E308]	-	7FF0000000000000
+f[5]	a + b	f[@-Inf]	f[@+Inf]	-	FFF8000000000000
+f[5]	a / b	f[@-Inf]	f[@+Inf]	-	FFF8000000000000
+f[5]	a DIV b	f[@-Inf]	f[@+Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@-Inf]	f[@+Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@-Inf]	f[@+Inf]	-	7FF0000000000000
+f[5]	a - b	f[@-Inf]	f[@-Inf]	-	FFF8000000000000
+f[5]	a / b	f[@-Inf]	f[@-Inf]	-	FFF8000000000000
+f[5]	a DIV b	f[@-Inf]	f[@-Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@-Inf]	f[@-Inf]	-	FFF8000000000000
+f[5]	a + b	f[@-Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@-Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@-Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@-Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@-Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@-Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@-Inf]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[0]	-	7FF8000000000000
+f[5]	a + b	f[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[0]	-	7FF8000000000000
+f[5]	a - b	f[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[0]	-	7FF8000000000000
+f[5]	a * b	f[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[1]	-	7FF8000000000000
+f[5]	a + b	f[1]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[1]	-	7FF8000000000000
+f[5]	a - b	f[1]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[1]	-	7FF8000000000000
+f[5]	a * b	f[1]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[1]	-	7FF8000000000000
+f[5]	a / b	f[1]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[1]	-	7FF8000000000000
+f[5]	a DIV b	f[1]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[1]	-	7FF8000000000000
+f[5]	a MOD b	f[1]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[1]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[-1]	-	7FF8000000000000
+f[5]	a + b	f[-1]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[-1]	-	7FF8000000000000
+f[5]	a - b	f[-1]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[-1]	-	7FF8000000000000
+f[5]	a * b	f[-1]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[-1]	-	7FF8000000000000
+f[5]	a / b	f[-1]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[-1]	-	7FF8000000000000
+f[5]	a DIV b	f[-1]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[-1]	-	7FF8000000000000
+f[5]	a MOD b	f[-1]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[-1]	-	7FF8000000000000
+f[5]	a ** b	f[-1]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[2]	-	7FF8000000000000
+f[5]	a + b	f[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[2]	-	7FF8000000000000
+f[5]	a - b	f[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[2]	-	7FF8000000000000
+f[5]	a * b	f[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[2]	-	7FF8000000000000
+f[5]	a / b	f[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[2]	-	7FF8000000000000
+f[5]	a DIV b	f[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[2]	-	7FF8000000000000
+f[5]	a MOD b	f[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[2]	-	7FF8000000000000
+f[5]	a ** b	f[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[0.5]	-	7FF8000000000000
+f[5]	a + b	f[0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[0.5]	-	7FF8000000000000
+f[5]	a - b	f[0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[0.5]	-	7FF8000000000000
+f[5]	a * b	f[0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[0.5]	-	7FF8000000000000
+f[5]	a / b	f[0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[0.5]	-	7FF8000000000000
+f[5]	a DIV b	f[0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[0.5]	-	7FF8000000000000
+f[5]	a MOD b	f[0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[0.5]	-	7FF8000000000000
+f[5]	a ** b	f[0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[-0.5]	-	7FF8000000000000
+f[5]	a + b	f[-0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[-0.5]	-	7FF8000000000000
+f[5]	a - b	f[-0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[-0.5]	-	7FF8000000000000
+f[5]	a * b	f[-0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[-0.5]	-	7FF8000000000000
+f[5]	a / b	f[-0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[-0.5]	-	7FF8000000000000
+f[5]	a DIV b	f[-0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[-0.5]	-	7FF8000000000000
+f[5]	a MOD b	f[-0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[-0.5]	-	7FF8000000000000
+f[5]	a ** b	f[-0.5]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[3]	-	7FF8000000000000
+f[5]	a + b	f[3]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[3]	-	7FF8000000000000
+f[5]	a - b	f[3]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[3]	-	7FF8000000000000
+f[5]	a * b	f[3]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[3]	-	7FF8000000000000
+f[5]	a / b	f[3]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[3]	-	7FF8000000000000
+f[5]	a DIV b	f[3]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[3]	-	7FF8000000000000
+f[5]	a MOD b	f[3]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[3]	-	7FF8000000000000
+f[5]	a ** b	f[3]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[1E308]	-	7FF8000000000000
+f[5]	a + b	f[1E308]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[1E308]	-	7FF8000000000000
+f[5]	a - b	f[1E308]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[1E308]	-	7FF8000000000000
+f[5]	a * b	f[1E308]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[1E308]	-	7FF8000000000000
+f[5]	a / b	f[1E308]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[1E308]	-	7FF8000000000000
+f[5]	a DIV b	f[1E308]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[1E308]	-	7FF8000000000000
+f[5]	a MOD b	f[1E308]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[1E308]	-	7FF8000000000000
+f[5]	a ** b	f[1E308]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[@+Inf]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[@+Inf]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[@+Inf]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[@+Inf]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[@+Inf]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[@+Inf]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[@+Inf]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[@-Inf]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[@-Inf]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[@-Inf]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[@-Inf]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[@-Inf]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[@-Inf]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[@-Inf]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	f[@NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[@NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[@NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[@NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@+Inf]	i[0]	-	FFF8000000000000
+f[5]	a * b	i[0]	f[@+Inf]	-	FFF8000000000000
+f[5]	a * b	f[@+Inf]	int8[0]	-	FFF8000000000000
+f[5]	a * b	int8[0]	f[@+Inf]	-	FFF8000000000000
+f[5]	a * b	f[@+Inf]	p8.2[0]	-	FFF8000000000000
+f[5]	a * b	p8.2[0]	f[@+Inf]	-	FFF8000000000000
+f[5]	a * b	f[@+Inf]	c10[0]	-	FFF8000000000000
+f[5]	a * b	c10[0]	f[@+Inf]	-	FFF8000000000000
+f[5]	a * b	f[@-Inf]	i[0]	-	FFF8000000000000
+f[5]	a * b	i[0]	f[@-Inf]	-	FFF8000000000000
+f[5]	a * b	f[@-Inf]	int8[0]	-	FFF8000000000000
+f[5]	a * b	int8[0]	f[@-Inf]	-	FFF8000000000000
+f[5]	a * b	f[@-Inf]	p8.2[0]	-	FFF8000000000000
+f[5]	a * b	p8.2[0]	f[@-Inf]	-	FFF8000000000000
+f[5]	a * b	f[@-Inf]	c10[0]	-	FFF8000000000000
+f[5]	a * b	c10[0]	f[@-Inf]	-	FFF8000000000000
+f[5]	a + b	f[@NaN]	i[0]	-	7FF8000000000000
+f[5]	a + b	i[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	i[0]	-	7FF8000000000000
+f[5]	a * b	i[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	i[2]	-	7FF8000000000000
+f[5]	a + b	i[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	i[2]	-	7FF8000000000000
+f[5]	a * b	i[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	i[2]	-	7FF8000000000000
+f[5]	a / b	i[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	int8[0]	-	7FF8000000000000
+f[5]	a + b	int8[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	int8[0]	-	7FF8000000000000
+f[5]	a * b	int8[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	int8[2]	-	7FF8000000000000
+f[5]	a + b	int8[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	int8[2]	-	7FF8000000000000
+f[5]	a * b	int8[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	int8[2]	-	7FF8000000000000
+f[5]	a / b	int8[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	p8.2[0]	-	7FF8000000000000
+f[5]	a + b	p8.2[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	p8.2[0]	-	7FF8000000000000
+f[5]	a * b	p8.2[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	p8.2[2]	-	7FF8000000000000
+f[5]	a + b	p8.2[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	p8.2[2]	-	7FF8000000000000
+f[5]	a * b	p8.2[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	p8.2[2]	-	7FF8000000000000
+f[5]	a / b	p8.2[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	c10[0]	-	7FF8000000000000
+f[5]	a + b	c10[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	c10[0]	-	7FF8000000000000
+f[5]	a * b	c10[0]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	c10[2]	-	7FF8000000000000
+f[5]	a + b	c10[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	c10[2]	-	7FF8000000000000
+f[5]	a * b	c10[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	c10[2]	-	7FF8000000000000
+f[5]	a / b	c10[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	n4[0002]	-	7FF8000000000000
+f[5]	a + b	n4[0002]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	n4[0002]	-	7FF8000000000000
+f[5]	a * b	n4[0002]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	n4[0002]	-	7FF8000000000000
+f[5]	a / b	n4[0002]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	b[2]	-	7FF8000000000000
+f[5]	a + b	b[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	b[2]	-	7FF8000000000000
+f[5]	a * b	b[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	b[2]	-	7FF8000000000000
+f[5]	a / b	b[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	s[2]	-	7FF8000000000000
+f[5]	a + b	s[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	s[2]	-	7FF8000000000000
+f[5]	a * b	s[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	s[2]	-	7FF8000000000000
+f[5]	a / b	s[2]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	x4[00000002]	-	7FF8000000000000
+f[5]	a + b	x4[00000002]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	x4[00000002]	-	7FF8000000000000
+f[5]	a * b	x4[00000002]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	x4[00000002]	-	7FF8000000000000
+f[5]	a / b	x4[00000002]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	d[00010103]	-	7FF8000000000000
+f[5]	a + b	d[00010103]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	d[00010103]	-	7FF8000000000000
+f[5]	a * b	d[00010103]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	d[00010103]	-	7FF8000000000000
+f[5]	a / b	d[00010103]	f[@NaN]	-	7FF8000000000000
+f[5]	a + b	f[@NaN]	t[000002]	-	7FF8000000000000
+f[5]	a + b	t[000002]	f[@NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	t[000002]	-	7FF8000000000000
+f[5]	a * b	t[000002]	f[@NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	t[000002]	-	7FF8000000000000
+f[5]	a / b	t[000002]	f[@NaN]	-	7FF8000000000000
+decfloat34[5]	a + b	f[@+Inf]	decfloat34[1]	-	+Infinity
+f[5]	a + b	f[@+Inf]	decfloat34[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a * b	f[@+Inf]	decfloat34[1]	-	+Infinity
+f[5]	a * b	f[@+Inf]	decfloat34[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a / b	f[@+Inf]	decfloat34[1]	-	+Infinity
+f[5]	a / b	f[@+Inf]	decfloat34[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a + b	f[@+Inf]	decfloat34[0]	-	+Infinity
+f[5]	a + b	f[@+Inf]	decfloat34[0]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a * b	f[@+Inf]	decfloat34[0]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
+f[5]	a * b	f[@+Inf]	decfloat34[0]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+decfloat34[5]	a / b	f[@+Inf]	decfloat34[0]	-	+Infinity
+f[5]	a / b	f[@+Inf]	decfloat34[0]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a + b	f[@-Inf]	decfloat34[1]	-	-Infinity
+f[5]	a + b	f[@-Inf]	decfloat34[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a * b	f[@-Inf]	decfloat34[1]	-	-Infinity
+f[5]	a * b	f[@-Inf]	decfloat34[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a / b	f[@-Inf]	decfloat34[1]	-	-Infinity
+f[5]	a / b	f[@-Inf]	decfloat34[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a + b	f[@-Inf]	decfloat34[0]	-	-Infinity
+f[5]	a + b	f[@-Inf]	decfloat34[0]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a * b	f[@-Inf]	decfloat34[0]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
+f[5]	a * b	f[@-Inf]	decfloat34[0]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+decfloat34[5]	a / b	f[@-Inf]	decfloat34[0]	-	-Infinity
+f[5]	a / b	f[@-Inf]	decfloat34[0]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a + b	f[@NaN]	decfloat34[1]	-	NaN
+f[5]	a + b	f[@NaN]	decfloat34[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a * b	f[@NaN]	decfloat34[1]	-	NaN
+f[5]	a * b	f[@NaN]	decfloat34[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a / b	f[@NaN]	decfloat34[1]	-	NaN
+f[5]	a / b	f[@NaN]	decfloat34[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a + b	f[@NaN]	decfloat34[0]	-	NaN
+f[5]	a + b	f[@NaN]	decfloat34[0]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a * b	f[@NaN]	decfloat34[0]	-	NaN
+f[5]	a * b	f[@NaN]	decfloat34[0]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+decfloat34[5]	a / b	f[@NaN]	decfloat34[0]	-	NaN
+f[5]	a / b	f[@NaN]	decfloat34[0]	-	EXC:CX_SY_CONVERSION_NO_NUMBER,4014000000000000
+i[5]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+i[5]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+int8[5]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+int8[5]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+b[5]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,0
+b[5]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,0
+s[5]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,0
+s[5]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,0
+p8.2[5]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+p8.2[5]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+c24[QQQQ]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ                    ]
+c24[QQQQ]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ                    ]
+c4[QQQQ]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ]
+c4[QQQQ]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ]
+n10[7777777777]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[7777777777]
+n10[7777777777]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[7777777777]
+d[19990102]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[19990102]
+d[19990102]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[19990102]
+t[010203]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[010203]
+t[010203]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[010203]
+x4[ABABABAB]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABABABAB
+x4[ABABABAB]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABABABAB
+string[QQ]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQ]
+string[QQ]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQ]
+xstring[ABAB]	- a	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABAB
+xstring[ABAB]	abs( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABAB
+decfloat16[5]	a + 0	f[@+Inf]	-	-	+Infinity
+decfloat16[5]	- a	f[@+Inf]	-	-	-Infinity
+decfloat16[5]	abs( a )	f[@+Inf]	-	-	+Infinity
+decfloat34[5]	a + 0	f[@+Inf]	-	-	+Infinity
+decfloat34[5]	- a	f[@+Inf]	-	-	-Infinity
+decfloat34[5]	abs( a )	f[@+Inf]	-	-	+Infinity
+i[5]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+i[5]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+int8[5]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+int8[5]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+b[5]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,0
+b[5]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,0
+s[5]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,0
+s[5]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,0
+p8.2[5]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+p8.2[5]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+c24[QQQQ]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ                    ]
+c24[QQQQ]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ                    ]
+c4[QQQQ]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ]
+c4[QQQQ]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ]
+n10[7777777777]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[7777777777]
+n10[7777777777]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[7777777777]
+d[19990102]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[19990102]
+d[19990102]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[19990102]
+t[010203]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[010203]
+t[010203]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[010203]
+x4[ABABABAB]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABABABAB
+x4[ABABABAB]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABABABAB
+string[QQ]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQ]
+string[QQ]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQ]
+xstring[ABAB]	- a	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABAB
+xstring[ABAB]	abs( a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABAB
+decfloat16[5]	a + 0	f[@-Inf]	-	-	-Infinity
+decfloat16[5]	- a	f[@-Inf]	-	-	+Infinity
+decfloat16[5]	abs( a )	f[@-Inf]	-	-	+Infinity
+decfloat34[5]	a + 0	f[@-Inf]	-	-	-Infinity
+decfloat34[5]	- a	f[@-Inf]	-	-	+Infinity
+decfloat34[5]	abs( a )	f[@-Inf]	-	-	+Infinity
+i[5]	a + 0	f[@NaN]	-	-	-2147483648
+i[5]	- a	f[@NaN]	-	-	-2147483648
+i[5]	abs( a )	f[@NaN]	-	-	-2147483648
+int8[5]	a + 0	f[@NaN]	-	-	-9223372036854775808
+int8[5]	- a	f[@NaN]	-	-	-9223372036854775808
+int8[5]	abs( a )	f[@NaN]	-	-	-9223372036854775808
+b[5]	a + 0	f[@NaN]	-	-	0
+b[5]	- a	f[@NaN]	-	-	0
+b[5]	abs( a )	f[@NaN]	-	-	0
+s[5]	a + 0	f[@NaN]	-	-	0
+s[5]	- a	f[@NaN]	-	-	0
+s[5]	abs( a )	f[@NaN]	-	-	0
+p8.2[5]	a + 0	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+p8.2[5]	- a	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+p8.2[5]	abs( a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+c24[QQQQ]	a + 0	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ                    ]
+c24[QQQQ]	- a	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ                    ]
+c24[QQQQ]	abs( a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ                    ]
+c4[QQQQ]	a + 0	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ]
+c4[QQQQ]	- a	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ]
+c4[QQQQ]	abs( a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQQ]
+n10[7777777777]	a + 0	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[7777777777]
+n10[7777777777]	- a	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[7777777777]
+n10[7777777777]	abs( a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[7777777777]
+d[19990102]	a + 0	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[19990102]
+d[19990102]	- a	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[19990102]
+d[19990102]	abs( a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[19990102]
+t[010203]	a + 0	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[010203]
+t[010203]	- a	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[010203]
+t[010203]	abs( a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[010203]
+x4[ABABABAB]	a + 0	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABABABAB
+x4[ABABABAB]	- a	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABABABAB
+x4[ABABABAB]	abs( a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABABABAB
+string[QQ]	a + 0	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQ]
+string[QQ]	- a	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQ]
+string[QQ]	abs( a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQ]
+xstring[ABAB]	a + 0	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABAB
+xstring[ABAB]	- a	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABAB
+xstring[ABAB]	abs( a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,ABAB
+f[5]	a + 0	f[@NaN]	-	-	7FF8000000000000
+decfloat16[5]	a + 0	f[@NaN]	-	-	NaN
+decfloat16[5]	- a	f[@NaN]	-	-	-NaN
+decfloat16[5]	abs( a )	f[@NaN]	-	-	NaN
+decfloat34[5]	a + 0	f[@NaN]	-	-	NaN
+decfloat34[5]	- a	f[@NaN]	-	-	-NaN
+decfloat34[5]	abs( a )	f[@NaN]	-	-	NaN
+f[5]	ipow( base = a exp = 1 )	f[@+Inf]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	ipow( base = a exp = -1 )	f[@+Inf]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	ipow( base = 2 exp = a )	f[@+Inf]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	ipow( base = a exp = 1 )	f[@-Inf]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	ipow( base = a exp = -1 )	f[@-Inf]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	ipow( base = 2 exp = a )	f[@-Inf]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	ipow( base = a exp = 2 )	f[@NaN]	-	-	7FF8000000000000
+f[5]	ipow( base = a exp = 3 )	f[@NaN]	-	-	7FF8000000000000
+f[5]	ipow( base = a exp = -1 )	f[@NaN]	-	-	7FF8000000000000
+f[5]	ipow( base = 2 exp = a )	f[@NaN]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	0 - a	f[@NaN]	-	-	7FF8000000000000
+f[5]	a * -1	f[@NaN]	-	-	7FF8000000000000
+f[5]	a * a	f[@NaN]	-	-	7FF8000000000000
+f[5]	a + a	f[@NaN]	-	-	7FF8000000000000
+f[@+Inf]	r *= 0	-	-	-	FFF8000000000000
+f[0]	r *= a	f[@+Inf]	-	-	FFF8000000000000
+f[@-Inf]	r *= 0	-	-	-	FFF8000000000000
+f[0]	r *= a	f[@-Inf]	-	-	FFF8000000000000
+f[@NaN]	r += 1	-	-	-	7FF8000000000000
+f[@NaN]	r -= 1	-	-	-	7FF8000000000000
+f[@NaN]	r *= 0	-	-	-	7FF8000000000000
+f[@NaN]	r /= 2	-	-	-	7FF8000000000000
+f[@NaN]	ADD 1 TO r	-	-	-	7FF8000000000000
+f[5]	r += a	f[@NaN]	-	-	7FF8000000000000
+i[5]	r += a	f[@NaN]	-	-	-2147483648
+f[0]	r += a	f[@NaN]	-	-	7FF8000000000000
+f[5]	r *= a	f[@NaN]	-	-	7FF8000000000000
+i[5]	r *= a	f[@NaN]	-	-	-2147483648
+f[0]	r *= a	f[@NaN]	-	-	7FF8000000000000
+f[5]	r /= a	f[@NaN]	-	-	7FF8000000000000
+i[5]	r /= a	f[@NaN]	-	-	-2147483648
+DATA	CONV decfloat34( a + 0 )	f[@+Inf]	-	-	decfloat34:+Infinity
+DATA	CONV decfloat16( a + 0 )	f[@+Inf]	-	-	decfloat16:+Infinity
+DATA	CONV decfloat34( a + 0 )	f[@-Inf]	-	-	decfloat34:-Infinity
+DATA	CONV decfloat16( a + 0 )	f[@-Inf]	-	-	decfloat16:-Infinity
+DATA	a + 1	f[@NaN]	-	-	f:7FF8000000000000
+DATA	CONV decfloat34( a + 0 )	f[@NaN]	-	-	decfloat34:NaN
+DATA	CONV decfloat16( a + 0 )	f[@NaN]	-	-	decfloat16:NaN
+DATA	CONV i( a + 0 )	f[@NaN]	-	-	i:-2147483648
+DATA	CONV string( a + 0 )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+f[5]	a + b	f[@NaN]	f[@-NaN]	-	7FF8000000000000
+f[5]	a - b	f[@NaN]	f[@-NaN]	-	7FF8000000000000
+f[5]	a * b	f[@NaN]	f[@-NaN]	-	7FF8000000000000
+f[5]	a / b	f[@NaN]	f[@-NaN]	-	7FF8000000000000
+f[5]	a DIV b	f[@NaN]	f[@-NaN]	-	7FF8000000000000
+f[5]	a MOD b	f[@NaN]	f[@-NaN]	-	7FF8000000000000
+f[5]	a ** b	f[@NaN]	f[@-NaN]	-	7FF8000000000000
+f[5]	a + b	f[@-NaN]	f[@NaN]	-	FFF8000000000000
+f[5]	a - b	f[@-NaN]	f[@NaN]	-	FFF8000000000000
+f[5]	a * b	f[@-NaN]	f[@NaN]	-	FFF8000000000000
+f[5]	a / b	f[@-NaN]	f[@NaN]	-	FFF8000000000000
+f[5]	a DIV b	f[@-NaN]	f[@NaN]	-	FFF8000000000000
+f[5]	a MOD b	f[@-NaN]	f[@NaN]	-	FFF8000000000000
+f[5]	a ** b	f[@-NaN]	f[@NaN]	-	FFF8000000000000
+f[5]	a + b	f[@-NaN]	f[@-NaN]	-	FFF8000000000000
+f[5]	a - b	f[@-NaN]	f[@-NaN]	-	FFF8000000000000
+f[5]	a * b	f[@-NaN]	f[@-NaN]	-	FFF8000000000000
+f[5]	a / b	f[@-NaN]	f[@-NaN]	-	FFF8000000000000
+f[5]	a DIV b	f[@-NaN]	f[@-NaN]	-	FFF8000000000000
+f[5]	a MOD b	f[@-NaN]	f[@-NaN]	-	FFF8000000000000
+f[5]	a ** b	f[@-NaN]	f[@-NaN]	-	FFF8000000000000
+f[5]	a + b	f[@-NaN]	f[1]	-	FFF8000000000000
+f[5]	a - b	f[@-NaN]	f[1]	-	FFF8000000000000
+f[5]	a * b	f[@-NaN]	f[1]	-	FFF8000000000000
+f[5]	a / b	f[@-NaN]	f[1]	-	FFF8000000000000
+f[5]	a DIV b	f[@-NaN]	f[1]	-	FFF8000000000000
+f[5]	a MOD b	f[@-NaN]	f[1]	-	FFF8000000000000
+f[5]	a ** b	f[@-NaN]	f[1]	-	7FF8000000000000
+f[5]	a + b	f[@-NaN]	f[0]	-	FFF8000000000000
+f[5]	a - b	f[@-NaN]	f[0]	-	FFF8000000000000
+f[5]	a * b	f[@-NaN]	f[0]	-	FFF8000000000000
+f[5]	a + b	f[@-NaN]	f[@+Inf]	-	FFF8000000000000
+f[5]	a - b	f[@-NaN]	f[@+Inf]	-	FFF8000000000000
+f[5]	a * b	f[@-NaN]	f[@+Inf]	-	FFF8000000000000
+f[5]	a / b	f[@-NaN]	f[@+Inf]	-	FFF8000000000000
+f[5]	a DIV b	f[@-NaN]	f[@+Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@-NaN]	f[@+Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@-NaN]	f[@+Inf]	-	FFF8000000000000
+f[5]	a + b	f[@-NaN]	f[@-Inf]	-	FFF8000000000000
+f[5]	a - b	f[@-NaN]	f[@-Inf]	-	FFF8000000000000
+f[5]	a * b	f[@-NaN]	f[@-Inf]	-	FFF8000000000000
+f[5]	a / b	f[@-NaN]	f[@-Inf]	-	FFF8000000000000
+f[5]	a DIV b	f[@-NaN]	f[@-Inf]	-	FFF8000000000000
+f[5]	a MOD b	f[@-NaN]	f[@-Inf]	-	FFF8000000000000
+f[5]	a ** b	f[@-NaN]	f[@-Inf]	-	FFF8000000000000
+f[5]	a + b	f[1]	f[@-NaN]	-	FFF8000000000000
+f[5]	a - b	f[1]	f[@-NaN]	-	FFF8000000000000
+f[5]	a * b	f[1]	f[@-NaN]	-	FFF8000000000000
+f[5]	a / b	f[1]	f[@-NaN]	-	FFF8000000000000
+f[5]	a DIV b	f[1]	f[@-NaN]	-	FFF8000000000000
+f[5]	a MOD b	f[1]	f[@-NaN]	-	FFF8000000000000
+f[5]	a + b	f[0]	f[@-NaN]	-	FFF8000000000000
+f[5]	a - b	f[0]	f[@-NaN]	-	FFF8000000000000
+f[5]	a * b	f[0]	f[@-NaN]	-	FFF8000000000000
+f[5]	a ** b	f[0]	f[@-NaN]	-	FFF8000000000000
+f[5]	a + b	f[@+Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a - b	f[@+Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a * b	f[@+Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a / b	f[@+Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a DIV b	f[@+Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a MOD b	f[@+Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a ** b	f[@+Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a + b	f[@-Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a - b	f[@-Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a * b	f[@-Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a / b	f[@-Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a DIV b	f[@-Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a MOD b	f[@-Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	a ** b	f[@-Inf]	f[@-NaN]	-	FFF8000000000000
+f[5]	ipow( base = a exp = 2 )	f[@-NaN]	-	-	FFF8000000000000
+f[5]	a + 1	f[@-NaN]	-	-	FFF8000000000000
+f[5]	1 + a	f[@-NaN]	-	-	FFF8000000000000
+f[5]	1 - a	f[@-NaN]	-	-	FFF8000000000000
+f[5]	a * 1	f[@-NaN]	-	-	FFF8000000000000
+f[5]	1 / a	f[@-NaN]	-	-	FFF8000000000000
+f[5]	a / 1	f[@-NaN]	-	-	FFF8000000000000
+i[5]	ipow( base = b exp = a )	f[@+Inf]	i[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
+p8.2[5]	ipow( base = b exp = a )	f[@+Inf]	p8.2[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5.00
+int8[5]	ipow( base = b exp = a )	f[@+Inf]	int8[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
+i[5]	ipow( base = b exp = a )	f[@-Inf]	i[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
+p8.2[5]	ipow( base = b exp = a )	f[@-Inf]	p8.2[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5.00
+int8[5]	ipow( base = b exp = a )	f[@-Inf]	int8[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
+i[5]	ipow( base = b exp = a )	f[@NaN]	i[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
+p8.2[5]	ipow( base = b exp = a )	f[@NaN]	p8.2[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5.00
+int8[5]	ipow( base = b exp = a )	f[@NaN]	int8[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5

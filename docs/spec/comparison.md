@@ -25,7 +25,7 @@ the case mapping ([`case_upper.tsv`](../../runtime/go/abap/testdata/case_upper.t
 **Comparisons (2026-11-26): specified; the comparison of two data objects is implemented in the runtime**
 (`abap.Compare`, `runtime/go/abap/compare.go`), which passes every cell. The test cases are
 [`testdata/comparison.tsv`](../../runtime/go/abap/testdata/comparison.tsv), every ordered pair of 162 values over all
-elementary kinds (26,244 cells), and
+elementary kinds, and cells on `d` and `t` against `string` (26,256 cells), and
 [`testdata/comparison_random.tsv`](../../runtime/go/abap/testdata/comparison_random.tsv), 3,000 random pairs held
 out while the rules were worked out, which the runtime passed without a change. Logical expressions, arithmetic
 operands, literals and syntax errors are in
@@ -122,10 +122,11 @@ The characters are compared from the left by their code, the first difference de
 - **d or t with c, n or string**: with `c` or `n`, if the lengths differ, the longer operand is cut to the length of
   the shorter one when only blanks are cut (for a `t` also zeros: `t '120000'` equals `c '12'` and `n4 '1200'`,
   `d '20240229'` equals `c '20240229  '`); otherwise the shorter one is padded with blanks, also an `n`
-  (`n4 '0000'` is less than `d '00000000'`, `n4 '0007'` greater than `d '00010108'`). With a `string`, a `d` is
-  compared as it is; for a `t` a string shorter than six characters is first padded with zeros on the right
-  (`` `12` `` equals `t '120000'` and is greater than `t '12    '`, `` `` `` equals `t '000000'`), a longer one is
-  compared as it is.
+  (`n4 '0000'` is less than `d '00000000'`, `n4 '0007'` greater than `d '00010108'`). With a `string`, a `d` and
+  the string both lose their trailing blanks, then they are compared as two strings (`d '20240229'` equals
+  `` `20240229 ` `` but is less than `` `20240229 x` ``); for a `t` a string shorter than six characters is first
+  padded with zeros on the right (`` `12` `` equals `t '120000'` and is greater than `t '12    '`, `` `` `` equals
+  `t '000000'`), a longer one is compared as it is, trailing blanks included.
 - **d** with **d** and **t** with **t** compare their characters: a valid later date or time is greater.
 
 ## 4. Byte-like and time stamp comparison types

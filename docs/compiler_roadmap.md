@@ -112,8 +112,8 @@ Exit criteria:
   and in the value the target is left with, except where the specifications say they differ by design: a pair
   without a comparison type (a syntax error with static types, `COMPARE_NOT_SUPPORTED` on the generic path) and an
   `f` NaN compared with an `f` ([spec/special_values.md](spec/special_values.md)). Those cells have their own
-  expected result on the static path. Today the predicate, case mapping and special value tables are run by
-  no test, and the calculation contexts and logical expressions only in part
+  expected result on the static path. Today every one of these tables is read by a runner on the generic path (step
+  2; the cells of operations the runtime lacks wait), and few of them also run end to end
 - [ ] the memory layout written down per kind, its invariants checked by the tests
 - [ ] the built-in functions and the string and byte processing statements of the milestone specified as a rule
   table (`spec/functions.md` and its test cases): per function or statement form and operand kind the result type
@@ -163,7 +163,8 @@ compiler and can be written ahead of their step.
      third item) is to call it from the programs it builds
    - every rule table run against the generic path. Runners are added for the tables no test reads yet
      (`calculation_contexts`, `comparison_expr`, `comparison_predicate*`, `case_upper`, `special_*`); cells of
-     operations the runtime lacks run as todos, as the transpiler fixtures do, so progress shows
+     operations the runtime lacks run as todos, as the transpiler fixtures do, so progress shows. Done 2026-11-28
+     (`runtime/go/abap/table_test.go`, under "The compiler")
    - an end-to-end runner that turns the cells of a table into compiled programs, many cells per program to keep
      builds short, as `test/result_field.test.ts` does for the result fields; the same todo rule
 3. [ ] **Special values on the generic path** (details under "Next"): decided first how an executable ends where
@@ -316,6 +317,23 @@ Done:
   the decimal floating point special values decided for step 3. `abap.CheckType` and `abap.CheckValue` check them, and
   the Go test runners call the check after each cell; every cell they run holds. Found on the way and fixed: a `d`
   started as blanks instead of `00000000`
+- every rule table on the generic path (2026-11-28, `runtime/go/abap/table_test.go`), `comparison_in*.tsv` apart
+  (`IN`), and `write.tsv` and `value_literal.tsv`, which have their own runners. A cell passes, is pending (it runs and
+  differs; listed line for line in `runtime/go/abap/testdata/pending/`), is unsupported (the runtime lacks the
+  operation or cannot hold the value; counted by reason) or says nothing about the generic path (a syntax error with
+  static types, `IN`, the order of a static `f` pair with a NaN). A Go test has no todo state, so the list stands in
+  for it: the test fails when an unlisted cell differs, when a listed one passes and when a listed line is no pending
+  cell any more; `go test ./abap -update-pending` rewrites the lists, and `go test ./abap -run Table -v` shows the
+  counts. `go test ./abap` shows none of them otherwise
+  - pending: 1,453 cells, all of special values (step 3). Converting an `f` special value (in a move, in a
+    comparison with a decimal floating point number, for `DO` or a subfield) mostly crashes the runtime today, which
+    a compiled program cannot reach (`SPECIAL_VALUE_NOT_SUPPORTED`)
+  - unsupported: 12,654 cells, those of the predicates and string, byte and bit operators, the case mapping, string
+    templates, the numeric functions the runtime lacks, `EXACT` of a data object, `boolc( )`, `xsdbool( )`,
+    `utclong_current( )` and the decimal floating point special values
+  - found on the way and fixed: a `d` compared with a `string` kept the trailing blanks, so the `d` of 2024-02-29
+    did not equal `` `20240229 ` ``, against the cell of `comparison_expr.tsv`. Both operands are expected to lose
+    their trailing blanks ([spec/comparison.md](spec/comparison.md))
 - the arithmetic tests of abaplint/transpiler as end-to-end fixtures (2026-11-25, `test/transpiler/*.txt`, run by
   `test/transpiler.test.ts`, MIT, see `NOTICE`): the 157 ABAP snippets of `test/operators/arithmetics*.ts`,
   `mod.ts`, `test/types/*_operations.ts`, `integer8_calculation_type.ts` and `conversion_no_number.ts`, one
@@ -577,9 +595,10 @@ Done:
   rules of `d` and `t` against text), the conversion errors that end the program (`CONVT_NO_NUMBER`,
   `CONVT_OVERFLOW`, `CONVT_NO_DATETIME`, `COMPARE_NOT_SUPPORTED`), arithmetic expressions as operands (one calculation
   type for both sides, also the comparison type), `NOT`/`AND`/`OR`/`EQUIV` with left-to-right short-circuit
-  evaluation, literals and the syntax errors; 26,244 grid cells (`comparison.tsv`), 3,000 held-out random cells
-  (`comparison_random.tsv`) and 404 logical-expression cells (`comparison_expr.tsv`). Implemented in the runtime as
-  `abap.Compare` (`compare.go`), which passes the grid and the held-out cells
+  evaluation, literals and the syntax errors; 26,256 cells (`comparison.tsv`, the grid and cells on `d` and `t`
+  against `string`), 3,000 held-out random cells (`comparison_random.tsv`) and 404 logical-expression cells
+  (`comparison_expr.tsv`). Implemented in the runtime as `abap.Compare` (`compare.go`), which passes the grid and the
+  held-out cells
 - precedence and overflow in the calculation type table (2026-11-24): `**` binds before the sign, the sign before
   `* / DIV MOD`, a negative literal is one operand; overflow raises the same exception in assignments, assignment
   operators, `ADD`/`SUBTRACT`/`MULTIPLY`/`DIVIDE`, `CONV`/`EXACT` (whose type takes part in the calculation type),
@@ -594,8 +613,8 @@ Done:
 - special values, [spec/special_values.md](spec/special_values.md) (2026-11-27): what the conversions, arithmetic,
   functions, comparisons, string templates, `CASE`, `DO` and subfields do with an `f` holding `+Inf`, `-Inf` or NaN
   and a decimal floating point number holding an infinity or a NaN; 8,407 cells (`special_*.tsv`, specified, not
-  run by the tests yet). Open: `SORT` and table statements, parameters, Open SQL, `out->write( )`, the other
-  built-in functions. The implementation is under "The compiler", "Next"
+  implemented; run by the Go tests as far as the runtime can). Open: `SORT` and table statements, parameters, Open
+  SQL, `out->write( )`, the other built-in functions. The implementation is under "The compiler", "Next"
 
 What the tables have to settle, by example: the issues raised in abaplint/transpiler from #2019 on are one-off
 findings of exactly these rules. Of 73, 57 fall inside the four tables or the structure rules (conversion 17,
@@ -608,9 +627,9 @@ whose expected behaviour contradicts a spec is reopened there.
   "Predicate expressions and comparison operators": `IS INITIAL`, the string operators with their `CP` patterns,
   case mapping and `sy-fdpos`, the byte and bit operators, and `IN` with the order in which the rows of a ranges
   table are evaluated; 1,703 cells (`comparison_predicate.tsv`), 596 of `IN` (`comparison_in.tsv`), 4,779 held-out
-  random cells, 114 logical expressions with static types and the case mapping (`case_upper.tsv`). Specified, not run
-  by the tests yet. Open: a `CP` pattern ending in a `#` that escapes nothing, a numeric built-in function as the
-  right operand of an operator
+  random cells, 114 logical expressions with static types and the case mapping (`case_upper.tsv`). Specified, not
+  implemented; the Go tests read them as unsupported, those of `IN` apart. Open: a `CP` pattern ending in a `#` that
+  escapes nothing, a numeric built-in function as the right operand of an operator
 
 Next:
 - [ ] the rest of the comparison table: `IS ASSIGNED`, `IS BOUND`, `IS SUPPLIED`, `IS INSTANCE OF` and the predicate

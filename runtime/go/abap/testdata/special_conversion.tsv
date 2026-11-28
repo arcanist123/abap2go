@@ -1,4 +1,4 @@
-# Conversions of the special values, see docs/spec/special_values.md. Not run by the tests yet.
+# Conversions of the special values, see docs/spec/special_values.md.
 # Columns: source type, source value, target type[start value], expected: the value of the target, or
 # EXC:<class>,<value left in the target>. Values read as in conversion.tsv. A special source value is written
 # @+Inf, @-Inf, @NaN or @-NaN (docs/spec/special_values.md, "Notation", says how a program gets each one). A

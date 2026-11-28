@@ -1,4 +1,4 @@
-# Arithmetic with the special values, see docs/spec/special_values.md. Not run by the tests yet.
+# Arithmetic with the special values, see docs/spec/special_values.md.
 # Columns as in calculation.tsv: target, expression or statement, operands a and b, -, expected. The target is
 # type[start value] of the result field of `result = expression.` or of an assignment operator or ADD on it, or
 # DATA for `DATA(result) = expression.` and for CONV and EXACT assigned to such a declaration, whose expected
