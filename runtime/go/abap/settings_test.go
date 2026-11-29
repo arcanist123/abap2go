@@ -52,7 +52,7 @@ func TestUserSetupRefused(t *testing.T) {
 		{`{"users": [{"user": "a", "dateFormat": "7"}]}`, "", "date format 7 is not supported yet"},
 		{`{"users": [{"user": "a", "dateFormat": "0"}]}`, "", "is not a date format"},
 		{`{"users": [{"user": "a", "decimalNotation": "Z"}]}`, "", "is not a decimal notation"},
-		{`{"users": [{"user": "a", "timeFormat": "1"}]}`, "", "time format 1 is not supported yet"},
+		{`{"users": [{"user": "a", "timeFormat": "5"}]}`, "", `time format "5" is not a time format`},
 		{`{"users": [{"user": "a", "datfm": "1"}]}`, "", "unknown field"},
 		{`{"users": [{"dateFormat": "1"}]}`, "", "has no user"},
 	}

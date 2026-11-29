@@ -32,15 +32,6 @@ function textLiteral(literal: Node): Literal {
   return { type: "string", value };
 }
 
-/**
- * Where the type of a variable comes from, as far as WRITE cares: a built-in type has the output length of
- * docs/spec/write.md, a data element brings its own.
- */
-export type TypeOrigin =
-  | { kind: "builtin" }
-  | { kind: "data_element"; name: string }
-  | { kind: "other"; text: string };
-
 const BUILTIN_TYPE = /^(c|n|x|p|d|t|i|int8|f|decfloat16|decfloat34|string|xstring|utclong)$/i;
 
 /**
@@ -49,7 +40,8 @@ const BUILTIN_TYPE = /^(c|n|x|p|d|t|i|int8|f|decfloat16|decfloat34|string|xstrin
  * types (INT1, INT2).
  */
 export class Variables {
-  private readonly origins = new Map<string, TypeOrigin>();
+  /** The variables declared with a built-in type, lower case. */
+  private readonly builtin = new Set<string>();
 
   /** methods: the method names of the class being lowered, lower case; a method hides a built-in function. */
   constructor(readonly dump: Dump, private readonly file: SourceFile, private readonly methods: ReadonlySet<string> = new Set()) {}
@@ -59,52 +51,19 @@ export class Variables {
     return this.methods.has(name.toLowerCase());
   }
 
-  /** Records where the type of a declared variable comes from, from its DATA statement. */
+  /** Records from its DATA statement whether a variable is declared with a built-in type. */
   declare(name: string, statement: Node): void {
     const text = statement.concatTokens();
     const typeName = /\bTYPE\s+([^\s.]+)/i.exec(text)?.[1];
-    let origin: TypeOrigin;
-    if (/\bLIKE\b/i.test(text)) {
-      origin = { kind: "other", text: "LIKE" };
-    } else if (typeName === undefined || BUILTIN_TYPE.test(typeName)) {
-      origin = { kind: "builtin" };
-    } else if (this.dump.object("DTEL", typeName) !== undefined) {
-      origin = { kind: "data_element", name: typeName.toUpperCase() };
+    if (!/\bLIKE\b/i.test(text) && (typeName === undefined || BUILTIN_TYPE.test(typeName))) {
+      this.builtin.add(name.toLowerCase());
     } else {
-      origin = { kind: "other", text: typeName };
+      this.builtin.delete(name.toLowerCase());
     }
-    this.origins.set(name.toLowerCase(), origin);
   }
 
-  /**
-   * Refused unless WRITE formats the variable by the rules of docs/spec/write.md: a built-in type, or a
-   * data element with the output length of its built-in type and no conversion exit (the sign flag of a domain
-   * does not change the output).
-   */
-  checkWriteFormat(v: IRVariable, where: Where): void {
-    const origin = this.origins.get(v.name) ?? { kind: "other", text: "an unknown declaration" };
-    if (origin.kind === "builtin") {
-      return;
-    }
-    if (origin.kind === "other") {
-      throw notCompiled(`WRITE of ${v.name}: typed with ${origin.text}; only built-in types and data elements are compiled yet`, where);
-    }
-    const dtel = this.dump.object("DTEL", origin.name);
-    const domainName = dtel?.attribute("DOMNAME") ?? "";
-    const attributes = domainName === "" ? dtel : this.dump.object("DOMA", domainName);
-    if (attributes === undefined) {
-      throw notCompiled(`WRITE of ${v.name}: domain ${domainName} of data element ${origin.name} not found`, where);
-    }
-    const convexit = attributes.attribute("CONVEXIT");
-    if (convexit !== "") {
-      throw notCompiled(`WRITE of ${v.name}: conversion exit ${convexit} of data element ${origin.name} is not compiled yet`, where);
-    }
-    const builtin = outputLength(v.type);
-    const outputLen = parseInt(attributes.attribute("OUTPUTLEN") || "0", 10);
-    if (builtin === undefined || outputLen !== builtin) {
-      throw notCompiled(`WRITE of ${v.name}: data element ${origin.name} has output length ${outputLen}, `
-        + `only the output length of the built-in type (${builtin ?? "none"}) is compiled yet`, where);
-    }
+  isBuiltinType(v: IRVariable): boolean {
+    return this.builtin.has(v.name);
   }
 
   /** The variable that token names; refused if it is not a variable of the root. */
@@ -122,25 +81,6 @@ export class Variables {
   }
 }
 
-/** The output length WRITE gives a built-in type (docs/spec/write.md); undefined for string and xstring. */
-export function outputLength(t: IRType): number | undefined {
-  switch (t.kind) {
-    case "c": case "n": return t.length;
-    case "x": return 2 * t.length;
-    case "p": return 2 * t.length + (t.decimals > 0 ? 1 : 0);
-    case "d": return 8;
-    case "t": return 6;
-    case "i": return 11;
-    case "int8": return 20;
-    case "b": return 3;
-    case "s": return 6;
-    case "f": case "decfloat16": return 24;
-    case "decfloat34": return 46;
-    case "utclong": return 30;
-    case "string": case "xstring": return undefined;
-  }
-}
-
 /** The elementary type abaplint gives a variable; any other is refused. */
 export function irType(type: DumpType, name: string, where: Where): IRType {
   if (type.kind === "other") {
@@ -153,7 +93,7 @@ const SIMPLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** A Source that is a literal, a variable or a subfield of a variable, perhaps in parentheses; any other is refused. */
 /**
- * WRITE and out->write( ) of an f or a decimal floating point number are refused: either can hold an infinity or a
+ * out->write( ) of an f or a decimal floating point number is refused: either can hold an infinity or a
  * NaN, whose output is not specified (docs/spec/special_values.md). String templates will take their place.
  */
 export function refuseSpecialOutput(value: IRSource, statement: string, where: Where): void {

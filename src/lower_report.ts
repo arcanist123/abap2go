@@ -2,7 +2,7 @@ import { Dump, DumpObject, Node } from "./dump/model";
 import { BuildError, InternalError, lowerEach, notCompiled } from "./errors";
 import { IRReport, IRStatement } from "./ir";
 import { BlockLowerer } from "./lower_block";
-import { lowerSource, refuseSpecialOutput, Variables, Where } from "./lower_common";
+import { lowerSource, Variables, Where } from "./lower_common";
 
 /** Lowers an executable program. Only START-OF-SELECTION is compiled, explicit or implicit, in one or more blocks. */
 export function lowerReport(dump: Dump, obj: DumpObject): IRReport {
@@ -64,7 +64,7 @@ function lowerReportStatement(statement: Node, where: Where): number | undefined
   return lineSize;
 }
 
-/** WRITE [/] of a literal, a variable, a subfield or sy-index. */
+/** WRITE [/] of a text literal or a variable of the built-in type string: the list is plain output of strings. */
 function lowerWrite(statement: Node, variables: Variables, where: Where): IRStatement {
   const children = statement.children;
   let index = 1; // after WRITE
@@ -83,14 +83,13 @@ function lowerWrite(statement: Node, variables: Variables, where: Where): IRStat
   // WRITE ( x ) is not taken as WRITE x: it is not compiled
   if (!(source?.isExpression()) || !(source.isExpression("Source")) || index + 2 !== children.length
       || source.first.text === "(") {
-    throw notCompiled("only WRITE [/] <literal or variable>. is compiled yet, no additions", where);
+    throw notCompiled("only WRITE [/] <text literal or string variable>. is compiled, no additions", where);
   }
   const value = lowerSource(source, variables, where, "WRITE of");
-  refuseSpecialOutput(value, "WRITE", where);
-  // sy-index needs no check: its data element, SYST_INDEX, is expected to have the output length of its type i
-  // and no conversion exit
-  if (value.kind === "variable") {
-    variables.checkWriteFormat(value, where);
+  const text = value.kind === "literal" && (value.type.kind === "c" || value.type.kind === "string");
+  const string = value.kind === "variable" && value.type.kind === "string" && variables.isBuiltinType(value);
+  if (!text && !string) {
+    throw notCompiled(`WRITE of ${source.concatTokens()}: WRITE takes strings only, a text literal or a variable of type string`, where);
   }
   return { kind: "list_write", newLine, value };
 }

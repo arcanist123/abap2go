@@ -547,12 +547,9 @@ function temporary(source: IRSubstring | IRFunction | IRResult): string {
   return name;
 }
 
-/** The text WRITE outputs: a text literal as it is, anything else formatted with the user settings. */
+/** The text WRITE outputs: a text literal or a string, as it is. */
 function listText(source: IRSource): string {
-  if (source.kind === "literal" && (source.type.kind === "c" || source.type.kind === "string")) {
-    return goText(source.value);
-  }
-  return `abap.Format(session.Settings, ${typeValue(source)}, ${operand(source)})`;
+  return source.kind === "literal" ? goText(source.value) : operand(source);
 }
 
 function toString(source: IRSource): string {

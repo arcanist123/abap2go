@@ -20,16 +20,18 @@ Expressions* and *Formatting Options*.
   ([`template_chain.tsv`](../../runtime/go/abap/testdata/template_chain.tsv))
 - options on calculated expressions, 378 cells in
   [`calculation_contexts.tsv`](../../runtime/go/abap/testdata/calculation_contexts.tsv)
+- `CURRENCY`, `NUMBER`, `DATE`, `TIME`, `TIMESTAMP` and `COUNTRY`, 14,998 cells
+  ([`template_session.tsv`](../../runtime/go/abap/testdata/template_session.tsv))
 
-The rest of the inventory below lists what is to be specified. The special values in templates are specified in
+`TIMEZONE` is still to be specified. The special values in templates are specified in
 [special_values.md](special_values.md), "String templates", with 315 cells (`special_template.tsv`), and the embedded
 arithmetic expressions in [calculation.md](calculation.md) (calculation type, 77 cells of
 `calculation_contexts.tsv`). The runtime has what is specified here (`runtime/go/abap/template.go`,
-`template_number.go`, `template_text.go`); the compiler does not compile string templates yet.
+`template_number.go`, `template_text.go`, `template_session.go`); the compiler does not compile string templates yet.
 
 `WRITE` takes strings only ([compiler_roadmap.md](../compiler_roadmap.md), "Purpose"), so string templates are
-where a program formats a value. [write.md](write.md) stays as the reference for the options that follow the user
-settings, as far as the templates reuse its rules.
+where a program formats a value. The user settings that the options follow are given in
+[user_setup.md](user_setup.md).
 
 ## Scope
 
@@ -196,9 +198,9 @@ cells expect `DUMP:RUNT_INTERNAL_ERROR`; this result is abap2go's, not ABAP's.
 **Calculated expressions** give the text of their result as without format options, then the options apply:
 `p * 1` with a `p` of -1.50 and `SIGN = RIGHT` is `1.500-`, `i * 0` with `ZERO = NO` is empty.
 
-**With the other options**, as far as written down yet (the rows below complete it): `SIGN` cannot be combined with
-`STYLE`, `XSD` and `DATE`, `ZERO` not with `TIMESTAMP`, `TIMEZONE` and `DATE` (syntax errors); `SIGN` and `ZERO` with
-`CURRENCY`, `NUMBER` and `DECIMALS`, and `ZERO` with `XSD`, are valid. [`ALPHA`](#alpha) takes `WIDTH` and `CASE`
+**With the other options** (those of the session are given [below](#the-options-that-read-the-session)): `SIGN` cannot
+be combined with `STYLE`, `XSD` and `DATE`, `ZERO` not with `TIMESTAMP`, `TIMEZONE` and `DATE` (syntax errors); `SIGN`
+and `ZERO` with `CURRENCY`, `NUMBER` and `DECIMALS`, and `ZERO` with `XSD`, are valid. [`ALPHA`](#alpha) takes `WIDTH` and `CASE`
 only.
 
 ### Numbers: `DECIMALS`, `STYLE`, `EXPONENT`
@@ -214,6 +216,13 @@ Specified 2026-11-29. A statically typed operand and a generic one give the same
 | `STYLE` | as `DECIMALS`, without `utclong` |
 | `EXPONENT` without `STYLE` | `f`, `decfloat16`, `decfloat34`, a generic `decfloat`, and an arithmetic expression or numeric function of any numeric type, where it has no effect on a result that is neither `f` nor decimal floating point |
 | `EXPONENT` with `STYLE = SCIENTIFIC` | as `STYLE` |
+
+An `n` is not a numeric kind: none of these options takes it, nor a substring of it or a field symbol typed `n`.
+
+A **numeric function** is a built-in function with a numeric result, whatever its arguments are (character-like, date,
+time, byte-like and generic ones included): also `strlen( )`, `lines( )` or `abs( n )`. `EXPONENT` without `STYLE`
+takes effect exactly when the result at run time is `f` or decimal floating point: always for `round( )` and
+`rescale( )`, and for `abs( )` of a generic argument as the type assigned decides. These calls are not cells yet.
 
 **The values.**
 - `DECIMALS = n` and `EXPONENT = e`: a value like that of `WIDTH` (a data object of any kind but `utclong`, a literal
@@ -403,20 +412,172 @@ without `WIDTH` (or with 0) whose text is shorter than the field, ABAP is expect
 the field whose rest holds whatever the memory held. abap2go ends the program then with `RUNT_INTERNAL_ERROR`, which
 is abap2go's result, not ABAP's.
 
-### The other options
+### The options that read the session
 
-| Option | Values | To settle |
+Specified 2026-11-29, with the cells of
+[`template_session.tsv`](../../runtime/go/abap/testdata/template_session.tsv): `CURRENCY`, `NUMBER`, `DATE`, `TIME`,
+`TIMESTAMP` and `COUNTRY`. A statically typed operand and a generic one give the same text.
+
+**The formats.** Three sources give a decimal notation, a date format and a time format, with the codes of the user
+setup file ([user_setup.md](user_setup.md)):
+- *user*: those of the session's user;
+- *environment*: those of the country `SET COUNTRY` chose for the session, and without one those of the user;
+- *a country*: those of its entry in the setup (`COUNTRY`).
+
+The Japanese, Islamic and Iranian date formats (`7` to `9`, `A` to `C`) are not supported yet.
+
+**The time formats.** `0` is the 24-hour format. In a 12-hour format a time is followed by a blank and a suffix:
+
+| Format | Hours | Suffix | `00:30:00` | `13:00:00` |
+|---|---|---|---|---|
+| `1` | 12, then 1 to 11 | `AM`, `PM` | `12:30:00 AM` | `01:00:00 PM` |
+| `2` | as `1` | `am`, `pm` | `12:30:00 am` | `01:00:00 pm` |
+| `3` | 0 to 11 | `AM`, `PM` | `00:30:00 AM` | `01:00:00 PM` |
+| `4` | as `3` | `am`, `pm` | `00:30:00 am` | `01:00:00 pm` |
+
+An hour of two digits up to 23 is turned into the 12-hour form, from 12 on with the suffix after noon. The hour
+`24` stays and is after noon. Every other hour (`25` to `99`, or characters that are not two digits) stays and is
+before noon.
+
+**The kinds** (anything else is a syntax error):
+
+| Option | Takes |
+|---|---|
+| `CURRENCY`, `NUMBER` | the numeric kinds, a number literal, an arithmetic expression, a numeric function; a generic operand of type `numeric`, `p` or `decfloat` |
+| `DATE` | `d` |
+| `TIME` | `t` |
+| `TIMESTAMP` | `utclong`, and a `p` of the types of the time stamps: length 8 without decimals (`TIMESTAMP`) and length 11 with 7 decimals (`TIMESTAMPL`); a generic operand of type `numeric` or `p` |
+| `COUNTRY` | the numeric kinds, `d`, `t` and `utclong` |
+
+**The values.**
+- `CURRENCY = cur`: a data object of type `c` or `string`, a literal of these, or a generic character-like operand;
+  other kinds (`n`, `d` and `t` included), parentheses and expressions are syntax errors. The key is the first five
+  UTF-16 code units of the value without trailing blanks, compared as written (`'jpy'` and `' JPY'` are not `JPY`).
+- `COUNTRY = cty`: a data object of type `c` with three characters (a literal such as `'US '`) or a generic operand
+  that can be one; the key is the value without trailing blanks. An initial value stands for the user's formats. A key
+  that is not in the setup raises `CX_SY_STRG_FORMAT`.
+- `NUMBER`, `DATE`, `TIME`, `TIMESTAMP`: a keyword, or a dynamic value as for `ALIGN`:
+
+  | Option | Numbers |
+  |---|---|
+  | `NUMBER` | 0 `RAW` (-1 too), 1 `USER`, 2 `ENVIRONMENT` |
+  | `DATE` | 0 `RAW`, 1 `USER`, 2 `ISO`, 3 `ENVIRONMENT` |
+  | `TIME` | 0 `RAW`, 1 `ISO`, 2 `USER`, 3 `ENVIRONMENT` |
+  | `TIMESTAMP` | -1 as without the option, 0 raw (no keyword), 1 `SPACE`, 2 `USER`, 3 `ISO`, 4 `ENVIRONMENT` |
+
+  Any other number raises `CX_SY_STRG_FORMAT`.
+
+**Combinations** (syntax errors otherwise):
+- `NUMBER`, `DATE`, `TIME`, `TIMESTAMP` and `COUNTRY` exclude each other. None of the options takes `XSD` or `ALPHA`.
+- All take `WIDTH`, `ALIGN`, `PAD` and `CASE`.
+- `CURRENCY` takes `SIGN`, `ZERO`, `NUMBER`, `COUNTRY` and a dynamic `STYLE`; not a `STYLE` keyword, `DECIMALS`,
+  `EXPONENT`, `DATE`, `TIME`, `TIMESTAMP` or `TIMEZONE`.
+- `NUMBER` and `COUNTRY` on a number take `SIGN`, `ZERO`, `DECIMALS`, `STYLE`, `CURRENCY` and, where the kind takes it,
+  `EXPONENT`.
+- `TIMESTAMP` takes `DECIMALS` and `TIMEZONE`.
+- `COUNTRY` on a `utclong` takes `DECIMALS` and `TIMEZONE`; on a time stamp in a `p` it takes the options of a number
+  too.
+
+**The order at run time**, within [that above](#layout-case-and-sign-width-align-pad-case-sign-zero): the values are
+converted first. Then a `COUNTRY` that is not in the setup raises, before any other value is checked and also for a
+zero with `ZERO = NO`. The values of `NUMBER`, `DATE`, `TIME` and `TIMESTAMP` are checked when the text is made, so
+not for a number that is zero with `ZERO = NO`; that of `TIMESTAMP` before `DECIMALS` on a `utclong`.
+
+#### `NUMBER`, and `COUNTRY` on a number
+
+`RAW`, the default, is the text without the option. With `USER`, `ENVIRONMENT` or a country the decimal point becomes
+the decimal separator of the formats, and thousands separators go between groups of three integer digits in
+mathematical notation:
+- `i`, `int8`, `b`, `s`, `p` and decimal floating point numbers, with `DECIMALS` and the styles `SIMPLE`,
+  `SIGN_AS_POSTFIX` and `SCALE_PRESERVING` too;
+- an `f` with one of these styles only: without `STYLE` it takes the decimal separator but no thousands separators;
+- no text with an exponent (`EXPONENT`, the scientific styles).
+
+The separators fill the longest text from the right, and where they do not all fit, those at the left are left out:
+- a `p` or whole number without `STYLE`: 44 characters, a `-` not counted (a `p` of 31 digits with `DECIMALS = 8` is
+  `1234567890123456789.012.345.678.901,00000000`);
+- otherwise 8,200 characters, the sign included.
+
+A calculated expression and a numeric function follow the kind of their result.
+
+#### `CURRENCY`
+
+The currency gives a number of decimals `n`: that of its entry in the setup, 2 without one. Per the kind:
+
+| Operand | Text | `-1234567` with `n` = 3 |
 |---|---|---|
-| `CURRENCY` | a currency key | the decimals it reads, a key that is not in the setup |
-| `NUMBER` | `RAW`, `USER`, `ENVIRONMENT` | the separators of the user settings and of the country |
-| `DATE` | `RAW`, `ISO`, `USER`, `ENVIRONMENT` | an invalid date; the date formats of the user settings |
-| `TIME` | `RAW`, `ISO`, `USER`, `ENVIRONMENT` | an invalid time; the 12-hour formats |
-| `TIMESTAMP` | `SPACE`, `ISO`, `USER`, `ENVIRONMENT` | `p` time stamps and `utclong` |
-| `TIMEZONE` | a time zone | the rules it reads; a zone that is not in the setup |
-| `COUNTRY` | a country key | the formats it reads; with `NUMBER`, `DATE`, `TIME` |
+| `i`, `int8`, `b`, `s`, calculated or not; a `p` data object or literal | the digits with a decimal point in front of the last `n`, at least one digit before it; a `p` loses its own decimals, nothing is rounded (`-1.50` with 2 decimals of its type is `-0.150`); a `p` is held to the field of a packed number (below) | `-1234.567` |
+| a calculated `p` | as `DECIMALS = n` | `-1234567.000` |
+| `f` | rounded to `n` decimals, but to no more than leave 17 significant digits; a `0` before the point does not count, unlike with `DECIMALS` (`0.5` with 17 is `0.50000000000000000`), and zero has 16 decimals at most | `-1234567.000` |
+| `decfloat16`, `decfloat34` | as `STYLE = SIGN_AS_POSTFIX` with `DECIMALS = n`; a `SIGN` other than 0 replaces the postfix by its own form | `1234567.000-` |
 
-Which options exclude each other (a syntax error) is part of each row, and so is the dynamic form of each option
-that has one: its values and a value that names no format.
+- The field of a `p` data object or literal is that of [`DECIMALS` on a `p`](#without-style-p): where the digits and
+  the point are longer, the text starts with `*` and the point may be lost. A positive number of 46 characters that
+  starts with `0.` loses that `0` first.
+- A calculated `p` or numeric function with `n` above 14 ends the program with `RUNT_INTERNAL_ERROR`, which is
+  abap2go's result, not ABAP's: ABAP's result is not expected to be predictable there (the program may end).
+- `NUMBER` and `COUNTRY` add their separators to this text.
+- With `STYLE`, `-1` is as without it, and `7`, a number without a keyword that is valid with `CURRENCY` only, writes
+  the number itself (the point not moved) with the sign as postfix, filled with zeros to `n` decimals and never
+  rounded:
+  `1234567.000-`. Any other value raises `CX_SY_STRG_FORMAT`.
+
+#### `DATE`
+
+The characters of the field are placed as they are, valid date or not: `y` the first four, `m` the next two, `d` the
+last two. `RAW`, the default, is the text without the option.
+
+| Format | Text | blank field |
+|---|---|---|
+| `ISO` | `yyyy-mm-dd`, trailing blanks kept | `    -  -  ` |
+| date format `1` | `dd.mm.yyyy` | `  .  .` |
+| `2` | `mm/dd/yyyy` | `  /  /` |
+| `3` | `mm-dd-yyyy` | `  -  -` |
+| `4` | `yyyy.mm.dd` | `    .  .` |
+| `5` | `yyyy/mm/dd` | `    /  /` |
+| `6` | `yyyy-mm-dd` | `    -  -` |
+
+`USER`, `ENVIRONMENT` and `COUNTRY` use the date format of the formats, and lose trailing blanks.
+
+#### `TIME`
+
+`RAW`, the default, is the text without the option. `ISO` is `hh:mm:ss` from the characters of the field as they are
+(`12    ` is `12:  :  `), whatever the time format. `USER`, `ENVIRONMENT` and `COUNTRY` use the time format of the
+formats: in the 24-hour format the same without trailing blanks (`12:  :`), in a 12-hour format with the hour and the
+suffix of [the time formats](#the-options-that-read-the-session), the blanks staying (`12:  :   PM`).
+
+#### `TIMESTAMP`, and `COUNTRY` on a time stamp
+
+`COUNTRY` formats as `TIMESTAMP = ENVIRONMENT` does, with the formats of the country, a `utclong` and a `p` of one of
+the two time stamp types, also a literal of such a type. A calculated expression is a number.
+
+The 14 digits `yyyymmddhhmmss` and the decimals of the second are those of the `utclong` (7 decimals), or of the
+absolute value of the `p`, further digits in front dropped (none or 7 decimals).
+
+| Value | Form | `p` `20240229123456` with date format `2` |
+|---|---|---|
+| `SPACE` | `yyyy-mm-dd hh:mm:ss` and `.` with the decimals | `2024-02-29 12:34:56` |
+| `ISO` | the same with `T` and `,` | `2024-02-29T12:34:56` |
+| `USER`, `ENVIRONMENT` | the date in the date format, a blank, `hh:mm:ss`, the decimal separator and the decimals; in a 12-hour format the hour in its form and the suffix after the decimals | `02/29/2024 12:34:56` |
+| 0 | the digits, `.` and the decimals | `20240229123456` |
+
+- `DECIMALS` from 0 to 7 gives that many decimals, cut off or filled with zeros, without a point for 0; -2147483648 is
+  as without the option. For a `utclong` any other value raises `CX_SY_CONVERSION_NO_DATE_TIME`.
+- The initial `utclong` is as many blanks as the text would have.
+- A time stamp in a `p` is **marked** with a `*` in front and its last character cut off, once, in two cases: any
+  `DECIMALS` outside 0 to 7 (the decimals are those of the type then), and, with `USER`, `ENVIRONMENT` or `COUNTRY`
+  only, digits that are no date of ABAP's calendar (Julian up to 1582-10-04, the ten days of the reform valid) with a
+  time from `00:00:00` to `23:59:59` (`*00.00.0000 00:00:0` for 0).
+- With `COUNTRY` on a time stamp in a `p`, a zero with `ZERO = NO` is empty; the values of `ZERO`, `SIGN` and `STYLE`
+  are not checked and have no effect. `CURRENCY` with it ends the program with the runtime error
+  `RUNT_ILLEGAL_SWITCH`, which cannot be caught.
+
+`TIMESTAMP` on a generic operand that is no time stamp is not specified.
+
+### `TIMEZONE`
+
+To be specified: a time zone, the rules it reads and their shape in the user setup file, a zone that is not in the
+setup, a local time outside the range, and the options it combines with.
 
 ## Chaining with `&&`
 
@@ -441,9 +602,10 @@ A result longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE`.
 ## The static input
 
 The entries of the user setup file for the decimals of a currency, the formats of a country and the rules of a time
-zone are given in [user_setup.md](user_setup.md) (2026-11-29). A currency that is not in the setup has two decimals.
-To be specified with the options that read them: the shape of a time zone entry, the setup the cells run with, and
-what `COUNTRY` and `TIMEZONE` do when their key is not in the setup.
+zone are given in [user_setup.md](user_setup.md) (2026-11-29). A currency that is not in the setup has two decimals, a
+country that is not in it raises `CX_SY_STRG_FORMAT`. The cells run with
+[`template_setup.json`](../../runtime/go/abap/testdata/template_setup.json), whose keys are invented. To be specified
+with `TIMEZONE`: the shape of a time zone entry and what a zone that is not in the setup gives.
 
 ## Test cases
 
@@ -485,5 +647,12 @@ notation does not hold, and results longer than 300 characters.
 cells of the literal parts: every printable ASCII character after a backslash, the unescaped delimiters and templates
 without data objects. Without cells: templates over several lines.
 
-To come: the cells of the other options, with the expected text or exception, and the setup for the options that
-read one.
+[`runtime/go/abap/testdata/template_session.tsv`](../../runtime/go/abap/testdata/template_session.tsv) holds the
+cells of the options that read the session: 12,712 texts, 1,819 exceptions, 452 syntax errors and 15 runtime errors.
+Each names its session, a user of `template_setup.json` and, for `ENVIRONMENT`, the country of `SET COUNTRY`. They cover
+every kind the options take, currencies with 0 to 255 decimals and keys that do not match, every format of the setup,
+invalid dates, times and time stamps, dynamic values, the combinations with the options above, the order of the checks
+and calculated expressions. Numbers of more than 300 characters have no cells; the Go tests of the runtime hold
+some.
+
+To come: the cells of `TIMEZONE`.

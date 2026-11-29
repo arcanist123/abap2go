@@ -229,12 +229,12 @@ export type IRCondition =
   | { kind: "not"; operand: IRCondition }
   | { kind: "and" | "or" | "equiv"; left: IRCondition; right: IRCondition };
 
-/** WRITE [/] of a source onto the basic list, formatted with the session's user settings. */
+/** WRITE [/] of a string onto the basic list. */
 export interface IRListWrite {
   kind: "list_write";
   /** `/` was given: start a new line first. */
   newLine: boolean;
-  /** What is written. A text literal is written as it is, with its trailing blanks; '' is one blank. */
+  /** A text literal or a string variable, written as it is: a literal with its trailing blanks, '' as one blank. */
   value: IRSource;
 }
 

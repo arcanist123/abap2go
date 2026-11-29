@@ -5,9 +5,8 @@ customizing that the format options of string templates read (the decimals of a 
 the rules of a time zone). The design is in [aot_for_abap.md](../aot_for_abap.md), "User settings come from a user
 config file; a database overrides it".
 
-**Status (2026-11-29).** The runtime reads the sections `users` (the rules of [write.md](write.md), "The user setup
-file"), `currencies` and `countries` (`runtime/go/abap/settings.go`); no format option reads the customizing yet. The
-shape of `timeZones` is settled with the `TIMEZONE` option: until then the section may only be empty.
+**Status (2026-11-29).** The runtime reads the sections `users`, `currencies` and `countries` (`runtime/go/abap/settings.go`), and the options `CURRENCY`, `NUMBER`, `DATE`, `TIME`,
+`TIMESTAMP` and `COUNTRY` read them ([templates.md](templates.md)). The shape of `timeZones` is settled with the `TIMEZONE` option: until then the section may only be empty.
 
 ## Use
 
@@ -49,10 +48,26 @@ program under different records.
 | `language` | a one-character language key | `E` |
 | `dateFormat` | `1` to `6` (`7` to `9`, `A` to `C` not supported yet) | `1` |
 | `decimalNotation` | blank, `X`, `Y` | blank |
-| `timeFormat` | `0` (the 12-hour formats `1` to `4` not supported yet) | `0` |
+| `timeFormat` | `0` to `4` | `0` |
 | `timeZone` | a time zone key | `UTC` |
 
-The codes are those of the user master record; [write.md](write.md), "User settings", gives what each one means.
+The codes are those of the user master record. The time formats are given in [templates.md](templates.md), "The
+options that read the session".
+
+| `decimalNotation` | Example | Decimal separator | Thousands separator |
+|---|---|---|---|
+| blank | 1.234.567,89 | `,` | `.` |
+| `X` | 1,234,567.89 | `.` | `,` |
+| `Y` | 1 234 567,89 | `,` | blank |
+
+| `dateFormat` | Date |
+|---|---|
+| `1` | DD.MM.YYYY |
+| `2` | MM/DD/YYYY |
+| `3` | MM-DD-YYYY |
+| `4` | YYYY.MM.DD |
+| `5` | YYYY/MM/DD |
+| `6` | YYYY-MM-DD |
 
 ### `currencies`
 
@@ -69,7 +84,7 @@ a missing or wrong entry gives a different amount, not only a different text.
 The formats of a country, as the country table `T005X` holds them: a country key (up to three characters) mapped to
 its decimal notation, date format and time format, with the codes and defaults of `users`; the same codes are not
 supported yet. Read by `COUNTRY` and by the `ENVIRONMENT` values of `NUMBER`, `DATE`, `TIME` and `TIMESTAMP`. A key
-is compared as in `currencies`. What a country that is not in the table gives is settled with `COUNTRY`.
+is compared as in `currencies`. `COUNTRY` with a key that is not in the table raises `CX_SY_STRG_FORMAT`.
 
 ### `timeZones`
 

@@ -77,11 +77,6 @@ for (const [name, body] of outOfBounds) {
   });
 }
 
-test("substring: WRITE of subfields has their length", () => {
-  const source = "REPORT zprobe.\n" + DECLARATIONS + "WRITE s+1(3). WRITE 'x'.\nWRITE / c5+1(3). WRITE 'x'.\nWRITE / d+4(4). WRITE d(4).";
-  assert.deepEqual(run("prog", source), { stdout: "bc  x\nb   x\n0229 2024\n" });
-});
-
 // What ABAP rejects as a syntax error is refused at build time by abaplint. Static bounds outside an n, d or t field
 // are reported by layer 2, see test/check/substring.test.ts.
 const refusals: [string, string, RegExp][] = [
