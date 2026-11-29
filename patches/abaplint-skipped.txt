@@ -3,7 +3,6 @@
 # takes effect only when the ones stacked on it are skipped too.
 
 abaplint#4684              EXEC SQL and AMDP, which abap2go does not compile
-abaplint#4741              checks only, ported to src/check/
 abaplint#4761              checks only, ported to src/check/
 arcanist123/abaplint#1     checks only, ported to src/check/
 arcanist123/abaplint#2     checks only, ported to src/check/

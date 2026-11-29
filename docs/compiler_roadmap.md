@@ -166,7 +166,8 @@ through the dump, and the lowering imports nothing from abaplint.
    2.120.125, which has #4739 and the `COMPUTE` fix (PR abaplint#4844), and #4741, #4761 and fork #1 to #3 are ported
    (`src/check/comparison.ts`,
    `src/check/case.ts`) and out of the patch (`patches/abaplint-skipped.txt`, which keeps the fork's #4 to #6 out
-   as well). `COMPUTE` can be compiled now. Done 2026-11-28: the lowering collects every "not compiled yet" finding
+   as well). Since 2026-11-29 the pin is on 2.120.126, which has #4741, so the comparison types and the calculations
+   against non-numeric operands are abaplint's findings again and their layer 2 check is gone. `COMPUTE` can be compiled now. Done 2026-11-28: the lowering collects every "not compiled yet" finding
    instead of stopping at the first, so what a program still lacks shows in one run. Done 2026-11-28: CI runs `npm test`
 2. [x] **The value model and the test harness** (done 2026-11-28)
    - `spec/storage.md`: the layout per kind (Go representation, size, ranges of lengths and values, initial value,
@@ -245,8 +246,9 @@ through the dump, and the lowering imports nothing from abaplint.
    (arcanist123/abaplint#18) and an inline declaration from a calculation with a text operand (`DATA(x) = i * '2'.`
    typed `i`, arcanist123/abaplint#22). #18 (PR abaplint#4850; the rest is arcanist123/abaplint#24 to #27) and #22
    (PR abaplint#4851) are fixed and in the patch (2026-11-28), and so is #17 except after `EXACT` (PR abaplint#4854,
-   2026-11-29). Left are the operand after `EXACT`, and an inline declaration from a signed or parenthesised
-   calculation (`DATA(x) = ( p + 1 ).` keeps the operand's decimals, arcanist123/abaplint#36)
+   2026-11-29). Since 2026-11-29 the rest is fixed too: an inline declaration from a signed or parenthesised
+   calculation (arcanist123/abaplint#36, PR abaplint#4863, in 2.120.126) and the operand after `EXACT` (the waiting PR
+   arcanist123/abaplint#86, in the patch)
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled on the static path, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
 8. [ ] **Arithmetic and predicates**, compiled on the static path
@@ -297,8 +299,9 @@ Done:
   `patches/@abaplint+core+<version>.patch` on `npm install`. The patch holds the abap2go PRs to abaplint that the
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
-  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.125 since 2026-11-28; the patch holds #4631, #4849 to
-  #4851, #4853, #4854 and #4857 (#4633 and #4635 left it when they were closed on 2026-11-29). The PRs that only add
+  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.126 since 2026-11-29; the patch holds #4874, #4879,
+  #4880 and the waiting PRs arcanist123/abaplint#49 and #86 (#4633 and #4635 left it when they were closed on
+  2026-11-29). The PRs that only add
   checks leave the patch as layer 2 takes them over, and #4684 (EXEC SQL and AMDP, which the compiler does not
   compile) is dropped. The fixes the compiler's
   features rest on (all work in abaplint: [abaplint_roadmap.md](abaplint_roadmap.md)):
@@ -556,8 +559,8 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
     abaplint#4739 (`RETRY`), #4741 (comparison types) and #4761, and fork #1 to #3 (`CASE`, `WHEN` and parentheses
     in comparisons). Fork #4 to #6 (string and byte operators) are not ported since 2026-11-29. abaplint#4635 (a
     `READ-ONLY` attribute written from outside its class) waits until classes are compiled; it was closed upstream
-    on 2026-11-29 for the open pull request limit, and is out of the patch. #4761 is closed too; #4741 stays open for
-    the maintainer, without further rebasing
+    on 2026-11-29 for the open pull request limit, and is out of the patch. #4761 is closed too; #4741 is merged and in
+    2.120.126, so its port is gone (2026-11-29)
   - [x] the non-Unicode-only forms in a Unicode program (2026-11-28, `src/check/additions.ts`,
     `string_operands.ts`, `structure_offset.ts`): missing additions of `OPEN DATASET` and `DESCRIBE`, operands of
     string and byte statements that are not character-like or byte-like, offsets and lengths on structures. What is

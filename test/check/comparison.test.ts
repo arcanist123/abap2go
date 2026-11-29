@@ -48,7 +48,7 @@ START-OF-SELECTION.
 const findings = (body: string) => syntaxCheck("prog", DECLARATIONS + body).map(f => f.replace(/^\d+:\d+: /, ""));
 const condition = (text: string) => findings(`IF ${text}.\nENDIF.`);
 
-const NO_TYPE = "Incompatible types for comparison [comparison_type]";
+const NO_TYPE = "Incompatible types for comparison [check_syntax]";
 
 const withoutType = ["d = t", "t < d", "d EQ t", "d BETWEEN t AND d", "d NOT BETWEEN d AND t", "u = i", "u = i8",
   "u = n", "u = x", "u = xs", "u = d", "u = t", "u = p", "u = f", "u = d34", "u = 1", "i = u", "u BETWEEN i AND i",
@@ -85,24 +85,23 @@ for (const expression of calculations) {
     test(`a calculation against a non-numeric operand: ${text}`, () => {
       const found = condition(text);
       assert.equal(found.length, 1, found.join("\n"));
-      assert.match(found[0], /cannot be compared with non-numeric operand .* \[comparison_calculation\]$/);
+      assert.match(found[0], /cannot be compared with non-numeric operand .* \[check_syntax\]$/);
     });
   }
 }
 
-// an arithmetic expression as one bound against a non-numeric other bound, which abaplint does not pair up
+// an arithmetic expression as one bound against a non-numeric other bound
 const between = ["1 BETWEEN c AND i + 1", "i BETWEEN d AND i + 1", "1 BETWEEN i + 1 AND c"];
 for (const text of between) {
   test(`a calculation in BETWEEN: ${text}`, () => {
     const found = condition(text);
     assert.equal(found.length, 1, found.join("\n"));
-    assert.match(found[0], /cannot be compared with non-numeric operand .* \[comparison_calculation\]$/);
+    assert.match(found[0], /cannot be compared with non-numeric operand .* \[check_syntax\]$/);
   });
 }
 
-// abaplint reports the plain forms itself
 for (const text of ["c = i + 1", "- i = s", "( i * 2 ) = x", "c BETWEEN 1 AND i + 1", "i + 1 BETWEEN 1 AND c"]) {
-  test(`a calculation against a non-numeric operand, reported by abaplint: ${text}`, () => {
+  test(`a plain calculation against a non-numeric operand: ${text}`, () => {
     const found = condition(text);
     assert.equal(found.length, 1, found.join("\n"));
     assert.match(found[0], /cannot be compared with non-numeric operand .* \[check_syntax\]$/);
@@ -111,7 +110,7 @@ for (const text of ["c = i + 1", "- i = s", "( i * 2 ) = x", "c BETWEEN 1 AND i 
 
 test("a utclong against a calculation", () => {
   assert.deepEqual(condition("u = i + 1"),
-    ["A time stamp of type utclong cannot be compared with an arithmetic expression [comparison_calculation]"]);
+    ["A time stamp of type utclong cannot be compared with an arithmetic expression [check_syntax]"]);
 });
 
 const numeric = ["c = abs( i )", "c = sign( i )", "c = sqrt( f )", "c = exp( f )", "c = strlen( s )",
