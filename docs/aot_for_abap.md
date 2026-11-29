@@ -30,6 +30,10 @@ one fails loudly, naming what is missing, and is never a silently different resu
 differently in a native binary. A program that only works because ABAP fails at such a limit, or fails only
 because of one, is outside the principle, as an inconsistent database is.
 
+**Documentation enforced behaviour (2026-11-30).** "As SAP would run the program" means as the keyword
+documentation describes it; a case it leaves open follows from its documented rules. See the decision of the same
+name in Decisions.
+
 **Unspecified behaviour is an optimisation point (2026-11-25).** Where the keyword documentation leaves a result
 unspecified, any result it allows counts as behaving as SAP, and the default is the fastest implementation, even
 where ABAP is deterministic and programs depend on its result by accident. This is decided case by case, and never
@@ -718,17 +722,48 @@ from the program.
       a `LOOP` over the key used.
     - `INSERT` of a single row into a sorted table with a non-unique primary key puts it in front of the existing
       duplicates.
-  - *Open:* for `INSERT LINES OF` into a sorted table with a non-unique key, and for assigning a standard table to
-    one, the keyword documentation says the block keeps its order and goes in front of the first duplicate. As far
-    as we know, the kernel first appends the leading part of the source that is already in order, then puts the
-    rest in front of the duplicates, so for a source that is not sorted the result can differ from that reading.
-    Which of the two abap2go follows is decided before the statement is compiled.
+  - *Settled (2026-11-30):* for `INSERT LINES OF` into a sorted table with a non-unique key, and for assigning a
+    standard table to one, the keyword documentation says the block keeps its order and goes in front of the first
+    duplicate; abap2go does exactly that (decision "Documentation enforced behaviour").
   - *Other cases* (the row `READ TABLE … BINARY SEARCH` finds in a table not sorted by the search key, and any
     found later) are decided the same way when their statement is compiled: first, what the documentation
     specifies; then, the fastest implementation.
   - *Why:* reproducing ABAP's algorithms would cost speed, the goal of AOT, to keep results the language never
     promised. Elementary values are different: they are everywhere, a difference there is silent and spreads, and
     the rule tables already pin them down.
+
+- **Documentation enforced behaviour (2026-11-30).** "Behaves exactly as SAP would run the program" means as the
+  keyword documentation describes it. Where the documentation states a result, abap2go implements that result.
+  Where it leaves a case of an elementary operation open, abap2go defines the result from the documented rules: the
+  rule for the neighbouring values, for the other values of the same option or for the other types.
+  - *Why:* the documentation is the contract of the language, and a program written against it is to get the
+    documented result. The rule tables still specify every elementary result in full, beyond what the documentation
+    spells out; this decision says where their results come from.
+  - *Decided so far:*
+    - `CP` with a pattern ending in a `#` that escapes nothing: the pattern matches nothing (2026-11-29,
+      [spec/comparison.md](spec/comparison.md), "Patterns"; implemented).
+    - `ALPHA` with a value that names no format: as `RAW`, for every operand. The documentation lists `IN`, `OUT`
+      and `RAW` as the fixed values.
+    - `WIDTH` less than the minimum required length is ignored, for every value of `WIDTH` and `ALIGN`, with
+      `ALPHA` too.
+    - `DECIMALS` below 0 is handled like 0, the value of an integer type or a `p` multiplied by 10 to the power of
+      `dec` beforehand, for every value of `dec`.
+    - `DECIMALS` above 14 on (`b`, `s`), `i`, `int8` and `p` is a runtime error that cannot be caught.
+    - The text of a `p` with `DECIMALS` has as many decimals as `dec` asks for, in the minimum length that holds the
+      entire result.
+    - `EXPONENT` on a decimal floating point number or with `STYLE = SCIENTIFIC`: every value outside -9999 to 9999
+      other than `exp_preserve` raises `CX_SY_CONVERSION_OVERFLOW`.
+    - `EXPONENT` on an `f` follows the rules of the documentation (only zeros in the mantissa above the exponent
+      plus 16, the option ignored when the places before the decimal separator do not fit, the first three places
+      of a positive exponent of more than three digits).
+    - `MOD` in `decfloat34` with an infinite operand, one or both, raises `CX_SY_ARITHMETIC_OVERFLOW`.
+    - The exponent of `ipow( )` is converted to `i` before the power is calculated: an `f` infinity or NaN raises
+      `CX_SY_CONVERSION_OVERFLOW`, a special decimal floating point value `CX_SY_CONVERSION_NO_NUMBER`, whatever
+      the base.
+    - `INSERT LINES OF` into a sorted table with a non-unique key, and assigning a standard table to one: the order
+      the documentation describes (above).
+  - *Status:* apart from `CP`, decided and not implemented yet; the specs in [spec/](spec/) and their cells still
+    describe the earlier results until they are changed ([compiler_roadmap.md](compiler_roadmap.md), "Next").
 
 - **Static operands: the cell is chosen at build time, after control flow is compiled (2026-11-25).** This makes
   "one implementation per cell, used twice" (decision *Generic run-time rules*) concrete.
