@@ -28,8 +28,8 @@ arithmetic expressions in [calculation.md](calculation.md) (calculation type, 77
 `template_number.go`, `template_text.go`); the compiler does not compile string templates yet.
 
 `WRITE` takes strings only ([compiler_roadmap.md](../compiler_roadmap.md), "Purpose"), so string templates are
-where a program formats a value. [write.md](write.md) stays as the reference for the options that follow the user
-settings, as far as the templates reuse its rules.
+where a program formats a value. The user settings that the options follow are given in
+[user_setup.md](user_setup.md).
 
 ## Scope
 

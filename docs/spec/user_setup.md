@@ -5,8 +5,7 @@ customizing that the format options of string templates read (the decimals of a 
 the rules of a time zone). The design is in [aot_for_abap.md](../aot_for_abap.md), "User settings come from a user
 config file; a database overrides it".
 
-**Status (2026-11-29).** The runtime reads the sections `users` (the rules of [write.md](write.md), "The user setup
-file"), `currencies` and `countries` (`runtime/go/abap/settings.go`); no format option reads the customizing yet. The
+**Status (2026-11-29).** The runtime reads the sections `users`, `currencies` and `countries` (`runtime/go/abap/settings.go`); no format option reads the customizing yet. The
 shape of `timeZones` is settled with the `TIMEZONE` option: until then the section may only be empty.
 
 ## Use
@@ -52,7 +51,22 @@ program under different records.
 | `timeFormat` | `0` (the 12-hour formats `1` to `4` not supported yet) | `0` |
 | `timeZone` | a time zone key | `UTC` |
 
-The codes are those of the user master record; [write.md](write.md), "User settings", gives what each one means.
+The codes are those of the user master record.
+
+| `decimalNotation` | Example | Decimal separator | Thousands separator |
+|---|---|---|---|
+| blank | 1.234.567,89 | `,` | `.` |
+| `X` | 1,234,567.89 | `.` | `,` |
+| `Y` | 1 234 567,89 | `,` | blank |
+
+| `dateFormat` | Date |
+|---|---|
+| `1` | DD.MM.YYYY |
+| `2` | MM/DD/YYYY |
+| `3` | MM-DD-YYYY |
+| `4` | YYYY.MM.DD |
+| `5` | YYYY/MM/DD |
+| `6` | YYYY-MM-DD |
 
 ### `currencies`
 

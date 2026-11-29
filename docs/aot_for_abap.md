@@ -22,7 +22,7 @@ decision below is judged against this rule.
 **Exceptions, each by decision.** Where a run-time error stands in for a build error, it is listed here. Each
 one fails loudly, naming what is missing, and is never a silently different result:
 1. *User settings the runtime does not support yet (2026-11-25):* a user whose date format is `7`–`C` or whose
-   time format is a 12-hour one ends the program before it runs (exit code 2, see [spec/write.md](spec/write.md)).
+   time format is a 12-hour one ends the program before it runs (exit code 2, see [spec/user_setup.md](spec/user_setup.md)).
    The settings are run-time data, so this cannot be a build error; it stays an exception until the formats are
    implemented.
 

@@ -324,8 +324,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
   },
 };
 
-/** The tables that do not run end to end: IN takes an internal table, and WRITE of these types is to be refused. */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "write.tsv"];
+/** The tables that do not run end to end: IN takes an internal table. */
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv"];
 
 export function runGroup(group: keyof typeof GROUPS): void {
   for (const [name, table] of Object.entries(GROUPS[group])) {

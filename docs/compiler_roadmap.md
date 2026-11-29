@@ -109,7 +109,7 @@ the same functions and stay as the generic path.
 Exit criteria:
 - [ ] the generated Go of a milestone program contains no call of `abap.Convert`, `abap.Calculate`,
   `abap.Compare` or `abap.CompareCalculated`, and no `abap.Expr` tree
-- [ ] every cell of every rule table in `runtime/go/abap/testdata` (other than `IN` and `write.tsv`) is run against
+- [ ] every cell of every rule table in `runtime/go/abap/testdata` (other than `IN`) is run against
   the generic path, and end to end as a compiled program with static operands; the two agree, also in the exception
   and in the value the target is left with, except where the specifications say they differ by design: what is a
   syntax error with static types (a pair without a comparison type, `COMPARE_NOT_SUPPORTED` on the generic path; a
@@ -283,19 +283,13 @@ Done:
   [spec/conversion.md](spec/conversion.md) with 11,716 test cases
   - compiled: `DATA x TYPE <elementary> [VALUE literal]`, `x = literal | variable`, `out->write( variable )`; an
     uncaught exception ends the program with a runtime error on stderr and exit code 1
-- `WRITE x` for all 16 elementary kinds (2026-11-24): a variable or number literal is formatted by the rules of
-  [spec/write.md](spec/write.md) (`abap.Format`, its own rules per kind, not the conversion to string) with the
-  session's user settings, and goes onto the list with its full output length
+- user settings and `WRITE` (2026-11-24)
   - user settings per session: the default settings, or a user from the user setup file (`--user-setup <file>
     [--user <name>]`, JSON, the codes of the user master record); the database override comes with the database
     port
   - `WRITE` of a text literal ending in blanks and `WRITE ''` compile: a literal has its full length
-  - open-steamgate's ANOMALY-2026-10-17-list-integer-width is a test case: `i` in 11 columns
-  - `WRITE` of a variable typed with a data element formats it as its built-in type when the data element (or its
-    domain) has the built-in output length and no conversion exit; any other dictionary or local type (`sy-datum`,
-    `LIKE`, `TYPES`, table fields) is refused for `WRITE`, since its own output length changes the output
-  - superseded on 2026-11-27 by "`WRITE` takes strings only" (see "Purpose"): this path is to be removed from the
-    compiler (see "Next")
+  - `WRITE` of other kinds, formatted by the user settings, was compiled until 2026-11-29 (see "`WRITE` takes strings
+    only" under "Purpose")
 - the compiler runs on an abaplint release plus a patch (2026-11-26, before that a vendored fork build since
   2026-11-24): `@abaplint/core` is pinned to an upstream release, and `patch-package` applies
   `patches/@abaplint+core+<version>.patch` on `npm install`. The patch holds the abap2go PRs to abaplint that the
@@ -376,7 +370,7 @@ Done:
   the Go test runners call the check after each cell; every cell they run holds. Found on the way and fixed: a `d`
   started as blanks instead of `00000000`
 - every rule table on the generic path (2026-11-28, `runtime/go/abap/table_test.go`), `comparison_in*.tsv` apart
-  (`IN`), and `write.tsv` and `value_literal.tsv`, which have their own runners. A cell passes, is pending (it runs and
+  (`IN`), and `value_literal.tsv`, which has its own runner. A cell passes, is pending (it runs and
   differs; listed line for line in `runtime/go/abap/testdata/pending/`), is unsupported (the runtime lacks the
   operation or cannot hold the value; counted by reason) or says nothing about the generic path (a syntax error with
   static types, `IN`, the order of a static `f` pair with a NaN). A Go test has no todo state, so the list stands in
@@ -390,7 +384,7 @@ Done:
   - found on the way and fixed: a `d` compared with a `string` kept the trailing blanks, so the `d` of 2024-02-29
     did not equal `` `20240229 ` ``, against the cell of `comparison_expr.tsv`. Both operands are expected to lose
     their trailing blanks ([spec/comparison.md](spec/comparison.md))
-- every rule table end to end (2026-11-28, `test/cells/`), `comparison_in*.tsv` and `write.tsv` apart: the cells of a
+- every rule table end to end (2026-11-28, `test/cells/`), `comparison_in*.tsv` apart: the cells of a
   table become the `START-OF-SELECTION` blocks of reports, 2,000 to a report, with statically typed operands. They are
   built as cells (`BuildOptions.cells`): each block runs on its own, however it ends, runtime errors included, then
   `abap.CheckValue` checks its data objects and they are written in the notation of the tables (`abap.RunCell`,
@@ -502,9 +496,6 @@ Done:
   - a `p` result in a `string` whose rounding carries into one more digit now keeps 31 digits
   - refused: a `utclong` value against the number an expression gives. Syntax errors in these statements are left to
     abaplint ([abaplint_roadmap.md](abaplint_roadmap.md))
-- `WRITE sy-index` (2026-11-26, `src/lower_report.ts`, `test/control_flow.test.ts`): its data element,
-  `SYST_INDEX`, is expected to have the output length of `i` and no conversion exit, so it is written as an `i` (see
-  "Output length" in [spec/write.md](spec/write.md))
 - syntax checks removed from the compiler (2026-11-26 and 2026-11-27) where abaplint reports the case; the others
   move to layer 2 (see "Next"), and are listed in [abaplint_roadmap.md](abaplint_roadmap.md), "Syntax checks to move
   out of the compiler"
@@ -630,12 +621,10 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
 - [ ] string templates (`|…{ x }…|`) as a source of moves, `WRITE` and `out->write( )`, with the rules of the
   output formatting table (under "Critical path"): the format options first that replace the `WRITE` formats
   (`NUMBER`, `DATE`, `TIME` with `USER` and `ENVIRONMENT`, `ALPHA`, `DECIMALS`, `CURRENCY`, `WIDTH`, `ALIGN`)
-- [ ] `WRITE` of strings only (decided 2026-11-27, see "Purpose"), **after string templates**: `WRITE` of any
-  other operand is refused at build time (`src/lower_report.ts`), `checkWriteFormat` and the output lengths in
-  `src/lower_common.ts` and the `abap.Format` call in `src/emit_go.ts` go. The tests and examples that `WRITE`
-  other operands (`sy-index` and number literals included) are rewritten to `WRITE |{ x }|`, which changes their
-  expected output. `abap.Format` and [spec/write.md](spec/write.md) stay in the runtime only as far as the string
-  templates reuse them
+- [x] `WRITE` of strings only (decided 2026-11-27, see "Purpose"). Done 2026-11-29, ahead of string templates:
+  `WRITE` of anything but a text literal or a variable of type `string` is refused at build time
+  (`src/lower_report.ts`), and `abap.Format`, its rule table and its specification are gone. Until templates are
+  compiled, a program writes other values after moving them into a `string`
 - [x] the customizing sections of the user setup file (decided 2026-11-29, [spec/user_setup.md](spec/user_setup.md)),
   before the step 4 round of the options that read the session (`CURRENCY`, `NUMBER`, `DATE`, `TIME`, `TIMESTAMP`,
   `TIMEZONE`, `COUNTRY`): the runtime reads `currencies` and `countries` (`runtime/go/abap/settings.go`), validates
@@ -673,10 +662,6 @@ The tables, over the elementary kinds `c n d t x string xstring i int8 b s p f d
 | output formatting | string templates (`WRITE` takes strings only since 2026-11-27, see "Purpose") |
 
 Done:
-- `WRITE` of the output formatting table, [spec/write.md](spec/write.md) (2026-11-24): output length and rule per
-  kind, the user settings it depends on (decimal notation, date format), and 916 test cases
-  (`runtime/go/abap/testdata/write.tsv`). Out of scope since 2026-11-27 (`WRITE` takes strings only); kept as the
-  reference for the string templates' options that follow the user settings
 - the conversion table, [spec/conversion.md](spec/conversion.md): the 16 × 16 matrix, a rule per cell with its
   exceptions and its keyword documentation section, all kinds including c, string, x, xstring, d, t and utclong,
   and 11,716 test cases (`runtime/go/abap/testdata/conversion*.tsv`), each one a snippet

@@ -50,7 +50,8 @@ The design follows from this:
   - [compiler_roadmap.md](docs/compiler_roadmap.md): the critical path (the specification of ABAP's conversion,
     comparison and calculation rules) and the compiler's status
   - [spec/](docs/spec/): the rules for [conversion](docs/spec/conversion.md),
-    [calculation](docs/spec/calculation.md), [comparison](docs/spec/comparison.md) and [`WRITE`](docs/spec/write.md)
+    [calculation](docs/spec/calculation.md), [comparison](docs/spec/comparison.md) and
+    [string templates](docs/spec/templates.md)
   - [abaplint_roadmap.md](docs/abaplint_roadmap.md): the work in abaplint, a line of its own
   - [open-abap-roadmap.md](docs/open-abap-roadmap.md): the work items in open-abap-core
   - [open-steamgate-notes.md](docs/open-steamgate-notes.md): measurements of open-steamgate's Go backend, the closest
@@ -79,7 +80,7 @@ The design follows from this:
 Output goes to stdout while the program runs: a list line as soon as it is finished, a console line at each
 `out->write`. A compiled program runs with default user settings (decimal notation `1.234.567,89`, date format
 `DD.MM.YYYY`), or as a user from a user setup file: `out/hello/zhello --user-setup users.json --user alice`. The file
-format is in [docs/spec/write.md](docs/spec/write.md#the-user-setup-file).
+format is in [docs/spec/user_setup.md](docs/spec/user_setup.md).
 
 `npm test` runs every test. Each kind also runs on its own: `npm run test:check` (the checks before the compiler),
 `test:programs` (end-to-end builds of small programs), `test:cells` (the rule tables, compiled) and `test:go` (the Go
