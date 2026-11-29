@@ -148,12 +148,13 @@ operation the compiler adds after it is compiled on that path once, instead of o
 later; the generic path is the runtime's, and the static path dispatches to the same functions.
 
 **First (set 2026-11-29), before step 4 goes on: the frontend dump** ([dump_format.md](dump_format.md),
-[aot_for_abap.md](aot_for_abap.md), "The frontend and the dump"). `src/frontend/` runs what `src/load.ts` runs today
-and writes the dump; `src/dump/` reads it; the lowering and the emitter move from abaplint's objects to the dump, so
-that nothing but `src/frontend/`, `src/check/`, `src/scope/` and `src/validation.ts` imports `@abaplint/core`;
+[aot_for_abap.md](aot_for_abap.md), "The frontend and the dump"). `src/dump/write.ts` writes the dump after the frontend
+(`src/load.ts`), `src/dump/model.ts` reads it, and the lowering and the emitter move from abaplint's objects to the
+dump, so that only the frontend and the writer import `@abaplint/core`;
 `abap2go build` writes the dump into its output folder and compiles from the files, so every test goes through
 the format. Done when `npm test` passes that way. It comes first because every line of lowering written against
-abaplint's objects would be rewritten twice.
+abaplint's objects would be rewritten twice. **Done 2026-11-29**: `npm test` passes with every build going
+through the dump, and the lowering imports nothing from abaplint.
 
 1. [x] **Layer 2 and the scope pass** (priority set 2026-11-27; details under "Next"): the `VALUE` literal
    that does not convert (abaplint#4712, done 2026-11-28), the Unicode flag and fixed-point arithmetic in the scope

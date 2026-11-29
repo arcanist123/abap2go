@@ -106,7 +106,7 @@ abaplint's, so they can change with an abaplint release, and the compiler is che
 | `id` | |
 | `name` | as declared, lower case |
 | `token` | the token that declares it, empty for a built-in data object (`sy`, `space`, `abap_true`, ...) |
-| `meta` | abaplint's identifier meta, comma separated: `read_only`, `static`, ... |
+| `meta` | abaplint's identifier meta, comma separated: `read_only`, `built-in`, `static`, ... |
 | `type` | a type id |
 
 Every data object the world declares is listed, constants and parameters included, and every built-in data object
@@ -127,27 +127,21 @@ The definition is the one that is visible at that token.
 | Column | Value |
 |---|---|
 | `id` | |
-| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, or `other` |
+| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, or `other` |
 | `length` | `c` and `n` in characters, `x` and `p` in bytes; empty otherwise |
 | `decimals` | `p` only |
-| `ddic` | the name of the DDIC type the type comes from, upper case; empty for a type of the program |
-| `convexit` | the conversion exit of that DDIC type |
 | `text` | `other` only: abaplint's description of the type, for the message that refuses it |
 
-`b` and `s` are the internal types of `INT1` and `INT2`. A type that is none of the kinds above is `other`, and the
-compiler refuses what uses it as not compiled yet. Equal types may share a row; nothing may rely on that.
-
-### `components.tsv`
-
-| Column | Value |
-|---|---|
-| `type` | a type id of kind `structure` |
-| `position` | from 1 |
-| `name` | lower case |
-| `component` | a type id |
+`b` and `s` are the internal types of `INT1` and `INT2`. A type that is none of the kinds above, structures and
+tables included, is `other`, and the compiler refuses what uses it as not compiled yet. Equal types may share a
+row; nothing may rely on that.
 
 ## Writing and reading
 
-`abap2go dump <package>... -o <folder>` runs the frontend and writes the dump. `abap2go build` does the same into its
-output folder and then compiles from the files it wrote, so every test of the compiler goes through the format.
-The frontend is in `src/frontend/`, the code that reads a dump in `src/dump/`; nothing else imports `@abaplint/core`.
+`abap2go dump --input <package> [--input <package>]... --out <folder>` runs the frontend and writes the dump. A build
+does the same into `dump/` in its output folder and then compiles from the files it wrote, so every test of the
+compiler goes through the format.
+
+The frontend is `src/load.ts` with `src/validation.ts`, `src/check/` and `src/scope/`; `src/dump/write.ts` writes
+the dump and `src/dump/model.ts` reads it. These are the only parts that import `@abaplint/core`, the reader
+excepted: the lowering and the emitter see the world only through `src/dump/model.ts`.

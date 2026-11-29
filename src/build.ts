@@ -1,6 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
+import { Dump } from "./dump/model";
+import { writeDump } from "./dump/write";
 import { loadPackages } from "./load";
 import { lowerRoot } from "./lower";
 import { emitGo } from "./emit_go";
@@ -20,16 +22,27 @@ export interface BuildOptions {
 }
 
 /**
- * Compiles one root into one executable. As in open-steamgate's osabap, the generated code is package main under
+ * Runs the frontend over the packages and writes the dump of the world into dir (docs/dump_format.md). Throws
+ * BuildError when the world is refused.
+ */
+export function dump(inputs: string[], dir: string): void {
+  writeDump(loadPackages(inputs), dir);
+}
+
+/**
+ * Compiles one root into one executable. The frontend writes the dump into the output folder, and the compiler
+ * reads only that dump. As in open-steamgate's osabap, the generated code is package main under
  * cmd/<root> inside a copy of the runtime module, built with -trimpath and a stripped binary.
  * Returns the path of the executable. Throws BuildError when the root is refused.
  */
 export function build(options: BuildOptions): string {
   const registry = loadPackages(options.inputs);
-  const root = lowerRoot(registry, options.root);
+  fs.rmSync(options.out, { recursive: true, force: true });
+  const dumpDir = path.join(options.out, "dump");
+  writeDump(registry, dumpDir);
+  const root = lowerRoot(Dump.read(dumpDir), options.root);
 
   const name = root.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
-  fs.rmSync(options.out, { recursive: true, force: true });
   fs.cpSync(RUNTIME_MODULE, options.out, { recursive: true, filter: src => !src.endsWith("_test.go") });
   const cmd = path.join(options.out, "cmd", name);
   fs.mkdirSync(cmd, { recursive: true });
