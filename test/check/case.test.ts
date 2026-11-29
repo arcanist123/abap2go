@@ -158,7 +158,7 @@ for (const value of ["'a' & 'b'", "CONV string( s && `a` )", "lcl=>get( strlen( 
   });
 }
 
-const NO_TYPE = "Incompatible types for comparison [comparison_type]";
+const NO_TYPE = "Incompatible types for comparison [check_syntax]";
 
 for (const [operand, value] of [["d", "t"], ["t", "c OR d"], ["u", "a"], ["a", "u"]]) {
   test(`CASE ${operand}, WHEN ${value}: no comparison type`, () => {

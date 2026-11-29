@@ -1,11 +1,10 @@
 import * as abaplint from "@abaplint/core";
-import { hasComparisonType, operandParentheses } from "./comparison";
+import { operandParentheses } from "./comparison";
 import { CheckInput, issueAt } from "./input";
 import {
   builtInCall, isArithmetic, isBitExpression, isCalculation, isDataObject, isNumericFunction, parenthesized,
   unnamedArgument, word,
 } from "./operand";
-import { operandType } from "./types";
 
 const { Expressions, Statements, Structures, Nodes } = abaplint;
 
@@ -15,33 +14,30 @@ type StatementNode = abaplint.Nodes.StatementNode;
 /**
  * The operands of CASE and WHEN (docs/spec/comparison.md, "CASE"). After CASE, parentheses are possible only around a
  * calculation. After WHEN nothing is calculated: no expression, no parentheses, and of the built-in functions only a
- * numeric one of a data object. Each value after WHEN needs a comparison type with the operand of its CASE.
+ * numeric one of a data object.
  */
 export function caseOperands(input: CheckInput): abaplint.Issue[] {
   const issues: abaplint.Issue[] = [];
-  // operand: the type of the operand of the innermost CASE, undefined for the result of an arithmetic expression
-  const walk = (node: abaplint.INode, operand: abaplint.AbstractType | undefined): void => {
+  const walk = (node: abaplint.INode): void => {
     if (node instanceof Nodes.StatementNode) {
       if (node.get() instanceof Statements.When) {
-        issues.push(...whenValues(node, operand, input));
+        issues.push(...whenValues(node, input));
       }
       return;
     }
     if (node instanceof Nodes.StructureNode && node.get() instanceof Structures.Case) {
       const source = node.findDirectStatement(Statements.Case)?.findDirectExpression(Expressions.Source);
-      operand = undefined;
       if (source !== undefined) {
         issues.push(...caseSource(source, input));
-        operand = isArithmetic(source, input) ? undefined : operandType(source, input);
       }
     }
     for (const child of node.getChildren()) {
-      walk(child, operand);
+      walk(child);
     }
   };
   const structure = input.file.getStructure();
   if (structure !== undefined) {
-    walk(structure, undefined);
+    walk(structure);
   }
   return issues;
 }
@@ -55,8 +51,7 @@ function caseSource(source: ExpressionNode, input: CheckInput): abaplint.Issue[]
   return operandParentheses([source], input);
 }
 
-function whenValues(statement: StatementNode, operand: abaplint.AbstractType | undefined,
-    input: CheckInput): abaplint.Issue[] {
+function whenValues(statement: StatementNode, input: CheckInput): abaplint.Issue[] {
   // WHEN a OR b
   const values = [...statement.findDirectExpressions(Expressions.Source),
     ...statement.findDirectExpressions(Expressions.Or).flatMap(o => o.findDirectExpressions(Expressions.Source))];
@@ -65,8 +60,6 @@ function whenValues(statement: StatementNode, operand: abaplint.AbstractType | u
     const message = whenMessage(value, input);
     if (message !== undefined) {
       issues.push(issueAt(input, value.getFirstToken(), message, "when_operand"));
-    } else if (!hasComparisonType(operand, operandType(value, input))) {
-      issues.push(issueAt(input, value.getFirstToken(), "Incompatible types for comparison", "comparison_type"));
     }
   }
   return issues;

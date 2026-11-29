@@ -683,30 +683,20 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-PRs that the pinned release, 2.120.125 (the latest on 2026-11-29), does not contain; `patches/abaplint-prs.txt` is the
-list of what the patch holds. All are merged. [PR #4862](https://github.com/abaplint/abaplint/pull/4862), [PR #4863](https://github.com/abaplint/abaplint/pull/4863) and [PR #4865](https://github.com/abaplint/abaplint/pull/4865) were merged after the patch was
-last generated: **regenerate it** to take them (#4863 is needed by compiler step 6). [PR #4741](https://github.com/abaplint/abaplint/pull/4741) is left out by
-`patches/abaplint-skipped.txt`, as its checks are ported to layer 2; upstream `main` has it, so the next release brings
-it, and our ported check then goes. Through the `main` merged into the branch of #4851, the patch also holds upstream
-commits that 2.120.125 does not, among them #4855.
+The patch holds the PRs that the pinned release, 2.120.126 (2026-11-29), does not contain, and the waiting PRs on the
+fork; `patches/abaplint-prs.txt` is the list, `patches/abaplint-skipped.txt` what is left out.
 
-| PR | What | In the patch |
-|---|---|---|
-| [#4631](https://github.com/abaplint/abaplint/pull/4631) | INT1 and INT2 keep their size ([#4630](https://github.com/abaplint/abaplint/issues/4630)); the compiler declares `b` and `s` through data elements | yes |
-| [#4741](https://github.com/abaplint/abaplint/pull/4741) | comparisons without a comparison type, and calculations against non-numeric operands | skipped |
-| [#4849](https://github.com/abaplint/abaplint/pull/4849) | `EXACT #( )` without a target type takes the type of its argument ([arcanist123/abaplint#23](https://github.com/arcanist123/abaplint/issues/23)) | yes |
-| [#4850](https://github.com/abaplint/abaplint/pull/4850) | a constant as substring offset or length is checked against the field ([arcanist123/abaplint#18](https://github.com/arcanist123/abaplint/issues/18)) | yes |
-| [#4851](https://github.com/abaplint/abaplint/pull/4851) | a calculation with a character-like operand is typed `p` ([arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22)) | yes |
-| [#4853](https://github.com/abaplint/abaplint/pull/4853) | format options of string templates that did not parse ([arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37)) | yes |
-| [#4854](https://github.com/abaplint/abaplint/pull/4854) | the operands after a constructor expression in a calculation are checked and typed, `EXACT` apart ([arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17)) | yes |
-| [#4857](https://github.com/abaplint/abaplint/pull/4857) | `EXPONENT` of a string template with `STYLE = SCIENTIFIC` on any numeric type, and on calculations ([arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43)) | yes |
-| [#4862](https://github.com/abaplint/abaplint/pull/4862) | a numeric function after `CS` and the byte operators, `CS` with an operand typed `simple` | not yet |
-| [#4863](https://github.com/abaplint/abaplint/pull/4863) | an inline declaration from a signed or parenthesised calculation ([arcanist123/abaplint#36](https://github.com/arcanist123/abaplint/issues/36)) | not yet |
-| [#4865](https://github.com/abaplint/abaplint/pull/4865) | the whole of a dictionary field of type `INT1` or `INT2` with offset or length | not yet |
-
-Fork issues fixed by these merges, closed 2026-11-29: arcanist123/abaplint#15, #18, #22, #23, #36 and #43.
+| PR | What |
+|---|---|
+| [#4874](https://github.com/abaplint/abaplint/pull/4874) | the result type of numeric functions in the calculation type |
+| [#4879](https://github.com/abaplint/abaplint/pull/4879) | a numeric constant with `VALUE IS INITIAL` is 0 |
+| [#4880](https://github.com/abaplint/abaplint/pull/4880) | `CLEAR ... WITH NULL` |
+| arcanist123/abaplint#49 | `sqrt( )`, `exp( )` and `log( )` of a decimal floating point number |
+| arcanist123/abaplint#86 | the operand after `EXACT` in a calculation |
 
 Released and out of the patch:
+- in 2.120.126: #4631, #4741 (its layer 2 check is gone since 2026-11-29), #4849 to #4851, #4853, #4854, #4857,
+  #4862, #4863, #4865 and #4875
 - in 2.120.125: [PR #4739](https://github.com/abaplint/abaplint/pull/4739) (`RETRY` outside a `CATCH` block,
   [#4723](https://github.com/abaplint/abaplint/issues/4723)), [PR #4844](https://github.com/abaplint/abaplint/pull/4844)
   (`COMPUTE` checked as an assignment)
