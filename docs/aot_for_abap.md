@@ -9,8 +9,8 @@ Decisions and the open points are at the end.
 
 ## Guiding principle
 
-**AOT compilation may not add a single bug to a program.** For every program, the compiler does exactly one of
-two things:
+**AOT compilation may not add a single bug to a program.** For every valid program, the compiler does exactly one
+of two things:
 
 1. **It refuses at build time**, naming the construct it cannot compile faithfully; or
 2. **it produces an executable that behaves exactly as SAP would run the program.**
@@ -46,6 +46,10 @@ unknown name, and that is behaving as SAP would.
 underlying database is consistent with it. A wrong definition or an inconsistent database is an environment
 problem, outside what the principle covers.
 
+**The source is assumed valid** (2026-11-29). The principle covers valid ABAP. For invalid ABAP the result is
+undefined: the build may refuse it, the generated Go may not compile, or the executable may do something ABAP would
+not. Checking the source is the user's part, with whatever tool they choose; see "Valid input is assumed".
+
 What the rule demands:
 - **Every refusal moves to build time.** A construct the compiler does not support stops the build; it never
   becomes a run-time stub.
@@ -58,10 +62,36 @@ What the rule demands:
 - **Optimisations must be invisible.** Trimming, specialisation and devirtualisation may not change what the
   program does, except where the documentation leaves the result unspecified (above).
 
+## Valid input is assumed
+
+**Decided 2026-11-29, replacing the guarantee of the two layers below.** abap2go no longer guarantees that it
+rejects invalid ABAP. The compiler is to be written in ABAP (see "Goal and scope"), and a syntax check of its own
+would be written twice, once in each language. So:
+- invalid ABAP that abaplint accepts gets no new check in `src/check/` and no abaplint PR; its result is undefined
+  (see "Guiding principle");
+- the checks of `src/check/` that exist stay, as long as they cost nothing. One that breaks or stands in the way is
+  deleted, not fixed, and the case it covered becomes undefined;
+- valid ABAP that abaplint fails to parse, rejects, mistypes or leaves untyped is still fixed in abaplint, since the
+  compiler needs its tree and its types (layer 1 below);
+- the run-time errors stay in full: where an operation on generic operands is a syntax error with static types and a
+  run-time error at run time, the runtime raises the error as ABAP does;
+- the scope pass stays: it is about what abap2go compiles, not about whether the code is valid.
+
+Where the text below says that a case is checked in layer 2, that holds for the checks that exist; it is no longer
+a plan for new ones.
+
+## The frontend and the dump
+
+**Decided 2026-11-29.** The compiler reads abaplint's results from files, not from abaplint's objects: a frontend
+runs abaplint, the checks of `src/check/` and the scope pass, and writes the syntax tree, the resolved names, their
+types and the object attributes as TSV files ([dump_format.md](dump_format.md)). The lowering and the emitter read
+only the dump, so the compiler written in ABAP can take over the same input without abaplint having to run in ABAP.
+abaplint can be translated to ABAP later, when that is needed.
+
 ## The syntax check in two layers
 
 **Whether the input is valid ABAP is decided in two layers (2026-11-27, replacing "No syntax check of its own" of
-2026-11-26).** **The compiler's code assumes that input which passes both is valid ABAP.** Valid does not mean
+2026-11-26; since 2026-11-29 limited by "Valid input is assumed").** **The compiler's code assumes that input which passes both is valid ABAP.** Valid does not mean
 accepted: abap2go compiles only part of valid ABAP, and refuses the rest for its own reasons.
 
 - **Layer 1, abaplint:** its parser, check_syntax, and the rules `src/validation.ts` turns on for syntax errors
@@ -88,10 +118,10 @@ Not a syntax check, so part of abap2go:
 
 | Kind | What it means | Where |
 |---|---|---|
-| Syntax error | invalid ABAP | layers 1 and 2, above |
+| Syntax error | invalid ABAP, as far as layers 1 and 2 catch it (see "Valid input is assumed") | layers 1 and 2, above |
 | Out of scope | valid ABAP that abap2go does not compile by design | the scope pass, `src/scope/` |
 | Not compiled yet | valid ABAP in scope that the lowering cannot compile yet | the lowering |
-| Internal error | a case the checks before the lowering rule out; a bug in abap2go | the lowering |
+| Internal error | a case the checks before the lowering rule out: a bug in abap2go, or invalid ABAP that they let through | the lowering |
 
 `src/load.ts` runs layer 1, layer 2 and the scope pass over the whole world, and reports every finding of the
 three before any lowering, under two headings: "do not pass the syntax check" and "use ABAP that abap2go does not
@@ -120,6 +150,11 @@ error has its own error class, so that it reads as a bug in abap2go, not as a li
 
 - **Goal:** ABAP runs as a standalone executable at a speed comparable to Go. No ABAP application server and no
   Node/JS runtime. Connecting to an external database (PostgreSQL, HANA, ...) is allowed, and so is an embedded one.
+- **The compiler is written in ABAP** (2026-11-29), by hand. The TypeScript compiler of today is the vehicle that
+  gets there, not a goal of its own: its logic will be rewritten in ABAP, so it is kept thin, and what is meant to
+  last goes where both compilers use it: the specification ([spec/](spec/)), the Go runtime, the tests and the
+  dump format ([dump_format.md](dump_format.md)). abaplint stays the frontend; its syntax tree reaches the compiler
+  through the dump.
 - **Semantics:** classic modern ABAP is the reference: the current on-premise language with its modern syntax
   (7.40 and later). ABAP Cloud is not a reference, a model or a target.
 - **What gets better is execution, not the language.** The gain comes from compiling less (only what can be
@@ -302,7 +337,7 @@ from the program.
   #4644/#4645) helps AOT directly. "Invalid ABAP that abaplint accepts" barely affects AOT output, because the
   input is code that already activates, so in the general backlog it comes second.
 - **Layer 1 of the syntax check.** Valid code parsed, accepted and typed; invalid code that abaplint accepts is
-  checked in abap2go's layer 2 (see "The syntax check in two layers").
+  undefined (see "Valid input is assumed").
 - **Metadata export:** descriptors, signatures and dictionary information, in a form the runtime can load.
 - **A reverse index over the world:** interface → implementers, class → subclasses. abaplint's registry holds the
   data; the index does not exist yet.
@@ -756,6 +791,9 @@ open-steamgate already does it for its SEGW and search-help registries. Framewor
 than configured at run time. Applications are unaffected.
 
 ## Open points
+
+- Whether the scope pass stays in the frontend or moves to the compiler written in ABAP. For now it runs in the
+  frontend, before the dump (see "The frontend and the dump").
 
 - The order of duplicates after `INSERT LINES OF` into, or assignment to, a sorted table with a non-unique key: the
   documented order or the kernel's (see "Unspecified but deterministic behaviour").

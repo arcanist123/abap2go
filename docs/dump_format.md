@@ -1,0 +1,153 @@
+# The frontend dump
+
+**Decided 2026-11-29.** The compiler does not call abaplint. A frontend runs abaplint and the checks before the
+lowering, and writes what the compiler needs as a few TSV files: the concrete syntax tree, the names it resolves and
+their types, and the attributes of the objects. The compiler reads only these files. The TypeScript compiler of
+today reads them, and the compiler written in ABAP will read the same files, so the format is the interface between
+the two parts and is kept stable.
+
+The frontend is everything that comes before the lowering in [aot_for_abap.md](aot_for_abap.md): abaplint with the
+rules of `src/validation.ts`, the checks of `src/check/` that exist, and the scope pass. A world with a finding is
+refused there, with every finding, and no dump is written. A dump therefore describes a world that passed the
+frontend. The compiler assumes it is valid ABAP (see "Valid input is assumed" in [aot_for_abap.md](aot_for_abap.md)).
+
+The format grows with the compiler: a table or a column is added when the lowering needs it, never in advance.
+What is below is what milestone 1 needs.
+
+## Files
+
+A dump is a folder with the files below. Each file starts with one header line that names the columns, then one row
+per line. Columns are separated by a tab. Within a value, `\` is written `\\`, a tab `\t`, a line feed `\n` and a
+carriage return `\r`; nothing else is escaped. An empty value means "none". Ids are positive integers, unique within
+their file. A column that refers to another file holds that file's id.
+
+The rows are flat on purpose: each file reads into an internal table with one line type, the links between them are
+ids, and nothing needs a recursive parser.
+
+### `objects.tsv`
+
+| Column | Value |
+|---|---|
+| `id` | |
+| `type` | the object type of abapGit: `PROG`, `CLAS`, `INTF`, `DTEL`, `DOMA`, ... |
+| `name` | upper case |
+
+Every object of the world is listed, the built-in library included.
+
+### `attributes.tsv`
+
+| Column | Value |
+|---|---|
+| `object` | an object id |
+| `key` | below |
+| `value` | |
+
+A key that can occur more than once (`INTERFACE`, `METHOD`) has one row per value, in the order of the source.
+
+| Object type | Key | Value |
+|---|---|---|
+| `PROG` | `SUBC` | the program type of the abapGit XML (`1` executable, ...) |
+| `CLAS` | `SUPER` | the superclass, upper case |
+| `CLAS` | `ABSTRACT` | `X` for an abstract class |
+| `CLAS` | `INTERFACE` | an interface the class implements itself, upper case |
+| `CLAS` | `METHOD` | a method the class defines, upper case |
+| `DTEL` | `DOMNAME`, `OUTPUTLEN`, `CONVEXIT` | the fields of the abapGit XML of the same names |
+| `DOMA` | `OUTPUTLEN`, `CONVEXIT` | the fields of the abapGit XML of the same names |
+
+A key with an empty value has no row.
+
+### `files.tsv`
+
+| Column | Value |
+|---|---|
+| `id` | |
+| `object` | an object id |
+| `name` | the file name, as the build reports it in a finding |
+| `main` | `X` for the main source of the object |
+
+Only the ABAP source files are listed.
+
+### `tokens.tsv`
+
+| Column | Value |
+|---|---|
+| `id` | |
+| `file` | a file id |
+| `row` | from 1 |
+| `col` | from 1 |
+| `text` | the token as written |
+
+The tokens of a file are listed in the order of the source, and ids grow in that order. A token ends on its row at
+`col` plus the length of `text`. Two tokens are written next to each other when the second starts where the first
+ends, otherwise with one blank between them: that is how the compiler joins tokens into text, as abaplint's
+`concatTokens` does.
+
+### `nodes.tsv`
+
+| Column | Value |
+|---|---|
+| `id` | |
+| `parent` | a node id, empty for the root of a file |
+| `level` | `structure`, `statement`, `expression` or `token` |
+| `kind` | the name of abaplint's class for the node: `If`, `Move`, `Source`, ...; for a token node the class of the token: `Identifier`, `Punctuation`, ... |
+| `first` | the first token, a token id |
+| `last` | the last token, a token id |
+
+Each file with source has one root, the structure of the file. The nodes are listed depth first, a parent before
+its children, and the children of a node in the order of the source, so ids grow in that order. `kind` is only
+unique together with `level` (a `Data` statement and a `Data` structure are not the same node). The kinds are
+abaplint's, so they can change with an abaplint release, and the compiler is checked against the release that
+`package.json` pins.
+
+### `definitions.tsv`
+
+| Column | Value |
+|---|---|
+| `id` | |
+| `name` | as declared, lower case |
+| `token` | the token that declares it, empty for a built-in data object (`sy`, `space`, `abap_true`, ...) |
+| `meta` | abaplint's identifier meta, comma separated: `read_only`, `static`, ... |
+| `type` | a type id |
+
+Every data object the world declares is listed, constants and parameters included, and every built-in data object
+that a reference names.
+
+### `references.tsv`
+
+| Column | Value |
+|---|---|
+| `token` | a token id |
+| `definition` | a definition id |
+
+Every token that names a data object, read or written, has one row, the name in its own declaration included.
+The definition is the one that is visible at that token.
+
+### `types.tsv`
+
+| Column | Value |
+|---|---|
+| `id` | |
+| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, or `other` |
+| `length` | `c` and `n` in characters, `x` and `p` in bytes; empty otherwise |
+| `decimals` | `p` only |
+| `ddic` | the name of the DDIC type the type comes from, upper case; empty for a type of the program |
+| `convexit` | the conversion exit of that DDIC type |
+| `text` | `other` only: abaplint's description of the type, for the message that refuses it |
+
+`b` and `s` are the internal types of `INT1` and `INT2`. A type that is none of the kinds above is `other`, and the
+compiler refuses what uses it as not compiled yet. Equal types may share a row; nothing may rely on that.
+
+### `components.tsv`
+
+| Column | Value |
+|---|---|
+| `type` | a type id of kind `structure` |
+| `position` | from 1 |
+| `name` | lower case |
+| `component` | a type id |
+
+## Writing and reading
+
+`abap2go dump <package>... -o <folder>` runs the frontend and writes the dump. `abap2go build` does the same into its
+output folder and then compiles from the files it wrote, so every test of the compiler goes through the format.
+The frontend is in `src/frontend/`, the code that reads a dump in `src/dump/`; nothing else imports `@abaplint/core`.
