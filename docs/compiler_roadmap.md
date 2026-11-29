@@ -201,7 +201,11 @@ through the dump, and the lowering imports nothing from abaplint.
      setup file as the user settings are (decided 2026-11-28). Specified so far (2026-11-28): the text of an embedded
      expression without format options, 1,991 cells (`template.tsv`), and `WIDTH`, `ALIGN`, `PAD`, `CASE`, `SIGN`
      and `ZERO`, 3,819 cells (`template_options.tsv`); a `WIDTH` that gives no result in ABAP ends the program with
-     `RUNT_INTERNAL_ERROR` (decided 2026-11-28). Next: `DECIMALS`, `STYLE` and `EXPONENT`.
+     `RUNT_INTERNAL_ERROR` (decided 2026-11-28). Done 2026-11-29: `DECIMALS`, `STYLE` and `EXPONENT`, 20,648 cells
+     (`template_numbers.tsv`) and 368 on calculated expressions in `calculation_contexts.tsv`, and the runtime for
+     everything specified so far (under "The compiler"). Next: the other options (`XSD`, `CURRENCY`, `NUMBER`,
+     `ALPHA`, `DATE`, `TIME`, `TIMESTAMP`, `TIMEZONE`, `COUNTRY`), the literal parts and `&&`.
+     Valid code with `EXPONENT` that abaplint rejects (arcanist123/abaplint#43) is open.
      **Priority (set 2026-11-28): abaplint's handling of the format options**, before the next round is specified. The
      options that did not parse (arcanist123/abaplint#37, 797 cells) are valid code: fixed in abaplint, PR
      abaplint#4853 (open), in the patch since 2026-11-29 ([abaplint_roadmap.md](abaplint_roadmap.md), "Now").
@@ -404,6 +408,15 @@ Done:
     `template_options.tsv` whose options did not parse are unsupported like the other template cells since
     2026-11-29 (PR abaplint#4853, see step 4)
   - `test/contexts.test.ts` and `test/comparison_expr.test.ts` are gone: the runner runs every cell they ran
+- string templates on the generic path (2026-11-29, [spec/templates.md](spec/templates.md),
+  `runtime/go/abap/template.go` and `template_number.go`): `abap.Embed` and `abap.EmbedCalculated` give the text of an
+  embedded expression without format options and with `WIDTH`, `ALIGN`, `PAD`, `CASE`, `SIGN`, `ZERO`, `DECIMALS`,
+  `STYLE` and `EXPONENT`. Every cell of `template.tsv`, `template_options.tsv`, `template_numbers.tsv`,
+  `calculation_contexts.tsv` and `case_upper.tsv` that says something about the generic path passes, and 249 of
+  `special_template.tsv`; its other 66 need `NUMBER`, `XSD`, `CURRENCY` or `COUNTRY`. The generic path now has 2,207
+  unsupported cells and 7 pending ones. End to end the template cells wait for step 7; 280 of
+  `template_numbers.tsv` and 30 of `calculation_contexts.tsv` are pending because abaplint rejects them
+  (arcanist123/abaplint#43)
 - special values (2026-11-28, [spec/special_values.md](spec/special_values.md), `runtime/go/abap/special.go`): a
   decimal floating point value holds the infinities and NaN (`form`), the runtime sets the sign of an `f` NaN, and
   conversions, arithmetic, comparisons, `DO` and subfields follow the specification; the compiler compares two

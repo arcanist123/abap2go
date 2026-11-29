@@ -252,9 +252,14 @@ does not parse is fixed in abaplint (layer 1, see "Two layers"), as a PR upstrea
   rejects options which exclude each other
   ([arcanist123/abaplint#40](https://github.com/arcanist123/abaplint/issues/40),
   [#41](https://github.com/arcanist123/abaplint/issues/41)). Close the issue once the PR is merged
+- [ ] [arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43) valid code that is rejected, found
+  with the cells of `template_numbers.tsv` (2026-11-29): `EXPONENT` with `STYLE = SCIENTIFIC` on `i`, `int8` and `p`,
+  and `EXPONENT` on an arithmetic expression or a numeric function that is neither `f` nor decimal floating point.
+  310 compiled cells need it. No PR yet
 
 The invalid code that abaplint accepts gets no abaplint PR and no layer 2 check: since 2026-11-29 its result is
-undefined (see "Two layers"). The issues stay open, as the record of the cases:
+undefined (see "Two layers"). The issues stay open, as the record of the cases. #38 and #39 also hold those of
+`DECIMALS`, `STYLE`, `EXPONENT`, `TIMESTAMP` and `TIMEZONE` (2026-11-29):
 - [arcanist123/abaplint#38](https://github.com/arcanist123/abaplint/issues/38) invalid values accepted: a data
   object, a literal, a built-in function or an arithmetic expression where a keyword is expected (`ALIGN = c`,
   `ALIGN = 1`, `ZERO = abap_true`, `ALIGN = abs( i )`), `PAD` of a type other than `c` and `string` or as an

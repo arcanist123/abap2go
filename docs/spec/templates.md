@@ -6,14 +6,17 @@ its literal parts and for an embedded expression `{ x }` of each elementary kind
 and the chaining operator `&&`. The structure follows the ABAP keyword documentation, *String Templates*, *Embedded
 Expressions* and *Formatting Options*.
 
-**Status (2026-11-28).** Specified: the text of an embedded expression without format options, with 1,991 cells
-([`template.tsv`](../../runtime/go/abap/testdata/template.tsv)), and the options `WIDTH`, `ALIGN`, `PAD`, `CASE`,
+**Status (2026-11-29).** Specified: the text of an embedded expression without format options, with 1,991 cells
+([`template.tsv`](../../runtime/go/abap/testdata/template.tsv)), the options `WIDTH`, `ALIGN`, `PAD`, `CASE`,
 `SIGN` and `ZERO`, with 3,819 cells
-([`template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv)). The rest of the inventory below
-lists what is to be specified. The special values in templates are specified in [special_values.md](special_values.md), "String
-templates", with 315 cells (`special_template.tsv`), and the embedded arithmetic expressions in
-[calculation.md](calculation.md) (calculation type, 77 cells of `calculation_contexts.tsv`). No part is implemented
-yet.
+([`template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv)), and `DECIMALS`, `STYLE` and
+`EXPONENT`, with 20,648 cells ([`template_numbers.tsv`](../../runtime/go/abap/testdata/template_numbers.tsv)) and 368
+on calculated expressions in [`calculation_contexts.tsv`](../../runtime/go/abap/testdata/calculation_contexts.tsv).
+The rest of the inventory below lists what is to be specified. The special values in templates are specified in
+[special_values.md](special_values.md), "String templates", with 315 cells (`special_template.tsv`), and the embedded
+arithmetic expressions in [calculation.md](calculation.md) (calculation type, 77 cells of
+`calculation_contexts.tsv`). The runtime has what is specified here (`runtime/go/abap/template.go`); the compiler does
+not compile string templates yet.
 
 `WRITE` takes strings only ([compiler_roadmap.md](../compiler_roadmap.md), "Purpose"), so string templates are
 where a program formats a value. [write.md](write.md) stays as the reference for the options that follow the user
@@ -121,15 +124,18 @@ those options' rows below.
   ` `` `), also when that unit is one half of a character outside the Basic Multilingual Plane.
 
 **The order at run time.**
-1. `WIDTH` and every dynamic value are converted to `i`. An exception of a conversion is raised first, whatever
-   the order in which the options are written.
+1. `WIDTH` and every dynamic value are converted to `i`, as are `DECIMALS` and `EXPONENT`, in the order in which
+   the options are written. The first conversion that fails raises its exception, before any value is checked.
 2. The value of `ZERO` is checked.
 3. A numeric value that is zero, of either sign (`-0`, `0.00`, `0E+10`), with `ZERO = NO` gives an empty text; the
-   values of `ALIGN`, `SIGN` and `CASE` are not checked then. Step 6 still applies.
-4. Otherwise the values of `ALIGN` and `SIGN` are checked, and that of `CASE` for a kind that is not numeric and
-   whose text is not empty (the 27 blanks of an initial `utclong` are a text). For the numeric kinds the value of
-   `CASE` is not checked and has no effect.
-5. The text of a number gets its sign: a zero is positive.
+   values of `ALIGN`, `SIGN` and `CASE` are not checked then, nor those of `DECIMALS`, `STYLE` and `EXPONENT`.
+   Step 6 still applies.
+4. Otherwise the text is made, with the checks of `DECIMALS`, `STYLE` and `EXPONENT`
+   ([below](#numbers-decimals-style-exponent)). Then the values of `ALIGN` and `SIGN` are checked, and that of
+   `CASE` for a kind that is not numeric and whose text is not empty (the 27 blanks of an initial `utclong` are a
+   text). For the numeric kinds the value of
+   `CASE` is not checked.
+5. The text of a number gets its sign: a text without a `-` counts as positive, so a zero is positive.
 
    | `SIGN` | negative | positive or zero |
    |---|---|---|
@@ -145,7 +151,9 @@ those options' rows below.
    [`case_upper.tsv`](../../runtime/go/abap/testdata/case_upper.tsv) ([comparison.md](comparison.md)); the lower case
    comes with `spec/functions.md`. `ǅ` is `Ǆ` in upper case, `İ` is `i` in lower case, and `ß`, `ﬃ` and characters
    outside the Basic Multilingual Plane stay as they are. The hexadecimal digits of `x` and `xstring` are affected
-   (`0aff`); the text of the other kinds here has no letters.
+   (`0aff`). In the text of a number the only letters are those of an exponent, which the options of
+   [the next section](#numbers-decimals-style-exponent) add: `CASE = LOWER` gives `1.5e+03`, and a value that
+   names no case has no effect there.
 6. If `WIDTH` is greater than the length of the text, counted in UTF-16 code units (a character outside the Basic
    Multilingual Plane counts two), the text is padded to that length: `LEFT` pads on the right, `RIGHT` on the left,
    `CENTER` puts half of the padding, rounded down, on the left and the rest on the right (`ab` in 7 is `  ab   `).
@@ -165,17 +173,142 @@ cells expect `DUMP:RUNT_INTERNAL_ERROR`; this result is abap2go's, not ABAP's.
 `p * 1` with a `p` of -1.50 and `SIGN = RIGHT` is `1.500-`, `i * 0` with `ZERO = NO` is empty.
 
 **With the other options**, as far as written down yet (the rows below complete it): `SIGN` cannot be combined with
-`STYLE`, `XSD` and `DATE`, `ZERO` not with `TIMESTAMP`, `TIMEZONE` and `DATE` (syntax errors); `SIGN` and `ZERO` with `CURRENCY`, `NUMBER` and `DECIMALS`, and `ZERO` with `XSD`, are valid. `ALPHA`
-excludes `ALIGN` and `PAD` and takes `WIDTH` and `CASE`.
+`STYLE`, `XSD` and `DATE`, `ZERO` not with `TIMESTAMP`, `TIMEZONE` and `DATE` (syntax errors); `SIGN` and `ZERO` with
+`CURRENCY`, `NUMBER` and `DECIMALS`, and `ZERO` with `XSD`, are valid. `ALPHA` excludes `ALIGN` and `PAD` and takes
+`WIDTH` and `CASE`.
+
+### Numbers: `DECIMALS`, `STYLE`, `EXPONENT`
+
+Specified 2026-11-29. A statically typed operand and a generic one give the same text. The cells are those of
+[`template_numbers.tsv`](../../runtime/go/abap/testdata/template_numbers.tsv).
+
+**The kinds** (anything else is a syntax error):
+
+| Option | Takes |
+|---|---|
+| `DECIMALS` | the numeric kinds, `utclong`, a number literal, an arithmetic expression, a numeric function; a generic operand of type `numeric`, `p` or `decfloat` |
+| `STYLE` | as `DECIMALS`, without `utclong` |
+| `EXPONENT` without `STYLE` | `f`, `decfloat16`, `decfloat34`, a generic `decfloat`, and an arithmetic expression or numeric function of any numeric type, where it has no effect on a result that is neither `f` nor decimal floating point |
+| `EXPONENT` with `STYLE = SCIENTIFIC` | as `STYLE` |
+
+**The values.**
+- `DECIMALS = n` and `EXPONENT = e`: a value like that of `WIDTH` (a data object of any kind but `utclong`, a literal
+  or an expression, not a data object in parentheses), converted to `i` as a move is.
+  `cl_abap_format=>exp_preserve` is the `i` 2147483647.
+- `STYLE`: a keyword, or a dynamic value as for `ALIGN`. The numbers are 0 `SIMPLE`, 1 `SIGN_AS_POSTFIX`,
+  2 `SCALE_PRESERVING`, 3 `SCIENTIFIC`, 4 `SCIENTIFIC_WITH_LEADING_ZERO`, 5 `SCALE_PRESERVING_SCIENTIFIC` and
+  6 `ENGINEERING`; -1 is as without the option.
+
+**Combinations.** Syntax errors: `EXPONENT` with a `STYLE` keyword other than `SCIENTIFIC`; `DECIMALS` with
+`STYLE = SCALE_PRESERVING` or `SCALE_PRESERVING_SCIENTIFIC`; `STYLE` with `SIGN`, `XSD`, `DATE`, `TIME`, `TIMESTAMP`
+or `TIMEZONE`, and a `STYLE` keyword with `CURRENCY`; `EXPONENT` with `XSD`, `CURRENCY`, `DATE`, `TIME`, `TIMESTAMP`
+or `TIMEZONE`; `DECIMALS` with `XSD`, `CURRENCY`, `DATE` and `TIME`. `STYLE`, `DECIMALS` and `EXPONENT` are valid with
+`WIDTH`, `ALIGN`, `PAD`, `CASE`, `ZERO`, `NUMBER` and `COUNTRY`, and `DECIMALS` and `EXPONENT` with `SIGN`. With a
+dynamic `STYLE` the run time decides: a number that names no style, `DECIMALS` with 2 or 5, and `EXPONENT` with
+anything but -1 and 3 raise `CX_SY_STRG_FORMAT`.
+
+**Signs.** The text of a number has `-` in front of a negative value, which `SIGN` then moves or replaces. A value
+that a rounding or cutting turns into zero keeps its `-` (`-0.4` with `DECIMALS = 0` is `-0`), except for some `p`
+values (below). A zero has no sign, except where a style keeps it.
+
+#### Without `STYLE`: `i`, `int8`, `b`, `s`
+
+`DECIMALS = n` with `n` of 0 or more appends a decimal point and `n` zeros, 14 at most. A negative `n` cuts off the
+last `-n` digits without rounding (`12345` with -1 is `1234`, `-7` with -1 is `-0`).
+
+#### Without `STYLE`: `p`
+
+`DECIMALS = n` rounds half away from zero to `n` decimals, 14 at most. A negative `n` divides the value by 10 to the
+power `-n` and rounds that to an integer (`12345.67` with -1 is `1235`).
+
+- A negative value that becomes zero keeps its `-` if at most half of the decimals of its type, rounded up, are cut
+  off, or if the first digit cut off, or one before it, is not zero. With `DECIMALS = 0`, a `p` with 2 decimals gives
+  `0` for `-0.01` and `-0` for `-0.25`.
+- The text is made in a field of 45 characters, the last of which holds the sign of a positive number. A negative
+  value whose digits and point are more than 44 characters is `*` and the last 43 of them. A positive value of 45
+  characters loses its last one, and a longer one is `*` and the 43 characters before the last.
+- If the decimals of the type minus `n` are more than 2147483647, ABAP is expected to end with the runtime error
+  `CONVT_CALL_ERROR` (`-2147483646` with 2 decimals).
+
+The decimals of a calculated `p` are those it has in a `string` (above, "Calculated expressions").
+
+#### Without `STYLE`: `f`
+
+`DECIMALS = n` rounds the 17 digits of the value half away from zero to `n` decimals; a negative `n` is 0. There are
+never more decimals than leave 17 digits in all, a `0` before the point counted: `1.005` with 20 is
+`1.0049999999999999`, `1E16` has none.
+
+`EXPONENT = e`:
+- from -307 to 308: the value divided by 10 to the power `e`, written as without `EXPONENT` (with `DECIMALS` as just
+  described), followed by `E`, the sign and at least two digits of `e`; for `e` = 0 nothing follows. The text without
+  its `-` is at most 327 characters: decimals are rounded off to fit, and where the digits before the point do not
+  fit, the scientific notation is used;
+- any other value, `exp_preserve` among them: scientific notation, one digit before the point, the further digits
+  without trailing zeros or `DECIMALS` of them (0 to 16). A rounding that reaches 10 raises the exponent
+  (`9.5` with `DECIMALS = 0` is `1E+01`).
+
+#### Without `STYLE`: `decfloat16`, `decfloat34`
+
+`DECIMALS = n`: 2147483647 is as without the option, as is -2147483648 (for every number, with and without
+`STYLE`). Otherwise `n` from -6144 to 6144, a negative one counting as 0; anything else raises `CX_SY_STRG_FORMAT`.
+The value is rounded half away from zero to `n` decimals, in mathematical notation.
+
+`EXPONENT = e`:
+- `exp_preserve`: scientific notation of the value without the trailing zeros of its coefficient, except those its
+  format needs to hold the exponent (the `decfloat34` `1E+6112` is `1.0E+6112`). With `DECIMALS = n` it has `n`
+  digits after the point; a rounding that carries keeps the extra digit (`9.5` with 0 is `1.0E+01`);
+- from -9999 to 9999: the value divided by 10 to the power `e` in mathematical notation, with `DECIMALS` or without
+  trailing zeros, followed by the exponent, also for 0 (`E+00`);
+- -2147483648 gives no number: a value below 0.1 in magnitude other than zero raises `CX_SY_CONVERSION_OVERFLOW`, any
+  other is `0`, its sign in front, followed by a point and `n` zeros (without `DECIMALS` as many zeros as fill 8,200
+  characters, none for a zero) and `E-0.`;
+- any other value raises `CX_SY_CONVERSION_OVERFLOW`.
+
+A text with options is at most 8,200 characters: decimals are rounded off to fit, and where the rest does not fit,
+`CX_SY_CONVERSION_OVERFLOW` is raised.
+
+#### With `STYLE`
+
+Every numeric kind is formatted as a decimal number: an `f` by its 17 digits without trailing zeros (`-0` keeps its
+sign), a `p` and a decimal floating point number with its scale. `DECIMALS` follows the rule of decimal floating point
+numbers for every kind (range, negative values, no limit of 14), and so does the limit of 8,200 characters.
+
+Except in the two scale preserving styles, trailing zeros are dropped first (kept only as far as an exponent above
+6111 needs them) and a zero is `0` without sign.
+
+| `STYLE` | Text | `-1234.50` (`p`) |
+|---|---|---|
+| `SIMPLE` | mathematical notation | `-1234.5` |
+| `SIGN_AS_POSTFIX` | the same without sign, followed by `-` or a blank | `1234.5-` |
+| `SCALE_PRESERVING` | the form of the move into a `string` ([conversion.md](conversion.md), **ieee**), the scale and the sign of a zero kept | `-1234.50` |
+| `SCIENTIFIC` | one digit before the point, `E`, the sign and at least two digits of the exponent | `-1.2345E+03` |
+| `SCIENTIFIC_WITH_LEADING_ZERO` | `0.` and the digits, the exponent one higher | `-0.12345E+04` |
+| `SCALE_PRESERVING_SCIENTIFIC` | every digit of the coefficient, one before the point, at least four digits of the exponent, the sign of a zero kept | `-1.23450E+0003` |
+| `ENGINEERING` | an exponent that is a multiple of 3, 1 to 3 digits before the point | `-1.2345E+03` |
+
+A zero is `0E+00` in `SCIENTIFIC`, `SCIENTIFIC_WITH_LEADING_ZERO` and `ENGINEERING`, with `DECIMALS` zeros after a
+point.
+
+`DECIMALS = n` is the number of digits after the point, rounded half away from zero:
+- `SCIENTIFIC` keeps the extra digit of a rounding that carries (`9.995` with 2 is `1.000E+01`);
+- `SCIENTIFIC_WITH_LEADING_ZERO` has exactly `n` (`9.5` with 1 is `0.1E+02`). With `n` of 0 or less there is no text,
+  and the result is 8,200 asterisks, for a zero too;
+- `ENGINEERING` moves to the next multiple of 3 when the rounding reaches 1000 (`999.999` with 0 is `1E+03`).
+
+`STYLE = SCIENTIFIC` with `EXPONENT = e` formats as a decimal floating point number with that `EXPONENT`, for every
+numeric kind; `exp_preserve` is as without it.
+
+#### `DECIMALS` on a `utclong`
+
+`DECIMALS = n` from 0 to 7 gives `n` decimals of the second, the further ones cut off, without a point for 0. The
+initial value is as many blanks. Any other `n` raises `CX_SY_CONVERSION_NO_DATE_TIME`, before the values of the other
+options are checked; -2147483648 is as without the option.
 
 ### The other options
 
 | Option | Values | To settle |
 |---|---|---|
-| `EXPONENT` | a number | the kinds it applies to; with `STYLE` |
-| `DECIMALS` | a number | rounding; negative values; with `f` and decfloat |
 | `XSD` | `YES`, `NO` | the XML Schema form of every kind; which options it excludes |
-| `STYLE` | `SIMPLE`, `SIGN_AS_POSTFIX`, `SCALE_PRESERVING`, `SCIENTIFIC`, `SCIENTIFIC_WITH_LEADING_ZERO`, `SCALE_PRESERVING_SCIENTIFIC`, `ENGINEERING` | decfloat only or every numeric kind |
 | `CURRENCY` | a currency key | the decimals it reads, a key that is not in the setup |
 | `NUMBER` | `RAW`, `USER`, `ENVIRONMENT` | the separators of the user settings and of the country |
 | `ALPHA` | `IN`, `OUT`, `RAW` | the kinds it applies to; with `WIDTH` |
@@ -214,6 +347,15 @@ on letters beyond ASCII, `SIGN` and `ZERO` on every numeric kind with zeros of b
 the dynamic values from -1 to 7 and 99, values of other types, the order of the checks, and 685 random combinations
 of the six options. Without cells: a `PAD` whose first code unit is one half of a character outside the Basic
 Multilingual Plane (the table has no notation for a lone surrogate), and results of 100,000 characters and more.
+
+[`runtime/go/abap/testdata/template_numbers.tsv`](../../runtime/go/abap/testdata/template_numbers.tsv) holds the cells
+of `DECIMALS`, `STYLE` and `EXPONENT`: 18,738 texts, 1,080 exceptions, 827 syntax errors and 3 runtime errors. In an
+expected text, `*{n}` and `0{n}` stand for `n` asterisks and zeros. They cover every numeric kind with its boundaries
+in every style, `DECIMALS` and `EXPONENT` from the smallest to the largest values of `i`, the rounding of `p` and `f`
+(random values among them), long results, dynamic values, the order of the checks, the combinations with the six
+options above, and the syntax errors. The cells of calculated expressions, functions and literals stand at the end of
+`calculation_contexts.tsv`. Without cells: results longer than 7,000 characters whose point is more than 80
+characters from both ends.
 
 To come: the cells of the other options, with the expected text or exception, and the setup for the options that
 read one.

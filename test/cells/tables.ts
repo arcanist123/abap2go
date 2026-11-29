@@ -284,6 +284,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "case_upper.tsv": caseMapping,
     "template.tsv": template,
     "template_options.tsv": template,
+    "template_numbers.tsv": template,
     "special_template.tsv": template,
     "value_literal.tsv": valueLiteral,
   },

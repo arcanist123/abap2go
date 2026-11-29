@@ -71,13 +71,13 @@ var resultStatements = []struct {
 	{regexp.MustCompile(`^DIVIDE (?:result|r) BY (.*)$`), OpDivide},
 }
 
+// A string template with one embedded expression and its format options.
+var templateStatement = regexp.MustCompile(`^[|][{] (.*) [}][|]$`)
+
 var exactExpression = regexp.MustCompile(`^EXACT (\S+)\( (.*) \)$`)
 
 func calculationCell(t *testing.T, cols []string, want string) string {
 	target, expr := cols[0], cols[1]
-	if strings.Contains(expr, "|{") {
-		panic(unsupported("string templates"))
-	}
 	ops := map[string]*calcCellOperand{}
 	for i, name := range []string{"a", "b", "c"} {
 		if o := parseCellOperand(t, cols[2+i]); o != nil {
@@ -157,6 +157,14 @@ func calculationStatement(t *testing.T, p *exprParser, expr string, dst Type, be
 			}
 			return Calculate(Binary(s.op, Operand(dst, before), p.parse(m[1]).expr()), dst)
 		}
+	}
+	if m := templateStatement.FindStringSubmatch(expr); m != nil {
+		x, options := splitTemplate(m[1])
+		text, err := templateExpression(p.parse(x), templateSettings(t, options))
+		if err != nil {
+			return nil, err
+		}
+		return Convert(TypeString, text, dst)
 	}
 	if m := exactExpression.FindStringSubmatch(expr); m != nil {
 		typ := dst
