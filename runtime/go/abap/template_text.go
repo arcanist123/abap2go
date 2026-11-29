@@ -22,7 +22,7 @@ type ChainOperand struct {
 func Chain(operands ...ChainOperand) (string, error) {
 	var b strings.Builder
 	for _, o := range operands {
-		text, err := Embed(o.Type, o.Value)
+		text, err := Embed(nil, o.Type, o.Value) // without options nothing of a session is read
 		if err != nil {
 			return "", err
 		}

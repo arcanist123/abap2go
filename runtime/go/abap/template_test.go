@@ -60,12 +60,15 @@ func templateCell(t *testing.T, cols []string, want string) string {
 	typ := parseTypeName(t, cols[0])
 	v := templateValue(t, typ, unbracket(cols[1]))
 	checkValue(t, typ, v)
-	r, err := attempt(func() (any, error) { return Embed(typ, v, templateSettings(t, cols[2])...) })
+	r, err := attempt(func() (any, error) { return Embed(templateSession(), typ, v, templateSettings(t, cols[2])...) })
 	if err != nil {
 		return describe(err)
 	}
 	return "[" + ToUTF8(r.(string)) + "]"
 }
+
+// templateSession is the session the cells run in: the default settings and empty customizing.
+func templateSession() *Session { return &Session{Settings: DefaultSettings} }
 
 // templateValue is the value of a cell: as cellValue, but a utclong is the one its text names, and the f written -0.0
 // is the negative zero (a move of that text, a pending cell of conversion.tsv).
@@ -170,9 +173,9 @@ func templateSetting(t *testing.T, o TemplateOption, value string) TemplateSetti
 func templateExpression(x *cellNode, settings []TemplateSetting) (string, error) {
 	if x.op == "" {
 		t, v := x.value()
-		return Embed(t, v, settings...)
+		return Embed(templateSession(), t, v, settings...)
 	}
-	return EmbedCalculated(x.expr(), settings...)
+	return EmbedCalculated(templateSession(), x.expr(), settings...)
 }
 
 // The upper case the operators and CASE = UPPER map to: every UTF-16 code unit of the table, and no other.
