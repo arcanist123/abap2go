@@ -137,6 +137,8 @@ How outputs are placed on the line (open-abap-gui's list processor, ported in
 
 ## The user setup file
 
+The full format, with the customizing that string templates read, is [user_setup.md](user_setup.md).
+
 A compiled program runs with the default settings (decimal notation blank, date format `1`, time format `0`,
 language `E`, time zone `UTC`), or as a user from a user setup file:
 

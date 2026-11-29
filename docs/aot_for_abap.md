@@ -642,7 +642,13 @@ from the program.
     only. Runtime code that depends on them (`WRITE` formatting first) takes the session's settings as a
     parameter and never reads a global.
   - *Two files:* the user setup (the records above) and the database connection setup (one per deployment).
-    Both start as simple as possible; their format is not a design question for now.
+    Both start as simple as possible.
+  - *The user setup holds the customizing too* (2026-11-29): the decimals of a currency, the formats of a country
+    and the rules of a time zone, which the format options of string templates read, are sections of the same file
+    next to the users, as they apply to every user. No database is needed for them. The runtime ships no tables of
+    its own (no ISO 4217 decimals): the file stands for the system's tables, keeping it in step is the
+    environment's job, and an empty section behaves as the empty table does. The format is
+    [spec/user_setup.md](spec/user_setup.md).
 
 - **Data-dependent differences (review 2026-11-25).** The decisions were reviewed for the kind of bug found in
   text storage: behaviour that depends on data or on the run-time environment, so it cannot be refused at build

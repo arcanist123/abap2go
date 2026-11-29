@@ -440,9 +440,10 @@ A result longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE`.
 
 ## The static input
 
-To be specified with the options that read it: the entries of the user setup file for the formats of a country, the
-decimals of a currency and the rules of a time zone, the setup the cells run with, and what an option does when its
-key is not in the setup.
+The entries of the user setup file for the decimals of a currency, the formats of a country and the rules of a time
+zone are given in [user_setup.md](user_setup.md) (2026-11-29). A currency that is not in the setup has two decimals.
+To be specified with the options that read them: the shape of a time zone entry, the setup the cells run with, and
+what `COUNTRY` and `TIMEZONE` do when their key is not in the setup.
 
 ## Test cases
 
