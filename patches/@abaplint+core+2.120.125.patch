@@ -1,5 +1,5 @@
 diff --git a/node_modules/@abaplint/core/build/abaplint.d.ts b/node_modules/@abaplint/core/build/abaplint.d.ts
-index e98190c..a59eb3a 100644
+index e98190c..31d6e86 100644
 --- a/node_modules/@abaplint/core/build/abaplint.d.ts
 +++ b/node_modules/@abaplint/core/build/abaplint.d.ts
 @@ -432,6 +432,8 @@ declare class Attributes implements IAttributes {
@@ -39,7 +39,16 @@ index e98190c..a59eb3a 100644
      findType(name: string | undefined): TypedIdentifier | undefined;
      findExtraLikeType(name: string | undefined): TypedIdentifier | undefined;
      findVariable(name: string | undefined): TypedIdentifier | undefined;
-@@ -3613,7 +3622,9 @@ export declare const enum IdentifierMeta {
+@@ -1802,6 +1811,8 @@ declare class DataDefinition extends AbstractObject {
+     /** entity level EndUserText.label annotation, with fallback to DDTEXT from the abapGit XML */
+     private findDescription;
+     private findFieldNames;
++    /** the name of the entity, a path expression as written, eg. "I_FOO._ASSOC", as its target is not resolved */
++    private sourceName;
+     private findSourcesAndRelations;
+ }
+ 
+@@ -3613,7 +3624,9 @@ export declare const enum IdentifierMeta {
      DDIC = "ddic",
      Static = "static",
      Enum = "enum",
@@ -50,7 +59,7 @@ index e98190c..a59eb3a 100644
  }
  
  export declare interface IDependency {
-@@ -4089,17 +4100,23 @@ declare class Integer8Type extends AbstractType {
+@@ -4089,17 +4102,23 @@ declare class Integer8Type extends AbstractType {
      toCDS(): string;
  }
  
@@ -760,10 +769,10 @@ index d6cbaca..bc3d094 100644
          if (type instanceof basic_1.DecFloat34Type) {
              return 6;
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js
-index 653a26d..b7f0141 100644
+index 653a26d..70a5908 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js
-@@ -38,6 +38,7 @@ const nodes_1 = require("../../nodes");
+@@ -38,10 +38,12 @@ const nodes_1 = require("../../nodes");
  const basic_1 = require("../../types/basic");
  const Expressions = __importStar(require("../../2_statements/expressions"));
  const source_1 = require("./source");
@@ -771,7 +780,12 @@ index 653a26d..b7f0141 100644
  const _type_utils_1 = require("../_type_utils");
  const _syntax_input_1 = require("../_syntax_input");
  const Tokens = __importStar(require("../../1_lexer/tokens"));
-@@ -66,9 +67,12 @@ class StringTemplate {
+ const _parenthesized_operand_1 = require("../_parenthesized_operand");
++const _builtin_call_1 = require("../_builtin_call");
+ class StringTemplate {
+     static runSyntax(node, input) {
+         const typeUtils = new _type_utils_1.TypeUtils(input.scope);
+@@ -66,9 +68,12 @@ class StringTemplate {
                  }
                  const format = child.findDirectExpression(Expressions.StringTemplateFormatting);
                  const formatConcat = format === null || format === void 0 ? void 0 : format.concatTokens();
@@ -785,6 +799,73 @@ index 653a26d..b7f0141 100644
                  if (format
                      && (formatConcat === null || formatConcat === void 0 ? void 0 : formatConcat.includes("ALPHA = "))
                      && !(type instanceof basic_1.UnknownType)
+@@ -84,7 +89,7 @@ class StringTemplate {
+                     return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
+                 }
+                 if (format) {
+-                    const message = this.checkStyleExponent(format, type);
++                    const message = this.checkStyleExponent(format, type, this.isCalculated(s, input));
+                     if (message) {
+                         input.issues.push((0, _syntax_input_1.syntaxIssue)(input, format.getFirstToken(), message));
+                         return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
+@@ -107,7 +112,7 @@ class StringTemplate {
+         }
+         return ret;
+     }
+-    static checkStyleExponent(format, type) {
++    static checkStyleExponent(format, type, calculated) {
+         // option name -> the node following "=", only keyword options are direct tokens
+         const children = format.getChildren();
+         const options = {};
+@@ -125,19 +130,40 @@ class StringTemplate {
+             if (style instanceof nodes_1.TokenNode && style.concatTokens().toUpperCase() !== "SCIENTIFIC") {
+                 return "EXPONENT can only be combined with STYLE = SCIENTIFIC";
+             }
+-            if (!(type instanceof basic_1.FloatType)
+-                && !(type instanceof basic_1.DecFloatType)
+-                && !(type instanceof basic_1.DecFloat16Type)
+-                && !(type instanceof basic_1.DecFloat34Type)
+-                && !(type instanceof basic_1.UnknownType)
+-                && !(type instanceof basic_1.VoidType)
+-                && !(type instanceof basic_1.AnyType)
+-                && !(type instanceof basic_1.NumericGenericType)) {
++            const floating = type instanceof basic_1.FloatType
++                || type instanceof basic_1.DecFloatType
++                || type instanceof basic_1.DecFloat16Type
++                || type instanceof basic_1.DecFloat34Type;
++            const generic = type instanceof basic_1.UnknownType
++                || type instanceof basic_1.VoidType
++                || type instanceof basic_1.AnyType
++                || type instanceof basic_1.NumericGenericType;
++            const numeric = floating
++                || type instanceof basic_1.IntegerType
++                || type instanceof basic_1.Integer8Type
++                || type instanceof basic_1.PackedType;
++            // STYLE = SCIENTIFIC, also a dynamic STYLE, takes every numeric type. Without STYLE, an arithmetic
++            // expression or a numeric function takes EXPONENT whatever its type, a data object only if it is floating point
++            const ok = generic || floating
++                || (numeric && style !== undefined)
++                || (calculated && style === undefined);
++            if (ok === false) {
+                 return `Cannot apply EXPONENT to this type (${type.constructor.name})`;
+             }
+         }
+         return undefined;
+     }
++    // an arithmetic expression, "i + 1", or a numeric built-in function, "abs( p )", not a data object or a literal
++    static isCalculated(source, input) {
++        if (source === undefined) {
++            return false;
++        }
++        if (source.findDirectExpression(Expressions.ArithOperator) !== undefined) {
++            return true;
++        }
++        const call = _builtin_call_1.BuiltInCall.fromSource(source, input);
++        return call !== undefined && _builtin_call_1.BuiltInCall.isNumeric(call);
++    }
+     static validateEscapeSequences(str, input, node) {
+         // Valid escape sequences in ABAP string templates: \|, \{, \}, \\, \n, \r, \t
+         const validEscapes = new Set(["\\|", "\\{", "\\}", "\\\\", "\\n", "\\r", "\\t"]);
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js
 index 6011254..45d7b4d 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js
@@ -1017,6 +1098,246 @@ index 1d7500b..5700325 100644
      }
  }
  exports.MethodDefinitions = MethodDefinitions;
+diff --git a/node_modules/@abaplint/core/build/src/cds/_cds_nodes.js b/node_modules/@abaplint/core/build/src/cds/_cds_nodes.js
+new file mode 100644
+index 0000000..9090b5d
+--- /dev/null
++++ b/node_modules/@abaplint/core/build/src/cds/_cds_nodes.js
+@@ -0,0 +1,28 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.readSourceEntity = readSourceEntity;
++exports.compactName = compactName;
++const nodes_1 = require("../abap/nodes");
++const expressions_1 = require("./expressions");
++/** the entity of a CDSSource node, undefined for a parenthesized join */
++function readSourceEntity(source) {
++    const first = source.getFirstChild();
++    if (first instanceof nodes_1.ExpressionNode && first.get() instanceof expressions_1.CDSFunction) {
++        // arguments which are not CDS parameter passing, eg. "=>" with "interval 1 day"
++        return { kind: "function", name: first.getFirstToken().getStr(), token: first.getFirstToken() };
++    }
++    if (!(first instanceof nodes_1.ExpressionNode) || !(first.get() instanceof expressions_1.CDSPrefixedName)) {
++        return undefined;
++    }
++    const nameNode = first.getFirstChild();
++    if (!(nameNode instanceof nodes_1.ExpressionNode)) {
++        return undefined;
++    }
++    const path = first.getChildren().some(c => c instanceof nodes_1.TokenNode && c.getFirstToken().getStr() === ".");
++    return { kind: path ? "path" : "entity", name: compactName(nameNode), token: nameNode.getFirstToken() };
++}
++/** the text of a node without spaces, eg. "/ABC/I_FOO" for a name */
++function compactName(node) {
++    return node.concatTokens().replace(/ /g, "");
++}
++//# sourceMappingURL=_cds_nodes.js.map
+\ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/cds/cds_lexer.js b/node_modules/@abaplint/core/build/src/cds/cds_lexer.js
+index 6ac2b38..a5f72b3 100644
+--- a/node_modules/@abaplint/core/build/src/cds/cds_lexer.js
++++ b/node_modules/@abaplint/core/build/src/cds/cds_lexer.js
+@@ -34,11 +34,12 @@ class Result {
+     constructor() {
+         this.result = [];
+     }
++    /** row and col are the position of the first character of the text */
+     add(text, row, col, mode) {
+         if (text.length > 0) {
+             if (mode === Mode.SingleLineComment
+                 && (text.startsWith("--") || text.startsWith("//"))) {
+-                this.result.push(new tokens_1.Comment(new position_1.Position(row, col - text.length), text));
++                this.result.push(new tokens_1.Comment(new position_1.Position(row, col), text));
+             }
+             else {
+                 this.result.push(new tokens_1.Identifier(new position_1.Position(row, col), text));
+@@ -54,9 +55,23 @@ class CDSLexer {
+     static run(file) {
+         const result = new Result();
+         let mode = Mode.Default;
++        // position of the character "next", 1-based
+         let row = 1;
+-        let col = 1;
++        let col = 0;
+         let build = "";
++        // position of the first character in build
++        let startRow = 1;
++        let startCol = 1;
++        const append = (text) => {
++            if (build === "") {
++                startRow = row;
++                startCol = col;
++            }
++            build += text;
++        };
++        const flush = () => {
++            build = result.add(build, startRow, startCol, mode);
++        };
+         const stream = new Stream(file.getRaw().replace(/\r/g, "").replace(/\u00a0/g, " ").replace(/\u000b/g, " "));
+         let next = "";
+         while (stream.length() > 0) {
+@@ -66,8 +81,12 @@ class CDSLexer {
+             col++;
+             // string handling
+             if (mode === Mode.String) {
+-                build += next;
+-                if (next === "'" && nextNext === "'") {
++                append(next);
++                if (next === "\n") {
++                    row++;
++                    col = 0;
++                }
++                else if (next === "'" && nextNext === "'") {
+                     // escaped single quote (doubled), continue string
+                     build += stream.takeNext();
+                     col++;
+@@ -83,15 +102,19 @@ class CDSLexer {
+                     col++;
+                 }
+                 else if (next === "'") {
+-                    build = result.add(build, row, col, mode);
++                    flush();
+                     mode = Mode.Default;
+                 }
+                 continue;
+             }
+             // double-quote string handling
+             if (mode === Mode.DoubleQuoteString) {
+-                build += next;
+-                if (next === "\\" && nextNext === "\"") {
++                append(next);
++                if (next === "\n") {
++                    row++;
++                    col = 0;
++                }
++                else if (next === "\\" && nextNext === "\"") {
+                     build += stream.takeNext();
+                     col++;
+                 }
+@@ -100,7 +123,7 @@ class CDSLexer {
+                     col++;
+                 }
+                 else if (next === "\"") {
+-                    build = result.add(build, row, col, mode);
++                    flush();
+                     mode = Mode.Default;
+                 }
+                 continue;
+@@ -108,30 +131,31 @@ class CDSLexer {
+             // single line comment handling
+             if (mode === Mode.SingleLineComment) {
+                 if (next === "\n") {
+-                    build = result.add(build, row, col, mode);
++                    flush();
+                     mode = Mode.Default;
+                 }
+                 else {
+-                    build += next;
++                    append(next);
+                     continue;
+                 }
+             }
+             else if (mode === Mode.Default && next === "/" && nextNext === "/") {
+                 mode = Mode.SingleLineComment;
+-                build = result.add(build, row, col, mode);
+-                build += next;
++                flush();
++                append(next);
+                 continue;
+             }
+             else if (mode === Mode.Default && next === "-" && nextNext === "-") {
+                 mode = Mode.SingleLineComment;
+-                build = result.add(build, row, col, mode);
+-                build += next;
++                flush();
++                append(next);
+                 continue;
+             }
+             // multi line comment handling
+             if (mode === Mode.MultiLineComment) {
+                 if (next === "\n") {
+                     row++;
++                    col = 0;
+                 }
+                 else if (prev === "*" && next === "/") {
+                     mode = Mode.Default;
+@@ -140,28 +164,28 @@ class CDSLexer {
+             }
+             else if (mode === Mode.Default && next === "/" && nextNext === "*") {
+                 mode = Mode.MultiLineComment;
+-                build = result.add(build, row, col, mode);
++                flush();
+                 stream.takeNext(); // consume the '*' so it doesn't become prev for '*/' detection
+                 col++;
+                 continue;
+             }
+             switch (next) {
+                 case "'":
+-                    build = result.add(build, row, col, mode);
++                    flush();
+                     mode = Mode.String;
+-                    build += next;
++                    append(next);
+                     break;
+                 case "\"":
+-                    build = result.add(build, row, col, mode);
++                    flush();
+                     mode = Mode.DoubleQuoteString;
+-                    build += next;
++                    append(next);
+                     break;
+                 case " ":
+                 case "\t":
+-                    build = result.add(build, row, col, mode);
++                    flush();
+                     break;
+                 case "\n":
+-                    build = result.add(build, row, col, mode);
++                    flush();
+                     row++;
+                     col = 0;
+                     break;
+@@ -183,20 +207,20 @@ class CDSLexer {
+                 case "-":
+                 case "*":
+                 case "/":
+-                    build = result.add(build, row, col, mode);
++                    flush();
+                     result.add(next, row, col, mode);
+                     break;
+                 case "@":
+                     // @ starts a new annotation; flush current token and start building with @
+-                    result.add(build, row, col, mode);
+-                    build = "@";
++                    flush();
++                    append(next);
+                     break;
+                 default:
+-                    build += next;
++                    append(next);
+                     break;
+             }
+         }
+-        result.add(build, row, col, mode);
++        flush();
+         return result.get();
+     }
+ }
+diff --git a/node_modules/@abaplint/core/build/src/cds/expressions/cds_source.js b/node_modules/@abaplint/core/build/src/cds/expressions/cds_source.js
+index 96c4277..221e329 100644
+--- a/node_modules/@abaplint/core/build/src/cds/expressions/cds_source.js
++++ b/node_modules/@abaplint/core/build/src/cds/expressions/cds_source.js
+@@ -9,7 +9,9 @@ class CDSSource extends combi_1.Expression {
+         const singleSource = (0, combi_1.seq)(_1.CDSPrefixedName, (0, combi_1.optPrio)(_1.CDSParametersSelect), (0, combi_1.optPrio)(staticFilter), (0, combi_1.opt)((0, combi_1.altPrio)(_1.CDSAs, _1.CDSName)));
+         const funcSingleSource = (0, combi_1.seq)(_1.CDSFunction, (0, combi_1.opt)((0, combi_1.altPrio)(_1.CDSAs, _1.CDSName)));
+         const parenSource = (0, combi_1.seq)("(", (0, combi_1.altPrio)(CDSSource, singleSource), (0, combi_1.star)(_1.CDSJoin), ")");
+-        return (0, combi_1.altPrio)(parenSource, funcSingleSource, singleSource);
++        // an entity, also with parameters or as a path expression, else a call whose arguments are not parameter passing,
++        // eg. "=>" with "interval 1 day": both are tried and the first one parsing the whole definition is taken
++        return (0, combi_1.altPrio)(parenSource, (0, combi_1.alt)(singleSource, funcSingleSource));
+     }
+ }
+ exports.CDSSource = CDSSource;
 diff --git a/node_modules/@abaplint/core/build/src/ddic.js b/node_modules/@abaplint/core/build/src/ddic.js
 index 2b6d5d5..c07e981 100644
 --- a/node_modules/@abaplint/core/build/src/ddic.js
@@ -1048,6 +1369,70 @@ index c38b3ee..a784c70 100644
          }
          if (variable.getMeta().length > 0) {
              value += "\n\nMeta: " + variable.getMeta().join(", ");
+diff --git a/node_modules/@abaplint/core/build/src/objects/data_definition.js b/node_modules/@abaplint/core/build/src/objects/data_definition.js
+index b45279f..59c5d12 100644
+--- a/node_modules/@abaplint/core/build/src/objects/data_definition.js
++++ b/node_modules/@abaplint/core/build/src/objects/data_definition.js
+@@ -9,6 +9,7 @@ const cds_lexer_1 = require("../cds/cds_lexer");
+ const version_1 = require("../version");
+ const cds_parser_1 = require("../cds/cds_parser");
+ const expressions_1 = require("../cds/expressions");
++const _cds_nodes_1 = require("../cds/_cds_nodes");
+ const _abstract_object_1 = require("./_abstract_object");
+ class DataDefinition extends _abstract_object_1.AbstractObject {
+     constructor() {
+@@ -195,7 +196,8 @@ class DataDefinition extends _abstract_object_1.AbstractObject {
+             let found = (_a = e.findDirectExpression(expressions_1.CDSAs)) === null || _a === void 0 ? void 0 : _a.findDirectExpression(expressions_1.CDSName);
+             const list = (_b = e.findDirectExpression(expressions_1.CDSPrefixedName)) === null || _b === void 0 ? void 0 : _b.findAllExpressions(expressions_1.CDSName);
+             if (list !== undefined) {
+-                const redirected = e.concatTokens().toUpperCase().includes(" REDIRECTED TO ");
++                const tokens = e.getAllTokens().map(t => t.getStr().toUpperCase());
++                const redirected = tokens.some((t, i) => t === "REDIRECTED" && tokens[i + 1] === "TO");
+                 if (list.length > 1 && redirected === false) {
+                     // "prefix.field" is looked up as "field" in "prefix", also when aliased via "as"
+                     prefix = list[0].concatTokens();
+@@ -235,11 +237,20 @@ class DataDefinition extends _abstract_object_1.AbstractObject {
+             });
+         }
+     }
++    /** the name of the entity, a path expression as written, eg. "I_FOO._ASSOC", as its target is not resolved */
++    sourceName(source) {
++        var _a;
++        const entity = (0, _cds_nodes_1.readSourceEntity)(source);
++        if (entity !== undefined && entity.kind !== "path") {
++            return entity.name.toUpperCase();
++        }
++        return ((_a = source.getFirstChild()) === null || _a === void 0 ? void 0 : _a.concatTokens().toUpperCase().replace(/ /g, "")) || "ERROR";
++    }
+     findSourcesAndRelations(tree) {
+-        var _a, _b, _c, _d, _e;
++        var _a, _b, _c, _d;
+         for (const e of tree.findAllExpressions(expressions_1.CDSSource)) {
+-            const name = ((_a = e.getFirstChild()) === null || _a === void 0 ? void 0 : _a.concatTokens().toUpperCase().replace(/ /g, "")) || "ERROR";
+-            const as = (_c = (_b = e.findDirectExpression(expressions_1.CDSAs)) === null || _b === void 0 ? void 0 : _b.findDirectExpression(expressions_1.CDSName)) === null || _c === void 0 ? void 0 : _c.concatTokens().toUpperCase();
++            const name = this.sourceName(e);
++            const as = (_b = (_a = e.findDirectExpression(expressions_1.CDSAs)) === null || _a === void 0 ? void 0 : _a.findDirectExpression(expressions_1.CDSName)) === null || _b === void 0 ? void 0 : _b.concatTokens().toUpperCase();
+             this.parsedData.sources.push({ name, as });
+         }
+         for (const e of tree.findAllExpressions(expressions_1.CDSRelation)) {
+@@ -251,7 +262,7 @@ class DataDefinition extends _abstract_object_1.AbstractObject {
+                 .filter(t => !asTokenSet.has(`${t.getStart().getRow()}:${t.getStart().getCol()}`))
+                 .map(t => t.getStr())
+                 .join("") || "ERROR";
+-            const as = (_d = asNode === null || asNode === void 0 ? void 0 : asNode.findDirectExpression(expressions_1.CDSName)) === null || _d === void 0 ? void 0 : _d.getFirstToken().getStr();
++            const as = (_c = asNode === null || asNode === void 0 ? void 0 : asNode.findDirectExpression(expressions_1.CDSName)) === null || _c === void 0 ? void 0 : _c.getFirstToken().getStr();
+             this.parsedData.relations.push({ name, as });
+         }
+         for (const e of tree.findAllExpressions(expressions_1.CDSAssociation)) {
+@@ -268,7 +279,7 @@ class DataDefinition extends _abstract_object_1.AbstractObject {
+                 .filter(t => !asTokenSet.has(`${t.getStart().getRow()}:${t.getStart().getCol()}`))
+                 .map(t => t.getStr())
+                 .join("") || "ERROR";
+-            const as = (_e = asNode === null || asNode === void 0 ? void 0 : asNode.findDirectExpression(expressions_1.CDSName)) === null || _e === void 0 ? void 0 : _e.getFirstToken().getStr();
++            const as = (_d = asNode === null || asNode === void 0 ? void 0 : asNode.findDirectExpression(expressions_1.CDSName)) === null || _d === void 0 ? void 0 : _d.getFirstToken().getStr();
+             this.parsedData.associations.push({
+                 name: name,
+                 as: as,
 diff --git a/node_modules/@abaplint/core/build/src/rules/_procedure_analysis.js b/node_modules/@abaplint/core/build/src/rules/_procedure_analysis.js
 index adc939f..d9efafc 100644
 --- a/node_modules/@abaplint/core/build/src/rules/_procedure_analysis.js
@@ -1062,6 +1447,60 @@ index adc939f..d9efafc 100644
      return first.toABAP() === second.toABAP();
  }
  ////////////////////////////////////////
+diff --git a/node_modules/@abaplint/core/build/src/rules/cds_check_syntax.js b/node_modules/@abaplint/core/build/src/rules/cds_check_syntax.js
+index e5825f1..3939432 100644
+--- a/node_modules/@abaplint/core/build/src/rules/cds_check_syntax.js
++++ b/node_modules/@abaplint/core/build/src/rules/cds_check_syntax.js
+@@ -4,6 +4,7 @@ exports.CDSCheckSyntax = exports.CDSCheckSyntaxConf = void 0;
+ const nodes_1 = require("../abap/nodes");
+ const basic_1 = require("../abap/types/basic");
+ const expressions_1 = require("../cds/expressions");
++const _cds_nodes_1 = require("../cds/_cds_nodes");
+ const ddic_1 = require("../ddic");
+ const issue_1 = require("../issue");
+ const objects_1 = require("../objects");
+@@ -80,18 +81,17 @@ SOURCE_TYPE in the abapGit XML is checked to match the DDL source, W view entity
+         var _a;
+         const sources = [];
+         for (const node of tree.findAllExpressionsRecursive(expressions_1.CDSSource)) {
+-            const prefixed = node.findDirectExpression(expressions_1.CDSPrefixedName);
+-            const entityNode = prefixed === null || prefixed === void 0 ? void 0 : prefixed.findDirectExpression(expressions_1.CDSName);
+-            if (entityNode === undefined) {
++            const found = (0, _cds_nodes_1.readSourceEntity)(node);
++            if (found === undefined || found.kind === "function") {
+                 continue;
+             }
+-            const entity = this.name(entityNode);
++            const entity = found.name;
+             const asName = (_a = node.findDirectExpression(expressions_1.CDSAs)) === null || _a === void 0 ? void 0 : _a.findDirectExpression(expressions_1.CDSName);
+             const bareAlias = node.findDirectExpression(expressions_1.CDSName);
+             const alias = asName === undefined ? bareAlias : asName;
+             const lookup = ddic.lookupTableOrView(entity);
+             if (lookup.type instanceof basic_1.UnknownType && lookup.object === undefined && this.reg.inErrorNamespace(entity)) {
+-                issues.push(issue_1.Issue.atToken(file, entityNode.getFirstToken(), `CDS source "${entity}" not found`, this.getMetadata().key, this.conf.severity));
++                issues.push(issue_1.Issue.atToken(file, found.token, `CDS source "${entity}" not found`, this.getMetadata().key, this.conf.severity));
+             }
+             if (lookup.type instanceof basic_1.StructureType || lookup.type instanceof basic_1.UnknownType || lookup.type instanceof basic_1.VoidType) {
+                 const names = [entity.toUpperCase()];
+diff --git a/node_modules/@abaplint/core/build/src/rules/cds_field_order.js b/node_modules/@abaplint/core/build/src/rules/cds_field_order.js
+index bcf9f86..8e3ffd6 100644
+--- a/node_modules/@abaplint/core/build/src/rules/cds_field_order.js
++++ b/node_modules/@abaplint/core/build/src/rules/cds_field_order.js
+@@ -108,10 +108,11 @@ class CDSFieldOrder {
+         }
+         return names;
+     }
++    /** the element names an association, also when annotated, with path filter, parameters or a field of the target */
+     isAssociationElement(element, associationNames) {
+-        const tokens = element.concatTokens().replace(/^(KEY|VIRTUAL)\s+/i, "").trim();
+-        const name = tokens.split(/[\s.,:(]+/)[0];
+-        return associationNames.has(name.toUpperCase());
++        var _a;
++        const name = (_a = element.findDirectExpression(expressions_1.CDSPrefixedName)) === null || _a === void 0 ? void 0 : _a.findDirectExpression(expressions_1.CDSName);
++        return name !== undefined && associationNames.has(name.concatTokens().replace(/ /g, "").toUpperCase());
+     }
+ }
+ exports.CDSFieldOrder = CDSFieldOrder;
 diff --git a/node_modules/@abaplint/core/build/src/rules/downport.js b/node_modules/@abaplint/core/build/src/rules/downport.js
 index dfc1eac..3bb6c2a 100644
 --- a/node_modules/@abaplint/core/build/src/rules/downport.js

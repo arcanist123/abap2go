@@ -247,15 +247,21 @@ does not parse is fixed in abaplint (layer 1, see "Two layers"), as a PR upstrea
   (`{ c WIDTH = 10 PAD = 'x' CASE = UPPER }`, `{ i SIGN = LEFTPLUS ZERO = NO }` fail), `SIGN` and `ZERO` have no
   dynamic form (`SIGN = (k)`), and the dynamic form takes no negative number (`ALIGN = (-1)`). 797 cells needed
   it. Which combinations exclude each other is a matter of the check, not of the parser. Fixed by
-  [PR #4853](https://github.com/abaplint/abaplint/pull/4853), open, in the patch (2026-11-29): also the dynamic form
+  [PR #4853](https://github.com/abaplint/abaplint/pull/4853), merged 2026-11-29, not released yet, in the patch: also the dynamic form
   of `STYLE`, `ALPHA` and `XSD`, `(+1)`, and references for the data object of a dynamic option. The parser no longer
   rejects options which exclude each other
   ([arcanist123/abaplint#40](https://github.com/arcanist123/abaplint/issues/40),
-  [#41](https://github.com/arcanist123/abaplint/issues/41)). Close the issue once the PR is merged
-- [ ] [arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43) valid code that is rejected, found
+  [#41](https://github.com/arcanist123/abaplint/issues/41))
+- [x] [arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43) valid code that is rejected, found
   with the cells of `template_numbers.tsv` (2026-11-29): `EXPONENT` with `STYLE = SCIENTIFIC` on `i`, `int8` and `p`,
   and `EXPONENT` on an arithmetic expression or a numeric function that is neither `f` nor decimal floating point.
-  310 compiled cells need it. No PR yet
+  310 compiled cells needed it. Fixed by [PR #4857](https://github.com/abaplint/abaplint/pull/4857), open, in the patch
+  (2026-11-29): with `STYLE = SCIENTIFIC`, a dynamic `STYLE` included, every numeric type takes `EXPONENT`, and
+  without `STYLE` so do arithmetic expressions and numeric built-in functions. Close the issue once the PR is merged.
+  Expected behaviour not worked out yet: [arcanist123/abaplint#44](https://github.com/arcanist123/abaplint/issues/44)
+  (`EXPONENT` without `STYLE` on an operand in parentheses, a method call or a constructor expression) and
+  [#45](https://github.com/arcanist123/abaplint/issues/45) (numeric text `n`, and functions whose result type depends on
+  the argument)
 
 The invalid code that abaplint accepts gets no abaplint PR and no layer 2 check: since 2026-11-29 its result is
 undefined (see "Two layers"). The issues stay open, as the record of the cases. #38 and #39 also hold those of
@@ -636,8 +642,9 @@ arcanist123/abaplint#1 to #6, and [PR #4684](https://github.com/abaplint/abaplin
 | [#4849](https://github.com/abaplint/abaplint/pull/4849) | `EXACT #( )` without a target type takes the type of its argument ([arcanist123/abaplint#23](https://github.com/arcanist123/abaplint/issues/23)) | open |
 | [#4850](https://github.com/abaplint/abaplint/pull/4850) | a constant as substring offset or length is checked against the field ([arcanist123/abaplint#18](https://github.com/arcanist123/abaplint/issues/18)) | open |
 | [#4851](https://github.com/abaplint/abaplint/pull/4851) | a calculation with a character-like operand is typed `p` ([arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22)) | open |
-| [#4853](https://github.com/abaplint/abaplint/pull/4853) | format options of string templates that did not parse ([arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37)) | open |
-| [#4854](https://github.com/abaplint/abaplint/pull/4854) | the operands after a constructor expression in a calculation are checked and typed, `EXACT` apart ([arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17)) | open |
+| [#4853](https://github.com/abaplint/abaplint/pull/4853) | format options of string templates that did not parse ([arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37)) | merged 2026-11-29 |
+| [#4854](https://github.com/abaplint/abaplint/pull/4854) | the operands after a constructor expression in a calculation are checked and typed, `EXACT` apart ([arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17)) | merged 2026-11-29 |
+| [#4857](https://github.com/abaplint/abaplint/pull/4857) | `EXPONENT` of a string template with `STYLE = SCIENTIFIC` on any numeric type, and on calculations ([arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43)) | open |
 
 Released and out of the patch:
 - in 2.120.125: [PR #4739](https://github.com/abaplint/abaplint/pull/4739) (`RETRY` outside a `CATCH` block,
@@ -738,8 +745,8 @@ No error from check_syntax where ABAP is expected to give one:
   a constructor expression (`CONV`, `COND`, `SWITCH`, `VALUE`, `EXACT`, `REDUCE`) is not checked as an operand of it: a
   reference or a `utclong` there is accepted, and after `SWITCH`, `VALUE` and `EXACT` an unknown field too. The type is
   wrong for valid code (`DATA(x) = CONV i( 1 ) + p.` gives `i`, expected `p`), which the compiler takes over. Found
-  2026-11-27 while fixing #4729. Fixed by [PR #4854](https://github.com/abaplint/abaplint/pull/4854), in the patch
-  (2026-11-29), except after `EXACT`, whose lines [PR #4849](https://github.com/abaplint/abaplint/pull/4849) changes
+  2026-11-27 while fixing #4729. Fixed by [PR #4854](https://github.com/abaplint/abaplint/pull/4854), merged 2026-11-29,
+  in the patch, except after `EXACT`, whose lines [PR #4849](https://github.com/abaplint/abaplint/pull/4849) changes
 
 Expected behaviour not worked out yet: [#3398](https://github.com/abaplint/abaplint/issues/3398),
 [#1692](https://github.com/abaplint/abaplint/issues/1692). Dropped:

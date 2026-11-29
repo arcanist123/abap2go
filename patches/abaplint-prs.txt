@@ -6,3 +6,4 @@ abaplint#4850
 abaplint#4851
 abaplint#4853
 abaplint#4854
+abaplint#4857
