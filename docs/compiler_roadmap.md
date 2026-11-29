@@ -129,7 +129,8 @@ Exit criteria:
 - [ ] the checks of layer 2 that exist keep passing (no new ones since 2026-11-29: invalid code is undefined); the
   scope pass refuses a program without the Unicode
   flag or without fixed-point arithmetic; `COMPUTE` is typed by abaplint (PR abaplint#4844, in 2.120.125)
-- [ ] the lowering and the emitter read only the dump ([dump_format.md](dump_format.md)), never abaplint's objects
+- [x] the lowering and the emitter read only the dump ([dump_format.md](dump_format.md)), never abaplint's objects
+  (2026-11-29)
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
   milestone
 - [ ] the transpiler fixtures within the milestone run end to end, the six literal moves as written
@@ -161,8 +162,8 @@ through the dump, and the lowering imports nothing from abaplint.
    pass (done 2026-11-28), the non-Unicode-only forms (those of the statements done 2026-11-28; those of the
    operators and functions come with steps 8 and 9), and the ports of the PRs that only add checks, of those the
    milestone needs only: for the statements compiled today abaplint#4739, #4741, #4761 and fork #1 to #3 (the fork's
-   #4 to #6 come in step 8, abaplint#4635 waits for classes). Done 2026-11-28: the pin is on 2.120.125, which has
-   #4739 and the `COMPUTE` fix (PR abaplint#4844), and #4741, #4761 and fork #1 to #3 are ported
+   #4 to #6 are not ported since 2026-11-29, abaplint#4635 waits for classes). Done 2026-11-28: the pin is on
+   2.120.125, which has #4739 and the `COMPUTE` fix (PR abaplint#4844), and #4741, #4761 and fork #1 to #3 are ported
    (`src/check/comparison.ts`,
    `src/check/case.ts`) and out of the patch (`patches/abaplint-skipped.txt`, which keeps the fork's #4 to #6 out
    as well). `COMPUTE` can be compiled now. Done 2026-11-28: the lowering collects every "not compiled yet" finding
@@ -202,8 +203,8 @@ through the dump, and the lowering imports nothing from abaplint.
      and `ZERO`, 3,819 cells (`template_options.tsv`); a `WIDTH` that gives no result in ABAP ends the program with
      `RUNT_INTERNAL_ERROR` (decided 2026-11-28). Next: `DECIMALS`, `STYLE` and `EXPONENT`.
      **Priority (set 2026-11-28): abaplint's handling of the format options**, before the next round is specified. The
-     options that do not parse (arcanist123/abaplint#37, 797 cells) are valid code: fixed in abaplint, PR
-     abaplint#4853 (open), and then in the patch, as for `COMPUTE` ([abaplint_roadmap.md](abaplint_roadmap.md), "Now").
+     options that did not parse (arcanist123/abaplint#37, 797 cells) are valid code: fixed in abaplint, PR
+     abaplint#4853 (open), in the patch since 2026-11-29 ([abaplint_roadmap.md](abaplint_roadmap.md), "Now").
      Invalid code that abaplint accepts (arcanist123/abaplint#38 to arcanist123/abaplint#42) is neither fixed there nor
      checked in layer 2 (2026-11-29, "Valid input is assumed" in [aot_for_abap.md](aot_for_abap.md)): its result is
      undefined
@@ -234,8 +235,9 @@ through the dump, and the lowering imports nothing from abaplint.
    constructor expression (`CONV i( 1 ) + p` typed `i`, arcanist123/abaplint#17), a constant as offset or length
    (arcanist123/abaplint#18) and an inline declaration from a calculation with a text operand (`DATA(x) = i * '2'.`
    typed `i`, arcanist123/abaplint#22). #18 (PR abaplint#4850; the rest is arcanist123/abaplint#24 to #27) and #22
-   (PR abaplint#4851) are fixed and in the patch (2026-11-28). Left are #17, and an inline declaration from a signed
-   or parenthesised calculation (`DATA(x) = ( p + 1 ).` keeps the operand's decimals, arcanist123/abaplint#36)
+   (PR abaplint#4851) are fixed and in the patch (2026-11-28), and so is #17 except after `EXACT` (PR abaplint#4854,
+   2026-11-29). Left are the operand after `EXACT`, and an inline declaration from a signed or parenthesised
+   calculation (`DATA(x) = ( p + 1 ).` keeps the operand's decimals, arcanist123/abaplint#36)
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled on the static path, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
 8. [ ] **Arithmetic and predicates**, compiled on the static path
@@ -293,8 +295,8 @@ Done:
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
   `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.125 since 2026-11-28; the patch holds #4631, #4633,
-  #4635 and #4849 to #4851. The PRs that only add checks leave the patch as layer 2 takes them over, and #4684 (EXEC
-  SQL and AMDP, which the compiler does not compile) is dropped. The fixes the compiler's
+  #4635, #4849 to #4851, #4853 and #4854. The PRs that only add checks leave the patch as layer 2 takes them over,
+  and #4684 (EXEC SQL and AMDP, which the compiler does not compile) is dropped. The fixes the compiler's
   features rest on (all work in abaplint: [abaplint_roadmap.md](abaplint_roadmap.md)):
   - `WRITE` of a utclong (abaplint#4700, PR abaplint#4701), which now compiles; released in 2.120.119, so no
     longer in the patch
@@ -390,7 +392,7 @@ Done:
   rewrites the lists; `CELLS_REPORT=1` shows the differences and the reasons
   - where the specifications make a cell a syntax error with static types, the refusal is its expected result. The
     comparisons evaluate three of the six operators per cell, every other cell the other three
-  - 60,883 of 72,809 cells pass and 869 are pending (below). Unsupported: the
+  - 60,883 of 72,809 cells pass and 72 are pending (below). Unsupported: the
     predicates and string, byte and bit operators, the case mapping, string templates, `CONV`, `EXACT`, the numeric
     functions the compiler lacks, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, inline declarations and field symbols
   - `value_literal.tsv` says what each valid declaration starts with (2026-11-28), and `conversion.tsv` has cells for
@@ -398,9 +400,9 @@ Done:
     start values that differ from a move of the literal (a number literal for `xstring`, 41 cells, twelve of which
     raise `CX_SY_CONVERSION_OVERFLOW` today; zero in a decimal floating point type; an empty literal for `d` and `t`;
     one time stamp), and 7 conversions (the last second of 9999-12-31 into `utclong`, `-0.0` and `-1E-400` into `f`)
-    ([spec/conversion.md](spec/conversion.md), "The literal of VALUE" and "Known gaps"). 797 cells of
-    `template_options.tsv` wait for abaplint to parse their options (2026-11-28, arcanist123/abaplint#37, a priority,
-    PR abaplint#4853, see step 4); the static path refuses them as syntax errors
+    ([spec/conversion.md](spec/conversion.md), "The literal of VALUE" and "Known gaps"). The 797 cells of
+    `template_options.tsv` whose options did not parse are unsupported like the other template cells since
+    2026-11-29 (PR abaplint#4853, see step 4)
   - `test/contexts.test.ts` and `test/comparison_expr.test.ts` are gone: the runner runs every cell they ran
 - special values (2026-11-28, [spec/special_values.md](spec/special_values.md), `runtime/go/abap/special.go`): a
   decimal floating point value holds the infinities and NaN (`form`), the runtime sets the sign of an `f` NaN, and
@@ -503,9 +505,10 @@ Done:
   (abaplint#4744, PR abaplint#4784, in 2.120.123)
 
 Next (the order is that of the milestone's steps above; this list keeps the details of each item):
-- [ ] **first: layer 2 of the syntax check, `src/check/`** (priority set 2026-11-27, before every other item here;
-  the design is [aot_for_abap.md](aot_for_abap.md), "The syntax check in two layers", the rules are
-  [abaplint_roadmap.md](abaplint_roadmap.md), "Two layers")
+- [x] **layer 2 of the syntax check, `src/check/`** (priority set 2026-11-27, done in step 1; no new checks since
+  2026-11-29, "Valid input is assumed" in [aot_for_abap.md](aot_for_abap.md)). The design is
+  [aot_for_abap.md](aot_for_abap.md), "The syntax check in two layers", the rules are
+  [abaplint_roadmap.md](abaplint_roadmap.md), "Two layers"
   - [x] the pass (2026-11-28): `check(registry, layer1): Issue[]` in `src/check/index.ts`, called in `src/load.ts`
     right after `validate()`, so every finding of both layers is reported before any lowering. It takes the scopes
     from the same syntax run as `src/validation.ts` and `src/lower_common.ts` (abaplint caches it on the object),
@@ -535,26 +538,13 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
       number (`'1E99999999999'`): fixed. Left: a constant named after `VALUE`, with `CONSTANTS` in step 6
     - [x] the Unicode flag (2026-11-28): the compiler did not read `UCCHECK`, so a program without it was compiled as
       Unicode. The scope pass refuses it now (below)
-  - port the checks of the waiting PRs on the abaplint fork and of the abaplint PRs that only add checks (listed in
-    [abaplint_roadmap.md](abaplint_roadmap.md), "Invalid syntax to fix, without a check in the compiler"), one at a
-    time, each leaving the abaplint patch as its port lands, and only those milestone 1 needs (decided 2026-11-28):
-    abaplint#4739 (`RETRY`), #4741 (comparison types) and #4761, then fork #1 to #3 (`CASE`, `WHEN` and parentheses
-    in comparisons) in step 1; fork #4 to #6 (string and byte operators) in step 8, with those operators.
-    abaplint#4635 (a `READ-ONLY` attribute written from outside its class) waits until classes are compiled, and
-    stays in the patch until then. The upstream PRs stay open for the maintainer, without further rebasing
-  - [ ] the format options of string templates (priority, see step 4): the invalid code abaplint accepts, with no
-    abaplint PR. The snippets, valid ones included, are in the issues
-    - [ ] a data object, literal, built-in function or arithmetic expression where a keyword is expected, `PAD` other
-      than a `c` or `string` data object, a `utclong` as `WIDTH` or as a dynamic value (arcanist123/abaplint#38)
-    - [ ] `SIGN` and `ZERO` on an operand that is not numeric, `ALPHA` with `ALIGN` or `PAD`
-      (arcanist123/abaplint#39)
-    - [ ] `XSD` with any option but `WIDTH`, `ALIGN`, `PAD`, `CASE` and `ZERO` (arcanist123/abaplint#40)
-    - [ ] date, time and time stamp options with options they exclude (arcanist123/abaplint#41)
-    - [ ] `CURRENCY` with `DECIMALS`, `EXPONENT` or a `STYLE` keyword, `NUMBER` with `COUNTRY`, `DECIMALS` with the
-      two scale preserving styles (arcanist123/abaplint#42). abaplint reports `STYLE` with `SIGN`, and `EXPONENT` with
-      another `STYLE` keyword than `SCIENTIFIC`
-    - the code of arcanist123/abaplint#40 and arcanist123/abaplint#41 parses only with PR abaplint#4853, so the patch
-      takes that first
+  - [x] the ports of the waiting PRs on the abaplint fork and of the abaplint PRs that only add checks (listed in
+    [abaplint_roadmap.md](abaplint_roadmap.md), "Invalid syntax to fix, without a check in the compiler"), those
+    milestone 1 needed (decided 2026-11-28, done in step 1), each leaving the abaplint patch as its port landed:
+    abaplint#4739 (`RETRY`), #4741 (comparison types) and #4761, and fork #1 to #3 (`CASE`, `WHEN` and parentheses
+    in comparisons). Fork #4 to #6 (string and byte operators) are not ported since 2026-11-29. abaplint#4635 (a
+    `READ-ONLY` attribute written from outside its class) waits until classes are compiled, and stays in the patch
+    until then. The upstream PRs stay open for the maintainer, without further rebasing
   - [x] the non-Unicode-only forms in a Unicode program (2026-11-28, `src/check/additions.ts`,
     `string_operands.ts`, `structure_offset.ts`): missing additions of `OPEN DATASET` and `DESCRIBE`, operands of
     string and byte statements that are not character-like or byte-like, offsets and lengths on structures. What is
