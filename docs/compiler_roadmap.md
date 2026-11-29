@@ -158,8 +158,8 @@ abaplint's objects would be rewritten twice. **Done 2026-11-29**: `npm test` pas
 through the dump, and the lowering imports nothing from abaplint.
 
 1. [x] **Layer 2 and the scope pass** (priority set 2026-11-27; details under "Next"): the `VALUE` literal
-   that does not convert (abaplint#4712, done 2026-11-28), the Unicode flag and fixed-point arithmetic in the scope
-   pass (done 2026-11-28), the non-Unicode-only forms (those of the statements done 2026-11-28; those of the
+   that does not convert (arcanist123/abaplint#60, done 2026-11-28), the Unicode flag and fixed-point arithmetic in the
+   scope pass (done 2026-11-28), the non-Unicode-only forms (those of the statements done 2026-11-28; those of the
    operators and functions come with steps 8 and 9), and the ports of the PRs that only add checks, of those the
    milestone needs only: for the statements compiled today abaplint#4739, #4741, #4761 and fork #1 to #3 (the fork's
    #4 to #6 are not ported since 2026-11-29, abaplint#4635 waits for classes and is closed since 2026-11-29). Done 2026-11-28: the pin is on
@@ -547,12 +547,12 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
       `p(5)` and the like are valid ABAP (abaplint#4830, in 2.120.123) and gave Go that does not build. The lowering
       now refuses them as not compiled yet, as it does `u(*)`
     - [x] a `VALUE` literal that does not convert to its field's type (2026-11-28, `src/check/value.ts` and
-      `convertible.ts`, `test/check/value.test.ts`; abaplint#4712, open): `DATA x TYPE i VALUE 3000000000.` or a `b`
-      of `VALUE 300` was built and failed at run time. The rule and its types, which also cover the ranges of `b`
+      `convertible.ts`, `test/check/value.test.ts`; arcanist123/abaplint#60, open): `DATA x TYPE i VALUE 3000000000.` or
+      a `b` of `VALUE 300` was built and failed at run time. The rule and its types, which also cover the ranges of `b`
       and `s`, are in [spec/conversion.md](spec/conversion.md), "The literal of VALUE", with 3,637 cells
       (`value_literal.tsv`). A move of such a literal (`b = 300.`) stays valid and a run-time error. The cells found
-      that the runtime did not finish a conversion of a text with an exponent far beyond a decimal floating point
-      number (`'1E99999999999'`): fixed. Left: a constant named after `VALUE`, with `CONSTANTS` in step 6
+      that the runtime did not finish a conversion of a text with an exponent far beyond a decimal floating point number
+      (`'1E99999999999'`): fixed. Left: a constant named after `VALUE`, with `CONSTANTS` in step 6
     - [x] the Unicode flag (2026-11-28): the compiler did not read `UCCHECK`, so a program without it was compiled as
       Unicode. The scope pass refuses it now (below)
   - [x] the ports of the waiting PRs on the abaplint fork and of the abaplint PRs that only add checks (listed in

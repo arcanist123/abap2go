@@ -268,9 +268,8 @@ not.
 
 The compatibility rules then exist twice, statically in abaplint's check_syntax and dynamically in the runtime.
 **Keep one shared set of test cases** (the same snippets checked by both) so the two cannot drift. The check_syntax
-compatibility work in abaplint (abaplint#4689 functional results, abaplint#4642 fragment views) and transpiler#2249
-(typed `ASSIGN (name)`)
-doubles as the specification for the dynamic runtime.
+compatibility work in abaplint (abaplint#4689 functional results, arcanist123/abaplint#52 fragment views) and
+transpiler#2249 (typed `ASSIGN (name)`) doubles as the specification for the dynamic runtime.
 
 **CASTING is the one real limit.** If values are stored as native values, there is no byte layout to
 reinterpret. CASTING is only the most visible place where ABAP shows its memory layout: offset/length on
@@ -333,9 +332,9 @@ from the program.
 ## What abaplint has to provide
 
 - **Correct types for valid code.** The compiler's types come from abaplint, so a mistyped expression becomes wrong
-  native code. Fixing "valid ABAP that abaplint mistypes or fails to parse" (abaplint#4633, #4689, #4687, #1809,
-  #4644/#4645) helps AOT directly. "Invalid ABAP that abaplint accepts" barely affects AOT output, because the
-  input is code that already activates, so in the general backlog it comes second.
+  native code. Fixing "valid ABAP that abaplint mistypes or fails to parse" (abaplint#4633, #4689, #1809,
+  arcanist123/abaplint#54, #55 and #57) helps AOT directly. "Invalid ABAP that abaplint accepts" barely affects AOT
+  output, because the input is code that already activates, so in the general backlog it comes second.
 - **Layer 1 of the syntax check.** Valid code parsed, accepted and typed; invalid code that abaplint accepts is
   undefined (see "Valid input is assumed").
 - **Metadata export:** descriptors, signatures and dictionary information, in a form the runtime can load.

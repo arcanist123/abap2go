@@ -56,7 +56,7 @@ answer is the rule `ambiguous_statement` (`rules/ambiguous_statement.ts`), which
 | Issue | State | Case |
 |---|---|---|
 | [#475](https://github.com/abaplint/abaplint/issues/475) | closed | `DELETE foo FROM bar.` is either statement depending on context; led to `ambiguous_statement` |
-| [#4755](https://github.com/abaplint/abaplint/issues/4755) | open | `INSERT itab.` for a table with a header line always parses as `InsertDatabase` |
+| [arcanist123/abaplint#69](https://github.com/arcanist123/abaplint/issues/69) | open | `INSERT itab.` for a table with a header line always parses as `InsertDatabase` |
 | [#3417](https://github.com/abaplint/abaplint/issues/3417) | closed | `DELETE itab FROM 2.` means different things for a `c` and an `i` operand; the explicit form is `DELETE TABLE itab FROM 2` |
 | [#1855](https://github.com/abaplint/abaplint/issues/1855) | open | `MODIFY lt_foo FROM lv_foo.` reported as ambiguous |
 | [#2105](https://github.com/abaplint/abaplint/issues/2105) | closed | `MODIFY SCREEN FROM wa`, a false positive of the rule |
@@ -65,7 +65,8 @@ Handled: `src/validation.ts` turns on `ambiguous_statement`, and the scope pass 
 including those where the type of the name would decide (`test/scope/ambiguous.test.ts`). The explicit forms (`DELETE TABLE
 itab …`, `DELETE FROM dbtab …`) build. Until 2026-11-28 a filter taken from abaplint/transpiler let `DELETE name …`
 and `MODIFY name …` through when the name decided it; it was dropped, as it settled only which table is meant, not
-the reading of the operand in #3417. `INSERT itab.` (#4755) is not reported by the rule and stays open.
+the reading of the operand in #3417. `INSERT itab.` (arcanist123/abaplint#69) is not reported by the rule and stays
+open.
 
 ### Macro redefinition (kind 2)
 
