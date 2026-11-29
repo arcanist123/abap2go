@@ -11,7 +11,8 @@ import (
 // The operands, expressions and logical expressions of the test cells, as far as the generic path runs them: operands
 // by name, offsets and lengths, number, text and string literals, abap_true and abap_false, + - * / DIV MOD ** with
 // ABAP's priorities, parentheses, signs, abs( ), sqrt( ), ipow( base = exp = ), strlen( ), CONV type( ), comparisons,
-// BETWEEN, NOT, AND, OR and EQUIV. Anything else makes a cell unsupported.
+// BETWEEN, IS [NOT] INITIAL, the string, byte and bit operators, NOT, AND, OR and EQUIV. Anything else makes a cell
+// unsupported.
 
 // cellNode is an operand or an expression of a cell, not evaluated yet.
 type cellNode struct {
@@ -379,14 +380,27 @@ func (p *exprParser) relation() func() bool {
 		right := p.sum()
 		return func() bool { return p.compare(op, left, right) }
 	}
+	if tok == "IS" {
+		not := p.peek() == "NOT"
+		if not {
+			p.next()
+		}
+		p.expect("INITIAL")
+		return func() bool { return IsInitial(left.data()) != not }
+	}
+	if op, ok := cellOperator(tok); ok {
+		right := p.sum()
+		return func() bool {
+			ta, a := left.data()
+			tb, b := right.data()
+			return MustOperate(&Sy{}, op, ta, a, tb, b)
+		}
+	}
 	not := tok == "NOT" && p.peek() == "BETWEEN"
 	if not {
 		tok = p.next()
 	}
 	if tok != "BETWEEN" {
-		if tok == "IS" || tok == "NOT" {
-			panic(unsupported("the predicate IS INITIAL"))
-		}
 		panic(unsupported("the operator " + tok))
 	}
 	low := p.sum()

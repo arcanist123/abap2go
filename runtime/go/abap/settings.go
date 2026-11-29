@@ -91,6 +91,8 @@ type Sy struct {
 	// Index is sy-index: in DO and WHILE the number of the current pass, set before a WHILE condition is
 	// evaluated; after the loop it is set back to the value it had before the loop. 0 at the start.
 	Index int32
+	// Fdpos is sy-fdpos: the offset the last string or byte operator set (see Operate). 0 at the start.
+	Fdpos int32
 }
 
 // userRecord is one user in the user setup file. Fields left out take the value of DefaultSettings.
