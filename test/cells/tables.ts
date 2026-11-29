@@ -241,6 +241,37 @@ const template: Table = {
   },
 };
 
+// type and value of the left operand, those of the right one, expected
+const chain: Table = {
+  columns: 5,
+  expected: 1,
+  cell([typeA, a, typeB, b], _, n): Cell {
+    const setup = [...operand(`a_${n}`, typeA, unbracket(a)), ...operand(`b_${n}`, typeB, unbracket(b))];
+    const r = `r_${n}`;
+    setup.push(declare(r, "string"));
+    return {
+      setup,
+      tested: [`${r} = a_${n} && b_${n}.`],
+      outcome: run => run.end || run.value(r),
+    };
+  },
+};
+
+// an expression of string templates without data objects, expected: its text with escapes
+const templateLiteral: Table = {
+  columns: 2,
+  expected: 1,
+  cell([expression], _, n): Cell {
+    const r = `r_${n}`;
+    return {
+      setup: [declare(r, "string")],
+      tested: [`${r} = ${expression}.`],
+      outcome: run => run.end || run.value(r).replaceAll("\\", "\\\\")
+        .replaceAll("\n", "\\n").replaceAll("\r", "\\r").replaceAll("\t", "\\t"),
+    };
+  },
+};
+
 // type of the data object, the operand of VALUE, "error" (a syntax error) or "ok", the start value of an "ok" cell
 const valueLiteral: Table = {
   columns: 4,
@@ -285,6 +316,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "template.tsv": template,
     "template_options.tsv": template,
     "template_numbers.tsv": template,
+    "template_xsd_alpha.tsv": template,
+    "template_chain.tsv": chain,
+    "template_literals.tsv": templateLiteral,
     "special_template.tsv": template,
     "value_literal.tsv": valueLiteral,
   },

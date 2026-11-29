@@ -1,0 +1,115 @@
+# The literal parts of string templates, see docs/spec/templates.md. Columns: the expression, expected: its text in []
+# (\n, \r, \t and \\ stand for a line feed, a carriage return, a tab and a backslash) or SYNTAX for a syntax
+# error. The compiler decodes literal parts, so the cells are run end to end only.
+|a\|b\{c\}d\\e\nf\rg\th|	[a|b{c}d\\e\nf\rg\th]
+|  😀 # " ' ` ~ |	[  😀 # " ' ` ~ ]
+| a { 1 } b { `x ` } c |	[ a 1 b x  c ]
+|{ || }|	[]
+|\t| && |\n| && |\r|	[\t\n\r]
+|  lead and trail  |	[  lead and trail  ]
+|😀|	[😀]
+||	[]
+| |	[ ]
+|\n|	[\n]
+|\r|	[\r]
+|\t|	[\t]
+|\\n|	[\\n]
+|"not a comment|	["not a comment]
+|'a' `b`|	['a' `b`]
+|{ 'a ' }\|{ `a ` }\||	[a|a |]
+|a|	[a]
+|a\ b|	SYNTAX
+|a\!b|	SYNTAX
+|a\"b|	SYNTAX
+|a\#b|	SYNTAX
+|a\$b|	SYNTAX
+|a\%b|	SYNTAX
+|a\&b|	SYNTAX
+|a\'b|	SYNTAX
+|a\(b|	SYNTAX
+|a\)b|	SYNTAX
+|a\*b|	SYNTAX
+|a\+b|	SYNTAX
+|a\,b|	SYNTAX
+|a\-b|	SYNTAX
+|a\.b|	SYNTAX
+|a\/b|	SYNTAX
+|a\0b|	SYNTAX
+|a\1b|	SYNTAX
+|a\2b|	SYNTAX
+|a\3b|	SYNTAX
+|a\4b|	SYNTAX
+|a\5b|	SYNTAX
+|a\6b|	SYNTAX
+|a\7b|	SYNTAX
+|a\8b|	SYNTAX
+|a\9b|	SYNTAX
+|a\:b|	SYNTAX
+|a\;b|	SYNTAX
+|a\<b|	SYNTAX
+|a\=b|	SYNTAX
+|a\>b|	SYNTAX
+|a\?b|	SYNTAX
+|a\@b|	SYNTAX
+|a\Ab|	SYNTAX
+|a\Bb|	SYNTAX
+|a\Cb|	SYNTAX
+|a\Db|	SYNTAX
+|a\Eb|	SYNTAX
+|a\Fb|	SYNTAX
+|a\Gb|	SYNTAX
+|a\Hb|	SYNTAX
+|a\Ib|	SYNTAX
+|a\Jb|	SYNTAX
+|a\Kb|	SYNTAX
+|a\Lb|	SYNTAX
+|a\Mb|	SYNTAX
+|a\Nb|	SYNTAX
+|a\Ob|	SYNTAX
+|a\Pb|	SYNTAX
+|a\Qb|	SYNTAX
+|a\Rb|	SYNTAX
+|a\Sb|	SYNTAX
+|a\Tb|	SYNTAX
+|a\Ub|	SYNTAX
+|a\Vb|	SYNTAX
+|a\Wb|	SYNTAX
+|a\Xb|	SYNTAX
+|a\Yb|	SYNTAX
+|a\Zb|	SYNTAX
+|a\[b|	SYNTAX
+|a\]b|	SYNTAX
+|a\^b|	SYNTAX
+|a\_b|	SYNTAX
+|a\`b|	SYNTAX
+|a\ab|	SYNTAX
+|a\bb|	SYNTAX
+|a\cb|	SYNTAX
+|a\db|	SYNTAX
+|a\eb|	SYNTAX
+|a\fb|	SYNTAX
+|a\gb|	SYNTAX
+|a\hb|	SYNTAX
+|a\ib|	SYNTAX
+|a\jb|	SYNTAX
+|a\kb|	SYNTAX
+|a\lb|	SYNTAX
+|a\mb|	SYNTAX
+|a\ob|	SYNTAX
+|a\pb|	SYNTAX
+|a\qb|	SYNTAX
+|a\sb|	SYNTAX
+|a\ub|	SYNTAX
+|a\vb|	SYNTAX
+|a\wb|	SYNTAX
+|a\xb|	SYNTAX
+|a\yb|	SYNTAX
+|a\zb|	SYNTAX
+|a\~b|	SYNTAX
+|a{b|	SYNTAX
+|a}b|	SYNTAX
+|a|b|	SYNTAX
+|a\|	SYNTAX
+|{}|	SYNTAX
+|{ }|	SYNTAX
+|a|&&|b|	SYNTAX
