@@ -741,6 +741,16 @@ Next:
   `CURRENCY`, …), `WRITE … TO` and `DESCRIBE … OUTPUT-LENGTH` are out of scope (2026-11-27, see "Purpose")
 - [ ] the rest of the calculation type table: `COLLECT`, arithmetic expressions as actual parameters, the other
   built-in numeric functions
+- [ ] apply the decision "Documentation enforced behaviour" (2026-11-30, [aot_for_abap.md](aot_for_abap.md)) to
+  the specs, their cells and the runtime: `ALPHA` with a value that names no format, `WIDTH` below the minimum
+  length, `DECIMALS` below 0 and above 14, the text of a `p` with `DECIMALS`, `EXPONENT` out of range and on an
+  `f`, `MOD` with infinite operands, the exponent of `ipow( )`, and `INSERT LINES OF` into a sorted table with a
+  non-unique key
+- [ ] the length of an `ALPHA` result assigned to a fixed-length target: per the keyword documentation, a string
+  template of one embedded data object without `WIDTH`, assigned to a `c`, `n`, `d` or `t` field, takes the length
+  of that field and is cut on the right where it does not fit. [spec/templates.md](spec/templates.md) uses the
+  length of the operand only, and its cells all assign to a `string`; to be specified with cells for a shorter and
+  a longer `c` target and for `n`, `d` and `t`, with `IN` and `OUT`
 
 
 ## Data-dependent differences
