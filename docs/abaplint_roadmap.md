@@ -1,12 +1,14 @@
 # abaplint roadmap
 
 The work abap2go does in [abaplint](https://github.com/abaplint/abaplint) (parser, check_syntax): a line of work of
-its own, next to the compiler's in [compiler_roadmap.md](compiler_roadmap.md). This file is the source of its status:
-what to pick up next, in order, and why. A bare issue or PR number (`#N`) belongs to abaplint/abaplint and links
+its own, next to the compiler's in [compiler_roadmap.md](compiler_roadmap.md). This file holds the rules and the
+plan: what to pick up next, in order, and why. The status of issues and PRs is kept in the tracking issue
+[#4878](https://github.com/abaplint/abaplint/issues/4878) (2026-11-29): when an issue or PR opens, closes or is
+merged, the tracking issue is edited, not this file. A bare issue or PR number (`#N`) belongs to abaplint/abaplint and links
 there; issues and PRs on the fork are written `arcanist123/abaplint#N`. Open issues and PRs are listed by
 `gh issue list -R arcanist123/abaplint`, `gh issue list -R abaplint/abaplint --author @me` and
 `gh pr list -R abaplint/abaplint --author @me`; this file records their priority and what they mean for abap2go, not a
-copy of their state.
+copy of their state. The status entries below are as they stood on 2026-11-29.
 
 ## Rules
 
@@ -155,7 +157,7 @@ upstream PR: the same file, its helpers, or its tests. A waiting PR
 - is **never merged on the fork**: the fork's `main` mirrors upstream. The PR only keeps the change, its diff, its
   review and its turn; it is closed when its upstream PR is opened
 - says in its body that it is a waiting PR, what it builds on and which issues it fixes, worded as for upstream
-- is listed in "Waiting PRs on the fork" below, in the order it goes up
+- is linked in the tracking issue next to the issue it fixes
 
 Waiting PRs merge cleanly into the patch after the upstream PRs, as each one contains the branch it builds on.
 
@@ -169,10 +171,10 @@ Waiting PRs merge cleanly into the patch after the upstream PRs, as each one con
 4. Open the PR:
    - branched from `main`: upstream, with the snippets and the expected behaviour in its body, and `closes #N` for
      the upstream issues it fixes. It does not link fork issues
-   - branched from another PR's branch: a waiting PR on the fork with that branch as base; add it to "Waiting PRs on
-     the fork"
-5. Regenerate the patch with `scripts/abaplint-patch.sh`, run `npm test` here, and commit the patch,
-   `abaplint-prs.txt` and the roadmap together.
+   - branched from another PR's branch: a waiting PR on the fork with that branch as base
+5. Add the PR to the tracking issue.
+6. Regenerate the patch with `scripts/abaplint-patch.sh`, run `npm test` here, and commit the patch and
+   `abaplint-prs.txt` together.
 
 ### When a waiting PR goes up
 
@@ -184,7 +186,7 @@ Once the PR it builds on is merged upstream:
 3. Close the waiting PR with a link to the upstream one.
 4. The waiting PRs on top of it keep the same base branch name, so GitHub shows them against the rebased branch;
    rebase each one too when its diff shows more than its own change.
-5. Update "Waiting PRs on the fork" and the issue entries, and regenerate the patch.
+5. Update the tracking issue, and regenerate the patch.
 
 One waiting PR goes up at a time per chain, in the order listed; independent chains go up independently.
 
@@ -202,8 +204,8 @@ rules as upstream text, and closed by us when the fix is merged upstream, or as 
 - upstream keeps the questions that wait for the maintainer's answer
   ([#4690](https://github.com/abaplint/abaplint/issues/4690),
   [#4753](https://github.com/abaplint/abaplint/issues/4753)) and the tracking issue
-  [#4878](https://github.com/abaplint/abaplint/issues/4878), which lists the open fork issues by layer and is edited
-  when fork issues or PRs open or close. PRs close upstream issues with `closes #N`
+  [#4878](https://github.com/abaplint/abaplint/issues/4878), which lists the open fork issues by layer with their open
+  PRs and is edited when fork issues or PRs open or close. PRs close upstream issues with `closes #N`
 - a case that an open issue already describes, upstream or on the fork, is not raised again
 - this may change if the maintainer says he would rather have the issues upstream
 
@@ -460,6 +462,9 @@ then, as the record of what each fix covers.
     copies
 
 ### Waiting PRs on the fork
+
+This section is no longer updated (2026-11-29): open waiting PRs are linked in the tracking issue. It records the
+chain of checks as it stood.
 
 Fixes that need the code of an open upstream PR (see "How a fix gets in"): open PRs on
 [arcanist123/abaplint](https://github.com/arcanist123/abaplint/pulls), never merged there, all in the patch. Listed by
