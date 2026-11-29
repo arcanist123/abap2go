@@ -5,10 +5,9 @@ customizing that the format options of string templates read (the decimals of a 
 the rules of a time zone). The design is in [aot_for_abap.md](../aot_for_abap.md), "User settings come from a user
 config file; a database overrides it".
 
-**Status (2026-11-29).** The `users` section is implemented (`runtime/go/abap/settings.go`, the rules of
-[write.md](write.md), "The user setup file"). The sections `currencies`, `countries` and `timeZones` are the format
-agreed for them; the runtime does not read them yet ([compiler_roadmap.md](../compiler_roadmap.md), "Next"). The
-shape of `timeZones` is settled with the `TIMEZONE` option.
+**Status (2026-11-29).** The runtime reads the sections `users` (the rules of [write.md](write.md), "The user setup
+file"), `currencies` and `countries` (`runtime/go/abap/settings.go`); no format option reads the customizing yet. The
+shape of `timeZones` is settled with the `TIMEZONE` option: until then the section may only be empty.
 
 ## Use
 
@@ -58,7 +57,8 @@ The codes are those of the user master record; [write.md](write.md), "User setti
 ### `currencies`
 
 The decimals of a currency, as the currency decimals table `TCURX` holds them: a currency key (up to five
-characters) mapped to its number of decimals. Read by the `CURRENCY` option.
+characters) mapped to its number of decimals, 0 to 255. Read by the `CURRENCY` option. A key is compared as written,
+upper and lower case included, and does not end in a blank.
 
 As in ABAP, the table lists the exceptions only: a currency that is not in it has two decimals. An amount is held as
 a `p` with two decimals whatever its currency, and `CURRENCY` places the decimal point by the currency's decimals, so
@@ -67,9 +67,9 @@ a missing or wrong entry gives a different amount, not only a different text.
 ### `countries`
 
 The formats of a country, as the country table `T005X` holds them: a country key (up to three characters) mapped to
-its decimal notation, date format and time format, with the codes of `users`. Read by `COUNTRY` and by the
-`ENVIRONMENT` values of `NUMBER`, `DATE`, `TIME` and `TIMESTAMP`. What a country that is not in the table gives is
-settled with `COUNTRY`.
+its decimal notation, date format and time format, with the codes and defaults of `users`; the same codes are not
+supported yet. Read by `COUNTRY` and by the `ENVIRONMENT` values of `NUMBER`, `DATE`, `TIME` and `TIMESTAMP`. A key
+is compared as in `currencies`. What a country that is not in the table gives is settled with `COUNTRY`.
 
 ### `timeZones`
 

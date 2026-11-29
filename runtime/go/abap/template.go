@@ -88,9 +88,10 @@ const maxTemplateWidth = 2145386496 / 2
 
 // settings are the options of one embedded expression, their values converted.
 type settings struct {
-	number [templateOptions]int32
-	given  [templateOptions]bool
-	pad    string // one code unit
+	session *Session // of the embedded expression, nil for an operand of &&
+	number  [templateOptions]int32
+	given   [templateOptions]bool
+	pad     string // one code unit
 }
 
 // get is the value of an option, or def without it.
@@ -132,15 +133,16 @@ func (s *settings) check(o TemplateOption, first, last int32) error {
 	return nil
 }
 
-// Embed is the text of |{ x options }| for x of type t: ABAP text. The error is an *Exception or a *RuntimeError.
-func Embed(t Type, v any, list ...TemplateSetting) (string, error) {
-	return templateText(func() (templateOperand, error) { return templateOperand{t: t, v: v}, nil }, list)
+// Embed is the text of |{ x options }| for x of type t: ABAP text. The options that read the user settings or the
+// customizing take them from the session. The error is an *Exception or a *RuntimeError.
+func Embed(session *Session, t Type, v any, list ...TemplateSetting) (string, error) {
+	return templateText(session, func() (templateOperand, error) { return templateOperand{t: t, v: v}, nil }, list)
 }
 
 // EmbedCalculated is the text of |{ e options }| for an arithmetic expression: calculated in the calculation type of its
 // operands, a p with the decimals it would have in a string.
-func EmbedCalculated(e Expr, list ...TemplateSetting) (string, error) {
-	return templateText(func() (templateOperand, error) { return calculatedOperand(e) }, list)
+func EmbedCalculated(session *Session, e Expr, list ...TemplateSetting) (string, error) {
+	return templateText(session, func() (templateOperand, error) { return calculatedOperand(e) }, list)
 }
 
 // templateOperand is what an embedded expression formats: a data object, or a calculated p as its exact decimal
@@ -173,7 +175,8 @@ func calculatedOperand(e Expr) (templateOperand, error) {
 	return templateOperand{t: t, v: v}, err
 }
 
-func templateText(operand func() (templateOperand, error), list []TemplateSetting) (string, error) {
+func templateText(session *Session, operand func() (templateOperand, error),
+	list []TemplateSetting) (string, error) {
 	x, err := operand()
 	if err != nil {
 		return "", err
@@ -182,6 +185,7 @@ func templateText(operand func() (templateOperand, error), list []TemplateSettin
 	if err != nil {
 		return "", err
 	}
+	s.session = session
 	xsd := s.get(OptionXSD, XSDNo) == XSDYes
 	if !xsd { // with XSD = YES the value of ZERO is not checked
 		if err := s.check(OptionZero, ZeroYes, ZeroNo); err != nil {
