@@ -1,0 +1,6 @@
+CLASS cx_sy_string_size_too_large DEFINITION PUBLIC INHERITING FROM cx_dynamic_check CREATE PUBLIC.
+  PUBLIC SECTION.
+ENDCLASS.
+
+CLASS cx_sy_string_size_too_large IMPLEMENTATION.
+ENDCLASS.

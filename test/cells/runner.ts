@@ -111,8 +111,8 @@ class Results {
   }
 }
 
-/** *{n} in an expected column stands for n asterisks. */
-const expandAsterisks = (s: string) => s.replace(/\*\{(\d+)\}/g, (_, n: string) => "*".repeat(Number(n)));
+/** *{n} and 0{n} in an expected column stand for n asterisks and n zeros. */
+const expandRepeats = (s: string) => s.replace(/([*0])\{(\d+)\}/g, (_, c: string, n: string) => c.repeat(Number(n)));
 
 /** Registers one test per table: its cells, compiled and run. */
 export function runTable(name: string, table: Table): void {
@@ -125,7 +125,7 @@ export function runTable(name: string, table: Table): void {
       }
       const cols = text.split("\t");
       assert.equal(cols.length, table.columns, `${name} line ${i + 1}: columns`);
-      const want = expandAsterisks(cols.slice(table.columns - table.expected).join("\t"));
+      const want = expandRepeats(cols.slice(table.columns - table.expected).join("\t"));
       const n = ++results.cells;
       const cell = table.cell(cols, want, n);
       if ("unsupported" in cell) {

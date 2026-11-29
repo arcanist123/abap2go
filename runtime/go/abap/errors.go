@@ -37,6 +37,17 @@ var (
 	errNotSupported = &Exception{Class: CxConversionNotSupported}
 )
 
+// The exceptions of string templates.
+const (
+	CxStrgFormat         = "CX_SY_STRG_FORMAT"
+	CxStringSizeTooLarge = "CX_SY_STRING_SIZE_TOO_LARGE"
+)
+
+var (
+	errStrgFormat         = &Exception{Class: CxStrgFormat}
+	errStringSizeTooLarge = &Exception{Class: CxStringSizeTooLarge}
+)
+
 // The exceptions of arithmetic expressions.
 const (
 	CxArithmeticOverflow = "CX_SY_ARITHMETIC_OVERFLOW"

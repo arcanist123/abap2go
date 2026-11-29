@@ -63,7 +63,7 @@ func runTable(t *testing.T, name string, columns, expected int, cell func(t *tes
 			t.Fatalf("line %d: %d columns", i+1, len(cols))
 		}
 		cells++
-		want := expandAsterisks(strings.Join(cols[columns-expected:], "\t"))
+		want := expandRepeats(strings.Join(cols[columns-expected:], "\t"))
 		got, skip := runCell(t, cell, cols, want)
 		switch reason := skip.(type) {
 		case unsupported:
@@ -187,13 +187,13 @@ func writePending(t *testing.T, file string, cells []string) {
 	}
 }
 
-var asterisks = regexp.MustCompile(`\*\{(\d+)\}`)
+var repeated = regexp.MustCompile(`[*0]\{(\d+)\}`)
 
-// expandAsterisks writes out *{n}, which stands for n asterisks.
-func expandAsterisks(s string) string {
-	return asterisks.ReplaceAllStringFunc(s, func(m string) string {
+// expandRepeats writes out *{n} and 0{n}, which stand for n asterisks and n zeros.
+func expandRepeats(s string) string {
+	return repeated.ReplaceAllStringFunc(s, func(m string) string {
 		n, _ := strconv.Atoi(m[2 : len(m)-1])
-		return strings.Repeat("*", n)
+		return strings.Repeat(m[:1], n)
 	})
 }
 
