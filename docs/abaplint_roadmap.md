@@ -233,14 +233,8 @@ error.
 "does not have the correct permissions to execute `CreatePullRequest`". The slots go to layer 1 fixes, valid code that
 abaplint rejects or types wrongly; PRs that only add checks wait. A fix with no slot keeps its branch on the fork and
 goes up when a PR is merged or closed. To make room, #4761, #4684, #4635 and #4633 were closed on 2026-11-29, with a
-comment and their branches kept on the fork. Open now: #4631, #4741, #4849, #4850 and #4851. Waiting for a slot, in
-this order:
-1. branch `operator-valid-operands`: on the right of `CS`, and of the byte operators after an operand that is not a
-   data object, a numeric built-in function of a data object (`c CS strlen( s )`, `lcl=>get_hex( ) O xstrlen( x )`),
-   and `CS` with an operand typed `simple`, are rejected while ABAP is expected to accept them. Pushed 2026-11-29,
-   tests pass; it conflicts with #4741 in `compare.ts`, which ever one is merged second needs the conflict solved
-2. the operand after `EXACT` in a calculation (the rest of
-   [arcanist123/abaplint#17]({F}17)), once [PR #4849]({U}4849) is merged
+comment and their branches kept on the fork. All others are merged since 2026-11-29: no PR is open, and all five slots
+are free.
 
 ### Testing in abaplint
 
@@ -254,7 +248,35 @@ argument otherwise).
 Reviewed 2026-11-26 against abaplint `main` `fc504b57`: every open issue in this file still behaves on `main` as it
 describes. PRs and fork issues reviewed again on 2026-11-27.
 
-**Next, priority set 2026-11-28: the format options of string templates.** Found with the cells of
+**Proposed next (2026-11-29), not decided yet.** All of it is valid code within milestone 1, checked against
+`main` `d69e52223`. Each item goes upstream from `main`; none depends on another.
+
+1. [ ] **The result types of the numeric built-in functions** (not raised yet). Their types are what the compiler
+   takes over, in inline declarations (compiler step 6) and in every expression that holds one (step 8):
+   - `ipow( )` is always typed `i`. It is expected to calculate in the calculation type: `int8`, `p LENGTH 8
+     DECIMALS 0`, `f` or a decimal floating point type for such a base, also inside a calculation (`ipow( base = p
+     exp = 2 ) + 1` is typed `i`)
+   - `sqrt( )` of a `decfloat16` or `decfloat34` is typed `f`, expected a decimal floating point type
+   - `DATA(x) = abs( p ).` keeps the decimals of `p`, expected `p LENGTH 8 DECIMALS 0`
+   - `nmax( )`, `nmin( )` and `round( )` are typed `i` and `rescale( )` `f`, whatever the arguments are. Also to be
+     worked out: `exp( )`, `log( )`, the trigonometric functions, `sign( )`, `ceil( )`, `floor( )`, `trunc( )` and
+     `frac( )`, of every kind of argument
+   - the expected types are worked out first, for each function and kind of argument, as cells next to
+     `calculation_contexts.tsv`; then one issue on the fork and small PRs, `ipow( )` first
+2. [ ] **The operand after `EXACT` in a calculation**, the rest of
+   [arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17), free since [PR #4849](https://github.com/abaplint/abaplint/pull/4849) is merged:
+   `DATA(x) = EXACT i( 1 ) + p.` is typed `i`
+3. [ ] [arcanist123/abaplint#24](https://github.com/arcanist123/abaplint/issues/24) a constant with `VALUE IS INITIAL`
+   is not read as 0: `s = i+lc_i.` is rejected
+4. [ ] `CLEAR c WITH NULL.` is reported as `"NULL" not found` (not raised yet)
+
+Looked at and found nothing else rejected: a sample of the other built-in functions of milestone 1, the string and byte
+processing statements, `DESCRIBE FIELD`, the string, byte and bit operators and the template options which read the
+session. It is a sample, not every operand kind, and the types they give were looked at for inline declarations only.
+Of [arcanist123/abaplint#44](https://github.com/arcanist123/abaplint/issues/44), an operand in parentheses and
+`CONV i( )` are expected to be errors, as abaplint reports them; a method call is still open.
+
+**Done 2026-11-29: the format options of string templates** (priority set 2026-11-28). Found with the cells of
 [spec/templates.md](spec/templates.md), "Layout, case and sign" (`template_options.tsv`). Only the valid code that
 does not parse is fixed in abaplint (layer 1, see "Two layers"), as a PR upstream which then goes into the patch:
 - [x] [arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37) valid options that do not parse:
@@ -272,7 +294,7 @@ does not parse is fixed in abaplint (layer 1, see "Two layers"), as a PR upstrea
   and `EXPONENT` on an arithmetic expression or a numeric function that is neither `f` nor decimal floating point.
   310 compiled cells needed it. Fixed by [PR #4857](https://github.com/abaplint/abaplint/pull/4857), merged 2026-11-29, in the patch
   (2026-11-29): with `STYLE = SCIENTIFIC`, a dynamic `STYLE` included, every numeric type takes `EXPONENT`, and
-  without `STYLE` so do arithmetic expressions and numeric built-in functions. Close the issue once the PR is merged.
+  without `STYLE` so do arithmetic expressions and numeric built-in functions. The issue is closed (2026-11-29).
   Expected behaviour not worked out yet: [arcanist123/abaplint#44](https://github.com/arcanist123/abaplint/issues/44)
   (`EXPONENT` without `STYLE` on an operand in parentheses, a method call or a constructor expression) and
   [#45](https://github.com/arcanist123/abaplint/issues/45) (numeric text `n`, and functions whose result type depends on
@@ -319,16 +341,12 @@ Valid code mistyped: [arcanist123/abaplint#16](https://github.com/arcanist123/ab
 data type `UTCL` typed `c LENGTH 27`, is fixed by [PR #4832](https://github.com/abaplint/abaplint/pull/4832), in
 2.120.123.
 
-Open abaplint issues beyond the compiler's scope wait for the compiler step that needs them (see "Later"). The first of those steps is next in line: before the compiler compiles `IS INITIAL`, `IN`
-and the string, byte and bit operators, take their operand checks.
-[#4799](https://github.com/abaplint/abaplint/issues/4799), [#4800](https://github.com/abaplint/abaplint/issues/4800) and
-[#4802](https://github.com/abaplint/abaplint/issues/4802) are fixed and in the patch (2026-11-27, see below); left are
-[#4801](https://github.com/abaplint/abaplint/issues/4801) (`IN`) and
-[#4806](https://github.com/abaplint/abaplint/issues/4806) (string operators in a `WHERE` condition), see "Later".
-Alongside: keep the patch current, and send up the waiting PRs as
-[PR #4741](https://github.com/abaplint/abaplint/pull/4741), which seven changes wait for, is merged, starting with
-[PR #4761](https://github.com/abaplint/abaplint/pull/4761) (closed 2026-11-29 for the open pull request limit), as
-slots allow.
+Open abaplint issues beyond the compiler's scope wait for the compiler step that needs them (see "Later"). The operand
+checks of `IS INITIAL` and of the string and byte operators ([#4799](https://github.com/abaplint/abaplint/issues/4799),
+[#4800](https://github.com/abaplint/abaplint/issues/4800),
+[#4802](https://github.com/abaplint/abaplint/issues/4802)) are no longer needed as upstream PRs since 2026-11-29: only
+#4802 is released. [PR #4862](https://github.com/abaplint/abaplint/pull/4862), merged 2026-11-29, takes the valid code of that work upstream: a numeric function after
+`CS` and after the byte operators, and `CS` with an operand typed `simple`.
 
 Valid code rejected: the cases found with the inventory of non-Unicode-only forms (2026-11-28) are open,
 [arcanist123/abaplint#28](https://github.com/arcanist123/abaplint/issues/28) to
@@ -345,11 +363,10 @@ at run time (`CX_SY_RANGE_OUT_OF_BOUNDS`), while a constant counts as static.
 [#4726](https://github.com/abaplint/abaplint/issues/4726) is fixed by
 [PR #4727](https://github.com/abaplint/abaplint/pull/4727), in 2.120.121.
 
-Valid code mistyped: [arcanist123/abaplint#36](https://github.com/arcanist123/abaplint/issues/36), an inline
-declaration from a signed or parenthesised calculation, is open and waits for compiler step 6 (see "Later").
-[arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22), the same from a calculation with a
-character-like operand, is fixed by [PR #4851](https://github.com/abaplint/abaplint/pull/4851), in the patch
-(2026-11-28). Before them, a number literal beyond the range of `i` typed `i`
+Valid code mistyped, both merged 2026-11-29: an inline declaration from a signed or parenthesised calculation
+([arcanist123/abaplint#36](https://github.com/arcanist123/abaplint/issues/36), [PR #4863](https://github.com/abaplint/abaplint/pull/4863)) and from a calculation with a
+character-like operand ([arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22), [PR #4851](https://github.com/abaplint/abaplint/pull/4851)).
+Before them, a number literal beyond the range of `i` typed `i`
 ([#4736](https://github.com/abaplint/abaplint/issues/4736)), is fixed by
 [PR #4737](https://github.com/abaplint/abaplint/pull/4737), in 2.120.121: such a literal is expected to be a `p`
 without decimals, of length 8 for up to 15 digits (leading zeros not counted) and length 16 above. The compiler types
@@ -440,8 +457,9 @@ Fixes that need the code of an open upstream PR (see "How a fix gets in"): open 
 the ones below, which add checks for invalid code, are ported to layer 2 instead of going up; each is closed once its
 port lands. New waiting PRs are only for layer 1 fixes.
 
-Chain on `when.ts` and `compare.ts`, which starts going up once
-[PR #4741](https://github.com/abaplint/abaplint/pull/4741) is merged:
+Chain on `when.ts` and `compare.ts`. [PR #4741](https://github.com/abaplint/abaplint/pull/4741) under it is merged (2026-11-29), but since these only add checks, none
+goes up. #4761 and #1 to #3 are ported to layer 2, so they can be closed; #4 to #6 are not ported (2026-11-29) and are
+out of the patch.
 
 | Order | PR | Branch | Base | Fixes |
 |---|---|---|---|---|
@@ -453,16 +471,7 @@ Chain on `when.ts` and `compare.ts`, which starts going up once
 | 6 | [arcanist123/abaplint#5](https://github.com/arcanist123/abaplint/pull/5) | `byte-operator-operands-4800` | `string-operator-operands-4799` | [#4800](https://github.com/abaplint/abaplint/issues/4800) |
 | 7 | [arcanist123/abaplint#6](https://github.com/arcanist123/abaplint/pull/6) | `string-expression-numeric-function-4799` | `byte-operator-operands-4800` | [#4799](https://github.com/abaplint/abaplint/issues/4799), the rest after #4 |
 
-#4761 was opened stacked before this rule. It was closed on 2026-11-29 for the open pull request limit, its branch
-kept: once #4741 is merged, rebase it onto `main` (which drops the #4741 commit) and open it again, when there is a
-slot. Once #4761 is merged, #1 goes up as in
-"When a waiting PR goes up", and each of #2 to #6 once the one before it is merged. #4768 only says "part of #4749", so
-the upstream PR from #3 says `closes #4749`. For #4799 the upstream PR from #4 says "part of #4799" and the one from #6
-`closes #4799`.
-
-The fix for [#4801](https://github.com/abaplint/abaplint/issues/4801) changes `compare.ts` too, so by the rules above it
-is a waiting PR on the end of this chain, based on `string-expression-numeric-function-4799`, unless its code can be
-kept apart, as for #4802.
+#4761 was opened stacked before this rule and closed on 2026-11-29 for the open pull request limit, its branch kept.
 
 Closed 2026-11-28, since the compiler refuses their cases itself:
 [arcanist123/abaplint#14](https://github.com/arcanist123/abaplint/pull/14) (`CONTINUE` outside a loop, a copy of
@@ -525,8 +534,8 @@ Removed 2026-11-28, since 2.120.123 reports every form the lowering checked; the
   `nmin( )`, in assignments, conditions, `CASE`, `DO … TIMES`, `CONV`, templates and inline declarations. The
   comparison `u = i + 1` is reported by [PR #4741](https://github.com/abaplint/abaplint/pull/4741). A dictionary
   type `UTCL` is covered since [PR #4832](https://github.com/abaplint/abaplint/pull/4832). Not covered: an operand
-  after a constructor expression (see "Backlog"), and `COMPUTE` (below). #4828 only says "part of #4729": close the
-  issue once #4741 is merged too
+  after a constructor expression (see "Backlog"), and `COMPUTE` (below). #4828 only says "part of #4729": #4741 is
+  merged too, and the issue is closed (2026-11-29)
 - [x] [#4730](https://github.com/abaplint/abaplint/issues/4730) a subfield of length 0 of a flat field, `c+1(0)`.
   Fixed in [PR #4829](https://github.com/abaplint/abaplint/pull/4829), in 2.120.123: a literal length of 0 on a `c`,
   `n`, `d`, `t` or `x` field, a structure, and the generic types `c`, `n`, `x`, `clike`, `csequence`, `xsequence`
@@ -562,8 +571,6 @@ Valid ABAP that abaplint mistypes, fails to parse or rejects:
 
 | Issue | What | Pick up with |
 |---|---|---|
-| [arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22) | an inline declaration from a calculation with a `c`, `n` or `string` operand (`DATA(x) = i * '2'.`, `i + n`, `i8 + '1'`, `+ n`) was typed `i`, `int8` or `n`; `p LENGTH 8 DECIMALS 0` is expected ([spec/calculation.md](spec/calculation.md), "Inline declarations"). Found 2026-11-28 through open-steamgate's `ANOMALY-2026-09-17-character-operand-calculation-type`. Fixed by [PR #4851](https://github.com/abaplint/abaplint/pull/4851), in the patch (2026-11-28): such an operand counts as `p` in every calculation, so conditions, parameters and the other uses see `p` too, also after a sign and for a string template after an operator. A signed packed value now fits a packed parameter of any length and decimals. Close the issue once the PR is merged | inline declarations (compiler step 6) |
-| [arcanist123/abaplint#36](https://github.com/arcanist123/abaplint/issues/36) | an inline declaration from a calculation that starts with a sign or is in parentheses (`DATA(x) = - p.`, `( p + 1 )`, `+ d`) gets the type of the operand; `p LENGTH 8 DECIMALS 0`, and `i` for `d`, `t` and `x`, are expected. Found 2026-11-28 while fixing #22. It changes `source.ts`, which [PR #4851](https://github.com/abaplint/abaplint/pull/4851) changes too, so the fix builds on that PR unless it is merged first | inline declarations (compiler step 6) |
 | [arcanist123/abaplint#28](https://github.com/arcanist123/abaplint/issues/28) | `strlen( )` and `numofchar( )` of a flat character-like structure are reported as not compatible: valid code rejected | structures |
 | [arcanist123/abaplint#29](https://github.com/arcanist123/abaplint/issues/29) | a move of an `x`, `xstring` or `i` field into a flat character-like structure is reported as incompatible: valid code rejected | structure assignments |
 | [arcanist123/abaplint#30](https://github.com/arcanist123/abaplint/issues/30) | `SET BIT` and `GET BIT` of a parameter of type `data` or `simple` are reported as not byte-like: valid code rejected | parameters of subroutines and methods |
@@ -574,7 +581,7 @@ Valid ABAP that abaplint mistypes, fails to parse or rejects:
 | [#4687](https://github.com/abaplint/abaplint/issues/4687) | `CORRESPONDING`: `APPENDING`, `EXACT`, lookup table and `MAPPING ... DEFAULT` not parsed (nested `MAPPING` is merged, [PR #4688](https://github.com/abaplint/abaplint/pull/4688)) | structures and `CORRESPONDING` |
 | [#4755](https://github.com/abaplint/abaplint/issues/4755) | `INSERT itab.`, the short form for a table with a header line, parses as InsertDatabase (context-free parser). Putting it in the InsertInternal grammar is a design question for the abaplint maintainer | tables with a header line, if they are compiled |
 
-Invalid ABAP that abaplint accepts:
+Invalid ABAP that abaplint accepts (not fixed in abaplint since 2026-11-29, see "Two layers"):
 
 | Issue | What | Pick up with |
 |---|---|---|
@@ -600,7 +607,7 @@ Invalid ABAP that abaplint accepts:
 | [arcanist123/abaplint#12](https://github.com/arcanist123/abaplint/issues/12) | a bit expression compared with an operand that is not byte-like (`x BIT-AND x = c`) is accepted; with a numeric operand `=`, `<>` and `<` are already reported next to `BIT-AND` | bit expressions |
 | [arcanist123/abaplint#13](https://github.com/arcanist123/abaplint/issues/13) | a bit expression used as a number (`i = BIT-NOT x.`, as the argument of a numeric function, as a numeric actual parameter) is accepted. `c` and `string` targets are expected to be valid | bit expressions |
 | [#4785](https://github.com/abaplint/abaplint/issues/4785) | in a class, `CASE TYPE OF` without any `WHEN`, or with `DATA` before the first one, is accepted; outside classes only a warning is expected. It builds on the check of [PR #4784](https://github.com/abaplint/abaplint/pull/4784), in 2.120.123 | objects and `CASE TYPE OF` |
-| [arcanist123/abaplint#18](https://github.com/arcanist123/abaplint/issues/18) | a constant as offset or length is not checked against the field: beyond it (`c+lc_off`, `c(lc_len)`) and a length of value 0 are accepted, also after [PR #4829](https://github.com/abaplint/abaplint/pull/4829). With a variable offset a constant length beyond the field is expected to be valid. [PR #4759](https://github.com/abaplint/abaplint/pull/4759) also accepts `c+5(ref->lc_len)`, a constant behind `->`, as if it were a variable, which the issue does not cover. The test "ok, offset given by a constant" expects no error. Fixed by [PR #4850](https://github.com/abaplint/abaplint/pull/4850), in the patch (2026-11-28), for whole numbers without a sign; what is left is arcanist123/abaplint#24 to #27 | `CONSTANTS`, before a constant is an offset or length |
+| [arcanist123/abaplint#18](https://github.com/arcanist123/abaplint/issues/18) | a constant as offset or length is not checked against the field: beyond it (`c+lc_off`, `c(lc_len)`) and a length of value 0 are accepted, also after [PR #4829](https://github.com/abaplint/abaplint/pull/4829). With a variable offset a constant length beyond the field is expected to be valid. [PR #4759](https://github.com/abaplint/abaplint/pull/4759) also accepts `c+5(ref->lc_len)`, a constant behind `->`, as if it were a variable, which the issue does not cover. The test "ok, offset given by a constant" expects no error. Fixed by [PR #4850](https://github.com/abaplint/abaplint/pull/4850), merged 2026-11-29, for whole numbers without a sign, and the issue is closed (2026-11-29); what is left is arcanist123/abaplint#24 (valid code, see "Now") to #27 | `CONSTANTS`, before a constant is an offset or length |
 | [arcanist123/abaplint#19](https://github.com/arcanist123/abaplint/issues/19) | an offset or length on the source of `ASSIGN` to an inline declared field symbol (`ASSIGN c+1(2) TO FIELD-SYMBOL(<fs>).`) is accepted. With a declared field symbol it is expected to be valid | field symbols and `ASSIGN` |
 | [arcanist123/abaplint#20](https://github.com/arcanist123/abaplint/issues/20) | `ASSIGN` of a data object with an offset but without a length (`ASSIGN c+2 TO <fs>.`) is accepted. With a length or `*`, and with a source which starts with a field symbol (`<c>+2`), it is expected to be valid | field symbols and `ASSIGN` |
 
@@ -654,24 +661,28 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-PRs that the pinned release, 2.120.125, does not contain, as of 2026-11-29; `patches/abaplint-prs.txt` is the list.
-Left out by `patches/abaplint-skipped.txt` are the checks ported to layer 2
-([PR #4741](https://github.com/abaplint/abaplint/pull/4741) and
-[PR #4761](https://github.com/abaplint/abaplint/pull/4761), see "Two layers"), the waiting PRs
-arcanist123/abaplint#1 to #6, and [PR #4684](https://github.com/abaplint/abaplint/pull/4684), since abap2go refuses
-`EXEC SQL` and does not compile AMDP. #4633, #4635, #4684 and #4761 are closed since 2026-11-29 (see "Parked" and
-"Working with upstream"), so they are out of the patch in any case. Through the `main` merged into the branch of
-#4851, the patch also holds upstream commits that 2.120.125 does not, among them #4855.
+PRs that the pinned release, 2.120.125 (the latest on 2026-11-29), does not contain; `patches/abaplint-prs.txt` is the
+list of what the patch holds. All are merged. [PR #4862](https://github.com/abaplint/abaplint/pull/4862), [PR #4863](https://github.com/abaplint/abaplint/pull/4863) and [PR #4865](https://github.com/abaplint/abaplint/pull/4865) were merged after the patch was
+last generated: **regenerate it** to take them (#4863 is needed by compiler step 6). [PR #4741](https://github.com/abaplint/abaplint/pull/4741) is left out by
+`patches/abaplint-skipped.txt`, as its checks are ported to layer 2; upstream `main` has it, so the next release brings
+it, and our ported check then goes. Through the `main` merged into the branch of #4851, the patch also holds upstream
+commits that 2.120.125 does not, among them #4855.
 
-| PR | What | State |
+| PR | What | In the patch |
 |---|---|---|
-| [#4631](https://github.com/abaplint/abaplint/pull/4631) | INT1 and INT2 keep their size ([#4630](https://github.com/abaplint/abaplint/issues/4630)); the compiler declares `b` and `s` through data elements | open |
-| [#4849](https://github.com/abaplint/abaplint/pull/4849) | `EXACT #( )` without a target type takes the type of its argument ([arcanist123/abaplint#23](https://github.com/arcanist123/abaplint/issues/23)) | open |
-| [#4850](https://github.com/abaplint/abaplint/pull/4850) | a constant as substring offset or length is checked against the field ([arcanist123/abaplint#18](https://github.com/arcanist123/abaplint/issues/18)) | open |
-| [#4851](https://github.com/abaplint/abaplint/pull/4851) | a calculation with a character-like operand is typed `p` ([arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22)) | open |
-| [#4853](https://github.com/abaplint/abaplint/pull/4853) | format options of string templates that did not parse ([arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37)) | merged 2026-11-29 |
-| [#4854](https://github.com/abaplint/abaplint/pull/4854) | the operands after a constructor expression in a calculation are checked and typed, `EXACT` apart ([arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17)) | merged 2026-11-29 |
-| [#4857](https://github.com/abaplint/abaplint/pull/4857) | `EXPONENT` of a string template with `STYLE = SCIENTIFIC` on any numeric type, and on calculations ([arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43)) | merged 2026-11-29 |
+| [#4631](https://github.com/abaplint/abaplint/pull/4631) | INT1 and INT2 keep their size ([#4630](https://github.com/abaplint/abaplint/issues/4630)); the compiler declares `b` and `s` through data elements | yes |
+| [#4741](https://github.com/abaplint/abaplint/pull/4741) | comparisons without a comparison type, and calculations against non-numeric operands | skipped |
+| [#4849](https://github.com/abaplint/abaplint/pull/4849) | `EXACT #( )` without a target type takes the type of its argument ([arcanist123/abaplint#23](https://github.com/arcanist123/abaplint/issues/23)) | yes |
+| [#4850](https://github.com/abaplint/abaplint/pull/4850) | a constant as substring offset or length is checked against the field ([arcanist123/abaplint#18](https://github.com/arcanist123/abaplint/issues/18)) | yes |
+| [#4851](https://github.com/abaplint/abaplint/pull/4851) | a calculation with a character-like operand is typed `p` ([arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22)) | yes |
+| [#4853](https://github.com/abaplint/abaplint/pull/4853) | format options of string templates that did not parse ([arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37)) | yes |
+| [#4854](https://github.com/abaplint/abaplint/pull/4854) | the operands after a constructor expression in a calculation are checked and typed, `EXACT` apart ([arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17)) | yes |
+| [#4857](https://github.com/abaplint/abaplint/pull/4857) | `EXPONENT` of a string template with `STYLE = SCIENTIFIC` on any numeric type, and on calculations ([arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43)) | yes |
+| [#4862](https://github.com/abaplint/abaplint/pull/4862) | a numeric function after `CS` and the byte operators, `CS` with an operand typed `simple` | not yet |
+| [#4863](https://github.com/abaplint/abaplint/pull/4863) | an inline declaration from a signed or parenthesised calculation ([arcanist123/abaplint#36](https://github.com/arcanist123/abaplint/issues/36)) | not yet |
+| [#4865](https://github.com/abaplint/abaplint/pull/4865) | the whole of a dictionary field of type `INT1` or `INT2` with offset or length | not yet |
+
+Fork issues fixed by these merges, closed 2026-11-29: arcanist123/abaplint#15, #18, #22, #23, #36 and #43.
 
 Released and out of the patch:
 - in 2.120.125: [PR #4739](https://github.com/abaplint/abaplint/pull/4739) (`RETRY` outside a `CATCH` block,
@@ -734,11 +745,10 @@ abaplint (main `af7440a`, default config, `v757`).
   numeric field, with the offset `0`, the length `*` or the field's length in bytes (`i+0`, `i(*)`, `i+0(4)`, `f(8)`,
   `p+0(5)`), is reported as a substring the type does not permit, while ABAP is expected to accept it; only `p(5)` is
   accepted. Found 2026-11-27 while fixing #4745. Fixed in [PR #4830](https://github.com/abaplint/abaplint/pull/4830),
-  open, not in the patch yet (see "In the patch"). On the generic type `decfloat` only the offset `0` and the length `*`
-  are accepted. Not covered: a constant as the offset or length; close the issue once the PR is merged
-  - [ ] follow-up once [PR #4631](https://github.com/abaplint/abaplint/pull/4631) is merged: take the byte length of an
-    integer from `IntegerType.getBytes()`. Until then a dictionary field of type `INT1` or `INT2` accepts the length 4
-    and reports its own length, 1 or 2
+  in 2.120.123. On the generic type `decfloat` only the offset `0` and the length `*`
+  are accepted. Not covered: a constant as the offset or length. The issue is closed (2026-11-29)
+  - [x] follow-up once [PR #4631](https://github.com/abaplint/abaplint/pull/4631) is merged: the byte length of an integer comes from `IntegerType.getBytes()`,
+    [PR #4865](https://github.com/abaplint/abaplint/pull/4865), merged 2026-11-29
 
 ### Invalid ABAP accepted
 
@@ -773,7 +783,7 @@ No error from check_syntax where ABAP is expected to give one:
   reference or a `utclong` there is accepted, and after `SWITCH`, `VALUE` and `EXACT` an unknown field too. The type is
   wrong for valid code (`DATA(x) = CONV i( 1 ) + p.` gives `i`, expected `p`), which the compiler takes over. Found
   2026-11-27 while fixing #4729. Fixed by [PR #4854](https://github.com/abaplint/abaplint/pull/4854), merged 2026-11-29,
-  in the patch, except after `EXACT`, whose lines [PR #4849](https://github.com/abaplint/abaplint/pull/4849) changes
+  in the patch, except after `EXACT` (see "Now")
 
 Expected behaviour not worked out yet: [#3398](https://github.com/abaplint/abaplint/issues/3398),
 [#1692](https://github.com/abaplint/abaplint/issues/1692). Dropped:
