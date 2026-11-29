@@ -8,6 +8,6 @@ abaplint#4761              checks only, ported to src/check/
 arcanist123/abaplint#1     checks only, ported to src/check/
 arcanist123/abaplint#2     checks only, ported to src/check/
 arcanist123/abaplint#3     checks only, ported to src/check/
-arcanist123/abaplint#4     checks only, to be ported with the string operators; contains #1 to #3
-arcanist123/abaplint#5     checks only, to be ported with the byte operators; contains #4
-arcanist123/abaplint#6     checks only, to be ported with the string operators; contains #5
+arcanist123/abaplint#4     checks only (string operators), not ported since 2026-11-29; contains #1 to #3
+arcanist123/abaplint#5     checks only (byte operators), not ported since 2026-11-29; contains #4
+arcanist123/abaplint#6     checks only (string operators), not ported since 2026-11-29; contains #5

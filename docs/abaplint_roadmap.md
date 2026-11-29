@@ -242,31 +242,31 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
 **Next, priority set 2026-11-28: the format options of string templates.** Found with the cells of
 [spec/templates.md](spec/templates.md), "Layout, case and sign" (`template_options.tsv`). Only the valid code that
 does not parse is fixed in abaplint (layer 1, see "Two layers"), as a PR upstream which then goes into the patch:
-- [ ] [arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37) valid options that do not parse:
+- [x] [arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37) valid options that do not parse:
   `CASE`, `ZERO`, `XSD`, `DATE` and `TIME` only parse as the single option of an embedded expression
   (`{ c WIDTH = 10 PAD = 'x' CASE = UPPER }`, `{ i SIGN = LEFTPLUS ZERO = NO }` fail), `SIGN` and `ZERO` have no
-  dynamic form (`SIGN = (k)`), and the dynamic form takes no negative number (`ALIGN = (-1)`). 797 cells wait for
+  dynamic form (`SIGN = (k)`), and the dynamic form takes no negative number (`ALIGN = (-1)`). 797 cells needed
   it. Which combinations exclude each other is a matter of the check, not of the parser. Fixed by
-  [PR #4853](https://github.com/abaplint/abaplint/pull/4853), open (2026-11-28), not in the patch yet: also the
-  dynamic form of `STYLE`, `ALPHA` and `XSD`, `(+1)`, and references for the data object of a dynamic option. The
-  parser no longer rejects options which exclude each other
+  [PR #4853](https://github.com/abaplint/abaplint/pull/4853), open, in the patch (2026-11-29): also the dynamic form
+  of `STYLE`, `ALPHA` and `XSD`, `(+1)`, and references for the data object of a dynamic option. The parser no longer
+  rejects options which exclude each other
   ([arcanist123/abaplint#40](https://github.com/arcanist123/abaplint/issues/40),
-  [#41](https://github.com/arcanist123/abaplint/issues/41))
+  [#41](https://github.com/arcanist123/abaplint/issues/41)). Close the issue once the PR is merged
 
-The invalid code that abaplint accepts gets no abaplint PR: it is checked in layer 2, in `src/check/` (see
-[compiler_roadmap.md](compiler_roadmap.md), "Next"). The issues stay open and are linked from the check:
-- [ ] [arcanist123/abaplint#38](https://github.com/arcanist123/abaplint/issues/38) invalid values accepted: a data
+The invalid code that abaplint accepts gets no abaplint PR and no layer 2 check: since 2026-11-29 its result is
+undefined (see "Two layers"). The issues stay open, as the record of the cases:
+- [arcanist123/abaplint#38](https://github.com/arcanist123/abaplint/issues/38) invalid values accepted: a data
   object, a literal, a built-in function or an arithmetic expression where a keyword is expected (`ALIGN = c`,
   `ALIGN = 1`, `ZERO = abap_true`, `ALIGN = abs( i )`), `PAD` of a type other than `c` and `string` or as an
   expression, a `utclong` as `WIDTH` or as a dynamic value
-- [ ] [arcanist123/abaplint#39](https://github.com/arcanist123/abaplint/issues/39) `SIGN` and `ZERO` on an operand
+- [arcanist123/abaplint#39](https://github.com/arcanist123/abaplint/issues/39) `SIGN` and `ZERO` on an operand
   that is not numeric (also a text literal and a generic operand such as `TYPE data`), and `ALPHA` with `ALIGN` or
   `PAD`, are accepted
-- [ ] [arcanist123/abaplint#40](https://github.com/arcanist123/abaplint/issues/40) `XSD` with an option it excludes is
-  accepted, once PR #4853 makes it parse
-- [ ] [arcanist123/abaplint#41](https://github.com/arcanist123/abaplint/issues/41) date, time and time stamp options
-  with options they exclude are accepted, once PR #4853 makes them parse
-- [ ] [arcanist123/abaplint#42](https://github.com/arcanist123/abaplint/issues/42) `CURRENCY`, `DECIMALS`, `NUMBER`
+- [arcanist123/abaplint#40](https://github.com/arcanist123/abaplint/issues/40) `XSD` with an option it excludes is
+  accepted, since PR #4853 makes it parse
+- [arcanist123/abaplint#41](https://github.com/arcanist123/abaplint/issues/41) date, time and time stamp options
+  with options they exclude are accepted, since PR #4853 makes them parse
+- [arcanist123/abaplint#42](https://github.com/arcanist123/abaplint/issues/42) `CURRENCY`, `DECIMALS`, `NUMBER`
   and `COUNTRY` with options they exclude are accepted, on `main` already
 
 **Done 2026-11-28: `COMPUTE` upstream** (priority set the same day). abaplint's syntax check skipped the statement,
@@ -616,7 +616,7 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-PRs that the pinned release, 2.120.125, does not contain, as of 2026-11-28; `patches/abaplint-prs.txt` is the list.
+PRs that the pinned release, 2.120.125, does not contain, as of 2026-11-29; `patches/abaplint-prs.txt` is the list.
 Left out by `patches/abaplint-skipped.txt` are the checks ported to layer 2
 ([PR #4741](https://github.com/abaplint/abaplint/pull/4741) and
 [PR #4761](https://github.com/abaplint/abaplint/pull/4761), see "Two layers"), the waiting PRs
@@ -631,6 +631,8 @@ arcanist123/abaplint#1 to #6, and [PR #4684](https://github.com/abaplint/abaplin
 | [#4849](https://github.com/abaplint/abaplint/pull/4849) | `EXACT #( )` without a target type takes the type of its argument ([arcanist123/abaplint#23](https://github.com/arcanist123/abaplint/issues/23)) | open |
 | [#4850](https://github.com/abaplint/abaplint/pull/4850) | a constant as substring offset or length is checked against the field ([arcanist123/abaplint#18](https://github.com/arcanist123/abaplint/issues/18)) | open |
 | [#4851](https://github.com/abaplint/abaplint/pull/4851) | a calculation with a character-like operand is typed `p` ([arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22)) | open |
+| [#4853](https://github.com/abaplint/abaplint/pull/4853) | format options of string templates that did not parse ([arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37)) | open |
+| [#4854](https://github.com/abaplint/abaplint/pull/4854) | the operands after a constructor expression in a calculation are checked and typed, `EXACT` apart ([arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17)) | open |
 
 Released and out of the patch:
 - in 2.120.125: [PR #4739](https://github.com/abaplint/abaplint/pull/4739) (`RETRY` outside a `CATCH` block,
@@ -731,7 +733,8 @@ No error from check_syntax where ABAP is expected to give one:
   a constructor expression (`CONV`, `COND`, `SWITCH`, `VALUE`, `EXACT`, `REDUCE`) is not checked as an operand of it: a
   reference or a `utclong` there is accepted, and after `SWITCH`, `VALUE` and `EXACT` an unknown field too. The type is
   wrong for valid code (`DATA(x) = CONV i( 1 ) + p.` gives `i`, expected `p`), which the compiler takes over. Found
-  2026-11-27 while fixing #4729
+  2026-11-27 while fixing #4729. Fixed by [PR #4854](https://github.com/abaplint/abaplint/pull/4854), in the patch
+  (2026-11-29), except after `EXACT`, whose lines [PR #4849](https://github.com/abaplint/abaplint/pull/4849) changes
 
 Expected behaviour not worked out yet: [#3398](https://github.com/abaplint/abaplint/issues/3398),
 [#1692](https://github.com/abaplint/abaplint/issues/1692). Dropped:

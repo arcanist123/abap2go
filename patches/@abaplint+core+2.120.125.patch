@@ -77,6 +77,60 @@ index e98190c..a59eb3a 100644
  }
  
  declare class Interface extends ABAPObject {
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/dynamic.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/dynamic.js
+index cd84747..04d1a04 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/dynamic.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/dynamic.js
+@@ -6,7 +6,9 @@ const tokens_1 = require("../../1_lexer/tokens");
+ const _1 = require(".");
+ class Dynamic extends combi_1.Expression {
+     getRunnable() {
+-        const ret = (0, combi_1.seq)((0, combi_1.altPrio)((0, combi_1.tok)(tokens_1.WParenLeft), (0, combi_1.tok)(tokens_1.ParenLeft)), (0, combi_1.altPrio)(_1.FieldChain, _1.Constant), (0, combi_1.altPrio)((0, combi_1.tok)(tokens_1.ParenRightW), (0, combi_1.tok)(tokens_1.ParenRight)));
++        // a number with a sign directly after the parenthesis, "(-1)"
++        const signed = (0, combi_1.seq)((0, combi_1.altPrio)((0, combi_1.tok)(tokens_1.Dash), (0, combi_1.tok)(tokens_1.Plus)), _1.Integer);
++        const ret = (0, combi_1.seq)((0, combi_1.altPrio)((0, combi_1.tok)(tokens_1.WParenLeft), (0, combi_1.tok)(tokens_1.ParenLeft)), (0, combi_1.altPrio)(_1.FieldChain, _1.Constant, signed), (0, combi_1.altPrio)((0, combi_1.tok)(tokens_1.ParenRightW), (0, combi_1.tok)(tokens_1.ParenRight)));
+         return ret;
+     }
+ }
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/string_template_formatting.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/string_template_formatting.js
+index ed96082..b0d955f 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/string_template_formatting.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/string_template_formatting.js
+@@ -8,15 +8,15 @@ const dynamic_1 = require("./dynamic");
+ class StringTemplateFormatting extends combi_1.Expression {
+     getRunnable() {
+         // https://help.sap.com/doc/abapdocu_latest_index_htm/latest/en-us/abapcompute_string_format_options.html
+-        const alphaOptions = (0, combi_1.altPrio)("OUT", "RAW", "IN", _1.Source);
++        const alphaOptions = (0, combi_1.altPrio)("OUT", "RAW", "IN", _1.Source, dynamic_1.Dynamic);
+         const alignOptions = (0, combi_1.altPrio)("LEFT", "RIGHT", "CENTER", _1.Source, dynamic_1.Dynamic);
+         const dateTimeOptions = (0, combi_1.altPrio)("RAW", "ISO", "USER", "ENVIRONMENT", _1.Source, dynamic_1.Dynamic);
+         const timeStampOptions = (0, combi_1.altPrio)("SPACE", "ISO", "USER", "ENVIRONMENT", _1.Source, dynamic_1.Dynamic);
+         const numberOptions = (0, combi_1.altPrio)("RAW", "USER", "ENVIRONMENT", _1.Source, dynamic_1.Dynamic);
+-        const signOptions = (0, combi_1.altPrio)("LEFT", "LEFTPLUS", "LEFTSPACE", "RIGHT", "RIGHTPLUS", "RIGHTSPACE", _1.Source);
++        const signOptions = (0, combi_1.altPrio)("LEFT", "LEFTPLUS", "LEFTSPACE", "RIGHT", "RIGHTPLUS", "RIGHTSPACE", _1.Source, dynamic_1.Dynamic);
+         const caseOptions = (0, combi_1.altPrio)("RAW", "UPPER", "LOWER", _1.Source, dynamic_1.Dynamic);
+-        const zeroXSDOptions = (0, combi_1.altPrio)("YES", "NO", _1.Source);
+-        const styleOptions = (0, combi_1.altPrio)("SIMPLE", "SIGN_AS_POSTFIX", "SCALE_PRESERVING", "SCIENTIFIC", "SCIENTIFIC_WITH_LEADING_ZERO", "SCALE_PRESERVING_SCIENTIFIC", "ENGINEERING", _1.Source);
++        const zeroXSDOptions = (0, combi_1.altPrio)("YES", "NO", _1.Source, dynamic_1.Dynamic);
++        const styleOptions = (0, combi_1.altPrio)("SIMPLE", "SIGN_AS_POSTFIX", "SCALE_PRESERVING", "SCIENTIFIC", "SCIENTIFIC_WITH_LEADING_ZERO", "SCALE_PRESERVING_SCIENTIFIC", "ENGINEERING", _1.Source, dynamic_1.Dynamic);
+         const width = (0, combi_1.seq)("WIDTH =", _1.Source);
+         const align = (0, combi_1.seq)("ALIGN =", alignOptions);
+         const timezone = (0, combi_1.seq)("TIMEZONE =", _1.Source);
+@@ -30,7 +30,13 @@ class StringTemplateFormatting extends combi_1.Expression {
+         const country = (0, combi_1.seq)("COUNTRY =", _1.Source);
+         const currency = (0, combi_1.seq)("CURRENCY =", _1.Source);
+         const style = (0, combi_1.seq)("STYLE =", styleOptions);
+-        const formatting = (0, combi_1.altPrio)((0, combi_1.seq)("TIME =", dateTimeOptions), (0, combi_1.seq)("DATE =", dateTimeOptions), (0, combi_1.seq)("CASE =", caseOptions), (0, combi_1.seq)("ZERO =", zeroXSDOptions), xsd, (0, combi_1.per)(sign, number, decimals, width, pad, alpha, align, country, currency, style, (0, combi_1.seq)("EXPONENT =", _1.Source)), (0, combi_1.per)(timezone, timestamp));
++        const exponent = (0, combi_1.seq)("EXPONENT =", _1.Source);
++        const casing = (0, combi_1.seq)("CASE =", caseOptions);
++        const zero = (0, combi_1.seq)("ZERO =", zeroXSDOptions);
++        const date = (0, combi_1.seq)("DATE =", dateTimeOptions);
++        const time = (0, combi_1.seq)("TIME =", dateTimeOptions);
++        // options which exclude each other are not distinguished here
++        const formatting = (0, combi_1.per)(sign, number, decimals, width, pad, alpha, align, country, currency, style, exponent, casing, zero, xsd, date, time, timezone, timestamp);
+         return formatting;
+     }
+ }
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js
 index 3d9e4f4..071f0e2 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js
@@ -479,10 +533,80 @@ index ba69e57..64b87f8 100644
          else if (type instanceof basic_1.StringType) {
              return basic_1.StringType.get(rest);
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
-index d6cbaca..b5d322b 100644
+index d6cbaca..bc3d094 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
-@@ -274,9 +274,11 @@ class Source {
+@@ -91,6 +91,8 @@ class Source {
+         let signed = false;
+         // the type of a built-in function call that the grammar parses as part of the source, "bit-set( 1 )"
+         let called = undefined;
++        // a constructor expression which can be followed by an operator, "CONV i( 1 ) + foo"
++        let constructed = undefined;
+         if (first instanceof nodes_1.TokenNode) {
+             const token = first.getFirstToken();
+             const tok = token.getStr().toUpperCase();
+@@ -135,8 +137,8 @@ class Source {
+                         else {
+                             this.addIfInferred(node, input, foundType);
+                         }
+-                        this.traverseRemainingChildren(children, input);
+-                        return foundType ? foundType : bodyType;
++                        constructed = { type: foundType ? foundType : bodyType };
++                        break;
+                     }
+                 case "SWITCH":
+                     {
+@@ -148,7 +150,8 @@ class Source {
+                         else {
+                             this.addIfInferred(node, input, foundType);
+                         }
+-                        return foundType ? foundType : bodyType;
++                        constructed = { type: foundType ? foundType : bodyType };
++                        break;
+                     }
+                 case "COND":
+                     {
+@@ -164,12 +167,8 @@ class Source {
+                         else {
+                             this.addIfInferred(node, input, foundType);
+                         }
+-                        children.shift();
+-                        children.shift();
+-                        children.shift();
+-                        children.shift();
+-                        this.traverseRemainingChildren(children, input);
+-                        return foundType ? foundType : bodyType;
++                        constructed = { type: foundType ? foundType : bodyType };
++                        break;
+                     }
+                 case "CONV":
+                     {
+@@ -189,12 +188,12 @@ class Source {
+                         if ((foundType === null || foundType === void 0 ? void 0 : foundType.isGeneric()) && bodyType !== undefined) {
+                             const derived = this.inferGenericConv(foundType, input) || bodyType;
+                             this.addIfInferred(node, input, derived);
+-                            this.traverseRemainingChildren(children, input);
+-                            return derived;
++                            constructed = { type: derived };
++                            break;
+                         }
+                         this.addIfInferred(node, input, foundType);
+-                        this.traverseRemainingChildren(children, input);
+-                        return foundType;
++                        constructed = { type: foundType };
++                        break;
+                     }
+                 case "REF":
+                     {
+@@ -268,15 +267,18 @@ class Source {
+                         }
+                         corresponding_body_1.CorrespondingBody.runSyntax(node.findDirectExpression(Expressions.CorrespondingBody), input, foundType);
+                         this.addIfInferred(node, input, foundType);
+-                        return foundType;
++                        constructed = { type: foundType };
++                        break;
+                     }
+                 case "EXACT":
                      {
                          const foundType = this.determineType(node, input, targetType);
                          (0, _parenthesized_operand_1.checkParenthesizedOperand)(node.findDirectExpression(Expressions.Source), input);
@@ -497,7 +621,35 @@ index d6cbaca..b5d322b 100644
                      }
                  case "VALUE":
                      {
-@@ -350,7 +352,8 @@ class Source {
+@@ -294,7 +296,8 @@ class Source {
+                         else {
+                             this.addIfInferred(node, input, foundType);
+                         }
+-                        return foundType ? foundType : bodyType;
++                        constructed = { type: foundType ? foundType : bodyType };
++                        break;
+                     }
+                 default:
+                     return new unknown_type_1.UnknownType("todo, Source type " + tok);
+@@ -303,6 +306,17 @@ class Source {
+         else if (first === undefined || !(first instanceof nodes_1.ExpressionNode)) {
+             return undefined;
+         }
++        if (constructed !== undefined) {
++            const operator = children.findIndex(c => c.get() instanceof Expressions.ArithOperator
++                || (c instanceof nodes_1.TokenNode && (c.getFirstToken().getStr() === "&&" || c.getFirstToken().getStr() === "&")));
++            if (operator === -1) {
++                return constructed.type;
++            }
++            // the constructor expression is the first operand, go on with the operator
++            called = constructed.type;
++            first = children[operator];
++            children.splice(0, operator + 1);
++        }
+         let context = called !== undefined ? called : new unknown_type_1.UnknownType("todo, Source type");
+         const type = [];
+         if (readReference) {
+@@ -350,7 +364,8 @@ class Source {
                      context = arithmetic === true ? this.infer(context, found, true) : found;
                  }
                  else if (get instanceof Expressions.StringTemplate) {
@@ -507,7 +659,14 @@ index d6cbaca..b5d322b 100644
                  }
                  else if (get instanceof Expressions.Source) {
                      const found = Source.runSyntax(first, input);
-@@ -421,8 +424,13 @@ class Source {
+@@ -418,11 +433,20 @@ class Source {
+                 break;
+             }
+         }
++        if (constructed !== undefined && constructed.type === undefined) {
++            // nothing can be derived from a constructor expression of unknown type, eg. "DATA(foo) = VALUE #( ) + 1."
++            return undefined;
++        }
          if (node.findDirectTokenByText("&&")) {
              return basic_1.StringType.get();
          }
@@ -523,7 +682,20 @@ index d6cbaca..b5d322b 100644
          }
          return context;
      }
-@@ -494,11 +502,11 @@ class Source {
+@@ -467,12 +491,6 @@ class Source {
+         }
+         return (_a = method === null || method === void 0 ? void 0 : method.getParameters().getReturning()) === null || _a === void 0 ? void 0 : _a.getType();
+     }
+-    static traverseRemainingChildren(children, input) {
+-        const last = children[children.length - 1];
+-        if (last && last.get() instanceof Expressions.Source) {
+-            Source.runSyntax(last, input);
+-        }
+-    }
+     static infer(context, found, arithmetic = false) {
+         if (arithmetic === true) {
+             const calculation = this.calculationType(context, found);
+@@ -494,11 +512,11 @@ class Source {
          }
      }
      /** The calculation type of an arithmetic expression is the most general of the
@@ -540,7 +712,7 @@ index d6cbaca..b5d322b 100644
      static calculationType(left, right) {
          if (left === undefined || right === undefined) {
              return undefined;
-@@ -510,8 +518,6 @@ class Source {
+@@ -510,8 +528,6 @@ class Source {
          else if (right instanceof basic_1.VoidType || right instanceof unknown_type_1.UnknownType) {
              return right;
          }
@@ -549,7 +721,7 @@ index d6cbaca..b5d322b 100644
          if (left instanceof basic_1.DateType || left instanceof basic_1.TimeType) {
              left = basic_1.IntegerType.get();
          }
-@@ -520,16 +526,19 @@ class Source {
+@@ -520,16 +536,19 @@ class Source {
          }
          const leftRank = this.numericRank(left);
          const rightRank = this.numericRank(right);
@@ -576,7 +748,7 @@ index d6cbaca..b5d322b 100644
          if (rightRank === undefined) {
              return left;
          }
-@@ -541,6 +550,10 @@ class Source {
+@@ -541,6 +560,10 @@ class Source {
      static isCharacterLike(type) {
          return type instanceof basic_1.CharacterType || type instanceof basic_1.NumericType || type instanceof basic_1.StringType;
      }
@@ -587,6 +759,32 @@ index d6cbaca..b5d322b 100644
      static numericRank(type) {
          if (type instanceof basic_1.DecFloat34Type) {
              return 6;
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js
+index 653a26d..b7f0141 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js
+@@ -38,6 +38,7 @@ const nodes_1 = require("../../nodes");
+ const basic_1 = require("../../types/basic");
+ const Expressions = __importStar(require("../../2_statements/expressions"));
+ const source_1 = require("./source");
++const dynamic_1 = require("./dynamic");
+ const _type_utils_1 = require("../_type_utils");
+ const _syntax_input_1 = require("../_syntax_input");
+ const Tokens = __importStar(require("../../1_lexer/tokens"));
+@@ -66,9 +67,12 @@ class StringTemplate {
+                 }
+                 const format = child.findDirectExpression(Expressions.StringTemplateFormatting);
+                 const formatConcat = format === null || format === void 0 ? void 0 : format.concatTokens();
+-                for (const formatSource of (format === null || format === void 0 ? void 0 : format.findAllExpressions(Expressions.Source)) || []) {
++                for (const formatSource of (format === null || format === void 0 ? void 0 : format.findDirectExpressions(Expressions.Source)) || []) {
+                     source_1.Source.runSyntax(formatSource, input);
+                 }
++                for (const dynamic of (format === null || format === void 0 ? void 0 : format.findDirectExpressions(Expressions.Dynamic)) || []) {
++                    dynamic_1.Dynamic.runSyntax(dynamic, input);
++                }
+                 if (format
+                     && (formatConcat === null || formatConcat === void 0 ? void 0 : formatConcat.includes("ALPHA = "))
+                     && !(type instanceof basic_1.UnknownType)
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js
 index 6011254..45d7b4d 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js
@@ -864,6 +1062,47 @@ index adc939f..d9efafc 100644
      return first.toABAP() === second.toABAP();
  }
  ////////////////////////////////////////
+diff --git a/node_modules/@abaplint/core/build/src/rules/downport.js b/node_modules/@abaplint/core/build/src/rules/downport.js
+index dfc1eac..3bb6c2a 100644
+--- a/node_modules/@abaplint/core/build/src/rules/downport.js
++++ b/node_modules/@abaplint/core/build/src/rules/downport.js
+@@ -3009,7 +3009,7 @@ ${indentation}    output = ${uniqueName}.\n`;
+         return undefined;
+     }
+     outlineValue(low, high, lowFile, highSyntax) {
+-        var _a, _b, _c, _d;
++        var _a, _b, _c, _d, _e;
+         if (!(low.get() instanceof _statement_1.Unknown)) {
+             return undefined;
+         }
+@@ -3123,7 +3123,9 @@ ${indentation}    output = ${uniqueName}.\n`;
+                     }
+                 }
+             }
+-            if (body === "" && ((_c = valueBody === null || valueBody === void 0 ? void 0 : valueBody.getLastChild()) === null || _c === void 0 ? void 0 : _c.getFirstToken().getStr().toUpperCase()) === "OPTIONAL") {
++            // "VALUE #( itab[ ... ] OPTIONAL )" or "VALUE #( itab[ ... ] DEFAULT source )", the addition follows the Source
++            const addition = (_c = valueBody === null || valueBody === void 0 ? void 0 : valueBody.getChildren()[1]) === null || _c === void 0 ? void 0 : _c.concatTokens().toUpperCase();
++            if (body === "" && valueBody !== undefined && (addition === "OPTIONAL" || addition === "DEFAULT")) {
+                 const fieldChain = valueBody.findFirstExpression(Expressions.FieldChain);
+                 const rowName = this.uniqueName(firstToken.getStart(), lowFile.getFilename(), highSyntax);
+                 let tableExpression = undefined;
+@@ -3150,8 +3152,14 @@ ${indentation}    output = ${uniqueName}.\n`;
+                 body +=
+                     indentation + `READ TABLE ${tabName} INTO DATA(${rowName}) ${condition}.\n` +
+                         indentation + `IF sy-subrc = 0.\n` +
+-                        indentation + `  ${uniqueName} = ${rowName}${after}.\n` +
+-                        indentation + `ENDIF.\n`;
++                        indentation + `  ${uniqueName} = ${rowName}${after}.\n`;
++                if (addition === "DEFAULT") {
++                    // the default is only evaluated when the row is not found
++                    body +=
++                        indentation + `ELSE.\n` +
++                            indentation + `  ${uniqueName} = ${(_e = valueBody.getLastChild()) === null || _e === void 0 ? void 0 : _e.concatTokens()}.\n`;
++                }
++                body += indentation + `ENDIF.\n`;
+                 if (type.includes("LIKE DATA(")) {
+                     type = `LIKE LINE OF ${tabName}`;
+                 }
 diff --git a/node_modules/@abaplint/core/build/src/rules/redundant_conversion.js b/node_modules/@abaplint/core/build/src/rules/redundant_conversion.js
 index 68371c6..426039d 100644
 --- a/node_modules/@abaplint/core/build/src/rules/redundant_conversion.js
