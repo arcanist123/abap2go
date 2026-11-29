@@ -162,7 +162,7 @@ through the dump, and the lowering imports nothing from abaplint.
    pass (done 2026-11-28), the non-Unicode-only forms (those of the statements done 2026-11-28; those of the
    operators and functions come with steps 8 and 9), and the ports of the PRs that only add checks, of those the
    milestone needs only: for the statements compiled today abaplint#4739, #4741, #4761 and fork #1 to #3 (the fork's
-   #4 to #6 are not ported since 2026-11-29, abaplint#4635 waits for classes). Done 2026-11-28: the pin is on
+   #4 to #6 are not ported since 2026-11-29, abaplint#4635 waits for classes and is closed since 2026-11-29). Done 2026-11-28: the pin is on
    2.120.125, which has #4739 and the `COMPUTE` fix (PR abaplint#4844), and #4741, #4761 and fork #1 to #3 are ported
    (`src/check/comparison.ts`,
    `src/check/case.ts`) and out of the patch (`patches/abaplint-skipped.txt`, which keeps the fork's #4 to #6 out
@@ -299,9 +299,10 @@ Done:
   `patches/@abaplint+core+<version>.patch` on `npm install`. The patch holds the abap2go PRs to abaplint that the
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
-  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.125 since 2026-11-28; the patch holds #4631, #4633,
-  #4635, #4849 to #4851, #4853, #4854 and #4857. The PRs that only add checks leave the patch as layer 2 takes them over,
-  and #4684 (EXEC SQL and AMDP, which the compiler does not compile) is dropped. The fixes the compiler's
+  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.125 since 2026-11-28; the patch holds #4631, #4849 to
+  #4851, #4853, #4854 and #4857 (#4633 and #4635 left it when they were closed on 2026-11-29). The PRs that only add
+  checks leave the patch as layer 2 takes them over, and #4684 (EXEC SQL and AMDP, which the compiler does not
+  compile) is dropped. The fixes the compiler's
   features rest on (all work in abaplint: [abaplint_roadmap.md](abaplint_roadmap.md)):
   - `WRITE` of a utclong (abaplint#4700, PR abaplint#4701), which now compiles; released in 2.120.119, so no
     longer in the patch
@@ -556,8 +557,9 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
     milestone 1 needed (decided 2026-11-28, done in step 1), each leaving the abaplint patch as its port landed:
     abaplint#4739 (`RETRY`), #4741 (comparison types) and #4761, and fork #1 to #3 (`CASE`, `WHEN` and parentheses
     in comparisons). Fork #4 to #6 (string and byte operators) are not ported since 2026-11-29. abaplint#4635 (a
-    `READ-ONLY` attribute written from outside its class) waits until classes are compiled, and stays in the patch
-    until then. The upstream PRs stay open for the maintainer, without further rebasing
+    `READ-ONLY` attribute written from outside its class) waits until classes are compiled; it was closed upstream
+    on 2026-11-29 for the open pull request limit, and is out of the patch. #4761 is closed too; #4741 stays open for
+    the maintainer, without further rebasing
   - [x] the non-Unicode-only forms in a Unicode program (2026-11-28, `src/check/additions.ts`,
     `string_operands.ts`, `structure_offset.ts`): missing additions of `OPEN DATASET` and `DESCRIBE`, operands of
     string and byte statements that are not character-like or byte-like, offsets and lengths on structures. What is

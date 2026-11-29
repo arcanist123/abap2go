@@ -1,17 +1,8 @@
 diff --git a/node_modules/@abaplint/core/build/abaplint.d.ts b/node_modules/@abaplint/core/build/abaplint.d.ts
-index e98190c..31d6e86 100644
+index e98190c..f4aba4d 100644
 --- a/node_modules/@abaplint/core/build/abaplint.d.ts
 +++ b/node_modules/@abaplint/core/build/abaplint.d.ts
-@@ -432,6 +432,8 @@ declare class Attributes implements IAttributes {
-     /** does the component exist in the interface, or in one of its aliases or included interfaces? */
-     private existsInInterface;
-     private parseAttribute;
-+    /** the meta of the attribute, plus ReadOnlyAttribute for the READ-ONLY addition */
-+    private readOnlyMeta;
- }
- 
- declare class AtUserCommand implements IStatement {
-@@ -524,6 +526,7 @@ declare namespace BasicTypes {
+@@ -524,6 +524,7 @@ declare namespace BasicTypes {
          FloatingPointType,
          GenericObjectReferenceType,
          HexType,
@@ -19,27 +10,16 @@ index e98190c..31d6e86 100644
          IntegerType,
          Integer8Type,
          NGenericType,
-@@ -1602,6 +1605,9 @@ export declare class CurrentScope {
-     /** row type of the members of a group, key is the identifier of the group variable,
-      *  a LOOP AT ... GROUP BY binds the group until its ENDLOOP */
-     private readonly groupMemberTypes;
-+    /** set while a statement of a class or interface definition is checked that only sees
-+     *  the types defined above it, the types of that scope node defined later are skipped */
-+    private typesDefinedBefore;
-     static buildDefault(reg: IRegistry, obj: IObject): CurrentScope;
-     private static addBuiltIn;
-     private constructor();
-@@ -1646,6 +1652,9 @@ export declare class CurrentScope {
-     /** Lookup interface in local and global scope */
-     findInterfaceDefinition(name: string | undefined): IInterfaceDefinition | undefined;
-     findFormDefinition(name: string): IFormDefinition | undefined;
-+    /** only the types of the current class or interface definition defined before the position are visible,
-+     *  undefined makes all of them visible again */
-+    setTypesDefinedBefore(position: Position | undefined, filename: string): void;
-     findType(name: string | undefined): TypedIdentifier | undefined;
-     findExtraLikeType(name: string | undefined): TypedIdentifier | undefined;
-     findVariable(name: string | undefined): TypedIdentifier | undefined;
-@@ -1802,6 +1811,8 @@ declare class DataDefinition extends AbstractObject {
+@@ -656,6 +657,8 @@ declare class BuiltInMethod extends Identifier implements IMethodDefinition, IMe
+     private readonly method;
+     private readonly row;
+     constructor(token: Token, filename: string, method: IBuiltinMethod, row: number);
++    /** first release where the built-in function exists, undefined if not known */
++    getRelease(): ABAPRelease | undefined;
+     getRequiredParameters(): readonly TypedIdentifier[];
+     getOptional(): readonly string[];
+     getAll(): readonly TypedIdentifier[];
+@@ -1802,6 +1805,8 @@ declare class DataDefinition extends AbstractObject {
      /** entity level EndUserText.label annotation, with fallback to DDTEXT from the abapGit XML */
      private findDescription;
      private findFieldNames;
@@ -48,18 +28,24 @@ index e98190c..31d6e86 100644
      private findSourcesAndRelations;
  }
  
-@@ -3613,7 +3624,9 @@ export declare const enum IdentifierMeta {
-     DDIC = "ddic",
-     Static = "static",
-     Enum = "enum",
--    SelectionScreenTab = "selection_screen_tab"
-+    SelectionScreenTab = "selection_screen_tab",
-+    /** class or interface attribute declared READ-ONLY */
-+    ReadOnlyAttribute = "read_only_attribute"
- }
- 
- export declare interface IDependency {
-@@ -4089,17 +4102,23 @@ declare class Integer8Type extends AbstractType {
+@@ -1902,6 +1907,8 @@ declare class DDIC {
+     private readonly reg;
+     constructor(reg: IRegistry);
+     isException(def: InfoClassDefinition | undefined, _obj: ABAPObject): boolean;
++    /** first release where the built-in ABAP type exists, undefined if it exists in all supported releases */
++    static builtinTypeRelease(name: string): ABAPRelease | undefined;
+     lookupBuiltinType(name: string, length?: number, decimals?: number, qualifiedName?: string): AbstractType | undefined;
+     inErrorNamespace(name: string | undefined): boolean;
+     lookupObject(name: string): ILookupResult;
+@@ -1920,6 +1927,7 @@ declare class DDIC {
+     lookupTable(name: string | undefined): AbstractType;
+     private lookupView;
+     lookupTableType(name: string | undefined): ILookupResult;
++    private beforeRelease;
+     textToType(input: {
+         text: string | undefined;
+         length: string | undefined;
+@@ -4089,17 +4097,23 @@ declare class Integer8Type extends AbstractType {
      toCDS(): string;
  }
  
@@ -140,6 +126,21 @@ index ed96082..b0d955f 100644
          return formatting;
      }
  }
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js
+index 34a2a20..5996eee 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js
+@@ -14,6 +14,10 @@ class BuiltInMethod extends _identifier_1.Identifier {
+         this.method = method;
+         this.row = row;
+     }
++    /** first release where the built-in function exists, undefined if not known */
++    getRelease() {
++        return this.method.release;
++    }
+     getRequiredParameters() {
+         const ret = [];
+         for (const i in this.method.mandatory) {
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js
 index 3d9e4f4..071f0e2 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js
@@ -292,90 +293,6 @@ index 0000000..e4e41ef
 +}
 +//# sourceMappingURL=_constant_operand.js.map
 \ No newline at end of file
-diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_current_scope.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_current_scope.js
-index 1c14059..5aaf579 100644
---- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_current_scope.js
-+++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/_current_scope.js
-@@ -401,12 +401,38 @@ class CurrentScope {
-         var _a;
-         return (_a = this.current) === null || _a === void 0 ? void 0 : _a.findFormDefinition(name);
-     }
-+    /** only the types of the current class or interface definition defined before the position are visible,
-+     *  undefined makes all of them visible again */
-+    setTypesDefinedBefore(position, filename) {
-+        if (position === undefined || this.current === undefined) {
-+            this.typesDefinedBefore = undefined;
-+        }
-+        else {
-+            this.typesDefinedBefore = { node: this.current, filename, position };
-+        }
-+    }
-     findType(name) {
-         var _a;
-         if (name === undefined) {
-             return undefined;
-         }
--        return (_a = this.current) === null || _a === void 0 ? void 0 : _a.findType(name);
-+        const before = this.typesDefinedBefore;
-+        if (before === undefined) {
-+            return (_a = this.current) === null || _a === void 0 ? void 0 : _a.findType(name);
-+        }
-+        const upper = name.toUpperCase();
-+        let search = this.current;
-+        while (search !== undefined) {
-+            const found = search.getData().types[upper];
-+            if (found !== undefined
-+                && !(search === before.node
-+                    && found.getFilename() === before.filename
-+                    && found.getStart().isAfter(before.position))) {
-+                return found;
-+            }
-+            search = search.getParent();
-+        }
-+        return undefined;
-     }
-     findExtraLikeType(name) {
-         var _a;
-diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_object_oriented.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_object_oriented.js
-index 05aa5ab..0c96594 100644
---- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_object_oriented.js
-+++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/_object_oriented.js
-@@ -224,6 +224,35 @@ class ObjectOriented {
-         }
-         return "private";
-     }
-+    /** a READ-ONLY attribute can be changed through a reference or class name whose static type is the class
-+     *  doing the change or one of its super classes, or a class it is a friend of; never through an interface */
-+    readOnlyWriteAllowed(def, enclosing) {
-+        var _a;
-+        if (enclosing === undefined || !(def instanceof types_1.ClassDefinition)) {
-+            return false;
-+        }
-+        const name = def.getName().toUpperCase();
-+        const visited = [];
-+        let current = enclosing;
-+        while (current !== undefined && visited.includes(current.toUpperCase()) === false) {
-+            if (current.toUpperCase() === name) {
-+                return true;
-+            }
-+            visited.push(current.toUpperCase());
-+            current = (_a = this.scope.findClassDefinition(current)) === null || _a === void 0 ? void 0 : _a.getSuperClass();
-+        }
-+        const friendsVisited = [];
-+        let granting = def;
-+        while (granting !== undefined && friendsVisited.includes(granting.getName().toUpperCase()) === false) {
-+            friendsVisited.push(granting.getName().toUpperCase());
-+            if (this.hasFriendship(granting, enclosing)) {
-+                return true;
-+            }
-+            const sup = granting.getSuperClass();
-+            granting = sup === undefined ? undefined : this.scope.findClassDefinition(sup);
-+        }
-+        return false;
-+    }
-     // the fixture methods of a test class are called by ABAP Unit only, returns the message otherwise
-     checkSpecialTestMethodCall(method, foundDef) {
-         if (method === undefined
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js
 index d0af3f4..4539c95 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js
@@ -404,10 +321,18 @@ index d0af3f4..4539c95 100644
          else if (source instanceof basic_1.FloatType) {
              if (target instanceof basic_1.IntegerType) {
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
-index fc80fb5..2fdb1fc 100644
+index fc80fb5..9f54218 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
-@@ -270,7 +270,7 @@ class BasicTypes {
+@@ -54,6 +54,7 @@ const position_1 = require("../../position");
+ const _syntax_input_1 = require("./_syntax_input");
+ const constant_1 = require("./expressions/constant");
+ const version_1 = require("../../version");
++const ddic_1 = require("../../ddic");
+ class BasicTypes {
+     constructor(input) {
+         this.input = input;
+@@ -270,7 +271,7 @@ class BasicTypes {
              type = new basic_1.CharacterType(type.getLength(), data);
          }
          else if (type instanceof Types.IntegerType) {
@@ -416,6 +341,63 @@ index fc80fb5..2fdb1fc 100644
          }
          else if (type instanceof Types.StringType) {
              type = Types.StringType.get(data);
+@@ -327,14 +328,12 @@ class BasicTypes {
+         }
+         const chainText = typeName.concatTokens().toUpperCase();
+         const f = this.input.scope.getDDIC().lookupBuiltinType(chainText, length, decimals, qualifiedName);
+-        if (f instanceof Types.Integer8Type
+-            && !(0, version_1.releaseAtLeast)(this.input.scope.getRelease(), version_1.Release.v750)
+-            && !this.input.scope.getOpenABAP()) {
+-            const message = "Type INT8 requires 7.50";
+-            this.input.issues.push((0, _syntax_input_1.syntaxIssue)(this.input, typeName.getFirstToken(), message));
+-            return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
+-        }
+-        else if (f !== undefined) {
++        // a built-in type newer than the configured release does not exist, a local type with the same name is used instead
++        const required = f === undefined ? undefined : ddic_1.DDIC.builtinTypeRelease(chainText);
++        const tooNew = required !== undefined
++            && !(0, version_1.releaseAtLeast)(this.input.scope.getRelease(), required)
++            && !this.input.scope.getOpenABAP();
++        if (f !== undefined && tooNew === false) {
+             return f;
+         }
+         const typ = this.input.scope.findType(chainText);
+@@ -355,6 +354,11 @@ class BasicTypes {
+             //      this.scope.addReference(typeName.getFirstToken(), type, ReferenceType.TypeReference, this.filename);
+             return type;
+         }
++        if (tooNew === true && required !== undefined) {
++            const message = `Type ${chainText} requires ${(0, version_1.releaseText)(required)}`;
++            this.input.issues.push((0, _syntax_input_1.syntaxIssue)(this.input, typeName.getFirstToken(), message));
++            return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
++        }
+         const ddic = this.input.scope.getDDIC().lookup(chainText);
+         if (ddic) {
+             this.input.scope.getDDICReferences().addUsing(this.input.scope.getParentObj(), { object: ddic.object, token: typeName.getFirstToken(), filename: this.input.filename });
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_builtin_release.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_builtin_release.js
+new file mode 100644
+index 0000000..fa5cd3f
+--- /dev/null
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_builtin_release.js
+@@ -0,0 +1,17 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.builtinReleaseMessage = builtinReleaseMessage;
++const version_1 = require("../../../version");
++const _builtin_1 = require("../_builtin");
++// a built-in function newer than the configured release does not exist, the system reports the call as an error
++function builtinReleaseMessage(method, name, input) {
++    if (!(method instanceof _builtin_1.BuiltInMethod) || input.scope.getOpenABAP()) {
++        return undefined;
++    }
++    const required = method.getRelease();
++    if (required === undefined || (0, version_1.releaseAtLeast)(input.scope.getRelease(), required)) {
++        return undefined;
++    }
++    return `${(name !== null && name !== void 0 ? name : method.getName()).toLowerCase()}( ) requires ${(0, version_1.releaseText)(required)}`;
++}
++//# sourceMappingURL=_builtin_release.js.map
+\ No newline at end of file
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_check_database_work_area.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_check_database_work_area.js
 index 24beacc..f8979be 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_check_database_work_area.js
@@ -528,11 +510,67 @@ index 1ec6c67..4ccb0fd 100644
          }
          else {
              return parseInt(node.getLastToken().getStr(), 10);
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/function_parameters.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/function_parameters.js
+index 787218c..6d06b20 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/function_parameters.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/function_parameters.js
+@@ -55,21 +55,14 @@ class FunctionParameters {
+                 source_1.Source.runSyntax(s3, input);
+             }
+         }
+-        // IMPORTING / CHANGING / TABLES: process targets in each ParameterT
++        // IMPORTING / CHANGING / TABLES: process targets in each ParameterT,
++        // only CHANGING is checked for read-only actual parameters, eg. an importing parameter passed to TABLES is allowed
+         const changingList = node.findExpressionAfterToken("CHANGING");
+         for (const paramList of node.findDirectExpressions(Expressions.ParameterListT)) {
+             for (const param of paramList.findDirectExpressions(Expressions.ParameterT)) {
+                 const t = param.findDirectExpression(Expressions.Target);
+                 if (t) {
+-                    target_1.Target.runSyntax(t, input);
+-                }
+-                if (paramList === changingList && t !== undefined) {
+-                    // hmm, does this do the scoping correctly? handle constants etc? todo
+-                    const found = input.scope.findVariable(t.concatTokens());
+-                    if (found && found.getMeta().includes("read_only" /* IdentifierMeta.ReadOnly */)) {
+-                        const message = `"${t.concatTokens()}" cannot be modified, it is readonly`;
+-                        input.issues.push((0, _syntax_input_1.syntaxIssue)(input, t.getFirstToken(), message));
+-                    }
++                    target_1.Target.runSyntax(t, input, paramList !== changingList);
+                 }
+             }
+         }
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/inline_data.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/inline_data.js
-index ba69e57..64b87f8 100644
+index ba69e57..769a1f4 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/inline_data.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/inline_data.js
-@@ -101,7 +101,7 @@ class InlineData {
+@@ -77,17 +77,24 @@ class InlineData {
+                 input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
+                 type = basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
+             }
+-            const identifier = new _typed_identifier_1.TypedIdentifier(token, input.filename, this.stripDerivedFromConstant(type), ["inline" /* IdentifierMeta.InlineDefinition */]);
++            const identifier = new _typed_identifier_1.TypedIdentifier(token, input.filename, this.stripDerivedFromConstant(type), this.meta(node));
+             input.scope.addIdentifier(identifier);
+             input.scope.addReference(token, identifier, _reference_1.ReferenceType.DataWriteReference, input.filename);
+         }
+         else if (token) {
+             const message = "InlineData, could not determine type for \"" + token.getStr() + "\"";
+-            const identifier = new _typed_identifier_1.TypedIdentifier(token, input.filename, new basic_1.UnknownType(message), ["inline" /* IdentifierMeta.InlineDefinition */]);
++            const identifier = new _typed_identifier_1.TypedIdentifier(token, input.filename, new basic_1.UnknownType(message), this.meta(node));
+             input.scope.addIdentifier(identifier);
+             input.scope.addReference(token, identifier, _reference_1.ReferenceType.DataWriteReference, input.filename);
+         }
+     }
++    // a variable declared with FINAL( ) cannot be changed after the declaration
++    static meta(node) {
++        if (node.getFirstToken().getStr().toUpperCase() === "FINAL") {
++            return ["inline" /* IdentifierMeta.InlineDefinition */, "read_only" /* IdentifierMeta.ReadOnly */];
++        }
++        return ["inline" /* IdentifierMeta.InlineDefinition */];
++    }
+     // The inferred type is taken from the source expression, which might be a literal.
+     // The variable itself is not a constant, so the relaxations that apply to literals
+     // must not be inherited, eg. a "c" variable is not assignable to a "string" parameter
+@@ -101,7 +108,7 @@ class InlineData {
              return new basic_1.CharacterType(type.getLength(), rest);
          }
          else if (type instanceof basic_1.IntegerType) {
@@ -541,6 +579,30 @@ index ba69e57..64b87f8 100644
          }
          else if (type instanceof basic_1.StringType) {
              return basic_1.StringType.get(rest);
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_call_chain.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_call_chain.js
+index 5a76320..24aa05c 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_call_chain.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_call_chain.js
+@@ -49,6 +49,7 @@ const attribute_name_1 = require("./attribute_name");
+ const table_expression_1 = require("./table_expression");
+ const _syntax_input_1 = require("../_syntax_input");
+ const _check_builtin_parentheses_1 = require("./_check_builtin_parentheses");
++const _builtin_release_1 = require("./_builtin_release");
+ class MethodCallChain {
+     static runSyntax(node, input, targetType) {
+         var _a, _b;
+@@ -97,6 +98,11 @@ class MethodCallChain {
+                 let { method, def: foundDef } = helper.searchMethodName(def, methodName);
+                 if (method === undefined && current === first) {
+                     method = _builtin_1.BuiltIn.searchBuiltin(methodName === null || methodName === void 0 ? void 0 : methodName.toUpperCase());
++                    const builtinMessage = (0, _builtin_release_1.builtinReleaseMessage)(method, methodName, input);
++                    if (builtinMessage !== undefined) {
++                        input.issues.push((0, _syntax_input_1.syntaxIssue)(input, methodToken, builtinMessage));
++                        return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
++                    }
+                     if (method) {
+                         input.scope.addReference(methodToken, method, _reference_1.ReferenceType.BuiltinMethodReference, input.filename);
+                     }
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
 index d6cbaca..bc3d094 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
@@ -867,88 +929,108 @@ index 653a26d..70a5908 100644
          // Valid escape sequences in ABAP string templates: \|, \{, \}, \\, \n, \r, \t
          const validEscapes = new Set(["\\|", "\\{", "\\}", "\\\\", "\\n", "\\r", "\\t"]);
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js
-index 6011254..45d7b4d 100644
+index 6011254..60669b1 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/target.js
-@@ -51,6 +51,8 @@ const source_field_1 = require("./source_field");
- const _substring_1 = require("./_substring");
+@@ -52,7 +52,11 @@ const _substring_1 = require("./_substring");
  const _syntax_input_1 = require("../_syntax_input");
  const version_1 = require("../../../version");
-+const _object_oriented_1 = require("../_object_oriented");
-+const class_definition_1 = require("../../types/class_definition");
  class Target {
-     static runSyntax(node, input) {
+-    static runSyntax(node, input) {
++    /**
++     * allowReadOnly: the target is passed to a parameter that is not checked statically, CALL FUNCTION IMPORTING/TABLES
++     * and PERFORM CHANGING, writing to a read-only actual parameter is a runtime error only if the callee changes it
++     */
++    static runSyntax(node, input, allowReadOnly = false) {
          var _a;
-@@ -76,6 +78,8 @@ class Target {
+         const concat = node.concatTokens();
+         if (concat.includes("-")) {
+@@ -70,10 +74,24 @@ class Target {
          }
-         let currentIndex = 1;
-         let afterTableExpression = false;
-+        // a READ-ONLY attribute written from outside, unless a reference in it is followed
-+        let readOnly = undefined;
-         while (currentIndex <= children.length) {
-             const current = children[currentIndex];
-             if (current === undefined) {
-@@ -101,6 +105,7 @@ class Target {
-                 }
-             }
-             else if (current.get() instanceof tokens_1.InstanceArrow) {
-+                readOnly = undefined;
-                 if (afterTableExpression && table_expression_1.TableExpression.checkArrowAfter(input, current.getFirstToken())) {
-                     return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
-                 }
-@@ -117,6 +122,7 @@ class Target {
-                 }
-             }
-             else if (current.get() instanceof expressions_1.Dereference) {
-+                readOnly = undefined;
-                 if (!(context instanceof basic_1.DataReference) && !(context instanceof basic_1.VoidType)) {
-                     const message = "Not an object reference, target";
-                     input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
-@@ -163,9 +169,15 @@ class Target {
-             }
-             else if (current.get() instanceof Expressions.AttributeName) {
-                 const type = children.length === 0 ? _reference_1.ReferenceType.DataWriteReference : _reference_1.ReferenceType.DataReadReference;
-+                const objectContext = context;
-                 context = attribute_name_1.AttributeName.runSyntax(context, current, input, type);
-+                readOnly = this.readOnlyWrittenOutside(objectContext, current, input);
-             }
+         let context = this.findTop(first, input);
+         if (context === undefined) {
++            // before 7.57 "FINAL(x)" parses as field "final" with length "x", if no such field exists it was meant as inline FINAL( )
++            if (first.getFirstToken().getStr().toUpperCase() === "FINAL"
++                && node.findDirectExpression(Expressions.FieldLength) !== undefined
++                && !(0, version_1.releaseAtLeast)(input.scope.getRelease(), version_1.Release.v757)
++                && !input.scope.getOpenABAP()) {
++                const message = "Inline declaration FINAL( ) requires 7.57";
++                input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
++                return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
++            }
+             const message = `"${first.getFirstToken().getStr()}" not found, Target`;
+             input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
+             return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
          }
-+        if (readOnly !== undefined) {
-+            input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), readOnly));
++        const readOnlyMessage = allowReadOnly ? undefined : this.checkReadOnly(first, children, input);
++        if (readOnlyMessage !== undefined) {
++            input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), readOnlyMessage));
 +            return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
 +        }
-         // the substring is checked, but the type of the whole field is returned
-         let substring = context;
-         const offset = node.findDirectExpression(Expressions.FieldOffset);
-@@ -202,6 +214,28 @@ class Target {
+         let currentIndex = 1;
+         let afterTableExpression = false;
+         while (currentIndex <= children.length) {
+@@ -202,6 +220,26 @@ class Target {
          return context;
      }
      /////////////////////////////////
-+    /** the message, when the attribute is READ-ONLY and the enclosing class may not change it */
-+    static readOnlyWrittenOutside(context, node, input) {
-+        if (!(context instanceof basic_1.ObjectReferenceType)) {
++    // constants, importing parameters passed by reference and FINAL( ) variables cannot be changed,
++    // the object or data a read-only reference points to can, system fields like sy-subrc can be written
++    static checkReadOnly(first, children, input) {
++        var _a;
++        if (!(first.get() instanceof Expressions.TargetField)) {
 +            return undefined;
 +        }
-+        const def = input.scope.findObjectDefinition(context.getIdentifierName());
-+        if (def === undefined) {
-+            return undefined;
-+        }
-+        const name = node.getFirstToken().getStr();
-+        const helper = new _object_oriented_1.ObjectOriented(input.scope);
-+        const found = helper.searchAttributeName(def, name);
++        const name = first.getFirstToken().getStr();
++        const found = input.scope.findVariable(name);
++        const meta = (_a = found === null || found === void 0 ? void 0 : found.getMeta()) !== null && _a !== void 0 ? _a : [];
 +        if (found === undefined
-+            || found.getMeta().includes("read_only_attribute" /* IdentifierMeta.ReadOnlyAttribute */) === false
-+            || helper.readOnlyWriteAllowed(def, input.scope.getEnclosingClassName())) {
++            || meta.includes("read_only" /* IdentifierMeta.ReadOnly */) === false
++            || (meta.includes("built-in" /* IdentifierMeta.BuiltIn */) && found.getValue() === undefined)) {
 +            return undefined;
 +        }
-+        if (def instanceof class_definition_1.ClassDefinition) {
-+            return `READ-ONLY attribute "${name}" can only be changed in "${def.getName()}", its subclasses and friends`;
++        if (children.some(c => c.get() instanceof tokens_1.InstanceArrow || c.get() instanceof expressions_1.Dereference)) {
++            return undefined;
 +        }
-+        return `READ-ONLY attribute "${name}" cannot be changed through interface "${def.getName()}"`;
++        return `"${name}" cannot be modified, it is readonly`;
 +    }
      static findTop(node, input) {
          if (node === undefined) {
              return undefined;
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/move.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/move.js
+index 114c62c..7760946 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/move.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/move.js
+@@ -59,15 +59,6 @@ class Move {
+                 target_1.Target.runSyntax(t, input);
+             }
+         }
+-        if (inline === undefined && firstTarget !== undefined) {
+-            // hmm, does this do the scoping correctly? handle constants etc? todo
+-            const found = input.scope.findVariable(firstTarget.concatTokens());
+-            if (found && found.getMeta().includes("read_only" /* IdentifierMeta.ReadOnly */)) {
+-                const message = `"${firstTarget.concatTokens()}" cannot be modified, it is readonly`;
+-                input.issues.push((0, _syntax_input_1.syntaxIssue)(input, firstTarget.getFirstToken(), message));
+-                return;
+-            }
+-        }
+         const source = node.findDirectExpression(Expressions.Source);
+         let sourceType = source ? source_1.Source.runSyntax(source, input, targetType) : undefined;
+         if (sourceType === undefined) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/perform.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/perform.js
+index d80c664..fe3d1e1 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/perform.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/perform.js
+@@ -53,7 +53,8 @@ class Perform {
+         const changing = [];
+         for (const c of node.findDirectExpressions(Expressions.PerformChanging)) {
+             for (const s of c.findDirectExpressions(Expressions.Target)) {
+-                changing.push({ node: s, type: target_1.Target.runSyntax(s, input) });
++                // a read-only actual parameter is a runtime error only if the FORM changes it
++                changing.push({ node: s, type: target_1.Target.runSyntax(s, input, true) });
+             }
+         }
+         const tables = [];
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/constants.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/constants.js
 index 45bffa6..9e2215b 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/constants.js
@@ -1030,74 +1112,6 @@ index 5c04caf..8f428bd 100644
      }
  }
  exports.IntegerType = IntegerType;
-diff --git a/node_modules/@abaplint/core/build/src/abap/types/class_attributes.js b/node_modules/@abaplint/core/build/src/abap/types/class_attributes.js
-index e762b38..5698d54 100644
---- a/node_modules/@abaplint/core/build/src/abap/types/class_attributes.js
-+++ b/node_modules/@abaplint/core/build/src/abap/types/class_attributes.js
-@@ -175,7 +175,7 @@ class Attributes {
-                 if (ctyp instanceof Structures.Data) {
-                     const found = data_2.Data.runSyntax(c, input);
-                     if (found !== undefined) {
--                        const attr = new class_attribute_1.ClassAttribute(found, visibility, found.getMeta(), found.getValue());
-+                        const attr = new class_attribute_1.ClassAttribute(found, visibility, this.readOnlyMeta(found, c.getFirstStatement()), found.getValue());
-                         this.instance.push(attr);
-                         input.scope.addIdentifier(attr);
-                     }
-@@ -183,7 +183,7 @@ class Attributes {
-                 else if (ctyp instanceof Structures.ClassData) {
-                     const found = new class_data_2.ClassData().runSyntax(c, input);
-                     if (found !== undefined) {
--                        const attr = new class_attribute_1.ClassAttribute(found, visibility, found.getMeta(), found.getValue());
-+                        const attr = new class_attribute_1.ClassAttribute(found, visibility, this.readOnlyMeta(found, c.getFirstStatement()), found.getValue());
-                         this.static.push(attr);
-                         input.scope.addIdentifier(attr);
-                     }
-@@ -333,7 +333,21 @@ class Attributes {
-             throw new Error("ClassAttribute, unexpected node, " + this.filename);
-         }
-         input.scope.addIdentifier(found);
--        return new class_attribute_1.ClassAttribute(found, visibility, found.getMeta(), found.getValue());
-+        return new class_attribute_1.ClassAttribute(found, visibility, this.readOnlyMeta(found, node), found.getValue());
-+    }
-+    /** the meta of the attribute, plus ReadOnlyAttribute for the READ-ONLY addition */
-+    readOnlyMeta(found, statement) {
-+        const meta = [...found.getMeta()];
-+        if (statement === undefined) {
-+            return meta;
-+        }
-+        const definition = statement.findDirectExpression(Expressions.DataDefinition);
-+        const nodes = definition ? [definition, ...definition.findAllExpressions(Expressions.TypeTableKey)] : [statement];
-+        // in these nodes, a direct READ token only occurs in the READ-ONLY addition
-+        if (nodes.some(n => n.findDirectTokenByText("READ") !== undefined)) {
-+            meta.push("read_only_attribute" /* IdentifierMeta.ReadOnlyAttribute */);
-+        }
-+        return meta;
-     }
- }
- exports.Attributes = Attributes;
-diff --git a/node_modules/@abaplint/core/build/src/abap/types/method_definitions.js b/node_modules/@abaplint/core/build/src/abap/types/method_definitions.js
-index 1d7500b..5700325 100644
---- a/node_modules/@abaplint/core/build/src/abap/types/method_definitions.js
-+++ b/node_modules/@abaplint/core/build/src/abap/types/method_definitions.js
-@@ -86,6 +86,8 @@ class MethodDefinitions {
-         }
-     }
-     add(def, visibility, input) {
-+        // the parameters only see the types defined above the METHODS statement
-+        input.scope.setTypesDefinedBefore(def.getStart(), input.filename);
-         try {
-             const m = new method_definition_1.MethodDefinition(def, visibility, input);
-             this.all[m.getName().toUpperCase()] = m;
-@@ -93,6 +95,9 @@ class MethodDefinitions {
-         catch (e) {
-             input.issues.push((0, _syntax_input_1.syntaxIssue)(input, def.getFirstToken(), e.message));
-         }
-+        finally {
-+            input.scope.setTypesDefinedBefore(undefined, input.filename);
-+        }
-     }
- }
- exports.MethodDefinitions = MethodDefinitions;
 diff --git a/node_modules/@abaplint/core/build/src/cds/_cds_nodes.js b/node_modules/@abaplint/core/build/src/cds/_cds_nodes.js
 new file mode 100644
 index 0000000..9090b5d
@@ -1339,10 +1353,75 @@ index 96c4277..221e329 100644
  }
  exports.CDSSource = CDSSource;
 diff --git a/node_modules/@abaplint/core/build/src/ddic.js b/node_modules/@abaplint/core/build/src/ddic.js
-index 2b6d5d5..c07e981 100644
+index 2b6d5d5..006c2a0 100644
 --- a/node_modules/@abaplint/core/build/src/ddic.js
 +++ b/node_modules/@abaplint/core/build/src/ddic.js
-@@ -431,7 +431,9 @@ class DDIC {
+@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.DDIC = void 0;
+ const Types = __importStar(require("./abap/types/basic"));
+ const basic_1 = require("./abap/types/basic");
++const version_1 = require("./version");
+ class DDIC {
+     constructor(reg) {
+         this.reg = reg;
+@@ -76,6 +77,17 @@ class DDIC {
+         const isException = ((superClassName === null || superClassName === void 0 ? void 0 : superClassName.match(/^.?cx_.*$/i)) || (superClassName === null || superClassName === void 0 ? void 0 : superClassName.match(/^\/.+\/cx_.*$/i))) ? true : false;
+         return isException;
+     }
++    /** first release where the built-in ABAP type exists, undefined if it exists in all supported releases */
++    static builtinTypeRelease(name) {
++        switch (name.toUpperCase()) {
++            case "INT8":
++                return version_1.Release.v750;
++            case "UTCLONG":
++                return version_1.Release.v754;
++            default:
++                return undefined;
++        }
++    }
+     lookupBuiltinType(name, length, decimals, qualifiedName) {
+         switch (name) {
+             case "STRING":
+@@ -118,7 +130,7 @@ class DDIC {
+                 return new Types.DataType({ qualifiedName: qualifiedName });
+             case "NUMERIC":
+                 return new Types.NumericGenericType({ qualifiedName: qualifiedName });
+-            case "UTCLONG": // todo, take version into account
++            case "UTCLONG": // release checked by check_syntax, see DDIC.builtinTypeRelease
+                 return new Types.UTCLongType({ qualifiedName: qualifiedName });
+             case "DECFLOAT16":
+                 return new Types.DecFloat16Type({ qualifiedName: qualifiedName });
+@@ -128,7 +140,7 @@ class DDIC {
+                 return new Types.CSequenceType({ qualifiedName: qualifiedName });
+             case "I":
+                 return Types.IntegerType.get({ qualifiedName: qualifiedName || name });
+-            case "INT8": // todo, take version into account
++            case "INT8": // release checked by check_syntax, see DDIC.builtinTypeRelease
+                 return new Types.Integer8Type({ qualifiedName: qualifiedName || name });
+             case "F":
+                 /*
+@@ -358,6 +370,10 @@ class DDIC {
+             return { type: Types.VoidType.get(name) };
+         }
+     }
++    // DDIC types newer than the configured release do not exist, open-abap supports them
++    beforeRelease(required) {
++        return !(0, version_1.releaseAtLeast)(this.reg.getConfig().getRelease(), required) && !this.reg.getConfig().isOpenABAP();
++    }
+     textToType(input) {
+         // todo: support short strings, and length of different integers, NUMC vs CHAR, min/max length
+         const extra = {
+@@ -395,6 +411,9 @@ class DDIC {
+                 return new Types.CharacterType(3, extra);
+             case "UTCL":
+             case "UTCLONG":
++                if (this.beforeRelease(version_1.Release.v754)) {
++                    return new Types.UnknownType(input.text + " requires 7.54", input.infoText);
++                }
+                 return new Types.UTCLongType(extra);
+             case "NUMC": // 1 <= len <= 255
+                 if (input.length === undefined) {
+@@ -431,10 +450,15 @@ class DDIC {
              case "DATS":
                  return new Types.DateType(extra); //YYYYMMDD
              case "INT1":
@@ -1352,6 +1431,12 @@ index 2b6d5d5..c07e981 100644
              case "INT4":
                  return Types.IntegerType.get(extra);
              case "INT8":
++                if (this.beforeRelease(version_1.Release.v750)) {
++                    return new Types.UnknownType(input.text + " requires 7.50", input.infoText);
++                }
+                 return new Types.Integer8Type(extra);
+             case "SSTR": // 1 <= len <= 1333
+             case "SSTRING": // 1 <= len <= 1333
 diff --git a/node_modules/@abaplint/core/build/src/lsp/_lookup.js b/node_modules/@abaplint/core/build/src/lsp/_lookup.js
 index c38b3ee..a784c70 100644
 --- a/node_modules/@abaplint/core/build/src/lsp/_lookup.js
@@ -1556,3 +1641,34 @@ index 68371c6..426039d 100644
          return first.toABAP() === second.toABAP();
      }
  }
+diff --git a/node_modules/@abaplint/core/build/src/version.js b/node_modules/@abaplint/core/build/src/version.js
+index 33bd93c..1580f47 100644
+--- a/node_modules/@abaplint/core/build/src/version.js
++++ b/node_modules/@abaplint/core/build/src/version.js
+@@ -2,6 +2,7 @@
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.defaultRelease = exports.Release = exports.ReleaseList = exports.LanguageVersion = exports.Version = void 0;
+ exports.releaseAtLeast = releaseAtLeast;
++exports.releaseText = releaseText;
+ exports.versionToABAPRelease = versionToABAPRelease;
+ exports.getPreviousVersion = getPreviousVersion;
+ /** @deprecated Use ABAPRelease and Release instead */
+@@ -146,6 +147,18 @@ exports.Release = Object.freeze(Object.assign(Object.assign({}, byName), {
+ function releaseAtLeast(running, required) {
+     return running.ordinal >= required.ordinal;
+ }
++/** Human readable on-prem release, e.g. "7.40 SP08" or "7.54", for use in messages. */
++function releaseText(release) {
++    var _a;
++    const sp = release.name.match(/^v740(sp\d\d)$/i);
++    if (sp) {
++        return "7.40 " + sp[1].toUpperCase();
++    }
++    if (release.op !== null) {
++        return Math.floor(release.op / 100) + "." + String(release.op % 100).padStart(2, "0");
++    }
++    return (_a = release.abap) !== null && _a !== void 0 ? _a : release.name;
++}
+ // ---------------------------------------------------------------------------
+ // Deprecated compatibility layer — keeps existing callers working
+ // ---------------------------------------------------------------------------

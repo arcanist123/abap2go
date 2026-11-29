@@ -131,7 +131,7 @@ on `npm install`. `scripts/abaplint-patch.sh <abaplint checkout>` builds that pa
 a scratch worktree and merges into it
 
 1. every upstream PR by the author that the release does not contain: open (draft or not), or merged but not
-   released, in PR number order, fetched from `abaplint/abaplint`, then
+   released, in PR number order, fetched from `abaplint/abaplint`; a merged one as its commit on `main`, then
 2. every open PR on the author's fork `arcanist123/abaplint`, the waiting PRs, in PR number order, fetched from the
    fork.
 
@@ -144,7 +144,8 @@ PR drops out of the patch by itself once a release contains it.
 
 **Upstream PRs** (`abaplint/abaplint`) are what the maintainer reviews and merges. Each one is branched from upstream
 `main` and contains only its own commits. No stacked PRs: the maintainer does not take a PR whose branch builds on
-another open one, and sets it to draft (#4761). An upstream PR is never moved to the fork, whatever its state.
+another open one, and sets it to draft (#4761). An upstream PR is not moved to the fork, whatever its state, unless
+the open pull request limit needs its slot (see "Working with upstream").
 
 **Waiting PRs** (`arcanist123/abaplint`) hold fixes that cannot go upstream yet because they need the code of an open
 upstream PR: the same file, its helpers, or its tests. A waiting PR
@@ -214,9 +215,10 @@ Set the new exact version in `package.json`, run `npm install`, then the script.
 contains drop out by themselves; one that conflicts with the release is rebased, or closed when the release fixes the
 same case. Then `npm test` here.
 
-A newer release is also needed when an open PR branch is updated with `main` while the patch still holds merged,
-unreleased PRs: the branch then brings in their squashed commits, and the script stops where they meet the original
-ones (2026-11-27, at #4768, solved by 2.120.122).
+An open PR branch updated with `main` brings in the squashed commits of merged, unreleased PRs. So that they do not
+meet the original branches, the script takes a merged PR as its commit on upstream `main`, not as its branch
+(2026-11-29; before that it stopped, at #4768 on 2026-11-27 and at #4853 on 2026-11-29). The patch then also holds
+the other upstream commits that such a branch brings in, such as #4855.
 
 ### Working with upstream
 
@@ -226,6 +228,19 @@ restarts CI and races with his merges. A PR may close other people's issues thro
 issues are never closed by hand: for one that is already fixed, comment with the evidence (PR, test) and let the
 reporter or the maintainer close it. Our own issues we close ourselves, also when one turns out to be raised in
 error.
+
+**Five open pull requests at most** per author in abaplint/abaplint (2026-11-29). Above it `gh pr create` fails with
+"does not have the correct permissions to execute `CreatePullRequest`". The slots go to layer 1 fixes, valid code that
+abaplint rejects or types wrongly; PRs that only add checks wait. A fix with no slot keeps its branch on the fork and
+goes up when a PR is merged or closed. To make room, #4761, #4684, #4635 and #4633 were closed on 2026-11-29, with a
+comment and their branches kept on the fork. Open now: #4631, #4741, #4849, #4850 and #4851. Waiting for a slot, in
+this order:
+1. branch `operator-valid-operands`: on the right of `CS`, and of the byte operators after an operand that is not a
+   data object, a numeric built-in function of a data object (`c CS strlen( s )`, `lcl=>get_hex( ) O xstrlen( x )`),
+   and `CS` with an operand typed `simple`, are rejected while ABAP is expected to accept them. Pushed 2026-11-29,
+   tests pass; it conflicts with #4741 in `compare.ts`, which ever one is merged second needs the conflict solved
+2. the operand after `EXACT` in a calculation (the rest of
+   [arcanist123/abaplint#17]({F}17)), once [PR #4849]({U}4849) is merged
 
 ### Testing in abaplint
 
@@ -255,7 +270,7 @@ does not parse is fixed in abaplint (layer 1, see "Two layers"), as a PR upstrea
 - [x] [arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43) valid code that is rejected, found
   with the cells of `template_numbers.tsv` (2026-11-29): `EXPONENT` with `STYLE = SCIENTIFIC` on `i`, `int8` and `p`,
   and `EXPONENT` on an arithmetic expression or a numeric function that is neither `f` nor decimal floating point.
-  310 compiled cells needed it. Fixed by [PR #4857](https://github.com/abaplint/abaplint/pull/4857), open, in the patch
+  310 compiled cells needed it. Fixed by [PR #4857](https://github.com/abaplint/abaplint/pull/4857), merged 2026-11-29, in the patch
   (2026-11-29): with `STYLE = SCIENTIFIC`, a dynamic `STYLE` included, every numeric type takes `EXPONENT`, and
   without `STYLE` so do arithmetic expressions and numeric built-in functions. Close the issue once the PR is merged.
   Expected behaviour not worked out yet: [arcanist123/abaplint#44](https://github.com/arcanist123/abaplint/issues/44)
@@ -311,8 +326,9 @@ and the string, byte and bit operators, take their operand checks.
 [#4801](https://github.com/abaplint/abaplint/issues/4801) (`IN`) and
 [#4806](https://github.com/abaplint/abaplint/issues/4806) (string operators in a `WHERE` condition), see "Later".
 Alongside: keep the patch current, and send up the waiting PRs as
-[PR #4741](https://github.com/abaplint/abaplint/pull/4741), which seven changes wait for, and then
-[PR #4761](https://github.com/abaplint/abaplint/pull/4761) are merged.
+[PR #4741](https://github.com/abaplint/abaplint/pull/4741), which seven changes wait for, is merged, starting with
+[PR #4761](https://github.com/abaplint/abaplint/pull/4761) (closed 2026-11-29 for the open pull request limit), as
+slots allow.
 
 Valid code rejected: the cases found with the inventory of non-Unicode-only forms (2026-11-28) are open,
 [arcanist123/abaplint#28](https://github.com/arcanist123/abaplint/issues/28) to
@@ -349,7 +365,8 @@ then, as the record of what each fix covers.
   `WHEN ipow( base = a exp = 2 )`, `WHEN abs( a + 0 )`) is accepted, while ABAP is expected to allow only a data
   object or a built-in function of one there. The build still refuses them, as operands it does not compile. Fix in
   [PR #4761](https://github.com/abaplint/abaplint/pull/4761), set to draft by the maintainer since it was stacked on
-  [PR #4741](https://github.com/abaplint/abaplint/pull/4741) (see "Waiting PRs on the fork"); in the patch. It also
+  [PR #4741](https://github.com/abaplint/abaplint/pull/4741), and closed 2026-11-29 for the open pull request limit
+  (see "Waiting PRs on the fork"); ported to layer 2. It also
   rejects `abs( ( b ) )` and `abs( val = b )` after `WHEN`
 - [ ] [#4748](https://github.com/abaplint/abaplint/issues/4748) `CASE ( a ).` and `WHEN ( b ).`, parentheses around a
   single operand (also `( abs( a ) )`, `( ( a ) )`, `( sy-index )`), are accepted, while ABAP is expected to reject
@@ -428,7 +445,7 @@ Chain on `when.ts` and `compare.ts`, which starts going up once
 
 | Order | PR | Branch | Base | Fixes |
 |---|---|---|---|---|
-| 1 | [abaplint#4761](https://github.com/abaplint/abaplint/pull/4761) (upstream, draft) | `case-when-arithmetic-4747` | upstream `main`, still with the #4741 commits | [#4747](https://github.com/abaplint/abaplint/issues/4747) |
+| 1 | [abaplint#4761](https://github.com/abaplint/abaplint/pull/4761) (upstream, closed 2026-11-29) | `case-when-arithmetic-4747` | upstream `main`, still with the #4741 commits | [#4747](https://github.com/abaplint/abaplint/issues/4747) |
 | 2 | [arcanist123/abaplint#1](https://github.com/arcanist123/abaplint/pull/1) | `case-parentheses-4748` | `case-when-arithmetic-4747` | [#4748](https://github.com/abaplint/abaplint/issues/4748) |
 | 3 | [arcanist123/abaplint#2](https://github.com/arcanist123/abaplint/pull/2) | `when-string-bit-table-4762` | `case-parentheses-4748` | [#4762](https://github.com/abaplint/abaplint/issues/4762) |
 | 4 | [arcanist123/abaplint#3](https://github.com/arcanist123/abaplint/pull/3) | `comparison-argument-parentheses-4749` | `when-string-bit-table-4762` | [#4749](https://github.com/abaplint/abaplint/issues/4749), the rest after #4768 |
@@ -436,8 +453,9 @@ Chain on `when.ts` and `compare.ts`, which starts going up once
 | 6 | [arcanist123/abaplint#5](https://github.com/arcanist123/abaplint/pull/5) | `byte-operator-operands-4800` | `string-operator-operands-4799` | [#4800](https://github.com/abaplint/abaplint/issues/4800) |
 | 7 | [arcanist123/abaplint#6](https://github.com/arcanist123/abaplint/pull/6) | `string-expression-numeric-function-4799` | `byte-operator-operands-4800` | [#4799](https://github.com/abaplint/abaplint/issues/4799), the rest after #4 |
 
-#4761 was opened stacked before this rule, so it stays the upstream draft rather than move to the fork: once #4741 is
-merged, rebase it onto `main` (which drops the #4741 commit) and mark it ready. Once #4761 is merged, #1 goes up as in
+#4761 was opened stacked before this rule. It was closed on 2026-11-29 for the open pull request limit, its branch
+kept: once #4741 is merged, rebase it onto `main` (which drops the #4741 commit) and open it again, when there is a
+slot. Once #4761 is merged, #1 goes up as in
 "When a waiting PR goes up", and each of #2 to #6 once the one before it is merged. #4768 only says "part of #4749", so
 the upstream PR from #3 says `closes #4749`. For #4799 the upstream PR from #4 says "part of #4799" and the one from #6
 `closes #4799`.
@@ -596,11 +614,20 @@ Nothing in the compiler's scope needs these yet.
 
 - [ ] [PR #4633](https://github.com/abaplint/abaplint/pull/4633) `METHODS` see only the types defined above them
   ([#2556](https://github.com/abaplint/abaplint/issues/2556)), until the compiler compiles classes. A draft since
-  2026-11-26, changes requested:
+  2026-11-26, changes requested, closed 2026-11-29 for the open pull request limit, branch `type-before-definition`
+  kept on the fork:
   the maintainer sees the cause in the order abaplint reads a class definition (attributes and types first, then
   events, then methods), not in the type lookup that the PR filters. Rework it to read the statements in source order;
   that may also cover the follow-up for `LIKE`, `EVENTS` and `lcl=>ty` on branch `type-before-definition-followups`
-  of the fork, to be opened as a PR once #4633 is merged. Stays in the patch meanwhile
+  of the fork, to be opened as a PR once #4633 is merged. Out of the patch since it was closed
+- [ ] [PR #4635](https://github.com/abaplint/abaplint/pull/4635) a write to a `READ-ONLY` attribute from outside the
+  class ([#2097](https://github.com/abaplint/abaplint/issues/2097), also
+  [#2611](https://github.com/abaplint/abaplint/issues/2611)), a check for invalid code, until classes are compiled.
+  Closed 2026-11-29 for the open pull request limit, branch `read-only-attribute-write` kept on the fork, out of the
+  patch. It conflicts with `main` since #4855 (`target.ts`)
+- [ ] [PR #4684](https://github.com/abaplint/abaplint/pull/4684) `|` and `}` in `EXEC SQL` or an AMDP body
+  ([#4329](https://github.com/abaplint/abaplint/issues/4329)), which abap2go does not compile. Closed 2026-11-29 for
+  the open pull request limit, branch `amdp-template-lexer-4329` kept on the fork
 - [ ] dataset statements, until file access is compiled, or a package to be built uses the forms of
   [#4644](https://github.com/abaplint/abaplint/issues/4644) or [#4645](https://github.com/abaplint/abaplint/issues/4645)
   (the build checks every object of the input packages, so these two refuse a valid program):
@@ -632,19 +659,19 @@ Left out by `patches/abaplint-skipped.txt` are the checks ported to layer 2
 ([PR #4741](https://github.com/abaplint/abaplint/pull/4741) and
 [PR #4761](https://github.com/abaplint/abaplint/pull/4761), see "Two layers"), the waiting PRs
 arcanist123/abaplint#1 to #6, and [PR #4684](https://github.com/abaplint/abaplint/pull/4684), since abap2go refuses
-`EXEC SQL` and does not compile AMDP.
+`EXEC SQL` and does not compile AMDP. #4633, #4635, #4684 and #4761 are closed since 2026-11-29 (see "Parked" and
+"Working with upstream"), so they are out of the patch in any case. Through the `main` merged into the branch of
+#4851, the patch also holds upstream commits that 2.120.125 does not, among them #4855.
 
 | PR | What | State |
 |---|---|---|
 | [#4631](https://github.com/abaplint/abaplint/pull/4631) | INT1 and INT2 keep their size ([#4630](https://github.com/abaplint/abaplint/issues/4630)); the compiler declares `b` and `s` through data elements | open |
-| [#4633](https://github.com/abaplint/abaplint/pull/4633) | `METHODS` see only the types defined above them ([#2556](https://github.com/abaplint/abaplint/issues/2556)) | draft, changes requested, parked (see "Parked") |
-| [#4635](https://github.com/abaplint/abaplint/pull/4635) | a write to a `READ-ONLY` attribute from outside the class ([#2097](https://github.com/abaplint/abaplint/issues/2097)). It also covers [#2611](https://github.com/abaplint/abaplint/issues/2611): add `closes #2611` to the PR, or comment on #2611 after the merge | open |
 | [#4849](https://github.com/abaplint/abaplint/pull/4849) | `EXACT #( )` without a target type takes the type of its argument ([arcanist123/abaplint#23](https://github.com/arcanist123/abaplint/issues/23)) | open |
 | [#4850](https://github.com/abaplint/abaplint/pull/4850) | a constant as substring offset or length is checked against the field ([arcanist123/abaplint#18](https://github.com/arcanist123/abaplint/issues/18)) | open |
 | [#4851](https://github.com/abaplint/abaplint/pull/4851) | a calculation with a character-like operand is typed `p` ([arcanist123/abaplint#22](https://github.com/arcanist123/abaplint/issues/22)) | open |
 | [#4853](https://github.com/abaplint/abaplint/pull/4853) | format options of string templates that did not parse ([arcanist123/abaplint#37](https://github.com/arcanist123/abaplint/issues/37)) | merged 2026-11-29 |
 | [#4854](https://github.com/abaplint/abaplint/pull/4854) | the operands after a constructor expression in a calculation are checked and typed, `EXACT` apart ([arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17)) | merged 2026-11-29 |
-| [#4857](https://github.com/abaplint/abaplint/pull/4857) | `EXPONENT` of a string template with `STYLE = SCIENTIFIC` on any numeric type, and on calculations ([arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43)) | open |
+| [#4857](https://github.com/abaplint/abaplint/pull/4857) | `EXPONENT` of a string template with `STYLE = SCIENTIFIC` on any numeric type, and on calculations ([arcanist123/abaplint#43](https://github.com/arcanist123/abaplint/issues/43)) | merged 2026-11-29 |
 
 Released and out of the patch:
 - in 2.120.125: [PR #4739](https://github.com/abaplint/abaplint/pull/4739) (`RETRY` outside a `CATCH` block,
@@ -719,7 +746,7 @@ No error from check_syntax where ABAP is expected to give one:
 - [ ] **[#2088](https://github.com/abaplint/abaplint/issues/2088)** rest: assignment to an IMPORTING (by reference)
   parameter or a constant is reported; `SORT itab`, `APPEND ... TO itab` and `CLEAR text` on IMPORTING parameters
   are not. Overlaps [#2097](https://github.com/abaplint/abaplint/issues/2097) /
-  [PR #4635](https://github.com/abaplint/abaplint/pull/4635) (write positions); do it together with
+  [PR #4635](https://github.com/abaplint/abaplint/pull/4635) (write positions, closed 2026-11-29); do it together with
   [PR #4635](https://github.com/abaplint/abaplint/pull/4635)
 - [ ] [#4770](https://github.com/abaplint/abaplint/issues/4770) `bit` of `boolx( )` takes a calculation, parentheses, a
   built-in function, a constructor or a table expression, while ABAP is expected to allow only a data object. Found
@@ -786,7 +813,7 @@ Since 2026-11-27 (see "Two layers") abap2go simply turns these rules on next to 
   `src/validation.ts`
 - [ ] optional, only if [#4690](https://github.com/abaplint/abaplint/issues/4690) is answered with a yes: start with
   one small, clear case as a PR. Suggested first: identical_form_names or superclass_final (small, self-contained)
-- note: our own PRs [#4633](https://github.com/abaplint/abaplint/pull/4633) (open, parked) and
+- note: our own PRs [#4633](https://github.com/abaplint/abaplint/pull/4633) (closed 2026-11-29, parked) and
   [#4636](https://github.com/abaplint/abaplint/pull/4636) (merged) report through unknown_types; once the approach is
   agreed, they move too
 

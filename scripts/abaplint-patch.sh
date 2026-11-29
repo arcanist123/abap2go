@@ -35,11 +35,18 @@ prs=$(gh pr list -R abaplint/abaplint --author "$author" --state all --limit 500
   --json number,state,mergeCommit -q '.[] | select(.state != "CLOSED") | "\(.number) \(.mergeCommit.oid // "-")"' |
   while read -r n c; do
     if skipped "abaplint#$n"; then continue; fi
-    if [ "$c" = "-" ] || ! git merge-base --is-ancestor "$c" "v$version" 2>/dev/null; then echo "$n"; fi
+    if [ "$c" = "-" ] || ! git merge-base --is-ancestor "$c" "v$version" 2>/dev/null; then echo "$n $c"; fi
   done | sort -n)
-echo "PRs not in $version: $(echo $prs)"
-for n in $prs; do
-  git fetch -q "$upstream" "+pull/$n/head:abap2go-pr$n"
+echo "PRs not in $version: $(echo "$prs" | cut -d' ' -f1 | tr '\n' ' ')"
+# a merged PR is taken as its commit on upstream main, not as its branch: an open PR whose branch was updated with
+# main contains that commit, and the branch would conflict with it
+echo "$prs" | while read -r n c; do
+  [ -n "$n" ] || continue
+  if [ "$c" = "-" ]; then
+    git fetch -q "$upstream" "+pull/$n/head:abap2go-pr$n"
+  else
+    git branch -q -f "abap2go-pr$n" "$c"
+  fi
   git -c user.name=abap2go -c user.email=abap2go@invalid merge -q --no-edit "abap2go-pr$n" ||
     { echo "PR $n does not merge cleanly onto $version"; exit 1; }
   git branch -q -D "abap2go-pr$n"
@@ -71,5 +78,5 @@ if [ -z "$prs$waiting" ]; then echo "nothing to patch: remove the postinstall ho
   fi
 done
 npx patch-package @abaplint/core
-{ [ -z "$prs" ] || echo "$prs" | sed 's/^/abaplint#/'
+{ [ -z "$prs" ] || echo "$prs" | cut -d' ' -f1 | sed 's/^/abaplint#/'
   [ -z "$waiting" ] || echo "$waiting" | sed "s|^|$author/abaplint#|"; } > patches/abaplint-prs.txt
