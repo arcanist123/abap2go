@@ -1,9 +1,7 @@
-import * as abaplint from "@abaplint/core";
+import { Node } from "./dump/model";
 import { InternalError, lowerAll, notCompiled } from "./errors";
 import { IRArithOp, IRCalculate, IRExpr, IRLiteral, IRTarget } from "./ir";
 import { integerLiteral, lowerConstant, lowerFieldChain, lowerSource, Variables, Where } from "./lower_common";
-
-const { Expressions } = abaplint;
 
 const OPERATORS: Record<string, IRArithOp> = {
   "+": "+", "-": "-", "*": "*", "/": "/", "DIV": "DIV", "MOD": "MOD", "**": "**",
@@ -15,10 +13,10 @@ const FUNCTIONS = new Set(["abs", "sqrt", "ipow", "strlen"]);
  * source without the parentheses around a single data object, which are expected to change nothing: ( c ) is the data
  * object c, not an arithmetic expression. Any other source as it is.
  */
-export function unparenthesized(source: abaplint.Nodes.ExpressionNode): abaplint.Nodes.ExpressionNode {
-  const [open, inner, close, ...rest] = source.getChildren();
+export function unparenthesized(source: Node): Node {
+  const [open, inner, close, ...rest] = source.children;
   if (open?.concatTokens() === "(" && close?.concatTokens() === ")" && rest.length === 0
-      && inner instanceof abaplint.Nodes.ExpressionNode && inner.get() instanceof Expressions.Source) {
+      && inner?.isExpression() && inner.isExpression("Source")) {
     const operand = unparenthesized(inner);
     if (!isArithmetic(operand)) {
       return operand;
@@ -31,21 +29,21 @@ export function unparenthesized(source: abaplint.Nodes.ExpressionNode): abaplint
  * A Source that is an arithmetic expression: it has an operator, a sign, a built-in function or parentheses around
  * one of these.
  */
-export function isArithmetic(source: abaplint.Nodes.ExpressionNode): boolean {
+export function isArithmetic(source: Node): boolean {
   if (unparenthesized(source) !== source) {
     return false;
   }
-  const children = source.getChildren();
+  const children = source.children;
   if (children.length > 1) {
-    return source.findDirectExpression(Expressions.ArithOperator) !== undefined
+    return source.findDirectExpression("ArithOperator") !== undefined
       || isSign(children[0]) || children[0].concatTokens() === "(";
   }
   return functionName(source) !== undefined;
 }
 
 /** A Source that is one call of a built-in function (abs, sqrt, ipow, strlen) and nothing else. */
-export function isFunctionCall(source: abaplint.Nodes.ExpressionNode): boolean {
-  return source.getChildren().length === 1 && functionName(source) !== undefined;
+export function isFunctionCall(source: Node): boolean {
+  return source.children.length === 1 && functionName(source) !== undefined;
 }
 
 /**
@@ -53,14 +51,14 @@ export function isFunctionCall(source: abaplint.Nodes.ExpressionNode): boolean {
  * is a value of the type of its result, not an arithmetic expression; ipow( ) and a function of an arithmetic
  * expression or of another function are arithmetic expressions there as well.
  */
-export function isDataObjectFunction(source: abaplint.Nodes.ExpressionNode): boolean {
+export function isDataObjectFunction(source: Node): boolean {
   if (!isFunctionCall(source) || functionName(source) === "ipow") {
     return false;
   }
-  const param = source.findFirstExpression(Expressions.MethodCallParam);
-  const arg = param?.findDirectExpression(Expressions.Source)
-    ?? param?.findDirectExpression(Expressions.ParameterListS)?.findDirectExpression(Expressions.ParameterS)
-      ?.findDirectExpression(Expressions.Source);
+  const param = source.findFirstExpression("MethodCallParam");
+  const arg = param?.findDirectExpression("Source")
+    ?? param?.findDirectExpression("ParameterListS")?.findDirectExpression("ParameterS")
+      ?.findDirectExpression("Source");
   return arg !== undefined && !isArithmetic(arg);
 }
 
@@ -73,13 +71,13 @@ export function calculation(target: IRTarget, assignOp: "+" | "-" | "*" | "/" | 
 }
 
 /** An arithmetic expression (or a single numeric operand) as an IRExpr. A utclong operand is reported by abaplint. */
-export function lowerArithmetic(source: abaplint.Nodes.ExpressionNode, variables: Variables, where: Where): IRExpr {
+export function lowerArithmetic(source: Node, variables: Variables, where: Where): IRExpr {
   return lowerExpression(source, variables, where);
 }
 
 /** A sign token: - or + before an operand. abaplint gives it its own token, outside the operand. */
-function isSign(node: abaplint.Nodes.ExpressionNode | abaplint.Nodes.TokenNode): boolean {
-  return !(node instanceof abaplint.Nodes.ExpressionNode) && (node.concatTokens() === "-" || node.concatTokens() === "+");
+function isSign(node: Node): boolean {
+  return !(node?.isExpression()) && (node.concatTokens() === "-" || node.concatTokens() === "+");
 }
 
 type Item =
@@ -91,12 +89,12 @@ type Item =
  * abaplint parses an arithmetic Source right-recursively: sign* operand [operator Source], where an operand may be
  * ( Source ). The chain is flattened into signs, operands and operators and grouped again by ABAP's priorities.
  */
-function lowerExpression(source: abaplint.Nodes.ExpressionNode, variables: Variables, where: Where): IRExpr {
+function lowerExpression(source: Node, variables: Variables, where: Where): IRExpr {
   return group(flatten(source, variables, where), where);
 }
 
-function flatten(source: abaplint.Nodes.ExpressionNode, variables: Variables, where: Where): Item[] {
-  const children = source.getChildren();
+function flatten(source: Node, variables: Variables, where: Where): Item[] {
+  const children = source.children;
   const signs: Item[] = [];
   let i = 0;
   while (children[i] !== undefined && isSign(children[i])) {
@@ -106,14 +104,14 @@ function flatten(source: abaplint.Nodes.ExpressionNode, variables: Variables, wh
   const first = children[i];
   const unsupported = () => notCompiled(`${source.concatTokens()}: not compiled in an arithmetic expression yet`, where);
   let operand: () => Item[];
-  if (first?.concatTokens() === "(" && !(first instanceof abaplint.Nodes.ExpressionNode)) {
+  if (first?.concatTokens() === "(" && !(first?.isExpression())) {
     const inner = children[i + 1];
-    if (!(inner instanceof abaplint.Nodes.ExpressionNode) || children[i + 2]?.concatTokens() !== ")") {
+    if (!(inner?.isExpression()) || children[i + 2]?.concatTokens() !== ")") {
       throw new InternalError(`${source.concatTokens()}: unexpected parentheses`, where);
     }
     operand = () => [{ kind: "operand", expr: lowerExpression(inner, variables, where) }];
     i += 3;
-  } else if (first instanceof abaplint.Nodes.ExpressionNode) {
+  } else if (first?.isExpression()) {
     operand = () => lowerOperand(first, variables, where);
     i++;
   } else {
@@ -126,9 +124,9 @@ function flatten(source: abaplint.Nodes.ExpressionNode, variables: Variables, wh
   }
   const rest = children[i + 1];
   const opText = op.concatTokens().toUpperCase();
-  if (!(op instanceof abaplint.Nodes.ExpressionNode) || !(op.get() instanceof Expressions.ArithOperator)
-      || OPERATORS[opText] === undefined || !(rest instanceof abaplint.Nodes.ExpressionNode)
-      || !(rest.get() instanceof Expressions.Source) || i + 2 !== children.length) {
+  if (!(op?.isExpression()) || !(op.isExpression("ArithOperator"))
+      || OPERATORS[opText] === undefined || !(rest?.isExpression())
+      || !(rest.isExpression("Source")) || i + 2 !== children.length) {
     // what follows an operator that is not compiled is not looked at: it need not be arithmetic. The operand
     // before it is, and lowerAll throws what it and the operator lack.
     return lowerAll(operand, (): never => {
@@ -187,16 +185,16 @@ function group(items: Item[], where: Where): IRExpr {
 }
 
 /** The built-in function a Source consists of (abs, sqrt, ipow, strlen), undefined if it is something else. */
-function functionName(node: abaplint.Nodes.ExpressionNode): string | undefined {
-  const chain = node.get() instanceof Expressions.MethodCallChain ? node : node.findDirectExpression(Expressions.MethodCallChain);
-  if (chain === undefined || (node !== chain && node.getChildren().length !== 1)) {
+function functionName(node: Node): string | undefined {
+  const chain = node.isExpression("MethodCallChain") ? node : node.findDirectExpression("MethodCallChain");
+  if (chain === undefined || (node !== chain && node.children.length !== 1)) {
     return undefined;
   }
-  const calls = chain.getChildren();
-  if (calls.length !== 1 || !(calls[0] instanceof abaplint.Nodes.ExpressionNode) || !(calls[0].get() instanceof Expressions.MethodCall)) {
+  const calls = chain.children;
+  if (calls.length !== 1 || !(calls[0]?.isExpression()) || !(calls[0].isExpression("MethodCall"))) {
     return undefined;
   }
-  const name = calls[0].findDirectExpression(Expressions.MethodName)?.concatTokens().toLowerCase();
+  const name = calls[0].findDirectExpression("MethodName")?.concatTokens().toLowerCase();
   return name !== undefined && FUNCTIONS.has(name) ? name : undefined;
 }
 
@@ -205,39 +203,39 @@ function functionName(node: abaplint.Nodes.ExpressionNode): string | undefined {
  * strlen( ). A number literal is
  * negative when its minus touches the digits (-7); a minus separated by a blank (- 7) is a sign before 7.
  */
-function lowerOperand(node: abaplint.Nodes.ExpressionNode, variables: Variables, where: Where): Item[] {
+function lowerOperand(node: Node, variables: Variables, where: Where): Item[] {
   const operand = (expr: IRExpr): Item => ({ kind: "operand", expr });
-  if (node.get() instanceof Expressions.Constant) {
+  if (node.isExpression("Constant")) {
     const literal = numberOrConstant(node, where);
-    const integer = node.findDirectExpression(Expressions.Integer);
-    const first = integer?.getFirstToken();
-    const digits = integer?.getLastToken();
-    if (first !== undefined && digits !== undefined && first !== digits && first.getStr() === "-"
-        && !first.getEnd().equals(digits.getStart())) {
-      const positive = numberOrConstant(node, where, digits.getStr());
+    const integer = node.findDirectExpression("Integer");
+    const first = integer?.first;
+    const digits = integer?.last;
+    if (first !== undefined && digits !== undefined && first !== digits && first.text === "-"
+        && !first.touches(digits)) {
+      const positive = numberOrConstant(node, where, digits.text);
       return [{ kind: "sign", negate: true }, operand({ kind: "operand", source: positive })];
     }
     return [operand({ kind: "operand", source: literal })];
   }
-  if (node.get() instanceof Expressions.FieldChain) {
+  if (node.isExpression("FieldChain")) {
     const field = lowerFieldChain(node, variables, where);
     if (field === undefined) {
       throw notCompiled(`${node.concatTokens()}: only variables and their subfields are compiled as operands yet`, where);
     }
     return [operand({ kind: "operand", source: field })];
   }
-  if (node.get() instanceof Expressions.MethodCallChain) {
+  if (node.isExpression("MethodCallChain")) {
     return [operand(lowerFunction(node, variables, where))];
   }
   throw notCompiled(`${node.concatTokens()}: not compiled as an operand yet`, where);
 }
 
 /** A constant as lowerConstant; text overrides an integer's written form (its digits without the sign). */
-function numberOrConstant(constant: abaplint.Nodes.ExpressionNode, where: Where, text?: string): IRLiteral {
+function numberOrConstant(constant: Node, where: Where, text?: string): IRLiteral {
   return text !== undefined ? integerLiteral(text) : lowerConstant(constant, where);
 }
 
-function lowerFunction(node: abaplint.Nodes.ExpressionNode, variables: Variables, where: Where): IRExpr {
+function lowerFunction(node: Node, variables: Variables, where: Where): IRExpr {
   const name = functionName(node);
   if (name === undefined) {
     throw notCompiled(`${node.concatTokens()}: method calls are not compiled in arithmetic expressions yet`, where);
@@ -245,15 +243,15 @@ function lowerFunction(node: abaplint.Nodes.ExpressionNode, variables: Variables
   if (variables.hasMethod(name)) {
     throw notCompiled(`${name}( ): a method of the same name hides the built-in function; not compiled yet`, where);
   }
-  const param = node.findFirstExpression(Expressions.MethodCallParam);
-  const args = new Map<string, abaplint.Nodes.ExpressionNode>();
-  const single = param?.findDirectExpression(Expressions.Source);
+  const param = node.findFirstExpression("MethodCallParam");
+  const args = new Map<string, Node>();
+  const single = param?.findDirectExpression("Source");
   if (single !== undefined) {
     args.set("val", single);
   }
-  for (const p of param?.findDirectExpression(Expressions.ParameterListS)?.findDirectExpressions(Expressions.ParameterS) ?? []) {
-    const pName = p.findDirectExpression(Expressions.ParameterName)?.concatTokens().toLowerCase();
-    const pSource = p.findDirectExpression(Expressions.Source);
+  for (const p of param?.findDirectExpression("ParameterListS")?.findDirectExpressions("ParameterS") ?? []) {
+    const pName = p.findDirectExpression("ParameterName")?.concatTokens().toLowerCase();
+    const pSource = p.findDirectExpression("Source");
     if (pName !== undefined && pSource !== undefined) {
       args.set(pName, pSource);
     }

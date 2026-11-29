@@ -40,6 +40,12 @@ copy of their state.
 
 ## Two layers
 
+**Since 2026-11-29 invalid code that abaplint accepts is undefined** ("Valid input is assumed" in
+[aot_for_abap.md](aot_for_abap.md)): it gets no abaplint PR and no new layer 2 check, and the waiting PRs that only add
+checks are no longer ported. The layer 2 checks that exist stay while they cost nothing. Layer 1 work is unchanged:
+valid code that abaplint fails to parse, rejects or mistypes is fixed here. What follows describes the two layers as
+they stand.
+
 Decided 2026-11-27.
 
 **Layer 1: abaplint, as released.** Its parser, check_syntax and types are taken as they are, from the pinned

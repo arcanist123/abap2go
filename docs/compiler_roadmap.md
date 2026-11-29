@@ -6,7 +6,10 @@ Issue numbers: `abaplint#` = abaplint/abaplint; a bare number belongs to abap2go
 
 **The goal is an AOT compiler for ABAP:** ABAP compiled ahead of time into standalone executables that run at a
 speed comparable to Go, with no ABAP application server and no JS runtime (a database, embedded or external, is
-allowed). The design is [aot_for_abap.md](aot_for_abap.md). Work on open-abap-core and work on abaplint are lines of
+allowed), **compiled by a compiler written in ABAP** (2026-11-29). The TypeScript compiler of today is the vehicle,
+not a goal: what lasts is the specification, the Go runtime, the tests and the dump format
+([dump_format.md](dump_format.md)). The source is assumed valid ABAP (see "Valid input is assumed" in
+[aot_for_abap.md](aot_for_abap.md)). The design is [aot_for_abap.md](aot_for_abap.md). Work on open-abap-core and work on abaplint are lines of
 work of their own, each with its rules, priorities and status: [open-abap-roadmap.md](open-abap-roadmap.md) and
 [abaplint_roadmap.md](abaplint_roadmap.md).
 
@@ -123,10 +126,10 @@ Exit criteria:
   documentation says they do; each cell run on both paths as above
 - [ ] `DESCRIBE FIELD` specified per kind (`spec/describe.md` and its test cases): the type code, the length in
   both modes and the decimals, for every kind and length, also for fields typed through a data element
-- [ ] the syntax errors on elementary fields are reported before the lowering: the `VALUE` literal that does not
-  convert (abaplint#4712), the ranges of `b` and `s`, the non-Unicode-only forms, the format options of string
-  templates (arcanist123/abaplint#38 to arcanist123/abaplint#42); the scope pass refuses a program without the Unicode
+- [ ] the checks of layer 2 that exist keep passing (no new ones since 2026-11-29: invalid code is undefined); the
+  scope pass refuses a program without the Unicode
   flag or without fixed-point arithmetic; `COMPUTE` is typed by abaplint (PR abaplint#4844, in 2.120.125)
+- [ ] the lowering and the emitter read only the dump ([dump_format.md](dump_format.md)), never abaplint's objects
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
   milestone
 - [ ] the transpiler fixtures within the milestone run end to end, the six literal moves as written
@@ -143,6 +146,15 @@ the milestone is specified, with its cells, and run on the generic path before a
 changes a cell function it has already fixed. The static path still comes before the compiler is widened, so every
 operation the compiler adds after it is compiled on that path once, instead of on the generic path first and moved
 later; the generic path is the runtime's, and the static path dispatches to the same functions.
+
+**First (set 2026-11-29), before step 4 goes on: the frontend dump** ([dump_format.md](dump_format.md),
+[aot_for_abap.md](aot_for_abap.md), "The frontend and the dump"). `src/dump/write.ts` writes the dump after the frontend
+(`src/load.ts`), `src/dump/model.ts` reads it, and the lowering and the emitter move from abaplint's objects to the
+dump, so that only the frontend and the writer import `@abaplint/core`;
+`abap2go build` writes the dump into its output folder and compiles from the files, so every test goes through
+the format. Done when `npm test` passes that way. It comes first because every line of lowering written against
+abaplint's objects would be rewritten twice. **Done 2026-11-29**: `npm test` passes with every build going
+through the dump, and the lowering imports nothing from abaplint.
 
 1. [x] **Layer 2 and the scope pass** (priority set 2026-11-27; details under "Next"): the `VALUE` literal
    that does not convert (abaplint#4712, done 2026-11-28), the Unicode flag and fixed-point arithmetic in the scope
@@ -192,10 +204,9 @@ later; the generic path is the runtime's, and the static path dispatches to the 
      **Priority (set 2026-11-28): abaplint's handling of the format options**, before the next round is specified. The
      options that do not parse (arcanist123/abaplint#37, 797 cells) are valid code: fixed in abaplint, PR
      abaplint#4853 (open), and then in the patch, as for `COMPUTE` ([abaplint_roadmap.md](abaplint_roadmap.md), "Now").
-     Invalid code that abaplint accepts is not fixed there: it is checked in layer 2, in `src/check/` (as
-     [abaplint_roadmap.md](abaplint_roadmap.md), "Two layers", decides): invalid values (arcanist123/abaplint#38),
-     `SIGN` and `ZERO` on operands that are not numeric (arcanist123/abaplint#39) and options which exclude each other
-     (arcanist123/abaplint#40 to arcanist123/abaplint#42); details under "Next"
+     Invalid code that abaplint accepts (arcanist123/abaplint#38 to arcanist123/abaplint#42) is neither fixed there nor
+     checked in layer 2 (2026-11-29, "Valid input is assumed" in [aot_for_abap.md](aot_for_abap.md)): its result is
+     undefined
    - the numeric built-in functions: the rest of the calculation type table (`sign ceil floor trunc frac exp log
      log10 nmax nmin round rescale` and the trigonometric and hyperbolic functions), with `**`, `exp` and `log` on
      `f` settled first (see "Data-dependent differences"); then their cells of `special_calculation.tsv` pass
@@ -232,8 +243,8 @@ later; the generic path is the runtime's, and the static path dispatches to the 
    - the numeric built-in functions
    - `b` and `s` with their ranges and overflow, on the patch, which carries PR abaplint#4631 until a release has it
    - `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
-     all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN`, with the checks of fork #4 to #6
-     ported to layer 2 first
+     all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN` (the checks of fork #4 to #6 are not
+     ported to layer 2: invalid code is undefined since 2026-11-29)
 9. [ ] **Built-in functions and string statements**, compiled on the static path
 10. [ ] **Subfields and `DESCRIBE FIELD`**: the whole-field forms compiled as the field, the bounds beyond the range
     of `i` as specified, `DESCRIBE FIELD` as constants of the build

@@ -1,21 +1,17 @@
-import * as abaplint from "@abaplint/core";
+import { Dump, DumpType, Node, SourceFile, Token } from "./dump/model";
 import { InternalError, lowerAll, notCompiled, Where } from "./errors";
 import { IRCalculate, IRData, IRLiteral, IRMove, IRSource, IRSubstring, IRSystemField, IRTarget, IRType, IRVariable } from "./ir";
 import { calculation, isArithmetic, lowerArithmetic, unparenthesized } from "./lower_arith";
 
-const { Expressions, BasicTypes } = abaplint;
-
 export type { Where };
 
-export function position(file: abaplint.ABAPFile, node: abaplint.Nodes.StatementNode | abaplint.Nodes.ExpressionNode): Where {
-  const start = node.getFirstToken().getStart();
-  return { file: file.getFilename(), row: start.getRow(), col: start.getCol() };
+export function position(node: Node): Where {
+  return { file: node.file.name, row: node.first.row, col: node.first.col };
 }
 
 /** Comments and empty statements, which do nothing. */
-export function isNoop(statement: abaplint.Nodes.StatementNode): boolean {
-  const kind = statement.get();
-  return kind instanceof abaplint.Comment || kind instanceof abaplint.Empty;
+export function isNoop(statement: Node): boolean {
+  return statement.isStatement("Comment") || statement.isStatement("Empty");
 }
 
 /** A literal as written in the source. */
@@ -26,8 +22,8 @@ export interface Literal {
   value: string;
 }
 
-function textLiteral(literal: abaplint.Nodes.ExpressionNode): Literal {
-  const raw = literal.getFirstToken().getStr();
+function textLiteral(literal: Node): Literal {
+  const raw = literal.first.text;
   const quote = raw[0];
   const value = raw.slice(1, -1).split(quote + quote).join(quote);
   if (quote === "'") {
@@ -48,18 +44,15 @@ export type TypeOrigin =
 const BUILTIN_TYPE = /^(c|n|x|p|d|t|i|int8|f|decfloat16|decfloat34|string|xstring|utclong)$/i;
 
 /**
- * The variables of one ABAP object, typed by abaplint's syntax check. The compiler's types come from here, so a
- * type abaplint does not know is a build error, never a guess. b and s only come from DDIC types (INT1, INT2).
+ * The variables of one source file, typed by abaplint's syntax check and read from the dump. The compiler's types
+ * come from there, so a type abaplint does not know is a build error, never a guess. b and s only come from DDIC
+ * types (INT1, INT2).
  */
 export class Variables {
-  private readonly spaghetti: abaplint.ISpaghettiScope;
   private readonly origins = new Map<string, TypeOrigin>();
 
   /** methods: the method names of the class being lowered, lower case; a method hides a built-in function. */
-  constructor(readonly registry: abaplint.IRegistry, obj: abaplint.ABAPObject, private readonly file: abaplint.ABAPFile,
-      private readonly methods: ReadonlySet<string> = new Set()) {
-    this.spaghetti = new abaplint.SyntaxLogic(registry, obj).run().spaghetti;
-  }
+  constructor(readonly dump: Dump, private readonly file: SourceFile, private readonly methods: ReadonlySet<string> = new Set()) {}
 
   /** A method of this name is visible, so name( ) calls it, not a built-in function. */
   hasMethod(name: string): boolean {
@@ -67,7 +60,7 @@ export class Variables {
   }
 
   /** Records where the type of a declared variable comes from, from its DATA statement. */
-  declare(name: string, statement: abaplint.Nodes.StatementNode): void {
+  declare(name: string, statement: Node): void {
     const text = statement.concatTokens();
     const typeName = /\bTYPE\s+([^\s.]+)/i.exec(text)?.[1];
     let origin: TypeOrigin;
@@ -75,7 +68,7 @@ export class Variables {
       origin = { kind: "other", text: "LIKE" };
     } else if (typeName === undefined || BUILTIN_TYPE.test(typeName)) {
       origin = { kind: "builtin" };
-    } else if (this.registry.getObject("DTEL", typeName.toUpperCase()) !== undefined) {
+    } else if (this.dump.object("DTEL", typeName) !== undefined) {
       origin = { kind: "data_element", name: typeName.toUpperCase() };
     } else {
       origin = { kind: "other", text: typeName };
@@ -96,43 +89,37 @@ export class Variables {
     if (origin.kind === "other") {
       throw notCompiled(`WRITE of ${v.name}: typed with ${origin.text}; only built-in types and data elements are compiled yet`, where);
     }
-    const dtel = this.registry.getObject("DTEL", origin.name);
-    const dtelXML = dtel?.getXML() ?? "";
-    const domainName = xmlField(dtelXML, "DOMNAME");
-    const attributes = domainName === "" ? dtelXML : this.registry.getObject("DOMA", domainName)?.getXML();
+    const dtel = this.dump.object("DTEL", origin.name);
+    const domainName = dtel?.attribute("DOMNAME") ?? "";
+    const attributes = domainName === "" ? dtel : this.dump.object("DOMA", domainName);
     if (attributes === undefined) {
       throw notCompiled(`WRITE of ${v.name}: domain ${domainName} of data element ${origin.name} not found`, where);
     }
-    const convexit = xmlField(attributes, "CONVEXIT");
+    const convexit = attributes.attribute("CONVEXIT");
     if (convexit !== "") {
       throw notCompiled(`WRITE of ${v.name}: conversion exit ${convexit} of data element ${origin.name} is not compiled yet`, where);
     }
     const builtin = outputLength(v.type);
-    const outputLen = parseInt(xmlField(attributes, "OUTPUTLEN") || "0", 10);
+    const outputLen = parseInt(attributes.attribute("OUTPUTLEN") || "0", 10);
     if (builtin === undefined || outputLen !== builtin) {
       throw notCompiled(`WRITE of ${v.name}: data element ${origin.name} has output length ${outputLen}, `
         + `only the output length of the built-in type (${builtin ?? "none"}) is compiled yet`, where);
     }
   }
 
-  /** The variable name as visible at node; refused if it is not a variable of the root. */
-  find(name: string, node: abaplint.Nodes.StatementNode | abaplint.Nodes.ExpressionNode, where: Where): IRVariable {
-    const scope = this.spaghetti.lookupPosition(node.getFirstToken().getStart(), this.file.getFilename());
-    const found = scope?.findVariable(name);
+  /** The variable that token names; refused if it is not a variable of the root. */
+  find(token: Token, where: Where): IRVariable {
+    const name = token.text;
+    const found = this.dump.definitionAt(token);
     if (found === undefined) {
       throw new InternalError(`${name}: variable not found`, where);
     }
     // built-in data objects (abap_true, space, sy) and constants are not variables of the root
-    if (found.getFilename() !== this.file.getFilename() || found.getMeta().includes("read_only" as abaplint.IdentifierMeta)) {
+    if (found.token?.file !== this.file || found.meta.includes("read_only")) {
       throw notCompiled(`${name}: only variables declared with DATA in the root are compiled yet, not constants or built-in data objects`, where);
     }
-    return { kind: "variable", name: name.toLowerCase(), type: irType(found.getType(), name, where) };
+    return { kind: "variable", name: name.toLowerCase(), type: irType(found.type, name, where) };
   }
-}
-
-/** The value of an element of abapGit XML, "" if it is missing. */
-function xmlField(xml: string, field: string): string {
-  return new RegExp(`<${field}>([^<]*)</${field}>`).exec(xml)?.[1].trim() ?? "";
 }
 
 /** The output length WRITE gives a built-in type (docs/spec/write.md); undefined for string and xstring. */
@@ -155,42 +142,11 @@ export function outputLength(t: IRType): number | undefined {
 }
 
 /** The elementary type abaplint gives a variable; any other is refused. */
-export function irType(type: abaplint.AbstractType, name: string, where: Where): IRType {
-  if (type instanceof BasicTypes.CharacterType) {
-    return { kind: "c", length: type.getLength() };
-  } else if (type instanceof BasicTypes.NumericType) {
-    return { kind: "n", length: type.getLength() };
-  } else if (type instanceof BasicTypes.HexType) {
-    return { kind: "x", length: type.getLength() };
-  } else if (type instanceof BasicTypes.PackedType) {
-    return { kind: "p", length: type.getLength(), decimals: type.getDecimals() };
-  } else if (type instanceof BasicTypes.DateType) {
-    return { kind: "d" };
-  } else if (type instanceof BasicTypes.TimeType) {
-    return { kind: "t" };
-  } else if (type instanceof BasicTypes.StringType) {
-    return { kind: "string" };
-  } else if (type instanceof BasicTypes.XStringType) {
-    return { kind: "xstring" };
-  } else if (type instanceof BasicTypes.IntegerType) {
-    // the size tells DDIC INT1 (b) and INT2 (s) from i
-    switch (type.getBytes()) {
-      case 1: return { kind: "b" };
-      case 2: return { kind: "s" };
-      default: return { kind: "i" };
-    }
-  } else if (type instanceof BasicTypes.Integer8Type) {
-    return { kind: "int8" };
-  } else if (type instanceof BasicTypes.FloatType) {
-    return { kind: "f" };
-  } else if (type instanceof BasicTypes.DecFloat16Type) {
-    return { kind: "decfloat16" };
-  } else if (type instanceof BasicTypes.DecFloat34Type) {
-    return { kind: "decfloat34" };
-  } else if (type instanceof BasicTypes.UTCLongType) {
-    return { kind: "utclong" };
+export function irType(type: DumpType, name: string, where: Where): IRType {
+  if (type.kind === "other") {
+    throw notCompiled(`${name}: type ${type.text} is not compiled yet, only elementary types`, where);
   }
-  throw notCompiled(`${name}: type ${type.toText(0)} is not compiled yet, only elementary types`, where);
+  return type;
 }
 
 const SIMPLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -207,17 +163,17 @@ export function refuseSpecialOutput(value: IRSource, statement: string, where: W
   }
 }
 
-export function lowerSource(node: abaplint.Nodes.ExpressionNode, variables: Variables, where: Where, what: string): IRSource {
+export function lowerSource(node: Node, variables: Variables, where: Where, what: string): IRSource {
   const source = unparenthesized(node);
-  const constant = source.getChildren().length === 1 ? source.findDirectExpression(Expressions.Constant) : undefined;
+  const constant = source.children.length === 1 ? source.findDirectExpression("Constant") : undefined;
   if (constant !== undefined) {
     return lowerConstant(constant, where);
   }
   const text = source.concatTokens();
   if (SIMPLE_NAME.test(text)) {
-    return variables.find(text, source, where);
+    return variables.find(source.first, where);
   }
-  const chain = source.getChildren().length === 1 ? source.findDirectExpression(Expressions.FieldChain) : undefined;
+  const chain = source.children.length === 1 ? source.findDirectExpression("FieldChain") : undefined;
   if (chain !== undefined) {
     const field = lowerFieldChain(chain, variables, where);
     if (field !== undefined) {
@@ -231,32 +187,32 @@ export function lowerSource(node: abaplint.Nodes.ExpressionNode, variables: Vari
  * A FieldChain that is a variable, with or without offset/length: the variable or its subfield; sy-index. undefined
  * for any other chain (components, other system fields, references, ...).
  */
-export function lowerFieldChain(chain: abaplint.Nodes.ExpressionNode, variables: Variables, where: Where): IRVariable | IRSubstring | IRSystemField | undefined {
+export function lowerFieldChain(chain: Node, variables: Variables, where: Where): IRVariable | IRSubstring | IRSystemField | undefined {
   if (/^sy-index$/i.test(chain.concatTokens())) {
     return { kind: "system_field", name: "index", type: { kind: "i" } };
   }
-  const [field, ...rest] = chain.getChildren();
-  if (!(field instanceof abaplint.Nodes.ExpressionNode) || !(field.get() instanceof Expressions.SourceField)
+  const [field, ...rest] = chain.children;
+  if (!(field?.isExpression()) || !(field.isExpression("SourceField"))
       || !SIMPLE_NAME.test(field.concatTokens()) || !rest.every(isOffsetOrLength)) {
     return undefined;
   }
-  const base = variables.find(field.concatTokens(), field, where);
+  const base = variables.find(field.first, where);
   return rest.length === 0 ? base : lowerSubstring(base, rest, variables, where);
 }
 
-function isOffsetOrLength(node: abaplint.Nodes.ExpressionNode | abaplint.Nodes.TokenNode): boolean {
-  return node instanceof abaplint.Nodes.ExpressionNode
-    && (node.get() instanceof Expressions.FieldOffset || node.get() instanceof Expressions.FieldLength);
+function isOffsetOrLength(node: Node): boolean {
+  return node?.isExpression()
+    && (node.isExpression("FieldOffset") || node.isExpression("FieldLength"));
 }
 
 /** A Target that is a variable or a subfield of a flat variable; any other is refused. */
-export function lowerTarget(target: abaplint.Nodes.ExpressionNode, variables: Variables, where: Where): IRTarget {
-  const [field, ...rest] = target.getChildren();
-  if (!(field instanceof abaplint.Nodes.ExpressionNode) || !(field.get() instanceof Expressions.TargetField)
+export function lowerTarget(target: Node, variables: Variables, where: Where): IRTarget {
+  const [field, ...rest] = target.children;
+  if (!(field?.isExpression()) || !(field.isExpression("TargetField"))
       || !SIMPLE_NAME.test(field.concatTokens()) || !rest.every(isOffsetOrLength)) {
     throw notCompiled(`${target.concatTokens()}: only a variable or a subfield is compiled as target yet`, where);
   }
-  const base = variables.find(field.concatTokens(), field, where);
+  const base = variables.find(field.first, where);
   return rest.length === 0 ? base : lowerSubstring(base, rest, variables, where);
 }
 
@@ -266,10 +222,10 @@ export function lowerTarget(target: abaplint.Nodes.ExpressionNode, variables: Va
  * or t field by layer 2 (src/check/substring.ts). Offset/length access to a numeric field that passes both is valid
  * ABAP and not compiled yet.
  */
-function lowerSubstring(base: IRVariable, nodes: (abaplint.Nodes.ExpressionNode | abaplint.Nodes.TokenNode)[],
+function lowerSubstring(base: IRVariable, nodes: (Node)[],
     variables: Variables, where: Where): IRSubstring {
-  const offsetNode = nodes.find(n => n instanceof abaplint.Nodes.ExpressionNode && n.get() instanceof Expressions.FieldOffset);
-  const lengthNode = nodes.find(n => n instanceof abaplint.Nodes.ExpressionNode && n.get() instanceof Expressions.FieldLength);
+  const offsetNode = nodes.find(n => n.isExpression() && n.isExpression("FieldOffset"));
+  const lengthNode = nodes.find(n => n.isExpression() && n.isExpression("FieldLength"));
   const text = `${base.name}${nodes.map(n => n.concatTokens()).join("")}`;
   const size = flatLength(base.type);
   const flat = base.type.kind !== "string" && base.type.kind !== "xstring";
@@ -278,17 +234,17 @@ function lowerSubstring(base: IRVariable, nodes: (abaplint.Nodes.ExpressionNode 
   }
 
   // the offset or length: an integer or a variable
-  const position = (node: abaplint.Nodes.ExpressionNode | abaplint.Nodes.TokenNode | undefined): IRLiteral | IRVariable | undefined => {
+  const position = (node: Node | undefined): IRLiteral | IRVariable | undefined => {
     if (node === undefined) {
       return undefined;
     }
-    const value = (node as abaplint.Nodes.ExpressionNode).getChildren().filter(c => !["+", "(", ")"].includes(c.concatTokens()));
+    const value = (node as Node).children.filter(c => !["+", "(", ")"].includes(c.concatTokens()));
     const valueText = value.map(c => c.concatTokens()).join("");
     if (/^\d+$/.test(valueText)) {
       return { kind: "literal", type: { kind: "i" }, value: String(parseInt(valueText, 10)) };
     }
-    if (value.length === 1 && value[0] instanceof abaplint.Nodes.ExpressionNode && SIMPLE_NAME.test(valueText)) {
-      return variables.find(valueText, value[0], where);
+    if (value.length === 1 && value[0]?.isExpression() && SIMPLE_NAME.test(valueText)) {
+      return variables.find(value[0].first, where);
     }
     throw notCompiled(`${text}: only an integer or a variable is compiled as offset or length yet`, where);
   };
@@ -335,15 +291,15 @@ export function integerLiteral(digits: string): IRLiteral {
 }
 
 /** A Constant: a text field literal, a string literal (no & chains) or a number literal (i, or p beyond i). */
-export function lowerConstant(constant: abaplint.Nodes.ExpressionNode, where: Where): IRLiteral {
-  const text = constant.findDirectExpression(Expressions.ConstantString);
-  if (text !== undefined && text.getChildren().length === 1) {
+export function lowerConstant(constant: Node, where: Where): IRLiteral {
+  const text = constant.findDirectExpression("ConstantString");
+  if (text !== undefined && text.children.length === 1) {
     const literal = textLiteral(text);
     return literal.type === "c"
       ? { kind: "literal", type: { kind: "c", length: literal.value.length }, value: literal.value } // UTF-16 code units
       : { kind: "literal", type: { kind: "string" }, value: literal.value };
   }
-  const integer = constant.findDirectExpression(Expressions.Integer);
+  const integer = constant.findDirectExpression("Integer");
   if (integer !== undefined) {
     return integerLiteral(integer.concatTokens().replace(/\s+/g, ""));
   }
@@ -351,17 +307,18 @@ export function lowerConstant(constant: abaplint.Nodes.ExpressionNode, where: Wh
 }
 
 /** DATA name TYPE elementary [VALUE literal | VALUE IS INITIAL]. */
-export function lowerData(statement: abaplint.Nodes.StatementNode, variables: Variables, where: Where): IRData {
-  const name = statement.findFirstExpression(Expressions.DefinitionName)?.concatTokens();
-  if (name === undefined) {
+export function lowerData(statement: Node, variables: Variables, where: Where): IRData {
+  const definitionName = statement.findFirstExpression("DefinitionName");
+  if (definitionName === undefined) {
     throw notCompiled(`${statement.concatTokens()}: not compiled yet`, where);
   }
-  const variable = variables.find(name, statement, where);
+  const name = definitionName.concatTokens();
+  const variable = variables.find(definitionName.first, where);
   variables.declare(name, statement);
-  const valueNode = statement.findFirstExpression(Expressions.Value);
+  const valueNode = statement.findFirstExpression("Value");
   let value: IRLiteral | undefined;
   if (valueNode !== undefined && !/^VALUE\s+IS\s+INITIAL$/i.test(valueNode.concatTokens())) {
-    const constant = valueNode.findDirectExpression(Expressions.Constant);
+    const constant = valueNode.findDirectExpression("Constant");
     if (constant === undefined) {
       throw notCompiled(`${valueNode.concatTokens()}: only a literal is compiled as VALUE yet`, where);
     }
@@ -374,12 +331,12 @@ export function lowerData(statement: abaplint.Nodes.StatementNode, variables: Va
  * target = source. with a variable as target and a literal, a variable or an arithmetic expression as source, and
  * target += -= *= /= source.
  */
-export function lowerMove(statement: abaplint.Nodes.StatementNode, variables: Variables, where: Where): IRMove | IRCalculate {
-  const targets = statement.findDirectExpressions(Expressions.Target);
-  const sources = statement.findDirectExpressions(Expressions.Source);
-  const children = statement.getChildren();
+export function lowerMove(statement: Node, variables: Variables, where: Where): IRMove | IRCalculate {
+  const targets = statement.findDirectExpressions("Target");
+  const sources = statement.findDirectExpressions("Source");
+  const children = statement.children;
   const operator = children.slice(1, -2).map(c => c.concatTokens()).join("");
-  if (targets.length !== 1 || sources.length !== 1 || targets[0].findDirectExpression(Expressions.InlineData) !== undefined
+  if (targets.length !== 1 || sources.length !== 1 || targets[0].findDirectExpression("InlineData") !== undefined
       || !["=", "+=", "-=", "*=", "/="].includes(operator)) {
     throw notCompiled(`${statement.concatTokens()}: only variable = literal, variable or arithmetic expression is compiled yet`, where);
   }
