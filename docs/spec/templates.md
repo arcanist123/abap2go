@@ -217,6 +217,13 @@ Specified 2026-11-29. A statically typed operand and a generic one give the same
 | `EXPONENT` without `STYLE` | `f`, `decfloat16`, `decfloat34`, a generic `decfloat`, and an arithmetic expression or numeric function of any numeric type, where it has no effect on a result that is neither `f` nor decimal floating point |
 | `EXPONENT` with `STYLE = SCIENTIFIC` | as `STYLE` |
 
+An `n` is not a numeric kind: none of these options takes it, nor a substring of it or a field symbol typed `n`.
+
+A **numeric function** is a built-in function with a numeric result, whatever its arguments are (character-like, date,
+time, byte-like and generic ones included): also `strlen( )`, `lines( )` or `abs( n )`. `EXPONENT` without `STYLE`
+takes effect exactly when the result at run time is `f` or decimal floating point: always for `round( )` and
+`rescale( )`, and for `abs( )` of a generic argument as the type assigned decides. These calls are not cells yet.
+
 **The values.**
 - `DECIMALS = n` and `EXPONENT = e`: a value like that of `WIDTH` (a data object of any kind but `utclong`, a literal
   or an expression, not a data object in parentheses), converted to `i` as a move is.

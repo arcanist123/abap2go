@@ -305,9 +305,10 @@ does not parse is fixed in abaplint (layer 1, see "Two layers"), as a PR upstrea
   (2026-11-29): with `STYLE = SCIENTIFIC`, a dynamic `STYLE` included, every numeric type takes `EXPONENT`, and
   without `STYLE` so do arithmetic expressions and numeric built-in functions. The issue is closed (2026-11-29).
   Expected behaviour not worked out yet: [arcanist123/abaplint#44](https://github.com/arcanist123/abaplint/issues/44)
-  (`EXPONENT` without `STYLE` on an operand in parentheses, a method call or a constructor expression) and
-  [#45](https://github.com/arcanist123/abaplint/issues/45) (numeric text `n`, and functions whose result type depends on
-  the argument)
+  (`EXPONENT` without `STYLE` on an operand in parentheses, a method call or a constructor expression)
+- [x] [arcanist123/abaplint#45](https://github.com/arcanist123/abaplint/issues/45) worked out 2026-11-29, no valid code
+  rejected: every numeric built-in function takes `DECIMALS`, `STYLE` and `EXPONENT` whatever its arguments are, and a
+  numeric text `n` takes none of them (the accepted cases are in #39)
 
 The invalid code that abaplint accepts gets no abaplint PR and no layer 2 check: since 2026-11-29 its result is
 undefined (see "Two layers"). The issues stay open, as the record of the cases. #38 and #39 also hold those of
@@ -325,6 +326,9 @@ undefined (see "Two layers"). The issues stay open, as the record of the cases. 
   with options they exclude are accepted, since PR #4853 makes them parse
 - [arcanist123/abaplint#42](https://github.com/arcanist123/abaplint/issues/42) `CURRENCY`, `DECIMALS`, `NUMBER`
   and `COUNTRY` with options they exclude are accepted, on `main` already
+- [arcanist123/abaplint#87](https://github.com/arcanist123/abaplint/issues/87) `sin( )` and the other trigonometric
+  and hyperbolic functions of a decimal floating point number, `line_index( )` of an index read and `CONV #( )` in a
+  string template are accepted
 
 **Done 2026-11-28: `COMPUTE` upstream** (priority set the same day). abaplint's syntax check skipped the statement,
 so valid code in it got no types or references (see "Open, layer 1" under "Syntax checks to move out of the
