@@ -226,13 +226,14 @@ through the dump, and the lowering imports nothing from abaplint.
    - the text, byte, length, bit and `utclong` functions and the string and byte processing statements:
      `spec/functions.md` and its cells, the case mapping over non-ASCII characters settled first
    - `DESCRIBE FIELD`: `spec/describe.md` and its cells
-   - what is specified and not run yet: the predicates and the string, byte and bit operators with `sy-fdpos`
-     (`comparison_predicate*.tsv`, `case_upper.tsv`), `IS INITIAL`, `boolc( )`, `xsdbool( )`, `utclong_current( )`,
-     `EXACT` of a data object, and the 72 pending cells (7 conversions, 65 `VALUE` start values)
+   - what is specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
+     and the 72 pending cells (7 conversions, 65 `VALUE` start values). `IS INITIAL` and the string, byte and bit
+     operators with `sy-fdpos` run on the generic path since 2026-11-29
    - the open points of the specifications: a sum with an inexact interim result into a `string`, `ipow( )` with a
      special exponent for the other bases, `DO n TIMES` with a special result and with a value beyond the range of
-     `i`; and, written down as refusals at build time with their cells, a `CP` pattern ending in a `#` that escapes
-     nothing and a numeric function as the right operand of a string, byte or bit operator
+     `i`; and, written down as a refusal at build time with its cells, a numeric function as the right operand of a
+     string, byte or bit operator. A `CP` pattern ending in a `#` that escapes nothing matches nothing since
+     2026-11-29 ([spec/comparison.md](spec/comparison.md), "Patterns")
 5. [ ] **The static path for what compiles today** ([aot_for_abap.md](aot_for_abap.md), "Static operands"): the
    conversion cells as Go functions with `abap.Convert` dispatching to them, direct calls for static moves, the
    calculation type and the comparison type fixed at build time, native `i`, `int8` and `f` arithmetic with
@@ -411,6 +412,13 @@ Done:
     `template_options.tsv` whose options did not parse are unsupported like the other template cells since
     2026-11-29 (PR abaplint#4853, see step 4)
   - `test/contexts.test.ts` and `test/comparison_expr.test.ts` are gone: the runner runs every cell they ran
+- predicates on the generic path (2026-11-29, [spec/comparison.md](spec/comparison.md), `runtime/go/abap/predicate.go`):
+  `abap.IsInitial`, and `abap.Operate` for `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP`, their `BYTE-` forms and
+  `O`, `Z`, `M`, which sets `sy-fdpos` (`session.Sy.Fdpos`). Every cell of `comparison_predicate.tsv` and
+  `comparison_predicate_random.tsv` passes, and those of `comparison_predicate_expr.tsv` and
+  `special_comparison_expr.tsv` that say something about the generic path. A `CP` pattern ending in a `#` that
+  escapes nothing matches nothing, as specified since 2026-11-29. `IN` is not implemented. The generic path now
+  has 390 unsupported cells and 7 pending ones. End to end they wait for step 8
 - string templates on the generic path (2026-11-29, [spec/templates.md](spec/templates.md),
   `runtime/go/abap/template.go` and `template_number.go`): `abap.Embed` and `abap.EmbedCalculated` give the text of an
   embedded expression without format options and with `WIDTH`, `ALIGN`, `PAD`, `CASE`, `SIGN`, `ZERO`, `DECIMALS`,
@@ -718,8 +726,8 @@ whose expected behaviour contradicts a spec is reopened there.
   case mapping and `sy-fdpos`, the byte and bit operators, and `IN` with the order in which the rows of a ranges
   table are evaluated; 1,703 cells (`comparison_predicate.tsv`), 596 of `IN` (`comparison_in.tsv`), 4,779 held-out
   random cells, 114 logical expressions with static types and the case mapping (`case_upper.tsv`). Specified, not
-  implemented; the Go tests read them as unsupported, those of `IN` apart. Open: a `CP` pattern ending in a `#` that
-  escapes nothing, a numeric built-in function as the right operand of an operator
+  implemented; the Go tests read them as unsupported, those of `IN` apart. Open: a numeric built-in function as the right
+  operand of an operator
 
 Next:
 - [ ] the rest of the comparison table: `IS ASSIGNED`, `IS BOUND`, `IS SUPPLIED`, `IS INSTANCE OF` and the predicate

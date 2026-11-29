@@ -12,8 +12,10 @@ Comparison Operator IN*; the details below go further than the documentation whe
 compared with an integer, which conversion errors end the program, length adjustments, short-circuit evaluation,
 `CP` patterns, the order in which the rows of a ranges table are evaluated).
 
-**Predicates and operators (2026-11-27): specified, not implemented yet** (the section *Predicate expressions and
-comparison operators*). Their test cases are
+**Predicates and operators (2026-11-27): specified; `IS INITIAL` and the string, byte and bit operators are
+implemented in the runtime** (2026-11-29, `abap.IsInitial` and `abap.Operate`, `runtime/go/abap/predicate.go`), which
+passes every cell of the generic path; the compiler does not compile them yet, and `IN` is not implemented (the section
+*Predicate expressions and comparison operators*). Their test cases are
 [`testdata/comparison_predicate.tsv`](../../runtime/go/abap/testdata/comparison_predicate.tsv) (1,703 cells),
 [`testdata/comparison_in.tsv`](../../runtime/go/abap/testdata/comparison_in.tsv) (596 cells), 3,841 and 938 random
 cells held out while the rules were worked out
@@ -362,6 +364,11 @@ code unit behind it stand for itself, case counting. Every other code unit match
 - A `string` on the left must be matched to its end. In a `c`, `n`, `d` or `t` on the left, blanks may remain behind
   what the pattern matched: `c4 'ab'` matches `ab`, `ab+` and `ab++`, but not `ab+++`.
 - The empty pattern (only a `string` can be one) matches an empty left operand only.
+- A `#` at the very end of the pattern, after the trailing blanks are treated, escapes nothing. The keyword
+  documentation does not say what it does; abap2go defines that such a pattern matches nothing, whatever the left
+  operand: `CP` is false, `NP` true, and `sy-fdpos` is the length of the left operand. This holds for a pattern of
+  any kind, a literal, a data object, a subfield or an expression, and is not a syntax error (2026-11-29). `c3 'ab#'`
+  is such a pattern, `c4 'ab#'` is not: there the `#` escapes the blank that the field holds behind it.
 - An empty left operand matched against a pattern that starts with `*` and holds something else than `*` is matched
   like a single blank: `` `` CP `*+` `` is true, `` `` CP `+` `` and `` `` CP `*a` `` are false.
 - `sy-fdpos` of a match is 0 if the pattern does not start with `*`, or consists of `*` only. Otherwise it is the
@@ -476,10 +483,6 @@ program, while the same error in an arithmetic expression is a catchable excepti
   the string operators) and internal tables (also `IS INITIAL` of them), reference variables, and the places that
   compare without an `IF`: `READ TABLE … WITH KEY`, table keys, `SORT` (with `AS TEXT`),
   `DELETE ADJACENT DUPLICATES`, `COLLECT`.
-- **A `#` that escapes nothing**, at the very end of a `CP` pattern (of a `string`, or of a field that it fills to the
-  end): usually nothing matches such a pattern, but not always, depending on the types, and no rule is known that
-  gives the exceptions. Not specified, no cells. abap2go has to refuse such a literal pattern and to decide what a
-  computed one does.
 - **A numeric built-in function as the right operand** of a string, byte or bit operator (`c CS strlen( s )`) is
   expected to pass the syntax check and then to behave like the numeric comparison `=` (`<>` for `CN`, `NA`, `NS`,
   `NP`), without setting `sy-fdpos`. Not specified further, no cells; to be refused at build time.

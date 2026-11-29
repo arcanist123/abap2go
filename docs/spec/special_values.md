@@ -10,7 +10,8 @@ it); the rest is worked out cell by cell.
 **Status (2026-11-28): implemented** for the statements the compiler compiles (see "Implementation" below). The Go
 tests run the test cases on the generic path (`runtime/go/abap/table_test.go`) and the end-to-end runner
 (`test/cells/`) compiles them; cells of operations that come later (the other numeric functions, `EXACT` of a data
-object, string templates, `IS INITIAL`) count as unsupported until their step. The special value cells are in:
+object) and what the compiler does not compile yet (string templates, `IS INITIAL`) count as unsupported until their
+step. The special value cells are in:
 
 | File in `runtime/go/abap/testdata/` | Cells | Content |
 |---|---|---|
