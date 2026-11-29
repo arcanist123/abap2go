@@ -2,7 +2,8 @@ package abap
 
 // String templates: the text of an embedded expression |{ x options }| (docs/spec/templates.md). Embed formats a data
 // object, literal or value of a function, EmbedCalculated an arithmetic expression; the text of the numbers is made in
-// template_number.go. The options that are not specified yet (CURRENCY, NUMBER, XSD, …) do not exist here.
+// template_number.go, those of XSD and ALPHA in template_text.go. The options that are not specified yet (CURRENCY,
+// NUMBER, DATE, …) do not exist here.
 
 import (
 	"fmt"
@@ -24,6 +25,8 @@ const (
 	OptionDecimals
 	OptionStyle
 	OptionExponent
+	OptionXSD
+	OptionAlpha
 	templateOptions
 )
 
@@ -55,6 +58,13 @@ const (
 	StyleScientificWithLeadingZero int32 = 4
 	StyleScalePreservingScientific int32 = 5
 	StyleEngineering               int32 = 6
+
+	XSDNo  int32 = 0
+	XSDYes int32 = 1 // any other value is as XSDNo
+
+	AlphaRaw int32 = 0
+	AlphaOut int32 = 1
+	AlphaIn  int32 = 2
 
 	// ExponentPreserve is EXPONENT = cl_abap_format=>exp_preserve: the exponent of the scientific notation.
 	ExponentPreserve int32 = math.MaxInt32
@@ -172,18 +182,32 @@ func templateText(operand func() (templateOperand, error), list []TemplateSettin
 	if err != nil {
 		return "", err
 	}
-	if err := s.check(OptionZero, ZeroYes, ZeroNo); err != nil {
-		return "", err
+	xsd := s.get(OptionXSD, XSDNo) == XSDYes
+	if !xsd { // with XSD = YES the value of ZERO is not checked
+		if err := s.check(OptionZero, ZeroYes, ZeroNo); err != nil {
+			return "", err
+		}
+	}
+	alpha := s.get(OptionAlpha, AlphaRaw)
+	if alpha == AlphaIn || alpha == AlphaOut {
+		text, err := alphaText(x.v.(string), alpha == AlphaIn, s)
+		if err != nil {
+			return "", err
+		}
+		return caseMapped(text, s), nil // ALIGN and PAD are excluded, and the value of CASE is not checked
 	}
 	numeric := isNumeric(x.t.Kind)
 	var text string
 	if !numeric || s.get(OptionZero, ZeroYes) != ZeroNo || !x.isZero() {
-		if numeric {
+		switch {
+		case xsd:
+			text, err = xsdText(x)
+		case numeric:
 			var n string
 			if n, err = templateNumberText(x, s); err == nil {
 				text = FromUTF8(n)
 			}
-		} else {
+		default:
 			text, err = characterText(x.t, x.v, s)
 		}
 		if err != nil {
@@ -197,21 +221,40 @@ func templateText(operand func() (templateOperand, error), list []TemplateSettin
 		}
 		if numeric {
 			text = signed(text, s.get(OptionSign, SignLeft))
-		} else if text != "" {
-			if err := s.check(OptionCase, CaseRaw, CaseLower); err != nil {
-				return "", err
+		}
+		// the Base64 text of XSD = YES keeps its case
+		if !xsd || x.t.Kind != KindX && x.t.Kind != KindXString {
+			// a number takes the case of its letters (the E of an exponent); a value that names no case is checked for
+			// a number with XSD = YES only
+			if (!numeric || xsd) && text != "" {
+				if err := s.check(OptionCase, CaseRaw, CaseLower); err != nil {
+					return "", err
+				}
 			}
+			text = caseMapped(text, s)
 		}
-		// a number takes the case of its letters (the E of an exponent); a value that names no case is not checked
-		switch s.get(OptionCase, CaseRaw) {
-		case CaseUpper:
-			text = mapUnits(text, upperUnit)
-		case CaseLower:
-			text = mapUnits(text, lowerUnit)
-		}
+	}
+	// An ALPHA that names no format is as RAW. For a c or n whose text is shorter than the field ABAP leaves the rest
+	// as it was in memory, unless WIDTH gives the length
+	if alpha != AlphaRaw && (x.t.Kind == KindC || x.t.Kind == KindN) && s.get(OptionWidth, 0) == 0 &&
+		textLen(text) < textLen(x.v.(string)) {
+		return "", &RuntimeError{Name: "RUNT_INTERNAL_ERROR", Text: "a value of ALPHA that has no result"}
 	}
 	return padded(text, s)
 }
+
+// caseMapped applies CASE; a value that names no case changes nothing.
+func caseMapped(text string, s *settings) string {
+	switch s.get(OptionCase, CaseRaw) {
+	case CaseUpper:
+		return mapUnits(text, upperUnit)
+	case CaseLower:
+		return mapUnits(text, lowerUnit)
+	}
+	return text
+}
+
+var errNoWidthResult = &RuntimeError{Name: "RUNT_INTERNAL_ERROR", Text: "a width of a string template that has no result"}
 
 // padded applies WIDTH, ALIGN and PAD.
 func padded(text string, s *settings) (string, error) {
@@ -222,7 +265,7 @@ func padded(text string, s *settings) (string, error) {
 	align := s.get(OptionAlign, AlignLeft)
 	// two widths give no result in ABAP, which ends the session or does not return
 	if width < 0 && align == AlignCenter || width-length < math.MinInt32 {
-		return "", &RuntimeError{Name: "RUNT_INTERNAL_ERROR", Text: "a width of a string template that has no result"}
+		return "", errNoWidthResult
 	}
 	if width <= length {
 		return text, nil

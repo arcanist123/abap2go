@@ -10,8 +10,10 @@ import (
 )
 
 // The cells of string templates: the text of one embedded expression, without format options (template.tsv), with
-// those of layout, case and sign (template_options.tsv), with those of numbers (template_numbers.tsv) and of special
-// values (special_template.tsv). Cells with an option the runtime does not have are unsupported.
+// those of layout, case and sign (template_options.tsv), with those of numbers (template_numbers.tsv), with XSD and
+// ALPHA (template_xsd_alpha.tsv) and of special values (special_template.tsv), and the cells of &&
+// (template_chain.tsv). Cells with an option the runtime does not have are unsupported. The compiler decodes literal
+// parts, so template_literals.tsv is run end to end only.
 
 func TestTemplateTable(t *testing.T) {
 	runTable(t, "template.tsv", 4, 1, templateCell)
@@ -27,6 +29,27 @@ func TestTemplateOptionsTable(t *testing.T) {
 
 func TestTemplateNumbersTable(t *testing.T) {
 	runTable(t, "template_numbers.tsv", 4, 1, templateCell)
+}
+
+func TestTemplateXSDAlphaTable(t *testing.T) {
+	runTable(t, "template_xsd_alpha.tsv", 4, 1, templateCell)
+}
+
+func TestTemplateChainTable(t *testing.T) {
+	runTable(t, "template_chain.tsv", 5, 1, func(t *testing.T, cols []string, _ string) string {
+		var operands []ChainOperand
+		for i := 0; i < 4; i += 2 {
+			typ := parseTypeName(t, cols[i])
+			v := templateValue(t, typ, unbracket(cols[i+1]))
+			checkValue(t, typ, v)
+			operands = append(operands, ChainOperand{typ, v})
+		}
+		r, err := attempt(func() (any, error) { return Chain(operands...) })
+		if err != nil {
+			return describe(err)
+		}
+		return "[" + ToUTF8(r.(string)) + "]"
+	})
 }
 
 func templateCell(t *testing.T, cols []string, want string) string {
@@ -62,14 +85,16 @@ func templateValue(t *testing.T, typ Type, value string) any {
 
 var templateOptionNames = map[string]TemplateOption{"WIDTH": OptionWidth, "ALIGN": OptionAlign, "PAD": OptionPad,
 	"CASE": OptionCase, "SIGN": OptionSign, "ZERO": OptionZero, "DECIMALS": OptionDecimals, "STYLE": OptionStyle,
-	"EXPONENT": OptionExponent}
+	"EXPONENT": OptionExponent, "XSD": OptionXSD, "ALPHA": OptionAlpha}
 
 var templateKeywords = map[TemplateOption]map[string]int32{
 	OptionAlign: {"LEFT": AlignLeft, "RIGHT": AlignRight, "CENTER": AlignCenter},
 	OptionCase:  {"RAW": CaseRaw, "UPPER": CaseUpper, "LOWER": CaseLower},
 	OptionSign: {"LEFT": SignLeft, "LEFTPLUS": SignLeftPlus, "LEFTSPACE": SignLeftSpace, "RIGHT": SignRight,
 		"RIGHTPLUS": SignRightPlus, "RIGHTSPACE": SignRightSpace},
-	OptionZero: {"YES": ZeroYes, "NO": ZeroNo},
+	OptionZero:  {"YES": ZeroYes, "NO": ZeroNo},
+	OptionXSD:   {"YES": XSDYes, "NO": XSDNo},
+	OptionAlpha: {"RAW": AlphaRaw, "OUT": AlphaOut, "IN": AlphaIn},
 	OptionStyle: {"SIMPLE": StyleSimple, "SIGN_AS_POSTFIX": StyleSignAsPostfix,
 		"SCALE_PRESERVING": StyleScalePreserving, "SCIENTIFIC": StyleScientific,
 		"SCIENTIFIC_WITH_LEADING_ZERO": StyleScientificWithLeadingZero,

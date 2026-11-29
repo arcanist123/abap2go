@@ -6,17 +6,26 @@ its literal parts and for an embedded expression `{ x }` of each elementary kind
 and the chaining operator `&&`. The structure follows the ABAP keyword documentation, *String Templates*, *Embedded
 Expressions* and *Formatting Options*.
 
-**Status (2026-11-29).** Specified: the text of an embedded expression without format options, with 1,991 cells
-([`template.tsv`](../../runtime/go/abap/testdata/template.tsv)), the options `WIDTH`, `ALIGN`, `PAD`, `CASE`,
-`SIGN` and `ZERO`, with 3,819 cells
-([`template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv)), and `DECIMALS`, `STYLE` and
-`EXPONENT`, with 20,648 cells ([`template_numbers.tsv`](../../runtime/go/abap/testdata/template_numbers.tsv)) and 368
-on calculated expressions in [`calculation_contexts.tsv`](../../runtime/go/abap/testdata/calculation_contexts.tsv).
+**Status (2026-11-29).** Specified, each with its cells:
+- the literal parts, 112 cells ([`template_literals.tsv`](../../runtime/go/abap/testdata/template_literals.tsv))
+- the text of an embedded expression without format options, 1,991 cells
+  ([`template.tsv`](../../runtime/go/abap/testdata/template.tsv))
+- the options `WIDTH`, `ALIGN`, `PAD`, `CASE`, `SIGN` and `ZERO`, 3,819 cells
+  ([`template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv))
+- `DECIMALS`, `STYLE` and `EXPONENT`, 20,648 cells
+  ([`template_numbers.tsv`](../../runtime/go/abap/testdata/template_numbers.tsv))
+- `XSD` and `ALPHA`, 5,979 cells
+  ([`template_xsd_alpha.tsv`](../../runtime/go/abap/testdata/template_xsd_alpha.tsv))
+- the chaining operator `&&`, 545 cells
+  ([`template_chain.tsv`](../../runtime/go/abap/testdata/template_chain.tsv))
+- options on calculated expressions, 378 cells in
+  [`calculation_contexts.tsv`](../../runtime/go/abap/testdata/calculation_contexts.tsv)
+
 The rest of the inventory below lists what is to be specified. The special values in templates are specified in
 [special_values.md](special_values.md), "String templates", with 315 cells (`special_template.tsv`), and the embedded
 arithmetic expressions in [calculation.md](calculation.md) (calculation type, 77 cells of
-`calculation_contexts.tsv`). The runtime has what is specified here (`runtime/go/abap/template.go`); the compiler does
-not compile string templates yet.
+`calculation_contexts.tsv`). The runtime has what is specified here (`runtime/go/abap/template.go`,
+`template_number.go`, `template_text.go`); the compiler does not compile string templates yet.
 
 `WRITE` takes strings only ([compiler_roadmap.md](../compiler_roadmap.md), "Purpose"), so string templates are
 where a program formats a value. [write.md](write.md) stays as the reference for the options that follow the user
@@ -40,9 +49,24 @@ settings, as far as the templates reuse its rules.
 
 ## Literal parts
 
-To be specified: the escape sequences `\|`, `\{`, `\}`, `\\`, `\n`, `\r`, `\t`, characters outside the Basic
-Multilingual Plane in a literal part, a template spread over several lines, and the syntax errors of unescaped or
-unknown sequences.
+Specified 2026-11-29. Every character between the delimiters `|` and an embedded expression stands for itself, quotes,
+backquotes, `"` and leading and trailing blanks included, except for these:
+
+| Written | Stands for |
+|---|---|
+| `\|`, `\{`, `\}`, `\\` | `|`, `{`, `}`, a backslash |
+| `\n` | U+000A |
+| `\r` | U+000D |
+| `\t` | U+0009 |
+
+Syntax errors: a backslash in front of any other character; a `|`, `{` or `}` without a backslash where it does not
+delimit; a line break in a literal part; an embedded expression without a blank after `{` and before `}`, or an empty
+one. A template is of type `string`; `||` is the empty string.
+
+An embedded expression may run over several lines and hold comments, and it may hold a template of its own.
+
+Literal parts are decoded when the program is built, so the runtime has nothing for them, and the cells of
+[`template_literals.tsv`](../../runtime/go/abap/testdata/template_literals.tsv) run end to end only.
 
 ## Embedded expressions without format options
 
@@ -174,8 +198,8 @@ cells expect `DUMP:RUNT_INTERNAL_ERROR`; this result is abap2go's, not ABAP's.
 
 **With the other options**, as far as written down yet (the rows below complete it): `SIGN` cannot be combined with
 `STYLE`, `XSD` and `DATE`, `ZERO` not with `TIMESTAMP`, `TIMEZONE` and `DATE` (syntax errors); `SIGN` and `ZERO` with
-`CURRENCY`, `NUMBER` and `DECIMALS`, and `ZERO` with `XSD`, are valid. `ALPHA` excludes `ALIGN` and `PAD` and takes
-`WIDTH` and `CASE`.
+`CURRENCY`, `NUMBER` and `DECIMALS`, and `ZERO` with `XSD`, are valid. [`ALPHA`](#alpha) takes `WIDTH` and `CASE`
+only.
 
 ### Numbers: `DECIMALS`, `STYLE`, `EXPONENT`
 
@@ -304,14 +328,87 @@ numeric kind; `exp_preserve` is as without it.
 initial value is as many blanks. Any other `n` raises `CX_SY_CONVERSION_NO_DATE_TIME`, before the values of the other
 options are checked; -2147483648 is as without the option.
 
+### XML Schema form: `XSD`
+
+Specified 2026-11-29. `XSD = YES` gives the value in the form of XML Schema; `XSD = NO`, the default, is as without
+the option. A statically typed operand and a generic one give the same text.
+
+**The kinds.** Every kind, an arithmetic expression, a function and a literal.
+
+**The values.** The keyword, or a dynamic value as for `ALIGN`: 1 is `YES`, every other number is `NO`, without an
+exception.
+
+**Combinations.** `XSD` takes `WIDTH`, `ALIGN`, `PAD`, `CASE` and, for a numeric operand, `ZERO`. With `SIGN`,
+`DECIMALS`, `STYLE`, `EXPONENT`, `CURRENCY`, `NUMBER`, `COUNTRY`, `ALPHA`, `DATE`, `TIME`, `TIMESTAMP` or `TIMEZONE`
+it is a syntax error, whatever its value.
+
+| Kind | Text with `XSD = YES` | Examples |
+|---|---|---|
+| `c`, `string` | as without options, the characters of XML not escaped | `<&>` is `<&>` |
+| `n` | the characters of the field, which all have to be digits, else `CX_SY_CONVERSION_NO_NUMBER` | `00123` |
+| `d` | the characters of the field with `-` after the fourth and the sixth, whatever they are | `2024-02-29`, `0000-00-00`, an `2024` and blanks is `2024-  -  ` |
+| `t` | the characters with `:` after the second and the fourth | `12:34:56`, `24:00:00` |
+| `x`, `xstring` | Base64; an `x` field without the zero bytes at its end | `0AFF` is `Cv8=`, the `x` `0100` is `AQ==`, the `xstring` `0000` is `AAA=` |
+| `i`, `int8`, `b`, `s` | as without options | `-7` |
+| `p` | without the trailing zeros of its decimals, one decimal staying | `1.50` is `1.5`, `0.00` is `0.0`, a `p` without decimals `100` |
+| `f` | scientific notation: the 17 digits without trailing zeros, one decimal staying, and the exponent as short as it is; zero of either sign is `0` | `1.5E0`, `1.0E23`, `9.9999999999999995E-8`; `INF`, `-INF`, `NaN` |
+| `decfloat16`, `decfloat34` | the form of the move into a `string` ([conversion.md](conversion.md), **ieee**), scale and sign of a zero kept | `1.50`, `-0`, `1E+2`; `Infinity`, `-Infinity`, `NaN`, `-NaN` |
+| `utclong` | `YYYY-MM-DDThh:mm:ss` with the decimals of the second without trailing zeros, then `Z`; the initial value is empty | `2024-02-29T12:34:56.5Z` |
+
+A calculated `p` takes the text it has without options and then loses the zeros as above (`p * 1` with a `p` of 7.00
+is `7.0`, `p / 1` is `7`).
+
+**The order at run time** differs from that [above](#layout-case-and-sign-width-align-pad-case-sign-zero) with
+`XSD = YES`:
+- the value of `ZERO` is not checked. `ZERO = NO` empties a zero as without `XSD`;
+- the value of `CASE` is checked for every text that is not empty, that of a number too, and the case of its letters
+  changes (`1.5e30`, `2024-02-29t12:34:56z`);
+- the Base64 text of `x` and `xstring` keeps its case, and the value of `CASE` is not checked for them.
+
+**Dictionary types.** Some data elements of the dictionary have a form of their own, given by their domain (a date
+type for XML whose initial value is empty, a truth value written `true` or `false`, a time stamp in `p` written as a
+date and time). They are not specified: no package type of milestone 1 has such a domain, and a build is to refuse
+`XSD` on one.
+
+### `ALPHA`
+
+Specified 2026-11-29. `ALPHA = IN` fills a number given as text with leading zeros, `ALPHA = OUT` removes them;
+`ALPHA = RAW`, the default, is as without the option. A statically typed operand and a generic one give the same text.
+
+**The kinds.** `c`, `n`, `string`, a text literal, and a generic operand that can be one of these (`clike`,
+`csequence`, `data`, `simple`, `any`). Every other kind is a syntax error, `d` and `t` included.
+
+**The values.** The keyword, or a dynamic value as for `ALIGN`: 0 is `RAW`, 1 `OUT`, 2 `IN`.
+
+**Combinations.** `ALPHA` takes `WIDTH` and `CASE`; every other option is a syntax error.
+
+**`IN` and `OUT`** work on the characters of the whole field, the trailing blanks of a `c` included. *Blanks* are here
+the white space characters of Unicode (U+0009 to U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028,
+U+2029, U+202F, U+205F, U+3000) and U+001C to U+001F.
+
+- A text that consists of the digits `0` to `9` once the blanks at both ends are gone loses its leading zeros, one
+  digit staying. It is filled to the length of the result with zeros on the left (`IN`) or blanks on the right
+  (`OUT`): ` 12 ` in a `c` of length 5 is `00012` and `12   `.
+- Any other text, an empty or blank one included, is the same for both: it loses the blanks at its end only and is
+  filled with blanks on the right to the length of the result.
+- The length of the result is `WIDTH`; without it, or with 0, it is the length of the operand, for a `string` its
+  current length. It is never less than the characters that remain, so a negative `WIDTH` or a small one cuts
+  nothing (`00123` with `IN` and `WIDTH = 1` is `123`).
+- A result longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE`. A `WIDTH` more than 2³¹ below the
+  number of characters that remain ends the program with `RUNT_INTERNAL_ERROR`, as without `ALPHA`.
+- `CASE` applies to the result; a value that names no case changes nothing and raises nothing.
+
+**A number that names no format** is as `RAW`, without an exception, with one exception to that. For a `c` or `n`
+without `WIDTH` (or with 0) whose text is shorter than the field, ABAP is expected to give a text of the length of
+the field whose rest holds whatever the memory held. abap2go ends the program then with `RUNT_INTERNAL_ERROR`, which
+is abap2go's result, not ABAP's.
+
 ### The other options
 
 | Option | Values | To settle |
 |---|---|---|
-| `XSD` | `YES`, `NO` | the XML Schema form of every kind; which options it excludes |
 | `CURRENCY` | a currency key | the decimals it reads, a key that is not in the setup |
 | `NUMBER` | `RAW`, `USER`, `ENVIRONMENT` | the separators of the user settings and of the country |
-| `ALPHA` | `IN`, `OUT`, `RAW` | the kinds it applies to; with `WIDTH` |
 | `DATE` | `RAW`, `ISO`, `USER`, `ENVIRONMENT` | an invalid date; the date formats of the user settings |
 | `TIME` | `RAW`, `ISO`, `USER`, `ENVIRONMENT` | an invalid time; the 12-hour formats |
 | `TIMESTAMP` | `SPACE`, `ISO`, `USER`, `ENVIRONMENT` | `p` time stamps and `utclong` |
@@ -323,8 +420,23 @@ that has one: its values and a value that names no format.
 
 ## Chaining with `&&`
 
-To be specified: the operands it takes (character-like, and what an operand of another kind is converted with),
-trailing blanks of `c` operands, and its priority against string templates.
+Specified 2026-11-29. `a && b` joins two operands into a text of type `string`, whatever their types; an inline
+declaration from it is a `string`. Each operand gives the text that `|{ x }|` gives
+([above](#embedded-expressions-without-format-options)): a `c`, `n`, `d` or `t` loses its trailing blanks, a `string`
+keeps them, `x` gives hexadecimal digits, and a number is formatted (`-7`, a `p` of 1.5 with two decimals `1.50`),
+which differs from the move of a number into a `string`. So `'a ' && ' ' && 'c'` is `ac`. A longer chain is the join
+of all its operands.
+
+**Operands.** A data object of any elementary kind, a literal, a template, a built-in function with a character-like
+result, `CONV` to a type that is not generic, a system field and a constant. Syntax errors: an arithmetic expression,
+a numeric function (`strlen( )`, `abs( )`), a chain or a data object in parentheses, `CONV c( )`, and `&&` without a
+blank on either side. A chain is an operand of a comparison, the operand of `CASE`, an argument of a function and an
+embedded expression, but not an operand after `WHEN`, and it takes no part in an arithmetic calculation.
+
+`a &&= b` is `a = a && b`: the string is moved into `a`, of whatever type (an `i` of -7 followed by `` `1` `` becomes
+-71). `b` is an operand as above, or a chain.
+
+A result longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE`.
 
 ## The static input
 
@@ -356,6 +468,21 @@ in every style, `DECIMALS` and `EXPONENT` from the smallest to the largest value
 options above, and the syntax errors. The cells of calculated expressions, functions and literals stand at the end of
 `calculation_contexts.tsv`. Without cells: results longer than 7,000 characters whose point is more than 80
 characters from both ends.
+
+[`runtime/go/abap/testdata/template_xsd_alpha.tsv`](../../runtime/go/abap/testdata/template_xsd_alpha.tsv) holds the
+cells of `XSD` and `ALPHA`: 4,538 texts, 357 exceptions, 1,063 syntax errors and 21 runtime errors. They cover every
+kind with `XSD`, its boundaries and invalid contents, `ALPHA` with texts of digits, other texts and blank characters,
+every `WIDTH` around the length of the text, negative and huge ones, the dynamic values, the combinations with the
+options above and the order of the checks. The cells of calculated expressions, functions and literals stand at the
+end of `calculation_contexts.tsv`. Without cells: operands with control characters or line separators, which the
+notation does not hold, and results longer than 300 characters.
+
+[`runtime/go/abap/testdata/template_chain.tsv`](../../runtime/go/abap/testdata/template_chain.tsv) holds the cells of
+`&&`: type and value of two operands, and the text. They cover every kind on both sides.
+
+[`runtime/go/abap/testdata/template_literals.tsv`](../../runtime/go/abap/testdata/template_literals.tsv) holds the
+cells of the literal parts: every printable ASCII character after a backslash, the unescaped delimiters and templates
+without data objects. Without cells: templates over several lines.
 
 To come: the cells of the other options, with the expected text or exception, and the setup for the options that
 read one.
