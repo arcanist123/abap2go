@@ -205,8 +205,10 @@ through the dump, and the lowering imports nothing from abaplint.
      (`template_numbers.tsv`) and 368 on calculated expressions in `calculation_contexts.tsv`; `XSD` and `ALPHA`,
      5,979 cells (`template_xsd_alpha.tsv`) and 10 in `calculation_contexts.tsv`, `&&`, 545 cells
      (`template_chain.tsv`), the literal parts, 112 cells (`template_literals.tsv`), and the runtime for everything
-     specified so far (under "The compiler"). Next: the options that read the session (`CURRENCY`, `NUMBER`, `DATE`,
-     `TIME`, `TIMESTAMP`, `TIMEZONE`, `COUNTRY`).
+     specified so far (under "The compiler"). Done 2026-11-29: the options that read the session `CURRENCY`, `NUMBER`,
+     `DATE`, `TIME`, `TIMESTAMP` and `COUNTRY`, 14,998 cells (`template_session.tsv`), with the 12-hour time formats and
+     the runtime. Next:
+     `TIMEZONE`, with the shape of a time zone entry of the user setup file.
      Valid code with `EXPONENT` that abaplint rejected (arcanist123/abaplint#43) is fixed by PR abaplint#4857 (merged
      2026-11-29), in the patch since 2026-11-29.
      **Priority (set 2026-11-28): abaplint's handling of the format options**, before the next round is specified. The
@@ -411,10 +413,12 @@ Done:
   embedded expression without format options and with `WIDTH`, `ALIGN`, `PAD`, `CASE`, `SIGN`, `ZERO`, `DECIMALS`,
   `STYLE` and `EXPONENT`. Every cell of `template.tsv`, `template_options.tsv`, `template_numbers.tsv`,
   `calculation_contexts.tsv` and `case_upper.tsv` that says something about the generic path passes. So do those of
-  `XSD` and `ALPHA` (`abap/template_text.go`) and of `&&` (`abap.Chain`), and 261 of `special_template.tsv`; its other
-  54 need `NUMBER`, `CURRENCY` or `COUNTRY`. The generic path now has 6,036
-  unsupported cells and 7 pending ones. End to end the template cells wait for step 7, those with `EXPONENT` too
-  since PR abaplint#4857 (arcanist123/abaplint#43)
+  `XSD` and `ALPHA` (`abap/template_text.go`) and of `&&` (`abap.Chain`), every cell of `special_template.tsv`, and
+  those of `CURRENCY`, `NUMBER`, `DATE`, `TIME`, `TIMESTAMP` and `COUNTRY` (`template_session.tsv`,
+  `abap/template_session.go`), which take the user settings, the customizing and the country of `SET COUNTRY` from the
+  session. The generic path now has 5,982 unsupported cells and 7 pending ones. End to end the template cells wait for
+  step 7, those with `EXPONENT` too since PR abaplint#4857 (arcanist123/abaplint#43); `template_session.tsv` also needs
+  the end-to-end runner to start a program with a user setup
 - special values (2026-11-28, [spec/special_values.md](spec/special_values.md), `runtime/go/abap/special.go`): a
   decimal floating point value holds the infinities and NaN (`form`), the runtime sets the sign of an `f` NaN, and
   conversions, arithmetic, comparisons, `DO` and subfields follow the specification; the compiler compares two

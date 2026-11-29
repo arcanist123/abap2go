@@ -147,8 +147,12 @@ func packedText(d decimal, decimals int32) (string, error) {
 	if negative && r.isZero() && cut > (scale+1)/2 {
 		negative = cut-1 <= 100 && new(big.Int).Quo(d.coef, pow10(int(cut-1))).Sign() != 0
 	}
-	text := r.plain()
-	// a field of 45 characters whose last holds the sign of a positive number, 44 for the digits of a negative one
+	return packedField(r.plain(), negative), nil
+}
+
+// packedField is the digits of a p, with or without a point, as its field of 45 characters holds them: the last
+// character holds the sign of a positive number, 44 are for those of a negative one.
+func packedField(text string, negative bool) string {
 	limit := 45
 	if negative {
 		limit = 44
@@ -157,12 +161,12 @@ func packedText(d decimal, decimals int32) (string, error) {
 		text = "*" + text[len(text)-limit+1:]
 	}
 	if negative {
-		return "-" + text, nil
+		return "-" + text
 	}
 	if len(text) > 44 {
 		text = text[:44]
 	}
-	return text, nil
+	return text
 }
 
 // --- f

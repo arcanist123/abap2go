@@ -1,0 +1,29 @@
+{
+  "users": [
+    { "user": "u1", "decimalNotation": " ", "dateFormat": "1", "timeFormat": "0" },
+    { "user": "u2", "decimalNotation": "X", "dateFormat": "2", "timeFormat": "0" },
+    { "user": "u3", "decimalNotation": "Y", "dateFormat": "3", "timeFormat": "0" },
+    { "user": "u41", "decimalNotation": " ", "dateFormat": "4", "timeFormat": "1" },
+    { "user": "u52", "decimalNotation": "X", "dateFormat": "5", "timeFormat": "2" },
+    { "user": "u63", "decimalNotation": "Y", "dateFormat": "6", "timeFormat": "3" },
+    { "user": "u14", "decimalNotation": "Y", "dateFormat": "1", "timeFormat": "4" }
+  ],
+  "currencies": { "ZZ0": 0, "ZZ1": 1, "ZZ3": 3, "ZZ34": 3, "ZZ5N": 5, "ZZ7": 7, "ZZE": 14, "ZZ15": 15,
+    "ZZ16": 16, "ZZ17": 17, "ZZ20": 20, "ZZ30": 30, "ZZ31": 31, "ZZ32": 32, "ZZ33": 33, "ZZ44": 44, "ZZ45": 45,
+    "ZZ63": 63, "ZZ100": 100, "ZZ255": 255 },
+  "countries": {
+    "Z1": { "decimalNotation": " ", "dateFormat": "1", "timeFormat": "0" },
+    "Z2": { "decimalNotation": "X", "dateFormat": "2", "timeFormat": "0" },
+    "Z4": { "decimalNotation": " ", "dateFormat": "4", "timeFormat": "0" },
+    "Z5": { "decimalNotation": "X", "dateFormat": "5", "timeFormat": "0" },
+    "Z03": { "decimalNotation": " ", "dateFormat": "3", "timeFormat": "0" },
+    "Z06": { "decimalNotation": " ", "dateFormat": "6", "timeFormat": "0" },
+    "ZY1": { "decimalNotation": "Y", "dateFormat": "1", "timeFormat": "0" },
+    "ZY3": { "decimalNotation": "Y", "dateFormat": "3", "timeFormat": "0" },
+    "ZX6": { "decimalNotation": "X", "dateFormat": "6", "timeFormat": "0" },
+    "ZT1": { "decimalNotation": " ", "dateFormat": "1", "timeFormat": "1" },
+    "ZT2": { "decimalNotation": "X", "dateFormat": "2", "timeFormat": "2" },
+    "ZT3": { "decimalNotation": "Y", "dateFormat": "4", "timeFormat": "3" },
+    "ZT4": { "decimalNotation": "X", "dateFormat": "5", "timeFormat": "4" }
+  }
+}

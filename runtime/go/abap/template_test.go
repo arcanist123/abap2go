@@ -11,9 +11,9 @@ import (
 
 // The cells of string templates: the text of one embedded expression, without format options (template.tsv), with
 // those of layout, case and sign (template_options.tsv), with those of numbers (template_numbers.tsv), with XSD and
-// ALPHA (template_xsd_alpha.tsv) and of special values (special_template.tsv), and the cells of &&
-// (template_chain.tsv). Cells with an option the runtime does not have are unsupported. The compiler decodes literal
-// parts, so template_literals.tsv is run end to end only.
+// ALPHA (template_xsd_alpha.tsv), with the options that read the session (template_session.tsv) and of special values
+// (special_template.tsv), and the cells of && (template_chain.tsv). Cells with an option the runtime does not have are
+// unsupported. The compiler decodes literal parts, so template_literals.tsv is run end to end only.
 
 func TestTemplateTable(t *testing.T) {
 	runTable(t, "template.tsv", 4, 1, templateCell)
@@ -33,6 +33,43 @@ func TestTemplateNumbersTable(t *testing.T) {
 
 func TestTemplateXSDAlphaTable(t *testing.T) {
 	runTable(t, "template_xsd_alpha.tsv", 4, 1, templateCell)
+}
+
+// The session of a cell is a user of template_setup.json, and after a / the country SET COUNTRY chose. The expression
+// is that of the value a.
+func TestTemplateSessionTable(t *testing.T) {
+	sessions := map[string]*Session{}
+	runTable(t, "template_session.tsv", 6, 1, func(t *testing.T, cols []string, want string) string {
+		s := sessions[cols[0]]
+		if s == nil {
+			user, country, _ := strings.Cut(cols[0], "/")
+			var err error
+			if s, err = LoadUserSetup("testdata/template_setup.json", user); err != nil {
+				t.Fatal(err)
+			}
+			s.Country = country
+			sessions[cols[0]] = s
+		}
+		if want == "SYNTAX" {
+			panic(notRun("a syntax error with static types"))
+		}
+		typ := parseTypeName(t, cols[1])
+		v := templateValue(t, typ, unbracket(cols[2]))
+		checkValue(t, typ, v)
+		p := &exprParser{t: t, ops: map[string]*calcCellOperand{"a": {t: typ, v: v}}}
+		x := p.parse(cols[3])
+		r, err := attempt(func() (any, error) {
+			if x.op == "" {
+				xt, xv := x.value()
+				return Embed(s, xt, xv, templateSettings(t, cols[4])...)
+			}
+			return EmbedCalculated(s, x.expr(), templateSettings(t, cols[4])...)
+		})
+		if err != nil {
+			return describe(err)
+		}
+		return "[" + ToUTF8(r.(string)) + "]"
+	})
 }
 
 func TestTemplateChainTable(t *testing.T) {
@@ -67,8 +104,12 @@ func templateCell(t *testing.T, cols []string, want string) string {
 	return "[" + ToUTF8(r.(string)) + "]"
 }
 
-// templateSession is the session the cells run in: the default settings and empty customizing.
-func templateSession() *Session { return &Session{Settings: DefaultSettings} }
+// templateSession is the session the cells without a session of their own run in: the default settings and the country
+// Z2 of template_setup.json, which the special values are formatted with.
+func templateSession() *Session {
+	z2 := Country{DecimalNotation: 'X', DateFormat: '2', TimeFormat: '0'}
+	return &Session{Settings: DefaultSettings, Customizing: Customizing{Countries: map[string]Country{"Z2": z2}}}
+}
 
 // templateValue is the value of a cell: as cellValue, but a utclong is the one its text names, and the f written -0.0
 // is the negative zero (a move of that text, a pending cell of conversion.tsv).
@@ -88,14 +129,20 @@ func templateValue(t *testing.T, typ Type, value string) any {
 
 var templateOptionNames = map[string]TemplateOption{"WIDTH": OptionWidth, "ALIGN": OptionAlign, "PAD": OptionPad,
 	"CASE": OptionCase, "SIGN": OptionSign, "ZERO": OptionZero, "DECIMALS": OptionDecimals, "STYLE": OptionStyle,
-	"EXPONENT": OptionExponent, "XSD": OptionXSD, "ALPHA": OptionAlpha}
+	"EXPONENT": OptionExponent, "XSD": OptionXSD, "ALPHA": OptionAlpha, "CURRENCY": OptionCurrency,
+	"NUMBER": OptionNumber, "DATE": OptionDate, "TIME": OptionTime, "TIMESTAMP": OptionTimestamp, "COUNTRY": OptionCountry}
 
 var templateKeywords = map[TemplateOption]map[string]int32{
 	OptionAlign: {"LEFT": AlignLeft, "RIGHT": AlignRight, "CENTER": AlignCenter},
 	OptionCase:  {"RAW": CaseRaw, "UPPER": CaseUpper, "LOWER": CaseLower},
 	OptionSign: {"LEFT": SignLeft, "LEFTPLUS": SignLeftPlus, "LEFTSPACE": SignLeftSpace, "RIGHT": SignRight,
 		"RIGHTPLUS": SignRightPlus, "RIGHTSPACE": SignRightSpace},
-	OptionZero:  {"YES": ZeroYes, "NO": ZeroNo},
+	OptionZero:   {"YES": ZeroYes, "NO": ZeroNo},
+	OptionNumber: {"RAW": NumberRaw, "USER": NumberUser, "ENVIRONMENT": NumberEnvironment},
+	OptionDate:   {"RAW": DateRaw, "USER": DateUser, "ISO": DateISO, "ENVIRONMENT": DateEnvironment},
+	OptionTime:   {"RAW": TimeRaw, "ISO": TimeISO, "USER": TimeUser, "ENVIRONMENT": TimeEnvironment},
+	OptionTimestamp: {"SPACE": TimestampSpace, "ISO": TimestampISO, "USER": TimestampUser,
+		"ENVIRONMENT": TimestampEnvironment},
 	OptionXSD:   {"YES": XSDYes, "NO": XSDNo},
 	OptionAlpha: {"RAW": AlphaRaw, "OUT": AlphaOut, "IN": AlphaIn},
 	OptionStyle: {"SIMPLE": StyleSimple, "SIGN_AS_POSTFIX": StyleSignAsPostfix,
@@ -150,6 +197,16 @@ func templateSettings(t *testing.T, text string) []TemplateSetting {
 // templateSetting is an option with the data object its value gives. The value is evaluated when the list is read; a
 // value of these cells raises no exception before its conversion to i.
 func templateSetting(t *testing.T, o TemplateOption, value string) TemplateSetting {
+	if o == OptionCurrency || o == OptionCountry { // a character-like data object, a literal
+		text := ""
+		if value != "space" {
+			if len(value) < 2 || !strings.ContainsRune("'`", rune(value[0])) {
+				t.Fatalf("format option value %q", value)
+			}
+			text = value[1 : len(value)-1]
+		}
+		return TemplateSetting{Option: o, Type: TypeString, Value: FromUTF8(text)}
+	}
 	if value == "-2147483648" {
 		return Setting(o, math.MinInt32)
 	}

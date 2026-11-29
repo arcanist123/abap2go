@@ -28,7 +28,8 @@ type Settings struct {
 	DateFormat byte
 	// DecimalNotation is the decimal notation: ' ' 1.234.567,89, 'X' 1,234,567.89, 'Y' 1 234 567,89.
 	DecimalNotation byte
-	// TimeFormat is the time format: '0' 24 hours. The 12-hour formats are not supported yet.
+	// TimeFormat is the time format: '0' 24 hours, '1' and '2' 12 hours from 12 to 11 with AM/PM and am/pm, '3' and '4'
+	// 12 hours from 0 to 11 with AM/PM and am/pm.
 	TimeFormat byte
 	// TimeZone is the user's time zone, such as UTC or CET.
 	TimeZone string
@@ -78,7 +79,9 @@ func (c Customizing) CurrencyDecimals(currency string) int {
 type Session struct {
 	Settings    Settings
 	Customizing Customizing
-	Sy          Sy
+	// Country is the country SET COUNTRY chose for the formats of the session, "" for those of the user.
+	Country string
+	Sy      Sy
 	// handlers has a frame per running TRY, innermost last: the classes of its CATCH clauses (see Try).
 	handlers [][][]string
 }
@@ -211,10 +214,8 @@ func setFormats(date, decimal, time *string, dateFormat, decimalNotation, timeFo
 	}
 	if time != nil {
 		switch v := *time; v {
-		case "0":
+		case "0", "1", "2", "3", "4":
 			*timeFormat = v[0]
-		case "1", "2", "3", "4":
-			return fmt.Errorf("time format %s is not supported yet", v)
 		default:
 			return fmt.Errorf("time format %q is not a time format (0 to 4)", v)
 		}
