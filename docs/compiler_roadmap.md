@@ -205,10 +205,11 @@ through the dump, and the lowering imports nothing from abaplint.
      (`template_numbers.tsv`) and 368 on calculated expressions in `calculation_contexts.tsv`, and the runtime for
      everything specified so far (under "The compiler"). Next: the other options (`XSD`, `CURRENCY`, `NUMBER`,
      `ALPHA`, `DATE`, `TIME`, `TIMESTAMP`, `TIMEZONE`, `COUNTRY`), the literal parts and `&&`.
-     Valid code with `EXPONENT` that abaplint rejects (arcanist123/abaplint#43) is open.
+     Valid code with `EXPONENT` that abaplint rejected (arcanist123/abaplint#43) is fixed by PR abaplint#4857 (open),
+     in the patch since 2026-11-29.
      **Priority (set 2026-11-28): abaplint's handling of the format options**, before the next round is specified. The
      options that did not parse (arcanist123/abaplint#37, 797 cells) are valid code: fixed in abaplint, PR
-     abaplint#4853 (open), in the patch since 2026-11-29 ([abaplint_roadmap.md](abaplint_roadmap.md), "Now").
+     abaplint#4853 (merged 2026-11-29), in the patch since 2026-11-29 ([abaplint_roadmap.md](abaplint_roadmap.md), "Now").
      Invalid code that abaplint accepts (arcanist123/abaplint#38 to arcanist123/abaplint#42) is neither fixed there nor
      checked in layer 2 (2026-11-29, "Valid input is assumed" in [aot_for_abap.md](aot_for_abap.md)): its result is
      undefined
@@ -299,7 +300,7 @@ Done:
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
   `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.125 since 2026-11-28; the patch holds #4631, #4633,
-  #4635, #4849 to #4851, #4853 and #4854. The PRs that only add checks leave the patch as layer 2 takes them over,
+  #4635, #4849 to #4851, #4853, #4854 and #4857. The PRs that only add checks leave the patch as layer 2 takes them over,
   and #4684 (EXEC SQL and AMDP, which the compiler does not compile) is dropped. The fixes the compiler's
   features rest on (all work in abaplint: [abaplint_roadmap.md](abaplint_roadmap.md)):
   - `WRITE` of a utclong (abaplint#4700, PR abaplint#4701), which now compiles; released in 2.120.119, so no
@@ -414,9 +415,8 @@ Done:
   `STYLE` and `EXPONENT`. Every cell of `template.tsv`, `template_options.tsv`, `template_numbers.tsv`,
   `calculation_contexts.tsv` and `case_upper.tsv` that says something about the generic path passes, and 249 of
   `special_template.tsv`; its other 66 need `NUMBER`, `XSD`, `CURRENCY` or `COUNTRY`. The generic path now has 2,207
-  unsupported cells and 7 pending ones. End to end the template cells wait for step 7; 280 of
-  `template_numbers.tsv` and 30 of `calculation_contexts.tsv` are pending because abaplint rejects them
-  (arcanist123/abaplint#43)
+  unsupported cells and 7 pending ones. End to end the template cells wait for step 7, those with `EXPONENT` too
+  since PR abaplint#4857 (arcanist123/abaplint#43)
 - special values (2026-11-28, [spec/special_values.md](spec/special_values.md), `runtime/go/abap/special.go`): a
   decimal floating point value holds the infinities and NaN (`form`), the runtime sets the sign of an `f` NaN, and
   conversions, arithmetic, comparisons, `DO` and subfields follow the specification; the compiler compares two
