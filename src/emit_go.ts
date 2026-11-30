@@ -176,18 +176,8 @@ function hoist(lines: string[], source: IRComparand | undefined): void {
 
 /** The offset and length of a subfield as Go expressions, 0 for the one not given. */
 function bounds(source: IRSubstring): [string, string] {
-  const bound = (b: IRSubstring["offset"]) => b === undefined ? "0" : integer(b, "Bound");
+  const bound = (b: IRSubstring["offset"]) => b === undefined ? "0" : convert(b, { kind: "i" });
   return [bound(source.offset), bound(source.length)];
-}
-
-/**
- * A source as an i for an offset or length of a subfield: abap.Bound takes an infinity or a NaN of f and decimal
- * floating point by its own rules, anything else is converted.
- */
-function integer(source: IRSource, fn: "Bound"): string {
-  const k = source.type.kind;
-  return k === "f" || k === "decfloat16" || k === "decfloat34"
-    ? `abap.${fn}(${typeValue(source)}, ${operand(source)})` : convert(source, { kind: "i" });
 }
 
 /** The abap.Substring call that gives the type and the value of a subfield at offset off with length len. */
@@ -230,7 +220,7 @@ function assign(target: IRTarget, value: string): string {
   if (target.kind === "variable") {
     return `${goName(target)} = ${value}`;
   }
-  const off = target.offset === undefined ? "0" : integer(target.offset, "Bound");
+  const off = target.offset === undefined ? "0" : convert(target.offset, { kind: "i" });
   return `${goName(target.base)} = abap.Overwrite(${goTypeValue(target.base.type)}, ${goName(target.base)}, ${off}, ${value})`;
 }
 

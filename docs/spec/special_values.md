@@ -216,8 +216,9 @@ or a decimal floating point number are refused at build time.
 - `n` of `DO n TIMES` is a numeric expression position of operand type `i`, per the keyword documentation, so it is
   converted to `i` by *Conversions* before the first pass: an `f` special value raises `CX_SY_CONVERSION_OVERFLOW`,
   a decimal floating point special value `CX_SY_CONVERSION_NO_NUMBER`, and the loop makes no pass.
-- As an offset or length of a subfield, an `f` special value raises `CX_SY_RANGE_OUT_OF_BOUNDS`. A decimal floating
-  point special value counts as 0: as an offset it is accepted, as a length it raises (`abap.Bound`).
+- An offset or length of a subfield expects a data object of type `i`, per the keyword documentation, and an operand
+  of another type is converted to it by *Conversions*, before the bounds are checked: an `f` special value raises
+  `CX_SY_CONVERSION_OVERFLOW`, a decimal floating point special value `CX_SY_CONVERSION_NO_NUMBER`.
 
 ## Runtime errors
 

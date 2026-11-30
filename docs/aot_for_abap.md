@@ -773,14 +773,18 @@ from the program.
     - `n` of `DO n TIMES` is a numeric expression position of operand type `i`: a special value is converted to `i`
       and raises (`CX_SY_CONVERSION_OVERFLOW` from an `f`, `CX_SY_CONVERSION_NO_NUMBER` from a decimal floating
       point number) instead of making no pass.
+    - An offset or length of a subfield expects a data object of type `i`, and an operand of another type is
+      converted to it: a special value raises as in a move into an `i` (`CX_SY_CONVERSION_OVERFLOW`,
+      `CX_SY_CONVERSION_NO_NUMBER`), before the bounds are checked, instead of `CX_SY_RANGE_OUT_OF_BOUNDS` from an
+      `f` and an offset of 0 from a decimal floating point number.
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
     are not compiled yet). How the rules of `EXPONENT` on an `f` are read is in
     [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the
     documentation names no runtime error. The `ipow( )` rule converts the exponent once, so it costs less than the
     earlier one, an `f` NaN into an integer type takes the path of an infinity, which drops branches, the decimals of an
     `f` are a plain limit of 16 instead of one counted from its digits, and none of the others adds work to an
-    operation that does not use the option. `DO n TIMES` converts `n` as any move into an `i` does, without a check
-    of its own.
+    operation that does not use the option. `DO n TIMES` and the offset and length of a subfield convert as any move
+    into an `i` does, without a check of their own.
 
 - **Static operands: the cell is chosen at build time, after control flow is compiled (2026-11-25).** This makes
   "one implementation per cell, used twice" (decision *Generic run-time rules*) concrete.
