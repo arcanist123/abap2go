@@ -7,13 +7,6 @@ const { Expressions, BasicTypes, Nodes } = abaplint;
 
 type ExpressionNode = abaplint.Nodes.ExpressionNode;
 
-/** The numeric functions of one argument, which of a data object are values of their own. */
-const UNARY_FUNCTIONS = new Set(["abs", "acos", "asin", "atan", "ceil", "cos", "cosh", "exp", "floor", "frac", "log",
-  "log10", "sign", "sin", "sinh", "sqrt", "tan", "tanh", "trunc"]);
-/** The numeric functions with further parameters, which are always calculated. */
-const CALCULATION_FUNCTIONS = new Set(["ipow", "nmax", "nmin", "rescale", "round"]);
-const LENGTH_FUNCTIONS = new Set(["numofchar", "strlen", "xstrlen"]);
-
 /** A call of a built-in function. */
 export interface BuiltInCall {
   /** the name as written */
@@ -135,36 +128,6 @@ function hasArithmeticOperator(source: ExpressionNode): boolean {
   const children = source.getChildren();
   return ["+", "-"].includes(word(children[0]) ?? "")
     || children.some(c => c.get() instanceof Expressions.ArithOperator && !isBitOperator(c));
-}
-
-/**
- * a + b, - a, ( a * b ), ipow( base = a exp = b ) or abs( a + b ), but not ( a ), abs( a ), a && b or a BIT-AND b. A
- * numeric function of a data object is a value of its own; with several parameters, or with a calculated argument or
- * another function of one argument as its argument, it is part of a calculation.
- */
-export function isArithmetic(source: ExpressionNode, input: CheckInput): boolean {
-  const inner = parenthesized(source);
-  if (inner !== undefined) {
-    return isArithmetic(inner, input);
-  }
-  if (hasArithmeticOperator(source)) {
-    return true;
-  }
-  const call = builtInCall(source, input);
-  if (call === undefined) {
-    return false;
-  }
-  const name = call.name.toLowerCase();
-  if (CALCULATION_FUNCTIONS.has(name)) {
-    return true;
-  }
-  const argument = unnamedArgument(call);
-  if (!UNARY_FUNCTIONS.has(name) || argument === undefined) {
-    return false;
-  }
-  const nested = builtInCall(argument, input)?.name.toLowerCase();
-  return isArithmetic(argument, input)
-    || (nested !== undefined && (UNARY_FUNCTIONS.has(nested) || LENGTH_FUNCTIONS.has(nested)));
 }
 
 /**

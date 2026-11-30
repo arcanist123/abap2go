@@ -1,7 +1,7 @@
 import * as abaplint from "@abaplint/core";
 import { CheckInput, expressions, issueAt } from "./input";
 import {
-  builtInCall, isArithmetic, isCalculationOperand, isDataObject, parenthesized, unnamedArgument, withoutParentheses,
+  builtInCall, isCalculationOperand, isDataObject, parenthesized, unnamedArgument, withoutParentheses,
 } from "./operand";
 
 const { Expressions, BasicTypes } = abaplint;

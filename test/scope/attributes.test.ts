@@ -76,8 +76,9 @@ for (const [name, files] of accepted) {
 }
 
 test("program attributes: reported as not supported, naming the object, and layer 2 still checks it", () => {
-  const { refused } = run("prog", report + "\nCONTINUE.", undefined, { "zprobe.prog.xml": progdir("ZPROBE", "") });
+  const { refused } = run("prog", report + "\nCASE ( sy-index ).\nWHEN 1.\nENDCASE.", undefined,
+    { "zprobe.prog.xml": progdir("ZPROBE", "") });
   assert.ok(refused !== undefined);
-  assert.match(refused, /^the packages do not pass the syntax check:\n.*\[continue_outside_loop\]\n/);
+  assert.match(refused, /^the packages do not pass the syntax check:\n.*\[case_operand\]\n/);
   assert.match(refused, /\nthe packages use ABAP that abap2go does not support:\n.*zprobe\.prog\.xml:1:1: PROG ZPROBE: /);
 });

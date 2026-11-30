@@ -1,5 +1,7 @@
 abaplint#4874
-abaplint#4879
-abaplint#4880
-arcanist123/abaplint#49
-arcanist123/abaplint#86
+abaplint#4882
+abaplint#4892
+abaplint#4895
+abaplint#4896
+abaplint#4897
+abaplint#4900

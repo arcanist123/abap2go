@@ -261,8 +261,8 @@ through the dump, and the lowering imports nothing from abaplint.
    typed `i`, arcanist123/abaplint#22). #18 (PR abaplint#4850; the rest is arcanist123/abaplint#24 to #27) and #22
    (PR abaplint#4851) are fixed and in the patch (2026-11-28), and so is #17 except after `EXACT` (PR abaplint#4854,
    2026-11-29). Since 2026-11-29 the rest is fixed too: an inline declaration from a signed or parenthesised
-   calculation (arcanist123/abaplint#36, PR abaplint#4863, in 2.120.126) and the operand after `EXACT` (the waiting PR
-   arcanist123/abaplint#86, in the patch)
+   calculation (arcanist123/abaplint#36, PR abaplint#4863, in 2.120.126) and the operand after `EXACT` (PR
+   abaplint#4896, in the patch)
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled on the static path, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
 8. [ ] **Arithmetic and predicates**, compiled on the static path
@@ -313,8 +313,8 @@ Done:
   `patches/@abaplint+core+<version>.patch` on `npm install`. The patch holds the abap2go PRs to abaplint that the
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
-  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.126 since 2026-11-29; the patch holds #4874, #4879,
-  #4880 and the waiting PRs arcanist123/abaplint#49 and #86 (#4633 and #4635 left it when they were closed on
+  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.127 since 2026-11-30; the patch holds #4874, #4882,
+  #4892, #4895, #4896, #4897 and #4900 (#4633 and #4635 left it when they were closed on
   2026-11-29). The PRs that only add
   checks leave the patch as layer 2 takes them over, and #4684 (EXEC SQL and AMDP, which the compiler does not
   compile) is dropped. The fixes the compiler's
@@ -553,7 +553,7 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
     a finding of layer 1 is left out, as abaplint stops typing it at its first error. One file per group of checks,
     one test file per check file in `test/check/`, run without Go (`syntaxCheck` in `test/harness.ts`)
   - [x] the lowering's six syntax checks (2026-11-28). Three moved: `CONTINUE` outside a loop
-    (`src/check/loops.ts`), static bounds outside an `n`, `d` or `t` field, constants and components of structures
+    (since 2.120.127 abaplint's finding), static bounds outside an `n`, `d` or `t` field, constants and components of structures
     included (`src/check/substring.ts`), and a number literal of more than 31 digits, where leading zeros now count
     as they are expected to (`src/check/literals.ts`). Three went, as 2.120.123 reports every form the lowering
     checked (abaplint#4828, #4829): a `utclong` in a calculation, a subfield of a `utclong` and a static length of
@@ -582,7 +582,8 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
     in comparisons). Fork #4 to #6 (string and byte operators) are not ported since 2026-11-29. abaplint#4635 (a
     `READ-ONLY` attribute written from outside its class) waits until classes are compiled; it was closed upstream
     on 2026-11-29 for the open pull request limit, and is out of the patch. #4761 is closed too; #4741 is merged and in
-    2.120.126, so its port is gone (2026-11-29)
+    2.120.126, so its port is gone (2026-11-29). #4895, in the patch, reports an arithmetic expression after `WHEN`,
+    so that part of the port of #4761 is gone too (2026-11-30)
   - [x] the non-Unicode-only forms in a Unicode program (2026-11-28, `src/check/additions.ts`,
     `string_operands.ts`, `structure_offset.ts`): missing additions of `OPEN DATASET` and `DESCRIBE`, operands of
     string and byte statements that are not character-like or byte-like, offsets and lengths on structures. What is

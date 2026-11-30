@@ -100,7 +100,7 @@ export class BlockLowerer {
       throw notCompiled(`${statement.concatTokens()}: no additions are compiled yet`, where);
     }
     if (statement.isStatement("Continue")) {
-      // outside a loop, a syntax error of layer 2 (src/check/loops.ts)
+      // outside a loop, a syntax error of abaplint
       return { kind: "continue" };
     }
     return statement.isStatement("Exit") && this.loops > 0 ? { kind: "exit" } : { kind: "return" };
