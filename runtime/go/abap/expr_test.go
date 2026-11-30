@@ -12,7 +12,8 @@ import (
 // The operands, expressions and logical expressions of the test cells, as far as the generic path runs them: operands
 // by name, offsets and lengths, number, text and string literals, abap_true and abap_false, + - * / DIV MOD ** with
 // ABAP's priorities, parentheses, signs, abs( ), sign( ), ceil( ), floor( ), trunc( ),
-// frac( ), sqrt( ), exp( ), log( ), ipow( base = exp = ), strlen( ), CONV type( ), comparisons,
+// frac( ), sqrt( ), exp( ), log( ), ipow( base = exp = ), nmax( val1 = ... ), nmin( ),
+// round( val = dec = prec = mode = ), rescale( ), strlen( ), CONV type( ), comparisons,
 // BETWEEN, IS [NOT] INITIAL, the string, byte and bit operators, NOT, AND, OR and EQUIV. Anything else makes a cell
 // unsupported.
 
@@ -24,7 +25,8 @@ type cellNode struct {
 	value    func() (Type, any)
 	generic  bool
 	static   bool  // statically typed, not a field symbol of a generic type
-	convType *Type // set for CONV type( ... )
+	convType  *Type // set for CONV type( ... )
+	precision bool  // round( ) or rescale( ) with prec instead of dec
 }
 
 // isFunction reports a built-in function of a single data object, a value of its own in a comparison.
@@ -73,6 +75,25 @@ func (n *cellNode) expr() Expr {
 		return Log(n.args[0].expr())
 	case "ipow":
 		return Ipow(n.args[0].expr(), n.args[1].expr())
+	case "nmax", "nmin":
+		args := make([]Expr, len(n.args))
+		for k, a := range n.args {
+			args[k] = a.expr()
+		}
+		if n.op == "nmin" {
+			return Nmin(args...)
+		}
+		return Nmax(args...)
+	case "round", "rescale":
+		var mode Expr
+		if len(n.args) > 2 {
+			mode = n.args[2].expr()
+		}
+		build := Round
+		if n.op == "rescale" {
+			build = Rescale
+		}
+		return build(n.args[0].expr(), n.precision, n.args[1].expr(), mode)
 	}
 	op := map[string]Op{"+": OpAdd, "-": OpSubtract, "*": OpMultiply, "/": OpDivide, "DIV": OpDiv, "MOD": OpMod,
 		"**": OpPower}[n.op]
@@ -210,6 +231,36 @@ func (p *exprParser) primary() *cellNode {
 		exp := p.sum()
 		p.expect(")")
 		return &cellNode{op: "ipow", args: []*cellNode{base, exp}}
+	case tok == "nmax(" || tok == "nmin(":
+		n := &cellNode{op: strings.TrimSuffix(tok, "(")}
+		for p.peek() != ")" {
+			if name := p.next(); !strings.HasPrefix(name, "val") {
+				p.t.Fatalf("%s ): unexpected %q", tok, name)
+			}
+			p.expect("=")
+			n.args = append(n.args, p.sum())
+		}
+		p.next()
+		return n
+	case tok == "round(" || tok == "rescale(":
+		p.expect("val")
+		p.expect("=")
+		n := &cellNode{op: strings.TrimSuffix(tok, "(")}
+		n.args = append(n.args, p.sum())
+		key := p.next()
+		if key != "dec" && key != "prec" {
+			p.t.Fatalf("%s ): unexpected %q", tok, key)
+		}
+		n.precision = key == "prec"
+		p.expect("=")
+		n.args = append(n.args, p.sum())
+		if p.peek() == "mode" {
+			p.next()
+			p.expect("=")
+			n.args = append(n.args, p.sum())
+		}
+		p.expect(")")
+		return n
 	case tok == "strlen(":
 		x := p.sum()
 		p.expect(")")

@@ -798,6 +798,20 @@ from the program.
     - `abs( )` and `frac( )` of a text with more than 14 decimals, outside an arithmetic expression, give a `p` with
       14 decimals, rounded half away from zero, instead of a runtime error: the documentation names only catchable
       exceptions for the numeric functions, and further decimals are rounded off as they are beyond 31 digits.
+    - `nmax( )` and `nmin( )` give the argument they take as it is, in a `p` calculation too when it is an interim
+      result: the documentation says that they return the value of the largest or smallest argument.
+    - `round( )` and `rescale( )` round at the position `dec` asks for, also above the largest exponent of
+      `decfloat34`.
+    - `dec`, `prec` and `mode` of `round( )` and `rescale( )` expect an `i` and are converted to it with the exceptions
+      of the conversion; a `dec` below -6144 raises also when `val` is an infinity or a NaN.
+    - `rescale( )` with a `prec` above 34 raises `CX_SY_OPERATION_FAILURE` for every value. The documentation asks
+      for less than 34; 34, the full precision of `decfloat34`, is taken as valid.
+    - `rescale( )` counts the places of the mantissa against the scaling `dec` asks for, also beyond the smallest
+      exponent of `decfloat34`: more than 34 raise `CX_SY_OPERATION_FAILURE`, as the documentation says. Within 34
+      places, and for a zero, the exponent is the smallest one.
+    - `nmax( )` and `nmin( )` of more than two arguments compare them as the documented control structure of two does,
+      pair by pair: the first argument is held, and each other one, from the last to the second, takes its place when
+      `held >= other` (`<=`) is false. This decides which of equal values, and so which scale, the result has.
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
     are not compiled yet) and `log10( )` (not in the runtime yet). How the rules of `EXPONENT` on an
     `f` are read is in [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the

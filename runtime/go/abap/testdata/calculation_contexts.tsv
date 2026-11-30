@@ -1951,3 +1951,143 @@ i[5]	EXACT i( frac( a ) )	decfloat34[1.50]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,5
 p8.2	EXACT p8.2( frac( a ) )	i[7]	-	-	0.00
 i[5]	EXACT i( frac( a ) )	i[7]	-	-	0
 decfloat34	EXACT decfloat34( frac( a / b ) )	i[1]	i[3]	-	EXC:CX_SY_CONVERSION_ROUNDING
+# round( ), rescale( ), nmax( ) and nmin( )
+decfloat34[7]	round( val = a dec = -6112 mode = b )	decfloat34[9.999999999999999999999999999999999E6144]	i[0]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,7E+0000
+decfloat34[7]	rescale( val = a dec = -6109 mode = b )	decfloat34[1E+6144]	i[0]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -6109 mode = b )	decfloat34[-5E+6143]	i[5]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -6112 mode = b )	decfloat34[9.999999999999999999999999999999999E6144]	i[3]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,7E+0000
+decfloat34[7]	rescale( val = a dec = b )	decfloat34[0]	i[50000]	-	0E-6176
+decfloat34[7]	rescale( val = a dec = b )	decfloat34[0E+6111]	i[7000]	-	0E-6176
+decfloat34[7]	rescale( val = a dec = b )	decfloat34[1E-6176]	i[32768]	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34[7]	rescale( val = a dec = b )	decfloat34[1E-6143]	i[50000]	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34[7]	rescale( val = a prec = b )	decfloat34[0]	i[20000]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = b )	decfloat34[1E-6150]	i[999999999]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = b )	decfloat34[9.999E+6144]	i[40]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = b )	decfloat34[9.95E+6111]	i[35]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = b )	decfloat34[9.99]	i[6000]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = b )	decfloat34[0.00099]	i[6177]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+i[10]	+= nmax( val1 = a val2 = b )	i[1]	i[3]	-	13
+i	EXACT i( nmax( val1 = a val2 = b ) )	i[1]	i[3]	-	3
+p8.2[7]	EXACT p8.2( nmax( val1 = a / b val2 = b ) )	i[1]	i[3]	-	EXC:CX_SY_CONVERSION_ROUNDING,7.00
+p8.2	EXACT p8.2( nmax( val1 = a / b val2 = b ) )	i[1]	i[4]	-	4.00
+p8.2[7]	EXACT p8.2( nmax( val1 = a val2 = b ) )	p8.3[1.005]	p8.3[0.125]	-	EXC:CX_SY_CONVERSION_ROUNDING,7.00
+i[7]	EXACT i( nmax( val1 = a val2 = b ) )	decfloat34[1.5]	decfloat34[2.5]	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ nmax( val1 = a val2 = b ) }|	i[7]	i[2]	-	[7]
+string	|{ nmax( val1 = a val2 = b ) + 0 }|	i[7]	i[2]	-	[7]
+string	|{ nmax( val1 = a val2 = b ) }|	p8.2[2.50]	p8.2[1.00]	-	[2.50]
+string	|{ nmax( val1 = a val2 = b ) + 0 }|	p8.2[2.50]	p8.2[1.00]	-	[2.50]
+string	|{ nmax( val1 = a val2 = b ) }|	c10[2.50]	c10[1.0]	-	[2.50]
+string	|{ nmax( val1 = a val2 = b ) + 0 }|	c10[2.50]	c10[1.0]	-	[2.50]
+string	|{ nmax( val1 = a val2 = b ) }|	f[2.5]	f[1]	-	[2.5]
+string	|{ nmax( val1 = a val2 = b ) + 0 }|	f[2.5]	f[1]	-	[2.5]
+string	|{ nmax( val1 = a val2 = b ) }|	decfloat34[2.50]	i[1]	-	[2.5]
+string	|{ nmax( val1 = a val2 = b ) + 0 }|	decfloat34[2.50]	i[1]	-	[2.5]
+string	|{ nmax( val1 = a val2 = b ) }|	i[1]	f[0.5]	-	[1]
+string	|{ nmax( val1 = a val2 = b ) + 0 }|	i[1]	f[0.5]	-	[1]
+i[10]	+= nmin( val1 = a val2 = b )	i[1]	i[3]	-	11
+i	EXACT i( nmin( val1 = a val2 = b ) )	i[1]	i[3]	-	1
+p8.2[7]	EXACT p8.2( nmin( val1 = a / b val2 = b ) )	i[1]	i[3]	-	EXC:CX_SY_CONVERSION_ROUNDING,7.00
+p8.2	EXACT p8.2( nmin( val1 = a / b val2 = b ) )	i[1]	i[4]	-	0.25
+p8.2[7]	EXACT p8.2( nmin( val1 = a val2 = b ) )	p8.3[1.005]	p8.3[0.125]	-	EXC:CX_SY_CONVERSION_ROUNDING,7.00
+i[7]	EXACT i( nmin( val1 = a val2 = b ) )	decfloat34[1.5]	decfloat34[2.5]	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ nmin( val1 = a val2 = b ) }|	i[7]	i[2]	-	[2]
+string	|{ nmin( val1 = a val2 = b ) + 0 }|	i[7]	i[2]	-	[2]
+string	|{ nmin( val1 = a val2 = b ) }|	p8.2[2.50]	p8.2[1.00]	-	[1.00]
+string	|{ nmin( val1 = a val2 = b ) + 0 }|	p8.2[2.50]	p8.2[1.00]	-	[1.00]
+string	|{ nmin( val1 = a val2 = b ) }|	c10[2.50]	c10[1.0]	-	[1.0]
+string	|{ nmin( val1 = a val2 = b ) + 0 }|	c10[2.50]	c10[1.0]	-	[1.0]
+string	|{ nmin( val1 = a val2 = b ) }|	f[2.5]	f[1]	-	[1]
+string	|{ nmin( val1 = a val2 = b ) + 0 }|	f[2.5]	f[1]	-	[1]
+string	|{ nmin( val1 = a val2 = b ) }|	decfloat34[2.50]	i[1]	-	[1]
+string	|{ nmin( val1 = a val2 = b ) + 0 }|	decfloat34[2.50]	i[1]	-	[1]
+string	|{ nmin( val1 = a val2 = b ) }|	i[1]	f[0.5]	-	[0.5]
+string	|{ nmin( val1 = a val2 = b ) + 0 }|	i[1]	f[0.5]	-	[0.5]
+decfloat34[7]	rescale( val = a dec = 6144 )	decfloat34[-1234.56789]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 6176 )	decfloat34[2.5]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 6111 )	decfloat34[1.00E+2]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 6176 )	decfloat34[99.995]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 35 )	decfloat34[9999999999999999999999999999999999]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -3 )	decfloat34[1E+6144]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 3 )	decfloat34[-9.999999999999999999999999999999999E6144]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 34 )	decfloat34[4.5E+6111]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = 6 )	decfloat34[-9.999999999999999999999999999999999E6144]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,7E+0000
+decfloat34[7]	rescale( val = a dec = 0 mode = b )	decfloat34[-1.25]	i[7]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -6144 mode = b )	decfloat34[1.2500001]	i[7]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = 1 mode = b )	decfloat34[0.05]	i[7]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 0 mode = b )	decfloat34[-0.04]	i[7]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -6144 mode = b )	decfloat34[2.5]	i[7]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = 1 mode = b )	decfloat34[1E-6176]	i[7]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 0 mode = b )	decfloat34[-9999999999999999999999999999999999]	i[7]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -6144 mode = b )	decfloat34[9.999999999999999999999999999999999E6144]	i[1]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,7E+0000
+decfloat34[7]	round( val = a prec = 1 mode = b )	decfloat34[-9.999999999999999999999999999999999E6144]	i[4]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,7E+0000
+decfloat34[7]	rescale( val = a dec = 0 mode = b )	decfloat34[-9.999999999999999999999999999999999E6144]	i[6]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = b mode = c )	decfloat34[-800005E-31]	i[6]	i[7]	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = b mode = c )	decfloat34[-29999999999999999999999E-5]	i[-4]	i[7]	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = b mode = c )	decfloat34[3655595253607E+5]	i[12]	i[7]	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = b mode = c )	decfloat34[9000000000000000000000000000000005E-38]	i[19]	i[7]	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = b mode = c )	decfloat34[89418E+10]	i[6]	i[7]	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = b mode = c )	decfloat34[-966534858808E-10]	i[8]	i[7]	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[1.00]	+= round( val = a dec = 1 )	decfloat34[1.25]	-	-	2.30E+0000
+decfloat34	EXACT decfloat34( round( val = a dec = 1 ) )	decfloat34[1.25]	-	-	1.3E+0000
+i[7]	EXACT i( round( val = a dec = 1 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ round( val = a dec = 1 ) }|	decfloat34[1.25]	-	-	[1.3]
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat34[1.25]	-	-	1.25E+0000
+i[7]	EXACT i( round( val = a dec = 2 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ round( val = a dec = 2 ) }|	decfloat34[1.25]	-	-	[1.25]
+decfloat34	EXACT decfloat34( round( val = a dec = 4 ) )	decfloat34[1.25]	-	-	1.25E+0000
+i[7]	EXACT i( round( val = a dec = 4 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ round( val = a dec = 4 ) }|	decfloat34[1.25]	-	-	[1.25]
+decfloat34	EXACT decfloat34( round( val = a dec = 1 ) )	decfloat34[1.20]	-	-	1.2E+0000
+i[7]	EXACT i( round( val = a dec = 1 ) )	decfloat34[1.20]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ round( val = a dec = 1 ) }|	decfloat34[1.20]	-	-	[1.2]
+decfloat34	EXACT decfloat34( round( val = a prec = 2 ) )	decfloat34[1.25]	-	-	1.3E+0000
+i[7]	EXACT i( round( val = a prec = 2 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ round( val = a prec = 2 ) }|	decfloat34[1.25]	-	-	[1.3]
+decfloat34	EXACT decfloat34( round( val = a prec = 5 ) )	decfloat34[1.25]	-	-	1.25E+0000
+i[7]	EXACT i( round( val = a prec = 5 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ round( val = a prec = 5 ) }|	decfloat34[1.25]	-	-	[1.25]
+decfloat34	EXACT decfloat34( round( val = a dec = -2 ) )	decfloat34[100]	-	-	1E+0002
+i	EXACT i( round( val = a dec = -2 ) )	decfloat34[100]	-	-	100
+string	|{ round( val = a dec = -2 ) }|	decfloat34[100]	-	-	[100]
+decfloat34	EXACT decfloat34( round( val = a dec = -2 ) )	decfloat34[150]	-	-	2E+0002
+i	EXACT i( round( val = a dec = -2 ) )	decfloat34[150]	-	-	200
+string	|{ round( val = a dec = -2 ) }|	decfloat34[150]	-	-	[200]
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat34[0]	-	-	0E+0000
+i	EXACT i( round( val = a dec = 2 ) )	decfloat34[0]	-	-	0
+string	|{ round( val = a dec = 2 ) }|	decfloat34[0]	-	-	[0]
+decfloat34[7]	EXACT decfloat34( round( val = a / b dec = 2 ) )	i[1]	i[3]	-	EXC:CX_SY_CONVERSION_ROUNDING,7E+0000
+decfloat34	EXACT decfloat34( round( val = a / b dec = 2 ) )	i[1]	i[4]	-	2.5E-0001
+decfloat34[1.00]	+= rescale( val = a dec = 1 )	decfloat34[1.25]	-	-	2.30E+0000
+decfloat34	EXACT decfloat34( rescale( val = a dec = 1 ) )	decfloat34[1.25]	-	-	1.3E+0000
+i[7]	EXACT i( rescale( val = a dec = 1 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ rescale( val = a dec = 1 ) }|	decfloat34[1.25]	-	-	[1.3]
+decfloat34	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat34[1.25]	-	-	1.25E+0000
+i[7]	EXACT i( rescale( val = a dec = 2 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ rescale( val = a dec = 2 ) }|	decfloat34[1.25]	-	-	[1.25]
+decfloat34	EXACT decfloat34( rescale( val = a dec = 4 ) )	decfloat34[1.25]	-	-	1.2500E+0000
+i[7]	EXACT i( rescale( val = a dec = 4 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ rescale( val = a dec = 4 ) }|	decfloat34[1.25]	-	-	[1.25]
+decfloat34	EXACT decfloat34( rescale( val = a dec = 1 ) )	decfloat34[1.20]	-	-	1.2E+0000
+i[7]	EXACT i( rescale( val = a dec = 1 ) )	decfloat34[1.20]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ rescale( val = a dec = 1 ) }|	decfloat34[1.20]	-	-	[1.2]
+decfloat34	EXACT decfloat34( rescale( val = a prec = 2 ) )	decfloat34[1.25]	-	-	1.3E+0000
+i[7]	EXACT i( rescale( val = a prec = 2 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ rescale( val = a prec = 2 ) }|	decfloat34[1.25]	-	-	[1.3]
+decfloat34	EXACT decfloat34( rescale( val = a prec = 5 ) )	decfloat34[1.25]	-	-	1.2500E+0000
+i[7]	EXACT i( rescale( val = a prec = 5 ) )	decfloat34[1.25]	-	-	EXC:CX_SY_CONVERSION_ROUNDING,7
+string	|{ rescale( val = a prec = 5 ) }|	decfloat34[1.25]	-	-	[1.25]
+decfloat34	EXACT decfloat34( rescale( val = a dec = -2 ) )	decfloat34[100]	-	-	1E+0002
+i	EXACT i( rescale( val = a dec = -2 ) )	decfloat34[100]	-	-	100
+string	|{ rescale( val = a dec = -2 ) }|	decfloat34[100]	-	-	[100]
+decfloat34	EXACT decfloat34( rescale( val = a dec = -2 ) )	decfloat34[150]	-	-	2E+0002
+i	EXACT i( rescale( val = a dec = -2 ) )	decfloat34[150]	-	-	200
+string	|{ rescale( val = a dec = -2 ) }|	decfloat34[150]	-	-	[200]
+decfloat34	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat34[0]	-	-	0E-0002
+i	EXACT i( rescale( val = a dec = 2 ) )	decfloat34[0]	-	-	0
+string	|{ rescale( val = a dec = 2 ) }|	decfloat34[0]	-	-	[0]
+decfloat34[7]	EXACT decfloat34( rescale( val = a / b dec = 2 ) )	i[1]	i[3]	-	EXC:CX_SY_CONVERSION_ROUNDING,7E+0000
+decfloat34	EXACT decfloat34( rescale( val = a / b dec = 2 ) )	i[1]	i[4]	-	2.5E-0001
+decfloat34[7]	rescale( val = a prec = b )	decfloat34[1234.5649]	decfloat34[1E+40]	-	EXC:CX_SY_CONVERSION_OVERFLOW,7E+0000
+decfloat34[7]	round( val = a dec = b mode = c )	decfloat34[1.5]	c4[abc]	i[99]	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = b )	decfloat34[0]	i[-6145]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = b )	decfloat34[-1E+6144]	i[2147483647]	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000

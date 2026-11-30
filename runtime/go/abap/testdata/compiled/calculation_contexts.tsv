@@ -1,3 +1,4 @@
 # The cells of ../calculation_contexts.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
 # line for line, those that differ. Remove a line once its cell passes.
 passes	449
+decfloat34[7]	round( val = a dec = b mode = c )	decfloat34[1.5]	c4[abc]	i[99]	EXC:CX_SY_OPERATION_FAILURE,7E+0000

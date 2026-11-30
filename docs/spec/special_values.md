@@ -140,6 +140,17 @@ is expected to be the positive `NaN` for either sign.
 | `nmin( val1 = a val2 = 1 )` | 1 | `-Inf` | `a` | 1 | `-Inf` | 1 |
 | `nmin( val1 = 1 val2 = a )` | 1 | `-Inf` | 1 | 1 | `-Inf` | `a` |
 
+**`nmax` and `nmin` of more arguments** compare in the order of [calculation.md](calculation.md), "Functions": the
+first argument is held, and each other one, from the last to the second, takes its place if it is above (below) the
+one held, as an arithmetic comparison tells (*Comparisons*). In `f` nothing is above or below a NaN. In `decfloat34`
+a positive NaN counts as above (below) on whichever side it stands, so it takes the place of the value held and is
+replaced by the next one compared, and a negative NaN takes no place and keeps its own.
+
+**`round` and `rescale`.** The arguments are checked as for a finite `val`. `round` with `dec` gives every special
+value as it is; with `prec` a NaN passes and an infinity raises `CX_SY_OPERATION_FAILURE`. `rescale` passes a NaN
+and raises `CX_SY_OPERATION_FAILURE` for an infinity. A special value of `dec`, `prec` or `mode` raises as in a move
+into an `i`.
+
 "domain" is `CX_SY_ARG_OUT_OF_DOMAIN`. None of these raises an overflow: in `f`, `- a` of an infinity stores an
 infinity, although `0 - a` raises.
 
@@ -242,7 +253,7 @@ code is 1. Every operation on special values finishes.
 
 - Not covered yet: `SORT`, table keys, `READ TABLE`, `DELETE ADJACENT DUPLICATES`, `COLLECT`, parameter passing (a
   parameter of the same type is expected to take the value unchanged), Open SQL, `out->write( )` of a special value,
-  the other built-in functions (trigonometric and hyperbolic functions, `round`, `rescale`).
+  the other built-in functions (trigonometric and hyperbolic functions).
 - NaNs with other payloads can only come from casts onto raw bytes, which depend on ABAP's memory layout and are
   refused at build time.
 - `DO n TIMES` with an arithmetic expression whose result is special has no cells: the result is moved into an `i`

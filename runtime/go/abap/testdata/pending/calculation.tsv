@@ -1,0 +1,46 @@
+# Cells of ../calculation.tsv that run on the generic path and differ, see table_test.go.
+# Remove a line once its cell passes.
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	f[0]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	f[0]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	f[-0.0]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	f[-0.0]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	f[-1]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	f[1]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	f[0.1]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	f[1E300]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	f[-1E300]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	f[4.9E-324]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	f[-4.9E-324]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-1]	f[-0.0]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[1]	f[-0.0]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[0.1]	f[-0.0]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[1E300]	f[-0.0]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-1E300]	f[-0.0]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[4.9E-324]	f[-0.0]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-4.9E-324]	f[-0.0]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	string[-0.00]	f[-0.0]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	string[-0.00]	f[-0.0]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	i[0]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	i[0]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	p8.2[0.00]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	p8.2[0.00]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	p8.3[0.000]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	p8.3[0.000]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	p8.0[0]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	p8.0[0]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	c10[0.0000]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	c10[0.0000]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	c10[]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	c10[]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	string[-0.00]	-	f:8000000000000000
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	string[-0.00]	-	f:8000000000000000
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	decfloat34[-0.00]	-	decfloat34:-0E+0000
+string	nmax( val1 = a val2 = b )	f[-0.0]	decfloat34[-0.00]	-	[-0]
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	decfloat34[-0.00]	-	decfloat34:-0E+0000
+string	nmin( val1 = a val2 = b )	f[-0.0]	decfloat34[-0.00]	-	[-0]
+DATA	nmax( val1 = a val2 = b )	f[-0.0]	decfloat34[0E+3]	-	decfloat34:-0E+0000
+string	nmax( val1 = a val2 = b )	f[-0.0]	decfloat34[0E+3]	-	[-0]
+DATA	nmin( val1 = a val2 = b )	f[-0.0]	decfloat34[0E+3]	-	decfloat34:-0E+0000
+string	nmin( val1 = a val2 = b )	f[-0.0]	decfloat34[0E+3]	-	[-0]
+f	nmax( val1 = a val2 = b val3 = c )	f[-0.0]	f[0]	f[-0.0]	8000000000000000
+f	nmin( val1 = a val2 = b val3 = c )	f[-0.0]	f[0]	f[-0.0]	8000000000000000

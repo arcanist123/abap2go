@@ -36,7 +36,7 @@ highest rank is the calculation type:
 
 | Rank | Calculation type | Data types involved |
 |---|---|---|
-| 5 | `decfloat34` | `decfloat16`, `decfloat34` |
+| 5 | `decfloat34` | `decfloat16`, `decfloat34`; a rounding function (`round`, `rescale`) |
 | 4 | `f` | `f`; the operator `**` (unless rank 5 is involved); a floating point function such as `sqrt` |
 | 3 | `p` | `p` (any length and decimals), and the text types `c`, `n`, `string` |
 | 2 | `int8` | `int8` |
@@ -52,7 +52,11 @@ the range of `i` (`3000000000`); a text literal `'2'` is `c` and a string litera
 make the expression `p`. Parentheses, operators other than `**` and the order of the operands make no difference.
 
 **Functions.** The operand of `abs( )` and the other overloaded numeric functions, and the base of `ipow( )`,
-count as operands; the exponent of `ipow( )` does not (`ipow( base = i exp = p )` is calculated in `i`).
+count as operands, as do all arguments of `nmax( )` and `nmin( )` and the `val` of `round( )` and `rescale( )`; the
+exponent of `ipow( )` does not (`ipow( base = i exp = p )` is calculated in `i`), nor do `dec`, `prec` and `mode`. A
+rounding function makes the calculation type `decfloat34`, also with no decimal floating point operand: `i_7 / i_2`
+in `round( val = i_7 / i_2 dec = 1 )` is 3.5, and so is the same quotient elsewhere in that expression.
+`DATA(r) = round( val = d16 dec = 1 ).` declares a `decfloat34`.
 
 **Generic operands.** A field symbol or parameter typed `any` (or another generic type) counts with the type of
 the data object it points to at run time: `<a> / 2 * 2` into an `i` is `8` for an `i`, `int8`, `x`, `d` or `t`
@@ -327,6 +331,56 @@ counts for the scale of a product (`ceil( 2.50 ) * 2.00` is `6.000 `, `frac( 2.5
 A floating point function (`sqrt`, …) makes the calculation type `f` unless a decimal
 floating point number is involved (`DATA(r) = sqrt( i )` is an `f`; with a `decfloat16` operand a `decfloat16`).
 
+**`nmax`, `nmin`.** Two to nine arguments, `val1` to `val9` without gaps, which may be written in any order. All
+are calculated, in the order they are written in, in the calculation type of the expression, and the result is the
+largest (smallest) of them as it is: in `p` with its decimals (`nmax( val1 = p_1.0 val2 = p_1.00 )` into a `string`
+shows the decimals of the one taken, which also count for the scale of a product), in `decfloat34` with its exponent,
+in `f` with the sign of a zero. Neither raises an exception of its own. As a comparison operand they are arithmetic
+expressions, also with single data objects as arguments.
+
+Of equal values, **the one written first** is taken if it is among them, and otherwise the one written last: the
+first argument is held, and the others are compared with the one held from the last to the second
+(`nmax( val1 = 0 val2 = p_2.0 val3 = p_2.00 )` is `2.00`, `nmax( val2 = a val1 = b )` with equal values is `a`). The
+same order decides which value a NaN leaves ([special_values.md](special_values.md)).
+
+**`round`, `rescale`.** `round( val = x dec = n mode = m )` and `round( val = x prec = n mode = m )`, `rescale` the
+same; one of `dec` and `prec` is given, `mode` is optional, and the order is that. `val` is a numeric expression
+calculated in `decfloat34`; `dec`, `prec` and `mode` expect an `i`: a data object of another type is converted by
+[conversion.md](conversion.md) with the exceptions of the conversion, an expression after `dec` or `prec` is
+calculated as for an `i` result field. `val` is calculated first, then `mode` is converted and checked, then `dec` or
+`prec`. `mode` is one of the `ROUND_` constants of `CL_ABAP_MATH`, and commercial rounding without it:
+
+| `mode` | Constant | The value is rounded |
+|---|---|---|
+| 0 | `ROUND_CEILING` | towards positive infinity |
+| 1 | `ROUND_UP` | away from zero |
+| 2 | `ROUND_HALF_UP` | to the nearer value, a half away from zero |
+| 3 | `ROUND_HALF_EVEN` | to the nearer value, a half to the even digit |
+| 4 | `ROUND_HALF_DOWN` | to the nearer value, a half towards zero |
+| 5 | `ROUND_DOWN` | towards zero |
+| 6 | `ROUND_FLOOR` | towards negative infinity |
+
+`CX_SY_OPERATION_FAILURE` is raised for any other `mode`, a `dec` below -6144, a `prec` of 0 or less, a `prec` of
+`rescale` above 34 and a rescaled value that needs more than 34 digits. A result that rounding takes beyond the range
+raises `CX_SY_ARITHMETIC_OVERFLOW`. `EXACT` does not object to the rounding the functions are
+called for: `EXACT decfloat34( round( ... ) )` raises only for an inexact calculation of `val`. The sign stays, also on a zero (`round( val = -9.99 dec = -2 )` is
+`-0E+2`).
+
+- `round` with `dec` rounds to a multiple of 10 to the power of `-dec` where the exponent of `val` is below `-dec`, and
+  otherwise gives `val` as it is; the exponent of the result is `-dec`, with no further zeros (`1.500` with `dec = 1`
+  is `1.5`, with 5 `1.500`; `100` with -2 is `1E+2`).
+- `round` with `prec` rounds off the digits beyond `n` and otherwise gives `val` as it is. A carry is not taken out
+  of the coefficient: `99.995` with `prec = 1` is `1.0E+2`.
+- `rescale` with `dec` gives the exponent `-dec`, rounding or appending zeros (`100` with `dec = 2` is `100.00`). With
+  `prec` the exponent is the one that gives `val` `n` digits, a zero counting as one digit (`0E+5` with `prec = 5` is
+  `0E+1`), and a carry again stays in the coefficient.
+- `rescale` counts the places of the mantissa against the exponent asked for, also where `decfloat34` has no such
+  exponent, and more than 34 raise `CX_SY_OPERATION_FAILURE` (`rescale( val = 1.5 dec = 33 )`, and
+  `rescale( val = 1E-6176 dec = 6210 )`, which needs 35). A zero has one place. Within 34 places an exponent below -6176
+  is -6176 (`rescale( val = 1E-6176 dec = 6209 )` is `1E-6176`, `rescale( val = 0 dec = 100000 )` is `0E-6176`).
+- An exponent above 6111 is written out to 6111, zeros appended to the coefficient. The value is first rounded at the
+  position asked for, also beyond 6111: `round( val = 1.25 dec = -6112 mode = 1 )` is `1.0E+6112`.
+
 ## 4. The result
 
 **Into an existing data object.** The result of the calculation type is moved to the result field by the rules of
@@ -421,6 +475,7 @@ anywhere in the expression or as the type is a syntax error.
 | `CX_SY_ARG_OUT_OF_DOMAIN` | `**` with a negative base and a non-integer exponent; `0 ** negative` in `decfloat34` |
 | `CX_SY_CONVERSION_NO_NUMBER` | a text operand that is not a number by the rules of the calculation type |
 | `CX_SY_CONVERSION_ROUNDING` | `EXACT` when a value would be rounded |
+| `CX_SY_OPERATION_FAILURE` | an argument of `round( )` or `rescale( )` out of its range; a rescaled value of more than 34 digits |
 
 ## Open points
 
@@ -429,4 +484,4 @@ anywhere in the expression or as the type is a syntax error.
 - Not covered yet: `COLLECT` (sums of numeric components), arithmetic expressions in relational expressions (their
   calculation type is also the comparison type and belongs with the comparison table), actual parameters of methods
   and function modules, and the built-in functions other than `abs`, `sign`, `ceil`,
-  `floor`, `trunc`, `frac`, `sqrt`, `ipow`, `exp` and `log`.
+  `floor`, `trunc`, `frac`, `sqrt`, `ipow`, `exp`, `log`, `nmax`, `nmin`, `round` and `rescale`.
