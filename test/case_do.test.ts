@@ -262,13 +262,14 @@ ${caught(`    CASE abs( imin ).
   assert.deepEqual(result, { stdout: lines("three decimals", "three", "f", "strlen", "CX_SY_ARITHMETIC_OVERFLOW") });
 });
 
-test("CASE: abs( ) of a text with more than 14 decimals ends the program, as in a comparison", () => {
+test("CASE: abs( ) of a text with more than 14 decimals keeps 14 of them, as in a comparison", () => {
   const result = abap(`CASE abs( cz ).
+  WHEN 0.
+    out->write( 'zero' ).
   WHEN OTHERS.
-    out->write( 'not reached' ).
+    out->write( 'other' ).
 ENDCASE.`);
-  assert.equal(result.stdout, "");
-  assert.match(result.failed ?? "", /SYSTEM_TYPE_NOT_ELEMENTARY/);
+  assert.deepEqual(result, { stdout: lines("zero") });
 });
 
 test("CASE: the operand is evaluated first, also when no WHEN compares it", () => {

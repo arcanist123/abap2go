@@ -60,6 +60,10 @@ const cells: [string, "T" | "F"][] = [
   ["abs( imin ) > i8 + 0", "T"],
   ["abs( c ) = zero + 1", "F"],
   ["abs( decimals15 ) > zero + 0", "T"],
+  // a p has at most 14 decimals: further decimals of a text are rounded off
+  ["abs( decimals15 ) = '1.12345678901235'", "T"],
+  ["abs( decimals15 ) = '1.12345678901234'", "F"],
+  ["abs( zeros15 ) = 0", "T"],
   ["strlen( s ) + 0 = 3", "T"],
   ["strlen( s ) = zero + 3", "T"],
   // a function of an expression is an arithmetic expression itself, and so is ipow( )
@@ -103,9 +107,6 @@ const errors: [string, RegExp][] = [
   ["bad = abs( imin )", /exception CX_SY_ARITHMETIC_OVERFLOW not caught/],
   ["two BETWEEN abs( imin ) AND 5", /exception CX_SY_ARITHMETIC_OVERFLOW not caught/],
   ["ipow( base = two exp = 31 ) > 0", /exception CX_SY_ARITHMETIC_OVERFLOW not caught/],
-  // a p has at most 14 decimals, so abs( ) of a text with more of them has no type
-  ["abs( decimals15 ) > 0", /SYSTEM_TYPE_NOT_ELEMENTARY/],
-  ["abs( zeros15 ) = 0", /SYSTEM_TYPE_NOT_ELEMENTARY/],
 ];
 for (const [condition, error] of errors) {
   test(`function operands: ${condition} ends the program`, () => {
@@ -129,16 +130,10 @@ TRY.
 CATCH cx_sy_arg_out_of_domain.
   out->write( 'domain' ).
 ENDTRY.
-TRY.
-  IF abs( decimals15 ) > 0.
-  ENDIF.
-CATCH cx_root.
-  out->write( 'not caught here' ).
-ENDTRY.`;
+`;
   const result = run("clas", classrun(source));
   assert.equal(result.refused, undefined, result.refused);
   assert.equal(result.stdout, "overflow\ndomain\n");
-  assert.match(result.failed ?? "", /SYSTEM_TYPE_NOT_ELEMENTARY/);
 });
 
 const refusals: [string, RegExp][] = [

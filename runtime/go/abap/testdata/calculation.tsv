@@ -10749,3 +10749,2923 @@ decfloat34	exp( a )	decfloat34[-5.1854E+0004]	-	-	0E-6176
 decfloat34	exp( a )	decfloat34[-5.3210E+0004]	-	-	0E-6176
 decfloat34	exp( a )	decfloat34[-5.4590E+0004]	-	-	0E-6176
 decfloat34	exp( a )	decfloat34[-5.5994E+0004]	-	-	0E-6176
+# sign( ), ceil( ), floor( ), trunc( ) and frac( )
+string	sign( a )	i[0]	-	-	[0 ]
+DATA	sign( a )	i[0]	-	-	i:0
+string	ceil( a )	i[0]	-	-	[0 ]
+DATA	ceil( a )	i[0]	-	-	i:0
+string	floor( a )	i[0]	-	-	[0 ]
+DATA	floor( a )	i[0]	-	-	i:0
+string	trunc( a )	i[0]	-	-	[0 ]
+DATA	trunc( a )	i[0]	-	-	i:0
+string	frac( a )	i[0]	-	-	[0 ]
+DATA	frac( a )	i[0]	-	-	i:0
+string	sign( a )	i[7]	-	-	[1 ]
+DATA	sign( a )	i[7]	-	-	i:1
+string	ceil( a )	i[7]	-	-	[7 ]
+DATA	ceil( a )	i[7]	-	-	i:7
+string	floor( a )	i[7]	-	-	[7 ]
+DATA	floor( a )	i[7]	-	-	i:7
+string	trunc( a )	i[7]	-	-	[7 ]
+DATA	trunc( a )	i[7]	-	-	i:7
+string	frac( a )	i[7]	-	-	[0 ]
+DATA	frac( a )	i[7]	-	-	i:0
+string	sign( a )	i[-7]	-	-	[1-]
+DATA	sign( a )	i[-7]	-	-	i:-1
+string	ceil( a )	i[-7]	-	-	[7-]
+DATA	ceil( a )	i[-7]	-	-	i:-7
+string	floor( a )	i[-7]	-	-	[7-]
+DATA	floor( a )	i[-7]	-	-	i:-7
+string	trunc( a )	i[-7]	-	-	[7-]
+DATA	trunc( a )	i[-7]	-	-	i:-7
+string	frac( a )	i[-7]	-	-	[0 ]
+DATA	frac( a )	i[-7]	-	-	i:0
+string	sign( a )	i[2147483647]	-	-	[1 ]
+DATA	sign( a )	i[2147483647]	-	-	i:1
+string	ceil( a )	i[2147483647]	-	-	[2147483647 ]
+DATA	ceil( a )	i[2147483647]	-	-	i:2147483647
+string	floor( a )	i[2147483647]	-	-	[2147483647 ]
+DATA	floor( a )	i[2147483647]	-	-	i:2147483647
+string	trunc( a )	i[2147483647]	-	-	[2147483647 ]
+DATA	trunc( a )	i[2147483647]	-	-	i:2147483647
+string	frac( a )	i[2147483647]	-	-	[0 ]
+DATA	frac( a )	i[2147483647]	-	-	i:0
+string	sign( a )	i[-2147483648]	-	-	[1-]
+DATA	sign( a )	i[-2147483648]	-	-	i:-1
+string	ceil( a )	i[-2147483648]	-	-	[2147483648-]
+DATA	ceil( a )	i[-2147483648]	-	-	i:-2147483648
+string	floor( a )	i[-2147483648]	-	-	[2147483648-]
+DATA	floor( a )	i[-2147483648]	-	-	i:-2147483648
+string	trunc( a )	i[-2147483648]	-	-	[2147483648-]
+DATA	trunc( a )	i[-2147483648]	-	-	i:-2147483648
+string	frac( a )	i[-2147483648]	-	-	[0 ]
+DATA	frac( a )	i[-2147483648]	-	-	i:0
+string	sign( a )	int8[0]	-	-	[0 ]
+DATA	sign( a )	int8[0]	-	-	int8:0
+string	ceil( a )	int8[0]	-	-	[0 ]
+DATA	ceil( a )	int8[0]	-	-	int8:0
+string	floor( a )	int8[0]	-	-	[0 ]
+DATA	floor( a )	int8[0]	-	-	int8:0
+string	trunc( a )	int8[0]	-	-	[0 ]
+DATA	trunc( a )	int8[0]	-	-	int8:0
+string	frac( a )	int8[0]	-	-	[0 ]
+DATA	frac( a )	int8[0]	-	-	int8:0
+string	sign( a )	int8[-9223372036854775808]	-	-	[1-]
+DATA	sign( a )	int8[-9223372036854775808]	-	-	int8:-1
+string	ceil( a )	int8[-9223372036854775808]	-	-	[9223372036854775808-]
+DATA	ceil( a )	int8[-9223372036854775808]	-	-	int8:-9223372036854775808
+string	floor( a )	int8[-9223372036854775808]	-	-	[9223372036854775808-]
+DATA	floor( a )	int8[-9223372036854775808]	-	-	int8:-9223372036854775808
+string	trunc( a )	int8[-9223372036854775808]	-	-	[9223372036854775808-]
+DATA	trunc( a )	int8[-9223372036854775808]	-	-	int8:-9223372036854775808
+string	frac( a )	int8[-9223372036854775808]	-	-	[0 ]
+DATA	frac( a )	int8[-9223372036854775808]	-	-	int8:0
+string	sign( a )	int8[9223372036854775807]	-	-	[1 ]
+DATA	sign( a )	int8[9223372036854775807]	-	-	int8:1
+string	ceil( a )	int8[9223372036854775807]	-	-	[9223372036854775807 ]
+DATA	ceil( a )	int8[9223372036854775807]	-	-	int8:9223372036854775807
+string	floor( a )	int8[9223372036854775807]	-	-	[9223372036854775807 ]
+DATA	floor( a )	int8[9223372036854775807]	-	-	int8:9223372036854775807
+string	trunc( a )	int8[9223372036854775807]	-	-	[9223372036854775807 ]
+DATA	trunc( a )	int8[9223372036854775807]	-	-	int8:9223372036854775807
+string	frac( a )	int8[9223372036854775807]	-	-	[0 ]
+DATA	frac( a )	int8[9223372036854775807]	-	-	int8:0
+string	sign( a )	b[0]	-	-	[0 ]
+DATA	sign( a )	b[0]	-	-	i:0
+string	ceil( a )	b[0]	-	-	[0 ]
+DATA	ceil( a )	b[0]	-	-	i:0
+string	floor( a )	b[0]	-	-	[0 ]
+DATA	floor( a )	b[0]	-	-	i:0
+string	trunc( a )	b[0]	-	-	[0 ]
+DATA	trunc( a )	b[0]	-	-	i:0
+string	frac( a )	b[0]	-	-	[0 ]
+DATA	frac( a )	b[0]	-	-	i:0
+string	sign( a )	b[200]	-	-	[1 ]
+DATA	sign( a )	b[200]	-	-	i:1
+string	ceil( a )	b[200]	-	-	[200 ]
+DATA	ceil( a )	b[200]	-	-	i:200
+string	floor( a )	b[200]	-	-	[200 ]
+DATA	floor( a )	b[200]	-	-	i:200
+string	trunc( a )	b[200]	-	-	[200 ]
+DATA	trunc( a )	b[200]	-	-	i:200
+string	frac( a )	b[200]	-	-	[0 ]
+DATA	frac( a )	b[200]	-	-	i:0
+string	sign( a )	s[-32768]	-	-	[1-]
+DATA	sign( a )	s[-32768]	-	-	i:-1
+string	ceil( a )	s[-32768]	-	-	[32768-]
+DATA	ceil( a )	s[-32768]	-	-	i:-32768
+string	floor( a )	s[-32768]	-	-	[32768-]
+DATA	floor( a )	s[-32768]	-	-	i:-32768
+string	trunc( a )	s[-32768]	-	-	[32768-]
+DATA	trunc( a )	s[-32768]	-	-	i:-32768
+string	frac( a )	s[-32768]	-	-	[0 ]
+DATA	frac( a )	s[-32768]	-	-	i:0
+string	sign( a )	s[5]	-	-	[1 ]
+DATA	sign( a )	s[5]	-	-	i:1
+string	ceil( a )	s[5]	-	-	[5 ]
+DATA	ceil( a )	s[5]	-	-	i:5
+string	floor( a )	s[5]	-	-	[5 ]
+DATA	floor( a )	s[5]	-	-	i:5
+string	trunc( a )	s[5]	-	-	[5 ]
+DATA	trunc( a )	s[5]	-	-	i:5
+string	frac( a )	s[5]	-	-	[0 ]
+DATA	frac( a )	s[5]	-	-	i:0
+string	sign( a )	p8.2[0.00]	-	-	[0 ]
+DATA	sign( a )	p8.2[0.00]	-	-	p8.0:0
+string	ceil( a )	p8.2[0.00]	-	-	[0 ]
+DATA	ceil( a )	p8.2[0.00]	-	-	p8.0:0
+string	floor( a )	p8.2[0.00]	-	-	[0 ]
+DATA	floor( a )	p8.2[0.00]	-	-	p8.0:0
+string	trunc( a )	p8.2[0.00]	-	-	[0 ]
+DATA	trunc( a )	p8.2[0.00]	-	-	p8.0:0
+string	frac( a )	p8.2[0.00]	-	-	[0.00 ]
+DATA	frac( a )	p8.2[0.00]	-	-	p8.0:0
+string	sign( a )	p8.2[1.00]	-	-	[1 ]
+DATA	sign( a )	p8.2[1.00]	-	-	p8.0:1
+string	ceil( a )	p8.2[1.00]	-	-	[1 ]
+DATA	ceil( a )	p8.2[1.00]	-	-	p8.0:1
+string	floor( a )	p8.2[1.00]	-	-	[1 ]
+DATA	floor( a )	p8.2[1.00]	-	-	p8.0:1
+string	trunc( a )	p8.2[1.00]	-	-	[1 ]
+DATA	trunc( a )	p8.2[1.00]	-	-	p8.0:1
+string	frac( a )	p8.2[1.00]	-	-	[0.00 ]
+DATA	frac( a )	p8.2[1.00]	-	-	p8.0:0
+string	sign( a )	p8.2[1.50]	-	-	[1 ]
+DATA	sign( a )	p8.2[1.50]	-	-	p8.0:1
+string	ceil( a )	p8.2[1.50]	-	-	[2 ]
+DATA	ceil( a )	p8.2[1.50]	-	-	p8.0:2
+string	floor( a )	p8.2[1.50]	-	-	[1 ]
+DATA	floor( a )	p8.2[1.50]	-	-	p8.0:1
+string	trunc( a )	p8.2[1.50]	-	-	[1 ]
+DATA	trunc( a )	p8.2[1.50]	-	-	p8.0:1
+string	frac( a )	p8.2[1.50]	-	-	[0.50 ]
+DATA	frac( a )	p8.2[1.50]	-	-	p8.0:1
+string	sign( a )	p8.2[-1.50]	-	-	[1-]
+DATA	sign( a )	p8.2[-1.50]	-	-	p8.0:-1
+string	ceil( a )	p8.2[-1.50]	-	-	[1-]
+DATA	ceil( a )	p8.2[-1.50]	-	-	p8.0:-1
+string	floor( a )	p8.2[-1.50]	-	-	[2-]
+DATA	floor( a )	p8.2[-1.50]	-	-	p8.0:-2
+string	trunc( a )	p8.2[-1.50]	-	-	[1-]
+DATA	trunc( a )	p8.2[-1.50]	-	-	p8.0:-1
+string	frac( a )	p8.2[-1.50]	-	-	[0.50-]
+DATA	frac( a )	p8.2[-1.50]	-	-	p8.0:-1
+string	sign( a )	p8.2[2.50]	-	-	[1 ]
+DATA	sign( a )	p8.2[2.50]	-	-	p8.0:1
+string	ceil( a )	p8.2[2.50]	-	-	[3 ]
+DATA	ceil( a )	p8.2[2.50]	-	-	p8.0:3
+string	floor( a )	p8.2[2.50]	-	-	[2 ]
+DATA	floor( a )	p8.2[2.50]	-	-	p8.0:2
+string	trunc( a )	p8.2[2.50]	-	-	[2 ]
+DATA	trunc( a )	p8.2[2.50]	-	-	p8.0:2
+string	frac( a )	p8.2[2.50]	-	-	[0.50 ]
+DATA	frac( a )	p8.2[2.50]	-	-	p8.0:1
+string	sign( a )	p8.2[-0.01]	-	-	[1-]
+DATA	sign( a )	p8.2[-0.01]	-	-	p8.0:-1
+string	ceil( a )	p8.2[-0.01]	-	-	[0 ]
+DATA	ceil( a )	p8.2[-0.01]	-	-	p8.0:0
+string	floor( a )	p8.2[-0.01]	-	-	[1-]
+DATA	floor( a )	p8.2[-0.01]	-	-	p8.0:-1
+string	trunc( a )	p8.2[-0.01]	-	-	[0 ]
+DATA	trunc( a )	p8.2[-0.01]	-	-	p8.0:0
+string	frac( a )	p8.2[-0.01]	-	-	[0.01-]
+DATA	frac( a )	p8.2[-0.01]	-	-	p8.0:0
+string	sign( a )	p8.2[0.99]	-	-	[1 ]
+DATA	sign( a )	p8.2[0.99]	-	-	p8.0:1
+string	ceil( a )	p8.2[0.99]	-	-	[1 ]
+DATA	ceil( a )	p8.2[0.99]	-	-	p8.0:1
+string	floor( a )	p8.2[0.99]	-	-	[0 ]
+DATA	floor( a )	p8.2[0.99]	-	-	p8.0:0
+string	trunc( a )	p8.2[0.99]	-	-	[0 ]
+DATA	trunc( a )	p8.2[0.99]	-	-	p8.0:0
+string	frac( a )	p8.2[0.99]	-	-	[0.99 ]
+DATA	frac( a )	p8.2[0.99]	-	-	p8.0:1
+string	sign( a )	p8.2[-999.99]	-	-	[1-]
+DATA	sign( a )	p8.2[-999.99]	-	-	p8.0:-1
+string	ceil( a )	p8.2[-999.99]	-	-	[999-]
+DATA	ceil( a )	p8.2[-999.99]	-	-	p8.0:-999
+string	floor( a )	p8.2[-999.99]	-	-	[1000-]
+DATA	floor( a )	p8.2[-999.99]	-	-	p8.0:-1000
+string	trunc( a )	p8.2[-999.99]	-	-	[999-]
+DATA	trunc( a )	p8.2[-999.99]	-	-	p8.0:-999
+string	frac( a )	p8.2[-999.99]	-	-	[0.99-]
+DATA	frac( a )	p8.2[-999.99]	-	-	p8.0:-1
+string	sign( a )	p8.0[-7]	-	-	[1-]
+DATA	sign( a )	p8.0[-7]	-	-	p8.0:-1
+string	ceil( a )	p8.0[-7]	-	-	[7-]
+DATA	ceil( a )	p8.0[-7]	-	-	p8.0:-7
+string	floor( a )	p8.0[-7]	-	-	[7-]
+DATA	floor( a )	p8.0[-7]	-	-	p8.0:-7
+string	trunc( a )	p8.0[-7]	-	-	[7-]
+DATA	trunc( a )	p8.0[-7]	-	-	p8.0:-7
+string	frac( a )	p8.0[-7]	-	-	[0 ]
+DATA	frac( a )	p8.0[-7]	-	-	p8.0:0
+string	sign( a )	p16.14[-1.00000000000001]	-	-	[1-]
+DATA	sign( a )	p16.14[-1.00000000000001]	-	-	p8.0:-1
+string	ceil( a )	p16.14[-1.00000000000001]	-	-	[1-]
+DATA	ceil( a )	p16.14[-1.00000000000001]	-	-	p8.0:-1
+string	floor( a )	p16.14[-1.00000000000001]	-	-	[2-]
+DATA	floor( a )	p16.14[-1.00000000000001]	-	-	p8.0:-2
+string	trunc( a )	p16.14[-1.00000000000001]	-	-	[1-]
+DATA	trunc( a )	p16.14[-1.00000000000001]	-	-	p8.0:-1
+string	frac( a )	p16.14[-1.00000000000001]	-	-	[0.00000000000001-]
+DATA	frac( a )	p16.14[-1.00000000000001]	-	-	p8.0:0
+string	sign( a )	p16.14[12.50000000000000]	-	-	[1 ]
+DATA	sign( a )	p16.14[12.50000000000000]	-	-	p8.0:1
+string	ceil( a )	p16.14[12.50000000000000]	-	-	[13 ]
+DATA	ceil( a )	p16.14[12.50000000000000]	-	-	p8.0:13
+string	floor( a )	p16.14[12.50000000000000]	-	-	[12 ]
+DATA	floor( a )	p16.14[12.50000000000000]	-	-	p8.0:12
+string	trunc( a )	p16.14[12.50000000000000]	-	-	[12 ]
+DATA	trunc( a )	p16.14[12.50000000000000]	-	-	p8.0:12
+string	frac( a )	p16.14[12.50000000000000]	-	-	[0.50000000000000 ]
+DATA	frac( a )	p16.14[12.50000000000000]	-	-	p8.0:1
+string	sign( a )	p16.0[9999999999999999999999999999999]	-	-	[1 ]
+DATA	sign( a )	p16.0[9999999999999999999999999999999]	-	-	p8.0:1
+string	ceil( a )	p16.0[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	ceil( a )	p16.0[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	floor( a )	p16.0[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	floor( a )	p16.0[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	trunc( a )	p16.0[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	trunc( a )	p16.0[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	frac( a )	p16.0[9999999999999999999999999999999]	-	-	[0 ]
+DATA	frac( a )	p16.0[9999999999999999999999999999999]	-	-	p8.0:0
+string	sign( a )	p16.0[-9999999999999999999999999999999]	-	-	[1-]
+DATA	sign( a )	p16.0[-9999999999999999999999999999999]	-	-	p8.0:-1
+string	ceil( a )	p16.0[-9999999999999999999999999999999]	-	-	[9999999999999999999999999999999-]
+DATA	ceil( a )	p16.0[-9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	floor( a )	p16.0[-9999999999999999999999999999999]	-	-	[9999999999999999999999999999999-]
+DATA	floor( a )	p16.0[-9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	trunc( a )	p16.0[-9999999999999999999999999999999]	-	-	[9999999999999999999999999999999-]
+DATA	trunc( a )	p16.0[-9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	frac( a )	p16.0[-9999999999999999999999999999999]	-	-	[0 ]
+DATA	frac( a )	p16.0[-9999999999999999999999999999999]	-	-	p8.0:0
+string	sign( a )	p16.1[999999999999999999999999999999.9]	-	-	[1 ]
+DATA	sign( a )	p16.1[999999999999999999999999999999.9]	-	-	p8.0:1
+string	ceil( a )	p16.1[999999999999999999999999999999.9]	-	-	[1000000000000000000000000000000 ]
+DATA	ceil( a )	p16.1[999999999999999999999999999999.9]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	floor( a )	p16.1[999999999999999999999999999999.9]	-	-	[999999999999999999999999999999 ]
+DATA	floor( a )	p16.1[999999999999999999999999999999.9]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	trunc( a )	p16.1[999999999999999999999999999999.9]	-	-	[999999999999999999999999999999 ]
+DATA	trunc( a )	p16.1[999999999999999999999999999999.9]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	frac( a )	p16.1[999999999999999999999999999999.9]	-	-	[0.9 ]
+DATA	frac( a )	p16.1[999999999999999999999999999999.9]	-	-	p8.0:1
+string	sign( a )	p16.1[-999999999999999999999999999999.9]	-	-	[1-]
+DATA	sign( a )	p16.1[-999999999999999999999999999999.9]	-	-	p8.0:-1
+string	ceil( a )	p16.1[-999999999999999999999999999999.9]	-	-	[999999999999999999999999999999-]
+DATA	ceil( a )	p16.1[-999999999999999999999999999999.9]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	floor( a )	p16.1[-999999999999999999999999999999.9]	-	-	[1000000000000000000000000000000-]
+DATA	floor( a )	p16.1[-999999999999999999999999999999.9]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	trunc( a )	p16.1[-999999999999999999999999999999.9]	-	-	[999999999999999999999999999999-]
+DATA	trunc( a )	p16.1[-999999999999999999999999999999.9]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	frac( a )	p16.1[-999999999999999999999999999999.9]	-	-	[0.9-]
+DATA	frac( a )	p16.1[-999999999999999999999999999999.9]	-	-	p8.0:-1
+string	sign( a )	p16.14[99999999999999999.99999999999999]	-	-	[1 ]
+DATA	sign( a )	p16.14[99999999999999999.99999999999999]	-	-	p8.0:1
+string	ceil( a )	p16.14[99999999999999999.99999999999999]	-	-	[100000000000000000 ]
+DATA	ceil( a )	p16.14[99999999999999999.99999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	floor( a )	p16.14[99999999999999999.99999999999999]	-	-	[99999999999999999 ]
+DATA	floor( a )	p16.14[99999999999999999.99999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	trunc( a )	p16.14[99999999999999999.99999999999999]	-	-	[99999999999999999 ]
+DATA	trunc( a )	p16.14[99999999999999999.99999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	frac( a )	p16.14[99999999999999999.99999999999999]	-	-	[0.99999999999999 ]
+DATA	frac( a )	p16.14[99999999999999999.99999999999999]	-	-	p8.0:1
+string	sign( a )	p1.0[9]	-	-	[1 ]
+DATA	sign( a )	p1.0[9]	-	-	p8.0:1
+string	ceil( a )	p1.0[9]	-	-	[9 ]
+DATA	ceil( a )	p1.0[9]	-	-	p8.0:9
+string	floor( a )	p1.0[9]	-	-	[9 ]
+DATA	floor( a )	p1.0[9]	-	-	p8.0:9
+string	trunc( a )	p1.0[9]	-	-	[9 ]
+DATA	trunc( a )	p1.0[9]	-	-	p8.0:9
+string	frac( a )	p1.0[9]	-	-	[0 ]
+DATA	frac( a )	p1.0[9]	-	-	p8.0:0
+string	sign( a )	f[0]	-	-	[0.0000000000000000E+00]
+DATA	sign( a )	f[0]	-	-	f:0000000000000000
+string	ceil( a )	f[0]	-	-	[0.0000000000000000E+00]
+DATA	ceil( a )	f[0]	-	-	f:0000000000000000
+string	floor( a )	f[0]	-	-	[0.0000000000000000E+00]
+DATA	floor( a )	f[0]	-	-	f:0000000000000000
+string	trunc( a )	f[0]	-	-	[0.0000000000000000E+00]
+DATA	trunc( a )	f[0]	-	-	f:0000000000000000
+string	frac( a )	f[0]	-	-	[0.0000000000000000E+00]
+DATA	frac( a )	f[0]	-	-	f:0000000000000000
+string	sign( a )	f[0.5]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[0.5]	-	-	f:3FF0000000000000
+string	ceil( a )	f[0.5]	-	-	[1.0000000000000000E+00]
+DATA	ceil( a )	f[0.5]	-	-	f:3FF0000000000000
+string	floor( a )	f[0.5]	-	-	[0.0000000000000000E+00]
+DATA	floor( a )	f[0.5]	-	-	f:0000000000000000
+string	trunc( a )	f[0.5]	-	-	[0.0000000000000000E+00]
+DATA	trunc( a )	f[0.5]	-	-	f:0000000000000000
+string	frac( a )	f[0.5]	-	-	[5.0000000000000000E-01]
+DATA	frac( a )	f[0.5]	-	-	f:3FE0000000000000
+string	sign( a )	f[-0.5]	-	-	[-1.0000000000000000E+00]
+DATA	sign( a )	f[-0.5]	-	-	f:BFF0000000000000
+string	ceil( a )	f[-0.5]	-	-	[0.0000000000000000E+00]
+DATA	ceil( a )	f[-0.5]	-	-	f:8000000000000000
+string	floor( a )	f[-0.5]	-	-	[-1.0000000000000000E+00]
+DATA	floor( a )	f[-0.5]	-	-	f:BFF0000000000000
+string	trunc( a )	f[-0.5]	-	-	[0.0000000000000000E+00]
+DATA	trunc( a )	f[-0.5]	-	-	f:8000000000000000
+string	frac( a )	f[-0.5]	-	-	[-5.0000000000000000E-01]
+DATA	frac( a )	f[-0.5]	-	-	f:BFE0000000000000
+string	sign( a )	f[1.5]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[1.5]	-	-	f:3FF0000000000000
+string	ceil( a )	f[1.5]	-	-	[2.0000000000000000E+00]
+DATA	ceil( a )	f[1.5]	-	-	f:4000000000000000
+string	floor( a )	f[1.5]	-	-	[1.0000000000000000E+00]
+DATA	floor( a )	f[1.5]	-	-	f:3FF0000000000000
+string	trunc( a )	f[1.5]	-	-	[1.0000000000000000E+00]
+DATA	trunc( a )	f[1.5]	-	-	f:3FF0000000000000
+string	frac( a )	f[1.5]	-	-	[5.0000000000000000E-01]
+DATA	frac( a )	f[1.5]	-	-	f:3FE0000000000000
+string	sign( a )	f[-1.5]	-	-	[-1.0000000000000000E+00]
+DATA	sign( a )	f[-1.5]	-	-	f:BFF0000000000000
+string	ceil( a )	f[-1.5]	-	-	[-1.0000000000000000E+00]
+DATA	ceil( a )	f[-1.5]	-	-	f:BFF0000000000000
+string	floor( a )	f[-1.5]	-	-	[-2.0000000000000000E+00]
+DATA	floor( a )	f[-1.5]	-	-	f:C000000000000000
+string	trunc( a )	f[-1.5]	-	-	[-1.0000000000000000E+00]
+DATA	trunc( a )	f[-1.5]	-	-	f:BFF0000000000000
+string	frac( a )	f[-1.5]	-	-	[-5.0000000000000000E-01]
+DATA	frac( a )	f[-1.5]	-	-	f:BFE0000000000000
+string	sign( a )	f[2]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[2]	-	-	f:3FF0000000000000
+string	ceil( a )	f[2]	-	-	[2.0000000000000000E+00]
+DATA	ceil( a )	f[2]	-	-	f:4000000000000000
+string	floor( a )	f[2]	-	-	[2.0000000000000000E+00]
+DATA	floor( a )	f[2]	-	-	f:4000000000000000
+string	trunc( a )	f[2]	-	-	[2.0000000000000000E+00]
+DATA	trunc( a )	f[2]	-	-	f:4000000000000000
+string	frac( a )	f[2]	-	-	[0.0000000000000000E+00]
+DATA	frac( a )	f[2]	-	-	f:0000000000000000
+string	sign( a )	f[-2]	-	-	[-1.0000000000000000E+00]
+DATA	sign( a )	f[-2]	-	-	f:BFF0000000000000
+string	ceil( a )	f[-2]	-	-	[-2.0000000000000000E+00]
+DATA	ceil( a )	f[-2]	-	-	f:C000000000000000
+string	floor( a )	f[-2]	-	-	[-2.0000000000000000E+00]
+DATA	floor( a )	f[-2]	-	-	f:C000000000000000
+string	trunc( a )	f[-2]	-	-	[-2.0000000000000000E+00]
+DATA	trunc( a )	f[-2]	-	-	f:C000000000000000
+string	frac( a )	f[-2]	-	-	[0.0000000000000000E+00]
+DATA	frac( a )	f[-2]	-	-	f:8000000000000000
+string	sign( a )	f[-123.456]	-	-	[-1.0000000000000000E+00]
+DATA	sign( a )	f[-123.456]	-	-	f:BFF0000000000000
+string	ceil( a )	f[-123.456]	-	-	[-1.2300000000000000E+02]
+DATA	ceil( a )	f[-123.456]	-	-	f:C05EC00000000000
+string	floor( a )	f[-123.456]	-	-	[-1.2400000000000000E+02]
+DATA	floor( a )	f[-123.456]	-	-	f:C05F000000000000
+string	trunc( a )	f[-123.456]	-	-	[-1.2300000000000000E+02]
+DATA	trunc( a )	f[-123.456]	-	-	f:C05EC00000000000
+string	frac( a )	f[-123.456]	-	-	[-4.5600000000000307E-01]
+DATA	frac( a )	f[-123.456]	-	-	f:BFDD2F1A9FBE7700
+string	sign( a )	f[0.1]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[0.1]	-	-	f:3FF0000000000000
+string	ceil( a )	f[0.1]	-	-	[1.0000000000000000E+00]
+DATA	ceil( a )	f[0.1]	-	-	f:3FF0000000000000
+string	floor( a )	f[0.1]	-	-	[0.0000000000000000E+00]
+DATA	floor( a )	f[0.1]	-	-	f:0000000000000000
+string	trunc( a )	f[0.1]	-	-	[0.0000000000000000E+00]
+DATA	trunc( a )	f[0.1]	-	-	f:0000000000000000
+string	frac( a )	f[0.1]	-	-	[1.0000000000000001E-01]
+DATA	frac( a )	f[0.1]	-	-	f:3FB999999999999A
+string	sign( a )	f[1E300]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[1E300]	-	-	f:3FF0000000000000
+string	ceil( a )	f[1E300]	-	-	[1.0000000000000001E+300]
+DATA	ceil( a )	f[1E300]	-	-	f:7E37E43C8800759C
+string	floor( a )	f[1E300]	-	-	[1.0000000000000001E+300]
+DATA	floor( a )	f[1E300]	-	-	f:7E37E43C8800759C
+string	trunc( a )	f[1E300]	-	-	[1.0000000000000001E+300]
+DATA	trunc( a )	f[1E300]	-	-	f:7E37E43C8800759C
+string	frac( a )	f[1E300]	-	-	[0.0000000000000000E+00]
+DATA	frac( a )	f[1E300]	-	-	f:0000000000000000
+string	sign( a )	f[-1E300]	-	-	[-1.0000000000000000E+00]
+DATA	sign( a )	f[-1E300]	-	-	f:BFF0000000000000
+string	ceil( a )	f[-1E300]	-	-	[-1.0000000000000001E+300]
+DATA	ceil( a )	f[-1E300]	-	-	f:FE37E43C8800759C
+string	floor( a )	f[-1E300]	-	-	[-1.0000000000000001E+300]
+DATA	floor( a )	f[-1E300]	-	-	f:FE37E43C8800759C
+string	trunc( a )	f[-1E300]	-	-	[-1.0000000000000001E+300]
+DATA	trunc( a )	f[-1E300]	-	-	f:FE37E43C8800759C
+string	frac( a )	f[-1E300]	-	-	[0.0000000000000000E+00]
+DATA	frac( a )	f[-1E300]	-	-	f:8000000000000000
+string	sign( a )	f[4503599627370495.5]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[4503599627370495.5]	-	-	f:3FF0000000000000
+string	ceil( a )	f[4503599627370495.5]	-	-	[4.5035996273704960E+15]
+DATA	ceil( a )	f[4503599627370495.5]	-	-	f:4330000000000000
+string	floor( a )	f[4503599627370495.5]	-	-	[4.5035996273704950E+15]
+DATA	floor( a )	f[4503599627370495.5]	-	-	f:432FFFFFFFFFFFFE
+string	trunc( a )	f[4503599627370495.5]	-	-	[4.5035996273704950E+15]
+DATA	trunc( a )	f[4503599627370495.5]	-	-	f:432FFFFFFFFFFFFE
+string	frac( a )	f[4503599627370495.5]	-	-	[5.0000000000000000E-01]
+DATA	frac( a )	f[4503599627370495.5]	-	-	f:3FE0000000000000
+string	sign( a )	f[-4503599627370495.5]	-	-	[-1.0000000000000000E+00]
+DATA	sign( a )	f[-4503599627370495.5]	-	-	f:BFF0000000000000
+string	ceil( a )	f[-4503599627370495.5]	-	-	[-4.5035996273704950E+15]
+DATA	ceil( a )	f[-4503599627370495.5]	-	-	f:C32FFFFFFFFFFFFE
+string	floor( a )	f[-4503599627370495.5]	-	-	[-4.5035996273704960E+15]
+DATA	floor( a )	f[-4503599627370495.5]	-	-	f:C330000000000000
+string	trunc( a )	f[-4503599627370495.5]	-	-	[-4.5035996273704950E+15]
+DATA	trunc( a )	f[-4503599627370495.5]	-	-	f:C32FFFFFFFFFFFFE
+string	frac( a )	f[-4503599627370495.5]	-	-	[-5.0000000000000000E-01]
+DATA	frac( a )	f[-4503599627370495.5]	-	-	f:BFE0000000000000
+string	sign( a )	f[9007199254740993]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[9007199254740993]	-	-	f:3FF0000000000000
+string	ceil( a )	f[9007199254740993]	-	-	[9.0071992547409920E+15]
+DATA	ceil( a )	f[9007199254740993]	-	-	f:4340000000000000
+string	floor( a )	f[9007199254740993]	-	-	[9.0071992547409920E+15]
+DATA	floor( a )	f[9007199254740993]	-	-	f:4340000000000000
+string	trunc( a )	f[9007199254740993]	-	-	[9.0071992547409920E+15]
+DATA	trunc( a )	f[9007199254740993]	-	-	f:4340000000000000
+string	frac( a )	f[9007199254740993]	-	-	[0.0000000000000000E+00]
+DATA	frac( a )	f[9007199254740993]	-	-	f:0000000000000000
+string	sign( a )	f[1E-308]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[1E-308]	-	-	f:3FF0000000000000
+string	ceil( a )	f[1E-308]	-	-	[1.0000000000000000E+00]
+DATA	ceil( a )	f[1E-308]	-	-	f:3FF0000000000000
+string	floor( a )	f[1E-308]	-	-	[0.0000000000000000E+00]
+DATA	floor( a )	f[1E-308]	-	-	f:0000000000000000
+string	trunc( a )	f[1E-308]	-	-	[0.0000000000000000E+00]
+DATA	trunc( a )	f[1E-308]	-	-	f:0000000000000000
+string	frac( a )	f[1E-308]	-	-	[9.9999999999999991E-309]
+DATA	frac( a )	f[1E-308]	-	-	f:000730D67819E8D2
+string	sign( a )	f[4.9E-324]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[4.9E-324]	-	-	f:3FF0000000000000
+string	ceil( a )	f[4.9E-324]	-	-	[1.0000000000000000E+00]
+DATA	ceil( a )	f[4.9E-324]	-	-	f:3FF0000000000000
+string	floor( a )	f[4.9E-324]	-	-	[0.0000000000000000E+00]
+DATA	floor( a )	f[4.9E-324]	-	-	f:0000000000000000
+string	trunc( a )	f[4.9E-324]	-	-	[0.0000000000000000E+00]
+DATA	trunc( a )	f[4.9E-324]	-	-	f:0000000000000000
+string	frac( a )	f[4.9E-324]	-	-	[4.9406564584124654E-324]
+DATA	frac( a )	f[4.9E-324]	-	-	f:0000000000000001
+string	sign( a )	f[-4.9E-324]	-	-	[-1.0000000000000000E+00]
+DATA	sign( a )	f[-4.9E-324]	-	-	f:BFF0000000000000
+string	ceil( a )	f[-4.9E-324]	-	-	[0.0000000000000000E+00]
+DATA	ceil( a )	f[-4.9E-324]	-	-	f:8000000000000000
+string	floor( a )	f[-4.9E-324]	-	-	[-1.0000000000000000E+00]
+DATA	floor( a )	f[-4.9E-324]	-	-	f:BFF0000000000000
+string	trunc( a )	f[-4.9E-324]	-	-	[0.0000000000000000E+00]
+DATA	trunc( a )	f[-4.9E-324]	-	-	f:8000000000000000
+string	frac( a )	f[-4.9E-324]	-	-	[-4.9406564584124654E-324]
+DATA	frac( a )	f[-4.9E-324]	-	-	f:8000000000000001
+string	sign( a )	f[1.7976931348623157E308]	-	-	[1.0000000000000000E+00]
+DATA	sign( a )	f[1.7976931348623157E308]	-	-	f:3FF0000000000000
+string	ceil( a )	f[1.7976931348623157E308]	-	-	[1.7976931348623157E+308]
+DATA	ceil( a )	f[1.7976931348623157E308]	-	-	f:7FEFFFFFFFFFFFFF
+string	floor( a )	f[1.7976931348623157E308]	-	-	[1.7976931348623157E+308]
+DATA	floor( a )	f[1.7976931348623157E308]	-	-	f:7FEFFFFFFFFFFFFF
+string	trunc( a )	f[1.7976931348623157E308]	-	-	[1.7976931348623157E+308]
+DATA	trunc( a )	f[1.7976931348623157E308]	-	-	f:7FEFFFFFFFFFFFFF
+string	frac( a )	f[1.7976931348623157E308]	-	-	[0.0000000000000000E+00]
+DATA	frac( a )	f[1.7976931348623157E308]	-	-	f:0000000000000000
+string	sign( a )	decfloat16[0]	-	-	[0]
+DATA	sign( a )	decfloat16[0]	-	-	decfloat16:0E+0000
+string	ceil( a )	decfloat16[0]	-	-	[0]
+DATA	ceil( a )	decfloat16[0]	-	-	decfloat16:0E+0000
+string	floor( a )	decfloat16[0]	-	-	[0]
+DATA	floor( a )	decfloat16[0]	-	-	decfloat16:0E+0000
+string	trunc( a )	decfloat16[0]	-	-	[0]
+DATA	trunc( a )	decfloat16[0]	-	-	decfloat16:0E+0000
+string	frac( a )	decfloat16[0]	-	-	[0]
+DATA	frac( a )	decfloat16[0]	-	-	decfloat16:0E+0000
+string	sign( a )	decfloat16[-0]	-	-	[0]
+DATA	sign( a )	decfloat16[-0]	-	-	decfloat16:0E+0000
+string	ceil( a )	decfloat16[-0]	-	-	[-0]
+DATA	ceil( a )	decfloat16[-0]	-	-	decfloat16:-0E+0000
+string	floor( a )	decfloat16[-0]	-	-	[-0]
+DATA	floor( a )	decfloat16[-0]	-	-	decfloat16:-0E+0000
+string	trunc( a )	decfloat16[-0]	-	-	[-0]
+DATA	trunc( a )	decfloat16[-0]	-	-	decfloat16:-0E+0000
+string	frac( a )	decfloat16[-0]	-	-	[0]
+DATA	frac( a )	decfloat16[-0]	-	-	decfloat16:0E+0000
+string	sign( a )	decfloat16[0.00]	-	-	[0]
+DATA	sign( a )	decfloat16[0.00]	-	-	decfloat16:0E+0000
+string	ceil( a )	decfloat16[0.00]	-	-	[0]
+DATA	ceil( a )	decfloat16[0.00]	-	-	decfloat16:0E+0000
+string	floor( a )	decfloat16[0.00]	-	-	[0]
+DATA	floor( a )	decfloat16[0.00]	-	-	decfloat16:0E+0000
+string	trunc( a )	decfloat16[0.00]	-	-	[0]
+DATA	trunc( a )	decfloat16[0.00]	-	-	decfloat16:0E+0000
+string	frac( a )	decfloat16[0.00]	-	-	[0.00]
+DATA	frac( a )	decfloat16[0.00]	-	-	decfloat16:0E-0002
+string	sign( a )	decfloat16[-0.00]	-	-	[0]
+DATA	sign( a )	decfloat16[-0.00]	-	-	decfloat16:0E+0000
+string	ceil( a )	decfloat16[-0.00]	-	-	[-0]
+DATA	ceil( a )	decfloat16[-0.00]	-	-	decfloat16:-0E+0000
+string	floor( a )	decfloat16[-0.00]	-	-	[-0]
+DATA	floor( a )	decfloat16[-0.00]	-	-	decfloat16:-0E+0000
+string	trunc( a )	decfloat16[-0.00]	-	-	[-0]
+DATA	trunc( a )	decfloat16[-0.00]	-	-	decfloat16:-0E+0000
+string	frac( a )	decfloat16[-0.00]	-	-	[0.00]
+DATA	frac( a )	decfloat16[-0.00]	-	-	decfloat16:0E-0002
+string	sign( a )	decfloat16[0E+5]	-	-	[0]
+DATA	sign( a )	decfloat16[0E+5]	-	-	decfloat16:0E+0000
+string	ceil( a )	decfloat16[0E+5]	-	-	[0]
+DATA	ceil( a )	decfloat16[0E+5]	-	-	decfloat16:0E+0000
+string	floor( a )	decfloat16[0E+5]	-	-	[0]
+DATA	floor( a )	decfloat16[0E+5]	-	-	decfloat16:0E+0000
+string	trunc( a )	decfloat16[0E+5]	-	-	[0E+5]
+DATA	trunc( a )	decfloat16[0E+5]	-	-	decfloat16:0E+0005
+string	frac( a )	decfloat16[0E+5]	-	-	[0E+5]
+DATA	frac( a )	decfloat16[0E+5]	-	-	decfloat16:0E+0005
+string	sign( a )	decfloat16[0E-5]	-	-	[0]
+DATA	sign( a )	decfloat16[0E-5]	-	-	decfloat16:0E+0000
+string	ceil( a )	decfloat16[0E-5]	-	-	[0]
+DATA	ceil( a )	decfloat16[0E-5]	-	-	decfloat16:0E+0000
+string	floor( a )	decfloat16[0E-5]	-	-	[0]
+DATA	floor( a )	decfloat16[0E-5]	-	-	decfloat16:0E+0000
+string	trunc( a )	decfloat16[0E-5]	-	-	[0]
+DATA	trunc( a )	decfloat16[0E-5]	-	-	decfloat16:0E+0000
+string	frac( a )	decfloat16[0E-5]	-	-	[0.00000]
+DATA	frac( a )	decfloat16[0E-5]	-	-	decfloat16:0E-0005
+string	sign( a )	decfloat16[0.5]	-	-	[1]
+DATA	sign( a )	decfloat16[0.5]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[0.5]	-	-	[1]
+DATA	ceil( a )	decfloat16[0.5]	-	-	decfloat16:1E+0000
+string	floor( a )	decfloat16[0.5]	-	-	[0]
+DATA	floor( a )	decfloat16[0.5]	-	-	decfloat16:0E+0000
+string	trunc( a )	decfloat16[0.5]	-	-	[0]
+DATA	trunc( a )	decfloat16[0.5]	-	-	decfloat16:0E+0000
+string	frac( a )	decfloat16[0.5]	-	-	[0.5]
+DATA	frac( a )	decfloat16[0.5]	-	-	decfloat16:5E-0001
+string	sign( a )	decfloat16[-0.5]	-	-	[-1]
+DATA	sign( a )	decfloat16[-0.5]	-	-	decfloat16:-1E+0000
+string	ceil( a )	decfloat16[-0.5]	-	-	[-0]
+DATA	ceil( a )	decfloat16[-0.5]	-	-	decfloat16:-0E+0000
+string	floor( a )	decfloat16[-0.5]	-	-	[-1]
+DATA	floor( a )	decfloat16[-0.5]	-	-	decfloat16:-1E+0000
+string	trunc( a )	decfloat16[-0.5]	-	-	[-0]
+DATA	trunc( a )	decfloat16[-0.5]	-	-	decfloat16:-0E+0000
+string	frac( a )	decfloat16[-0.5]	-	-	[-0.5]
+DATA	frac( a )	decfloat16[-0.5]	-	-	decfloat16:-5E-0001
+string	sign( a )	decfloat16[0.4]	-	-	[1]
+DATA	sign( a )	decfloat16[0.4]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[0.4]	-	-	[1]
+DATA	ceil( a )	decfloat16[0.4]	-	-	decfloat16:1E+0000
+string	floor( a )	decfloat16[0.4]	-	-	[0]
+DATA	floor( a )	decfloat16[0.4]	-	-	decfloat16:0E+0000
+string	trunc( a )	decfloat16[0.4]	-	-	[0]
+DATA	trunc( a )	decfloat16[0.4]	-	-	decfloat16:0E+0000
+string	frac( a )	decfloat16[0.4]	-	-	[0.4]
+DATA	frac( a )	decfloat16[0.4]	-	-	decfloat16:4E-0001
+string	sign( a )	decfloat16[-0.4]	-	-	[-1]
+DATA	sign( a )	decfloat16[-0.4]	-	-	decfloat16:-1E+0000
+string	ceil( a )	decfloat16[-0.4]	-	-	[-0]
+DATA	ceil( a )	decfloat16[-0.4]	-	-	decfloat16:-0E+0000
+string	floor( a )	decfloat16[-0.4]	-	-	[-1]
+DATA	floor( a )	decfloat16[-0.4]	-	-	decfloat16:-1E+0000
+string	trunc( a )	decfloat16[-0.4]	-	-	[-0]
+DATA	trunc( a )	decfloat16[-0.4]	-	-	decfloat16:-0E+0000
+string	frac( a )	decfloat16[-0.4]	-	-	[-0.4]
+DATA	frac( a )	decfloat16[-0.4]	-	-	decfloat16:-4E-0001
+string	sign( a )	decfloat16[1.50]	-	-	[1]
+DATA	sign( a )	decfloat16[1.50]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[1.50]	-	-	[2]
+DATA	ceil( a )	decfloat16[1.50]	-	-	decfloat16:2E+0000
+string	floor( a )	decfloat16[1.50]	-	-	[1]
+DATA	floor( a )	decfloat16[1.50]	-	-	decfloat16:1E+0000
+string	trunc( a )	decfloat16[1.50]	-	-	[1]
+DATA	trunc( a )	decfloat16[1.50]	-	-	decfloat16:1E+0000
+string	frac( a )	decfloat16[1.50]	-	-	[0.50]
+DATA	frac( a )	decfloat16[1.50]	-	-	decfloat16:5.0E-0001
+string	sign( a )	decfloat16[-1.50]	-	-	[-1]
+DATA	sign( a )	decfloat16[-1.50]	-	-	decfloat16:-1E+0000
+string	ceil( a )	decfloat16[-1.50]	-	-	[-1]
+DATA	ceil( a )	decfloat16[-1.50]	-	-	decfloat16:-1E+0000
+string	floor( a )	decfloat16[-1.50]	-	-	[-2]
+DATA	floor( a )	decfloat16[-1.50]	-	-	decfloat16:-2E+0000
+string	trunc( a )	decfloat16[-1.50]	-	-	[-1]
+DATA	trunc( a )	decfloat16[-1.50]	-	-	decfloat16:-1E+0000
+string	frac( a )	decfloat16[-1.50]	-	-	[-0.50]
+DATA	frac( a )	decfloat16[-1.50]	-	-	decfloat16:-5.0E-0001
+string	sign( a )	decfloat16[2.00]	-	-	[1]
+DATA	sign( a )	decfloat16[2.00]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[2.00]	-	-	[2]
+DATA	ceil( a )	decfloat16[2.00]	-	-	decfloat16:2E+0000
+string	floor( a )	decfloat16[2.00]	-	-	[2]
+DATA	floor( a )	decfloat16[2.00]	-	-	decfloat16:2E+0000
+string	trunc( a )	decfloat16[2.00]	-	-	[2]
+DATA	trunc( a )	decfloat16[2.00]	-	-	decfloat16:2E+0000
+string	frac( a )	decfloat16[2.00]	-	-	[0.00]
+DATA	frac( a )	decfloat16[2.00]	-	-	decfloat16:0E-0002
+string	sign( a )	decfloat16[-2.00]	-	-	[-1]
+DATA	sign( a )	decfloat16[-2.00]	-	-	decfloat16:-1E+0000
+string	ceil( a )	decfloat16[-2.00]	-	-	[-2]
+DATA	ceil( a )	decfloat16[-2.00]	-	-	decfloat16:-2E+0000
+string	floor( a )	decfloat16[-2.00]	-	-	[-2]
+DATA	floor( a )	decfloat16[-2.00]	-	-	decfloat16:-2E+0000
+string	trunc( a )	decfloat16[-2.00]	-	-	[-2]
+DATA	trunc( a )	decfloat16[-2.00]	-	-	decfloat16:-2E+0000
+string	frac( a )	decfloat16[-2.00]	-	-	[0.00]
+DATA	frac( a )	decfloat16[-2.00]	-	-	decfloat16:0E-0002
+string	sign( a )	decfloat16[100]	-	-	[1]
+DATA	sign( a )	decfloat16[100]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[100]	-	-	[100]
+DATA	ceil( a )	decfloat16[100]	-	-	decfloat16:1.00E+0002
+string	floor( a )	decfloat16[100]	-	-	[100]
+DATA	floor( a )	decfloat16[100]	-	-	decfloat16:1.00E+0002
+string	trunc( a )	decfloat16[100]	-	-	[100]
+DATA	trunc( a )	decfloat16[100]	-	-	decfloat16:1.00E+0002
+string	frac( a )	decfloat16[100]	-	-	[0]
+DATA	frac( a )	decfloat16[100]	-	-	decfloat16:0E+0000
+string	sign( a )	decfloat16[1E+3]	-	-	[1]
+DATA	sign( a )	decfloat16[1E+3]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[1E+3]	-	-	[1000]
+DATA	ceil( a )	decfloat16[1E+3]	-	-	decfloat16:1.000E+0003
+string	floor( a )	decfloat16[1E+3]	-	-	[1000]
+DATA	floor( a )	decfloat16[1E+3]	-	-	decfloat16:1.000E+0003
+string	trunc( a )	decfloat16[1E+3]	-	-	[1E+3]
+DATA	trunc( a )	decfloat16[1E+3]	-	-	decfloat16:1E+0003
+string	frac( a )	decfloat16[1E+3]	-	-	[0E+3]
+DATA	frac( a )	decfloat16[1E+3]	-	-	decfloat16:0E+0003
+string	sign( a )	decfloat16[1.5E+3]	-	-	[1]
+DATA	sign( a )	decfloat16[1.5E+3]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[1.5E+3]	-	-	[1500]
+DATA	ceil( a )	decfloat16[1.5E+3]	-	-	decfloat16:1.500E+0003
+string	floor( a )	decfloat16[1.5E+3]	-	-	[1500]
+DATA	floor( a )	decfloat16[1.5E+3]	-	-	decfloat16:1.500E+0003
+string	trunc( a )	decfloat16[1.5E+3]	-	-	[1.5E+3]
+DATA	trunc( a )	decfloat16[1.5E+3]	-	-	decfloat16:1.5E+0003
+string	frac( a )	decfloat16[1.5E+3]	-	-	[0E+2]
+DATA	frac( a )	decfloat16[1.5E+3]	-	-	decfloat16:0E+0002
+string	sign( a )	decfloat16[1.500E+3]	-	-	[1]
+DATA	sign( a )	decfloat16[1.500E+3]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[1.500E+3]	-	-	[1500]
+DATA	ceil( a )	decfloat16[1.500E+3]	-	-	decfloat16:1.500E+0003
+string	floor( a )	decfloat16[1.500E+3]	-	-	[1500]
+DATA	floor( a )	decfloat16[1.500E+3]	-	-	decfloat16:1.500E+0003
+string	trunc( a )	decfloat16[1.500E+3]	-	-	[1500]
+DATA	trunc( a )	decfloat16[1.500E+3]	-	-	decfloat16:1.500E+0003
+string	frac( a )	decfloat16[1.500E+3]	-	-	[0]
+DATA	frac( a )	decfloat16[1.500E+3]	-	-	decfloat16:0E+0000
+string	sign( a )	decfloat16[9.99]	-	-	[1]
+DATA	sign( a )	decfloat16[9.99]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[9.99]	-	-	[10]
+DATA	ceil( a )	decfloat16[9.99]	-	-	decfloat16:1.0E+0001
+string	floor( a )	decfloat16[9.99]	-	-	[9]
+DATA	floor( a )	decfloat16[9.99]	-	-	decfloat16:9E+0000
+string	trunc( a )	decfloat16[9.99]	-	-	[9]
+DATA	trunc( a )	decfloat16[9.99]	-	-	decfloat16:9E+0000
+string	frac( a )	decfloat16[9.99]	-	-	[0.99]
+DATA	frac( a )	decfloat16[9.99]	-	-	decfloat16:9.9E-0001
+string	sign( a )	decfloat16[-9.99]	-	-	[-1]
+DATA	sign( a )	decfloat16[-9.99]	-	-	decfloat16:-1E+0000
+string	ceil( a )	decfloat16[-9.99]	-	-	[-9]
+DATA	ceil( a )	decfloat16[-9.99]	-	-	decfloat16:-9E+0000
+string	floor( a )	decfloat16[-9.99]	-	-	[-10]
+DATA	floor( a )	decfloat16[-9.99]	-	-	decfloat16:-1.0E+0001
+string	trunc( a )	decfloat16[-9.99]	-	-	[-9]
+DATA	trunc( a )	decfloat16[-9.99]	-	-	decfloat16:-9E+0000
+string	frac( a )	decfloat16[-9.99]	-	-	[-0.99]
+DATA	frac( a )	decfloat16[-9.99]	-	-	decfloat16:-9.9E-0001
+string	sign( a )	decfloat16[1E-20]	-	-	[1]
+DATA	sign( a )	decfloat16[1E-20]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[1E-20]	-	-	[1]
+DATA	ceil( a )	decfloat16[1E-20]	-	-	decfloat16:1E+0000
+string	floor( a )	decfloat16[1E-20]	-	-	[0]
+DATA	floor( a )	decfloat16[1E-20]	-	-	decfloat16:0E+0000
+string	trunc( a )	decfloat16[1E-20]	-	-	[0]
+DATA	trunc( a )	decfloat16[1E-20]	-	-	decfloat16:0E+0000
+string	frac( a )	decfloat16[1E-20]	-	-	[1E-20]
+DATA	frac( a )	decfloat16[1E-20]	-	-	decfloat16:1E-0020
+string	sign( a )	decfloat16[-1E-20]	-	-	[-1]
+DATA	sign( a )	decfloat16[-1E-20]	-	-	decfloat16:-1E+0000
+string	ceil( a )	decfloat16[-1E-20]	-	-	[-0]
+DATA	ceil( a )	decfloat16[-1E-20]	-	-	decfloat16:-0E+0000
+string	floor( a )	decfloat16[-1E-20]	-	-	[-1]
+DATA	floor( a )	decfloat16[-1E-20]	-	-	decfloat16:-1E+0000
+string	trunc( a )	decfloat16[-1E-20]	-	-	[-0]
+DATA	trunc( a )	decfloat16[-1E-20]	-	-	decfloat16:-0E+0000
+string	frac( a )	decfloat16[-1E-20]	-	-	[-1E-20]
+DATA	frac( a )	decfloat16[-1E-20]	-	-	decfloat16:-1E-0020
+string	sign( a )	decfloat34[0]	-	-	[0]
+DATA	sign( a )	decfloat34[0]	-	-	decfloat34:0E+0000
+string	ceil( a )	decfloat34[0]	-	-	[0]
+DATA	ceil( a )	decfloat34[0]	-	-	decfloat34:0E+0000
+string	floor( a )	decfloat34[0]	-	-	[0]
+DATA	floor( a )	decfloat34[0]	-	-	decfloat34:0E+0000
+string	trunc( a )	decfloat34[0]	-	-	[0]
+DATA	trunc( a )	decfloat34[0]	-	-	decfloat34:0E+0000
+string	frac( a )	decfloat34[0]	-	-	[0]
+DATA	frac( a )	decfloat34[0]	-	-	decfloat34:0E+0000
+string	sign( a )	decfloat34[-0]	-	-	[0]
+DATA	sign( a )	decfloat34[-0]	-	-	decfloat34:0E+0000
+string	ceil( a )	decfloat34[-0]	-	-	[-0]
+DATA	ceil( a )	decfloat34[-0]	-	-	decfloat34:-0E+0000
+string	floor( a )	decfloat34[-0]	-	-	[-0]
+DATA	floor( a )	decfloat34[-0]	-	-	decfloat34:-0E+0000
+string	trunc( a )	decfloat34[-0]	-	-	[-0]
+DATA	trunc( a )	decfloat34[-0]	-	-	decfloat34:-0E+0000
+string	frac( a )	decfloat34[-0]	-	-	[0]
+DATA	frac( a )	decfloat34[-0]	-	-	decfloat34:0E+0000
+string	sign( a )	decfloat34[0.00]	-	-	[0]
+DATA	sign( a )	decfloat34[0.00]	-	-	decfloat34:0E+0000
+string	ceil( a )	decfloat34[0.00]	-	-	[0]
+DATA	ceil( a )	decfloat34[0.00]	-	-	decfloat34:0E+0000
+string	floor( a )	decfloat34[0.00]	-	-	[0]
+DATA	floor( a )	decfloat34[0.00]	-	-	decfloat34:0E+0000
+string	trunc( a )	decfloat34[0.00]	-	-	[0]
+DATA	trunc( a )	decfloat34[0.00]	-	-	decfloat34:0E+0000
+string	frac( a )	decfloat34[0.00]	-	-	[0.00]
+DATA	frac( a )	decfloat34[0.00]	-	-	decfloat34:0E-0002
+string	sign( a )	decfloat34[-0.00]	-	-	[0]
+DATA	sign( a )	decfloat34[-0.00]	-	-	decfloat34:0E+0000
+string	ceil( a )	decfloat34[-0.00]	-	-	[-0]
+DATA	ceil( a )	decfloat34[-0.00]	-	-	decfloat34:-0E+0000
+string	floor( a )	decfloat34[-0.00]	-	-	[-0]
+DATA	floor( a )	decfloat34[-0.00]	-	-	decfloat34:-0E+0000
+string	trunc( a )	decfloat34[-0.00]	-	-	[-0]
+DATA	trunc( a )	decfloat34[-0.00]	-	-	decfloat34:-0E+0000
+string	frac( a )	decfloat34[-0.00]	-	-	[0.00]
+DATA	frac( a )	decfloat34[-0.00]	-	-	decfloat34:0E-0002
+string	sign( a )	decfloat34[0E+5]	-	-	[0]
+DATA	sign( a )	decfloat34[0E+5]	-	-	decfloat34:0E+0000
+string	ceil( a )	decfloat34[0E+5]	-	-	[0]
+DATA	ceil( a )	decfloat34[0E+5]	-	-	decfloat34:0E+0000
+string	floor( a )	decfloat34[0E+5]	-	-	[0]
+DATA	floor( a )	decfloat34[0E+5]	-	-	decfloat34:0E+0000
+string	trunc( a )	decfloat34[0E+5]	-	-	[0E+5]
+DATA	trunc( a )	decfloat34[0E+5]	-	-	decfloat34:0E+0005
+string	frac( a )	decfloat34[0E+5]	-	-	[0E+5]
+DATA	frac( a )	decfloat34[0E+5]	-	-	decfloat34:0E+0005
+string	sign( a )	decfloat34[0E-5]	-	-	[0]
+DATA	sign( a )	decfloat34[0E-5]	-	-	decfloat34:0E+0000
+string	ceil( a )	decfloat34[0E-5]	-	-	[0]
+DATA	ceil( a )	decfloat34[0E-5]	-	-	decfloat34:0E+0000
+string	floor( a )	decfloat34[0E-5]	-	-	[0]
+DATA	floor( a )	decfloat34[0E-5]	-	-	decfloat34:0E+0000
+string	trunc( a )	decfloat34[0E-5]	-	-	[0]
+DATA	trunc( a )	decfloat34[0E-5]	-	-	decfloat34:0E+0000
+string	frac( a )	decfloat34[0E-5]	-	-	[0.00000]
+DATA	frac( a )	decfloat34[0E-5]	-	-	decfloat34:0E-0005
+string	sign( a )	decfloat34[0.5]	-	-	[1]
+DATA	sign( a )	decfloat34[0.5]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[0.5]	-	-	[1]
+DATA	ceil( a )	decfloat34[0.5]	-	-	decfloat34:1E+0000
+string	floor( a )	decfloat34[0.5]	-	-	[0]
+DATA	floor( a )	decfloat34[0.5]	-	-	decfloat34:0E+0000
+string	trunc( a )	decfloat34[0.5]	-	-	[0]
+DATA	trunc( a )	decfloat34[0.5]	-	-	decfloat34:0E+0000
+string	frac( a )	decfloat34[0.5]	-	-	[0.5]
+DATA	frac( a )	decfloat34[0.5]	-	-	decfloat34:5E-0001
+string	sign( a )	decfloat34[-0.5]	-	-	[-1]
+DATA	sign( a )	decfloat34[-0.5]	-	-	decfloat34:-1E+0000
+string	ceil( a )	decfloat34[-0.5]	-	-	[-0]
+DATA	ceil( a )	decfloat34[-0.5]	-	-	decfloat34:-0E+0000
+string	floor( a )	decfloat34[-0.5]	-	-	[-1]
+DATA	floor( a )	decfloat34[-0.5]	-	-	decfloat34:-1E+0000
+string	trunc( a )	decfloat34[-0.5]	-	-	[-0]
+DATA	trunc( a )	decfloat34[-0.5]	-	-	decfloat34:-0E+0000
+string	frac( a )	decfloat34[-0.5]	-	-	[-0.5]
+DATA	frac( a )	decfloat34[-0.5]	-	-	decfloat34:-5E-0001
+string	sign( a )	decfloat34[0.4]	-	-	[1]
+DATA	sign( a )	decfloat34[0.4]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[0.4]	-	-	[1]
+DATA	ceil( a )	decfloat34[0.4]	-	-	decfloat34:1E+0000
+string	floor( a )	decfloat34[0.4]	-	-	[0]
+DATA	floor( a )	decfloat34[0.4]	-	-	decfloat34:0E+0000
+string	trunc( a )	decfloat34[0.4]	-	-	[0]
+DATA	trunc( a )	decfloat34[0.4]	-	-	decfloat34:0E+0000
+string	frac( a )	decfloat34[0.4]	-	-	[0.4]
+DATA	frac( a )	decfloat34[0.4]	-	-	decfloat34:4E-0001
+string	sign( a )	decfloat34[-0.4]	-	-	[-1]
+DATA	sign( a )	decfloat34[-0.4]	-	-	decfloat34:-1E+0000
+string	ceil( a )	decfloat34[-0.4]	-	-	[-0]
+DATA	ceil( a )	decfloat34[-0.4]	-	-	decfloat34:-0E+0000
+string	floor( a )	decfloat34[-0.4]	-	-	[-1]
+DATA	floor( a )	decfloat34[-0.4]	-	-	decfloat34:-1E+0000
+string	trunc( a )	decfloat34[-0.4]	-	-	[-0]
+DATA	trunc( a )	decfloat34[-0.4]	-	-	decfloat34:-0E+0000
+string	frac( a )	decfloat34[-0.4]	-	-	[-0.4]
+DATA	frac( a )	decfloat34[-0.4]	-	-	decfloat34:-4E-0001
+string	sign( a )	decfloat34[1.50]	-	-	[1]
+DATA	sign( a )	decfloat34[1.50]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[1.50]	-	-	[2]
+DATA	ceil( a )	decfloat34[1.50]	-	-	decfloat34:2E+0000
+string	floor( a )	decfloat34[1.50]	-	-	[1]
+DATA	floor( a )	decfloat34[1.50]	-	-	decfloat34:1E+0000
+string	trunc( a )	decfloat34[1.50]	-	-	[1]
+DATA	trunc( a )	decfloat34[1.50]	-	-	decfloat34:1E+0000
+string	frac( a )	decfloat34[1.50]	-	-	[0.50]
+DATA	frac( a )	decfloat34[1.50]	-	-	decfloat34:5.0E-0001
+string	sign( a )	decfloat34[-1.50]	-	-	[-1]
+DATA	sign( a )	decfloat34[-1.50]	-	-	decfloat34:-1E+0000
+string	ceil( a )	decfloat34[-1.50]	-	-	[-1]
+DATA	ceil( a )	decfloat34[-1.50]	-	-	decfloat34:-1E+0000
+string	floor( a )	decfloat34[-1.50]	-	-	[-2]
+DATA	floor( a )	decfloat34[-1.50]	-	-	decfloat34:-2E+0000
+string	trunc( a )	decfloat34[-1.50]	-	-	[-1]
+DATA	trunc( a )	decfloat34[-1.50]	-	-	decfloat34:-1E+0000
+string	frac( a )	decfloat34[-1.50]	-	-	[-0.50]
+DATA	frac( a )	decfloat34[-1.50]	-	-	decfloat34:-5.0E-0001
+string	sign( a )	decfloat34[2.00]	-	-	[1]
+DATA	sign( a )	decfloat34[2.00]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[2.00]	-	-	[2]
+DATA	ceil( a )	decfloat34[2.00]	-	-	decfloat34:2E+0000
+string	floor( a )	decfloat34[2.00]	-	-	[2]
+DATA	floor( a )	decfloat34[2.00]	-	-	decfloat34:2E+0000
+string	trunc( a )	decfloat34[2.00]	-	-	[2]
+DATA	trunc( a )	decfloat34[2.00]	-	-	decfloat34:2E+0000
+string	frac( a )	decfloat34[2.00]	-	-	[0.00]
+DATA	frac( a )	decfloat34[2.00]	-	-	decfloat34:0E-0002
+string	sign( a )	decfloat34[-2.00]	-	-	[-1]
+DATA	sign( a )	decfloat34[-2.00]	-	-	decfloat34:-1E+0000
+string	ceil( a )	decfloat34[-2.00]	-	-	[-2]
+DATA	ceil( a )	decfloat34[-2.00]	-	-	decfloat34:-2E+0000
+string	floor( a )	decfloat34[-2.00]	-	-	[-2]
+DATA	floor( a )	decfloat34[-2.00]	-	-	decfloat34:-2E+0000
+string	trunc( a )	decfloat34[-2.00]	-	-	[-2]
+DATA	trunc( a )	decfloat34[-2.00]	-	-	decfloat34:-2E+0000
+string	frac( a )	decfloat34[-2.00]	-	-	[0.00]
+DATA	frac( a )	decfloat34[-2.00]	-	-	decfloat34:0E-0002
+string	sign( a )	decfloat34[100]	-	-	[1]
+DATA	sign( a )	decfloat34[100]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[100]	-	-	[100]
+DATA	ceil( a )	decfloat34[100]	-	-	decfloat34:1.00E+0002
+string	floor( a )	decfloat34[100]	-	-	[100]
+DATA	floor( a )	decfloat34[100]	-	-	decfloat34:1.00E+0002
+string	trunc( a )	decfloat34[100]	-	-	[100]
+DATA	trunc( a )	decfloat34[100]	-	-	decfloat34:1.00E+0002
+string	frac( a )	decfloat34[100]	-	-	[0]
+DATA	frac( a )	decfloat34[100]	-	-	decfloat34:0E+0000
+string	sign( a )	decfloat34[1E+3]	-	-	[1]
+DATA	sign( a )	decfloat34[1E+3]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[1E+3]	-	-	[1000]
+DATA	ceil( a )	decfloat34[1E+3]	-	-	decfloat34:1.000E+0003
+string	floor( a )	decfloat34[1E+3]	-	-	[1000]
+DATA	floor( a )	decfloat34[1E+3]	-	-	decfloat34:1.000E+0003
+string	trunc( a )	decfloat34[1E+3]	-	-	[1E+3]
+DATA	trunc( a )	decfloat34[1E+3]	-	-	decfloat34:1E+0003
+string	frac( a )	decfloat34[1E+3]	-	-	[0E+3]
+DATA	frac( a )	decfloat34[1E+3]	-	-	decfloat34:0E+0003
+string	sign( a )	decfloat34[1.5E+3]	-	-	[1]
+DATA	sign( a )	decfloat34[1.5E+3]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[1.5E+3]	-	-	[1500]
+DATA	ceil( a )	decfloat34[1.5E+3]	-	-	decfloat34:1.500E+0003
+string	floor( a )	decfloat34[1.5E+3]	-	-	[1500]
+DATA	floor( a )	decfloat34[1.5E+3]	-	-	decfloat34:1.500E+0003
+string	trunc( a )	decfloat34[1.5E+3]	-	-	[1.5E+3]
+DATA	trunc( a )	decfloat34[1.5E+3]	-	-	decfloat34:1.5E+0003
+string	frac( a )	decfloat34[1.5E+3]	-	-	[0E+2]
+DATA	frac( a )	decfloat34[1.5E+3]	-	-	decfloat34:0E+0002
+string	sign( a )	decfloat34[1.500E+3]	-	-	[1]
+DATA	sign( a )	decfloat34[1.500E+3]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[1.500E+3]	-	-	[1500]
+DATA	ceil( a )	decfloat34[1.500E+3]	-	-	decfloat34:1.500E+0003
+string	floor( a )	decfloat34[1.500E+3]	-	-	[1500]
+DATA	floor( a )	decfloat34[1.500E+3]	-	-	decfloat34:1.500E+0003
+string	trunc( a )	decfloat34[1.500E+3]	-	-	[1500]
+DATA	trunc( a )	decfloat34[1.500E+3]	-	-	decfloat34:1.500E+0003
+string	frac( a )	decfloat34[1.500E+3]	-	-	[0]
+DATA	frac( a )	decfloat34[1.500E+3]	-	-	decfloat34:0E+0000
+string	sign( a )	decfloat34[9.99]	-	-	[1]
+DATA	sign( a )	decfloat34[9.99]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[9.99]	-	-	[10]
+DATA	ceil( a )	decfloat34[9.99]	-	-	decfloat34:1.0E+0001
+string	floor( a )	decfloat34[9.99]	-	-	[9]
+DATA	floor( a )	decfloat34[9.99]	-	-	decfloat34:9E+0000
+string	trunc( a )	decfloat34[9.99]	-	-	[9]
+DATA	trunc( a )	decfloat34[9.99]	-	-	decfloat34:9E+0000
+string	frac( a )	decfloat34[9.99]	-	-	[0.99]
+DATA	frac( a )	decfloat34[9.99]	-	-	decfloat34:9.9E-0001
+string	sign( a )	decfloat34[-9.99]	-	-	[-1]
+DATA	sign( a )	decfloat34[-9.99]	-	-	decfloat34:-1E+0000
+string	ceil( a )	decfloat34[-9.99]	-	-	[-9]
+DATA	ceil( a )	decfloat34[-9.99]	-	-	decfloat34:-9E+0000
+string	floor( a )	decfloat34[-9.99]	-	-	[-10]
+DATA	floor( a )	decfloat34[-9.99]	-	-	decfloat34:-1.0E+0001
+string	trunc( a )	decfloat34[-9.99]	-	-	[-9]
+DATA	trunc( a )	decfloat34[-9.99]	-	-	decfloat34:-9E+0000
+string	frac( a )	decfloat34[-9.99]	-	-	[-0.99]
+DATA	frac( a )	decfloat34[-9.99]	-	-	decfloat34:-9.9E-0001
+string	sign( a )	decfloat34[1E-20]	-	-	[1]
+DATA	sign( a )	decfloat34[1E-20]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[1E-20]	-	-	[1]
+DATA	ceil( a )	decfloat34[1E-20]	-	-	decfloat34:1E+0000
+string	floor( a )	decfloat34[1E-20]	-	-	[0]
+DATA	floor( a )	decfloat34[1E-20]	-	-	decfloat34:0E+0000
+string	trunc( a )	decfloat34[1E-20]	-	-	[0]
+DATA	trunc( a )	decfloat34[1E-20]	-	-	decfloat34:0E+0000
+string	frac( a )	decfloat34[1E-20]	-	-	[1E-20]
+DATA	frac( a )	decfloat34[1E-20]	-	-	decfloat34:1E-0020
+string	sign( a )	decfloat34[-1E-20]	-	-	[-1]
+DATA	sign( a )	decfloat34[-1E-20]	-	-	decfloat34:-1E+0000
+string	ceil( a )	decfloat34[-1E-20]	-	-	[-0]
+DATA	ceil( a )	decfloat34[-1E-20]	-	-	decfloat34:-0E+0000
+string	floor( a )	decfloat34[-1E-20]	-	-	[-1]
+DATA	floor( a )	decfloat34[-1E-20]	-	-	decfloat34:-1E+0000
+string	trunc( a )	decfloat34[-1E-20]	-	-	[-0]
+DATA	trunc( a )	decfloat34[-1E-20]	-	-	decfloat34:-0E+0000
+string	frac( a )	decfloat34[-1E-20]	-	-	[-1E-20]
+DATA	frac( a )	decfloat34[-1E-20]	-	-	decfloat34:-1E-0020
+string	sign( a )	decfloat16[9999999999999999]	-	-	[1]
+DATA	sign( a )	decfloat16[9999999999999999]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[9999999999999999]	-	-	[9999999999999999]
+DATA	ceil( a )	decfloat16[9999999999999999]	-	-	decfloat16:9.999999999999999E+0015
+string	floor( a )	decfloat16[9999999999999999]	-	-	[9999999999999999]
+DATA	floor( a )	decfloat16[9999999999999999]	-	-	decfloat16:9.999999999999999E+0015
+string	trunc( a )	decfloat16[9999999999999999]	-	-	[9999999999999999]
+DATA	trunc( a )	decfloat16[9999999999999999]	-	-	decfloat16:9.999999999999999E+0015
+string	frac( a )	decfloat16[9999999999999999]	-	-	[0]
+DATA	frac( a )	decfloat16[9999999999999999]	-	-	decfloat16:0E+0000
+string	sign( a )	decfloat16[-999999999999999.5]	-	-	[-1]
+DATA	sign( a )	decfloat16[-999999999999999.5]	-	-	decfloat16:-1E+0000
+string	ceil( a )	decfloat16[-999999999999999.5]	-	-	[-999999999999999]
+DATA	ceil( a )	decfloat16[-999999999999999.5]	-	-	decfloat16:-9.99999999999999E+0014
+string	floor( a )	decfloat16[-999999999999999.5]	-	-	[-1000000000000000]
+DATA	floor( a )	decfloat16[-999999999999999.5]	-	-	decfloat16:-1.000000000000000E+0015
+string	trunc( a )	decfloat16[-999999999999999.5]	-	-	[-999999999999999]
+DATA	trunc( a )	decfloat16[-999999999999999.5]	-	-	decfloat16:-9.99999999999999E+0014
+string	frac( a )	decfloat16[-999999999999999.5]	-	-	[-0.5]
+DATA	frac( a )	decfloat16[-999999999999999.5]	-	-	decfloat16:-5E-0001
+string	sign( a )	decfloat16[9.999999999999999E384]	-	-	[1]
+DATA	sign( a )	decfloat16[9.999999999999999E384]	-	-	decfloat16:1E+0000
+string	ceil( a )	decfloat16[9.999999999999999E384]	-	-	[9.999999999999999E+384]
+DATA	ceil( a )	decfloat16[9.999999999999999E384]	-	-	decfloat16:9.999999999999999E+0384
+string	floor( a )	decfloat16[9.999999999999999E384]	-	-	[9.999999999999999E+384]
+DATA	floor( a )	decfloat16[9.999999999999999E384]	-	-	decfloat16:9.999999999999999E+0384
+string	trunc( a )	decfloat16[9.999999999999999E384]	-	-	[9.999999999999999E+384]
+DATA	trunc( a )	decfloat16[9.999999999999999E384]	-	-	decfloat16:9.999999999999999E+0384
+string	frac( a )	decfloat16[9.999999999999999E384]	-	-	[0E+369]
+DATA	frac( a )	decfloat16[9.999999999999999E384]	-	-	decfloat16:0E+0369
+string	sign( a )	decfloat16[-1E-398]	-	-	[-1]
+DATA	sign( a )	decfloat16[-1E-398]	-	-	decfloat16:-1E+0000
+string	ceil( a )	decfloat16[-1E-398]	-	-	[-0]
+DATA	ceil( a )	decfloat16[-1E-398]	-	-	decfloat16:-0E+0000
+string	floor( a )	decfloat16[-1E-398]	-	-	[-1]
+DATA	floor( a )	decfloat16[-1E-398]	-	-	decfloat16:-1E+0000
+string	trunc( a )	decfloat16[-1E-398]	-	-	[-0]
+DATA	trunc( a )	decfloat16[-1E-398]	-	-	decfloat16:-0E+0000
+string	frac( a )	decfloat16[-1E-398]	-	-	[-1E-398]
+DATA	frac( a )	decfloat16[-1E-398]	-	-	decfloat16:-1E-0398
+string	sign( a )	decfloat34[9999999999999999999999999999999999]	-	-	[1]
+DATA	sign( a )	decfloat34[9999999999999999999999999999999999]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[9999999999999999999999999999999999]	-	-	[9999999999999999999999999999999999]
+DATA	ceil( a )	decfloat34[9999999999999999999999999999999999]	-	-	decfloat34:9.999999999999999999999999999999999E+0033
+string	floor( a )	decfloat34[9999999999999999999999999999999999]	-	-	[9999999999999999999999999999999999]
+DATA	floor( a )	decfloat34[9999999999999999999999999999999999]	-	-	decfloat34:9.999999999999999999999999999999999E+0033
+string	trunc( a )	decfloat34[9999999999999999999999999999999999]	-	-	[9999999999999999999999999999999999]
+DATA	trunc( a )	decfloat34[9999999999999999999999999999999999]	-	-	decfloat34:9.999999999999999999999999999999999E+0033
+string	frac( a )	decfloat34[9999999999999999999999999999999999]	-	-	[0]
+DATA	frac( a )	decfloat34[9999999999999999999999999999999999]	-	-	decfloat34:0E+0000
+string	sign( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	[-1]
+DATA	sign( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	decfloat34:-1E+0000
+string	ceil( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	[-999999999999999999999999999999999]
+DATA	ceil( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	decfloat34:-9.99999999999999999999999999999999E+0032
+string	floor( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	[-1000000000000000000000000000000000]
+DATA	floor( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	decfloat34:-1.000000000000000000000000000000000E+0033
+string	trunc( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	[-999999999999999999999999999999999]
+DATA	trunc( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	decfloat34:-9.99999999999999999999999999999999E+0032
+string	frac( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	[-0.5]
+DATA	frac( a )	decfloat34[-999999999999999999999999999999999.5]	-	-	decfloat34:-5E-0001
+string	sign( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	[1]
+DATA	sign( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	[9.999999999999999999999999999999999E+6144]
+DATA	ceil( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	decfloat34:9.999999999999999999999999999999999E+6144
+string	floor( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	[9.999999999999999999999999999999999E+6144]
+DATA	floor( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	decfloat34:9.999999999999999999999999999999999E+6144
+string	trunc( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	[9.999999999999999999999999999999999E+6144]
+DATA	trunc( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	decfloat34:9.999999999999999999999999999999999E+6144
+string	frac( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	[0E+6111]
+DATA	frac( a )	decfloat34[9.999999999999999999999999999999999E6144]	-	-	decfloat34:0E+6111
+string	sign( a )	decfloat34[-1E-6176]	-	-	[-1]
+DATA	sign( a )	decfloat34[-1E-6176]	-	-	decfloat34:-1E+0000
+string	ceil( a )	decfloat34[-1E-6176]	-	-	[-0]
+DATA	ceil( a )	decfloat34[-1E-6176]	-	-	decfloat34:-0E+0000
+string	floor( a )	decfloat34[-1E-6176]	-	-	[-1]
+DATA	floor( a )	decfloat34[-1E-6176]	-	-	decfloat34:-1E+0000
+string	trunc( a )	decfloat34[-1E-6176]	-	-	[-0]
+DATA	trunc( a )	decfloat34[-1E-6176]	-	-	decfloat34:-0E+0000
+string	frac( a )	decfloat34[-1E-6176]	-	-	[-1E-6176]
+DATA	frac( a )	decfloat34[-1E-6176]	-	-	decfloat34:-1E-6176
+string	sign( a )	decfloat34[1E-6143]	-	-	[1]
+DATA	sign( a )	decfloat34[1E-6143]	-	-	decfloat34:1E+0000
+string	ceil( a )	decfloat34[1E-6143]	-	-	[1]
+DATA	ceil( a )	decfloat34[1E-6143]	-	-	decfloat34:1E+0000
+string	floor( a )	decfloat34[1E-6143]	-	-	[0]
+DATA	floor( a )	decfloat34[1E-6143]	-	-	decfloat34:0E+0000
+string	trunc( a )	decfloat34[1E-6143]	-	-	[0]
+DATA	trunc( a )	decfloat34[1E-6143]	-	-	decfloat34:0E+0000
+string	frac( a )	decfloat34[1E-6143]	-	-	[1E-6143]
+DATA	frac( a )	decfloat34[1E-6143]	-	-	decfloat34:1E-6143
+string	sign( a )	c40[]	-	-	[0 ]
+DATA	sign( a )	c40[]	-	-	p8.0:0
+string	ceil( a )	c40[]	-	-	[0 ]
+DATA	ceil( a )	c40[]	-	-	p8.0:0
+string	floor( a )	c40[]	-	-	[0 ]
+DATA	floor( a )	c40[]	-	-	p8.0:0
+string	trunc( a )	c40[]	-	-	[0 ]
+DATA	trunc( a )	c40[]	-	-	p8.0:0
+string	frac( a )	c40[]	-	-	[0 ]
+DATA	frac( a )	c40[]	-	-	p8.0:0
+string	sign( a )	string[]	-	-	[0 ]
+DATA	sign( a )	string[]	-	-	p8.0:0
+string	ceil( a )	string[]	-	-	[0 ]
+DATA	ceil( a )	string[]	-	-	p8.0:0
+string	floor( a )	string[]	-	-	[0 ]
+DATA	floor( a )	string[]	-	-	p8.0:0
+string	trunc( a )	string[]	-	-	[0 ]
+DATA	trunc( a )	string[]	-	-	p8.0:0
+string	frac( a )	string[]	-	-	[0 ]
+DATA	frac( a )	string[]	-	-	p8.0:0
+string	sign( a )	c40[0]	-	-	[0 ]
+DATA	sign( a )	c40[0]	-	-	p8.0:0
+string	ceil( a )	c40[0]	-	-	[0 ]
+DATA	ceil( a )	c40[0]	-	-	p8.0:0
+string	floor( a )	c40[0]	-	-	[0 ]
+DATA	floor( a )	c40[0]	-	-	p8.0:0
+string	trunc( a )	c40[0]	-	-	[0 ]
+DATA	trunc( a )	c40[0]	-	-	p8.0:0
+string	frac( a )	c40[0]	-	-	[0 ]
+DATA	frac( a )	c40[0]	-	-	p8.0:0
+string	sign( a )	string[0]	-	-	[0 ]
+DATA	sign( a )	string[0]	-	-	p8.0:0
+string	ceil( a )	string[0]	-	-	[0 ]
+DATA	ceil( a )	string[0]	-	-	p8.0:0
+string	floor( a )	string[0]	-	-	[0 ]
+DATA	floor( a )	string[0]	-	-	p8.0:0
+string	trunc( a )	string[0]	-	-	[0 ]
+DATA	trunc( a )	string[0]	-	-	p8.0:0
+string	frac( a )	string[0]	-	-	[0 ]
+DATA	frac( a )	string[0]	-	-	p8.0:0
+string	sign( a )	c40[-0]	-	-	[0 ]
+DATA	sign( a )	c40[-0]	-	-	p8.0:0
+string	ceil( a )	c40[-0]	-	-	[0 ]
+DATA	ceil( a )	c40[-0]	-	-	p8.0:0
+string	floor( a )	c40[-0]	-	-	[0 ]
+DATA	floor( a )	c40[-0]	-	-	p8.0:0
+string	trunc( a )	c40[-0]	-	-	[0 ]
+DATA	trunc( a )	c40[-0]	-	-	p8.0:0
+string	frac( a )	c40[-0]	-	-	[0 ]
+DATA	frac( a )	c40[-0]	-	-	p8.0:0
+string	sign( a )	string[-0]	-	-	[0 ]
+DATA	sign( a )	string[-0]	-	-	p8.0:0
+string	ceil( a )	string[-0]	-	-	[0 ]
+DATA	ceil( a )	string[-0]	-	-	p8.0:0
+string	floor( a )	string[-0]	-	-	[0 ]
+DATA	floor( a )	string[-0]	-	-	p8.0:0
+string	trunc( a )	string[-0]	-	-	[0 ]
+DATA	trunc( a )	string[-0]	-	-	p8.0:0
+string	frac( a )	string[-0]	-	-	[0 ]
+DATA	frac( a )	string[-0]	-	-	p8.0:0
+string	sign( a )	c40[0.00]	-	-	[0 ]
+DATA	sign( a )	c40[0.00]	-	-	p8.0:0
+string	ceil( a )	c40[0.00]	-	-	[0 ]
+DATA	ceil( a )	c40[0.00]	-	-	p8.0:0
+string	floor( a )	c40[0.00]	-	-	[0 ]
+DATA	floor( a )	c40[0.00]	-	-	p8.0:0
+string	trunc( a )	c40[0.00]	-	-	[0 ]
+DATA	trunc( a )	c40[0.00]	-	-	p8.0:0
+string	frac( a )	c40[0.00]	-	-	[0.00 ]
+DATA	frac( a )	c40[0.00]	-	-	p8.0:0
+string	sign( a )	string[0.00]	-	-	[0 ]
+DATA	sign( a )	string[0.00]	-	-	p8.0:0
+string	ceil( a )	string[0.00]	-	-	[0 ]
+DATA	ceil( a )	string[0.00]	-	-	p8.0:0
+string	floor( a )	string[0.00]	-	-	[0 ]
+DATA	floor( a )	string[0.00]	-	-	p8.0:0
+string	trunc( a )	string[0.00]	-	-	[0 ]
+DATA	trunc( a )	string[0.00]	-	-	p8.0:0
+string	frac( a )	string[0.00]	-	-	[0.00 ]
+DATA	frac( a )	string[0.00]	-	-	p8.0:0
+string	sign( a )	c40[-0.00]	-	-	[0 ]
+DATA	sign( a )	c40[-0.00]	-	-	p8.0:0
+string	ceil( a )	c40[-0.00]	-	-	[0 ]
+DATA	ceil( a )	c40[-0.00]	-	-	p8.0:0
+string	floor( a )	c40[-0.00]	-	-	[0 ]
+DATA	floor( a )	c40[-0.00]	-	-	p8.0:0
+string	trunc( a )	c40[-0.00]	-	-	[0 ]
+DATA	trunc( a )	c40[-0.00]	-	-	p8.0:0
+string	frac( a )	c40[-0.00]	-	-	[0.00 ]
+DATA	frac( a )	c40[-0.00]	-	-	p8.0:0
+string	sign( a )	string[-0.00]	-	-	[0 ]
+DATA	sign( a )	string[-0.00]	-	-	p8.0:0
+string	ceil( a )	string[-0.00]	-	-	[0 ]
+DATA	ceil( a )	string[-0.00]	-	-	p8.0:0
+string	floor( a )	string[-0.00]	-	-	[0 ]
+DATA	floor( a )	string[-0.00]	-	-	p8.0:0
+string	trunc( a )	string[-0.00]	-	-	[0 ]
+DATA	trunc( a )	string[-0.00]	-	-	p8.0:0
+string	frac( a )	string[-0.00]	-	-	[0.00 ]
+DATA	frac( a )	string[-0.00]	-	-	p8.0:0
+string	sign( a )	c40[1.5]	-	-	[1 ]
+DATA	sign( a )	c40[1.5]	-	-	p8.0:1
+string	ceil( a )	c40[1.5]	-	-	[2 ]
+DATA	ceil( a )	c40[1.5]	-	-	p8.0:2
+string	floor( a )	c40[1.5]	-	-	[1 ]
+DATA	floor( a )	c40[1.5]	-	-	p8.0:1
+string	trunc( a )	c40[1.5]	-	-	[1 ]
+DATA	trunc( a )	c40[1.5]	-	-	p8.0:1
+string	frac( a )	c40[1.5]	-	-	[0.5 ]
+DATA	frac( a )	c40[1.5]	-	-	p8.0:1
+string	sign( a )	string[1.5]	-	-	[1 ]
+DATA	sign( a )	string[1.5]	-	-	p8.0:1
+string	ceil( a )	string[1.5]	-	-	[2 ]
+DATA	ceil( a )	string[1.5]	-	-	p8.0:2
+string	floor( a )	string[1.5]	-	-	[1 ]
+DATA	floor( a )	string[1.5]	-	-	p8.0:1
+string	trunc( a )	string[1.5]	-	-	[1 ]
+DATA	trunc( a )	string[1.5]	-	-	p8.0:1
+string	frac( a )	string[1.5]	-	-	[0.5 ]
+DATA	frac( a )	string[1.5]	-	-	p8.0:1
+string	sign( a )	c40[-1.5]	-	-	[1-]
+DATA	sign( a )	c40[-1.5]	-	-	p8.0:-1
+string	ceil( a )	c40[-1.5]	-	-	[1-]
+DATA	ceil( a )	c40[-1.5]	-	-	p8.0:-1
+string	floor( a )	c40[-1.5]	-	-	[2-]
+DATA	floor( a )	c40[-1.5]	-	-	p8.0:-2
+string	trunc( a )	c40[-1.5]	-	-	[1-]
+DATA	trunc( a )	c40[-1.5]	-	-	p8.0:-1
+string	frac( a )	c40[-1.5]	-	-	[0.5-]
+DATA	frac( a )	c40[-1.5]	-	-	p8.0:-1
+string	sign( a )	string[-1.5]	-	-	[1-]
+DATA	sign( a )	string[-1.5]	-	-	p8.0:-1
+string	ceil( a )	string[-1.5]	-	-	[1-]
+DATA	ceil( a )	string[-1.5]	-	-	p8.0:-1
+string	floor( a )	string[-1.5]	-	-	[2-]
+DATA	floor( a )	string[-1.5]	-	-	p8.0:-2
+string	trunc( a )	string[-1.5]	-	-	[1-]
+DATA	trunc( a )	string[-1.5]	-	-	p8.0:-1
+string	frac( a )	string[-1.5]	-	-	[0.5-]
+DATA	frac( a )	string[-1.5]	-	-	p8.0:-1
+string	sign( a )	c40[2.50]	-	-	[1 ]
+DATA	sign( a )	c40[2.50]	-	-	p8.0:1
+string	ceil( a )	c40[2.50]	-	-	[3 ]
+DATA	ceil( a )	c40[2.50]	-	-	p8.0:3
+string	floor( a )	c40[2.50]	-	-	[2 ]
+DATA	floor( a )	c40[2.50]	-	-	p8.0:2
+string	trunc( a )	c40[2.50]	-	-	[2 ]
+DATA	trunc( a )	c40[2.50]	-	-	p8.0:2
+string	frac( a )	c40[2.50]	-	-	[0.50 ]
+DATA	frac( a )	c40[2.50]	-	-	p8.0:1
+string	sign( a )	string[2.50]	-	-	[1 ]
+DATA	sign( a )	string[2.50]	-	-	p8.0:1
+string	ceil( a )	string[2.50]	-	-	[3 ]
+DATA	ceil( a )	string[2.50]	-	-	p8.0:3
+string	floor( a )	string[2.50]	-	-	[2 ]
+DATA	floor( a )	string[2.50]	-	-	p8.0:2
+string	trunc( a )	string[2.50]	-	-	[2 ]
+DATA	trunc( a )	string[2.50]	-	-	p8.0:2
+string	frac( a )	string[2.50]	-	-	[0.50 ]
+DATA	frac( a )	string[2.50]	-	-	p8.0:1
+string	sign( a )	c40[-2.00]	-	-	[1-]
+DATA	sign( a )	c40[-2.00]	-	-	p8.0:-1
+string	ceil( a )	c40[-2.00]	-	-	[2-]
+DATA	ceil( a )	c40[-2.00]	-	-	p8.0:-2
+string	floor( a )	c40[-2.00]	-	-	[2-]
+DATA	floor( a )	c40[-2.00]	-	-	p8.0:-2
+string	trunc( a )	c40[-2.00]	-	-	[2-]
+DATA	trunc( a )	c40[-2.00]	-	-	p8.0:-2
+string	frac( a )	c40[-2.00]	-	-	[0.00 ]
+DATA	frac( a )	c40[-2.00]	-	-	p8.0:0
+string	sign( a )	string[-2.00]	-	-	[1-]
+DATA	sign( a )	string[-2.00]	-	-	p8.0:-1
+string	ceil( a )	string[-2.00]	-	-	[2-]
+DATA	ceil( a )	string[-2.00]	-	-	p8.0:-2
+string	floor( a )	string[-2.00]	-	-	[2-]
+DATA	floor( a )	string[-2.00]	-	-	p8.0:-2
+string	trunc( a )	string[-2.00]	-	-	[2-]
+DATA	trunc( a )	string[-2.00]	-	-	p8.0:-2
+string	frac( a )	string[-2.00]	-	-	[0.00 ]
+DATA	frac( a )	string[-2.00]	-	-	p8.0:0
+string	sign( a )	c40[ 7 ]	-	-	[1 ]
+DATA	sign( a )	c40[ 7 ]	-	-	p8.0:1
+string	ceil( a )	c40[ 7 ]	-	-	[7 ]
+DATA	ceil( a )	c40[ 7 ]	-	-	p8.0:7
+string	floor( a )	c40[ 7 ]	-	-	[7 ]
+DATA	floor( a )	c40[ 7 ]	-	-	p8.0:7
+string	trunc( a )	c40[ 7 ]	-	-	[7 ]
+DATA	trunc( a )	c40[ 7 ]	-	-	p8.0:7
+string	frac( a )	c40[ 7 ]	-	-	[0 ]
+DATA	frac( a )	c40[ 7 ]	-	-	p8.0:0
+string	sign( a )	string[ 7 ]	-	-	[1 ]
+DATA	sign( a )	string[ 7 ]	-	-	p8.0:1
+string	ceil( a )	string[ 7 ]	-	-	[7 ]
+DATA	ceil( a )	string[ 7 ]	-	-	p8.0:7
+string	floor( a )	string[ 7 ]	-	-	[7 ]
+DATA	floor( a )	string[ 7 ]	-	-	p8.0:7
+string	trunc( a )	string[ 7 ]	-	-	[7 ]
+DATA	trunc( a )	string[ 7 ]	-	-	p8.0:7
+string	frac( a )	string[ 7 ]	-	-	[0 ]
+DATA	frac( a )	string[ 7 ]	-	-	p8.0:0
+string	sign( a )	c40[7-]	-	-	[1-]
+DATA	sign( a )	c40[7-]	-	-	p8.0:-1
+string	ceil( a )	c40[7-]	-	-	[7-]
+DATA	ceil( a )	c40[7-]	-	-	p8.0:-7
+string	floor( a )	c40[7-]	-	-	[7-]
+DATA	floor( a )	c40[7-]	-	-	p8.0:-7
+string	trunc( a )	c40[7-]	-	-	[7-]
+DATA	trunc( a )	c40[7-]	-	-	p8.0:-7
+string	frac( a )	c40[7-]	-	-	[0 ]
+DATA	frac( a )	c40[7-]	-	-	p8.0:0
+string	sign( a )	string[7-]	-	-	[1-]
+DATA	sign( a )	string[7-]	-	-	p8.0:-1
+string	ceil( a )	string[7-]	-	-	[7-]
+DATA	ceil( a )	string[7-]	-	-	p8.0:-7
+string	floor( a )	string[7-]	-	-	[7-]
+DATA	floor( a )	string[7-]	-	-	p8.0:-7
+string	trunc( a )	string[7-]	-	-	[7-]
+DATA	trunc( a )	string[7-]	-	-	p8.0:-7
+string	frac( a )	string[7-]	-	-	[0 ]
+DATA	frac( a )	string[7-]	-	-	p8.0:0
+string	sign( a )	c40[100]	-	-	[1 ]
+DATA	sign( a )	c40[100]	-	-	p8.0:1
+string	ceil( a )	c40[100]	-	-	[100 ]
+DATA	ceil( a )	c40[100]	-	-	p8.0:100
+string	floor( a )	c40[100]	-	-	[100 ]
+DATA	floor( a )	c40[100]	-	-	p8.0:100
+string	trunc( a )	c40[100]	-	-	[100 ]
+DATA	trunc( a )	c40[100]	-	-	p8.0:100
+string	frac( a )	c40[100]	-	-	[0 ]
+DATA	frac( a )	c40[100]	-	-	p8.0:0
+string	sign( a )	string[100]	-	-	[1 ]
+DATA	sign( a )	string[100]	-	-	p8.0:1
+string	ceil( a )	string[100]	-	-	[100 ]
+DATA	ceil( a )	string[100]	-	-	p8.0:100
+string	floor( a )	string[100]	-	-	[100 ]
+DATA	floor( a )	string[100]	-	-	p8.0:100
+string	trunc( a )	string[100]	-	-	[100 ]
+DATA	trunc( a )	string[100]	-	-	p8.0:100
+string	frac( a )	string[100]	-	-	[0 ]
+DATA	frac( a )	string[100]	-	-	p8.0:0
+string	sign( a )	c40[0.00000000000001]	-	-	[1 ]
+DATA	sign( a )	c40[0.00000000000001]	-	-	p8.0:1
+string	ceil( a )	c40[0.00000000000001]	-	-	[1 ]
+DATA	ceil( a )	c40[0.00000000000001]	-	-	p8.0:1
+string	floor( a )	c40[0.00000000000001]	-	-	[0 ]
+DATA	floor( a )	c40[0.00000000000001]	-	-	p8.0:0
+string	trunc( a )	c40[0.00000000000001]	-	-	[0 ]
+DATA	trunc( a )	c40[0.00000000000001]	-	-	p8.0:0
+string	frac( a )	c40[0.00000000000001]	-	-	[0.00000000000001 ]
+DATA	frac( a )	c40[0.00000000000001]	-	-	p8.0:0
+string	sign( a )	string[0.00000000000001]	-	-	[1 ]
+DATA	sign( a )	string[0.00000000000001]	-	-	p8.0:1
+string	ceil( a )	string[0.00000000000001]	-	-	[1 ]
+DATA	ceil( a )	string[0.00000000000001]	-	-	p8.0:1
+string	floor( a )	string[0.00000000000001]	-	-	[0 ]
+DATA	floor( a )	string[0.00000000000001]	-	-	p8.0:0
+string	trunc( a )	string[0.00000000000001]	-	-	[0 ]
+DATA	trunc( a )	string[0.00000000000001]	-	-	p8.0:0
+string	frac( a )	string[0.00000000000001]	-	-	[0.00000000000001 ]
+DATA	frac( a )	string[0.00000000000001]	-	-	p8.0:0
+string	sign( a )	c40[-1.25000000000000]	-	-	[1-]
+DATA	sign( a )	c40[-1.25000000000000]	-	-	p8.0:-1
+string	ceil( a )	c40[-1.25000000000000]	-	-	[1-]
+DATA	ceil( a )	c40[-1.25000000000000]	-	-	p8.0:-1
+string	floor( a )	c40[-1.25000000000000]	-	-	[2-]
+DATA	floor( a )	c40[-1.25000000000000]	-	-	p8.0:-2
+string	trunc( a )	c40[-1.25000000000000]	-	-	[1-]
+DATA	trunc( a )	c40[-1.25000000000000]	-	-	p8.0:-1
+string	frac( a )	c40[-1.25000000000000]	-	-	[0.25000000000000-]
+DATA	frac( a )	c40[-1.25000000000000]	-	-	p8.0:0
+string	sign( a )	string[-1.25000000000000]	-	-	[1-]
+DATA	sign( a )	string[-1.25000000000000]	-	-	p8.0:-1
+string	ceil( a )	string[-1.25000000000000]	-	-	[1-]
+DATA	ceil( a )	string[-1.25000000000000]	-	-	p8.0:-1
+string	floor( a )	string[-1.25000000000000]	-	-	[2-]
+DATA	floor( a )	string[-1.25000000000000]	-	-	p8.0:-2
+string	trunc( a )	string[-1.25000000000000]	-	-	[1-]
+DATA	trunc( a )	string[-1.25000000000000]	-	-	p8.0:-1
+string	frac( a )	string[-1.25000000000000]	-	-	[0.25000000000000-]
+DATA	frac( a )	string[-1.25000000000000]	-	-	p8.0:0
+string	sign( a )	c40[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	sign( a )	c40[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	ceil( a )	c40[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	ceil( a )	c40[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	floor( a )	c40[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	floor( a )	c40[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	trunc( a )	c40[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	trunc( a )	c40[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	frac( a )	c40[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	frac( a )	c40[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	sign( a )	string[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	sign( a )	string[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	ceil( a )	string[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	ceil( a )	string[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	floor( a )	string[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	floor( a )	string[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	trunc( a )	string[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	trunc( a )	string[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	frac( a )	string[1E2]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	frac( a )	string[1E2]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	sign( a )	c40[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	sign( a )	c40[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	ceil( a )	c40[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	ceil( a )	c40[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	floor( a )	c40[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	floor( a )	c40[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	trunc( a )	c40[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	trunc( a )	c40[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	frac( a )	c40[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	frac( a )	c40[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	sign( a )	string[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	sign( a )	string[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	ceil( a )	string[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	ceil( a )	string[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	floor( a )	string[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	floor( a )	string[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	trunc( a )	string[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	trunc( a )	string[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	frac( a )	string[abc]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	frac( a )	string[abc]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	sign( a )	c40[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	sign( a )	c40[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	ceil( a )	c40[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	ceil( a )	c40[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	floor( a )	c40[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	floor( a )	c40[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	trunc( a )	c40[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	trunc( a )	c40[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	frac( a )	c40[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	frac( a )	c40[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	sign( a )	string[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	sign( a )	string[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	ceil( a )	string[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	ceil( a )	string[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	floor( a )	string[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	floor( a )	string[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	trunc( a )	string[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	trunc( a )	string[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	frac( a )	string[1,5]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+DATA	frac( a )	string[1,5]	-	-	p8.0:EXC:CX_SY_CONVERSION_NO_NUMBER
+string	sign( a )	c40[9999999999999999999999999999999]	-	-	[1 ]
+DATA	sign( a )	c40[9999999999999999999999999999999]	-	-	p8.0:1
+string	ceil( a )	c40[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	ceil( a )	c40[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	floor( a )	c40[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	floor( a )	c40[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	trunc( a )	c40[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	trunc( a )	c40[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	frac( a )	c40[9999999999999999999999999999999]	-	-	[0 ]
+DATA	frac( a )	c40[9999999999999999999999999999999]	-	-	p8.0:0
+string	sign( a )	string[9999999999999999999999999999999]	-	-	[1 ]
+DATA	sign( a )	string[9999999999999999999999999999999]	-	-	p8.0:1
+string	ceil( a )	string[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	ceil( a )	string[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	floor( a )	string[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	floor( a )	string[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	trunc( a )	string[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	trunc( a )	string[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	frac( a )	string[9999999999999999999999999999999]	-	-	[0 ]
+DATA	frac( a )	string[9999999999999999999999999999999]	-	-	p8.0:0
+string	sign( a )	c40[-999999999999999999999999999999.5]	-	-	[1-]
+DATA	sign( a )	c40[-999999999999999999999999999999.5]	-	-	p8.0:-1
+string	ceil( a )	c40[-999999999999999999999999999999.5]	-	-	[999999999999999999999999999999-]
+DATA	ceil( a )	c40[-999999999999999999999999999999.5]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	floor( a )	c40[-999999999999999999999999999999.5]	-	-	[1000000000000000000000000000000-]
+DATA	floor( a )	c40[-999999999999999999999999999999.5]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	trunc( a )	c40[-999999999999999999999999999999.5]	-	-	[999999999999999999999999999999-]
+DATA	trunc( a )	c40[-999999999999999999999999999999.5]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	frac( a )	c40[-999999999999999999999999999999.5]	-	-	[0.5-]
+DATA	frac( a )	c40[-999999999999999999999999999999.5]	-	-	p8.0:-1
+string	sign( a )	string[-999999999999999999999999999999.5]	-	-	[1-]
+DATA	sign( a )	string[-999999999999999999999999999999.5]	-	-	p8.0:-1
+string	ceil( a )	string[-999999999999999999999999999999.5]	-	-	[999999999999999999999999999999-]
+DATA	ceil( a )	string[-999999999999999999999999999999.5]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	floor( a )	string[-999999999999999999999999999999.5]	-	-	[1000000000000000000000000000000-]
+DATA	floor( a )	string[-999999999999999999999999999999.5]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	trunc( a )	string[-999999999999999999999999999999.5]	-	-	[999999999999999999999999999999-]
+DATA	trunc( a )	string[-999999999999999999999999999999.5]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+string	frac( a )	string[-999999999999999999999999999999.5]	-	-	[0.5-]
+DATA	frac( a )	string[-999999999999999999999999999999.5]	-	-	p8.0:-1
+string	sign( a )	c40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	sign( a )	c40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	ceil( a )	c40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	ceil( a )	c40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	floor( a )	c40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	floor( a )	c40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a )	c40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	trunc( a )	c40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	c40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	frac( a )	c40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	sign( a )	string[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	ceil( a )	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	ceil( a )	string[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	floor( a )	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	floor( a )	string[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a )	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	trunc( a )	string[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	frac( a )	string[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	n4[0000]	-	-	[0 ]
+DATA	sign( a )	n4[0000]	-	-	p8.0:0
+string	ceil( a )	n4[0000]	-	-	[0 ]
+DATA	ceil( a )	n4[0000]	-	-	p8.0:0
+string	floor( a )	n4[0000]	-	-	[0 ]
+DATA	floor( a )	n4[0000]	-	-	p8.0:0
+string	trunc( a )	n4[0000]	-	-	[0 ]
+DATA	trunc( a )	n4[0000]	-	-	p8.0:0
+string	frac( a )	n4[0000]	-	-	[0 ]
+DATA	frac( a )	n4[0000]	-	-	p8.0:0
+string	sign( a )	n4[0042]	-	-	[1 ]
+DATA	sign( a )	n4[0042]	-	-	p8.0:1
+string	ceil( a )	n4[0042]	-	-	[42 ]
+DATA	ceil( a )	n4[0042]	-	-	p8.0:42
+string	floor( a )	n4[0042]	-	-	[42 ]
+DATA	floor( a )	n4[0042]	-	-	p8.0:42
+string	trunc( a )	n4[0042]	-	-	[42 ]
+DATA	trunc( a )	n4[0042]	-	-	p8.0:42
+string	frac( a )	n4[0042]	-	-	[0 ]
+DATA	frac( a )	n4[0042]	-	-	p8.0:0
+string	sign( a )	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	sign( a )	n40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	ceil( a )	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	ceil( a )	n40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	floor( a )	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	floor( a )	n40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a )	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	trunc( a )	n40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	frac( a )	n40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	d[20240229]	-	-	[1 ]
+DATA	sign( a )	d[20240229]	-	-	i:1
+string	ceil( a )	d[20240229]	-	-	[738946 ]
+DATA	ceil( a )	d[20240229]	-	-	i:738946
+string	floor( a )	d[20240229]	-	-	[738946 ]
+DATA	floor( a )	d[20240229]	-	-	i:738946
+string	trunc( a )	d[20240229]	-	-	[738946 ]
+DATA	trunc( a )	d[20240229]	-	-	i:738946
+string	frac( a )	d[20240229]	-	-	[0 ]
+DATA	frac( a )	d[20240229]	-	-	i:0
+string	sign( a )	d[00000000]	-	-	[0 ]
+DATA	sign( a )	d[00000000]	-	-	i:0
+string	ceil( a )	d[00000000]	-	-	[0 ]
+DATA	ceil( a )	d[00000000]	-	-	i:0
+string	floor( a )	d[00000000]	-	-	[0 ]
+DATA	floor( a )	d[00000000]	-	-	i:0
+string	trunc( a )	d[00000000]	-	-	[0 ]
+DATA	trunc( a )	d[00000000]	-	-	i:0
+string	frac( a )	d[00000000]	-	-	[0 ]
+DATA	frac( a )	d[00000000]	-	-	i:0
+string	sign( a )	d[00010101]	-	-	[0 ]
+DATA	sign( a )	d[00010101]	-	-	i:0
+string	ceil( a )	d[00010101]	-	-	[0 ]
+DATA	ceil( a )	d[00010101]	-	-	i:0
+string	floor( a )	d[00010101]	-	-	[0 ]
+DATA	floor( a )	d[00010101]	-	-	i:0
+string	trunc( a )	d[00010101]	-	-	[0 ]
+DATA	trunc( a )	d[00010101]	-	-	i:0
+string	frac( a )	d[00010101]	-	-	[0 ]
+DATA	frac( a )	d[00010101]	-	-	i:0
+string	sign( a )	t[000000]	-	-	[0 ]
+DATA	sign( a )	t[000000]	-	-	i:0
+string	ceil( a )	t[000000]	-	-	[0 ]
+DATA	ceil( a )	t[000000]	-	-	i:0
+string	floor( a )	t[000000]	-	-	[0 ]
+DATA	floor( a )	t[000000]	-	-	i:0
+string	trunc( a )	t[000000]	-	-	[0 ]
+DATA	trunc( a )	t[000000]	-	-	i:0
+string	frac( a )	t[000000]	-	-	[0 ]
+DATA	frac( a )	t[000000]	-	-	i:0
+string	sign( a )	t[235959]	-	-	[1 ]
+DATA	sign( a )	t[235959]	-	-	i:1
+string	ceil( a )	t[235959]	-	-	[86399 ]
+DATA	ceil( a )	t[235959]	-	-	i:86399
+string	floor( a )	t[235959]	-	-	[86399 ]
+DATA	floor( a )	t[235959]	-	-	i:86399
+string	trunc( a )	t[235959]	-	-	[86399 ]
+DATA	trunc( a )	t[235959]	-	-	i:86399
+string	frac( a )	t[235959]	-	-	[0 ]
+DATA	frac( a )	t[235959]	-	-	i:0
+string	sign( a )	x4[00000000]	-	-	[0 ]
+DATA	sign( a )	x4[00000000]	-	-	i:0
+string	ceil( a )	x4[00000000]	-	-	[0 ]
+DATA	ceil( a )	x4[00000000]	-	-	i:0
+string	floor( a )	x4[00000000]	-	-	[0 ]
+DATA	floor( a )	x4[00000000]	-	-	i:0
+string	trunc( a )	x4[00000000]	-	-	[0 ]
+DATA	trunc( a )	x4[00000000]	-	-	i:0
+string	frac( a )	x4[00000000]	-	-	[0 ]
+DATA	frac( a )	x4[00000000]	-	-	i:0
+string	sign( a )	x4[FFFFFFFF]	-	-	[1-]
+DATA	sign( a )	x4[FFFFFFFF]	-	-	i:-1
+string	ceil( a )	x4[FFFFFFFF]	-	-	[1-]
+DATA	ceil( a )	x4[FFFFFFFF]	-	-	i:-1
+string	floor( a )	x4[FFFFFFFF]	-	-	[1-]
+DATA	floor( a )	x4[FFFFFFFF]	-	-	i:-1
+string	trunc( a )	x4[FFFFFFFF]	-	-	[1-]
+DATA	trunc( a )	x4[FFFFFFFF]	-	-	i:-1
+string	frac( a )	x4[FFFFFFFF]	-	-	[0 ]
+DATA	frac( a )	x4[FFFFFFFF]	-	-	i:0
+string	sign( a )	x4[0000002A]	-	-	[1 ]
+DATA	sign( a )	x4[0000002A]	-	-	i:1
+string	ceil( a )	x4[0000002A]	-	-	[42 ]
+DATA	ceil( a )	x4[0000002A]	-	-	i:42
+string	floor( a )	x4[0000002A]	-	-	[42 ]
+DATA	floor( a )	x4[0000002A]	-	-	i:42
+string	trunc( a )	x4[0000002A]	-	-	[42 ]
+DATA	trunc( a )	x4[0000002A]	-	-	i:42
+string	frac( a )	x4[0000002A]	-	-	[0 ]
+DATA	frac( a )	x4[0000002A]	-	-	i:0
+string	sign( a )	x2[FFFF]	-	-	[1 ]
+DATA	sign( a )	x2[FFFF]	-	-	i:1
+string	ceil( a )	x2[FFFF]	-	-	[65535 ]
+DATA	ceil( a )	x2[FFFF]	-	-	i:65535
+string	floor( a )	x2[FFFF]	-	-	[65535 ]
+DATA	floor( a )	x2[FFFF]	-	-	i:65535
+string	trunc( a )	x2[FFFF]	-	-	[65535 ]
+DATA	trunc( a )	x2[FFFF]	-	-	i:65535
+string	frac( a )	x2[FFFF]	-	-	[0 ]
+DATA	frac( a )	x2[FFFF]	-	-	i:0
+string	sign( a )	x10[000000000000FFFFFFFE]	-	-	[1-]
+DATA	sign( a )	x10[000000000000FFFFFFFE]	-	-	i:-1
+string	ceil( a )	x10[000000000000FFFFFFFE]	-	-	[2-]
+DATA	ceil( a )	x10[000000000000FFFFFFFE]	-	-	i:-2
+string	floor( a )	x10[000000000000FFFFFFFE]	-	-	[2-]
+DATA	floor( a )	x10[000000000000FFFFFFFE]	-	-	i:-2
+string	trunc( a )	x10[000000000000FFFFFFFE]	-	-	[2-]
+DATA	trunc( a )	x10[000000000000FFFFFFFE]	-	-	i:-2
+string	frac( a )	x10[000000000000FFFFFFFE]	-	-	[0 ]
+DATA	frac( a )	x10[000000000000FFFFFFFE]	-	-	i:0
+string	sign( a )	xstring[]	-	-	[0 ]
+DATA	sign( a )	xstring[]	-	-	i:0
+string	ceil( a )	xstring[]	-	-	[0 ]
+DATA	ceil( a )	xstring[]	-	-	i:0
+string	floor( a )	xstring[]	-	-	[0 ]
+DATA	floor( a )	xstring[]	-	-	i:0
+string	trunc( a )	xstring[]	-	-	[0 ]
+DATA	trunc( a )	xstring[]	-	-	i:0
+string	frac( a )	xstring[]	-	-	[0 ]
+DATA	frac( a )	xstring[]	-	-	i:0
+string	sign( a )	xstring[FF]	-	-	[1 ]
+DATA	sign( a )	xstring[FF]	-	-	i:1
+string	ceil( a )	xstring[FF]	-	-	[255 ]
+DATA	ceil( a )	xstring[FF]	-	-	i:255
+string	floor( a )	xstring[FF]	-	-	[255 ]
+DATA	floor( a )	xstring[FF]	-	-	i:255
+string	trunc( a )	xstring[FF]	-	-	[255 ]
+DATA	trunc( a )	xstring[FF]	-	-	i:255
+string	frac( a )	xstring[FF]	-	-	[0 ]
+DATA	frac( a )	xstring[FF]	-	-	i:0
+string	sign( a )	xstring[FFFFFFFF]	-	-	[1-]
+DATA	sign( a )	xstring[FFFFFFFF]	-	-	i:-1
+string	ceil( a )	xstring[FFFFFFFF]	-	-	[1-]
+DATA	ceil( a )	xstring[FFFFFFFF]	-	-	i:-1
+string	floor( a )	xstring[FFFFFFFF]	-	-	[1-]
+DATA	floor( a )	xstring[FFFFFFFF]	-	-	i:-1
+string	trunc( a )	xstring[FFFFFFFF]	-	-	[1-]
+DATA	trunc( a )	xstring[FFFFFFFF]	-	-	i:-1
+string	frac( a )	xstring[FFFFFFFF]	-	-	[0 ]
+DATA	frac( a )	xstring[FFFFFFFF]	-	-	i:0
+i	sign( a )	p8.2[-2.50]	-	-	-1
+int8	sign( a )	p8.2[-2.50]	-	-	-1
+p8.2	sign( a )	p8.2[-2.50]	-	-	-1.00
+f	sign( a )	p8.2[-2.50]	-	-	BFF0000000000000
+decfloat34	sign( a )	p8.2[-2.50]	-	-	-1E+0000
+c10	sign( a )	p8.2[-2.50]	-	-	[        1-]
+n4	sign( a )	p8.2[-2.50]	-	-	[0001]
+i	sign( a )	f[-2.5]	-	-	-1
+int8	sign( a )	f[-2.5]	-	-	-1
+p8.2	sign( a )	f[-2.5]	-	-	-1.00
+f	sign( a )	f[-2.5]	-	-	BFF0000000000000
+decfloat34	sign( a )	f[-2.5]	-	-	-1E+0000
+c10	sign( a )	f[-2.5]	-	-	[-1.000E+00]
+n4	sign( a )	f[-2.5]	-	-	[0001]
+i	sign( a )	decfloat34[-2.50]	-	-	-1
+int8	sign( a )	decfloat34[-2.50]	-	-	-1
+p8.2	sign( a )	decfloat34[-2.50]	-	-	-1.00
+f	sign( a )	decfloat34[-2.50]	-	-	BFF0000000000000
+decfloat34	sign( a )	decfloat34[-2.50]	-	-	-1E+0000
+c10	sign( a )	decfloat34[-2.50]	-	-	[        -1]
+n4	sign( a )	decfloat34[-2.50]	-	-	[0001]
+i	sign( a )	c10[-2.50]	-	-	-1
+int8	sign( a )	c10[-2.50]	-	-	-1
+p8.2	sign( a )	c10[-2.50]	-	-	-1.00
+f	sign( a )	c10[-2.50]	-	-	BFF0000000000000
+decfloat34	sign( a )	c10[-2.50]	-	-	-1E+0000
+c10	sign( a )	c10[-2.50]	-	-	[        1-]
+n4	sign( a )	c10[-2.50]	-	-	[0001]
+i	sign( a )	i[-3]	-	-	-1
+int8	sign( a )	i[-3]	-	-	-1
+p8.2	sign( a )	i[-3]	-	-	-1.00
+f	sign( a )	i[-3]	-	-	BFF0000000000000
+decfloat34	sign( a )	i[-3]	-	-	-1E+0000
+c10	sign( a )	i[-3]	-	-	[        1-]
+n4	sign( a )	i[-3]	-	-	[0001]
+i	ceil( a )	p8.2[-2.50]	-	-	-2
+int8	ceil( a )	p8.2[-2.50]	-	-	-2
+p8.2	ceil( a )	p8.2[-2.50]	-	-	-2.00
+f	ceil( a )	p8.2[-2.50]	-	-	C000000000000000
+decfloat34	ceil( a )	p8.2[-2.50]	-	-	-2E+0000
+c10	ceil( a )	p8.2[-2.50]	-	-	[        2-]
+n4	ceil( a )	p8.2[-2.50]	-	-	[0002]
+i	ceil( a )	f[-2.5]	-	-	-2
+int8	ceil( a )	f[-2.5]	-	-	-2
+p8.2	ceil( a )	f[-2.5]	-	-	-2.00
+f	ceil( a )	f[-2.5]	-	-	C000000000000000
+decfloat34	ceil( a )	f[-2.5]	-	-	-2E+0000
+c10	ceil( a )	f[-2.5]	-	-	[-2.000E+00]
+n4	ceil( a )	f[-2.5]	-	-	[0002]
+i	ceil( a )	decfloat34[-2.50]	-	-	-2
+int8	ceil( a )	decfloat34[-2.50]	-	-	-2
+p8.2	ceil( a )	decfloat34[-2.50]	-	-	-2.00
+f	ceil( a )	decfloat34[-2.50]	-	-	C000000000000000
+decfloat34	ceil( a )	decfloat34[-2.50]	-	-	-2E+0000
+c10	ceil( a )	decfloat34[-2.50]	-	-	[        -2]
+n4	ceil( a )	decfloat34[-2.50]	-	-	[0002]
+i	ceil( a )	c10[-2.50]	-	-	-2
+int8	ceil( a )	c10[-2.50]	-	-	-2
+p8.2	ceil( a )	c10[-2.50]	-	-	-2.00
+f	ceil( a )	c10[-2.50]	-	-	C000000000000000
+decfloat34	ceil( a )	c10[-2.50]	-	-	-2E+0000
+c10	ceil( a )	c10[-2.50]	-	-	[        2-]
+n4	ceil( a )	c10[-2.50]	-	-	[0002]
+i	ceil( a )	i[-3]	-	-	-3
+int8	ceil( a )	i[-3]	-	-	-3
+p8.2	ceil( a )	i[-3]	-	-	-3.00
+f	ceil( a )	i[-3]	-	-	C008000000000000
+decfloat34	ceil( a )	i[-3]	-	-	-3E+0000
+c10	ceil( a )	i[-3]	-	-	[        3-]
+n4	ceil( a )	i[-3]	-	-	[0003]
+i	floor( a )	p8.2[-2.50]	-	-	-3
+int8	floor( a )	p8.2[-2.50]	-	-	-3
+p8.2	floor( a )	p8.2[-2.50]	-	-	-3.00
+f	floor( a )	p8.2[-2.50]	-	-	C008000000000000
+decfloat34	floor( a )	p8.2[-2.50]	-	-	-3E+0000
+c10	floor( a )	p8.2[-2.50]	-	-	[        3-]
+n4	floor( a )	p8.2[-2.50]	-	-	[0003]
+i	floor( a )	f[-2.5]	-	-	-3
+int8	floor( a )	f[-2.5]	-	-	-3
+p8.2	floor( a )	f[-2.5]	-	-	-3.00
+f	floor( a )	f[-2.5]	-	-	C008000000000000
+decfloat34	floor( a )	f[-2.5]	-	-	-3E+0000
+c10	floor( a )	f[-2.5]	-	-	[-3.000E+00]
+n4	floor( a )	f[-2.5]	-	-	[0003]
+i	floor( a )	decfloat34[-2.50]	-	-	-3
+int8	floor( a )	decfloat34[-2.50]	-	-	-3
+p8.2	floor( a )	decfloat34[-2.50]	-	-	-3.00
+f	floor( a )	decfloat34[-2.50]	-	-	C008000000000000
+decfloat34	floor( a )	decfloat34[-2.50]	-	-	-3E+0000
+c10	floor( a )	decfloat34[-2.50]	-	-	[        -3]
+n4	floor( a )	decfloat34[-2.50]	-	-	[0003]
+i	floor( a )	c10[-2.50]	-	-	-3
+int8	floor( a )	c10[-2.50]	-	-	-3
+p8.2	floor( a )	c10[-2.50]	-	-	-3.00
+f	floor( a )	c10[-2.50]	-	-	C008000000000000
+decfloat34	floor( a )	c10[-2.50]	-	-	-3E+0000
+c10	floor( a )	c10[-2.50]	-	-	[        3-]
+n4	floor( a )	c10[-2.50]	-	-	[0003]
+i	floor( a )	i[-3]	-	-	-3
+int8	floor( a )	i[-3]	-	-	-3
+p8.2	floor( a )	i[-3]	-	-	-3.00
+f	floor( a )	i[-3]	-	-	C008000000000000
+decfloat34	floor( a )	i[-3]	-	-	-3E+0000
+c10	floor( a )	i[-3]	-	-	[        3-]
+n4	floor( a )	i[-3]	-	-	[0003]
+i	trunc( a )	p8.2[-2.50]	-	-	-2
+int8	trunc( a )	p8.2[-2.50]	-	-	-2
+p8.2	trunc( a )	p8.2[-2.50]	-	-	-2.00
+f	trunc( a )	p8.2[-2.50]	-	-	C000000000000000
+decfloat34	trunc( a )	p8.2[-2.50]	-	-	-2E+0000
+c10	trunc( a )	p8.2[-2.50]	-	-	[        2-]
+n4	trunc( a )	p8.2[-2.50]	-	-	[0002]
+i	trunc( a )	f[-2.5]	-	-	-2
+int8	trunc( a )	f[-2.5]	-	-	-2
+p8.2	trunc( a )	f[-2.5]	-	-	-2.00
+f	trunc( a )	f[-2.5]	-	-	C000000000000000
+decfloat34	trunc( a )	f[-2.5]	-	-	-2E+0000
+c10	trunc( a )	f[-2.5]	-	-	[-2.000E+00]
+n4	trunc( a )	f[-2.5]	-	-	[0002]
+i	trunc( a )	decfloat34[-2.50]	-	-	-2
+int8	trunc( a )	decfloat34[-2.50]	-	-	-2
+p8.2	trunc( a )	decfloat34[-2.50]	-	-	-2.00
+f	trunc( a )	decfloat34[-2.50]	-	-	C000000000000000
+decfloat34	trunc( a )	decfloat34[-2.50]	-	-	-2E+0000
+c10	trunc( a )	decfloat34[-2.50]	-	-	[        -2]
+n4	trunc( a )	decfloat34[-2.50]	-	-	[0002]
+i	trunc( a )	c10[-2.50]	-	-	-2
+int8	trunc( a )	c10[-2.50]	-	-	-2
+p8.2	trunc( a )	c10[-2.50]	-	-	-2.00
+f	trunc( a )	c10[-2.50]	-	-	C000000000000000
+decfloat34	trunc( a )	c10[-2.50]	-	-	-2E+0000
+c10	trunc( a )	c10[-2.50]	-	-	[        2-]
+n4	trunc( a )	c10[-2.50]	-	-	[0002]
+i	trunc( a )	i[-3]	-	-	-3
+int8	trunc( a )	i[-3]	-	-	-3
+p8.2	trunc( a )	i[-3]	-	-	-3.00
+f	trunc( a )	i[-3]	-	-	C008000000000000
+decfloat34	trunc( a )	i[-3]	-	-	-3E+0000
+c10	trunc( a )	i[-3]	-	-	[        3-]
+n4	trunc( a )	i[-3]	-	-	[0003]
+i	frac( a )	p8.2[-2.50]	-	-	-1
+int8	frac( a )	p8.2[-2.50]	-	-	-1
+p8.2	frac( a )	p8.2[-2.50]	-	-	-0.50
+f	frac( a )	p8.2[-2.50]	-	-	BFE0000000000000
+decfloat34	frac( a )	p8.2[-2.50]	-	-	-5.0E-0001
+c10	frac( a )	p8.2[-2.50]	-	-	[      0.5-]
+n4	frac( a )	p8.2[-2.50]	-	-	[0001]
+i	frac( a )	f[-2.5]	-	-	-1
+int8	frac( a )	f[-2.5]	-	-	-1
+p8.2	frac( a )	f[-2.5]	-	-	-0.50
+f	frac( a )	f[-2.5]	-	-	BFE0000000000000
+decfloat34	frac( a )	f[-2.5]	-	-	-5E-0001
+c10	frac( a )	f[-2.5]	-	-	[-5.000E-01]
+n4	frac( a )	f[-2.5]	-	-	[0001]
+i	frac( a )	decfloat34[-2.50]	-	-	-1
+int8	frac( a )	decfloat34[-2.50]	-	-	-1
+p8.2	frac( a )	decfloat34[-2.50]	-	-	-0.50
+f	frac( a )	decfloat34[-2.50]	-	-	BFE0000000000000
+decfloat34	frac( a )	decfloat34[-2.50]	-	-	-5.0E-0001
+c10	frac( a )	decfloat34[-2.50]	-	-	[     -0.50]
+n4	frac( a )	decfloat34[-2.50]	-	-	[0001]
+i	frac( a )	c10[-2.50]	-	-	-1
+int8	frac( a )	c10[-2.50]	-	-	-1
+p8.2	frac( a )	c10[-2.50]	-	-	-0.50
+f	frac( a )	c10[-2.50]	-	-	BFE0000000000000
+decfloat34	frac( a )	c10[-2.50]	-	-	-5.0E-0001
+c10	frac( a )	c10[-2.50]	-	-	[      0.5-]
+n4	frac( a )	c10[-2.50]	-	-	[0001]
+i	frac( a )	i[-3]	-	-	0
+int8	frac( a )	i[-3]	-	-	0
+p8.2	frac( a )	i[-3]	-	-	0.00
+f	frac( a )	i[-3]	-	-	8000000000000000
+decfloat34	frac( a )	i[-3]	-	-	0E+0000
+c10	frac( a )	i[-3]	-	-	[        0 ]
+n4	frac( a )	i[-3]	-	-	[0000]
+i	sign( a / b )	i[7]	i[2]	-	1
+i	sign( a / b )	i[-7]	i[2]	-	-1
+i	sign( a / b ) * 100	i[7]	i[3]	-	100
+p8.2	sign( a / b )	i[7]	i[2]	-	1.00
+p8.2	sign( a / b )	i[-7]	i[2]	-	-1.00
+p8.2	sign( a / b ) * 100	i[7]	i[3]	-	100.00
+string	sign( a / b )	i[7]	i[2]	-	[1 ]
+string	sign( a / b )	i[-7]	i[2]	-	[1-]
+string	sign( a / b ) * 100	i[7]	i[3]	-	[100.0 ]
+f	sign( a / b )	i[7]	i[2]	-	3FF0000000000000
+f	sign( a / b )	i[-7]	i[2]	-	BFF0000000000000
+f	sign( a / b ) * 100	i[7]	i[3]	-	4059000000000000
+DATA	sign( a / b )	i[7]	i[2]	-	i:1
+DATA	sign( a / b )	i[-7]	i[2]	-	i:-1
+DATA	sign( a / b ) * 100	i[7]	i[3]	-	i:100
+string	sign( a ) + b	p8.2[2.50]	i[0]	-	[1 ]
+string	b + sign( a )	p8.2[2.50]	i[0]	-	[1 ]
+DATA	sign( a ) + b	p8.2[2.50]	i[0]	-	p8.0:1
+string	sign( a ) + b	p8.2[-2.00]	i[0]	-	[1-]
+string	b + sign( a )	p8.2[-2.00]	i[0]	-	[1-]
+DATA	sign( a ) + b	p8.2[-2.00]	i[0]	-	p8.0:-1
+string	sign( a ) + b	c10[2.50]	i[0]	-	[1 ]
+string	b + sign( a )	c10[2.50]	i[0]	-	[1 ]
+DATA	sign( a ) + b	c10[2.50]	i[0]	-	p8.0:1
+string	sign( a ) + b	f[-0.5]	i[0]	-	[-1.0000000000000000E+00]
+string	b + sign( a )	f[-0.5]	i[0]	-	[-1.0000000000000000E+00]
+DATA	sign( a ) + b	f[-0.5]	i[0]	-	f:BFF0000000000000
+string	sign( a ) + b	decfloat34[2.50]	i[0]	-	[1]
+string	b + sign( a )	decfloat34[2.50]	i[0]	-	[1]
+DATA	sign( a ) + b	decfloat34[2.50]	i[0]	-	decfloat34:1E+0000
+string	sign( a ) + b	decfloat34[-0.50]	i[0]	-	[-1]
+string	b + sign( a )	decfloat34[-0.50]	i[0]	-	[-1]
+DATA	sign( a ) + b	decfloat34[-0.50]	i[0]	-	decfloat34:-1E+0000
+string	sign( a ) + b	p8.2[2.50]	p8.3[1.000]	-	[2.000 ]
+string	b + sign( a )	p8.2[2.50]	p8.3[1.000]	-	[2.000 ]
+DATA	sign( a ) + b	p8.2[2.50]	p8.3[1.000]	-	p8.0:2
+string	sign( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	[2.000]
+string	b + sign( a )	decfloat34[2.50]	p8.3[1.000]	-	[2.000]
+DATA	sign( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	decfloat34:2.000E+0000
+string	sign( a ) * b	p8.2[2.50]	p8.0[7]	-	[7.0 ]
+string	sign( a * 1 ) * b	p8.2[2.50]	p8.0[7]	-	[7.0 ]
+string	sign( a ) * b	p8.2[2.50]	p8.2[2.00]	-	[2.000 ]
+string	sign( a * 1 ) * b	p8.2[2.50]	p8.2[2.00]	-	[2.000 ]
+string	sign( a ) * b	p8.2[-20.00]	p8.0[7]	-	[7.0-]
+string	sign( a * 1 ) * b	p8.2[-20.00]	p8.0[7]	-	[7.0-]
+string	sign( a ) * b	p8.2[-20.00]	p8.2[2.00]	-	[2.000-]
+string	sign( a * 1 ) * b	p8.2[-20.00]	p8.2[2.00]	-	[2.000-]
+string	sign( a ) * b	p8.2[100.00]	p8.0[7]	-	[7.0 ]
+string	sign( a * 1 ) * b	p8.2[100.00]	p8.0[7]	-	[7.0 ]
+string	sign( a ) * b	p8.2[100.00]	p8.2[2.00]	-	[2.000 ]
+string	sign( a * 1 ) * b	p8.2[100.00]	p8.2[2.00]	-	[2.000 ]
+string	sign( a ) * b	p8.4[7.5000]	p8.0[7]	-	[7.0 ]
+string	sign( a * 1 ) * b	p8.4[7.5000]	p8.0[7]	-	[7.0 ]
+string	sign( a ) * b	p8.4[7.5000]	p8.2[2.00]	-	[2.000 ]
+string	sign( a * 1 ) * b	p8.4[7.5000]	p8.2[2.00]	-	[2.000 ]
+string	sign( a ) * b	p8.0[300]	p8.0[7]	-	[7.0 ]
+string	sign( a * 1 ) * b	p8.0[300]	p8.0[7]	-	[7.0 ]
+string	sign( a ) * b	p8.0[300]	p8.2[2.00]	-	[2.000 ]
+string	sign( a * 1 ) * b	p8.0[300]	p8.2[2.00]	-	[2.000 ]
+string	sign( a ) * b	c10[20.50]	p8.0[7]	-	[7.0 ]
+string	sign( a * 1 ) * b	c10[20.50]	p8.0[7]	-	[7.0 ]
+string	sign( a ) * b	c10[20.50]	p8.2[2.00]	-	[2.000 ]
+string	sign( a * 1 ) * b	c10[20.50]	p8.2[2.00]	-	[2.000 ]
+string	sign( a ) * b	i[300]	p8.0[7]	-	[7.0 ]
+string	sign( a * 1 ) * b	i[300]	p8.0[7]	-	[7.0 ]
+string	sign( a ) * b	i[300]	p8.2[2.00]	-	[2.000 ]
+string	sign( a * 1 ) * b	i[300]	p8.2[2.00]	-	[2.000 ]
+string	sign( a ) * sign( a )	p8.2[2.50]	-	-	[1.0 ]
+string	- sign( a )	p8.2[-2.50]	-	-	[1 ]
+string	- sign( a )	f[-0.5]	-	-	[1.0000000000000000E+00]
+string	- sign( a )	decfloat34[0.00]	-	-	[-0]
+string	sign( - a )	p8.2[-2.50]	-	-	[1 ]
+string	sign( - a )	i[-2147483648]	-	-	[1 ]
+int8	sign( - a )	i[-2147483648]	-	-	1
+string	sign( abs( a ) )	p8.2[-2.50]	-	-	[1 ]
+f	sign( a * b )	f[0]	f[-1]	-	0000000000000000
+f	sign( a * b )	f[-0.5]	f[1]	-	BFF0000000000000
+string	sign( a * b )	decfloat34[-0.50]	i[1]	-	[-1]
+string	sign( <a> )	<a>=c10[-2.50]	-	-	[1-]
+DATA	sign( <a> )	<a>=c10[-2.50]	-	-	decfloat34:-1E+0000
+DATA	sign( <a> )	<a>=d[20240229]	-	-	decfloat34:1E+0000
+DATA	sign( <a> )	<a>=decfloat16[-2.50]	-	-	decfloat34:-1E+0000
+i	ceil( a / b )	i[7]	i[2]	-	4
+i	ceil( a / b )	i[-7]	i[2]	-	-4
+i	ceil( a / b ) * 100	i[7]	i[3]	-	200
+p8.2	ceil( a / b )	i[7]	i[2]	-	4.00
+p8.2	ceil( a / b )	i[-7]	i[2]	-	-3.00
+p8.2	ceil( a / b ) * 100	i[7]	i[3]	-	300.00
+string	ceil( a / b )	i[7]	i[2]	-	[4 ]
+string	ceil( a / b )	i[-7]	i[2]	-	[3-]
+string	ceil( a / b ) * 100	i[7]	i[3]	-	[300.0 ]
+f	ceil( a / b )	i[7]	i[2]	-	4010000000000000
+f	ceil( a / b )	i[-7]	i[2]	-	C008000000000000
+f	ceil( a / b ) * 100	i[7]	i[3]	-	4072C00000000000
+DATA	ceil( a / b )	i[7]	i[2]	-	i:4
+DATA	ceil( a / b )	i[-7]	i[2]	-	i:-4
+DATA	ceil( a / b ) * 100	i[7]	i[3]	-	i:200
+string	ceil( a ) + b	p8.2[2.50]	i[0]	-	[3 ]
+string	b + ceil( a )	p8.2[2.50]	i[0]	-	[3 ]
+DATA	ceil( a ) + b	p8.2[2.50]	i[0]	-	p8.0:3
+string	ceil( a ) + b	p8.2[-2.00]	i[0]	-	[2-]
+string	b + ceil( a )	p8.2[-2.00]	i[0]	-	[2-]
+DATA	ceil( a ) + b	p8.2[-2.00]	i[0]	-	p8.0:-2
+string	ceil( a ) + b	c10[2.50]	i[0]	-	[3 ]
+string	b + ceil( a )	c10[2.50]	i[0]	-	[3 ]
+DATA	ceil( a ) + b	c10[2.50]	i[0]	-	p8.0:3
+string	ceil( a ) + b	f[-0.5]	i[0]	-	[0.0000000000000000E+00]
+string	b + ceil( a )	f[-0.5]	i[0]	-	[0.0000000000000000E+00]
+DATA	ceil( a ) + b	f[-0.5]	i[0]	-	f:0000000000000000
+string	ceil( a ) + b	decfloat34[2.50]	i[0]	-	[3]
+string	b + ceil( a )	decfloat34[2.50]	i[0]	-	[3]
+DATA	ceil( a ) + b	decfloat34[2.50]	i[0]	-	decfloat34:3E+0000
+string	ceil( a ) + b	decfloat34[-0.50]	i[0]	-	[0]
+string	b + ceil( a )	decfloat34[-0.50]	i[0]	-	[0]
+DATA	ceil( a ) + b	decfloat34[-0.50]	i[0]	-	decfloat34:0E+0000
+string	ceil( a ) + b	p8.2[2.50]	p8.3[1.000]	-	[4.000 ]
+string	b + ceil( a )	p8.2[2.50]	p8.3[1.000]	-	[4.000 ]
+DATA	ceil( a ) + b	p8.2[2.50]	p8.3[1.000]	-	p8.0:4
+string	ceil( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	[4.000]
+string	b + ceil( a )	decfloat34[2.50]	p8.3[1.000]	-	[4.000]
+DATA	ceil( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	decfloat34:4.000E+0000
+string	ceil( a ) * b	p8.2[2.50]	p8.0[7]	-	[21.0 ]
+string	ceil( a * 1 ) * b	p8.2[2.50]	p8.0[7]	-	[21.0 ]
+string	ceil( a ) * b	p8.2[2.50]	p8.2[2.00]	-	[6.000 ]
+string	ceil( a * 1 ) * b	p8.2[2.50]	p8.2[2.00]	-	[6.000 ]
+string	ceil( a ) * b	p8.2[-20.00]	p8.0[7]	-	[140.0-]
+string	ceil( a * 1 ) * b	p8.2[-20.00]	p8.0[7]	-	[140.0-]
+string	ceil( a ) * b	p8.2[-20.00]	p8.2[2.00]	-	[40.0-]
+string	ceil( a * 1 ) * b	p8.2[-20.00]	p8.2[2.00]	-	[40.0-]
+string	ceil( a ) * b	p8.2[100.00]	p8.0[7]	-	[700.0 ]
+string	ceil( a * 1 ) * b	p8.2[100.00]	p8.0[7]	-	[700.0 ]
+string	ceil( a ) * b	p8.2[100.00]	p8.2[2.00]	-	[200.0 ]
+string	ceil( a * 1 ) * b	p8.2[100.00]	p8.2[2.00]	-	[200.0 ]
+string	ceil( a ) * b	p8.4[7.5000]	p8.0[7]	-	[56.0 ]
+string	ceil( a * 1 ) * b	p8.4[7.5000]	p8.0[7]	-	[56.0 ]
+string	ceil( a ) * b	p8.4[7.5000]	p8.2[2.00]	-	[16.000 ]
+string	ceil( a * 1 ) * b	p8.4[7.5000]	p8.2[2.00]	-	[16.000 ]
+string	ceil( a ) * b	p8.0[300]	p8.0[7]	-	[2100.0 ]
+string	ceil( a * 1 ) * b	p8.0[300]	p8.0[7]	-	[2100.0 ]
+string	ceil( a ) * b	p8.0[300]	p8.2[2.00]	-	[600.0 ]
+string	ceil( a * 1 ) * b	p8.0[300]	p8.2[2.00]	-	[600.0 ]
+string	ceil( a ) * b	c10[20.50]	p8.0[7]	-	[147.0 ]
+string	ceil( a * 1 ) * b	c10[20.50]	p8.0[7]	-	[147.0 ]
+string	ceil( a ) * b	c10[20.50]	p8.2[2.00]	-	[42.000 ]
+string	ceil( a * 1 ) * b	c10[20.50]	p8.2[2.00]	-	[42.000 ]
+string	ceil( a ) * b	i[300]	p8.0[7]	-	[2100.0 ]
+string	ceil( a * 1 ) * b	i[300]	p8.0[7]	-	[2100.0 ]
+string	ceil( a ) * b	i[300]	p8.2[2.00]	-	[600.0 ]
+string	ceil( a * 1 ) * b	i[300]	p8.2[2.00]	-	[600.0 ]
+string	ceil( a ) * ceil( a )	p8.2[2.50]	-	-	[9.0 ]
+string	- ceil( a )	p8.2[-2.50]	-	-	[2 ]
+string	- ceil( a )	f[-0.5]	-	-	[0.0000000000000000E+00]
+string	- ceil( a )	decfloat34[0.00]	-	-	[-0]
+string	ceil( - a )	p8.2[-2.50]	-	-	[3 ]
+string	ceil( - a )	i[-2147483648]	-	-	[2147483648 ]
+int8	ceil( - a )	i[-2147483648]	-	-	2147483648
+string	ceil( abs( a ) )	p8.2[-2.50]	-	-	[3 ]
+f	ceil( a * b )	f[0]	f[-1]	-	8000000000000000
+f	ceil( a * b )	f[-0.5]	f[1]	-	8000000000000000
+string	ceil( a * b )	decfloat34[-0.50]	i[1]	-	[-0]
+string	ceil( <a> )	<a>=c10[-2.50]	-	-	[2-]
+DATA	ceil( <a> )	<a>=c10[-2.50]	-	-	decfloat34:-2E+0000
+DATA	ceil( <a> )	<a>=d[20240229]	-	-	decfloat34:7.38946E+0005
+DATA	ceil( <a> )	<a>=decfloat16[-2.50]	-	-	decfloat34:-2E+0000
+i	floor( a / b )	i[7]	i[2]	-	4
+i	floor( a / b )	i[-7]	i[2]	-	-4
+i	floor( a / b ) * 100	i[7]	i[3]	-	200
+p8.2	floor( a / b )	i[7]	i[2]	-	3.00
+p8.2	floor( a / b )	i[-7]	i[2]	-	-4.00
+p8.2	floor( a / b ) * 100	i[7]	i[3]	-	200.00
+string	floor( a / b )	i[7]	i[2]	-	[3 ]
+string	floor( a / b )	i[-7]	i[2]	-	[4-]
+string	floor( a / b ) * 100	i[7]	i[3]	-	[200.0 ]
+f	floor( a / b )	i[7]	i[2]	-	4008000000000000
+f	floor( a / b )	i[-7]	i[2]	-	C010000000000000
+f	floor( a / b ) * 100	i[7]	i[3]	-	4069000000000000
+DATA	floor( a / b )	i[7]	i[2]	-	i:4
+DATA	floor( a / b )	i[-7]	i[2]	-	i:-4
+DATA	floor( a / b ) * 100	i[7]	i[3]	-	i:200
+string	floor( a ) + b	p8.2[2.50]	i[0]	-	[2 ]
+string	b + floor( a )	p8.2[2.50]	i[0]	-	[2 ]
+DATA	floor( a ) + b	p8.2[2.50]	i[0]	-	p8.0:2
+string	floor( a ) + b	p8.2[-2.00]	i[0]	-	[2-]
+string	b + floor( a )	p8.2[-2.00]	i[0]	-	[2-]
+DATA	floor( a ) + b	p8.2[-2.00]	i[0]	-	p8.0:-2
+string	floor( a ) + b	c10[2.50]	i[0]	-	[2 ]
+string	b + floor( a )	c10[2.50]	i[0]	-	[2 ]
+DATA	floor( a ) + b	c10[2.50]	i[0]	-	p8.0:2
+string	floor( a ) + b	f[-0.5]	i[0]	-	[-1.0000000000000000E+00]
+string	b + floor( a )	f[-0.5]	i[0]	-	[-1.0000000000000000E+00]
+DATA	floor( a ) + b	f[-0.5]	i[0]	-	f:BFF0000000000000
+string	floor( a ) + b	decfloat34[2.50]	i[0]	-	[2]
+string	b + floor( a )	decfloat34[2.50]	i[0]	-	[2]
+DATA	floor( a ) + b	decfloat34[2.50]	i[0]	-	decfloat34:2E+0000
+string	floor( a ) + b	decfloat34[-0.50]	i[0]	-	[-1]
+string	b + floor( a )	decfloat34[-0.50]	i[0]	-	[-1]
+DATA	floor( a ) + b	decfloat34[-0.50]	i[0]	-	decfloat34:-1E+0000
+string	floor( a ) + b	p8.2[2.50]	p8.3[1.000]	-	[3.000 ]
+string	b + floor( a )	p8.2[2.50]	p8.3[1.000]	-	[3.000 ]
+DATA	floor( a ) + b	p8.2[2.50]	p8.3[1.000]	-	p8.0:3
+string	floor( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	[3.000]
+string	b + floor( a )	decfloat34[2.50]	p8.3[1.000]	-	[3.000]
+DATA	floor( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	decfloat34:3.000E+0000
+string	floor( a ) * b	p8.2[2.50]	p8.0[7]	-	[14.0 ]
+string	floor( a * 1 ) * b	p8.2[2.50]	p8.0[7]	-	[14.0 ]
+string	floor( a ) * b	p8.2[2.50]	p8.2[2.00]	-	[4.000 ]
+string	floor( a * 1 ) * b	p8.2[2.50]	p8.2[2.00]	-	[4.000 ]
+string	floor( a ) * b	p8.2[-20.00]	p8.0[7]	-	[140.0-]
+string	floor( a * 1 ) * b	p8.2[-20.00]	p8.0[7]	-	[140.0-]
+string	floor( a ) * b	p8.2[-20.00]	p8.2[2.00]	-	[40.0-]
+string	floor( a * 1 ) * b	p8.2[-20.00]	p8.2[2.00]	-	[40.0-]
+string	floor( a ) * b	p8.2[100.00]	p8.0[7]	-	[700.0 ]
+string	floor( a * 1 ) * b	p8.2[100.00]	p8.0[7]	-	[700.0 ]
+string	floor( a ) * b	p8.2[100.00]	p8.2[2.00]	-	[200.0 ]
+string	floor( a * 1 ) * b	p8.2[100.00]	p8.2[2.00]	-	[200.0 ]
+string	floor( a ) * b	p8.4[7.5000]	p8.0[7]	-	[49.0 ]
+string	floor( a * 1 ) * b	p8.4[7.5000]	p8.0[7]	-	[49.0 ]
+string	floor( a ) * b	p8.4[7.5000]	p8.2[2.00]	-	[14.000 ]
+string	floor( a * 1 ) * b	p8.4[7.5000]	p8.2[2.00]	-	[14.000 ]
+string	floor( a ) * b	p8.0[300]	p8.0[7]	-	[2100.0 ]
+string	floor( a * 1 ) * b	p8.0[300]	p8.0[7]	-	[2100.0 ]
+string	floor( a ) * b	p8.0[300]	p8.2[2.00]	-	[600.0 ]
+string	floor( a * 1 ) * b	p8.0[300]	p8.2[2.00]	-	[600.0 ]
+string	floor( a ) * b	c10[20.50]	p8.0[7]	-	[140.0 ]
+string	floor( a * 1 ) * b	c10[20.50]	p8.0[7]	-	[140.0 ]
+string	floor( a ) * b	c10[20.50]	p8.2[2.00]	-	[40.0 ]
+string	floor( a * 1 ) * b	c10[20.50]	p8.2[2.00]	-	[40.0 ]
+string	floor( a ) * b	i[300]	p8.0[7]	-	[2100.0 ]
+string	floor( a * 1 ) * b	i[300]	p8.0[7]	-	[2100.0 ]
+string	floor( a ) * b	i[300]	p8.2[2.00]	-	[600.0 ]
+string	floor( a * 1 ) * b	i[300]	p8.2[2.00]	-	[600.0 ]
+string	floor( a ) * floor( a )	p8.2[2.50]	-	-	[4.0 ]
+string	- floor( a )	p8.2[-2.50]	-	-	[3 ]
+string	- floor( a )	f[-0.5]	-	-	[1.0000000000000000E+00]
+string	- floor( a )	decfloat34[0.00]	-	-	[-0]
+string	floor( - a )	p8.2[-2.50]	-	-	[2 ]
+string	floor( - a )	i[-2147483648]	-	-	[2147483648 ]
+int8	floor( - a )	i[-2147483648]	-	-	2147483648
+string	floor( abs( a ) )	p8.2[-2.50]	-	-	[2 ]
+f	floor( a * b )	f[0]	f[-1]	-	8000000000000000
+f	floor( a * b )	f[-0.5]	f[1]	-	BFF0000000000000
+string	floor( a * b )	decfloat34[-0.50]	i[1]	-	[-1]
+string	floor( <a> )	<a>=c10[-2.50]	-	-	[3-]
+DATA	floor( <a> )	<a>=c10[-2.50]	-	-	decfloat34:-3E+0000
+DATA	floor( <a> )	<a>=d[20240229]	-	-	decfloat34:7.38946E+0005
+DATA	floor( <a> )	<a>=decfloat16[-2.50]	-	-	decfloat34:-3E+0000
+i	trunc( a / b )	i[7]	i[2]	-	4
+i	trunc( a / b )	i[-7]	i[2]	-	-4
+i	trunc( a / b ) * 100	i[7]	i[3]	-	200
+p8.2	trunc( a / b )	i[7]	i[2]	-	3.00
+p8.2	trunc( a / b )	i[-7]	i[2]	-	-3.00
+p8.2	trunc( a / b ) * 100	i[7]	i[3]	-	200.00
+string	trunc( a / b )	i[7]	i[2]	-	[3 ]
+string	trunc( a / b )	i[-7]	i[2]	-	[3-]
+string	trunc( a / b ) * 100	i[7]	i[3]	-	[200.0 ]
+f	trunc( a / b )	i[7]	i[2]	-	4008000000000000
+f	trunc( a / b )	i[-7]	i[2]	-	C008000000000000
+f	trunc( a / b ) * 100	i[7]	i[3]	-	4069000000000000
+DATA	trunc( a / b )	i[7]	i[2]	-	i:4
+DATA	trunc( a / b )	i[-7]	i[2]	-	i:-4
+DATA	trunc( a / b ) * 100	i[7]	i[3]	-	i:200
+string	trunc( a ) + b	p8.2[2.50]	i[0]	-	[2 ]
+string	b + trunc( a )	p8.2[2.50]	i[0]	-	[2 ]
+DATA	trunc( a ) + b	p8.2[2.50]	i[0]	-	p8.0:2
+string	trunc( a ) + b	p8.2[-2.00]	i[0]	-	[2-]
+string	b + trunc( a )	p8.2[-2.00]	i[0]	-	[2-]
+DATA	trunc( a ) + b	p8.2[-2.00]	i[0]	-	p8.0:-2
+string	trunc( a ) + b	c10[2.50]	i[0]	-	[2 ]
+string	b + trunc( a )	c10[2.50]	i[0]	-	[2 ]
+DATA	trunc( a ) + b	c10[2.50]	i[0]	-	p8.0:2
+string	trunc( a ) + b	f[-0.5]	i[0]	-	[0.0000000000000000E+00]
+string	b + trunc( a )	f[-0.5]	i[0]	-	[0.0000000000000000E+00]
+DATA	trunc( a ) + b	f[-0.5]	i[0]	-	f:0000000000000000
+string	trunc( a ) + b	decfloat34[2.50]	i[0]	-	[2]
+string	b + trunc( a )	decfloat34[2.50]	i[0]	-	[2]
+DATA	trunc( a ) + b	decfloat34[2.50]	i[0]	-	decfloat34:2E+0000
+string	trunc( a ) + b	decfloat34[-0.50]	i[0]	-	[0]
+string	b + trunc( a )	decfloat34[-0.50]	i[0]	-	[0]
+DATA	trunc( a ) + b	decfloat34[-0.50]	i[0]	-	decfloat34:0E+0000
+string	trunc( a ) + b	p8.2[2.50]	p8.3[1.000]	-	[3.000 ]
+string	b + trunc( a )	p8.2[2.50]	p8.3[1.000]	-	[3.000 ]
+DATA	trunc( a ) + b	p8.2[2.50]	p8.3[1.000]	-	p8.0:3
+string	trunc( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	[3.000]
+string	b + trunc( a )	decfloat34[2.50]	p8.3[1.000]	-	[3.000]
+DATA	trunc( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	decfloat34:3.000E+0000
+string	trunc( a ) * b	p8.2[2.50]	p8.0[7]	-	[14.0 ]
+string	trunc( a * 1 ) * b	p8.2[2.50]	p8.0[7]	-	[14.0 ]
+string	trunc( a ) * b	p8.2[2.50]	p8.2[2.00]	-	[4.000 ]
+string	trunc( a * 1 ) * b	p8.2[2.50]	p8.2[2.00]	-	[4.000 ]
+string	trunc( a ) * b	p8.2[-20.00]	p8.0[7]	-	[140.0-]
+string	trunc( a * 1 ) * b	p8.2[-20.00]	p8.0[7]	-	[140.0-]
+string	trunc( a ) * b	p8.2[-20.00]	p8.2[2.00]	-	[40.0-]
+string	trunc( a * 1 ) * b	p8.2[-20.00]	p8.2[2.00]	-	[40.0-]
+string	trunc( a ) * b	p8.2[100.00]	p8.0[7]	-	[700.0 ]
+string	trunc( a * 1 ) * b	p8.2[100.00]	p8.0[7]	-	[700.0 ]
+string	trunc( a ) * b	p8.2[100.00]	p8.2[2.00]	-	[200.0 ]
+string	trunc( a * 1 ) * b	p8.2[100.00]	p8.2[2.00]	-	[200.0 ]
+string	trunc( a ) * b	p8.4[7.5000]	p8.0[7]	-	[49.0 ]
+string	trunc( a * 1 ) * b	p8.4[7.5000]	p8.0[7]	-	[49.0 ]
+string	trunc( a ) * b	p8.4[7.5000]	p8.2[2.00]	-	[14.000 ]
+string	trunc( a * 1 ) * b	p8.4[7.5000]	p8.2[2.00]	-	[14.000 ]
+string	trunc( a ) * b	p8.0[300]	p8.0[7]	-	[2100.0 ]
+string	trunc( a * 1 ) * b	p8.0[300]	p8.0[7]	-	[2100.0 ]
+string	trunc( a ) * b	p8.0[300]	p8.2[2.00]	-	[600.0 ]
+string	trunc( a * 1 ) * b	p8.0[300]	p8.2[2.00]	-	[600.0 ]
+string	trunc( a ) * b	c10[20.50]	p8.0[7]	-	[140.0 ]
+string	trunc( a * 1 ) * b	c10[20.50]	p8.0[7]	-	[140.0 ]
+string	trunc( a ) * b	c10[20.50]	p8.2[2.00]	-	[40.0 ]
+string	trunc( a * 1 ) * b	c10[20.50]	p8.2[2.00]	-	[40.0 ]
+string	trunc( a ) * b	i[300]	p8.0[7]	-	[2100.0 ]
+string	trunc( a * 1 ) * b	i[300]	p8.0[7]	-	[2100.0 ]
+string	trunc( a ) * b	i[300]	p8.2[2.00]	-	[600.0 ]
+string	trunc( a * 1 ) * b	i[300]	p8.2[2.00]	-	[600.0 ]
+string	trunc( a ) * trunc( a )	p8.2[2.50]	-	-	[4.0 ]
+string	- trunc( a )	p8.2[-2.50]	-	-	[2 ]
+string	- trunc( a )	f[-0.5]	-	-	[0.0000000000000000E+00]
+string	- trunc( a )	decfloat34[0.00]	-	-	[-0]
+string	trunc( - a )	p8.2[-2.50]	-	-	[2 ]
+string	trunc( - a )	i[-2147483648]	-	-	[2147483648 ]
+int8	trunc( - a )	i[-2147483648]	-	-	2147483648
+string	trunc( abs( a ) )	p8.2[-2.50]	-	-	[2 ]
+f	trunc( a * b )	f[0]	f[-1]	-	8000000000000000
+f	trunc( a * b )	f[-0.5]	f[1]	-	8000000000000000
+string	trunc( a * b )	decfloat34[-0.50]	i[1]	-	[-0]
+string	trunc( <a> )	<a>=c10[-2.50]	-	-	[2-]
+DATA	trunc( <a> )	<a>=c10[-2.50]	-	-	decfloat34:-2E+0000
+DATA	trunc( <a> )	<a>=d[20240229]	-	-	decfloat34:7.38946E+0005
+DATA	trunc( <a> )	<a>=decfloat16[-2.50]	-	-	decfloat34:-2E+0000
+i	frac( a / b )	i[7]	i[2]	-	0
+i	frac( a / b )	i[-7]	i[2]	-	0
+i	frac( a / b ) * 100	i[7]	i[3]	-	0
+p8.2	frac( a / b )	i[7]	i[2]	-	0.50
+p8.2	frac( a / b )	i[-7]	i[2]	-	-0.50
+p8.2	frac( a / b ) * 100	i[7]	i[3]	-	33.33
+string	frac( a / b )	i[7]	i[2]	-	[0.5 ]
+string	frac( a / b )	i[-7]	i[2]	-	[0.5-]
+string	frac( a / b ) * 100	i[7]	i[3]	-	[33.33333333333333 ]
+f	frac( a / b )	i[7]	i[2]	-	3FE0000000000000
+f	frac( a / b )	i[-7]	i[2]	-	BFE0000000000000
+f	frac( a / b ) * 100	i[7]	i[3]	-	4040AAAAAAAAAAAD
+DATA	frac( a / b )	i[7]	i[2]	-	i:0
+DATA	frac( a / b )	i[-7]	i[2]	-	i:0
+DATA	frac( a / b ) * 100	i[7]	i[3]	-	i:0
+string	frac( a ) + b	p8.2[2.50]	i[0]	-	[0.50 ]
+string	b + frac( a )	p8.2[2.50]	i[0]	-	[0.50 ]
+DATA	frac( a ) + b	p8.2[2.50]	i[0]	-	p8.0:1
+string	frac( a ) + b	p8.2[-2.00]	i[0]	-	[0 ]
+string	b + frac( a )	p8.2[-2.00]	i[0]	-	[0 ]
+DATA	frac( a ) + b	p8.2[-2.00]	i[0]	-	p8.0:0
+string	frac( a ) + b	c10[2.50]	i[0]	-	[0.50 ]
+string	b + frac( a )	c10[2.50]	i[0]	-	[0.50 ]
+DATA	frac( a ) + b	c10[2.50]	i[0]	-	p8.0:1
+string	frac( a ) + b	f[-0.5]	i[0]	-	[-5.0000000000000000E-01]
+string	b + frac( a )	f[-0.5]	i[0]	-	[-5.0000000000000000E-01]
+DATA	frac( a ) + b	f[-0.5]	i[0]	-	f:BFE0000000000000
+string	frac( a ) + b	decfloat34[2.50]	i[0]	-	[0.50]
+string	b + frac( a )	decfloat34[2.50]	i[0]	-	[0.50]
+DATA	frac( a ) + b	decfloat34[2.50]	i[0]	-	decfloat34:5.0E-0001
+string	frac( a ) + b	decfloat34[-0.50]	i[0]	-	[-0.50]
+string	b + frac( a )	decfloat34[-0.50]	i[0]	-	[-0.50]
+DATA	frac( a ) + b	decfloat34[-0.50]	i[0]	-	decfloat34:-5.0E-0001
+string	frac( a ) + b	p8.2[2.50]	p8.3[1.000]	-	[1.500 ]
+string	b + frac( a )	p8.2[2.50]	p8.3[1.000]	-	[1.500 ]
+DATA	frac( a ) + b	p8.2[2.50]	p8.3[1.000]	-	p8.0:2
+string	frac( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	[1.500]
+string	b + frac( a )	decfloat34[2.50]	p8.3[1.000]	-	[1.500]
+DATA	frac( a ) + b	decfloat34[2.50]	p8.3[1.000]	-	decfloat34:1.500E+0000
+string	frac( a ) * b	p8.2[2.50]	p8.0[7]	-	[3.500 ]
+string	frac( a * 1 ) * b	p8.2[2.50]	p8.0[7]	-	[3.5000 ]
+string	frac( a ) * b	p8.2[2.50]	p8.2[2.00]	-	[1.000 ]
+string	frac( a * 1 ) * b	p8.2[2.50]	p8.2[2.00]	-	[1.0000 ]
+string	frac( a ) * b	p8.2[-20.00]	p8.0[7]	-	[0 ]
+string	frac( a * 1 ) * b	p8.2[-20.00]	p8.0[7]	-	[0 ]
+string	frac( a ) * b	p8.2[-20.00]	p8.2[2.00]	-	[0 ]
+string	frac( a * 1 ) * b	p8.2[-20.00]	p8.2[2.00]	-	[0 ]
+string	frac( a ) * b	p8.2[100.00]	p8.0[7]	-	[0 ]
+string	frac( a * 1 ) * b	p8.2[100.00]	p8.0[7]	-	[0 ]
+string	frac( a ) * b	p8.2[100.00]	p8.2[2.00]	-	[0 ]
+string	frac( a * 1 ) * b	p8.2[100.00]	p8.2[2.00]	-	[0 ]
+string	frac( a ) * b	p8.4[7.5000]	p8.0[7]	-	[3.500 ]
+string	frac( a * 1 ) * b	p8.4[7.5000]	p8.0[7]	-	[3.5000 ]
+string	frac( a ) * b	p8.4[7.5000]	p8.2[2.00]	-	[1.000 ]
+string	frac( a * 1 ) * b	p8.4[7.5000]	p8.2[2.00]	-	[1.0000 ]
+string	frac( a ) * b	p8.0[300]	p8.0[7]	-	[0 ]
+string	frac( a * 1 ) * b	p8.0[300]	p8.0[7]	-	[0 ]
+string	frac( a ) * b	p8.0[300]	p8.2[2.00]	-	[0 ]
+string	frac( a * 1 ) * b	p8.0[300]	p8.2[2.00]	-	[0 ]
+string	frac( a ) * b	c10[20.50]	p8.0[7]	-	[3.500 ]
+string	frac( a * 1 ) * b	c10[20.50]	p8.0[7]	-	[3.5000 ]
+string	frac( a ) * b	c10[20.50]	p8.2[2.00]	-	[1.000 ]
+string	frac( a * 1 ) * b	c10[20.50]	p8.2[2.00]	-	[1.0000 ]
+string	frac( a ) * b	i[300]	p8.0[7]	-	[0 ]
+string	frac( a * 1 ) * b	i[300]	p8.0[7]	-	[0 ]
+string	frac( a ) * b	i[300]	p8.2[2.00]	-	[0 ]
+string	frac( a * 1 ) * b	i[300]	p8.2[2.00]	-	[0 ]
+string	frac( a ) * frac( a )	p8.2[2.50]	-	-	[0.250 ]
+string	- frac( a )	p8.2[-2.50]	-	-	[0.50 ]
+string	- frac( a )	f[-0.5]	-	-	[5.0000000000000000E-01]
+string	- frac( a )	decfloat34[0.00]	-	-	[-0.00]
+string	frac( - a )	p8.2[-2.50]	-	-	[0.50 ]
+string	frac( - a )	i[-2147483648]	-	-	[0 ]
+int8	frac( - a )	i[-2147483648]	-	-	0
+string	frac( abs( a ) )	p8.2[-2.50]	-	-	[0.50 ]
+f	frac( a * b )	f[0]	f[-1]	-	8000000000000000
+f	frac( a * b )	f[-0.5]	f[1]	-	BFE0000000000000
+string	frac( a * b )	decfloat34[-0.50]	i[1]	-	[-0.50]
+string	frac( <a> )	<a>=c10[-2.50]	-	-	[0.50-]
+DATA	frac( <a> )	<a>=c10[-2.50]	-	-	decfloat34:-5.0E-0001
+DATA	frac( <a> )	<a>=d[20240229]	-	-	decfloat34:0E+0000
+DATA	frac( <a> )	<a>=decfloat16[-2.50]	-	-	decfloat34:-5.0E-0001
+string	sign( a )	decfloat16[1E+15]	-	-	[1]
+DATA	sign( a )	decfloat16[1E+15]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1E+15]	-	-	[1]
+string	ceil( a )	decfloat16[1E+15]	-	-	[1000000000000000]
+DATA	ceil( a )	decfloat16[1E+15]	-	-	decfloat16:1.000000000000000E+0015
+string	ceil( a ) + 0	decfloat16[1E+15]	-	-	[1000000000000000]
+string	floor( a )	decfloat16[1E+15]	-	-	[1000000000000000]
+DATA	floor( a )	decfloat16[1E+15]	-	-	decfloat16:1.000000000000000E+0015
+string	floor( a ) + 0	decfloat16[1E+15]	-	-	[1000000000000000]
+string	trunc( a )	decfloat16[1E+15]	-	-	[1E+15]
+DATA	trunc( a )	decfloat16[1E+15]	-	-	decfloat16:1E+0015
+string	trunc( a ) + 0	decfloat16[1E+15]	-	-	[1000000000000000]
+string	frac( a )	decfloat16[1E+15]	-	-	[0E+15]
+DATA	frac( a )	decfloat16[1E+15]	-	-	decfloat16:0E+0015
+string	frac( a ) + 0	decfloat16[1E+15]	-	-	[0]
+string	sign( a )	decfloat16[1E+16]	-	-	[1]
+DATA	sign( a )	decfloat16[1E+16]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1E+16]	-	-	[1]
+string	ceil( a )	decfloat16[1E+16]	-	-	[10000000000000000]
+DATA	ceil( a )	decfloat16[1E+16]	-	-	decfloat16:1.000000000000000E+0016
+string	ceil( a ) + 0	decfloat16[1E+16]	-	-	[10000000000000000]
+string	floor( a )	decfloat16[1E+16]	-	-	[10000000000000000]
+DATA	floor( a )	decfloat16[1E+16]	-	-	decfloat16:1.000000000000000E+0016
+string	floor( a ) + 0	decfloat16[1E+16]	-	-	[10000000000000000]
+string	trunc( a )	decfloat16[1E+16]	-	-	[1E+16]
+DATA	trunc( a )	decfloat16[1E+16]	-	-	decfloat16:1E+0016
+string	trunc( a ) + 0	decfloat16[1E+16]	-	-	[10000000000000000]
+string	frac( a )	decfloat16[1E+16]	-	-	[0E+16]
+DATA	frac( a )	decfloat16[1E+16]	-	-	decfloat16:0E+0016
+string	frac( a ) + 0	decfloat16[1E+16]	-	-	[0]
+string	sign( a )	decfloat16[1E+20]	-	-	[1]
+DATA	sign( a )	decfloat16[1E+20]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1E+20]	-	-	[1]
+string	ceil( a )	decfloat16[1E+20]	-	-	[100000000000000000000]
+DATA	ceil( a )	decfloat16[1E+20]	-	-	decfloat16:1.000000000000000E+0020
+string	ceil( a ) + 0	decfloat16[1E+20]	-	-	[100000000000000000000]
+string	floor( a )	decfloat16[1E+20]	-	-	[100000000000000000000]
+DATA	floor( a )	decfloat16[1E+20]	-	-	decfloat16:1.000000000000000E+0020
+string	floor( a ) + 0	decfloat16[1E+20]	-	-	[100000000000000000000]
+string	trunc( a )	decfloat16[1E+20]	-	-	[1E+20]
+DATA	trunc( a )	decfloat16[1E+20]	-	-	decfloat16:1E+0020
+string	trunc( a ) + 0	decfloat16[1E+20]	-	-	[100000000000000000000]
+string	frac( a )	decfloat16[1E+20]	-	-	[0E+20]
+DATA	frac( a )	decfloat16[1E+20]	-	-	decfloat16:0E+0020
+string	frac( a ) + 0	decfloat16[1E+20]	-	-	[0]
+string	sign( a )	decfloat16[-1E+20]	-	-	[-1]
+DATA	sign( a )	decfloat16[-1E+20]	-	-	decfloat16:-1E+0000
+string	sign( a ) + 0	decfloat16[-1E+20]	-	-	[-1]
+string	ceil( a )	decfloat16[-1E+20]	-	-	[-100000000000000000000]
+DATA	ceil( a )	decfloat16[-1E+20]	-	-	decfloat16:-1.000000000000000E+0020
+string	ceil( a ) + 0	decfloat16[-1E+20]	-	-	[-100000000000000000000]
+string	floor( a )	decfloat16[-1E+20]	-	-	[-100000000000000000000]
+DATA	floor( a )	decfloat16[-1E+20]	-	-	decfloat16:-1.000000000000000E+0020
+string	floor( a ) + 0	decfloat16[-1E+20]	-	-	[-100000000000000000000]
+string	trunc( a )	decfloat16[-1E+20]	-	-	[-1E+20]
+DATA	trunc( a )	decfloat16[-1E+20]	-	-	decfloat16:-1E+0020
+string	trunc( a ) + 0	decfloat16[-1E+20]	-	-	[-100000000000000000000]
+string	frac( a )	decfloat16[-1E+20]	-	-	[0E+20]
+DATA	frac( a )	decfloat16[-1E+20]	-	-	decfloat16:0E+0020
+string	frac( a ) + 0	decfloat16[-1E+20]	-	-	[0]
+string	sign( a )	decfloat16[0E+20]	-	-	[0]
+DATA	sign( a )	decfloat16[0E+20]	-	-	decfloat16:0E+0000
+string	sign( a ) + 0	decfloat16[0E+20]	-	-	[0]
+string	ceil( a )	decfloat16[0E+20]	-	-	[0]
+DATA	ceil( a )	decfloat16[0E+20]	-	-	decfloat16:0E+0000
+string	ceil( a ) + 0	decfloat16[0E+20]	-	-	[0]
+string	floor( a )	decfloat16[0E+20]	-	-	[0]
+DATA	floor( a )	decfloat16[0E+20]	-	-	decfloat16:0E+0000
+string	floor( a ) + 0	decfloat16[0E+20]	-	-	[0]
+string	trunc( a )	decfloat16[0E+20]	-	-	[0E+20]
+DATA	trunc( a )	decfloat16[0E+20]	-	-	decfloat16:0E+0020
+string	trunc( a ) + 0	decfloat16[0E+20]	-	-	[0]
+string	frac( a )	decfloat16[0E+20]	-	-	[0E+20]
+DATA	frac( a )	decfloat16[0E+20]	-	-	decfloat16:0E+0020
+string	frac( a ) + 0	decfloat16[0E+20]	-	-	[0]
+string	sign( a )	decfloat16[-0E+5]	-	-	[0]
+DATA	sign( a )	decfloat16[-0E+5]	-	-	decfloat16:0E+0000
+string	sign( a ) + 0	decfloat16[-0E+5]	-	-	[0]
+string	ceil( a )	decfloat16[-0E+5]	-	-	[-0]
+DATA	ceil( a )	decfloat16[-0E+5]	-	-	decfloat16:-0E+0000
+string	ceil( a ) + 0	decfloat16[-0E+5]	-	-	[0]
+string	floor( a )	decfloat16[-0E+5]	-	-	[-0]
+DATA	floor( a )	decfloat16[-0E+5]	-	-	decfloat16:-0E+0000
+string	floor( a ) + 0	decfloat16[-0E+5]	-	-	[0]
+string	trunc( a )	decfloat16[-0E+5]	-	-	[-0E+5]
+DATA	trunc( a )	decfloat16[-0E+5]	-	-	decfloat16:-0E+0005
+string	trunc( a ) + 0	decfloat16[-0E+5]	-	-	[0]
+string	frac( a )	decfloat16[-0E+5]	-	-	[0E+5]
+DATA	frac( a )	decfloat16[-0E+5]	-	-	decfloat16:0E+0005
+string	frac( a ) + 0	decfloat16[-0E+5]	-	-	[0]
+string	sign( a )	decfloat16[-0E+20]	-	-	[0]
+DATA	sign( a )	decfloat16[-0E+20]	-	-	decfloat16:0E+0000
+string	sign( a ) + 0	decfloat16[-0E+20]	-	-	[0]
+string	ceil( a )	decfloat16[-0E+20]	-	-	[-0]
+DATA	ceil( a )	decfloat16[-0E+20]	-	-	decfloat16:-0E+0000
+string	ceil( a ) + 0	decfloat16[-0E+20]	-	-	[0]
+string	floor( a )	decfloat16[-0E+20]	-	-	[-0]
+DATA	floor( a )	decfloat16[-0E+20]	-	-	decfloat16:-0E+0000
+string	floor( a ) + 0	decfloat16[-0E+20]	-	-	[0]
+string	trunc( a )	decfloat16[-0E+20]	-	-	[-0E+20]
+DATA	trunc( a )	decfloat16[-0E+20]	-	-	decfloat16:-0E+0020
+string	trunc( a ) + 0	decfloat16[-0E+20]	-	-	[0]
+string	frac( a )	decfloat16[-0E+20]	-	-	[0E+20]
+DATA	frac( a )	decfloat16[-0E+20]	-	-	decfloat16:0E+0020
+string	frac( a ) + 0	decfloat16[-0E+20]	-	-	[0]
+string	sign( a )	decfloat16[-1.5E+3]	-	-	[-1]
+DATA	sign( a )	decfloat16[-1.5E+3]	-	-	decfloat16:-1E+0000
+string	sign( a ) + 0	decfloat16[-1.5E+3]	-	-	[-1]
+string	ceil( a )	decfloat16[-1.5E+3]	-	-	[-1500]
+DATA	ceil( a )	decfloat16[-1.5E+3]	-	-	decfloat16:-1.500E+0003
+string	ceil( a ) + 0	decfloat16[-1.5E+3]	-	-	[-1500]
+string	floor( a )	decfloat16[-1.5E+3]	-	-	[-1500]
+DATA	floor( a )	decfloat16[-1.5E+3]	-	-	decfloat16:-1.500E+0003
+string	floor( a ) + 0	decfloat16[-1.5E+3]	-	-	[-1500]
+string	trunc( a )	decfloat16[-1.5E+3]	-	-	[-1.5E+3]
+DATA	trunc( a )	decfloat16[-1.5E+3]	-	-	decfloat16:-1.5E+0003
+string	trunc( a ) + 0	decfloat16[-1.5E+3]	-	-	[-1500]
+string	frac( a )	decfloat16[-1.5E+3]	-	-	[0E+2]
+DATA	frac( a )	decfloat16[-1.5E+3]	-	-	decfloat16:0E+0002
+string	frac( a ) + 0	decfloat16[-1.5E+3]	-	-	[0]
+string	sign( a )	decfloat16[123456789012345E+1]	-	-	[1]
+DATA	sign( a )	decfloat16[123456789012345E+1]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[123456789012345E+1]	-	-	[1]
+string	ceil( a )	decfloat16[123456789012345E+1]	-	-	[1234567890123450]
+DATA	ceil( a )	decfloat16[123456789012345E+1]	-	-	decfloat16:1.234567890123450E+0015
+string	ceil( a ) + 0	decfloat16[123456789012345E+1]	-	-	[1234567890123450]
+string	floor( a )	decfloat16[123456789012345E+1]	-	-	[1234567890123450]
+DATA	floor( a )	decfloat16[123456789012345E+1]	-	-	decfloat16:1.234567890123450E+0015
+string	floor( a ) + 0	decfloat16[123456789012345E+1]	-	-	[1234567890123450]
+string	trunc( a )	decfloat16[123456789012345E+1]	-	-	[1.23456789012345E+15]
+DATA	trunc( a )	decfloat16[123456789012345E+1]	-	-	decfloat16:1.23456789012345E+0015
+string	trunc( a ) + 0	decfloat16[123456789012345E+1]	-	-	[1234567890123450]
+string	frac( a )	decfloat16[123456789012345E+1]	-	-	[0E+1]
+DATA	frac( a )	decfloat16[123456789012345E+1]	-	-	decfloat16:0E+0001
+string	frac( a ) + 0	decfloat16[123456789012345E+1]	-	-	[0]
+string	sign( a )	decfloat16[1234567890123456E+1]	-	-	[1]
+DATA	sign( a )	decfloat16[1234567890123456E+1]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1234567890123456E+1]	-	-	[1]
+string	ceil( a )	decfloat16[1234567890123456E+1]	-	-	[12345678901234560]
+DATA	ceil( a )	decfloat16[1234567890123456E+1]	-	-	decfloat16:1.234567890123456E+0016
+string	ceil( a ) + 0	decfloat16[1234567890123456E+1]	-	-	[12345678901234560]
+string	floor( a )	decfloat16[1234567890123456E+1]	-	-	[12345678901234560]
+DATA	floor( a )	decfloat16[1234567890123456E+1]	-	-	decfloat16:1.234567890123456E+0016
+string	floor( a ) + 0	decfloat16[1234567890123456E+1]	-	-	[12345678901234560]
+string	trunc( a )	decfloat16[1234567890123456E+1]	-	-	[1.234567890123456E+16]
+DATA	trunc( a )	decfloat16[1234567890123456E+1]	-	-	decfloat16:1.234567890123456E+0016
+string	trunc( a ) + 0	decfloat16[1234567890123456E+1]	-	-	[12345678901234560]
+string	frac( a )	decfloat16[1234567890123456E+1]	-	-	[0E+1]
+DATA	frac( a )	decfloat16[1234567890123456E+1]	-	-	decfloat16:0E+0001
+string	frac( a ) + 0	decfloat16[1234567890123456E+1]	-	-	[0]
+string	sign( a )	decfloat16[1E+33]	-	-	[1]
+DATA	sign( a )	decfloat16[1E+33]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1E+33]	-	-	[1]
+string	ceil( a )	decfloat16[1E+33]	-	-	[1000000000000000000000000000000000]
+DATA	ceil( a )	decfloat16[1E+33]	-	-	decfloat16:1.000000000000000E+0033
+string	ceil( a ) + 0	decfloat16[1E+33]	-	-	[1000000000000000000000000000000000]
+string	floor( a )	decfloat16[1E+33]	-	-	[1000000000000000000000000000000000]
+DATA	floor( a )	decfloat16[1E+33]	-	-	decfloat16:1.000000000000000E+0033
+string	floor( a ) + 0	decfloat16[1E+33]	-	-	[1000000000000000000000000000000000]
+string	trunc( a )	decfloat16[1E+33]	-	-	[1E+33]
+DATA	trunc( a )	decfloat16[1E+33]	-	-	decfloat16:1E+0033
+string	trunc( a ) + 0	decfloat16[1E+33]	-	-	[1000000000000000000000000000000000]
+string	frac( a )	decfloat16[1E+33]	-	-	[0E+33]
+DATA	frac( a )	decfloat16[1E+33]	-	-	decfloat16:0E+0033
+string	frac( a ) + 0	decfloat16[1E+33]	-	-	[0]
+string	sign( a )	decfloat16[1E+34]	-	-	[1]
+DATA	sign( a )	decfloat16[1E+34]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1E+34]	-	-	[1]
+string	ceil( a )	decfloat16[1E+34]	-	-	[1E+34]
+DATA	ceil( a )	decfloat16[1E+34]	-	-	decfloat16:1E+0034
+string	ceil( a ) + 0	decfloat16[1E+34]	-	-	[1.000000000000000000000000000000000E+34]
+string	floor( a )	decfloat16[1E+34]	-	-	[1E+34]
+DATA	floor( a )	decfloat16[1E+34]	-	-	decfloat16:1E+0034
+string	floor( a ) + 0	decfloat16[1E+34]	-	-	[1.000000000000000000000000000000000E+34]
+string	trunc( a )	decfloat16[1E+34]	-	-	[1E+34]
+DATA	trunc( a )	decfloat16[1E+34]	-	-	decfloat16:1E+0034
+string	trunc( a ) + 0	decfloat16[1E+34]	-	-	[1.000000000000000000000000000000000E+34]
+string	frac( a )	decfloat16[1E+34]	-	-	[0E+34]
+DATA	frac( a )	decfloat16[1E+34]	-	-	decfloat16:0E+0034
+string	frac( a ) + 0	decfloat16[1E+34]	-	-	[0]
+string	sign( a )	decfloat16[1E+40]	-	-	[1]
+DATA	sign( a )	decfloat16[1E+40]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1E+40]	-	-	[1]
+string	ceil( a )	decfloat16[1E+40]	-	-	[1E+40]
+DATA	ceil( a )	decfloat16[1E+40]	-	-	decfloat16:1E+0040
+string	ceil( a ) + 0	decfloat16[1E+40]	-	-	[1.000000000000000000000000000000000E+40]
+string	floor( a )	decfloat16[1E+40]	-	-	[1E+40]
+DATA	floor( a )	decfloat16[1E+40]	-	-	decfloat16:1E+0040
+string	floor( a ) + 0	decfloat16[1E+40]	-	-	[1.000000000000000000000000000000000E+40]
+string	trunc( a )	decfloat16[1E+40]	-	-	[1E+40]
+DATA	trunc( a )	decfloat16[1E+40]	-	-	decfloat16:1E+0040
+string	trunc( a ) + 0	decfloat16[1E+40]	-	-	[1.000000000000000000000000000000000E+40]
+string	frac( a )	decfloat16[1E+40]	-	-	[0E+40]
+DATA	frac( a )	decfloat16[1E+40]	-	-	decfloat16:0E+0040
+string	frac( a ) + 0	decfloat16[1E+40]	-	-	[0]
+string	sign( a )	decfloat16[1E+369]	-	-	[1]
+DATA	sign( a )	decfloat16[1E+369]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1E+369]	-	-	[1]
+string	ceil( a )	decfloat16[1E+369]	-	-	[1E+369]
+DATA	ceil( a )	decfloat16[1E+369]	-	-	decfloat16:1E+0369
+string	ceil( a ) + 0	decfloat16[1E+369]	-	-	[1.000000000000000000000000000000000E+369]
+string	floor( a )	decfloat16[1E+369]	-	-	[1E+369]
+DATA	floor( a )	decfloat16[1E+369]	-	-	decfloat16:1E+0369
+string	floor( a ) + 0	decfloat16[1E+369]	-	-	[1.000000000000000000000000000000000E+369]
+string	trunc( a )	decfloat16[1E+369]	-	-	[1E+369]
+DATA	trunc( a )	decfloat16[1E+369]	-	-	decfloat16:1E+0369
+string	trunc( a ) + 0	decfloat16[1E+369]	-	-	[1.000000000000000000000000000000000E+369]
+string	frac( a )	decfloat16[1E+369]	-	-	[0E+369]
+DATA	frac( a )	decfloat16[1E+369]	-	-	decfloat16:0E+0369
+string	frac( a ) + 0	decfloat16[1E+369]	-	-	[0]
+string	sign( a )	decfloat16[1E+370]	-	-	[1]
+DATA	sign( a )	decfloat16[1E+370]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1E+370]	-	-	[1]
+string	ceil( a )	decfloat16[1E+370]	-	-	[1.0E+370]
+DATA	ceil( a )	decfloat16[1E+370]	-	-	decfloat16:1.0E+0370
+string	ceil( a ) + 0	decfloat16[1E+370]	-	-	[1.000000000000000000000000000000000E+370]
+string	floor( a )	decfloat16[1E+370]	-	-	[1.0E+370]
+DATA	floor( a )	decfloat16[1E+370]	-	-	decfloat16:1.0E+0370
+string	floor( a ) + 0	decfloat16[1E+370]	-	-	[1.000000000000000000000000000000000E+370]
+string	trunc( a )	decfloat16[1E+370]	-	-	[1.0E+370]
+DATA	trunc( a )	decfloat16[1E+370]	-	-	decfloat16:1.0E+0370
+string	trunc( a ) + 0	decfloat16[1E+370]	-	-	[1.000000000000000000000000000000000E+370]
+string	frac( a )	decfloat16[1E+370]	-	-	[0E+369]
+DATA	frac( a )	decfloat16[1E+370]	-	-	decfloat16:0E+0369
+string	frac( a ) + 0	decfloat16[1E+370]	-	-	[0]
+string	sign( a )	decfloat16[1.00000E+2]	-	-	[1]
+DATA	sign( a )	decfloat16[1.00000E+2]	-	-	decfloat16:1E+0000
+string	sign( a ) + 0	decfloat16[1.00000E+2]	-	-	[1]
+string	ceil( a )	decfloat16[1.00000E+2]	-	-	[100]
+DATA	ceil( a )	decfloat16[1.00000E+2]	-	-	decfloat16:1.00E+0002
+string	ceil( a ) + 0	decfloat16[1.00000E+2]	-	-	[100]
+string	floor( a )	decfloat16[1.00000E+2]	-	-	[100]
+DATA	floor( a )	decfloat16[1.00000E+2]	-	-	decfloat16:1.00E+0002
+string	floor( a ) + 0	decfloat16[1.00000E+2]	-	-	[100]
+string	trunc( a )	decfloat16[1.00000E+2]	-	-	[100]
+DATA	trunc( a )	decfloat16[1.00000E+2]	-	-	decfloat16:1.00E+0002
+string	trunc( a ) + 0	decfloat16[1.00000E+2]	-	-	[100]
+string	frac( a )	decfloat16[1.00000E+2]	-	-	[0.000]
+DATA	frac( a )	decfloat16[1.00000E+2]	-	-	decfloat16:0E-0003
+string	frac( a ) + 0	decfloat16[1.00000E+2]	-	-	[0.000]
+string	sign( a )	decfloat34[1E+15]	-	-	[1]
+DATA	sign( a )	decfloat34[1E+15]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[1E+15]	-	-	[1]
+string	ceil( a )	decfloat34[1E+15]	-	-	[1000000000000000]
+DATA	ceil( a )	decfloat34[1E+15]	-	-	decfloat34:1.000000000000000E+0015
+string	ceil( a ) + 0	decfloat34[1E+15]	-	-	[1000000000000000]
+string	floor( a )	decfloat34[1E+15]	-	-	[1000000000000000]
+DATA	floor( a )	decfloat34[1E+15]	-	-	decfloat34:1.000000000000000E+0015
+string	floor( a ) + 0	decfloat34[1E+15]	-	-	[1000000000000000]
+string	trunc( a )	decfloat34[1E+15]	-	-	[1E+15]
+DATA	trunc( a )	decfloat34[1E+15]	-	-	decfloat34:1E+0015
+string	trunc( a ) + 0	decfloat34[1E+15]	-	-	[1000000000000000]
+string	frac( a )	decfloat34[1E+15]	-	-	[0E+15]
+DATA	frac( a )	decfloat34[1E+15]	-	-	decfloat34:0E+0015
+string	frac( a ) + 0	decfloat34[1E+15]	-	-	[0]
+string	sign( a )	decfloat34[1E+16]	-	-	[1]
+DATA	sign( a )	decfloat34[1E+16]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[1E+16]	-	-	[1]
+string	ceil( a )	decfloat34[1E+16]	-	-	[10000000000000000]
+DATA	ceil( a )	decfloat34[1E+16]	-	-	decfloat34:1.0000000000000000E+0016
+string	ceil( a ) + 0	decfloat34[1E+16]	-	-	[10000000000000000]
+string	floor( a )	decfloat34[1E+16]	-	-	[10000000000000000]
+DATA	floor( a )	decfloat34[1E+16]	-	-	decfloat34:1.0000000000000000E+0016
+string	floor( a ) + 0	decfloat34[1E+16]	-	-	[10000000000000000]
+string	trunc( a )	decfloat34[1E+16]	-	-	[1E+16]
+DATA	trunc( a )	decfloat34[1E+16]	-	-	decfloat34:1E+0016
+string	trunc( a ) + 0	decfloat34[1E+16]	-	-	[10000000000000000]
+string	frac( a )	decfloat34[1E+16]	-	-	[0E+16]
+DATA	frac( a )	decfloat34[1E+16]	-	-	decfloat34:0E+0016
+string	frac( a ) + 0	decfloat34[1E+16]	-	-	[0]
+string	sign( a )	decfloat34[1E+32]	-	-	[1]
+DATA	sign( a )	decfloat34[1E+32]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[1E+32]	-	-	[1]
+string	ceil( a )	decfloat34[1E+32]	-	-	[100000000000000000000000000000000]
+DATA	ceil( a )	decfloat34[1E+32]	-	-	decfloat34:1.00000000000000000000000000000000E+0032
+string	ceil( a ) + 0	decfloat34[1E+32]	-	-	[100000000000000000000000000000000]
+string	floor( a )	decfloat34[1E+32]	-	-	[100000000000000000000000000000000]
+DATA	floor( a )	decfloat34[1E+32]	-	-	decfloat34:1.00000000000000000000000000000000E+0032
+string	floor( a ) + 0	decfloat34[1E+32]	-	-	[100000000000000000000000000000000]
+string	trunc( a )	decfloat34[1E+32]	-	-	[1E+32]
+DATA	trunc( a )	decfloat34[1E+32]	-	-	decfloat34:1E+0032
+string	trunc( a ) + 0	decfloat34[1E+32]	-	-	[100000000000000000000000000000000]
+string	frac( a )	decfloat34[1E+32]	-	-	[0E+32]
+DATA	frac( a )	decfloat34[1E+32]	-	-	decfloat34:0E+0032
+string	frac( a ) + 0	decfloat34[1E+32]	-	-	[0]
+string	sign( a )	decfloat34[1E+33]	-	-	[1]
+DATA	sign( a )	decfloat34[1E+33]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[1E+33]	-	-	[1]
+string	ceil( a )	decfloat34[1E+33]	-	-	[1000000000000000000000000000000000]
+DATA	ceil( a )	decfloat34[1E+33]	-	-	decfloat34:1.000000000000000000000000000000000E+0033
+string	ceil( a ) + 0	decfloat34[1E+33]	-	-	[1000000000000000000000000000000000]
+string	floor( a )	decfloat34[1E+33]	-	-	[1000000000000000000000000000000000]
+DATA	floor( a )	decfloat34[1E+33]	-	-	decfloat34:1.000000000000000000000000000000000E+0033
+string	floor( a ) + 0	decfloat34[1E+33]	-	-	[1000000000000000000000000000000000]
+string	trunc( a )	decfloat34[1E+33]	-	-	[1E+33]
+DATA	trunc( a )	decfloat34[1E+33]	-	-	decfloat34:1E+0033
+string	trunc( a ) + 0	decfloat34[1E+33]	-	-	[1000000000000000000000000000000000]
+string	frac( a )	decfloat34[1E+33]	-	-	[0E+33]
+DATA	frac( a )	decfloat34[1E+33]	-	-	decfloat34:0E+0033
+string	frac( a ) + 0	decfloat34[1E+33]	-	-	[0]
+string	sign( a )	decfloat34[1E+34]	-	-	[1]
+DATA	sign( a )	decfloat34[1E+34]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[1E+34]	-	-	[1]
+string	ceil( a )	decfloat34[1E+34]	-	-	[1E+34]
+DATA	ceil( a )	decfloat34[1E+34]	-	-	decfloat34:1E+0034
+string	ceil( a ) + 0	decfloat34[1E+34]	-	-	[1.000000000000000000000000000000000E+34]
+string	floor( a )	decfloat34[1E+34]	-	-	[1E+34]
+DATA	floor( a )	decfloat34[1E+34]	-	-	decfloat34:1E+0034
+string	floor( a ) + 0	decfloat34[1E+34]	-	-	[1.000000000000000000000000000000000E+34]
+string	trunc( a )	decfloat34[1E+34]	-	-	[1E+34]
+DATA	trunc( a )	decfloat34[1E+34]	-	-	decfloat34:1E+0034
+string	trunc( a ) + 0	decfloat34[1E+34]	-	-	[1.000000000000000000000000000000000E+34]
+string	frac( a )	decfloat34[1E+34]	-	-	[0E+34]
+DATA	frac( a )	decfloat34[1E+34]	-	-	decfloat34:0E+0034
+string	frac( a ) + 0	decfloat34[1E+34]	-	-	[0]
+string	sign( a )	decfloat34[1E+40]	-	-	[1]
+DATA	sign( a )	decfloat34[1E+40]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[1E+40]	-	-	[1]
+string	ceil( a )	decfloat34[1E+40]	-	-	[1E+40]
+DATA	ceil( a )	decfloat34[1E+40]	-	-	decfloat34:1E+0040
+string	ceil( a ) + 0	decfloat34[1E+40]	-	-	[1.000000000000000000000000000000000E+40]
+string	floor( a )	decfloat34[1E+40]	-	-	[1E+40]
+DATA	floor( a )	decfloat34[1E+40]	-	-	decfloat34:1E+0040
+string	floor( a ) + 0	decfloat34[1E+40]	-	-	[1.000000000000000000000000000000000E+40]
+string	trunc( a )	decfloat34[1E+40]	-	-	[1E+40]
+DATA	trunc( a )	decfloat34[1E+40]	-	-	decfloat34:1E+0040
+string	trunc( a ) + 0	decfloat34[1E+40]	-	-	[1.000000000000000000000000000000000E+40]
+string	frac( a )	decfloat34[1E+40]	-	-	[0E+40]
+DATA	frac( a )	decfloat34[1E+40]	-	-	decfloat34:0E+0040
+string	frac( a ) + 0	decfloat34[1E+40]	-	-	[0]
+string	sign( a )	decfloat34[-1E+40]	-	-	[-1]
+DATA	sign( a )	decfloat34[-1E+40]	-	-	decfloat34:-1E+0000
+string	sign( a ) + 0	decfloat34[-1E+40]	-	-	[-1]
+string	ceil( a )	decfloat34[-1E+40]	-	-	[-1E+40]
+DATA	ceil( a )	decfloat34[-1E+40]	-	-	decfloat34:-1E+0040
+string	ceil( a ) + 0	decfloat34[-1E+40]	-	-	[-1.000000000000000000000000000000000E+40]
+string	floor( a )	decfloat34[-1E+40]	-	-	[-1E+40]
+DATA	floor( a )	decfloat34[-1E+40]	-	-	decfloat34:-1E+0040
+string	floor( a ) + 0	decfloat34[-1E+40]	-	-	[-1.000000000000000000000000000000000E+40]
+string	trunc( a )	decfloat34[-1E+40]	-	-	[-1E+40]
+DATA	trunc( a )	decfloat34[-1E+40]	-	-	decfloat34:-1E+0040
+string	trunc( a ) + 0	decfloat34[-1E+40]	-	-	[-1.000000000000000000000000000000000E+40]
+string	frac( a )	decfloat34[-1E+40]	-	-	[0E+40]
+DATA	frac( a )	decfloat34[-1E+40]	-	-	decfloat34:0E+0040
+string	frac( a ) + 0	decfloat34[-1E+40]	-	-	[0]
+string	sign( a )	decfloat34[12E+32]	-	-	[1]
+DATA	sign( a )	decfloat34[12E+32]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[12E+32]	-	-	[1]
+string	ceil( a )	decfloat34[12E+32]	-	-	[1200000000000000000000000000000000]
+DATA	ceil( a )	decfloat34[12E+32]	-	-	decfloat34:1.200000000000000000000000000000000E+0033
+string	ceil( a ) + 0	decfloat34[12E+32]	-	-	[1200000000000000000000000000000000]
+string	floor( a )	decfloat34[12E+32]	-	-	[1200000000000000000000000000000000]
+DATA	floor( a )	decfloat34[12E+32]	-	-	decfloat34:1.200000000000000000000000000000000E+0033
+string	floor( a ) + 0	decfloat34[12E+32]	-	-	[1200000000000000000000000000000000]
+string	trunc( a )	decfloat34[12E+32]	-	-	[1.2E+33]
+DATA	trunc( a )	decfloat34[12E+32]	-	-	decfloat34:1.2E+0033
+string	trunc( a ) + 0	decfloat34[12E+32]	-	-	[1200000000000000000000000000000000]
+string	frac( a )	decfloat34[12E+32]	-	-	[0E+32]
+DATA	frac( a )	decfloat34[12E+32]	-	-	decfloat34:0E+0032
+string	frac( a ) + 0	decfloat34[12E+32]	-	-	[0]
+string	sign( a )	decfloat34[12E+33]	-	-	[1]
+DATA	sign( a )	decfloat34[12E+33]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[12E+33]	-	-	[1]
+string	ceil( a )	decfloat34[12E+33]	-	-	[1.2E+34]
+DATA	ceil( a )	decfloat34[12E+33]	-	-	decfloat34:1.2E+0034
+string	ceil( a ) + 0	decfloat34[12E+33]	-	-	[1.200000000000000000000000000000000E+34]
+string	floor( a )	decfloat34[12E+33]	-	-	[1.2E+34]
+DATA	floor( a )	decfloat34[12E+33]	-	-	decfloat34:1.2E+0034
+string	floor( a ) + 0	decfloat34[12E+33]	-	-	[1.200000000000000000000000000000000E+34]
+string	trunc( a )	decfloat34[12E+33]	-	-	[1.2E+34]
+DATA	trunc( a )	decfloat34[12E+33]	-	-	decfloat34:1.2E+0034
+string	trunc( a ) + 0	decfloat34[12E+33]	-	-	[1.200000000000000000000000000000000E+34]
+string	frac( a )	decfloat34[12E+33]	-	-	[0E+33]
+DATA	frac( a )	decfloat34[12E+33]	-	-	decfloat34:0E+0033
+string	frac( a ) + 0	decfloat34[12E+33]	-	-	[0]
+string	sign( a )	decfloat34[0E+33]	-	-	[0]
+DATA	sign( a )	decfloat34[0E+33]	-	-	decfloat34:0E+0000
+string	sign( a ) + 0	decfloat34[0E+33]	-	-	[0]
+string	ceil( a )	decfloat34[0E+33]	-	-	[0]
+DATA	ceil( a )	decfloat34[0E+33]	-	-	decfloat34:0E+0000
+string	ceil( a ) + 0	decfloat34[0E+33]	-	-	[0]
+string	floor( a )	decfloat34[0E+33]	-	-	[0]
+DATA	floor( a )	decfloat34[0E+33]	-	-	decfloat34:0E+0000
+string	floor( a ) + 0	decfloat34[0E+33]	-	-	[0]
+string	trunc( a )	decfloat34[0E+33]	-	-	[0E+33]
+DATA	trunc( a )	decfloat34[0E+33]	-	-	decfloat34:0E+0033
+string	trunc( a ) + 0	decfloat34[0E+33]	-	-	[0]
+string	frac( a )	decfloat34[0E+33]	-	-	[0E+33]
+DATA	frac( a )	decfloat34[0E+33]	-	-	decfloat34:0E+0033
+string	frac( a ) + 0	decfloat34[0E+33]	-	-	[0]
+string	sign( a )	decfloat34[0E+34]	-	-	[0]
+DATA	sign( a )	decfloat34[0E+34]	-	-	decfloat34:0E+0000
+string	sign( a ) + 0	decfloat34[0E+34]	-	-	[0]
+string	ceil( a )	decfloat34[0E+34]	-	-	[0]
+DATA	ceil( a )	decfloat34[0E+34]	-	-	decfloat34:0E+0000
+string	ceil( a ) + 0	decfloat34[0E+34]	-	-	[0]
+string	floor( a )	decfloat34[0E+34]	-	-	[0]
+DATA	floor( a )	decfloat34[0E+34]	-	-	decfloat34:0E+0000
+string	floor( a ) + 0	decfloat34[0E+34]	-	-	[0]
+string	trunc( a )	decfloat34[0E+34]	-	-	[0E+34]
+DATA	trunc( a )	decfloat34[0E+34]	-	-	decfloat34:0E+0034
+string	trunc( a ) + 0	decfloat34[0E+34]	-	-	[0]
+string	frac( a )	decfloat34[0E+34]	-	-	[0E+34]
+DATA	frac( a )	decfloat34[0E+34]	-	-	decfloat34:0E+0034
+string	frac( a ) + 0	decfloat34[0E+34]	-	-	[0]
+string	sign( a )	decfloat34[0E+40]	-	-	[0]
+DATA	sign( a )	decfloat34[0E+40]	-	-	decfloat34:0E+0000
+string	sign( a ) + 0	decfloat34[0E+40]	-	-	[0]
+string	ceil( a )	decfloat34[0E+40]	-	-	[0]
+DATA	ceil( a )	decfloat34[0E+40]	-	-	decfloat34:0E+0000
+string	ceil( a ) + 0	decfloat34[0E+40]	-	-	[0]
+string	floor( a )	decfloat34[0E+40]	-	-	[0]
+DATA	floor( a )	decfloat34[0E+40]	-	-	decfloat34:0E+0000
+string	floor( a ) + 0	decfloat34[0E+40]	-	-	[0]
+string	trunc( a )	decfloat34[0E+40]	-	-	[0E+40]
+DATA	trunc( a )	decfloat34[0E+40]	-	-	decfloat34:0E+0040
+string	trunc( a ) + 0	decfloat34[0E+40]	-	-	[0]
+string	frac( a )	decfloat34[0E+40]	-	-	[0E+40]
+DATA	frac( a )	decfloat34[0E+40]	-	-	decfloat34:0E+0040
+string	frac( a ) + 0	decfloat34[0E+40]	-	-	[0]
+string	sign( a )	decfloat34[-0E+5]	-	-	[0]
+DATA	sign( a )	decfloat34[-0E+5]	-	-	decfloat34:0E+0000
+string	sign( a ) + 0	decfloat34[-0E+5]	-	-	[0]
+string	ceil( a )	decfloat34[-0E+5]	-	-	[-0]
+DATA	ceil( a )	decfloat34[-0E+5]	-	-	decfloat34:-0E+0000
+string	ceil( a ) + 0	decfloat34[-0E+5]	-	-	[0]
+string	floor( a )	decfloat34[-0E+5]	-	-	[-0]
+DATA	floor( a )	decfloat34[-0E+5]	-	-	decfloat34:-0E+0000
+string	floor( a ) + 0	decfloat34[-0E+5]	-	-	[0]
+string	trunc( a )	decfloat34[-0E+5]	-	-	[-0E+5]
+DATA	trunc( a )	decfloat34[-0E+5]	-	-	decfloat34:-0E+0005
+string	trunc( a ) + 0	decfloat34[-0E+5]	-	-	[0]
+string	frac( a )	decfloat34[-0E+5]	-	-	[0E+5]
+DATA	frac( a )	decfloat34[-0E+5]	-	-	decfloat34:0E+0005
+string	frac( a ) + 0	decfloat34[-0E+5]	-	-	[0]
+string	sign( a )	decfloat34[-0E+40]	-	-	[0]
+DATA	sign( a )	decfloat34[-0E+40]	-	-	decfloat34:0E+0000
+string	sign( a ) + 0	decfloat34[-0E+40]	-	-	[0]
+string	ceil( a )	decfloat34[-0E+40]	-	-	[-0]
+DATA	ceil( a )	decfloat34[-0E+40]	-	-	decfloat34:-0E+0000
+string	ceil( a ) + 0	decfloat34[-0E+40]	-	-	[0]
+string	floor( a )	decfloat34[-0E+40]	-	-	[-0]
+DATA	floor( a )	decfloat34[-0E+40]	-	-	decfloat34:-0E+0000
+string	floor( a ) + 0	decfloat34[-0E+40]	-	-	[0]
+string	trunc( a )	decfloat34[-0E+40]	-	-	[-0E+40]
+DATA	trunc( a )	decfloat34[-0E+40]	-	-	decfloat34:-0E+0040
+string	trunc( a ) + 0	decfloat34[-0E+40]	-	-	[0]
+string	frac( a )	decfloat34[-0E+40]	-	-	[0E+40]
+DATA	frac( a )	decfloat34[-0E+40]	-	-	decfloat34:0E+0040
+string	frac( a ) + 0	decfloat34[-0E+40]	-	-	[0]
+string	sign( a )	decfloat34[0E+6111]	-	-	[0]
+DATA	sign( a )	decfloat34[0E+6111]	-	-	decfloat34:0E+0000
+string	sign( a ) + 0	decfloat34[0E+6111]	-	-	[0]
+string	ceil( a )	decfloat34[0E+6111]	-	-	[0]
+DATA	ceil( a )	decfloat34[0E+6111]	-	-	decfloat34:0E+0000
+string	ceil( a ) + 0	decfloat34[0E+6111]	-	-	[0]
+string	floor( a )	decfloat34[0E+6111]	-	-	[0]
+DATA	floor( a )	decfloat34[0E+6111]	-	-	decfloat34:0E+0000
+string	floor( a ) + 0	decfloat34[0E+6111]	-	-	[0]
+string	trunc( a )	decfloat34[0E+6111]	-	-	[0E+6111]
+DATA	trunc( a )	decfloat34[0E+6111]	-	-	decfloat34:0E+6111
+string	trunc( a ) + 0	decfloat34[0E+6111]	-	-	[0]
+string	frac( a )	decfloat34[0E+6111]	-	-	[0E+6111]
+DATA	frac( a )	decfloat34[0E+6111]	-	-	decfloat34:0E+6111
+string	frac( a ) + 0	decfloat34[0E+6111]	-	-	[0]
+string	sign( a )	decfloat34[-1.5E+3]	-	-	[-1]
+DATA	sign( a )	decfloat34[-1.5E+3]	-	-	decfloat34:-1E+0000
+string	sign( a ) + 0	decfloat34[-1.5E+3]	-	-	[-1]
+string	ceil( a )	decfloat34[-1.5E+3]	-	-	[-1500]
+DATA	ceil( a )	decfloat34[-1.5E+3]	-	-	decfloat34:-1.500E+0003
+string	ceil( a ) + 0	decfloat34[-1.5E+3]	-	-	[-1500]
+string	floor( a )	decfloat34[-1.5E+3]	-	-	[-1500]
+DATA	floor( a )	decfloat34[-1.5E+3]	-	-	decfloat34:-1.500E+0003
+string	floor( a ) + 0	decfloat34[-1.5E+3]	-	-	[-1500]
+string	trunc( a )	decfloat34[-1.5E+3]	-	-	[-1.5E+3]
+DATA	trunc( a )	decfloat34[-1.5E+3]	-	-	decfloat34:-1.5E+0003
+string	trunc( a ) + 0	decfloat34[-1.5E+3]	-	-	[-1500]
+string	frac( a )	decfloat34[-1.5E+3]	-	-	[0E+2]
+DATA	frac( a )	decfloat34[-1.5E+3]	-	-	decfloat34:0E+0002
+string	frac( a ) + 0	decfloat34[-1.5E+3]	-	-	[0]
+string	sign( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[1]
+DATA	sign( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[1]
+string	ceil( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[1000000000000000000000000000000000]
+DATA	ceil( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	decfloat34:1.000000000000000000000000000000000E+0033
+string	ceil( a ) + 0	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[1000000000000000000000000000000000]
+string	floor( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[1000000000000000000000000000000000]
+DATA	floor( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	decfloat34:1.000000000000000000000000000000000E+0033
+string	floor( a ) + 0	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[1000000000000000000000000000000000]
+string	trunc( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[1000000000000000000000000000000000]
+DATA	trunc( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	decfloat34:1.000000000000000000000000000000000E+0033
+string	trunc( a ) + 0	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[1000000000000000000000000000000000]
+string	frac( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[0]
+DATA	frac( a )	decfloat34[1.000000000000000000000000000000000E+33]	-	-	decfloat34:0E+0000
+string	frac( a ) + 0	decfloat34[1.000000000000000000000000000000000E+33]	-	-	[0]
+string	sign( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[1]
+DATA	sign( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[1]
+string	ceil( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[1.000000000000000000000000000000000E+34]
+DATA	ceil( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	decfloat34:1.000000000000000000000000000000000E+0034
+string	ceil( a ) + 0	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[1.000000000000000000000000000000000E+34]
+string	floor( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[1.000000000000000000000000000000000E+34]
+DATA	floor( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	decfloat34:1.000000000000000000000000000000000E+0034
+string	floor( a ) + 0	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[1.000000000000000000000000000000000E+34]
+string	trunc( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[1.000000000000000000000000000000000E+34]
+DATA	trunc( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	decfloat34:1.000000000000000000000000000000000E+0034
+string	trunc( a ) + 0	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[1.000000000000000000000000000000000E+34]
+string	frac( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[0E+1]
+DATA	frac( a )	decfloat34[1.000000000000000000000000000000000E+34]	-	-	decfloat34:0E+0001
+string	frac( a ) + 0	decfloat34[1.000000000000000000000000000000000E+34]	-	-	[0]
+string	sign( a )	decfloat34[1E+6111]	-	-	[1]
+DATA	sign( a )	decfloat34[1E+6111]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[1E+6111]	-	-	[1]
+string	ceil( a )	decfloat34[1E+6111]	-	-	[1E+6111]
+DATA	ceil( a )	decfloat34[1E+6111]	-	-	decfloat34:1E+6111
+string	ceil( a ) + 0	decfloat34[1E+6111]	-	-	[1.000000000000000000000000000000000E+6111]
+string	floor( a )	decfloat34[1E+6111]	-	-	[1E+6111]
+DATA	floor( a )	decfloat34[1E+6111]	-	-	decfloat34:1E+6111
+string	floor( a ) + 0	decfloat34[1E+6111]	-	-	[1.000000000000000000000000000000000E+6111]
+string	trunc( a )	decfloat34[1E+6111]	-	-	[1E+6111]
+DATA	trunc( a )	decfloat34[1E+6111]	-	-	decfloat34:1E+6111
+string	trunc( a ) + 0	decfloat34[1E+6111]	-	-	[1.000000000000000000000000000000000E+6111]
+string	frac( a )	decfloat34[1E+6111]	-	-	[0E+6111]
+DATA	frac( a )	decfloat34[1E+6111]	-	-	decfloat34:0E+6111
+string	frac( a ) + 0	decfloat34[1E+6111]	-	-	[0]
+string	sign( a )	decfloat34[-1E-100]	-	-	[-1]
+DATA	sign( a )	decfloat34[-1E-100]	-	-	decfloat34:-1E+0000
+string	sign( a ) + 0	decfloat34[-1E-100]	-	-	[-1]
+string	ceil( a )	decfloat34[-1E-100]	-	-	[-0]
+DATA	ceil( a )	decfloat34[-1E-100]	-	-	decfloat34:-0E+0000
+string	ceil( a ) + 0	decfloat34[-1E-100]	-	-	[0]
+string	floor( a )	decfloat34[-1E-100]	-	-	[-1]
+DATA	floor( a )	decfloat34[-1E-100]	-	-	decfloat34:-1E+0000
+string	floor( a ) + 0	decfloat34[-1E-100]	-	-	[-1]
+string	trunc( a )	decfloat34[-1E-100]	-	-	[-0]
+DATA	trunc( a )	decfloat34[-1E-100]	-	-	decfloat34:-0E+0000
+string	trunc( a ) + 0	decfloat34[-1E-100]	-	-	[0]
+string	frac( a )	decfloat34[-1E-100]	-	-	[-1E-100]
+DATA	frac( a )	decfloat34[-1E-100]	-	-	decfloat34:-1E-0100
+string	frac( a ) + 0	decfloat34[-1E-100]	-	-	[-1E-100]
+string	sign( a )	decfloat34[100.00]	-	-	[1]
+DATA	sign( a )	decfloat34[100.00]	-	-	decfloat34:1E+0000
+string	sign( a ) + 0	decfloat34[100.00]	-	-	[1]
+string	ceil( a )	decfloat34[100.00]	-	-	[100]
+DATA	ceil( a )	decfloat34[100.00]	-	-	decfloat34:1.00E+0002
+string	ceil( a ) + 0	decfloat34[100.00]	-	-	[100]
+string	floor( a )	decfloat34[100.00]	-	-	[100]
+DATA	floor( a )	decfloat34[100.00]	-	-	decfloat34:1.00E+0002
+string	floor( a ) + 0	decfloat34[100.00]	-	-	[100]
+string	trunc( a )	decfloat34[100.00]	-	-	[100]
+DATA	trunc( a )	decfloat34[100.00]	-	-	decfloat34:1.00E+0002
+string	trunc( a ) + 0	decfloat34[100.00]	-	-	[100]
+string	frac( a )	decfloat34[100.00]	-	-	[0.00]
+DATA	frac( a )	decfloat34[100.00]	-	-	decfloat34:0E-0002
+string	frac( a ) + 0	decfloat34[100.00]	-	-	[0.00]
+string	sign( a )	decfloat34[-100.0]	-	-	[-1]
+DATA	sign( a )	decfloat34[-100.0]	-	-	decfloat34:-1E+0000
+string	sign( a ) + 0	decfloat34[-100.0]	-	-	[-1]
+string	ceil( a )	decfloat34[-100.0]	-	-	[-100]
+DATA	ceil( a )	decfloat34[-100.0]	-	-	decfloat34:-1.00E+0002
+string	ceil( a ) + 0	decfloat34[-100.0]	-	-	[-100]
+string	floor( a )	decfloat34[-100.0]	-	-	[-100]
+DATA	floor( a )	decfloat34[-100.0]	-	-	decfloat34:-1.00E+0002
+string	floor( a ) + 0	decfloat34[-100.0]	-	-	[-100]
+string	trunc( a )	decfloat34[-100.0]	-	-	[-100]
+DATA	trunc( a )	decfloat34[-100.0]	-	-	decfloat34:-1.00E+0002
+string	trunc( a ) + 0	decfloat34[-100.0]	-	-	[-100]
+string	frac( a )	decfloat34[-100.0]	-	-	[0.0]
+DATA	frac( a )	decfloat34[-100.0]	-	-	decfloat34:0E-0001
+string	frac( a ) + 0	decfloat34[-100.0]	-	-	[0.0]
+string	a + 0	c70[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+string	a - a	c70[9999999999999999999999999999999]	-	-	[0 ]
+string	a * 1	c70[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+string	a / 10	c70[9999999999999999999999999999999]	-	-	[999999999999999999999999999999.9 ]
+string	a DIV 10	c70[9999999999999999999999999999999]	-	-	[999999999999999999999999999999 ]
+string	a MOD 10	c70[9999999999999999999999999999999]	-	-	[9 ]
+string	- a	c70[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999-]
+string	+ a	c70[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+string	abs( a )	c70[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+string	sign( a )	c70[9999999999999999999999999999999]	-	-	[1 ]
+string	frac( a )	c70[9999999999999999999999999999999]	-	-	[0 ]
+string	trunc( a / 10 )	c70[9999999999999999999999999999999]	-	-	[999999999999999999999999999999 ]
+string	ipow( base = a exp = 1 )	c70[9999999999999999999999999999999]	-	-	[9999999999999999999999999999999 ]
+DATA	a / 10	c70[9999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_ARITHMETIC_OVERFLOW
+f	a + 0	c70[9999999999999999999999999999999]	-	-	465F8DEF8808B024
+decfloat34	a + 0	c70[9999999999999999999999999999999]	-	-	9.999999999999999999999999999999E+0030
+string	a + 0	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a - a	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a * 1	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a / 10	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a DIV 10	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a MOD 10	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	- a	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	+ a	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	abs( a )	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a / 10 )	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	ipow( base = a exp = 1 )	c70[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	a / 10	c70[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+f	a + 0	c70[99999999999999999999999999999999]	-	-	4693B8B5B5056E17
+decfloat34	a + 0	c70[99999999999999999999999999999999]	-	-	9.9999999999999999999999999999999E+0031
+string	a + 0	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a - a	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a * 1	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a / 10	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a DIV 10	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a MOD 10	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	- a	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	+ a	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	abs( a )	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a / 10 )	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	ipow( base = a exp = 1 )	c70[-99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	a / 10	c70[-99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+f	a + 0	c70[-99999999999999999999999999999999]	-	-	C693B8B5B5056E17
+decfloat34	a + 0	c70[-99999999999999999999999999999999]	-	-	-9.9999999999999999999999999999999E+0031
+string	a + 0	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a - a	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a * 1	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a / 10	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a DIV 10	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a MOD 10	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	- a	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	+ a	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	abs( a )	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a / 10 )	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	ipow( base = a exp = 1 )	c70[10000000000000000000000000000000]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	a / 10	c70[10000000000000000000000000000000]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+f	a + 0	c70[10000000000000000000000000000000]	-	-	465F8DEF8808B024
+decfloat34	a + 0	c70[10000000000000000000000000000000]	-	-	1.0000000000000000000000000000000E+0031
+string	a + 0	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a - a	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a * 1	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a / 10	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a DIV 10	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a MOD 10	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	- a	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	+ a	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	abs( a )	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a / 10 )	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	ipow( base = a exp = 1 )	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	a / 10	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+f	a + 0	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	4D03726987666191
+decfloat34	a + 0	c70[999999999999999999999999999999999999999999999999999999999999999]	-	-	1.000000000000000000000000000000000E+0063
+string	a + 0	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a - a	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a * 1	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a / 10	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a DIV 10	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a MOD 10	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	- a	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	+ a	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	abs( a )	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a / 10 )	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	ipow( base = a exp = 1 )	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	a / 10	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+f	a + 0	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	4D384F03E93FF9F5
+decfloat34	a + 0	c70[9999999999999999999999999999999999999999999999999999999999999999]	-	-	1.000000000000000000000000000000000E+0064
+string	a + 0	c70[00000000000000000000000000000000000000007]	-	-	[7 ]
+string	a - a	c70[00000000000000000000000000000000000000007]	-	-	[0 ]
+string	a * 1	c70[00000000000000000000000000000000000000007]	-	-	[7.0 ]
+string	a / 10	c70[00000000000000000000000000000000000000007]	-	-	[0.7 ]
+string	a DIV 10	c70[00000000000000000000000000000000000000007]	-	-	[0 ]
+string	a MOD 10	c70[00000000000000000000000000000000000000007]	-	-	[7 ]
+string	- a	c70[00000000000000000000000000000000000000007]	-	-	[7-]
+string	+ a	c70[00000000000000000000000000000000000000007]	-	-	[7 ]
+string	abs( a )	c70[00000000000000000000000000000000000000007]	-	-	[7 ]
+string	sign( a )	c70[00000000000000000000000000000000000000007]	-	-	[1 ]
+string	frac( a )	c70[00000000000000000000000000000000000000007]	-	-	[0 ]
+string	trunc( a / 10 )	c70[00000000000000000000000000000000000000007]	-	-	[0 ]
+string	ipow( base = a exp = 1 )	c70[00000000000000000000000000000000000000007]	-	-	[7.0 ]
+DATA	a / 10	c70[00000000000000000000000000000000000000007]	-	-	p8.0:1
+f	a + 0	c70[00000000000000000000000000000000000000007]	-	-	401C000000000000
+decfloat34	a + 0	c70[00000000000000000000000000000000000000007]	-	-	7E+0000
+string	a + 0	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a - a	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a * 1	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a / 10	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a DIV 10	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a MOD 10	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	- a	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	+ a	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	abs( a )	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a / 10 )	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	ipow( base = a exp = 1 )	c70[9999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	a / 10	c70[9999999999999999999999999999999.5]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+f	a + 0	c70[9999999999999999999999999999999.5]	-	-	465F8DEF8808B024
+decfloat34	a + 0	c70[9999999999999999999999999999999.5]	-	-	9.9999999999999999999999999999995E+0030
+string	a + 0	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a - a	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a * 1	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a / 10	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a DIV 10	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a MOD 10	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	- a	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	+ a	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	abs( a )	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	sign( a )	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	frac( a )	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a / 10 )	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	ipow( base = a exp = 1 )	c70[99999999999999999999999999999999.5]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	a / 10	c70[99999999999999999999999999999999.5]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+f	a + 0	c70[99999999999999999999999999999999.5]	-	-	4693B8B5B5056E17
+decfloat34	a + 0	c70[99999999999999999999999999999999.5]	-	-	9.99999999999999999999999999999995E+0031
+string	a + 0	c70[1.9999999999999999999999999999999999999999]	-	-	[2.00000000000000 ]
+string	a - a	c70[1.9999999999999999999999999999999999999999]	-	-	[0 ]
+string	a * 1	c70[1.9999999999999999999999999999999999999999]	-	-	[2.000 ]
+string	a / 10	c70[1.9999999999999999999999999999999999999999]	-	-	[0.2 ]
+string	a DIV 10	c70[1.9999999999999999999999999999999999999999]	-	-	[0 ]
+string	a MOD 10	c70[1.9999999999999999999999999999999999999999]	-	-	[2 ]
+string	- a	c70[1.9999999999999999999999999999999999999999]	-	-	[2.00000000000000-]
+string	+ a	c70[1.9999999999999999999999999999999999999999]	-	-	[2.00000000000000 ]
+string	abs( a )	c70[1.9999999999999999999999999999999999999999]	-	-	[2.00000000000000 ]
+string	sign( a )	c70[1.9999999999999999999999999999999999999999]	-	-	[1 ]
+string	frac( a )	c70[1.9999999999999999999999999999999999999999]	-	-	[0.00000000000000 ]
+string	trunc( a / 10 )	c70[1.9999999999999999999999999999999999999999]	-	-	[0 ]
+string	ipow( base = a exp = 1 )	c70[1.9999999999999999999999999999999999999999]	-	-	[2.000 ]
+DATA	a / 10	c70[1.9999999999999999999999999999999999999999]	-	-	p8.0:0
+f	a + 0	c70[1.9999999999999999999999999999999999999999]	-	-	4000000000000000
+decfloat34	a + 0	c70[1.9999999999999999999999999999999999999999]	-	-	2.000000000000000000000000000000000E+0000
+string	a + 0	c70[0.00000000000000000000000000000000000000001]	-	-	[0 ]
+string	a - a	c70[0.00000000000000000000000000000000000000001]	-	-	[0 ]
+string	a * 1	c70[0.00000000000000000000000000000000000000001]	-	-	[0 ]
+string	a / 10	c70[0.00000000000000000000000000000000000000001]	-	-	[0 ]
+string	a DIV 10	c70[0.00000000000000000000000000000000000000001]	-	-	[0 ]
+string	a MOD 10	c70[0.00000000000000000000000000000000000000001]	-	-	[0 ]
+string	- a	c70[0.00000000000000000000000000000000000000001]	-	-	[0.00000000000000 ]
+string	+ a	c70[0.00000000000000000000000000000000000000001]	-	-	[0.00000000000000 ]
+string	abs( a )	c70[0.00000000000000000000000000000000000000001]	-	-	[0.00000000000000 ]
+string	sign( a )	c70[0.00000000000000000000000000000000000000001]	-	-	[0 ]
+string	frac( a )	c70[0.00000000000000000000000000000000000000001]	-	-	[0.00000000000000 ]
+string	trunc( a / 10 )	c70[0.00000000000000000000000000000000000000001]	-	-	[0 ]
+string	ipow( base = a exp = 1 )	c70[0.00000000000000000000000000000000000000001]	-	-	[0.00000000000000 ]
+DATA	a / 10	c70[0.00000000000000000000000000000000000000001]	-	-	p8.0:0
+f	a + 0	c70[0.00000000000000000000000000000000000000001]	-	-	376BE03D0BF225C7
+decfloat34	a + 0	c70[0.00000000000000000000000000000000000000001]	-	-	1E-0041
+string	a + 0	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a - a	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a * 1	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a / 10	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a DIV 10	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a MOD 10	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	- a	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	+ a	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	abs( a )	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a / 10 )	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	ipow( base = a exp = 1 )	string[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	a / 10	string[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+f	a + 0	string[99999999999999999999999999999999]	-	-	4693B8B5B5056E17
+decfloat34	a + 0	string[99999999999999999999999999999999]	-	-	9.9999999999999999999999999999999E+0031
+string	a + 0	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a - a	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a * 1	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a / 10	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a DIV 10	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a MOD 10	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	- a	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	+ a	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	abs( a )	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	trunc( a / 10 )	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+string	ipow( base = a exp = 1 )	n40[99999999999999999999999999999999]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+DATA	a / 10	n40[99999999999999999999999999999999]	-	-	p8.0:EXC:CX_SY_CONVERSION_OVERFLOW
+f	a + 0	n40[99999999999999999999999999999999]	-	-	4693B8B5B5056E17
+decfloat34	a + 0	n40[99999999999999999999999999999999]	-	-	9.9999999999999999999999999999999E+0031

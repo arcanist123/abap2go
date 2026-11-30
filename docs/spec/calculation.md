@@ -79,7 +79,10 @@ Before the calculation every operand is converted to the calculation type with t
 [conversion.md](conversion.md), and raises their exceptions:
 
 - text (`c`, `n`, `string`) in a `p` calculation is read as a *number*: `'1.5'` is 1.5, `' 7 '` is 7, `'7-'` is -7,
-  a blank text is 0, `'1E2'` and `'1,5'` raise `CX_SY_CONVERSION_NO_NUMBER`. In an `f` calculation the same text is
+  a blank text is 0, `'1E2'` and `'1,5'` raise `CX_SY_CONVERSION_NO_NUMBER`. The number keeps 31 digits, those before
+  the point counting as at least one (leading zeros do not count): further decimals are rounded off (`1.` followed by
+  40 nines is 2 with 30 decimals, a 1 in the 41st decimal place is 0 with 30), and more than 31 digits before the
+  point, also after that rounding, raise `CX_SY_CONVERSION_OVERFLOW`. In an `f` calculation the same text is
   read by the *float* rules (`'1E2'` is 100, `'1 2'` is 1, `'- 3'` is not a number), in a `decfloat34` calculation
   by the *number+E* rules (`'1E2'` is `1.00E+2`, `'1 2'` is not a number);
 - `d` is its day number and `t` its number of seconds: `d '20240229' - d '20240101'` is 59, and the result moved to
@@ -163,7 +166,8 @@ point are rounded off and never raise an exception.
 in one expression calculate in `p`: `int8 9223372036854775807 + p 0.5` into a `p LENGTH 16 DECIMALS 2` is
 `9223372036854775807.50`; into an `int8` it raises `CX_SY_ARITHMETIC_OVERFLOW`, the rounded result being out of range.
 
-**The scale of an interim result.** Besides its value, an interim result has a number of decimals, which shows
+**The scale of an interim result.** `- a` of a zero keeps its decimals (`- p` of `0.00` is `0.00 ` in a `string`).
+Besides its value, an interim result has a number of decimals, which shows
 only when a result goes into a `string` (section 4); a `c` target drops trailing zeros, and the other targets have
 decimals of their own. An operand has the decimals of its type (a `p`) or of its text (`'0.5'` has one), an integer
 none. A sum or difference has the larger number of decimals of its two operands. An exact quotient or remainder
@@ -293,7 +297,34 @@ from a 1 without decimals, the result is multiplied by `a`, `a * a`, `( a * a ) 
 ### Functions
 
 The numeric functions calculate in the calculation type: `abs( i -2147483648 )` raises
-`CX_SY_ARITHMETIC_OVERFLOW`. A floating point function (`sqrt`, …) makes the calculation type `f` unless a decimal
+`CX_SY_ARITHMETIC_OVERFLOW`. The result field takes part as in any expression, so `floor( i_7 / i_2 )` is 4 into an
+`i` (the quotient is rounded first) and 3.00 into a `p`.
+
+**`sign`, `ceil`, `floor`, `trunc`, `frac`.** None raises an exception of its own, and all are allowed in `EXACT`.
+
+| Function | Result | `i`, `int8` | `p` | `f` | `decfloat34` |
+|---|---|---|---|---|---|
+| `sign( a )` | -1, 0 or 1 | | no decimals | a zero of either sign gives +0 | exponent 0, a zero of either sign gives `0` |
+| `ceil( a )` | the smallest integer not below `a` | `a` | no decimals, a zero is positive | a zero has the sign of `a` (`ceil( -0.5 )` is -0) | see below |
+| `floor( a )` | the largest integer not above `a` | `a` | as `ceil` | as `ceil` | as `ceil` |
+| `trunc( a )` | the integer part of `a` | `a` | as `ceil` | as `ceil` | see below |
+| `frac( a )` | `a - trunc( a )` | 0 | the decimals of `a`, also for a zero (`frac( 2.00 )` is `0.00`) | the sign of `a`, also on a zero (`frac( -2 )` is -0, and so is `frac( i_-3 )` into an `f`) | the exponent of `a`, a zero is positive |
+
+In `decfloat34` (also for a `decfloat16` operand):
+
+- `ceil` and `floor` give an integer with exponent 0, the sign of `a` kept on a zero (`ceil( -0.5 )` is `-0`). A number
+  with a positive exponent is written out to exponent 0 (`ceil( 1E+3 )` is `1000`, `floor( 0E+5 )` is `0`) unless its
+  integer needs more than 34 digits: then it stays as it is (`ceil( 1E+34 )` is `1E+34`);
+- `trunc` leaves a number whose exponent is 0 or more as it is (`trunc( 1E+3 )` is `1E+3`); otherwise it gives the
+  integer part with exponent 0, the sign kept on a zero;
+- `frac` keeps the exponent (`frac( 1.50 )` is `0.50`, `frac( 1.5E+3 )` is `0E+2`, `frac( -0 )` is `0`).
+
+In `p` the results of `ceil`, `floor` and `trunc` have no decimals and that of `frac` those of its argument, which
+counts for the scale of a product (`ceil( 2.50 ) * 2.00` is `6.000 `, `frac( 2.50 ) * 7` is `3.500 `) and for a
+`string` target (`frac( c '-1.25' )` is `0.25-`). A `ceil` or `floor` that does not fit the result field raises as any
+`p` result (`CX_SY_ARITHMETIC_OVERFLOW`).
+
+A floating point function (`sqrt`, …) makes the calculation type `f` unless a decimal
 floating point number is involved (`DATA(r) = sqrt( i )` is an `f`; with a `decfloat16` operand a `decfloat16`).
 
 ## 4. The result
@@ -397,4 +428,5 @@ anywhere in the expression or as the type is a syntax error.
   to apply, but the test cases have sums and products of exact interim results only.
 - Not covered yet: `COLLECT` (sums of numeric components), arithmetic expressions in relational expressions (their
   calculation type is also the comparison type and belongs with the comparison table), actual parameters of methods
-  and function modules, and the built-in functions other than `abs`, `sqrt`, `ipow`, `exp` and `log`.
+  and function modules, and the built-in functions other than `abs`, `sign`, `ceil`,
+  `floor`, `trunc`, `frac`, `sqrt`, `ipow`, `exp` and `log`.
