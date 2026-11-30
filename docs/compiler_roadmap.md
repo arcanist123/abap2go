@@ -748,9 +748,10 @@ Next:
   `EXPONENT` out of range and on an `f`, `MOD` with infinite operands and the exponent of `ipow( )`. Done
   2026-11-30; `noEnd` is gone, as every operation finishes. `INSERT LINES OF` into a sorted table with a non-unique
   key waits for internal tables
-- [ ] the three cases added to the decision on 2026-11-30: `DECIMALS` below 0 and above 6144 on an `f` and a decimal
-  floating point number, `DECIMALS` on an `f` in scientific notation with at most 16, and an `f` NaN converted to an
-  integer type. They change cells of `template_numbers.tsv`, `conversion*.tsv` and `special_conversion.tsv`
+- [x] the three cases added to the decision on 2026-11-30: `DECIMALS` below 0 and above 6144 on an `f` and a decimal
+  floating point number, `DECIMALS` on an `f` with at most 16 decimal places (in every notation, `CURRENCY` on an `f`
+  too), and an `f` NaN converted to an integer type. Done 2026-11-30, with the cells of `template_numbers.tsv`,
+  `template_session.tsv`, `calculation_contexts.tsv` and `special_*.tsv`
 - [ ] the length of an `ALPHA` result assigned to a fixed-length target: per the keyword documentation, a string
   template of one embedded data object without `WIDTH`, assigned to a `c`, `n`, `d` or `t` field, takes the length
   of that field and is cut on the right where it does not fit. [spec/templates.md](spec/templates.md) uses the

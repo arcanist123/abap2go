@@ -54,26 +54,24 @@ and some operations store special results (below).
 |---|---|---|
 | `f` | `f` | copied, the NaN with its sign |
 | `f` | `decfloat16`, `decfloat34` | carried over: `+Infinity`, `-Infinity`, `NaN`, `-NaN`, no exception |
-| `f` ±Inf | `i`, `int8`, `p`, `c`, `n`, `string`, `d`, `t`, `x`, `xstring` | `CX_SY_CONVERSION_OVERFLOW`, target kept |
-| `f` ±Inf | `b`, `s` | `CX_SY_CONVERSION_OVERFLOW`, target left `0` |
-| `f` NaN | `i`, `int8` | **no exception**: the smallest value, `-2147483648` or `-9223372036854775808` |
-| `f` NaN | `b`, `s` | no exception: `0` |
-| `f` NaN | `p`, `c`, `n`, `string`, `d`, `t`, `x`, `xstring` | `CX_SY_CONVERSION_OVERFLOW`, target kept |
+| `f` ±Inf, NaN | `i`, `int8`, `p`, `c`, `n`, `string`, `d`, `t`, `x`, `xstring` | `CX_SY_CONVERSION_OVERFLOW`, target kept |
+| `f` ±Inf, NaN | `b`, `s` | `CX_SY_CONVERSION_OVERFLOW`, target left `0` |
 | decimal floating point | `decfloat16`, `decfloat34` | carried over |
 | decimal floating point | every other type, `f` among them | `CX_SY_CONVERSION_NO_NUMBER`, target kept |
 
+A NaN is not within the value range of any of these types, so it raises like an infinity.
+
 `EXACT type( a )` keeps the target in every case: from an `f` it raises `CX_SY_CONVERSION_NO_NUMBER` into a decimal
-floating point type and `CX_SY_CONVERSION_OVERFLOW` into any other, also for a NaN into `i`, `int8`, `b` and `s`;
-from a decimal floating point number it raises `CX_SY_CONVERSION_NO_NUMBER` into every other type, the other decimal
-floating point type included.
+floating point type and `CX_SY_CONVERSION_OVERFLOW` into any other; from a decimal floating point number it raises
+`CX_SY_CONVERSION_NO_NUMBER` into every other type, the other decimal floating point type included.
 
 ## Arithmetic
 
 The calculation type is that of [calculation.md](calculation.md), so an `f` special value is calculated in `f` or,
 with a decimal floating point operand or result field, carried into `decfloat34`. A decimal floating point special
 value is always calculated in `decfloat34`. An exception keeps the result field. A result that is stored goes into
-the result field by *Conversions*: an `f` NaN into an `i` result field leaves the smallest `i` without an exception,
-and a `decfloat34` special value into an `f` result field raises `CX_SY_CONVERSION_NO_NUMBER`.
+the result field by *Conversions*: an `f` NaN into an `i` result field raises `CX_SY_CONVERSION_OVERFLOW` and keeps
+it, and a `decfloat34` special value into an `f` result field raises `CX_SY_CONVERSION_NO_NUMBER`.
 
 An assignment operator and `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` are the operator on the result field: with
 `+Inf` in an `f` field, `r += 1` and `r /= 2` raise and `r *= 0` stores `-NaN`.
@@ -151,7 +149,7 @@ positive exponent and a signed zero for a negative one.
 
 **A special exponent of `ipow( )`** is converted to `i` before the power is calculated, as the keyword documentation
 says for every exponent that is not an `i`, so the base does not matter: an `f` infinity or NaN raises
-`CX_SY_CONVERSION_OVERFLOW` (a NaN is not within the value range of `i`), a decimal floating point special value
+`CX_SY_CONVERSION_OVERFLOW` as by *Conversions*, a decimal floating point special value
 `CX_SY_CONVERSION_NO_NUMBER`. The exception keeps the result field.
 
 ### Constructors and declarations
@@ -215,9 +213,12 @@ or a decimal floating point number are refused at build time.
 
 ## Other statements
 
-- `DO a TIMES` makes no pass and raises nothing, for every special value (`abap.Times`).
-- As an offset or length of a subfield, an `f` special value raises `CX_SY_RANGE_OUT_OF_BOUNDS`. A decimal floating
-  point special value counts as 0: as an offset it is accepted, as a length it raises (`abap.Bound`).
+- `n` of `DO n TIMES` is a numeric expression position of operand type `i`, per the keyword documentation, so it is
+  converted to `i` by *Conversions* before the first pass: an `f` special value raises `CX_SY_CONVERSION_OVERFLOW`,
+  a decimal floating point special value `CX_SY_CONVERSION_NO_NUMBER`, and the loop makes no pass.
+- An offset or length of a subfield expects a data object of type `i`, per the keyword documentation, and an operand
+  of another type is converted to it by *Conversions*, before the bounds are checked: an `f` special value raises
+  `CX_SY_CONVERSION_OVERFLOW`, a decimal floating point special value `CX_SY_CONVERSION_NO_NUMBER`.
 
 ## Runtime errors
 
@@ -245,4 +246,4 @@ code is 1. Every operation on special values finishes.
 - NaNs with other payloads can only come from casts onto raw bytes, which depend on ABAP's memory layout and are
   refused at build time.
 - `DO n TIMES` with an arithmetic expression whose result is special has no cells: the result is moved into an `i`
-  by *Conversions*.
+  by *Conversions* as well.

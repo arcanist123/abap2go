@@ -187,12 +187,8 @@ func currencyText(x templateOperand, s *settings) (string, error) {
 		}
 		return styledText(d, StyleSignAsPostfix, decimals, optionalInt{})
 	case x.t.Kind == KindF:
-		// as DECIMALS, but no more decimals than leave 17 significant digits, a 0 before the point not counted
-		first := 0
-		if !d.isZero() {
-			first = d.adjusted()
-		}
-		return signOf(d) + d.abs().roundAway(-min(places, max(0, 16-first))).plain(), nil
+		// as DECIMALS
+		return floatDecimals(d, decimals.v, maxFloatText), nil
 	case x.calculated != nil:
 		// as DECIMALS, so more than 14 decimals end the program
 		return packedText(d, decimals.v)

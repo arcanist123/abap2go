@@ -234,8 +234,8 @@ takes effect exactly when the result at run time is `f` or decimal floating poin
 or `TIMEZONE`, and a `STYLE` keyword with `CURRENCY`; `EXPONENT` with `XSD`, `CURRENCY`, `DATE`, `TIME`, `TIMESTAMP`
 or `TIMEZONE`; `DECIMALS` with `XSD`, `CURRENCY`, `DATE` and `TIME`. `STYLE`, `DECIMALS` and `EXPONENT` are valid with
 `WIDTH`, `ALIGN`, `PAD`, `CASE`, `ZERO`, `NUMBER` and `COUNTRY`, and `DECIMALS` and `EXPONENT` with `SIGN`. With a
-dynamic `STYLE` the run time decides: a number that names no style, `DECIMALS` with 2 or 5, and `EXPONENT` with
-anything but -1 and 3 raise `CX_SY_STRG_FORMAT`.
+dynamic `STYLE` the run time decides: a number that names no style, `DECIMALS` of any value (-2147483648 included)
+with 2 or 5, and `EXPONENT` with anything but -1 and 3 raise `CX_SY_STRG_FORMAT`.
 
 **Signs.** The text of a number has `-` in front of a negative value, which `SIGN` then moves or replaces. A value
 that a rounding or cutting turns into zero keeps its `-` (`-0.4` with `DECIMALS = 0` is `-0`), except for some `p`
@@ -267,9 +267,11 @@ The decimals of a calculated `p` are those it has in a `string` (above, "Calcula
 
 #### Without `STYLE`: `f`
 
-`DECIMALS = n` rounds the 17 digits of the value half away from zero to `n` decimals; a negative `n` is 0. There are
-never more decimals than leave 17 digits in all, a `0` before the point counted: `1.005` with 20 is
-`1.0049999999999999`, `1E16` has none.
+`DECIMALS = n` rounds the 17 digits of the value half away from zero to `n` decimals, 16 at most: a negative `n` is 0
+and one above 16 is 16, as the keyword documentation says. Where the 17 digits have fewer decimals, zeros are
+appended: `1.005` with 20 is `1.0049999999999999`, `100` with 15 is `100.000000000000000`, `1E16` with 2 is
+`10000000000000000.00`. The text without its `-` is at most 327 characters, the output length of an `f`: decimals
+are rounded off to fit.
 
 `EXPONENT = e` follows the rules of the keyword documentation:
 - A positive `e` of more than three digits counts with its first three: 1234 is 123, 6111 is 611.
@@ -287,9 +289,9 @@ never more decimals than leave 17 digits in all, a `0` before the point counted:
 
 #### Without `STYLE`: `decfloat16`, `decfloat34`
 
-`DECIMALS = n`: 2147483647 is as without the option, as is -2147483648 (for every number, with and without
-`STYLE`). Otherwise `n` from -6144 to 6144, a negative one counting as 0; anything else raises `CX_SY_STRG_FORMAT`.
-The value is rounded half away from zero to `n` decimals, in mathematical notation.
+`DECIMALS = n`: a negative `n` counts as 0, -2147483648 too, and there is no upper limit: the value is rounded half
+away from zero to `n` decimals, in mathematical notation, zeros appended as needed, within the limit of 8,200
+characters below (2147483647 gives a text of 8,200 characters).
 
 `EXPONENT = e`:
 - `exp_preserve`: scientific notation of the value without the trailing zeros of its coefficient, except those its
@@ -306,7 +308,8 @@ A text with options is at most 8,200 characters: decimals are rounded off to fit
 
 Every numeric kind is formatted as a decimal number: an `f` by its 17 digits without trailing zeros (`-0` keeps its
 sign), a `p` and a decimal floating point number with its scale. `DECIMALS` follows the rule of decimal floating point
-numbers for every kind (range, negative values, no limit of 14), and so does the limit of 8,200 characters.
+numbers for every kind (negative values, no upper limit, no limit of 14), and so does the limit of 8,200 characters,
+in every style.
 
 Except in the two scale preserving styles, trailing zeros are dropped first (kept only as far as an exponent above
 6111 needs them) and a zero is `0` without sign.
@@ -506,7 +509,7 @@ The currency gives a number of decimals `n`: that of its entry in the setup, 2 w
 |---|---|---|
 | `i`, `int8`, `b`, `s`, calculated or not; a `p` data object or literal | the digits with a decimal point in front of the last `n`, at least one digit before it; a `p` loses its own decimals, nothing is rounded (`-1.50` with 2 decimals of its type is `-0.150`) | `-1234.567` |
 | a calculated `p` | as `DECIMALS = n` | `-1234567.000` |
-| `f` | rounded to `n` decimals, but to no more than leave 17 significant digits; a `0` before the point does not count, unlike with `DECIMALS` (`0.5` with 17 is `0.50000000000000000`), and zero has 16 decimals at most | `-1234567.000` |
+| `f` | as `DECIMALS = n`: rounded to `n` decimals, 16 at most (`0.5` with 17 is `0.5000000000000000`) | `-1234567.000` |
 | `decfloat16`, `decfloat34` | as `STYLE = SIGN_AS_POSTFIX` with `DECIMALS = n`; a `SIGN` other than 0 replaces the postfix by its own form | `1234567.000-` |
 
 - The text of a `p` is complete, however many digits it has, as with [`DECIMALS`](#without-style-p).
@@ -620,7 +623,7 @@ of the six options. Without cells: a `PAD` whose first code unit is one half of 
 Multilingual Plane (the table has no notation for a lone surrogate), and results of 100,000 characters and more.
 
 [`runtime/go/abap/testdata/template_numbers.tsv`](../../runtime/go/abap/testdata/template_numbers.tsv) holds the cells
-of `DECIMALS`, `STYLE` and `EXPONENT`: 18,394 texts, 1,140 exceptions, 827 syntax errors and 287 runtime errors. In an
+of `DECIMALS`, `STYLE` and `EXPONENT`: 18,680 texts, 854 exceptions, 827 syntax errors and 287 runtime errors. In an
 expected text, `*{n}` and `0{n}` stand for `n` asterisks and zeros. They cover every numeric kind with its boundaries
 in every style, `DECIMALS` and `EXPONENT` from the smallest to the largest values of `i`, the rounding of `p` and `f`
 (random values among them), long results, dynamic values, the order of the checks, the combinations with the six

@@ -441,35 +441,19 @@ func fromFloat(v float64, dst Type) (any, error) {
 }
 
 // fromSpecialFloat: an f holding +Inf, -Inf or NaN (docs/spec/special_values.md, "Conversions"). A decimal floating
-// point target takes it over; a NaN becomes the smallest i or int8 and 0 in b and s; anything else overflows, b and s
-// being left 0 then.
+// point target takes it over; anything else overflows, as no special value is within its range, b and s being left 0.
 func fromSpecialFloat(v float64, dst Type) (any, error) {
-	nan := math.IsNaN(v)
 	switch dst.Kind {
 	case KindF:
 		return v, nil
 	case KindDecfloat16, KindDecfloat34:
-		if nan {
+		if math.IsNaN(v) {
 			return decfloatFromDecimal(specialDecimal(formNaN, math.Signbit(v))), nil
 		}
 		return decfloatFromDecimal(specialDecimal(formInf, v < 0)), nil
-	case KindI:
-		if nan {
-			return int32(math.MinInt32), nil
-		}
-	case KindInt8:
-		if nan {
-			return int64(math.MinInt64), nil
-		}
 	case KindB:
-		if nan {
-			return uint8(0), nil
-		}
 		return uint8(0), errOverflow
 	case KindS:
-		if nan {
-			return int16(0), nil
-		}
 		return int16(0), errOverflow
 	}
 	return nil, errOverflow

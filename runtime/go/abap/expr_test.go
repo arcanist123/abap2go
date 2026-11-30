@@ -281,7 +281,7 @@ func (p *exprParser) subfield(o *calcCellOperand, off, length string) *cellNode 
 	from, n := bound(off), bound(length)
 	asInt := func(x *cellNode) int32 {
 		t, v := x.value()
-		return Bound(t, v)
+		return MustConvert[int32](t, v, TypeI) // off and len expect data objects of type i
 	}
 	return leaf(func() (Type, any) {
 		t, v := Substring(o.t, o.v.(string), asInt(from), asInt(n), length != "")
