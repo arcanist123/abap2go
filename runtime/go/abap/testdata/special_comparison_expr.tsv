@@ -218,7 +218,7 @@ CASE a. WHEN b.	a=f[@+Inf] b=string[1]	F
 CASE b. WHEN a.	a=f[@+Inf] b=string[1]	F
 CASE a. WHEN b.	a=f[@+Inf] b=f[@+Inf]	T
 CASE b. WHEN a.	a=f[@+Inf] b=f[@+Inf]	T
-DO a TIMES.	a=f[@+Inf]	passes:0
+DO a TIMES.	a=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
 r = c+a. (c TYPE c LENGTH 5 VALUE 'abcde')	a=f[@+Inf]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 r = c(a). (c TYPE c LENGTH 5 VALUE 'abcde')	a=f[@+Inf]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 a = a	a=f[@-Inf]	T
@@ -261,7 +261,7 @@ CASE a. WHEN b.	a=f[@-Inf] b=string[1]	F
 CASE b. WHEN a.	a=f[@-Inf] b=string[1]	F
 CASE a. WHEN b.	a=f[@-Inf] b=f[@-Inf]	T
 CASE b. WHEN a.	a=f[@-Inf] b=f[@-Inf]	T
-DO a TIMES.	a=f[@-Inf]	passes:0
+DO a TIMES.	a=f[@-Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
 r = c+a. (c TYPE c LENGTH 5 VALUE 'abcde')	a=f[@-Inf]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 r = c(a). (c TYPE c LENGTH 5 VALUE 'abcde')	a=f[@-Inf]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 a = a	a=f[@NaN]	F
@@ -304,7 +304,7 @@ CASE a. WHEN b.	a=f[@NaN] b=string[1]	F
 CASE b. WHEN a.	a=f[@NaN] b=string[1]	F
 CASE a. WHEN b.	a=f[@NaN] b=f[@NaN]	F
 CASE b. WHEN a.	a=f[@NaN] b=f[@NaN]	F
-DO a TIMES.	a=f[@NaN]	passes:0
+DO a TIMES.	a=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
 r = c+a. (c TYPE c LENGTH 5 VALUE 'abcde')	a=f[@NaN]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 r = c(a). (c TYPE c LENGTH 5 VALUE 'abcde')	a=f[@NaN]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 a = a	a=decfloat16[@+Inf]	T
@@ -347,7 +347,7 @@ CASE a. WHEN b.	a=decfloat16[@+Inf] b=string[1]	F
 CASE b. WHEN a.	a=decfloat16[@+Inf] b=string[1]	F
 CASE a. WHEN b.	a=decfloat16[@+Inf] b=decfloat16[@+Inf]	T
 CASE b. WHEN a.	a=decfloat16[@+Inf] b=decfloat16[@+Inf]	T
-DO a TIMES.	a=decfloat16[@+Inf]	passes:0
+DO a TIMES.	a=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
 r = c+a. (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat16[@+Inf]	[abcde]
 r = c(a). (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat16[@+Inf]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 a = a	a=decfloat16[@-Inf]	T
@@ -390,7 +390,7 @@ CASE a. WHEN b.	a=decfloat16[@-Inf] b=string[1]	F
 CASE b. WHEN a.	a=decfloat16[@-Inf] b=string[1]	F
 CASE a. WHEN b.	a=decfloat16[@-Inf] b=decfloat16[@-Inf]	T
 CASE b. WHEN a.	a=decfloat16[@-Inf] b=decfloat16[@-Inf]	T
-DO a TIMES.	a=decfloat16[@-Inf]	passes:0
+DO a TIMES.	a=decfloat16[@-Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
 r = c+a. (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat16[@-Inf]	[abcde]
 r = c(a). (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat16[@-Inf]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 a = a	a=decfloat16[@NaN]	T
@@ -433,7 +433,7 @@ CASE a. WHEN b.	a=decfloat16[@NaN] b=string[1]	T
 CASE b. WHEN a.	a=decfloat16[@NaN] b=string[1]	T
 CASE a. WHEN b.	a=decfloat16[@NaN] b=decfloat16[@NaN]	T
 CASE b. WHEN a.	a=decfloat16[@NaN] b=decfloat16[@NaN]	T
-DO a TIMES.	a=decfloat16[@NaN]	passes:0
+DO a TIMES.	a=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
 r = c+a. (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat16[@NaN]	[abcde]
 r = c(a). (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat16[@NaN]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 a = a	a=decfloat34[@+Inf]	T
@@ -476,7 +476,7 @@ CASE a. WHEN b.	a=decfloat34[@+Inf] b=string[1]	F
 CASE b. WHEN a.	a=decfloat34[@+Inf] b=string[1]	F
 CASE a. WHEN b.	a=decfloat34[@+Inf] b=decfloat34[@+Inf]	T
 CASE b. WHEN a.	a=decfloat34[@+Inf] b=decfloat34[@+Inf]	T
-DO a TIMES.	a=decfloat34[@+Inf]	passes:0
+DO a TIMES.	a=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
 r = c+a. (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat34[@+Inf]	[abcde]
 r = c(a). (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat34[@+Inf]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 a = a	a=decfloat34[@-Inf]	T
@@ -519,7 +519,7 @@ CASE a. WHEN b.	a=decfloat34[@-Inf] b=string[1]	F
 CASE b. WHEN a.	a=decfloat34[@-Inf] b=string[1]	F
 CASE a. WHEN b.	a=decfloat34[@-Inf] b=decfloat34[@-Inf]	T
 CASE b. WHEN a.	a=decfloat34[@-Inf] b=decfloat34[@-Inf]	T
-DO a TIMES.	a=decfloat34[@-Inf]	passes:0
+DO a TIMES.	a=decfloat34[@-Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
 r = c+a. (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat34[@-Inf]	[abcde]
 r = c(a). (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat34[@-Inf]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 a = a	a=decfloat34[@NaN]	T
@@ -562,7 +562,7 @@ CASE a. WHEN b.	a=decfloat34[@NaN] b=string[1]	T
 CASE b. WHEN a.	a=decfloat34[@NaN] b=string[1]	T
 CASE a. WHEN b.	a=decfloat34[@NaN] b=decfloat34[@NaN]	T
 CASE b. WHEN a.	a=decfloat34[@NaN] b=decfloat34[@NaN]	T
-DO a TIMES.	a=decfloat34[@NaN]	passes:0
+DO a TIMES.	a=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
 r = c+a. (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat34[@NaN]	[abcde]
 r = c(a). (c TYPE c LENGTH 5 VALUE 'abcde')	a=decfloat34[@NaN]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
 a + 0 > z	a=f[@NaN] z=f[0] o=f[1]	F

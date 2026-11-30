@@ -770,13 +770,17 @@ from the program.
       documentation has the same effect as `DECIMALS`, follows it.
     - An `f` NaN converted to an integer type raises `CX_SY_CONVERSION_OVERFLOW`, as every value outside the value
       range does.
+    - `n` of `DO n TIMES` is a numeric expression position of operand type `i`: a special value is converted to `i`
+      and raises (`CX_SY_CONVERSION_OVERFLOW` from an `f`, `CX_SY_CONVERSION_NO_NUMBER` from a decimal floating
+      point number) instead of making no pass.
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
     are not compiled yet). How the rules of `EXPONENT` on an `f` are read is in
     [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the
     documentation names no runtime error. The `ipow( )` rule converts the exponent once, so it costs less than the
     earlier one, an `f` NaN into an integer type takes the path of an infinity, which drops branches, the decimals of an
     `f` are a plain limit of 16 instead of one counted from its digits, and none of the others adds work to an
-    operation that does not use the option.
+    operation that does not use the option. `DO n TIMES` converts `n` as any move into an `i` does, without a check
+    of its own.
 
 - **Static operands: the cell is chosen at build time, after control flow is compiled (2026-11-25).** This makes
   "one implementation per cell, used twice" (decision *Generic run-time rules*) concrete.

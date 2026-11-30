@@ -181,10 +181,10 @@ function bounds(source: IRSubstring): [string, string] {
 }
 
 /**
- * A source as an i: an offset or length of a subfield (abap.Bound) or the number of passes of DO (abap.Times), which
- * take an infinity or a NaN of f and decimal floating point by their own rules, otherwise converted.
+ * A source as an i for an offset or length of a subfield: abap.Bound takes an infinity or a NaN of f and decimal
+ * floating point by its own rules, anything else is converted.
  */
-function integer(source: IRSource, fn: "Bound" | "Times"): string {
+function integer(source: IRSource, fn: "Bound"): string {
   const k = source.type.kind;
   return k === "f" || k === "decfloat16" || k === "decfloat34"
     ? `abap.${fn}(${typeValue(source)}, ${operand(source)})` : convert(source, { kind: "i" });
@@ -385,7 +385,7 @@ function statementOnly(s: IRStatement): string[] {
       }
       const times = s.times.kind === "into_i"
         ? `abap.MustCalculate[int32](${expr(s.times.expression)}, abap.TypeI)`
-        : integer(s.times, "Times");
+        : convert(s.times, { kind: "i" }); // a numeric expression position of operand type i
       return loop("pass := int32(1); pass <= times; pass++", [`times := ${times}`], [], s.body);
     }
     case "while":

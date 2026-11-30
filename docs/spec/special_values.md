@@ -213,7 +213,9 @@ or a decimal floating point number are refused at build time.
 
 ## Other statements
 
-- `DO a TIMES` makes no pass and raises nothing, for every special value (`abap.Times`).
+- `n` of `DO n TIMES` is a numeric expression position of operand type `i`, per the keyword documentation, so it is
+  converted to `i` by *Conversions* before the first pass: an `f` special value raises `CX_SY_CONVERSION_OVERFLOW`,
+  a decimal floating point special value `CX_SY_CONVERSION_NO_NUMBER`, and the loop makes no pass.
 - As an offset or length of a subfield, an `f` special value raises `CX_SY_RANGE_OUT_OF_BOUNDS`. A decimal floating
   point special value counts as 0: as an offset it is accepted, as a length it raises (`abap.Bound`).
 
@@ -243,4 +245,4 @@ code is 1. Every operation on special values finishes.
 - NaNs with other payloads can only come from casts onto raw bytes, which depend on ABAP's memory layout and are
   refused at build time.
 - `DO n TIMES` with an arithmetic expression whose result is special has no cells: the result is moved into an `i`
-  by *Conversions*.
+  by *Conversions* as well.
