@@ -212,6 +212,15 @@ or 0 without an exception (`1E-308 * 1E-10` is subnormal, `1E-308 * 1E-20` is 0)
   values. The 3,080 cells of `a ** b` on two `f` operands in `calculation.tsv` cover integer,
   short decimal and random bases and exponents, rates over many periods, negative bases and results near overflow and
   underflow.
+- `exp` and `log` in `f` are fixed the same way: the `exp` and `log` of the same library and version, in the form
+  without fused multiply-add, ported to Go (`runtime/go/abap/fexplog.go`). Their error is at most about 0.52 units
+  in the last place. `exp` raises `CX_SY_ARITHMETIC_OVERFLOW` where the result is beyond the range of `f` (from just
+  above 709.78); below the normal range it gives a subnormal number or 0 without an exception (`exp( -745 )` is the
+  smallest subnormal number, `exp( -746 )` is 0). The definition range of the keyword documentation, -709 to 709,
+  does not make an argument outside it an error. `log` of an argument that is not above 0, a zero included, raises
+  `CX_SY_ARG_OUT_OF_DOMAIN`. The 1,370 cells of `exp( a )` and `log( a )` on an `f` operand in `calculation.tsv`
+  cover integer, short decimal and random arguments over several magnitudes, around 1 and at the limits of overflow
+  and underflow.
 
 ### Calculation type decfloat34
 
@@ -235,6 +244,17 @@ the last digit), with rounding half away from zero. Interim results keep a scale
 - `MOD` is `a - b * q` calculated in `decfloat34` with that quotient, so it has the scale those operations give:
   `5.2 MOD 1.1` is `0.8`, `5.2 MOD 1.00` is `0.20`, `1.00 MOD 1.1` is `1.00`, `1E6144 MOD 3` is `1E+6110`,
   `5.2 MOD 1E-6143` is `0E-32`.
+
+`exp` and `log` in `decfloat34` give 34 digits; `exp( 0 )` is `1` and `log( 1 )` is `0`, whatever the scale of the
+argument. They are expected to be those of IBM's decNumber library in the settings of decimal128, ported to Go
+(`runtime/go/abap/decnumber.go`): almost always the correctly rounded value, but where the exact value lies very close
+to the middle between two numbers of 34 digits, the last digit can be one off. `exp` raises
+`CX_SY_ARITHMETIC_OVERFLOW` exactly where the result is beyond the range
+(`exp( '14149.38539644841072829055748903541' )` has a result, an argument one unit higher in the last place has none).
+Below the normal range it gives a subnormal number, rounded half even, and below that zero with the lowest exponent
+(`0E-6176`); for an argument of -100,000,000 or below, the zero is `0E-6153`. `log` of an argument that is not above
+0 raises `CX_SY_ARG_OUT_OF_DOMAIN`. `EXACT` of either function is a syntax error. The cells of `calculation.tsv` cover
+arguments over the whole range, around 1, at the limits and close to such a middle.
 
 ### ** and ipow( )
 
@@ -377,4 +397,4 @@ anywhere in the expression or as the type is a syntax error.
   to apply, but the test cases have sums and products of exact interim results only.
 - Not covered yet: `COLLECT` (sums of numeric components), arithmetic expressions in relational expressions (their
   calculation type is also the comparison type and belongs with the comparison table), actual parameters of methods
-  and function modules, and the built-in functions other than `abs`, `sqrt` and `ipow`.
+  and function modules, and the built-in functions other than `abs`, `sqrt`, `ipow`, `exp` and `log`.
