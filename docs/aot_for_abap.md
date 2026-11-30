@@ -762,8 +762,18 @@ from the program.
       the base.
     - `INSERT LINES OF` into a sorted table with a non-unique key, and assigning a standard table to one: the order
       the documentation describes (above).
-  - *Status:* apart from `CP`, decided and not implemented yet; the specs in [spec/](spec/) and their cells still
-    describe the earlier results until they are changed ([compiler_roadmap.md](compiler_roadmap.md), "Next").
+    - `DECIMALS` below 0 on an `f` and on a decimal floating point number is handled like 0, for every value; a
+      decimal floating point number has no other limit on `dec` (2147483647 included).
+    - `DECIMALS` on an `f` gives the decimal places of the scientific notation, and a value above 16 is handled
+      like 16.
+    - An `f` NaN converted to an integer type raises `CX_SY_CONVERSION_OVERFLOW`, as every value outside the value
+      range does.
+  - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
+    are not compiled yet) and the last three cases, which are decided and not implemented yet
+    ([compiler_roadmap.md](compiler_roadmap.md), "Next"). How the rules of `EXPONENT` on an `f` are read is in
+    [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the
+    documentation names no runtime error. The `ipow( )` rule converts the exponent once, so it costs less than the
+    earlier one, and none of the others adds work to an operation that does not use the option.
 
 - **Static operands: the cell is chosen at build time, after control flow is compiled (2026-11-25).** This makes
   "one implementation per cell, used twice" (decision *Generic run-time rules*) concrete.

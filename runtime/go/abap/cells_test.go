@@ -12,7 +12,6 @@ func TestRunCell(t *testing.T) {
 	}{
 		{func() {}, CellEnd{}},
 		{func() { panic(&Exception{Class: CxConversionOverflow}) }, CellEnd{End: "EXC:" + CxConversionOverflow}},
-		{func() { noEnd() }, CellEnd{End: "NOEND"}},
 		{func() { panic(&RuntimeError{Name: "ASSERTION_FAILED"}) }, CellEnd{End: "DUMP:ASSERTION_FAILED"}},
 		{func() { panic("a defect") }, CellEnd{End: "PANIC:a defect"}},
 	} {

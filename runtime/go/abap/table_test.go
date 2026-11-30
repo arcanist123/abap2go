@@ -108,18 +108,10 @@ func runTable(t *testing.T, name string, columns, expected int, cell func(t *tes
 	t.Log(summary + reasons("unsupported", missing) + reasons("not run", excluded))
 }
 
-// noEndSignal is the panic of noEnd while a cell runs: the statement would not finish.
-type noEndSignal struct{}
-
 func runCell(t *testing.T, cell func(*testing.T, []string, string) string, cols []string, want string) (got string, skip any) {
-	saved := noEnd
-	noEnd = func() { panic(noEndSignal{}) }
 	defer func() {
-		noEnd = saved
 		switch r := recover().(type) {
 		case nil:
-		case noEndSignal:
-			got = "NOEND"
 		case unsupported, notRun:
 			skip = r
 		case *Exception:

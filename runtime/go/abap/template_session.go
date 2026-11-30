@@ -14,8 +14,6 @@ import (
 const (
 	currencyKeyLength = 5
 	countryKeyLength  = 3
-	// maxGroupedPacked is the longest number of a p, a '-' not counted, that thousands separators may fill.
-	maxGroupedPacked = 44
 	// styleCurrency is the value of STYLE that, with CURRENCY, writes the number itself with the sign as postfix.
 	styleCurrency int32 = 7
 )
@@ -111,15 +109,13 @@ func localizedNumberText(x templateOperand, s *settings) (string, error) {
 	style := s.get(OptionStyle, StyleNone)
 	// an f takes thousands separators with STYLE only
 	group := x.t.Kind != KindF || style != StyleNone
-	// the number of a p or of a whole number, without STYLE, is held in a field of a packed number
-	packed := style == StyleNone && x.t.Kind != KindF && x.t.Kind != KindDecfloat16 && x.t.Kind != KindDecfloat34
 	decimalSep, thousands := separatorsOf(formats)
-	return separated(text, decimalSep, thousands, group, packed), nil
+	return separated(text, decimalSep, thousands, group), nil
 }
 
 // separated puts the decimal separator into the text of a number and, in mathematical notation, thousands separators
 // into its integer digits, from the right and as many as the longest text allows.
-func separated(text string, decimalSep, thousands byte, group, packed bool) string {
+func separated(text string, decimalSep, thousands byte, group bool) string {
 	rest := strings.TrimPrefix(text, "-")
 	sign := text[:len(text)-len(rest)]
 	digits := 0
@@ -129,9 +125,6 @@ func separated(text string, decimalSep, thousands byte, group, packed bool) stri
 	integer, tail := rest[:digits], strings.Replace(rest[digits:], ".", string(rune(decimalSep)), 1)
 	if group && !strings.ContainsAny(text, "E*") {
 		room := maxNumberText - len(text)
-		if packed {
-			room = maxGroupedPacked - len(rest)
-		}
 		integer = groupDigits(integer, thousands, max(room, 0))
 	}
 	return sign + integer + tail
@@ -201,24 +194,11 @@ func currencyText(x templateOperand, s *settings) (string, error) {
 		}
 		return signOf(d) + d.abs().roundAway(-min(places, max(0, 16-first))).plain(), nil
 	case x.calculated != nil:
-		// with more decimals than DECIMALS gives a p, ABAP's result is not predictable: some end the process
-		if places > maxTemplateZeros {
-			return "", &RuntimeError{Name: "RUNT_INTERNAL_ERROR", Text: "a calculated p with a currency of too many decimals"}
-		}
+		// as DECIMALS, so more than 14 decimals end the program
 		return packedText(d, decimals.v)
 	}
 	// a whole number, and the digits of a p whatever its decimals, with the point placed by the currency
-	text := pointed(d, places)
-	if x.t.Kind != KindP {
-		return text, nil
-	}
-	magnitude := strings.TrimPrefix(text, "-")
-	// a positive number that the 0 before its point makes one character too long loses that 0
-	if magnitude == text && len(text) == 46 && strings.HasPrefix(text, "0.") {
-		text = text[1:]
-		magnitude = text
-	}
-	return packedField(magnitude, magnitude != text), nil
+	return pointed(d, places), nil
 }
 
 // pointed is the coefficient of d with a decimal point in front of its last places digits.

@@ -10,7 +10,6 @@ package abap
 import (
 	"math"
 	"math/big"
-	"time"
 )
 
 // The two NaN an f holds.
@@ -20,15 +19,6 @@ var (
 )
 
 func isSpecialFloat(v float64) bool { return math.IsInf(v, 0) || math.IsNaN(v) }
-
-// noEnd is a statement that is expected not to finish in any practical time: ipow( ) calculated in f with base 1 and
-// the exponent +Inf. It waits instead of calculating, so it uses no processor time, and a timer keeps Go's detector of
-// deadlocks quiet, which would otherwise end a program whose only goroutine waits. The runner of the cells replaces it.
-var noEnd = func() {
-	for {
-		time.Sleep(time.Hour)
-	}
-}
 
 // --- f
 
@@ -100,25 +90,6 @@ func floatSpecialUnary(fn unaryFn, a float64) float64 {
 	return a
 }
 
-// floatSpecialExponent is ipow( ) with an f special exponent: the exponent does not end, so a base that grows
-// overflows and one that does not grow never ends.
-func floatSpecialExponent(c *calc, base num) num {
-	grows := true
-	switch c.ct {
-	case CalcI, CalcInt8:
-		grows = base.i > 1 || base.i < -1
-	case CalcF:
-		grows = math.Abs(base.f) > 1
-	case CalcP, CalcDecfloat34:
-		grows = base.d.isInf() || !base.d.isNaN() && decCompare(base.d.abs(), decimalFromInt64(1)) > 0
-	}
-	if !grows {
-		noEnd()
-	}
-	raise(errArithmeticOverflow)
-	return num{}
-}
-
 // --- decfloat34
 
 // dfSpecialOp is a op b in decfloat34 with a special operand, after the check of a zero dividend: a NaN passes,
@@ -160,10 +131,7 @@ func dfSpecialOp(op Op, a, b decimal) decimal {
 		}
 		return decimal{neg: neg, coef: zeroCoef()}
 	}
-	if a.isInf() && b.isInf() {
-		panic(&RuntimeError{Name: "RUNT_INTERNAL_ERROR", Text: "MOD of two infinite decimal floating point numbers"})
-	}
-	raise(errArithmeticOverflow)
+	raise(errArithmeticOverflow) // MOD with one or two infinite operands
 	return decimal{}
 }
 

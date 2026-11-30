@@ -21,7 +21,7 @@ const (
 	// maxFloatText is the longest text of an f in mathematical notation, a '-' not counted: "0." and 325 decimal
 	// places, or, with an exponent, that many characters including it.
 	maxFloatText = 327
-	// maxTemplateZeros are the decimals DECIMALS gives an i, int8, b, s or p at most.
+	// maxTemplateZeros are the decimals DECIMALS gives an i, int8, b, s or p at most; more end the program.
 	maxTemplateZeros = 14
 )
 
@@ -37,8 +37,10 @@ var asteriskText = strings.Repeat("*", maxNumberText)
 
 func templateNumberText(x templateOperand, s *settings) (string, error) {
 	style := s.get(OptionStyle, StyleNone)
-	// DECIMALS = -2147483648 is as without the option
-	decimals := optionalInt{s.number[OptionDecimals], s.given[OptionDecimals] && s.number[OptionDecimals] != math.MinInt32}
+	// On an i, int8, b, s or p without STYLE every DECIMALS counts. Otherwise -2147483648 is as without the option.
+	integerDecimals := optionalInt{s.number[OptionDecimals], s.given[OptionDecimals]}
+	decimals := integerDecimals
+	decimals.set = decimals.set && decimals.v != math.MinInt32
 	exponent := optionalInt{s.number[OptionExponent], s.given[OptionExponent]}
 	if style < StyleNone || style > StyleEngineering ||
 		decimals.set && (style == StyleScalePreserving || style == StyleScalePreservingScientific) ||
@@ -47,10 +49,10 @@ func templateNumberText(x templateOperand, s *settings) (string, error) {
 	}
 	if x.calculated != nil {
 		if style == StyleNone {
-			if !decimals.set {
+			if !integerDecimals.set {
 				return x.calculated.plain(), nil
 			}
-			return packedText(*x.calculated, decimals.v)
+			return packedText(*x.calculated, integerDecimals.v)
 		}
 		return styledText(*x.calculated, style, decimals, exponent)
 	}
@@ -93,13 +95,17 @@ func templateNumberText(x templateOperand, s *settings) (string, error) {
 	}
 	// EXPONENT without STYLE applies to f and decimal floating point numbers only
 	switch {
-	case !decimals.set:
+	case !integerDecimals.set:
 		return d.plain(), nil
 	case x.t.Kind == KindP:
-		return packedText(d, decimals.v)
+		return packedText(d, integerDecimals.v)
 	}
-	return integerText(d, decimals.v), nil
+	return integerText(d, integerDecimals.v)
 }
+
+// errTooManyDecimals ends the program: DECIMALS above 14 on an i, int8, b, s or p, an uncatchable exception per the
+// keyword documentation, which names no runtime error.
+var errTooManyDecimals = &RuntimeError{Name: "RUNT_INTERNAL_ERROR", Text: "DECIMALS above 14"}
 
 // signOf is '-' for a negative number other than zero. A result rounded to zero keeps the sign of the number.
 func signOf(d decimal) string {
@@ -111,27 +117,30 @@ func signOf(d decimal) string {
 
 // integerText is an i, int8, b or s with DECIMALS: that many zeros, 14 at most, or, below zero, without its last
 // digits (cut off, not rounded).
-func integerText(d decimal, decimals int32) string {
+func integerText(d decimal, decimals int32) (string, error) {
+	if decimals > maxTemplateZeros {
+		return "", errTooManyDecimals
+	}
 	sign := signOf(d)
 	if decimals >= 0 {
-		return sign + d.abs().roundAway(-min(int(decimals), maxTemplateZeros)).plain()
+		return sign + d.abs().roundAway(-int(decimals)).plain(), nil
 	}
 	cut := -int64(decimals)
 	if cut > 40 {
-		return sign + "0"
+		return sign + "0", nil
 	}
-	return sign + new(big.Int).Quo(d.coef, pow10(int(cut))).String()
+	return sign + new(big.Int).Quo(d.coef, pow10(int(cut))).String(), nil
 }
 
 // packedText is a p with DECIMALS, rounded half away from zero to that many decimals, 14 at most; below zero, divided by
-// that power of ten and rounded to an integer.
+// that power of ten and rounded to an integer. The text is complete, however long.
 func packedText(d decimal, decimals int32) (string, error) {
-	scale := int64(-d.exp)
-	places := min(int64(decimals), maxTemplateZeros)
-	cut := scale - places // the digits that are rounded off
-	if cut > math.MaxInt32 {
-		return "", &RuntimeError{Name: "CONVT_CALL_ERROR", Text: "DECIMALS beyond the range of a packed number"}
+	if decimals > maxTemplateZeros {
+		return "", errTooManyDecimals
 	}
+	scale := int64(-d.exp)
+	places := int64(decimals)
+	cut := scale - places // the digits that are rounded off
 	var r decimal
 	switch {
 	case cut > 100: // more than the digits of any p
@@ -147,31 +156,20 @@ func packedText(d decimal, decimals int32) (string, error) {
 	if negative && r.isZero() && cut > (scale+1)/2 {
 		negative = cut-1 <= 100 && new(big.Int).Quo(d.coef, pow10(int(cut-1))).Sign() != 0
 	}
-	return packedField(r.plain(), negative), nil
-}
-
-// packedField is the digits of a p, with or without a point, as its field of 45 characters holds them: the last
-// character holds the sign of a positive number, 44 are for those of a negative one.
-func packedField(text string, negative bool) string {
-	limit := 45
 	if negative {
-		limit = 44
+		return "-" + r.plain(), nil
 	}
-	if len(text) > limit {
-		text = "*" + text[len(text)-limit+1:]
-	}
-	if negative {
-		return "-" + text
-	}
-	if len(text) > 44 {
-		text = text[:44]
-	}
-	return text
+	return r.plain(), nil
 }
 
 // --- f
 
 // floatText is an f without STYLE, from its 17-digit form d.
+//
+// EXPONENT = e follows the keyword documentation: the mantissa is d divided by 10^e, with no exponent for e = 0. An e
+// greater than the exponent of d plus 16 leaves only zeros in the mantissa. If the digits before the decimal separator
+// do not fit the text, the option is ignored. A positive e of more than three digits counts with its first three
+// (1234 is 123). exp_preserve is scientific notation.
 func floatText(d decimal, decimals, exponent optionalInt) string {
 	if !exponent.set {
 		if decimals.set {
@@ -179,24 +177,40 @@ func floatText(d decimal, decimals, exponent optionalInt) string {
 		}
 		return floatPlain(d, maxFloatText-2)
 	}
-	e := int(exponent.v)
-	if exponent.v != ExponentPreserve && e >= -307 && e <= 308 {
-		m, suffix := shifted(d, e), ""
-		if e != 0 {
-			suffix = exponentText(e, 2)
-		}
-		if integer := m.integerDigits(); integer <= maxFloatText-len(suffix) {
-			if decimals.set {
-				return floatDecimals(m, decimals.v) + suffix
-			}
-			return floatPlain(m, max(0, maxFloatText-len(suffix)-max(1, integer)-1)) + suffix
-		}
-	}
-	// scientific notation, also for an exponent outside the range of f and a text that would be too long
 	adj := 0
 	if !d.isZero() {
 		adj = d.adjusted()
 	}
+	if exponent.v != ExponentPreserve {
+		e := int(exponent.v)
+		for e > 999 {
+			e /= 10
+		}
+		suffix := ""
+		if e != 0 {
+			suffix = exponentText(e, 2)
+		}
+		if e > adj+16 {
+			zero := "0"
+			if decimals.set {
+				zero = floatDecimals(decimal{coef: new(big.Int)}, decimals.v)
+			}
+			return signOf(d) + zero + suffix
+		}
+		m := shifted(d, e)
+		if d.isZero() {
+			m = decimal{coef: new(big.Int)} // a zero mantissa, whatever e is
+		}
+		integer := m.integerDigits()
+		switch {
+		case integer > maxFloatText-len(suffix):
+			return floatText(d, decimals, optionalInt{}) // the option is ignored
+		case decimals.set:
+			return floatDecimals(m, decimals.v) + suffix
+		}
+		return floatPlain(m, max(0, maxFloatText-len(suffix)-max(1, integer)-1)) + suffix
+	}
+	// exp_preserve: scientific notation
 	var text string
 	if !decimals.set {
 		text = signOf(d) + shifted(d, adj).abs().normalized().plain()
@@ -270,17 +284,6 @@ func decfloatText(d decimal, format decfloatFormat, decimals, exponent optionalI
 // withExponent is mathematical notation of d divided by 10^e, followed by the exponent; places is the number of
 // decimals, or -1 for all without trailing zeros.
 func withExponent(d decimal, e int32, places int) (string, error) {
-	if e == math.MinInt32 {
-		// the text is no number: zeros and "E-0.", and nothing at all for a value below 0.1
-		if !d.isZero() && d.adjusted() < -1 {
-			return "", errOverflow
-		}
-		sign := signOf(d)
-		if places < 0 && !d.isZero() {
-			places = maxNumberText - len(sign) - len("0.E-0.")
-		}
-		return sign + decimal{coef: new(big.Int), exp: -max(places, 0)}.plain() + "E-0.", nil
-	}
 	if e < -maxTemplateExponent || e > maxTemplateExponent {
 		return "", errOverflow
 	}
