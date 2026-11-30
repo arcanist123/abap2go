@@ -208,8 +208,10 @@ through the dump, and the lowering imports nothing from abaplint.
      (`template_chain.tsv`), the literal parts, 112 cells (`template_literals.tsv`), and the runtime for everything
      specified so far (under "The compiler"). Done 2026-11-29: the options that read the session `CURRENCY`, `NUMBER`,
      `DATE`, `TIME`, `TIMESTAMP` and `COUNTRY`, 14,998 cells (`template_session.tsv`), with the 12-hour time formats and
-     the runtime. Next:
-     `TIMEZONE`, with the shape of a time zone entry of the user setup file.
+     the runtime. Done 2026-11-30: the length of an `ALPHA`
+     result assigned to a field of fixed length, 782 cells (`template_alpha_target.tsv`), and `TIMEZONE` with the shape
+     of a time zone entry of the user setup file, 7,171 cells (`template_timezone.tsv`). With these, string templates
+     are specified and run on the generic path.
      Valid code with `EXPONENT` that abaplint rejected (arcanist123/abaplint#43) is fixed by PR abaplint#4857 (merged
      2026-11-29), in the patch since 2026-11-29.
      **Priority (set 2026-11-28): abaplint's handling of the format options**, before the next round is specified. The
@@ -646,7 +648,7 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
   `TIMEZONE`, `COUNTRY`): the runtime reads `currencies` and `countries` (`runtime/go/abap/settings.go`), validates
   them and rejects an unknown field, holds them in the session and passes them to the template code as a parameter,
   never as a global; a currency that is not in the file has two decimals; the runtime ships no tables of its own.
-  `timeZones` follows once its shape is settled with `TIMEZONE`. Go tests of the parsing and of the errors (exit
+  `timeZones` followed with `TIMEZONE` (2026-11-30). Go tests of the parsing and of the errors (exit
   code 2); the cells of the round run with setups of invented keys. Done 2026-11-29: `abap.Embed` and
   `abap.EmbedCalculated` take the session
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
@@ -752,11 +754,9 @@ Next:
   floating point number, `DECIMALS` on an `f` with at most 16 decimal places (in every notation, `CURRENCY` on an `f`
   too), and an `f` NaN converted to an integer type. Done 2026-11-30, with the cells of `template_numbers.tsv`,
   `template_session.tsv`, `calculation_contexts.tsv` and `special_*.tsv`
-- [ ] the length of an `ALPHA` result assigned to a fixed-length target: per the keyword documentation, a string
-  template of one embedded data object without `WIDTH`, assigned to a `c`, `n`, `d` or `t` field, takes the length
-  of that field and is cut on the right where it does not fit. [spec/templates.md](spec/templates.md) uses the
-  length of the operand only, and its cells all assign to a `string`; to be specified with cells for a shorter and
-  a longer `c` target and for `n`, `d` and `t`, with `IN` and `OUT`
+- [x] the length of an `ALPHA` result assigned to a fixed-length target (2026-11-30,
+  [spec/templates.md](spec/templates.md), "`ALPHA`"): 782 cells (`template_alpha_target.tsv`), and the runtime takes
+  the length from the compiler (`abap.OptionTargetLength`). The compiler is to pass it with step 7
 
 
 ## Data-dependent differences

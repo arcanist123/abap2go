@@ -241,6 +241,22 @@ const template: Table = {
   },
 };
 
+// type, value, target type, the template over the data object a, expected
+const alphaTarget: Table = {
+  columns: 5,
+  expected: 1,
+  cell([type, value, target, expression], _, n): Cell {
+    const setup = operand(`a_${n}`, type, unbracket(value));
+    const r = `r_${n}`;
+    setup.push(declare(r, target));
+    return {
+      setup,
+      tested: [`${r} = ${expression.replace(/\ba(?=[ +(])/g, `a_${n}`)}.`],
+      outcome: run => run.end || run.value(r),
+    };
+  },
+};
+
 // type and value of the left operand, those of the right one, expected
 const chain: Table = {
   columns: 5,
@@ -317,6 +333,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "template_options.tsv": template,
     "template_numbers.tsv": template,
     "template_xsd_alpha.tsv": template,
+    "template_alpha_target.tsv": alphaTarget,
     "template_chain.tsv": chain,
     "template_literals.tsv": templateLiteral,
     "special_template.tsv": template,
@@ -328,7 +345,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
  * The tables that do not run end to end: IN takes an internal table, and the cells of the options that read the session
  * wait for the end-to-end runner to start a program with a user setup.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "template_session.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "template_session.tsv", "template_timezone.tsv"];
 
 export function runGroup(group: keyof typeof GROUPS): void {
   for (const [name, table] of Object.entries(GROUPS[group])) {

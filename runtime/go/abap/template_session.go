@@ -26,6 +26,92 @@ func customizingKey(value string, length int) string {
 	return strings.TrimRight(ToUTF8(value), " ")
 }
 
+// timeZoneKeyLength is the length of a time zone key.
+const timeZoneKeyLength = 6
+
+// timeZoneValue is the value of TIMEZONE: a string as it is, any other character-like value without its trailing
+// blanks. "" is an initial value.
+func timeZoneValue(t Type, value string) string {
+	if t.Kind == KindString {
+		return ToUTF8(value)
+	}
+	return strings.TrimRight(ToUTF8(value), " ")
+}
+
+// zone is the time zone a value that is not initial names. A value longer than a key, trailing blanks of a string
+// included, names none.
+func (s *settings) zone() (TimeZone, bool) {
+	if len(utf16.Encode([]rune(s.timeZone))) > timeZoneKeyLength {
+		return TimeZone{}, false
+	}
+	z, ok := s.customizing().TimeZones[strings.TrimRight(s.timeZone, " ")]
+	return z, ok
+}
+
+// localTicks is a UTC time, in ticks since 0001-01-01, as the local time of the zone of TIMEZONE: unshifted for an
+// initial value. known is false for a zone that is not in the customizing, inRange for a local time outside the
+// calendar. The error is that of an incomplete rule set.
+func (s *settings) localTicks(utc int64) (local int64, known, inRange bool, err error) {
+	if s.timeZone == "" {
+		return utc, true, true, nil
+	}
+	z, ok := s.zone()
+	if !ok {
+		return utc, false, true, nil
+	}
+	offset, ok := z.offsetAt(utc / ticksPerSecond)
+	if !ok {
+		return 0, true, false, &RuntimeError{Name: "CONVERT_TSTMP_INCONSISTENT_TAB",
+			Text: "the daylight saving time rule of a time zone is missing"}
+	}
+	local = utc + int64(offset)*ticksPerSecond
+	return local, true, local >= 0 && local < int64(maxDayNumber+1)*ticksPerDay, nil
+}
+
+// shiftedUtclong is a utclong in the local time of TIMEZONE. The initial value stays, and the first tick of the
+// calendar is not shifted. A time stamp in the last second is taken for the last tick, which is not shifted either. A
+// zone that is not in the customizing, and a local time outside the calendar, raise CX_SY_CONVERSION_NO_DATE_TIME.
+func (s *settings) shiftedUtclong(u Utclong) (Utclong, error) {
+	const end = int64(maxDayNumber+1) * ticksPerDay
+	ticks := max(int64(u)-1, 0)
+	local, known, inRange, err := s.localTicks(ticks)
+	switch {
+	case err != nil:
+		return 0, err
+	case !known:
+		return 0, errNoDateTime
+	case ticks == 0:
+		return u, nil
+	case ticks >= end-ticksPerSecond:
+		return Utclong(end), nil
+	case !inRange:
+		return 0, errNoDateTime
+	}
+	return Utclong(local + 1), nil
+}
+
+// shiftedStamp is the 14 digits of a time stamp in a p in the local time of TIMEZONE. They stay as they are for digits
+// that are no time stamp, for the first second of the calendar, for a zone that is not in the customizing and for a
+// local time outside the calendar.
+func (s *settings) shiftedStamp(digits string) (string, error) {
+	if s.timeZone == "" || !validStamp(digits) {
+		return digits, nil
+	}
+	n := func(from, to int) int {
+		v, _ := digitsValue(digits[from:to])
+		return v
+	}
+	utc := int64(dayNumber(n(0, 4), n(4, 6), n(6, 8)))*ticksPerDay +
+		int64(n(8, 10)*3600+n(10, 12)*60+n(12, 14))*ticksPerSecond
+	local, known, inRange, err := s.localTicks(utc)
+	if err != nil || !known || !inRange || utc == 0 {
+		return digits, err
+	}
+	y, m, d := dateOf(int(local / ticksPerDay))
+	t := local % ticksPerDay / ticksPerSecond
+	return fmt.Sprintf("%04d%02d%02d%02d%02d%02d", y, m, d, t/3600, t/60%60, t%60), nil
+}
+
 // customizing is that of the session, empty without one.
 func (s *settings) customizing() Customizing {
 	if s.session == nil {
@@ -314,10 +400,10 @@ func isDigit(c byte) bool { return c >= '0' && c <= '9' }
 
 // --- time stamps
 
-// isTimestamp reports an embedded expression that is formatted as a time stamp: with TIMESTAMP, and with COUNTRY a
-// utclong or a p of the length and the decimals of a time stamp.
+// isTimestamp reports an embedded expression that is formatted as a time stamp: with TIMESTAMP or TIMEZONE, and with
+// COUNTRY a utclong or a p of the length and the decimals of a time stamp.
 func (s *settings) isTimestamp(x templateOperand) bool {
-	if s.get(OptionTimestamp, TimestampNone) != TimestampNone {
+	if s.get(OptionTimestamp, TimestampNone) != TimestampNone || s.given[OptionTimezone] {
 		return true
 	}
 	if !s.given[OptionCountry] || x.calculated != nil {
@@ -344,7 +430,10 @@ func timestampText(x templateOperand, s *settings) (string, error) {
 		if err := s.check(OptionTimestamp, TimestampNone, TimestampEnvironment); err != nil {
 			return "", err
 		}
-		form = s.number[OptionTimestamp]
+		form = s.get(OptionTimestamp, TimestampNone)
+		if form == TimestampNone { // TIMEZONE alone, with TIMESTAMP as without it
+			form = TimestampSpace
+		}
 		switch form {
 		case TimestampUser:
 			formats = s.userFormats()
@@ -352,12 +441,22 @@ func timestampText(x templateOperand, s *settings) (string, error) {
 			formats = s.environmentFormats()
 		}
 	}
+	// an invalid number of decimals of a utclong is reported before the time zone is read
+	if d := s.get(OptionDecimals, math.MinInt32); x.t.Kind == KindUtclong && d != math.MinInt32 && (d < 0 || d > 7) {
+		return "", errNoDateTime
+	}
 	// the 14 digits yyyymmddhhmmss and those of the fraction of a second
 	var digits, fraction string
 	initial := false
 	switch {
 	case x.t.Kind == KindUtclong:
 		u := x.v.(Utclong)
+		if s.given[OptionTimezone] {
+			var err error
+			if u, err = s.shiftedUtclong(u); err != nil {
+				return "", err
+			}
+		}
 		if initial = u == 0; initial {
 			digits, fraction = "00000000000000", "0000000"
 		} else {
@@ -373,6 +472,13 @@ func timestampText(x templateOperand, s *settings) (string, error) {
 		digits = fmt.Sprintf("%014s", whole.Mod(whole, pow10(14)).String())
 		if x.t.Decimals > 0 {
 			fraction = fmt.Sprintf("%07s", rest.String())
+		}
+		// a negative number is no time stamp, so TIMEZONE has no effect on it
+		if s.given[OptionTimezone] && !(d.neg && !d.isZero()) {
+			var err error
+			if digits, err = s.shiftedStamp(digits); err != nil {
+				return "", err
+			}
 		}
 	default:
 		// not specified: with a static type this is a syntax error

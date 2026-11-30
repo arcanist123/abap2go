@@ -5,8 +5,9 @@ customizing that the format options of string templates read (the decimals of a 
 the rules of a time zone). The design is in [aot_for_abap.md](../aot_for_abap.md), "User settings come from a user
 config file; a database overrides it".
 
-**Status (2026-11-29).** The runtime reads the sections `users`, `currencies` and `countries` (`runtime/go/abap/settings.go`), and the options `CURRENCY`, `NUMBER`, `DATE`, `TIME`,
-`TIMESTAMP` and `COUNTRY` read them ([templates.md](templates.md)). The shape of `timeZones` is settled with the `TIMEZONE` option: until then the section may only be empty.
+**Status (2026-11-30).** The runtime reads the sections `users`, `currencies`, `countries` and `timeZones`
+(`runtime/go/abap/settings.go`), and the options `CURRENCY`, `NUMBER`, `DATE`, `TIME`, `TIMESTAMP`, `COUNTRY` and
+`TIMEZONE` read them ([templates.md](templates.md)).
 
 ## Use
 
@@ -30,7 +31,11 @@ with exit code 2. An unknown field anywhere in the file is such an error.
   "countries": {
     "Z1": { "decimalNotation": "X", "dateFormat": "6", "timeFormat": "0" }
   },
-  "timeZones": {}
+  "timeZones": {
+    "Z1": { "utcOffset": "+010000", "dst": { "difference": "010000", "variable": [
+      { "yearFrom": 1996, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" },
+        "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } } ] } }
+  }
 }
 ```
 
@@ -89,10 +94,25 @@ is compared as in `currencies`. `COUNTRY` with a key that is not in the table ra
 ### `timeZones`
 
 The rules of a time zone, as the `TTZ*` tables hold them: a time zone key (up to six characters, ABAP's names such
-as `CET`, not IANA names) mapped to its offset from UTC and its daylight saving rule. Read by `TIMEZONE`, by the
-`TIMESTAMP` option and by the user's `timeZone`. The shape of an entry, and what a zone that is not in the table
-gives, are settled with `TIMEZONE`. Go's time zone database is never used for ABAP time
+as `CET`, not IANA names) mapped to one entry with everything those tables say about the zone (shape decided
+2026-11-30). Read by `TIMEZONE` ([templates.md](templates.md), which gives the rules and what a zone that is not in
+the table gives). Go's time zone database is never used for ABAP time
 ([aot_for_abap.md](../aot_for_abap.md), "Data-dependent differences", item 7).
+
+| Field | Value | Table column |
+|---|---|---|
+| `utcOffset` | `+` or `-` and `hhmmss`, standard time minus UTC; required | `TTZR` `UTCSIGN`, `UTCDIFF` |
+| `dst` | the daylight saving time rule; left out for a zone without one | `TTZZ` `DSTRULE` |
+| `dst.difference` | `hhmmss`, daylight saving time minus standard time; required | `TTZD` `DSTDIFF` |
+| `dst.fixed` | periods of single years: `year`, `from` and `to` as `yyyymmdd hhmmss` | `TTZDF` |
+| `dst.variable` | yearly rules: `yearFrom`, `from` and `to` | `TTZDV` |
+
+`from` and `to` of a variable rule have `month` (1 to 12), `weekday` (1 Sunday to 7 Saturday), `week` (1 to 4 for the
+first to the fourth such weekday of the month, 5 for the last) and `time` (`hhmmss`). A zone has at most one fixed
+period per year and one variable rule per `yearFrom`. A `difference` other than `000000` without any fixed or variable
+rule is an incomplete rule set: the file is accepted, and using the zone is a runtime error, as in ABAP.
+
+`TIMEZONE` reads only the entry its value names: no key is built in, `UTC` included.
 
 ## Rules
 

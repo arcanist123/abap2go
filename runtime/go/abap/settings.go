@@ -57,6 +57,8 @@ type Customizing struct {
 	Currencies map[string]uint8
 	// Countries has the formats of a country, by country key.
 	Countries map[string]Country
+	// TimeZones has the rules of a time zone, by time zone key.
+	TimeZones map[string]TimeZone
 }
 
 // Country is the formats of a country, with the codes of Settings.
@@ -112,12 +114,38 @@ type countryRecord struct {
 	TimeFormat      *string `json:"timeFormat"`
 }
 
+// timeZoneRecord is one time zone in the user setup file.
+type timeZoneRecord struct {
+	UtcOffset *string    `json:"utcOffset"`
+	DST       *dstRecord `json:"dst"`
+}
+
+type dstRecord struct {
+	Difference *string `json:"difference"`
+	Fixed      []struct {
+		Year int    `json:"year"`
+		From string `json:"from"`
+		To   string `json:"to"`
+	} `json:"fixed"`
+	Variable []struct {
+		YearFrom int               `json:"yearFrom"`
+		From     yearlyPointRecord `json:"from"`
+		To       yearlyPointRecord `json:"to"`
+	} `json:"variable"`
+}
+
+type yearlyPointRecord struct {
+	Month   int    `json:"month"`
+	Weekday int    `json:"weekday"`
+	Week    int    `json:"week"`
+	Time    string `json:"time"`
+}
+
 type userSetup struct {
-	Users      []userRecord              `json:"users"`
-	Currencies map[string]*int           `json:"currencies"`
-	Countries  map[string]*countryRecord `json:"countries"`
-	// TimeZones may only be empty until the shape of an entry is settled.
-	TimeZones map[string]json.RawMessage `json:"timeZones"`
+	Users      []userRecord               `json:"users"`
+	Currencies map[string]*int            `json:"currencies"`
+	Countries  map[string]*countryRecord  `json:"countries"`
+	TimeZones  map[string]*timeZoneRecord `json:"timeZones"`
 }
 
 // LoadUserSetup reads the user setup file and returns a new session of user, with the customizing of the file. user may
@@ -227,7 +255,8 @@ func setFormats(date, decimal, time *string, dateFormat, decimalNotation, timeFo
 
 // customizing checks every entry of the customizing sections, in the order of their keys.
 func (setup *userSetup) customizing() (Customizing, error) {
-	c := Customizing{Currencies: map[string]uint8{}, Countries: map[string]Country{}}
+	c := Customizing{Currencies: map[string]uint8{}, Countries: map[string]Country{},
+		TimeZones: map[string]TimeZone{}}
 	for _, key := range slices.Sorted(maps.Keys(setup.Currencies)) {
 		if err := checkKey("currency", key, 5); err != nil {
 			return c, err
@@ -254,10 +283,104 @@ func (setup *userSetup) customizing() (Customizing, error) {
 		}
 		c.Countries[key] = country
 	}
-	if len(setup.TimeZones) > 0 {
-		return c, fmt.Errorf("time zones are not supported yet")
+	for _, key := range slices.Sorted(maps.Keys(setup.TimeZones)) {
+		if err := checkKey("time zone", key, timeZoneKeyLength); err != nil {
+			return c, err
+		}
+		r := setup.TimeZones[key]
+		if r == nil {
+			return c, fmt.Errorf("time zone %s: no rules", key)
+		}
+		zone, err := r.zone()
+		if err != nil {
+			return c, fmt.Errorf("time zone %s: %w", key, err)
+		}
+		c.TimeZones[key] = zone
 	}
 	return c, nil
+}
+
+// zone is the rule set of a record. A daylight saving time rule without any period is accepted: using it is a runtime
+// error.
+func (r *timeZoneRecord) zone() (TimeZone, error) {
+	var z TimeZone
+	if r.UtcOffset == nil || len(*r.UtcOffset) != 7 || (*r.UtcOffset)[0] != '+' && (*r.UtcOffset)[0] != '-' {
+		return z, fmt.Errorf("utcOffset is to be a sign and hhmmss")
+	}
+	offset, ok := timeOfDay((*r.UtcOffset)[1:])
+	if !ok {
+		return z, fmt.Errorf("utcOffset %q is to be a sign and hhmmss", *r.UtcOffset)
+	}
+	if (*r.UtcOffset)[0] == '-' {
+		offset = -offset
+	}
+	z.Offset = offset
+	if r.DST == nil {
+		return z, nil
+	}
+	d := &DST{Fixed: map[int]FixedPeriod{}}
+	if r.DST.Difference == nil {
+		return z, fmt.Errorf("dst has no difference")
+	}
+	if d.Difference, ok = timeOfDay(*r.DST.Difference); !ok {
+		return z, fmt.Errorf("difference %q is to be hhmmss", *r.DST.Difference)
+	}
+	for _, f := range r.DST.Fixed {
+		from, ok1 := localTime(f.From)
+		to, ok2 := localTime(f.To)
+		if !ok1 || !ok2 || f.Year < 1 || f.Year > 9999 {
+			return z, fmt.Errorf("fixed rule of %d: a year, and from and to as yyyymmdd hhmmss, are required", f.Year)
+		}
+		if _, twice := d.Fixed[f.Year]; twice {
+			return z, fmt.Errorf("two fixed rules of %d", f.Year)
+		}
+		d.Fixed[f.Year] = FixedPeriod{from, to}
+	}
+	for _, v := range r.DST.Variable {
+		from, ok1 := v.From.point()
+		to, ok2 := v.To.point()
+		if !ok1 || !ok2 || v.YearFrom < 1 || v.YearFrom > 9999 {
+			return z, fmt.Errorf("variable rule from %d: month 1 to 12, weekday 1 to 7, week 1 to 5 and a time hhmmss "+
+				"are required", v.YearFrom)
+		}
+		d.Variable = append(d.Variable, VariableRule{v.YearFrom, from, to})
+	}
+	slices.SortFunc(d.Variable, func(a, b VariableRule) int { return a.YearFrom - b.YearFrom })
+	for i := 1; i < len(d.Variable); i++ {
+		if d.Variable[i].YearFrom == d.Variable[i-1].YearFrom {
+			return z, fmt.Errorf("two variable rules from %d", d.Variable[i].YearFrom)
+		}
+	}
+	z.DST = d
+	return z, nil
+}
+
+// timeOfDay is the seconds of hhmmss.
+func timeOfDay(s string) (int, bool) {
+	v, ok := digitsValue(s)
+	if !ok || len(s) != 6 || v/10000 > 23 || v/100%100 > 59 || v%100 > 59 {
+		return 0, false
+	}
+	return v/10000*3600 + v/100%100*60 + v%100, true
+}
+
+// localTime reads yyyymmdd hhmmss.
+func localTime(s string) (LocalTime, bool) {
+	if len(s) != 15 || s[8] != ' ' {
+		return 0, false
+	}
+	v, ok1 := digitsValue(s[:8])
+	second, ok2 := timeOfDay(s[9:])
+	if !ok1 || !ok2 || !validDate(v/10000, v/100%100, v%100) {
+		return 0, false
+	}
+	return LocalTime(int64(dayNumber(v/10000, v/100%100, v%100))*secondsPerDay + int64(second)), true
+}
+
+func (r yearlyPointRecord) point() (YearlyPoint, bool) {
+	second, ok := timeOfDay(r.Time)
+	ok = ok && r.Month >= 1 && r.Month <= 12 && r.Weekday >= 1 && r.Weekday <= 7 && r.Week >= 1 && r.Week <= 5
+	return YearlyPoint{r.Month, r.Weekday, r.Week, second}, ok
 }
 
 // checkKey checks a key of a customizing section: 1 to length characters, as a key field holds them.
