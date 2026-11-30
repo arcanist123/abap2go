@@ -769,8 +769,8 @@ from the program.
     - An `f` NaN converted to an integer type raises `CX_SY_CONVERSION_OVERFLOW`, as every value outside the value
       range does.
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
-    are not compiled yet) and the two cases of `DECIMALS` on an `f` and a decimal floating point number, which are
-    decided and not implemented yet ([compiler_roadmap.md](compiler_roadmap.md), "Next"). How the rules of `EXPONENT` on an `f` are read is in
+    are not compiled yet) and `DECIMALS` on an `f` in scientific notation, which is decided and not implemented yet
+    ([compiler_roadmap.md](compiler_roadmap.md), "Next"). How the rules of `EXPONENT` on an `f` are read is in
     [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the
     documentation names no runtime error. The `ipow( )` rule converts the exponent once, so it costs less than the
     earlier one, an `f` NaN into an integer type takes the path of an infinity, which drops branches, and none of the
