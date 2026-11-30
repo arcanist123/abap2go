@@ -1,5 +1,5 @@
-// exp and ln in decimal floating point, ported from IBM's decNumber library (decExpOp and decLnOp of
-// decNumber.c, version 3.68), in the settings of IEEE 754 decimal128.
+// exp, ln and log10 in decimal floating point, ported from IBM's decNumber library (decExpOp, decLnOp and
+// decNumberLog10 of decNumber.c, version 3.68), in the settings of IEEE 754 decimal128.
 //
 // A result is almost always correctly rounded, but not in every case: the error stays below one unit in the last
 // place. Which cases differ follows from the precision and the rounding of every step, so the port keeps each of
@@ -163,17 +163,19 @@ func dnMultiply(a, b dn, set dnContext, st *dnStatus) dn {
 	return dnRound(neg, new(big.Int).Mul(a.coef, b.coef), a.exp+b.exp, false, set, st)
 }
 
-// dnDivide is a / b for a positive integer b with exponent 0. An exact quotient has no trailing zeros beyond the
-// exponent of a.
+// dnDivide is a / b for a non-zero finite b, correctly rounded. An exact quotient has no trailing zeros beyond the
+// ideal exponent, that of a less that of b.
 func dnDivide(a, b dn, set dnContext, st *dnStatus) dn {
+	neg := a.neg != b.neg
+	ideal := a.exp - b.exp
 	if a.coef.Sign() == 0 {
-		return dnRound(a.neg, a.coef, a.exp, false, set, st)
+		return dnRound(neg, a.coef, ideal, false, set, st)
 	}
 	shift := max(0, set.digits+1+dnDigits(b.coef)-dnDigits(a.coef))
 	q, m := new(big.Int).QuoRem(new(big.Int).Mul(a.coef, pow10(shift)), b.coef, new(big.Int))
-	exp := a.exp - shift
+	exp := ideal - shift
 	if m.Sign() == 0 {
-		for exp < a.exp {
+		for exp < ideal {
 			t, r := new(big.Int).QuoRem(q, bigTen, new(big.Int))
 			if r.Sign() != 0 {
 				break
@@ -182,7 +184,7 @@ func dnDivide(a, b dn, set dnContext, st *dnStatus) dn {
 			exp++
 		}
 	}
-	return dnRound(a.neg, q, exp, m.Sign() != 0, set, st)
+	return dnRound(neg, q, exp, m.Sign() != 0, set, st)
 }
 
 // The context of the terms of the series of exp (tset) and of its divisor (dset).
@@ -393,6 +395,30 @@ func dnLn(x dn, set dnContext) dn {
 	return dnRound(a.neg, a.coef, a.exp, a.coef.Sign() != 0, set, &ignore)
 }
 
+// dnMaxMath is DEC_MAX_MATH, the limit of the exponents of the working contexts of the mathematical functions.
+const dnMaxMath = 999999
+
+// dnLog10 is the logarithm to base 10 of a positive finite x in the context set, of at most 40 digits: an exact power
+// of ten gives its exponent as an integer, any other x ln(x) / ln(10), each in a working context with a few more
+// digits and the final quotient in one with the digits of set and the wide limits of the working contexts.
+func dnLog10(x dn, set dnContext) dn {
+	var st dnStatus
+	n := x.digits()
+	if q, m := new(big.Int).QuoRem(x.coef, pow10(n-1), new(big.Int)); m.Sign() == 0 && q.Cmp(bigOne) == 0 {
+		e := dnInt(int64(x.exp + n - 1))
+		return dnRound(e.neg, e.coef, 0, false, set, &st)
+	}
+	work := dnContext{digits: max(n+6, set.digits) + 3, emax: dnMaxMath, emin: -dnMaxMath}
+	a := dnLn(x, work)
+	if a.isZero() {
+		return a
+	}
+	work.digits = set.digits + 3
+	b := dnLn(dnInt(10), work)
+	work.digits = set.digits
+	return dnDivide(a, b, work, &st)
+}
+
 // dnIsOne tells whether a positive x is 1.
 func dnIsOne(x dn) bool { return x.exp <= 0 && x.coef.Cmp(pow10(-x.exp)) == 0 }
 
@@ -411,5 +437,11 @@ func dfExp(a decimal) (decimal, bool) {
 // dfLn is log( a ) in decfloat34 for a finite a above 0.
 func dfLn(a decimal) decimal {
 	r := dnLn(dn{coef: a.coef, exp: a.exp}, decimal128Context)
+	return decimal{neg: r.neg, coef: new(big.Int).Set(r.coef), exp: r.exp}
+}
+
+// dfLog10 is log10( a ) in decfloat34 for a finite a above 0.
+func dfLog10(a decimal) decimal {
+	r := dnLog10(dn{coef: a.coef, exp: a.exp}, decimal128Context)
 	return decimal{neg: r.neg, coef: new(big.Int).Set(r.coef), exp: r.exp}
 }

@@ -12,7 +12,8 @@ import (
 // The operands, expressions and logical expressions of the test cells, as far as the generic path runs them: operands
 // by name, offsets and lengths, number, text and string literals, abap_true and abap_false, + - * / DIV MOD ** with
 // ABAP's priorities, parentheses, signs, abs( ), sign( ), ceil( ), floor( ), trunc( ),
-// frac( ), sqrt( ), exp( ), log( ), ipow( base = exp = ), nmax( val1 = ... ), nmin( ),
+// frac( ), sqrt( ), exp( ), log( ), log10( ), the trigonometric and hyperbolic functions, ipow( base = exp = ),
+// nmax( val1 = ... ), nmin( ),
 // round( val = dec = prec = mode = ), rescale( ), strlen( ), CONV type( ), comparisons,
 // BETWEEN, IS [NOT] INITIAL, the string, byte and bit operators, NOT, AND, OR and EQUIV. Anything else makes a cell
 // unsupported.
@@ -22,15 +23,17 @@ type cellNode struct {
 	op   string // "" for a data object, else + - * / DIV MOD ** neg plus abs sqrt ipow
 	args []*cellNode
 	// of a data object: its type and value, which panics with the exception of a subfield or of CONV
-	value    func() (Type, any)
-	generic  bool
-	static   bool  // statically typed, not a field symbol of a generic type
+	value     func() (Type, any)
+	generic   bool
+	static    bool  // statically typed, not a field symbol of a generic type
 	convType  *Type // set for CONV type( ... )
 	precision bool  // round( ) or rescale( ) with prec instead of dec
 }
 
 // isFunction reports a built-in function of a single data object, a value of its own in a comparison.
-func (n *cellNode) isFunction() bool { return slices.Contains(functionNames, n.op) && n.args[0].op == "" }
+func (n *cellNode) isFunction() bool {
+	return slices.Contains(functionNames, n.op) && n.args[0].op == ""
+}
 
 func (n *cellNode) isArithmetic() bool { return n.op != "" && !n.isFunction() }
 
@@ -73,6 +76,26 @@ func (n *cellNode) expr() Expr {
 		return Exp(n.args[0].expr())
 	case "log":
 		return Log(n.args[0].expr())
+	case "log10":
+		return Log10(n.args[0].expr())
+	case "sin":
+		return Sin(n.args[0].expr())
+	case "cos":
+		return Cos(n.args[0].expr())
+	case "tan":
+		return Tan(n.args[0].expr())
+	case "asin":
+		return Asin(n.args[0].expr())
+	case "acos":
+		return Acos(n.args[0].expr())
+	case "atan":
+		return Atan(n.args[0].expr())
+	case "sinh":
+		return Sinh(n.args[0].expr())
+	case "cosh":
+		return Cosh(n.args[0].expr())
+	case "tanh":
+		return Tanh(n.args[0].expr())
 	case "ipow":
 		return Ipow(n.args[0].expr(), n.args[1].expr())
 	case "nmax", "nmin":
@@ -208,7 +231,8 @@ var (
 	numberLiteral = regexp.MustCompile(`^-?\d+$`)
 	subfield      = regexp.MustCompile(`^(\w+)(?:\+(\w+))?(?:\((\w+)\))?$`)
 	// the built-in functions of one argument
-	functionNames = []string{"abs", "sign", "ceil", "floor", "trunc", "frac", "sqrt", "exp", "log"}
+	functionNames = []string{"abs", "sign", "ceil", "floor", "trunc", "frac", "sqrt", "exp", "log", "log10", "sin", "cos",
+		"tan", "asin", "acos", "atan", "sinh", "cosh", "tanh"}
 )
 
 func (p *exprParser) primary() *cellNode {

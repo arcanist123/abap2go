@@ -103,8 +103,32 @@ func floatSpecialUnary(fn unaryFn, a float64) float64 {
 			return 0
 		}
 		return a
+	case fnSin, fnCos, fnTan: // also for a NaN
+		raise(errArgOutOfDomain)
+	case fnAsin, fnAcos:
+		if math.IsInf(a, 0) {
+			raise(errArgOutOfDomain)
+		}
+		return a
+	case fnAtan:
+		if math.IsInf(a, 0) {
+			return math.Copysign(math.Pi/2, a)
+		}
+		return a
+	case fnSinh:
+		return a
+	case fnCosh:
+		if math.IsNaN(a) {
+			return a
+		}
+		return math.Inf(1)
+	case fnTanh:
+		if math.IsInf(a, 0) {
+			return math.Copysign(1, a)
+		}
+		return a
 	}
-	// sqrt( ) and log( )
+	// sqrt( ), log( ) and log10( )
 	if math.IsInf(a, -1) {
 		raise(errArgOutOfDomain)
 	}
@@ -230,7 +254,7 @@ func dfSpecialUnary(fn unaryFn, a decimal) decimal {
 		}
 		return a
 	}
-	// sqrt( ) and log( )
+	// sqrt( ), log( ) and log10( )
 	if a.isInf() && a.neg {
 		raise(errArgOutOfDomain)
 	}

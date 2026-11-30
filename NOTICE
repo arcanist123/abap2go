@@ -11,3 +11,16 @@ are in LICENSES/.
 - open-steamgate (https://github.com/oisee/open-steamgate), Copyright (c) 2026 Alice Vinogradova and contributors:
   the formatting of IF_OO_ADT_CLASSRUN_OUT~WRITE in runtime/go/abap/console.go follows
   src/classrun/zcl_osd_classrun_out.clas.abap; the report build layout follows tools/gogen/osabap.mjs.
+
+The floating point functions of runtime/go/abap are ported from the following libraries, each under the licence its
+files name in their headers:
+
+- CORE-MATH (https://core-math.gitlabpages.inria.fr/), Copyright (c) 2022-2026 Paul Zimmermann, Alexei Sibidanov
+  and Tom Hubrecht, MIT License (LICENSES/core-math.txt): sin, cos, tan, asin, acos and atan in fcoremath.go,
+  fsincos.go and ftan.go, with their tables in fcoremath_data.go.
+- Arm optimized-routines, Copyright (c) 2018-2026 Arm Limited, MIT OR Apache-2.0 WITH LLVM-exception: pow, exp
+  and log in fpow.go, fexplog.go and their tables.
+- fdlibm of Sun Microsystems as the GNU C library 2.31 carries it, Copyright (C) 1993 by Sun Microsystems, Inc.,
+  freely granted with its notice preserved: expm1, sinh, cosh, tanh and log10 in fhyper.go.
+- IBM's decNumber library 3.68, Copyright (c) 1995-2009 International Business Machines Corporation and others,
+  ICU License (the notice in decnumber.go): exp, ln and log10 in decnumber.go.
