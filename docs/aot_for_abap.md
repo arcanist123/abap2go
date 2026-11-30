@@ -667,9 +667,12 @@ from the program.
      the current platform", and the platform abap2go fixes is the GNU C library's mathematical functions in their
      form without fused multiply-add (or other variants chosen by processor features), ported to Go, so that a
      result does not depend on the machine. Calling the C library at run time is ruled out for the same reason:
-     its last bit changes with its version and with the processor. `**` is ported
-     ([spec/calculation.md](spec/calculation.md), "Calculation type f"); the floating point functions follow with
-     their specification.
+     its last bit changes with its version and with the processor. `**`, `exp` and `log` are
+     ported ([spec/calculation.md](spec/calculation.md), "Calculation type f"); the other floating point functions
+     follow with their specification.
+     *Decimal floating point (2026-11-30):* `exp` and `log` in `decfloat34` reproduce IBM's decNumber library, ported
+     to Go, rather than being correctly rounded ([spec/calculation.md](spec/calculation.md), "Calculation type
+     decfloat34").
   2. *List columns:* list positions count display columns, not characters (reopened in the hosting decision).
      Fix: a display width per character, as `cl_abap_list_utilities` describes it.
   3. *Behaviour the documentation leaves unspecified:* the order of equal keys after `SORT` without `STABLE`,
@@ -793,7 +796,7 @@ from the program.
     - `log( )` and `log10( )` of an `f` zero raise `CX_SY_ARG_OUT_OF_DOMAIN`, as every argument outside the
       definition range (> 0) does, for `f` as for `decfloat34`.
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
-    are not compiled yet) and `log( )` and `log10( )` (not in the runtime yet). How the rules of `EXPONENT` on an
+    are not compiled yet) and `log10( )` (not in the runtime yet). How the rules of `EXPONENT` on an
     `f` are read is in [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the
     documentation names no runtime error. The `ipow( )` rule converts the exponent once, so it costs less than the
     earlier one, an `f` NaN into an integer type takes the path of an infinity, which drops branches, the decimals of an

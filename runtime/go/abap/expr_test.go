@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -26,7 +27,7 @@ type cellNode struct {
 }
 
 // isFunction reports a built-in function of a single data object, a value of its own in a comparison.
-func (n *cellNode) isFunction() bool { return (n.op == "abs" || n.op == "sqrt") && n.args[0].op == "" }
+func (n *cellNode) isFunction() bool { return slices.Contains(functionNames, n.op) && n.args[0].op == "" }
 
 func (n *cellNode) isArithmetic() bool { return n.op != "" && !n.isFunction() }
 
@@ -55,6 +56,10 @@ func (n *cellNode) expr() Expr {
 		return Abs(n.args[0].expr())
 	case "sqrt":
 		return Sqrt(n.args[0].expr())
+	case "exp":
+		return Exp(n.args[0].expr())
+	case "log":
+		return Log(n.args[0].expr())
 	case "ipow":
 		return Ipow(n.args[0].expr(), n.args[1].expr())
 	}
@@ -170,6 +175,8 @@ func (p *exprParser) signed() *cellNode {
 var (
 	numberLiteral = regexp.MustCompile(`^-?\d+$`)
 	subfield      = regexp.MustCompile(`^(\w+)(?:\+(\w+))?(?:\((\w+)\))?$`)
+	// the built-in functions of one argument
+	functionNames = []string{"abs", "sqrt", "exp", "log"}
 )
 
 func (p *exprParser) primary() *cellNode {
@@ -179,7 +186,7 @@ func (p *exprParser) primary() *cellNode {
 		n := p.sum()
 		p.expect(")")
 		return n
-	case tok == "abs(" || tok == "sqrt(":
+	case slices.Contains(functionNames, strings.TrimSuffix(tok, "(")) && strings.HasSuffix(tok, "("):
 		x := p.sum()
 		p.expect(")")
 		return &cellNode{op: strings.TrimSuffix(tok, "("), args: []*cellNode{x}}

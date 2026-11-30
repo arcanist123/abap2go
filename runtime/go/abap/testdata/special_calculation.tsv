@@ -2459,7 +2459,7 @@ decfloat34[5]	nmin( val1 = a val2 = 1 )	decfloat34[@NaN]	-	-	1E+0000
 decfloat34[5]	nmax( val1 = 1 val2 = a )	decfloat34[@NaN]	-	-	NaN
 decfloat34[5]	nmin( val1 = 1 val2 = a )	decfloat34[@NaN]	-	-	NaN
 f[5]	sqrt( a )	f[-1]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,4014000000000000
-f[5]	log( a )	f[0]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	log( a )	f[0]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,4014000000000000
 f[5]	log( a )	f[-1]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,4014000000000000
 f[5]	exp( a )	f[100000]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
 f[5]	a ** -1	f[0]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000

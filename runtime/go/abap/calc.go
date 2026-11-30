@@ -108,6 +108,12 @@ func Abs(x Expr) Expr { return unary{fn: fnAbs, x: x} }
 // Sqrt is sqrt( x ), a floating point function.
 func Sqrt(x Expr) Expr { return unary{fn: fnSqrt, x: x} }
 
+// Exp is exp( x ), a floating point function.
+func Exp(x Expr) Expr { return unary{fn: fnExp, x: x} }
+
+// Log is log( x ), the natural logarithm, a floating point function.
+func Log(x Expr) Expr { return unary{fn: fnLog, x: x} }
+
 // Ipow is ipow( base = base exp = exp ). The exponent does not count for the calculation type; it is calculated on
 // its own and converted to i.
 func Ipow(base, exp Expr) Expr { return ipow{base: base, exp: exp} }
@@ -468,6 +474,8 @@ const (
 	fnNegate unaryFn = iota + 1
 	fnAbs
 	fnSqrt
+	fnExp
+	fnLog
 )
 
 type unary struct {
@@ -477,7 +485,7 @@ type unary struct {
 
 func (u unary) scan(s *scanState) {
 	u.x.scan(s)
-	if u.fn == fnSqrt {
+	if u.fn == fnSqrt || u.fn == fnExp || u.fn == fnLog {
 		s.float = true
 	}
 }
@@ -499,6 +507,17 @@ func (u unary) eval(c *calc) num {
 			return num{f: 0 - x.f}
 		case fnAbs:
 			return num{f: math.Abs(x.f)}
+		case fnExp:
+			r := libmExp(x.f)
+			if math.IsInf(r, 0) {
+				raise(errArithmeticOverflow)
+			}
+			return num{f: r}
+		case fnLog:
+			if x.f <= 0 {
+				raise(errArgOutOfDomain)
+			}
+			return num{f: libmLog(x.f)}
 		}
 		if x.f < 0 {
 			raise(errArgOutOfDomain)
@@ -513,6 +532,17 @@ func (u unary) eval(c *calc) num {
 			return num{d: x.d.negated()}
 		case fnAbs:
 			return num{d: x.d.abs()}
+		case fnExp:
+			r, ok := dfExp(x.d)
+			if !ok {
+				raise(errArithmeticOverflow)
+			}
+			return num{d: r}
+		case fnLog:
+			if x.d.neg || x.d.isZero() {
+				raise(errArgOutOfDomain)
+			}
+			return num{d: dfLn(x.d)}
 		}
 		return num{d: c.dfSqrt(x.d)}
 	}

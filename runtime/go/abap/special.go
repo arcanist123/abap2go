@@ -70,7 +70,7 @@ func floatSpecialPow(a, b float64) float64 {
 	return libmPow(a, b)
 }
 
-// floatSpecialUnary is - a, abs( a ) or sqrt( a ) of an f special value. None of them overflows.
+// floatSpecialUnary is - a, abs( a ), sqrt( a ), exp( a ) or log( a ) of an f special value. None of them overflows.
 func floatSpecialUnary(fn unaryFn, a float64) float64 {
 	switch fn {
 	case fnNegate:
@@ -83,7 +83,13 @@ func floatSpecialUnary(fn unaryFn, a float64) float64 {
 			return floatPosNaN
 		}
 		return math.Inf(1)
+	case fnExp:
+		if math.IsInf(a, -1) {
+			return 0
+		}
+		return a
 	}
+	// sqrt( ) and log( )
 	if math.IsInf(a, -1) {
 		raise(errArgOutOfDomain)
 	}
@@ -187,14 +193,20 @@ func dfSpecialPow(a, b decimal) decimal {
 	return zero
 }
 
-// dfSpecialUnary is - a, abs( a ) or sqrt( a ) of a decimal floating point special value.
+// dfSpecialUnary is - a, abs( a ), sqrt( a ), exp( a ) or log( a ) of a decimal floating point special value.
 func dfSpecialUnary(fn unaryFn, a decimal) decimal {
 	switch fn {
 	case fnNegate:
 		return a.negated()
 	case fnAbs:
 		return a.abs()
+	case fnExp:
+		if a.isInf() && a.neg {
+			return decimal{coef: zeroCoef()}
+		}
+		return a
 	}
+	// sqrt( ) and log( )
 	if a.isInf() && a.neg {
 		raise(errArgOutOfDomain)
 	}
