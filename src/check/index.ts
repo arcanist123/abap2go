@@ -8,7 +8,6 @@ import * as abaplint from "@abaplint/core";
 import { unicodeAdditions } from "./additions";
 import { caseOperands } from "./case";
 import { argumentParentheses } from "./comparison";
-import { continueOutsideLoop } from "./loops";
 import { numberLiteralLength } from "./literals";
 import { stringOperands } from "./string_operands";
 import { structureOffsets } from "./structure_offset";
@@ -16,8 +15,8 @@ import { substringBounds } from "./substring";
 import { valueLiteral } from "./value";
 import { Check } from "./input";
 
-const CHECKS: readonly Check[] = [continueOutsideLoop, numberLiteralLength, substringBounds, argumentParentheses,
-  caseOperands, valueLiteral, unicodeAdditions, stringOperands, structureOffsets];
+const CHECKS: readonly Check[] = [numberLiteralLength, substringBounds, argumentParentheses, caseOperands,
+  valueLiteral, unicodeAdditions, stringOperands, structureOffsets];
 
 /**
  * The findings of layer 2 in every ABAP object of the registry that passed layer 1. An object with a finding of

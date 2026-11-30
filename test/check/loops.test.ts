@@ -2,7 +2,8 @@ import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { classrun, syntaxCheck } from "../harness";
 
-// CONTINUE is expected to be a syntax error outside DO, WHILE, LOOP and SELECT, in every processing block.
+// CONTINUE is expected to be a syntax error outside DO, WHILE, LOOP and SELECT, in every processing block. abaplint
+// reports it.
 
 const outside: [string, string][] = [
   ["in IF", "IF 1 = 1.\nCONTINUE.\nENDIF."],
@@ -13,17 +14,17 @@ for (const [name, body] of outside) {
   test(`CONTINUE outside a loop, ${name}, in a method`, () => {
     const findings = syntaxCheck("clas", classrun(body));
     assert.equal(findings.length, 1, findings.join("\n"));
-    assert.match(findings[0], /: CONTINUE is only possible in a loop \[continue_outside_loop\]$/);
+    assert.match(findings[0], /: CONTINUE can only be used in loops \[check_syntax\]$/);
   });
   test(`CONTINUE outside a loop, ${name}, in a report`, () => {
     assert.deepEqual(syntaxCheck("prog", `REPORT zprobe.\n${body}`).map(f => f.replace(/^\d+:\d+: /, "")),
-      ["CONTINUE is only possible in a loop [continue_outside_loop]"]);
+      ["CONTINUE can only be used in loops [check_syntax]"]);
   });
 }
 
 test("CONTINUE outside a loop, in a FORM", () => {
   assert.deepEqual(syntaxCheck("prog", "REPORT zprobe.\nSTART-OF-SELECTION.\nPERFORM f.\nFORM f.\nCONTINUE.\nENDFORM."),
-    ["5:1: CONTINUE is only possible in a loop [continue_outside_loop]"]);
+    ["5:1: CONTINUE can only be used in loops [check_syntax]"]);
 });
 
 const inside: [string, string][] = [

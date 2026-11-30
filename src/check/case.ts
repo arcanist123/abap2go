@@ -2,8 +2,7 @@ import * as abaplint from "@abaplint/core";
 import { operandParentheses } from "./comparison";
 import { CheckInput, issueAt } from "./input";
 import {
-  builtInCall, isArithmetic, isBitExpression, isCalculation, isDataObject, isNumericFunction, parenthesized,
-  unnamedArgument, word,
+  builtInCall, isBitExpression, isCalculation, isNumericFunction, parenthesized, word,
 } from "./operand";
 
 const { Expressions, Statements, Structures, Nodes } = abaplint;
@@ -13,8 +12,9 @@ type StatementNode = abaplint.Nodes.StatementNode;
 
 /**
  * The operands of CASE and WHEN (docs/spec/comparison.md, "CASE"). After CASE, parentheses are possible only around a
- * calculation. After WHEN nothing is calculated: no expression, no parentheses, and of the built-in functions only a
- * numeric one of a data object.
+ * calculation. After WHEN there is no string, bit or table expression, no parentheses, and of the built-in functions
+ * only a numeric one. That nothing is calculated there, no arithmetic expression and a numeric function only of a data
+ * object, is a finding of abaplint.
  */
 export function caseOperands(input: CheckInput): abaplint.Issue[] {
   const issues: abaplint.Issue[] = [];
@@ -69,9 +69,7 @@ function whenValues(statement: StatementNode, input: CheckInput): abaplint.Issue
 function whenMessage(source: ExpressionNode, input: CheckInput): string | undefined {
   const children = source.getChildren();
   const keyword = word(children[0]);
-  if (isArithmetic(source, input)) {
-    return "Arithmetic expression not allowed after WHEN";
-  } else if (keyword === "(") {
+  if (keyword === "(") {
     return "Parentheses not allowed after WHEN";
   } else if (children.some(c => word(c) === "&&") || children[0]?.get() instanceof Expressions.StringTemplate) {
     return "String expression not allowed after WHEN";
@@ -88,14 +86,8 @@ function whenMessage(source: ExpressionNode, input: CheckInput): string | undefi
   }
 
   const call = builtInCall(source, input);
-  if (call === undefined) {
-    return undefined;
-  } else if (!isNumericFunction(call)) {
-    return `Built-in function "${call.name}" not allowed after WHEN, only a numeric function`;
-  }
-  const argument = unnamedArgument(call);
-  if (abaplint.BuiltIn.hasUnnamedArgument(call.name) && argument !== undefined && isDataObject(argument)) {
+  if (call === undefined || isNumericFunction(call)) {
     return undefined;
   }
-  return `Built-in function "${call.name}" not allowed after WHEN, only a function of a data object`;
+  return `Built-in function "${call.name}" not allowed after WHEN, only a numeric function`;
 }

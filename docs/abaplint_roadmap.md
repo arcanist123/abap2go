@@ -532,7 +532,8 @@ Removed 2026-11-27, since abaplint reports them:
 - a missing, unknown or repeated argument of `abs( )`, `sqrt( )`, `ipow( )` or `strlen( )`
 
 Moved to layer 2 on 2026-11-28, since abaplint does not report them; each goes once a release does:
-- [x] `CONTINUE` outside a loop, in every processing block (`src/check/loops.ts`): issue
+- [x] `CONTINUE` outside a loop, in every processing block (abaplint's finding since 2.120.127, the layer 2 check is
+  gone, 2026-11-30): issue
   [#3660](https://github.com/abaplint/abaplint/issues/3660), with
   [PR #4653](https://github.com/abaplint/abaplint/pull/4653) of another author open (updated 2026-11-27). Its copy,
   waiting PR [arcanist123/abaplint#14](https://github.com/arcanist123/abaplint/pull/14), is closed (2026-11-28)
@@ -683,18 +684,23 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-The patch holds the PRs that the pinned release, 2.120.126 (2026-11-29), does not contain, and the waiting PRs on the
-fork; `patches/abaplint-prs.txt` is the list, `patches/abaplint-skipped.txt` what is left out.
+The patch holds the PRs that the pinned release, 2.120.127 (2026-11-30), does not contain, and the waiting PRs on the
+fork (none at present); `patches/abaplint-prs.txt` is the list, `patches/abaplint-skipped.txt` what is left out. It also
+holds the other upstream commits on `main` up to the last of these.
 
 | PR | What |
 |---|---|
 | [#4874](https://github.com/abaplint/abaplint/pull/4874) | the result type of numeric functions in the calculation type |
-| [#4879](https://github.com/abaplint/abaplint/pull/4879) | a numeric constant with `VALUE IS INITIAL` is 0 |
-| [#4880](https://github.com/abaplint/abaplint/pull/4880) | `CLEAR ... WITH NULL` |
-| arcanist123/abaplint#49 | `sqrt( )`, `exp( )` and `log( )` of a decimal floating point number |
-| arcanist123/abaplint#86 | the operand after `EXACT` in a calculation |
+| [#4882](https://github.com/abaplint/abaplint/pull/4882) | `sy` components typed with data elements (open) |
+| [#4892](https://github.com/abaplint/abaplint/pull/4892) | `sqrt( )`, `exp( )` and `log( )` of a decimal floating point number |
+| [#4895](https://github.com/abaplint/abaplint/pull/4895) | an arithmetic expression after `WHEN` is an error (its layer 2 check is gone) |
+| [#4896](https://github.com/abaplint/abaplint/pull/4896) | the operand after `EXACT` in a calculation |
+| [#4897](https://github.com/abaplint/abaplint/pull/4897) | `dec`, `prec` and `mode` of `round( )` and `rescale( )` are converted to `i` |
+| [#4900](https://github.com/abaplint/abaplint/pull/4900) | arguments of type `i` of built-in functions are converted to `i` |
 
 Released and out of the patch:
+- in 2.120.127: #4879 and #4880, and [#4653](https://github.com/abaplint/abaplint/pull/4653) of another author
+  (`CONTINUE` outside a loop, its layer 2 check is gone)
 - in 2.120.126: #4631, #4741 (its layer 2 check is gone since 2026-11-29), #4849 to #4851, #4853, #4854, #4857,
   #4862, #4863, #4865 and #4875
 - in 2.120.125: [PR #4739](https://github.com/abaplint/abaplint/pull/4739) (`RETRY` outside a `CATCH` block,

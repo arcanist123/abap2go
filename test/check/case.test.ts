@@ -103,9 +103,14 @@ for (const operand of ["abs( ( a ) )", "( abs( ( a ) ) )"]) {
 }
 
 const refusedValues: [string, string][] = [];
-const refuse = (message: string, ...values: string[]) => values.forEach(v => refusedValues.push([v, message]));
+const refuseAs = (key: string, message: string, ...values: string[]) =>
+  values.forEach(v => refusedValues.push([v, `${message} [${key}]`]));
+/** A finding of layer 2. */
+const refuse = (message: string, ...values: string[]) => refuseAs("when_operand", message, ...values);
+/** A finding of abaplint, layer 1. */
+const refuseByAbaplint = (message: string, ...values: string[]) => refuseAs("check_syntax", message, ...values);
 
-refuse("Arithmetic expression not allowed after WHEN", "b + 1", "b - 1", "b * 2", "b / 2", "b ** 2", "b MOD 2",
+refuseByAbaplint("Arithmetic expression not allowed after WHEN", "b + 1", "b - 1", "b * 2", "b / 2", "b ** 2", "b MOD 2",
   "b DIV 2", "- b", "+ b", "- 1", "( b + 1 )", "1 OR b * 2", "b + 1 OR 2", "1 OR 2 OR - b", "lcl=>get( ) + 1",
   "abs( b ) + 1", "lines( tab ) + 1", "CONV i( b ) + 1", "ipow( base = b exp = 2 )", "nmax( val1 = a val2 = b )",
   "nmin( val1 = a val2 = b )", "round( val = f dec = 1 )", "abs( b + 0 )", "abs( - b )", "abs( strlen( s ) )",
@@ -128,12 +133,12 @@ for (const [value, name] of [["abs( lcl=>get( ) )", "abs"], ["abs( tab[ 1 ] )", 
   ["abs( VALUE i( ) )", "abs"], ["abs( ( b ) )", "abs"], ["lines( VALUE ty_strings( ) )", "lines"],
   ["strlen( condense( s ) )", "strlen"], ["strlen( c && s )", "strlen"], ["count( val = s sub = 'a' )", "count"],
   ["find( val = s sub = 'a' )", "find"], ["1 OR abs( lcl=>get( ) )", "abs"]]) {
-  refuse(`Built-in function "${name}" not allowed after WHEN, only a function of a data object`, value);
+  refuseByAbaplint(`Built-in function "${name}" not allowed after WHEN, only a function of a data object`, value);
 }
 
 for (const [value, message] of refusedValues) {
   test(`WHEN refused: ${value}`, () => {
-    assert.deepEqual(caseOf("a", value), [`${message} [when_operand]`]);
+    assert.deepEqual(caseOf("a", value), [message]);
   });
 }
 
