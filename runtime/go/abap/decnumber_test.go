@@ -9,8 +9,9 @@ import (
 	"testing"
 )
 
-// TestDecNumberFile compares dfExp and dfLn with the lines of the file named by ABAP2GO_DECNUMBER_CASES: exp or log,
-// the operand and the expected result as decNumber writes numbers, separated by tabs, "Infinity" for an overflow.
+// TestDecNumberFile compares dfExp, dfLn and dfLog10 with the lines of the file named by ABAP2GO_DECNUMBER_CASES:
+// exp, log or log10, the operand and the expected result as decNumber writes numbers, separated by tabs, "Infinity"
+// for an overflow.
 func TestDecNumberFile(t *testing.T) {
 	name := os.Getenv("ABAP2GO_DECNUMBER_CASES")
 	if name == "" {
@@ -52,6 +53,8 @@ func TestDecNumberFile(t *testing.T) {
 			got, ok = dfExp(a)
 		case "log":
 			got = dfLn(a)
+		case "log10":
+			got = dfLog10(a)
 		default:
 			t.Fatalf("function %q", p[0])
 		}

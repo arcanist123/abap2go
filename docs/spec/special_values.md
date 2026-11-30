@@ -133,6 +133,12 @@ is expected to be the positive `NaN` for either sign.
 | `sqrt( a )` | `+Inf` | domain | same NaN | `+Inf` | domain | same NaN |
 | `exp( a )` | `+Inf` | 0 | same NaN | `+Inf` | 0 | same NaN |
 | `log( a )`, `log10( a )` | `+Inf` | domain | same NaN | `+Inf` | domain | same NaN |
+| `sin`, `cos`, `tan` | domain | domain | domain | unsupported | unsupported | unsupported |
+| `asin`, `acos` | domain | domain | same NaN | unsupported | unsupported | unsupported |
+| `atan( a )` | pi/2 | -pi/2 | same NaN | unsupported | unsupported | unsupported |
+| `sinh( a )` | `+Inf` | `-Inf` | same NaN | unsupported | unsupported | unsupported |
+| `cosh( a )` | `+Inf` | `+Inf` | same NaN | unsupported | unsupported | unsupported |
+| `tanh( a )` | 1 | -1 | same NaN | unsupported | unsupported | unsupported |
 | `ceil`, `floor`, `trunc` | `a` | `a` | same NaN | `a` | `a` | same NaN |
 | `frac( a )` | 0 | -0 | same NaN | `NaN` | `NaN` | same NaN |
 | `nmax( val1 = a val2 = 1 )` | `+Inf` | 1 | `a` | `+Inf` | 1 | 1 |
@@ -151,7 +157,11 @@ value as it is; with `prec` a NaN passes and an infinity raises `CX_SY_OPERATION
 and raises `CX_SY_OPERATION_FAILURE` for an infinity. A special value of `dec`, `prec` or `mode` raises as in a move
 into an `i`.
 
-"domain" is `CX_SY_ARG_OUT_OF_DOMAIN`. None of these raises an overflow: in `f`, `- a` of an infinity stores an
+"domain" is `CX_SY_ARG_OUT_OF_DOMAIN`, "unsupported" `CX_SY_UNSUPPORTED_FUNCTION` (the trigonometric and hyperbolic
+functions have no `decfloat34` form, so only a generic operand gets there: [calculation.md](calculation.md),
+"Functions"). `sin`, `cos` and `tan` raise for a NaN as well, while the other functions pass it on; `sinh` and `cosh`
+of an infinity give an infinity without an overflow, which a finite argument beyond their range raises.
+None of the functions above raises an overflow: in `f`, `- a` of an infinity stores an
 infinity, although `0 - a` raises.
 
 **`ipow( )`** with a special base: exponent 0 gives 1; otherwise a NaN stays the NaN, an `f` infinity raises
@@ -253,7 +263,7 @@ code is 1. Every operation on special values finishes.
 
 - Not covered yet: `SORT`, table keys, `READ TABLE`, `DELETE ADJACENT DUPLICATES`, `COLLECT`, parameter passing (a
   parameter of the same type is expected to take the value unchanged), Open SQL, `out->write( )` of a special value,
-  the other built-in functions (trigonometric and hyperbolic functions).
+  the numeric functions `factorial` and `binomial`.
 - NaNs with other payloads can only come from casts onto raw bytes, which depend on ABAP's memory layout and are
   refused at build time.
 - `DO n TIMES` with an arithmetic expression whose result is special has no cells: the result is moved into an `i`

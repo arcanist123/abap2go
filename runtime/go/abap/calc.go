@@ -130,6 +130,36 @@ func Exp(x Expr) Expr { return unary{fn: fnExp, x: x} }
 // Log is log( x ), the natural logarithm, a floating point function.
 func Log(x Expr) Expr { return unary{fn: fnLog, x: x} }
 
+// Log10 is log10( x ), the logarithm to base 10, a floating point function.
+func Log10(x Expr) Expr { return unary{fn: fnLog10, x: x} }
+
+// Sin is sin( x ), a floating point function without decfloat34.
+func Sin(x Expr) Expr { return unary{fn: fnSin, x: x} }
+
+// Cos is cos( x ), a floating point function without decfloat34.
+func Cos(x Expr) Expr { return unary{fn: fnCos, x: x} }
+
+// Tan is tan( x ), a floating point function without decfloat34.
+func Tan(x Expr) Expr { return unary{fn: fnTan, x: x} }
+
+// Asin is asin( x ), a floating point function without decfloat34.
+func Asin(x Expr) Expr { return unary{fn: fnAsin, x: x} }
+
+// Acos is acos( x ), a floating point function without decfloat34.
+func Acos(x Expr) Expr { return unary{fn: fnAcos, x: x} }
+
+// Atan is atan( x ), a floating point function without decfloat34.
+func Atan(x Expr) Expr { return unary{fn: fnAtan, x: x} }
+
+// Sinh is sinh( x ), a floating point function without decfloat34.
+func Sinh(x Expr) Expr { return unary{fn: fnSinh, x: x} }
+
+// Cosh is cosh( x ), a floating point function without decfloat34.
+func Cosh(x Expr) Expr { return unary{fn: fnCosh, x: x} }
+
+// Tanh is tanh( x ), a floating point function without decfloat34.
+func Tanh(x Expr) Expr { return unary{fn: fnTanh, x: x} }
+
 // Ipow is ipow( base = base exp = exp ). The exponent does not count for the calculation type; it is calculated on
 // its own and converted to i.
 func Ipow(base, exp Expr) Expr { return ipow{base: base, exp: exp} }
@@ -518,7 +548,63 @@ const (
 	fnFloor
 	fnTrunc
 	fnFrac
+	fnLog10
+	// the floating point functions without decfloat34, from fnSin on
+	fnSin
+	fnCos
+	fnTan
+	fnAsin
+	fnAcos
+	fnAtan
+	fnSinh
+	fnCosh
+	fnTanh
 )
+
+// floating is true for a floating point function, which makes the calculation type f.
+func (fn unaryFn) floating() bool { return fn == fnSqrt || fn == fnExp || fn == fnLog || fn >= fnLog10 }
+
+// binaryOnly is true for a floating point function that has no decfloat34 form.
+func (fn unaryFn) binaryOnly() bool { return fn >= fnSin }
+
+// floatFunction is a floating point function of a finite f: its result, an infinity where it overflows and NaN
+// where x is outside its definition range.
+func floatFunction(fn unaryFn, x float64) float64 {
+	switch fn {
+	case fnSqrt:
+		if x < 0 {
+			return math.NaN()
+		}
+		return math.Sqrt(x)
+	case fnExp:
+		return libmExp(x)
+	case fnLog, fnLog10:
+		if x <= 0 {
+			return math.NaN()
+		}
+		if fn == fnLog {
+			return libmLog(x)
+		}
+		return libmLog10(x)
+	case fnSin:
+		return crSin(x)
+	case fnCos:
+		return crCos(x)
+	case fnTan:
+		return crTan(x)
+	case fnAsin:
+		return crAsin(x)
+	case fnAcos:
+		return crAcos(x)
+	case fnAtan:
+		return crAtan(x)
+	case fnSinh:
+		return libmSinh(x)
+	case fnCosh:
+		return libmCosh(x)
+	}
+	return libmTanh(x)
+}
 
 type unary struct {
 	fn unaryFn
@@ -527,7 +613,7 @@ type unary struct {
 
 func (u unary) scan(s *scanState) {
 	u.x.scan(s)
-	if u.fn == fnSqrt || u.fn == fnExp || u.fn == fnLog {
+	if u.fn.floating() {
 		s.float = true
 	}
 }
@@ -560,23 +646,19 @@ func (u unary) eval(c *calc) num {
 			return num{f: math.Abs(x.f)}
 		case fnSign, fnCeil, fnFloor, fnTrunc, fnFrac:
 			return num{f: floatPart(u.fn, x.f)}
-		case fnExp:
-			r := libmExp(x.f)
-			if math.IsInf(r, 0) {
-				raise(errArithmeticOverflow)
-			}
-			return num{f: r}
-		case fnLog:
-			if x.f <= 0 {
-				raise(errArgOutOfDomain)
-			}
-			return num{f: libmLog(x.f)}
 		}
-		if x.f < 0 {
+		r := floatFunction(u.fn, x.f)
+		switch {
+		case math.IsNaN(r):
 			raise(errArgOutOfDomain)
+		case math.IsInf(r, 0):
+			raise(errArithmeticOverflow)
 		}
-		return num{f: math.Sqrt(x.f)}
+		return num{f: r}
 	case CalcDecfloat34:
+		if u.fn.binaryOnly() {
+			raise(errUnsupportedFunction) // only a generic operand or result field gets here; else a syntax error
+		}
 		if x.d.special() {
 			return num{d: dfSpecialUnary(u.fn, x.d)}
 		}
@@ -599,11 +681,14 @@ func (u unary) eval(c *calc) num {
 				raise(errArithmeticOverflow)
 			}
 			return num{d: r}
-		case fnLog:
+		case fnLog, fnLog10:
 			if x.d.neg || x.d.isZero() {
 				raise(errArgOutOfDomain)
 			}
-			return num{d: dfLn(x.d)}
+			if u.fn == fnLog {
+				return num{d: dfLn(x.d)}
+			}
+			return num{d: dfLog10(x.d)}
 		}
 		return num{d: c.dfSqrt(x.d)}
 	}

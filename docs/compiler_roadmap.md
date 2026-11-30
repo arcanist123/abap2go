@@ -232,8 +232,13 @@ through the dump, and the lowering imports nothing from abaplint.
      `calculation_contexts.tsv`, `comparison_expr.tsv`, `special_calculation.tsv` and `special_comparison_expr.tsv`;
      44 of them, with an `f` set from the text `-0.0`, are pending on that conversion. Not compiled yet; end to end,
      the cells with a `dec`, `prec` or `mode` of another type than `i` are pending, as abaplint rejects them
-     (arcanist123/abaplint#88). Left:
-     `log10` and the trigonometric and hyperbolic functions
+     (arcanist123/abaplint#88). Done 2026-11-30: `log10` in `f` and `decfloat34`, and the trigonometric and
+     hyperbolic functions in `f` ([spec/calculation.md](spec/calculation.md), "Calculation type f" and "Functions"),
+     the trigonometric ones correctly rounded (decision in [aot_for_abap.md](aot_for_abap.md), "Data-dependent
+     differences"), `CX_SY_UNSUPPORTED_FUNCTION` for those without `decfloat34` in a calculation that a generic
+     operand makes `decfloat34`; 8,151 cells in `calculation.tsv` and 96 in `special_calculation.tsv`, 6 of them with
+     an `f` set from the text `-0.0` pending on that conversion. Not compiled yet. With these, the numeric functions
+     of the milestone are specified and run on the generic path
    - subfields: `spec/substring.md` with a table of cells, offset and length on every kind, the whole-field forms
      (`u(*)`, `i+0`, `i(4)`), static and variable bounds, and bounds beyond the range of `i`
    - the text, byte, length, bit and `utclong` functions and the string and byte processing statements:
@@ -786,8 +791,10 @@ first of this kind.
   `calculation.tsv`
 - [x] `exp` and `log` in `decfloat34`: IBM's decNumber library, ported to Go. Done 2026-11-30, 2,638 cells in
   `calculation.tsv`
-- [ ] `log10`, the trigonometric and the hyperbolic functions on `f`: the same, with the numeric functions; `sqrt`
-  is expected to be correctly rounded, as Go's `math.Sqrt` is
+- [x] `log10`, the trigonometric and the hyperbolic functions on `f`: the same, with the numeric functions; `sqrt`
+  is expected to be correctly rounded, as Go's `math.Sqrt` is. Done 2026-11-30: `log10`, `sinh`, `cosh` and `tanh`
+  ported from the same library, `sin`, `cos`, `tan`, `asin`, `acos` and `atan` correctly rounded (ported from
+  CORE-MATH), 6,690 cells in `calculation.tsv`; `log10` in `decfloat34` from decNumber, 1,325 cells
 - [ ] list columns by display width: East Asian full-width characters take two columns in the list processor,
   with test cases
 - [x] decide unspecified but deterministic behaviour (2026-11-25): case by case, the fastest implementation

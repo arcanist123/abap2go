@@ -229,6 +229,23 @@ or 0 without an exception (`1E-308 * 1E-10` is subnormal, `1E-308 * 1E-20` is 0)
   `CX_SY_ARG_OUT_OF_DOMAIN`. The 1,370 cells of `exp( a )` and `log( a )` on an `f` operand in `calculation.tsv`
   cover integer, short decimal and random arguments over several magnitudes, around 1 and at the limits of overflow
   and underflow.
+- `log10`, `sinh`, `cosh` and `tanh` in `f` are fixed the same way: the functions of the same library and version,
+  ported to Go (`runtime/go/abap/fhyper.go`), which build on its `exp`, `log` and `expm1`. `log10` raises
+  `CX_SY_ARG_OUT_OF_DOMAIN` for an argument that is not above 0, as `log` does; `sinh` and `cosh` raise
+  `CX_SY_ARITHMETIC_OVERFLOW` where the result is beyond the range of `f` (from just above 710.47).
+- `sin`, `cos`, `tan`, `asin`, `acos` and `atan` in `f` are **correctly rounded**: the result is the `f` nearest to
+  the exact value, ported to Go from the CORE-MATH project (`runtime/go/abap/fcoremath.go`, `fsincos.go` and
+  `ftan.go`). The results of a C library differ between its versions and, for `sin` and `cos`, between the forms it
+  takes on processors with and without fused multiply-add, in rare cases by one unit in the last place; the correctly
+  rounded result is the one that does not depend on either. Over four million random arguments of `sin` and `cos`,
+  about one result in 900 of such a library is not correctly rounded, and none of those differs once moved into a
+  `p` result field with 12 decimals or fewer. `sin`, `cos` and `tan` take any finite argument, also beyond 10^8, where the keyword
+  documentation calls the results imprecise: the result is that of the argument as it is. `asin` and `acos` raise
+  `CX_SY_ARG_OUT_OF_DOMAIN` for an argument outside -1 to 1.
+- The 6,690 cells of these ten functions on an `f` operand in `calculation.tsv` cover integer, short decimal and
+  random arguments over several magnitudes, arguments beyond 2^1023 for `sin`, `cos` and `tan`, close to 1 and -1 for
+  `asin` and `acos`, at the limits of overflow for `sinh` and `cosh`, and 400 arguments of `sin` and `cos` whose
+  exact result lies very close to the middle between two `f`.
 
 ### Calculation type decfloat34
 
@@ -263,6 +280,13 @@ Below the normal range it gives a subnormal number, rounded half even, and below
 (`0E-6176`); for an argument of -100,000,000 or below, the zero is `0E-6153`. `log` of an argument that is not above
 0 raises `CX_SY_ARG_OUT_OF_DOMAIN`. `EXACT` of either function is a syntax error. The cells of `calculation.tsv` cover
 arguments over the whole range, around 1, at the limits and close to such a middle.
+
+`log10` in `decfloat34` is that of the same library: an exact power of ten gives its exponent as an integer
+(`log10( 1.000E+5 )` is `5`, `log10( 1 )` is `0`), any other argument the natural logarithm divided by that of 10,
+each in a working precision of a few more digits, the quotient with 34 digits. An argument that is not above 0 raises
+`CX_SY_ARG_OUT_OF_DOMAIN`. The other floating point functions have no `decfloat34` form (see *Functions*). The 1,325
+cells of `log10( a )` in `decfloat34` in `calculation.tsv` cover exact powers of ten with several scales, integers,
+short and 34-digit arguments over the whole range and arguments around 1.
 
 ### ** and ipow( )
 
@@ -330,6 +354,12 @@ counts for the scale of a product (`ceil( 2.50 ) * 2.00` is `6.000 `, `frac( 2.5
 
 A floating point function (`sqrt`, …) makes the calculation type `f` unless a decimal
 floating point number is involved (`DATA(r) = sqrt( i )` is an `f`; with a `decfloat16` operand a `decfloat16`).
+Only `sqrt`, `exp`, `log` and `log10` have a `decfloat34` form. The trigonometric and hyperbolic functions (`sin`,
+`cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`) in an expression whose calculation type is `decfloat34`
+are a syntax error where the static types decide it (a decimal floating point operand or result field); where a
+generic operand or result field holding a decimal floating point number decides it at run time, they raise
+`CX_SY_UNSUPPORTED_FUNCTION` and the result field keeps its value. A generic operand of another type gives the `f`
+result (`sin( <a> )` with an `i` 1 behind `<a>` is the sine of 1).
 
 **`nmax`, `nmin`.** Two to nine arguments, `val1` to `val9` without gaps, which may be written in any order. All
 are calculated, in the order they are written in, in the calculation type of the expression, and the result is the
@@ -472,7 +502,8 @@ anywhere in the expression or as the type is a syntax error.
 | `CX_SY_ARITHMETIC_OVERFLOW` | an interim result out of range in any calculation type; in `p`, also a result that does not fit its target; `0 ** negative` in `f`; `ipow` with a zero base and a negative exponent |
 | `CX_SY_CONVERSION_OVERFLOW` | the move of an `i`, `int8`, `f` or `decfloat34` result into a target it does not fit |
 | `CX_SY_ZERODIVIDE` | `/`, `DIV`, `MOD` and `/=` by zero with a dividend other than zero |
-| `CX_SY_ARG_OUT_OF_DOMAIN` | `**` with a negative base and a non-integer exponent; `0 ** negative` in `decfloat34` |
+| `CX_SY_ARG_OUT_OF_DOMAIN` | `**` with a negative base and a non-integer exponent; `0 ** negative` in `decfloat34`; an argument of a floating point function outside its definition range (`sqrt`, `log`, `log10`, `asin`, `acos`) |
+| `CX_SY_UNSUPPORTED_FUNCTION` | a trigonometric or hyperbolic function whose calculation type is `decfloat34` at run time |
 | `CX_SY_CONVERSION_NO_NUMBER` | a text operand that is not a number by the rules of the calculation type |
 | `CX_SY_CONVERSION_ROUNDING` | `EXACT` when a value would be rounded |
 | `CX_SY_OPERATION_FAILURE` | an argument of `round( )` or `rescale( )` out of its range; a rescaled value of more than 34 digits |
@@ -483,5 +514,4 @@ anywhere in the expression or as the type is a syntax error.
   to apply, but the test cases have sums and products of exact interim results only.
 - Not covered yet: `COLLECT` (sums of numeric components), arithmetic expressions in relational expressions (their
   calculation type is also the comparison type and belongs with the comparison table), actual parameters of methods
-  and function modules, and the built-in functions other than `abs`, `sign`, `ceil`,
-  `floor`, `trunc`, `frac`, `sqrt`, `ipow`, `exp`, `log`, `nmax`, `nmin`, `round` and `rescale`.
+  and function modules, and the numeric built-in functions `factorial` and `binomial`.

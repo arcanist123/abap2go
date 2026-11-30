@@ -667,11 +667,19 @@ from the program.
      the current platform", and the platform abap2go fixes is the GNU C library's mathematical functions in their
      form without fused multiply-add (or other variants chosen by processor features), ported to Go, so that a
      result does not depend on the machine. Calling the C library at run time is ruled out for the same reason:
-     its last bit changes with its version and with the processor. `**`, `exp` and `log` are
-     ported ([spec/calculation.md](spec/calculation.md), "Calculation type f"); the other floating point functions
-     follow with their specification.
-     *Decimal floating point (2026-11-30):* `exp` and `log` in `decfloat34` reproduce IBM's decNumber library, ported
-     to Go, rather than being correctly rounded ([spec/calculation.md](spec/calculation.md), "Calculation type
+     its last bit changes with its version and with the processor. `**`, `exp`, `log`, `log10`, `sinh`, `cosh` and
+     `tanh` are ported ([spec/calculation.md](spec/calculation.md), "Calculation type f").
+     *Trigonometric functions (2026-11-30):* `sin`, `cos`, `tan`, `asin`, `acos` and `atan` are correctly rounded,
+     ported from the CORE-MATH project (MIT licence). The library's own code for them is under the GNU Lesser General
+     Public License, which a statically linked executable cannot carry without passing its users the means to relink
+     it, and its `sin` and `cos` are not correctly rounded: about one result in 900 differs from the correctly rounded
+     one by a unit in the last place, and differently in its forms with and without fused multiply-add and between
+     its versions. So no choice of a C library fixes these two to one result, while correct rounding does, on every
+     machine. For `tan`, `asin`, `acos` and `atan` the version whose other functions are ported is correctly rounded
+     in every case tried, so both choices agree. A difference in the last place does not reach a `p` result field of 12 decimals or fewer in four
+     million random arguments.
+     *Decimal floating point (2026-11-30):* `exp`, `log` and `log10` in `decfloat34` reproduce IBM's decNumber
+     library, ported to Go, rather than being correctly rounded ([spec/calculation.md](spec/calculation.md), "Calculation type
      decfloat34").
   2. *List columns:* list positions count display columns, not characters (reopened in the hosting decision).
      Fix: a display width per character, as `cl_abap_list_utilities` describes it.
@@ -813,7 +821,7 @@ from the program.
       pair by pair: the first argument is held, and each other one, from the last to the second, takes its place when
       `held >= other` (`<=`) is false. This decides which of equal values, and so which scale, the result has.
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
-    are not compiled yet) and `log10( )` (not in the runtime yet). How the rules of `EXPONENT` on an
+    are not compiled yet). How the rules of `EXPONENT` on an
     `f` are read is in [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the
     documentation names no runtime error. The `ipow( )` rule converts the exponent once, so it costs less than the
     earlier one, an `f` NaN into an integer type takes the path of an infinity, which drops branches, the decimals of an

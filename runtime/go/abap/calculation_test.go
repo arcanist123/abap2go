@@ -76,6 +76,24 @@ var templateStatement = regexp.MustCompile(`^[|][{] (.*) [}][|]$`)
 
 var exactExpression = regexp.MustCompile(`^EXACT (\S+)\( (.*) \)$`)
 
+// binaryOnlyFunction finds a floating point function that has no decfloat34 form.
+var binaryOnlyFunction = regexp.MustCompile(`\b(?:sin|cos|tan|asin|acos|atan|sinh|cosh|tanh)\( `)
+
+// staticDecfloat tells whether the result field or an operand that is not generic is a decimal floating point
+// number, which makes the calculation type decfloat34 at build time.
+func staticDecfloat(dst Type, ops map[string]*calcCellOperand) bool {
+	isDecfloat := func(t Type) bool { return t.Kind == KindDecfloat16 || t.Kind == KindDecfloat34 }
+	if isDecfloat(dst) {
+		return true
+	}
+	for name, o := range ops {
+		if name != "<a>" && !o.generic && isDecfloat(o.t) {
+			return true
+		}
+	}
+	return false
+}
+
 func calculationCell(t *testing.T, cols []string, want string) string {
 	target, expr := cols[0], cols[1]
 	ops := map[string]*calcCellOperand{}
@@ -129,6 +147,9 @@ func calculationCell(t *testing.T, cols []string, want string) string {
 		before = v
 	}
 	if m := exactExpression.FindStringSubmatch(expr); m != nil && m[1] == "f" {
+		return "SYNTAX"
+	}
+	if binaryOnlyFunction.MatchString(expr) && staticDecfloat(dst, ops) {
 		return "SYNTAX"
 	}
 	r, err := calculationStatement(t, p, expr, dst, before)

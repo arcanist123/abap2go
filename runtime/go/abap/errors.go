@@ -50,17 +50,19 @@ var (
 
 // The exceptions of arithmetic expressions.
 const (
-	CxArithmeticOverflow = "CX_SY_ARITHMETIC_OVERFLOW"
-	CxZerodivide         = "CX_SY_ZERODIVIDE"
-	CxArgOutOfDomain     = "CX_SY_ARG_OUT_OF_DOMAIN"
-	CxConversionRounding = "CX_SY_CONVERSION_ROUNDING"
-	CxOperationFailure   = "CX_SY_OPERATION_FAILURE"
+	CxArithmeticOverflow  = "CX_SY_ARITHMETIC_OVERFLOW"
+	CxZerodivide          = "CX_SY_ZERODIVIDE"
+	CxArgOutOfDomain      = "CX_SY_ARG_OUT_OF_DOMAIN"
+	CxConversionRounding  = "CX_SY_CONVERSION_ROUNDING"
+	CxOperationFailure    = "CX_SY_OPERATION_FAILURE"
+	CxUnsupportedFunction = "CX_SY_UNSUPPORTED_FUNCTION"
 )
 
 var (
-	errArithmeticOverflow = &Exception{Class: CxArithmeticOverflow}
-	errZerodivide         = &Exception{Class: CxZerodivide}
-	errArgOutOfDomain     = &Exception{Class: CxArgOutOfDomain}
-	errRounding           = &Exception{Class: CxConversionRounding}
-	errOperationFailure   = &Exception{Class: CxOperationFailure}
+	errArithmeticOverflow  = &Exception{Class: CxArithmeticOverflow}
+	errZerodivide          = &Exception{Class: CxZerodivide}
+	errArgOutOfDomain      = &Exception{Class: CxArgOutOfDomain}
+	errRounding            = &Exception{Class: CxConversionRounding}
+	errOperationFailure    = &Exception{Class: CxOperationFailure}
+	errUnsupportedFunction = &Exception{Class: CxUnsupportedFunction}
 )

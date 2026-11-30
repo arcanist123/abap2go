@@ -1,0 +1,6 @@
+CLASS cx_sy_unsupported_function DEFINITION PUBLIC INHERITING FROM cx_sy_arithmetic_error FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+ENDCLASS.
+
+CLASS cx_sy_unsupported_function IMPLEMENTATION.
+ENDCLASS.
