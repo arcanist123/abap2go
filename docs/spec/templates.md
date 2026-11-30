@@ -267,9 +267,11 @@ The decimals of a calculated `p` are those it has in a `string` (above, "Calcula
 
 #### Without `STYLE`: `f`
 
-`DECIMALS = n` rounds the 17 digits of the value half away from zero to `n` decimals; a negative `n` is 0. There are
-never more decimals than leave 17 digits in all, a `0` before the point counted: `1.005` with 20 is
-`1.0049999999999999`, `1E16` has none.
+`DECIMALS = n` rounds the 17 digits of the value half away from zero to `n` decimals, 16 at most: a negative `n` is 0
+and one above 16 is 16, as the keyword documentation says. Where the 17 digits have fewer decimals, zeros are
+appended: `1.005` with 20 is `1.0049999999999999`, `100` with 15 is `100.000000000000000`, `1E16` with 2 is
+`10000000000000000.00`. The text without its `-` is at most 327 characters, the output length of an `f`: decimals
+are rounded off to fit.
 
 `EXPONENT = e` follows the rules of the keyword documentation:
 - A positive `e` of more than three digits counts with its first three: 1234 is 123, 6111 is 611.
@@ -507,7 +509,7 @@ The currency gives a number of decimals `n`: that of its entry in the setup, 2 w
 |---|---|---|
 | `i`, `int8`, `b`, `s`, calculated or not; a `p` data object or literal | the digits with a decimal point in front of the last `n`, at least one digit before it; a `p` loses its own decimals, nothing is rounded (`-1.50` with 2 decimals of its type is `-0.150`) | `-1234.567` |
 | a calculated `p` | as `DECIMALS = n` | `-1234567.000` |
-| `f` | rounded to `n` decimals, but to no more than leave 17 significant digits; a `0` before the point does not count, unlike with `DECIMALS` (`0.5` with 17 is `0.50000000000000000`), and zero has 16 decimals at most | `-1234567.000` |
+| `f` | as `DECIMALS = n`: rounded to `n` decimals, 16 at most (`0.5` with 17 is `0.5000000000000000`) | `-1234567.000` |
 | `decfloat16`, `decfloat34` | as `STYLE = SIGN_AS_POSTFIX` with `DECIMALS = n`; a `SIGN` other than 0 replaces the postfix by its own form | `1234567.000-` |
 
 - The text of a `p` is complete, however many digits it has, as with [`DECIMALS`](#without-style-p).

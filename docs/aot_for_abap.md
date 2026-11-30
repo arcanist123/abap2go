@@ -765,16 +765,18 @@ from the program.
     - `DECIMALS` below 0 on an `f` and on a decimal floating point number is handled like 0, for every value; a
       decimal floating point number has no other limit on `dec` (2147483647 included).
     - `DECIMALS` on an `f` gives the decimal places of the scientific notation, and a value above 16 is handled
-      like 16.
+      like 16. Read as at most 16 decimal places in every notation, zeros appended where the 17 digits have fewer,
+      as the example of the documentation shows mathematical notation; `CURRENCY` on an `f`, which per the
+      documentation has the same effect as `DECIMALS`, follows it.
     - An `f` NaN converted to an integer type raises `CX_SY_CONVERSION_OVERFLOW`, as every value outside the value
       range does.
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
-    are not compiled yet) and `DECIMALS` on an `f` in scientific notation, which is decided and not implemented yet
-    ([compiler_roadmap.md](compiler_roadmap.md), "Next"). How the rules of `EXPONENT` on an `f` are read is in
+    are not compiled yet). How the rules of `EXPONENT` on an `f` are read is in
     [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the
     documentation names no runtime error. The `ipow( )` rule converts the exponent once, so it costs less than the
-    earlier one, an `f` NaN into an integer type takes the path of an infinity, which drops branches, and none of the
-    others adds work to an operation that does not use the option.
+    earlier one, an `f` NaN into an integer type takes the path of an infinity, which drops branches, the decimals of an
+    `f` are a plain limit of 16 instead of one counted from its digits, and none of the others adds work to an
+    operation that does not use the option.
 
 - **Static operands: the cell is chosen at build time, after control flow is compiled (2026-11-25).** This makes
   "one implementation per cell, used twice" (decision *Generic run-time rules*) concrete.

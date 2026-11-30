@@ -168,7 +168,7 @@ func packedText(d decimal, decimals int32) (string, error) {
 func floatText(d decimal, decimals, exponent optionalInt) string {
 	if !exponent.set {
 		if decimals.set {
-			return floatDecimals(d, decimals.v)
+			return floatDecimals(d, decimals.v, maxFloatText)
 		}
 		return floatPlain(d, maxFloatText-2)
 	}
@@ -188,7 +188,7 @@ func floatText(d decimal, decimals, exponent optionalInt) string {
 		if e > adj+16 {
 			zero := "0"
 			if decimals.set {
-				zero = floatDecimals(decimal{coef: new(big.Int)}, decimals.v)
+				zero = floatDecimals(decimal{coef: new(big.Int)}, decimals.v, maxFloatText-len(suffix))
 			}
 			return signOf(d) + zero + suffix
 		}
@@ -201,7 +201,7 @@ func floatText(d decimal, decimals, exponent optionalInt) string {
 		case integer > maxFloatText-len(suffix):
 			return floatText(d, decimals, optionalInt{}) // the option is ignored
 		case decimals.set:
-			return floatDecimals(m, decimals.v) + suffix
+			return floatDecimals(m, decimals.v, maxFloatText-len(suffix)) + suffix
 		}
 		return floatPlain(m, max(0, maxFloatText-len(suffix)-max(1, integer)-1)) + suffix
 	}
@@ -231,11 +231,10 @@ func floatPlain(d decimal, places int) string {
 	return signOf(d) + r.normalized().plain()
 }
 
-// floatDecimals is mathematical notation with DECIMALS, rounded from the 17 digits: no more decimals than leave 17
-// digits in all, a 0 before the point counted.
-func floatDecimals(d decimal, decimals int32) string {
-	places := max(int(decimals), 0)
-	places = min(places, max(0, 17-max(1, d.integerDigits())))
+// floatDecimals is mathematical notation with DECIMALS, rounded from the 17 digits: 0 to 16 decimal places, zeros
+// appended where the 17 digits have fewer, and fewer places where the text without its '-' would be longer than room.
+func floatDecimals(d decimal, decimals int32, room int) string {
+	places := min(max(int(decimals), 0), 16, max(0, room-max(1, d.integerDigits())-1))
 	return signOf(d) + d.abs().roundAway(-places).plain()
 }
 
