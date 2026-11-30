@@ -3,7 +3,6 @@
 # type[start value] of the result field of `result = expression.` or of an assignment operator or ADD on it, or
 # DATA for `DATA(result) = expression.` and for CONV and EXACT assigned to such a declaration, whose expected
 # result is type:value. EXC:<class>,<value>: the exception is raised and the result field holds <value> afterwards.
-# DUMP:<runtime error> cannot be caught; NOEND: the statement does not finish in any practical time.
 # Special values are written as in special_conversion.tsv; *{n} stands for n asterisks.
 c1[Q]	EXACT #( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[Q]
 c3[QQQ]	EXACT #( a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,[QQQ]
@@ -757,13 +756,13 @@ decfloat34[5]	a - b	decfloat34[@+Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_O
 decfloat34[5]	a * b	decfloat34[@+Inf]	decfloat34[@+Inf]	-	+Infinity
 decfloat34[5]	a / b	decfloat34[@+Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat34[@+Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat34[@+Inf]	decfloat34[@+Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat34[@+Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat34[@+Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a - b	decfloat34[@+Inf]	decfloat34[@-Inf]	-	+Infinity
 decfloat34[5]	a * b	decfloat34[@+Inf]	decfloat34[@-Inf]	-	-Infinity
 decfloat34[5]	a / b	decfloat34[@+Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat34[@+Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat34[@+Inf]	decfloat34[@-Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat34[@+Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat34[@+Inf]	decfloat34[@NaN]	-	NaN
 decfloat34[5]	a - b	decfloat34[@+Inf]	decfloat34[@NaN]	-	NaN
 decfloat34[5]	a * b	decfloat34[@+Inf]	decfloat34[@NaN]	-	NaN
@@ -871,13 +870,13 @@ decfloat34[5]	a - b	decfloat34[@-Inf]	decfloat34[@+Inf]	-	-Infinity
 decfloat34[5]	a * b	decfloat34[@-Inf]	decfloat34[@+Inf]	-	-Infinity
 decfloat34[5]	a / b	decfloat34[@-Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat34[@-Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat34[@-Inf]	decfloat34[@+Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat34[@-Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat34[@-Inf]	decfloat34[@-Inf]	-	-Infinity
 decfloat34[5]	a - b	decfloat34[@-Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a * b	decfloat34[@-Inf]	decfloat34[@-Inf]	-	+Infinity
 decfloat34[5]	a / b	decfloat34[@-Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat34[@-Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat34[@-Inf]	decfloat34[@-Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat34[@-Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat34[@-Inf]	decfloat34[@NaN]	-	NaN
 decfloat34[5]	a - b	decfloat34[@-Inf]	decfloat34[@NaN]	-	NaN
 decfloat34[5]	a * b	decfloat34[@-Inf]	decfloat34[@NaN]	-	NaN
@@ -1039,13 +1038,13 @@ decfloat34[5]	a - b	decfloat16[@+Inf]	decfloat16[@+Inf]	-	EXC:CX_SY_ARITHMETIC_O
 decfloat34[5]	a * b	decfloat16[@+Inf]	decfloat16[@+Inf]	-	+Infinity
 decfloat34[5]	a / b	decfloat16[@+Inf]	decfloat16[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat16[@+Inf]	decfloat16[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat16[@+Inf]	decfloat16[@+Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat16[@+Inf]	decfloat16[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat16[@+Inf]	decfloat16[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a - b	decfloat16[@+Inf]	decfloat16[@-Inf]	-	+Infinity
 decfloat34[5]	a * b	decfloat16[@+Inf]	decfloat16[@-Inf]	-	-Infinity
 decfloat34[5]	a / b	decfloat16[@+Inf]	decfloat16[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat16[@+Inf]	decfloat16[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat16[@+Inf]	decfloat16[@-Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat16[@+Inf]	decfloat16[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat16[@+Inf]	decfloat16[@NaN]	-	NaN
 decfloat34[5]	a - b	decfloat16[@+Inf]	decfloat16[@NaN]	-	NaN
 decfloat34[5]	a * b	decfloat16[@+Inf]	decfloat16[@NaN]	-	NaN
@@ -1057,13 +1056,13 @@ decfloat34[5]	a - b	decfloat16[@+Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_O
 decfloat34[5]	a * b	decfloat16[@+Inf]	decfloat34[@+Inf]	-	+Infinity
 decfloat34[5]	a / b	decfloat16[@+Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat16[@+Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat16[@+Inf]	decfloat34[@+Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat16[@+Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat16[@+Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a - b	decfloat16[@+Inf]	decfloat34[@-Inf]	-	+Infinity
 decfloat34[5]	a * b	decfloat16[@+Inf]	decfloat34[@-Inf]	-	-Infinity
 decfloat34[5]	a / b	decfloat16[@+Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat16[@+Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat16[@+Inf]	decfloat34[@-Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat16[@+Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat16[@+Inf]	decfloat34[@NaN]	-	NaN
 decfloat34[5]	a - b	decfloat16[@+Inf]	decfloat34[@NaN]	-	NaN
 decfloat34[5]	a * b	decfloat16[@+Inf]	decfloat34[@NaN]	-	NaN
@@ -1111,13 +1110,13 @@ decfloat34[5]	a - b	decfloat16[@-Inf]	decfloat16[@+Inf]	-	-Infinity
 decfloat34[5]	a * b	decfloat16[@-Inf]	decfloat16[@+Inf]	-	-Infinity
 decfloat34[5]	a / b	decfloat16[@-Inf]	decfloat16[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat16[@-Inf]	decfloat16[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat16[@-Inf]	decfloat16[@+Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat16[@-Inf]	decfloat16[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat16[@-Inf]	decfloat16[@-Inf]	-	-Infinity
 decfloat34[5]	a - b	decfloat16[@-Inf]	decfloat16[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a * b	decfloat16[@-Inf]	decfloat16[@-Inf]	-	+Infinity
 decfloat34[5]	a / b	decfloat16[@-Inf]	decfloat16[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat16[@-Inf]	decfloat16[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat16[@-Inf]	decfloat16[@-Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat16[@-Inf]	decfloat16[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat16[@-Inf]	decfloat16[@NaN]	-	NaN
 decfloat34[5]	a - b	decfloat16[@-Inf]	decfloat16[@NaN]	-	NaN
 decfloat34[5]	a * b	decfloat16[@-Inf]	decfloat16[@NaN]	-	NaN
@@ -1129,13 +1128,13 @@ decfloat34[5]	a - b	decfloat16[@-Inf]	decfloat34[@+Inf]	-	-Infinity
 decfloat34[5]	a * b	decfloat16[@-Inf]	decfloat34[@+Inf]	-	-Infinity
 decfloat34[5]	a / b	decfloat16[@-Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat16[@-Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat16[@-Inf]	decfloat34[@+Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat16[@-Inf]	decfloat34[@+Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat16[@-Inf]	decfloat34[@-Inf]	-	-Infinity
 decfloat34[5]	a - b	decfloat16[@-Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a * b	decfloat16[@-Inf]	decfloat34[@-Inf]	-	+Infinity
 decfloat34[5]	a / b	decfloat16[@-Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
 decfloat34[5]	a DIV b	decfloat16[@-Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5E+0000
-decfloat34[5]	a MOD b	decfloat16[@-Inf]	decfloat34[@-Inf]	-	DUMP:RUNT_INTERNAL_ERROR
+decfloat34[5]	a MOD b	decfloat16[@-Inf]	decfloat34[@-Inf]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW
 decfloat34[5]	a + b	decfloat16[@-Inf]	decfloat34[@NaN]	-	NaN
 decfloat34[5]	a - b	decfloat16[@-Inf]	decfloat34[@NaN]	-	NaN
 decfloat34[5]	a * b	decfloat16[@-Inf]	decfloat34[@NaN]	-	NaN
@@ -2350,7 +2349,7 @@ f[5]	nmax( val1 = a val2 = 1 )	f[@+Inf]	-	-	7FF0000000000000
 f[5]	nmin( val1 = a val2 = 1 )	f[@+Inf]	-	-	3FF0000000000000
 f[5]	nmax( val1 = 1 val2 = a )	f[@+Inf]	-	-	7FF0000000000000
 f[5]	nmin( val1 = 1 val2 = a )	f[@+Inf]	-	-	3FF0000000000000
-f[5]	ipow( base = 2 exp = a )	f[@+Inf]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	ipow( base = 2 exp = a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,4014000000000000
 f[5]	+ a	f[@-Inf]	-	-	FFF0000000000000
 f[5]	- - a	f[@-Inf]	-	-	FFF0000000000000
 f[5]	sqrt( a )	f[@-Inf]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,4014000000000000
@@ -2371,7 +2370,7 @@ f[5]	nmax( val1 = a val2 = 1 )	f[@-Inf]	-	-	3FF0000000000000
 f[5]	nmin( val1 = a val2 = 1 )	f[@-Inf]	-	-	FFF0000000000000
 f[5]	nmax( val1 = 1 val2 = a )	f[@-Inf]	-	-	3FF0000000000000
 f[5]	nmin( val1 = 1 val2 = a )	f[@-Inf]	-	-	FFF0000000000000
-f[5]	ipow( base = 2 exp = a )	f[@-Inf]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	ipow( base = 2 exp = a )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,4014000000000000
 f[5]	+ a	f[@NaN]	-	-	7FF8000000000000
 f[5]	- - a	f[@NaN]	-	-	7FF8000000000000
 f[5]	sqrt( a )	f[@NaN]	-	-	7FF8000000000000
@@ -2392,7 +2391,7 @@ f[5]	nmax( val1 = a val2 = 1 )	f[@NaN]	-	-	7FF8000000000000
 f[5]	nmin( val1 = a val2 = 1 )	f[@NaN]	-	-	7FF8000000000000
 f[5]	nmax( val1 = 1 val2 = a )	f[@NaN]	-	-	3FF0000000000000
 f[5]	nmin( val1 = 1 val2 = a )	f[@NaN]	-	-	3FF0000000000000
-f[5]	ipow( base = 2 exp = a )	f[@NaN]	-	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,4014000000000000
+f[5]	ipow( base = 2 exp = a )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW,4014000000000000
 decfloat34[5]	+ a	decfloat16[@+Inf]	-	-	+Infinity
 decfloat34[5]	- - a	decfloat16[@+Inf]	-	-	+Infinity
 decfloat34[5]	sign( a )	decfloat16[@+Inf]	-	-	1E+0000
@@ -2689,8 +2688,8 @@ decfloat34[5]	ipow( base = a exp = 1 )	decfloat16[@+Inf]	-	-	+Infinity
 decfloat34[5]	ipow( base = a exp = 2 )	decfloat16[@+Inf]	-	-	+Infinity
 decfloat34[5]	ipow( base = a exp = 3 )	decfloat16[@+Inf]	-	-	+Infinity
 decfloat34[5]	ipow( base = a exp = -1 )	decfloat16[@+Inf]	-	-	0E-6176
-decfloat34[5]	ipow( base = 2 exp = a )	decfloat16[@+Inf]	-	-	1E+0000
-decfloat34[5]	ipow( base = 1 exp = a )	decfloat16[@+Inf]	-	-	1E+0000
+decfloat34[5]	ipow( base = 2 exp = a )	decfloat16[@+Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+decfloat34[5]	ipow( base = 1 exp = a )	decfloat16[@+Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
 decfloat34[5]	sqrt( a )	decfloat16[@-Inf]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,5E+0000
 decfloat34[5]	exp( a )	decfloat16[@-Inf]	-	-	0E+0000
 decfloat34[5]	log( a )	decfloat16[@-Inf]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,5E+0000
@@ -2700,8 +2699,8 @@ decfloat34[5]	ipow( base = a exp = 1 )	decfloat16[@-Inf]	-	-	-Infinity
 decfloat34[5]	ipow( base = a exp = 2 )	decfloat16[@-Inf]	-	-	+Infinity
 decfloat34[5]	ipow( base = a exp = 3 )	decfloat16[@-Inf]	-	-	-Infinity
 decfloat34[5]	ipow( base = a exp = -1 )	decfloat16[@-Inf]	-	-	-0E-6176
-decfloat34[5]	ipow( base = 2 exp = a )	decfloat16[@-Inf]	-	-	1E+0000
-decfloat34[5]	ipow( base = 1 exp = a )	decfloat16[@-Inf]	-	-	1E+0000
+decfloat34[5]	ipow( base = 2 exp = a )	decfloat16[@-Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+decfloat34[5]	ipow( base = 1 exp = a )	decfloat16[@-Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
 decfloat34[5]	sqrt( a )	decfloat16[@NaN]	-	-	NaN
 decfloat34[5]	exp( a )	decfloat16[@NaN]	-	-	NaN
 decfloat34[5]	log( a )	decfloat16[@NaN]	-	-	NaN
@@ -2711,8 +2710,8 @@ decfloat34[5]	ipow( base = a exp = 1 )	decfloat16[@NaN]	-	-	NaN
 decfloat34[5]	ipow( base = a exp = 2 )	decfloat16[@NaN]	-	-	NaN
 decfloat34[5]	ipow( base = a exp = 3 )	decfloat16[@NaN]	-	-	NaN
 decfloat34[5]	ipow( base = a exp = -1 )	decfloat16[@NaN]	-	-	NaN
-decfloat34[5]	ipow( base = 2 exp = a )	decfloat16[@NaN]	-	-	1E+0000
-decfloat34[5]	ipow( base = 1 exp = a )	decfloat16[@NaN]	-	-	1E+0000
+decfloat34[5]	ipow( base = 2 exp = a )	decfloat16[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+decfloat34[5]	ipow( base = 1 exp = a )	decfloat16[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
 decfloat34[5]	sqrt( a )	decfloat34[@+Inf]	-	-	+Infinity
 decfloat34[5]	exp( a )	decfloat34[@+Inf]	-	-	+Infinity
 decfloat34[5]	log( a )	decfloat34[@+Inf]	-	-	+Infinity
@@ -2722,8 +2721,8 @@ decfloat34[5]	ipow( base = a exp = 1 )	decfloat34[@+Inf]	-	-	+Infinity
 decfloat34[5]	ipow( base = a exp = 2 )	decfloat34[@+Inf]	-	-	+Infinity
 decfloat34[5]	ipow( base = a exp = 3 )	decfloat34[@+Inf]	-	-	+Infinity
 decfloat34[5]	ipow( base = a exp = -1 )	decfloat34[@+Inf]	-	-	0E-6176
-decfloat34[5]	ipow( base = 2 exp = a )	decfloat34[@+Inf]	-	-	1E+0000
-decfloat34[5]	ipow( base = 1 exp = a )	decfloat34[@+Inf]	-	-	1E+0000
+decfloat34[5]	ipow( base = 2 exp = a )	decfloat34[@+Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+decfloat34[5]	ipow( base = 1 exp = a )	decfloat34[@+Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
 decfloat34[5]	sqrt( a )	decfloat34[@-Inf]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,5E+0000
 decfloat34[5]	exp( a )	decfloat34[@-Inf]	-	-	0E+0000
 decfloat34[5]	log( a )	decfloat34[@-Inf]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,5E+0000
@@ -2733,8 +2732,8 @@ decfloat34[5]	ipow( base = a exp = 1 )	decfloat34[@-Inf]	-	-	-Infinity
 decfloat34[5]	ipow( base = a exp = 2 )	decfloat34[@-Inf]	-	-	+Infinity
 decfloat34[5]	ipow( base = a exp = 3 )	decfloat34[@-Inf]	-	-	-Infinity
 decfloat34[5]	ipow( base = a exp = -1 )	decfloat34[@-Inf]	-	-	-0E-6176
-decfloat34[5]	ipow( base = 2 exp = a )	decfloat34[@-Inf]	-	-	1E+0000
-decfloat34[5]	ipow( base = 1 exp = a )	decfloat34[@-Inf]	-	-	1E+0000
+decfloat34[5]	ipow( base = 2 exp = a )	decfloat34[@-Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+decfloat34[5]	ipow( base = 1 exp = a )	decfloat34[@-Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
 decfloat34[5]	sqrt( a )	decfloat34[@NaN]	-	-	NaN
 decfloat34[5]	exp( a )	decfloat34[@NaN]	-	-	NaN
 decfloat34[5]	log( a )	decfloat34[@NaN]	-	-	NaN
@@ -2744,8 +2743,8 @@ decfloat34[5]	ipow( base = a exp = 1 )	decfloat34[@NaN]	-	-	NaN
 decfloat34[5]	ipow( base = a exp = 2 )	decfloat34[@NaN]	-	-	NaN
 decfloat34[5]	ipow( base = a exp = 3 )	decfloat34[@NaN]	-	-	NaN
 decfloat34[5]	ipow( base = a exp = -1 )	decfloat34[@NaN]	-	-	NaN
-decfloat34[5]	ipow( base = 2 exp = a )	decfloat34[@NaN]	-	-	1E+0000
-decfloat34[5]	ipow( base = 1 exp = a )	decfloat34[@NaN]	-	-	1E+0000
+decfloat34[5]	ipow( base = 2 exp = a )	decfloat34[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+decfloat34[5]	ipow( base = 1 exp = a )	decfloat34[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER
 decfloat34[5]	sqrt( a )	decfloat34[-1]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,5E+0000
 decfloat34[5]	log( a )	decfloat34[0]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,5E+0000
 decfloat34[5]	log( a )	decfloat34[-1]	-	-	EXC:CX_SY_ARG_OUT_OF_DOMAIN,5E+0000
@@ -3011,37 +3010,37 @@ decfloat34[5]	1 - a	decfloat34[@-NaN]	-	-	-NaN
 decfloat34[5]	a * 1	decfloat34[@-NaN]	-	-	-NaN
 decfloat34[5]	1 / a	decfloat34[@-NaN]	-	-	-NaN
 decfloat34[5]	a / 1	decfloat34[@-NaN]	-	-	-NaN
-i[5]	ipow( base = b exp = a )	f[@+Inf]	i[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
-p8.2[5]	ipow( base = b exp = a )	f[@+Inf]	p8.2[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5.00
-int8[5]	ipow( base = b exp = a )	f[@+Inf]	int8[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
-i[5]	ipow( base = b exp = a )	f[@-Inf]	i[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
-p8.2[5]	ipow( base = b exp = a )	f[@-Inf]	p8.2[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5.00
-int8[5]	ipow( base = b exp = a )	f[@-Inf]	int8[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
-i[5]	ipow( base = b exp = a )	f[@NaN]	i[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
-p8.2[5]	ipow( base = b exp = a )	f[@NaN]	p8.2[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5.00
-int8[5]	ipow( base = b exp = a )	f[@NaN]	int8[2]	-	EXC:CX_SY_ARITHMETIC_OVERFLOW,5
-i[5]	ipow( base = b exp = a )	decfloat16[@+Inf]	i[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat16[@+Inf]	i[1]	-	1
-p8.2[5]	ipow( base = b exp = a )	decfloat16[@+Inf]	p8.2[2]	-	1.00
-int8[5]	ipow( base = b exp = a )	decfloat16[@+Inf]	int8[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat16[@-Inf]	i[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat16[@-Inf]	i[1]	-	1
-p8.2[5]	ipow( base = b exp = a )	decfloat16[@-Inf]	p8.2[2]	-	1.00
-int8[5]	ipow( base = b exp = a )	decfloat16[@-Inf]	int8[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat16[@NaN]	i[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat16[@NaN]	i[1]	-	1
-p8.2[5]	ipow( base = b exp = a )	decfloat16[@NaN]	p8.2[2]	-	1.00
-int8[5]	ipow( base = b exp = a )	decfloat16[@NaN]	int8[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat34[@+Inf]	i[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat34[@+Inf]	i[1]	-	1
-p8.2[5]	ipow( base = b exp = a )	decfloat34[@+Inf]	p8.2[2]	-	1.00
-int8[5]	ipow( base = b exp = a )	decfloat34[@+Inf]	int8[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat34[@-Inf]	i[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat34[@-Inf]	i[1]	-	1
-p8.2[5]	ipow( base = b exp = a )	decfloat34[@-Inf]	p8.2[2]	-	1.00
-int8[5]	ipow( base = b exp = a )	decfloat34[@-Inf]	int8[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat34[@NaN]	i[2]	-	1
-i[5]	ipow( base = b exp = a )	decfloat34[@NaN]	i[1]	-	1
-p8.2[5]	ipow( base = b exp = a )	decfloat34[@NaN]	p8.2[2]	-	1.00
-int8[5]	ipow( base = b exp = a )	decfloat34[@NaN]	int8[2]	-	1
-f[5]	ipow( base = 1 exp = a )	f[@+Inf]	-	-	NOEND
+i[5]	ipow( base = b exp = a )	f[@+Inf]	i[2]	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+p8.2[5]	ipow( base = b exp = a )	f[@+Inf]	p8.2[2]	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+int8[5]	ipow( base = b exp = a )	f[@+Inf]	int8[2]	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+i[5]	ipow( base = b exp = a )	f[@-Inf]	i[2]	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+p8.2[5]	ipow( base = b exp = a )	f[@-Inf]	p8.2[2]	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+int8[5]	ipow( base = b exp = a )	f[@-Inf]	int8[2]	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+i[5]	ipow( base = b exp = a )	f[@NaN]	i[2]	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+p8.2[5]	ipow( base = b exp = a )	f[@NaN]	p8.2[2]	-	EXC:CX_SY_CONVERSION_OVERFLOW,5.00
+int8[5]	ipow( base = b exp = a )	f[@NaN]	int8[2]	-	EXC:CX_SY_CONVERSION_OVERFLOW,5
+i[5]	ipow( base = b exp = a )	decfloat16[@+Inf]	i[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat16[@+Inf]	i[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+p8.2[5]	ipow( base = b exp = a )	decfloat16[@+Inf]	p8.2[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+int8[5]	ipow( base = b exp = a )	decfloat16[@+Inf]	int8[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat16[@-Inf]	i[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat16[@-Inf]	i[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+p8.2[5]	ipow( base = b exp = a )	decfloat16[@-Inf]	p8.2[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+int8[5]	ipow( base = b exp = a )	decfloat16[@-Inf]	int8[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat16[@NaN]	i[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat16[@NaN]	i[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+p8.2[5]	ipow( base = b exp = a )	decfloat16[@NaN]	p8.2[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+int8[5]	ipow( base = b exp = a )	decfloat16[@NaN]	int8[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat34[@+Inf]	i[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat34[@+Inf]	i[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+p8.2[5]	ipow( base = b exp = a )	decfloat34[@+Inf]	p8.2[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+int8[5]	ipow( base = b exp = a )	decfloat34[@+Inf]	int8[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat34[@-Inf]	i[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat34[@-Inf]	i[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+p8.2[5]	ipow( base = b exp = a )	decfloat34[@-Inf]	p8.2[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+int8[5]	ipow( base = b exp = a )	decfloat34[@-Inf]	int8[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat34[@NaN]	i[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+i[5]	ipow( base = b exp = a )	decfloat34[@NaN]	i[1]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+p8.2[5]	ipow( base = b exp = a )	decfloat34[@NaN]	p8.2[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+int8[5]	ipow( base = b exp = a )	decfloat34[@NaN]	int8[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
+f[5]	ipow( base = 1 exp = a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW

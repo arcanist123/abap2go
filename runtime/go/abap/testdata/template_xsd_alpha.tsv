@@ -2917,7 +2917,7 @@ n5	[-1]	ALPHA = RAW WIDTH = 8	[-1      ]
 n5	[-1]	ALPHA = IN WIDTH = 12	[-1          ]
 n5	[-1]	ALPHA = OUT WIDTH = 12	[-1          ]
 n5	[-1]	ALPHA = RAW WIDTH = 12	[-1          ]
-c5	[]	ALPHA = (-1)	DUMP:RUNT_INTERNAL_ERROR
+c5	[]	ALPHA = (-1)	[]
 c5	[]	ALPHA = (-1) WIDTH = 8	[        ]
 c5	[]	ALPHA = (0)	[]
 c5	[]	ALPHA = (0) WIDTH = 8	[        ]
@@ -2925,9 +2925,9 @@ c5	[]	ALPHA = (1)	[     ]
 c5	[]	ALPHA = (1) WIDTH = 8	[        ]
 c5	[]	ALPHA = (2)	[     ]
 c5	[]	ALPHA = (2) WIDTH = 8	[        ]
-c5	[]	ALPHA = (3)	DUMP:RUNT_INTERNAL_ERROR
+c5	[]	ALPHA = (3)	[]
 c5	[]	ALPHA = (3) WIDTH = 8	[        ]
-c5	[]	ALPHA = (99)	DUMP:RUNT_INTERNAL_ERROR
+c5	[]	ALPHA = (99)	[]
 c5	[]	ALPHA = (99) WIDTH = 8	[        ]
 c5	[]	ALPHA = IN CASE = UPPER	[     ]
 c5	[]	ALPHA = IN CASE = LOWER	[     ]
@@ -2948,8 +2948,8 @@ c5	[]	ALPHA = RAW CASE = UPPER WIDTH = 8	[        ]
 c5	[]	ALPHA = RAW WIDTH = 8 CASE = (99)	[        ]
 c5	[]	ALPHA = RAW WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
 c5	[]	ALPHA = (99) WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
-c5	[]	ALPHA = (99) CASE = (99)	DUMP:RUNT_INTERNAL_ERROR
-c5	[00ab]	ALPHA = (-1)	DUMP:RUNT_INTERNAL_ERROR
+c5	[]	ALPHA = (99) CASE = (99)	[]
+c5	[00ab]	ALPHA = (-1)	[00ab]
 c5	[00ab]	ALPHA = (-1) WIDTH = 8	[00ab    ]
 c5	[00ab]	ALPHA = (0)	[00ab]
 c5	[00ab]	ALPHA = (0) WIDTH = 8	[00ab    ]
@@ -2957,9 +2957,9 @@ c5	[00ab]	ALPHA = (1)	[00ab ]
 c5	[00ab]	ALPHA = (1) WIDTH = 8	[00ab    ]
 c5	[00ab]	ALPHA = (2)	[00ab ]
 c5	[00ab]	ALPHA = (2) WIDTH = 8	[00ab    ]
-c5	[00ab]	ALPHA = (3)	DUMP:RUNT_INTERNAL_ERROR
+c5	[00ab]	ALPHA = (3)	[00ab]
 c5	[00ab]	ALPHA = (3) WIDTH = 8	[00ab    ]
-c5	[00ab]	ALPHA = (99)	DUMP:RUNT_INTERNAL_ERROR
+c5	[00ab]	ALPHA = (99)	[00ab]
 c5	[00ab]	ALPHA = (99) WIDTH = 8	[00ab    ]
 c5	[00ab]	ALPHA = IN CASE = UPPER	[00AB ]
 c5	[00ab]	ALPHA = IN CASE = LOWER	[00ab ]
@@ -2981,7 +2981,7 @@ c5	[00ab]	ALPHA = RAW WIDTH = 8 CASE = (99)	EXC:CX_SY_STRG_FORMAT
 c5	[00ab]	ALPHA = RAW WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
 c5	[00ab]	ALPHA = (99) WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
 c5	[00ab]	ALPHA = (99) CASE = (99)	EXC:CX_SY_STRG_FORMAT
-c5	[12]	ALPHA = (-1)	DUMP:RUNT_INTERNAL_ERROR
+c5	[12]	ALPHA = (-1)	[12]
 c5	[12]	ALPHA = (-1) WIDTH = 8	[12      ]
 c5	[12]	ALPHA = (0)	[12]
 c5	[12]	ALPHA = (0) WIDTH = 8	[12      ]
@@ -2989,9 +2989,9 @@ c5	[12]	ALPHA = (1)	[12   ]
 c5	[12]	ALPHA = (1) WIDTH = 8	[12      ]
 c5	[12]	ALPHA = (2)	[00012]
 c5	[12]	ALPHA = (2) WIDTH = 8	[00000012]
-c5	[12]	ALPHA = (3)	DUMP:RUNT_INTERNAL_ERROR
+c5	[12]	ALPHA = (3)	[12]
 c5	[12]	ALPHA = (3) WIDTH = 8	[12      ]
-c5	[12]	ALPHA = (99)	DUMP:RUNT_INTERNAL_ERROR
+c5	[12]	ALPHA = (99)	[12]
 c5	[12]	ALPHA = (99) WIDTH = 8	[12      ]
 c5	[12]	ALPHA = IN CASE = UPPER	[00012]
 c5	[12]	ALPHA = IN CASE = LOWER	[00012]
@@ -3109,7 +3109,7 @@ string	[12]	ALPHA = RAW WIDTH = 8 CASE = (99)	EXC:CX_SY_STRG_FORMAT
 string	[12]	ALPHA = RAW WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
 string	[12]	ALPHA = (99) WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
 string	[12]	ALPHA = (99) CASE = (99)	EXC:CX_SY_STRG_FORMAT
-n5	[]	ALPHA = (-1)	DUMP:RUNT_INTERNAL_ERROR
+n5	[]	ALPHA = (-1)	[]
 n5	[]	ALPHA = (-1) WIDTH = 8	[        ]
 n5	[]	ALPHA = (0)	[]
 n5	[]	ALPHA = (0) WIDTH = 8	[        ]
@@ -3117,9 +3117,9 @@ n5	[]	ALPHA = (1)	[     ]
 n5	[]	ALPHA = (1) WIDTH = 8	[        ]
 n5	[]	ALPHA = (2)	[     ]
 n5	[]	ALPHA = (2) WIDTH = 8	[        ]
-n5	[]	ALPHA = (3)	DUMP:RUNT_INTERNAL_ERROR
+n5	[]	ALPHA = (3)	[]
 n5	[]	ALPHA = (3) WIDTH = 8	[        ]
-n5	[]	ALPHA = (99)	DUMP:RUNT_INTERNAL_ERROR
+n5	[]	ALPHA = (99)	[]
 n5	[]	ALPHA = (99) WIDTH = 8	[        ]
 n5	[]	ALPHA = IN CASE = UPPER	[     ]
 n5	[]	ALPHA = IN CASE = LOWER	[     ]
@@ -3140,8 +3140,8 @@ n5	[]	ALPHA = RAW CASE = UPPER WIDTH = 8	[        ]
 n5	[]	ALPHA = RAW WIDTH = 8 CASE = (99)	[        ]
 n5	[]	ALPHA = RAW WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
 n5	[]	ALPHA = (99) WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
-n5	[]	ALPHA = (99) CASE = (99)	DUMP:RUNT_INTERNAL_ERROR
-n5	[00ab]	ALPHA = (-1)	DUMP:RUNT_INTERNAL_ERROR
+n5	[]	ALPHA = (99) CASE = (99)	[]
+n5	[00ab]	ALPHA = (-1)	[00ab]
 n5	[00ab]	ALPHA = (-1) WIDTH = 8	[00ab    ]
 n5	[00ab]	ALPHA = (0)	[00ab]
 n5	[00ab]	ALPHA = (0) WIDTH = 8	[00ab    ]
@@ -3149,9 +3149,9 @@ n5	[00ab]	ALPHA = (1)	[00ab ]
 n5	[00ab]	ALPHA = (1) WIDTH = 8	[00ab    ]
 n5	[00ab]	ALPHA = (2)	[00ab ]
 n5	[00ab]	ALPHA = (2) WIDTH = 8	[00ab    ]
-n5	[00ab]	ALPHA = (3)	DUMP:RUNT_INTERNAL_ERROR
+n5	[00ab]	ALPHA = (3)	[00ab]
 n5	[00ab]	ALPHA = (3) WIDTH = 8	[00ab    ]
-n5	[00ab]	ALPHA = (99)	DUMP:RUNT_INTERNAL_ERROR
+n5	[00ab]	ALPHA = (99)	[00ab]
 n5	[00ab]	ALPHA = (99) WIDTH = 8	[00ab    ]
 n5	[00ab]	ALPHA = IN CASE = UPPER	[00AB ]
 n5	[00ab]	ALPHA = IN CASE = LOWER	[00ab ]
@@ -3173,7 +3173,7 @@ n5	[00ab]	ALPHA = RAW WIDTH = 8 CASE = (99)	EXC:CX_SY_STRG_FORMAT
 n5	[00ab]	ALPHA = RAW WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
 n5	[00ab]	ALPHA = (99) WIDTH = 'x'	EXC:CX_SY_CONVERSION_NO_NUMBER
 n5	[00ab]	ALPHA = (99) CASE = (99)	EXC:CX_SY_STRG_FORMAT
-n5	[12]	ALPHA = (-1)	DUMP:RUNT_INTERNAL_ERROR
+n5	[12]	ALPHA = (-1)	[12]
 n5	[12]	ALPHA = (-1) WIDTH = 8	[12      ]
 n5	[12]	ALPHA = (0)	[12]
 n5	[12]	ALPHA = (0) WIDTH = 8	[12      ]
@@ -3181,9 +3181,9 @@ n5	[12]	ALPHA = (1)	[12   ]
 n5	[12]	ALPHA = (1) WIDTH = 8	[12      ]
 n5	[12]	ALPHA = (2)	[00012]
 n5	[12]	ALPHA = (2) WIDTH = 8	[00000012]
-n5	[12]	ALPHA = (3)	DUMP:RUNT_INTERNAL_ERROR
+n5	[12]	ALPHA = (3)	[12]
 n5	[12]	ALPHA = (3) WIDTH = 8	[12      ]
-n5	[12]	ALPHA = (99)	DUMP:RUNT_INTERNAL_ERROR
+n5	[12]	ALPHA = (99)	[12]
 n5	[12]	ALPHA = (99) WIDTH = 8	[12      ]
 n5	[12]	ALPHA = IN CASE = UPPER	[00012]
 n5	[12]	ALPHA = IN CASE = LOWER	[00012]
@@ -4913,7 +4913,7 @@ string	[12]	ALPHA = IN WIDTH = -1	[12]
 string	[0012]	ALPHA = OUT WIDTH = -8	[12]
 string	[ab]	ALPHA = OUT WIDTH = -1	[ab]
 c5	[12]	ALPHA = IN WIDTH = -2147483646	[12]
-c5	[12]	ALPHA = IN WIDTH = -2147483648	DUMP:RUNT_INTERNAL_ERROR
+c5	[12]	ALPHA = IN WIDTH = -2147483648	[12]
 string	[12]	ALPHA = OUT WIDTH = -2000000000	[12]
 c5	[12]	ALPHA = (99) WIDTH = -1	[12]
 c5	[]	ALPHA = IN WIDTH = -1	[]

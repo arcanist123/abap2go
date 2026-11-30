@@ -163,10 +163,6 @@ func alphaText(value string, in bool, s *settings) (string, error) {
 	}
 	length := int64(textLen(value))
 	if width := int64(s.get(OptionWidth, 0)); width != 0 {
-		// as without ALPHA, a width that far below the length of the text gives no result in ABAP
-		if width-int64(textLen(kept)) < math.MinInt32 {
-			return "", errNoWidthResult
-		}
 		length = width
 	}
 	if length > maxTemplateWidth {

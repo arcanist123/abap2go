@@ -19,8 +19,7 @@ import (
 // CellEnd is how the statements of a cell ended.
 type CellEnd struct {
 	// End is "" when they ran to their end, else EXC:<class> for an exception nobody caught, DUMP:<runtime error>,
-	// NOEND for a statement that would not finish (noEnd), or PANIC:<message> for a panic of Go, which is a defect of
-	// abap2go.
+	// or PANIC:<message> for a panic of Go, which is a defect of abap2go.
 	End string
 }
 
@@ -31,18 +30,12 @@ type CellData struct {
 	Value any
 }
 
-// cellNoEnd is the panic of noEnd in a cell: the statement would not finish, and the next cell runs instead.
-type cellNoEnd struct{}
-
 // RunCell runs the statements of one cell. The session starts as that of a new program, so no cell sees another.
 func RunCell(session *Session, statements func()) (end CellEnd) {
 	session.Sy, session.handlers = Sy{}, nil
-	noEnd = func() { panic(cellNoEnd{}) }
 	defer func() {
 		switch r := recover().(type) {
 		case nil:
-		case cellNoEnd:
-			end = CellEnd{End: "NOEND"}
 		case error:
 			var exc *Exception
 			var rte *RuntimeError

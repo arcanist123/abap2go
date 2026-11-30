@@ -105,9 +105,8 @@ is expected to be the positive `NaN` for either sign.
 - **There is no `CX_SY_ZERODIVIDE` for a special dividend:** an infinity divided by zero (`/`, `DIV`) is an infinity,
   a NaN divided by zero is a NaN.
 - An invalid operation **raises** `CX_SY_ARITHMETIC_OVERFLOW` instead of making a NaN: `+Inf - +Inf`,
-  `+Inf + -Inf`, `0 * Inf`, `Inf / Inf`, `Inf DIV Inf`, and `MOD` with one infinite operand and no NaN.
-- `MOD` with **both** operands infinite is expected to end with the runtime error `RUNT_INTERNAL_ERROR`, which cannot
-  be caught.
+  `+Inf + -Inf`, `0 * Inf`, `Inf / Inf`, `Inf DIV Inf`, and `MOD` with one or two infinite operands and no NaN
+  (decision "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md)).
 - Any other infinite result is stored without an exception (`Inf + 1`, `Inf * -2`, `Inf / 0`).
 - A finite number divided by an infinity is a signed zero (`1 / +Inf` is `0E-6176`, `-1 DIV +Inf` is `-0`).
 - A NaN operand gives a NaN without an exception, with the sign of the left NaN operand.
@@ -150,12 +149,10 @@ infinity, although `0 - a` raises.
 `CX_SY_ARITHMETIC_OVERFLOW`, and a decimal floating point infinity gives an infinity with the sign of the power for a
 positive exponent and a signed zero for a negative one.
 
-**A special exponent of `ipow( )`:**
-
-- decimal floating point: counts as 0, the result is 1;
-- `f`, base 2: `CX_SY_ARITHMETIC_OVERFLOW`;
-- `f` `+Inf`, base 1, calculated in `f`: the statement is expected not to finish in any practical time (`NOEND` in the test
-  cases).
+**A special exponent of `ipow( )`** is converted to `i` before the power is calculated, as the keyword documentation
+says for every exponent that is not an `i`, so the base does not matter: an `f` infinity or NaN raises
+`CX_SY_CONVERSION_OVERFLOW` (a NaN is not within the value range of `i`), a decimal floating point special value
+`CX_SY_CONVERSION_NO_NUMBER`. The exception keeps the result field.
 
 ### Constructors and declarations
 
@@ -222,22 +219,11 @@ or a decimal floating point number are refused at build time.
 - As an offset or length of a subfield, an `f` special value raises `CX_SY_RANGE_OUT_OF_BOUNDS`. A decimal floating
   point special value counts as 0: as an offset it is accepted, as a length it raises (`abap.Bound`).
 
-## Runtime errors and statements that do not finish
+## Runtime errors
 
-| Outcome | Where |
-|---|---|
-| `RUNT_INTERNAL_ERROR` | `a MOD b` in `decfloat34` with both operands infinite |
-| `CONVT_NO_NUMBER`, `CONVT_OVERFLOW` | comparisons with text, as above |
-| does not finish | `ipow( )` calculated in `f` with base 1 and an `f` exponent `+Inf` |
-
-How an executable ends (decided 2026-11-28):
-
-- `RUNT_INTERNAL_ERROR` ends it as every runtime error does: it cannot be caught, no `CLEANUP` block runs, and the
-  exit code is 1.
-- The statement that does not finish does not finish: the program waits without using processor time
-  (`noEnd` in `runtime/go/abap/special.go`). It behaves as ABAP is expected to, so it is no exception to the guiding
-  principle; a limit on the run time is one of resources ([aot_for_abap.md](../aot_for_abap.md), "Assumption on
-  resources"). The runners of the cells replace the wait and report `NOEND`.
+The runtime errors of special values are `CONVT_NO_NUMBER` and `CONVT_OVERFLOW`, in comparisons with text, as above.
+They end the executable as every runtime error does: they cannot be caught, no `CLEANUP` block runs, and the exit
+code is 1. Every operation on special values finishes.
 
 ## Implementation
 
@@ -258,8 +244,5 @@ How an executable ends (decided 2026-11-28):
   the other built-in functions (trigonometric and hyperbolic functions, `round`, `rescale`).
 - NaNs with other payloads can only come from casts onto raw bytes, which depend on ABAP's memory layout and are
   refused at build time.
-- `ipow( )` with a special exponent has cells for the bases listed only. For the others the runtime assumes that the
-  exponent never ends, as the two cells suggest: a base of an absolute value above 1 overflows as 2 does, any other
-  base (0, 1, -1, and between them) does not finish as 1 does, also with `-Inf` and NaN.
 - `DO n TIMES` with an arithmetic expression whose result is special has no cells: the result is moved into an `i`
   by *Conversions*.

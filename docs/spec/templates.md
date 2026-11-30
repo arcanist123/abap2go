@@ -187,13 +187,10 @@ those options' rows below.
    `ALIGN` and `PAD` without it. The text is the one without format options (above): the blanks of a `string` and
    the leading blanks of a `c` count, the trailing blanks of a `c` are gone before.
 
-A text longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE` (`WIDTH = 2147483647`). Two widths are not
-expected to give a result at all: as far as we know, the kernel ends the session or does not return, without a
-runtime error a program could see, for a negative `WIDTH` together with `CENTER` (also through `ALIGN = (3)`), and for
-a `WIDTH` more than 2³¹ below the length of the text (`-2147483647` with `ab`, while `-2147483646` has no effect).
-An abap2go program ends then with the runtime error `RUNT_INTERNAL_ERROR` (decided 2026-11-28), as for `MOD` of two
-decimal infinities ([special_values.md](special_values.md)): it cannot be caught, and no `CLEANUP` block runs. Their
-cells expect `DUMP:RUNT_INTERNAL_ERROR`; this result is abap2go's, not ABAP's.
+A text longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE` (`WIDTH = 2147483647`). Per the keyword
+documentation a `WIDTH` less than the minimum required length is ignored, and so it is for every value and every
+alignment: a negative `WIDTH` with `CENTER` (also through `ALIGN = (3)`) and one of `-2147483648` have no effect
+either (decision "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md)).
 
 **Calculated expressions** give the text of their result as without format options, then the options apply:
 `p * 1` with a `p` of -1.50 and `SIGN = RIGHT` is `1.500-`, `i * 0` with `ZERO = NO` is empty.
@@ -246,22 +243,25 @@ values (below). A zero has no sign, except where a style keeps it.
 
 #### Without `STYLE`: `i`, `int8`, `b`, `s`
 
-`DECIMALS = n` with `n` of 0 or more appends a decimal point and `n` zeros, 14 at most. A negative `n` cuts off the
-last `-n` digits without rounding (`12345` with -1 is `1234`, `-7` with -1 is `-0`).
+`DECIMALS = n` with `n` from 0 to 14 appends a decimal point and `n` zeros. A negative `n` cuts off the last `-n`
+digits without rounding (`12345` with -1 is `1234`, `-7` with -1 is `-0`), for every negative value: -2147483648 too
+gives `0` or `-0`.
+
+An `n` above 14 ends the program with the runtime error `RUNT_INTERNAL_ERROR`, for these kinds and for `p`, data
+objects and calculated values alike: the keyword documentation calls it an uncatchable exception and names no runtime
+error. It cannot be caught, and no `CLEANUP` block runs. A value that is zero with `ZERO = NO` is empty before.
 
 #### Without `STYLE`: `p`
 
-`DECIMALS = n` rounds half away from zero to `n` decimals, 14 at most. A negative `n` divides the value by 10 to the
-power `-n` and rounds that to an integer (`12345.67` with -1 is `1235`).
+`DECIMALS = n` rounds half away from zero to `n` decimals, up to 14; above, see the integers. A negative `n` divides
+the value by 10 to the power `-n` and rounds that to an integer (`12345.67` with -1 is `1235`), for every negative
+value: from a large one on the result is `0`.
 
 - A negative value that becomes zero keeps its `-` if at most half of the decimals of its type, rounded up, are cut
   off, or if the first digit cut off, or one before it, is not zero. With `DECIMALS = 0`, a `p` with 2 decimals gives
   `0` for `-0.01` and `-0` for `-0.25`.
-- The text is made in a field of 45 characters, the last of which holds the sign of a positive number. A negative
-  value whose digits and point are more than 44 characters is `*` and the last 43 of them. A positive value of 45
-  characters loses its last one, and a longer one is `*` and the 43 characters before the last.
-- If the decimals of the type minus `n` are more than 2147483647, ABAP is expected to end with the runtime error
-  `CONVT_CALL_ERROR` (`-2147483646` with 2 decimals).
+- The text is complete, however many digits it has: it has the minimum length required to represent the entire
+  result.
 
 The decimals of a calculated `p` are those it has in a `string` (above, "Calculated expressions").
 
@@ -271,14 +271,19 @@ The decimals of a calculated `p` are those it has in a `string` (above, "Calcula
 never more decimals than leave 17 digits in all, a `0` before the point counted: `1.005` with 20 is
 `1.0049999999999999`, `1E16` has none.
 
-`EXPONENT = e`:
-- from -307 to 308: the value divided by 10 to the power `e`, written as without `EXPONENT` (with `DECIMALS` as just
+`EXPONENT = e` follows the rules of the keyword documentation:
+- A positive `e` of more than three digits counts with its first three: 1234 is 123, 6111 is 611.
+- The mantissa is the value divided by 10 to the power `e`, written as without `EXPONENT` (with `DECIMALS` as just
   described), followed by `E`, the sign and at least two digits of `e`; for `e` = 0 nothing follows. The text without
-  its `-` is at most 327 characters: decimals are rounded off to fit, and where the digits before the point do not
-  fit, the scientific notation is used;
-- any other value, `exp_preserve` among them: scientific notation, one digit before the point, the further digits
-  without trailing zeros or `DECIMALS` of them (0 to 16). A rounding that reaches 10 raises the exponent
-  (`9.5` with `DECIMALS = 0` is `1E+01`).
+  its `-` is at most 327 characters, the output length of an `f`: decimals are rounded off to fit.
+- An `e` greater than the exponent of the value plus 16 leaves only zeros in the mantissa: `0`, or with `DECIMALS` a
+  zero with that many decimals, the sign of the value in front (`1.5` with 20 is `0E+20`, `-1.5` is `-0E+20`). The
+  exponent of the value is that of its scientific notation, 0 for a zero.
+- Where the digits before the decimal separator do not fit the 327 characters, the option is ignored: the text is
+  that without `EXPONENT` (`1.5` with -400 is `1.5`).
+- `exp_preserve`: scientific notation, one digit before the point, the further digits without trailing zeros or
+  `DECIMALS` of them (0 to 16). A rounding that reaches 10 raises the exponent (`9.5` with `DECIMALS = 0` is
+  `1E+01`).
 
 #### Without `STYLE`: `decfloat16`, `decfloat34`
 
@@ -292,10 +297,7 @@ The value is rounded half away from zero to `n` decimals, in mathematical notati
   digits after the point; a rounding that carries keeps the extra digit (`9.5` with 0 is `1.0E+01`);
 - from -9999 to 9999: the value divided by 10 to the power `e` in mathematical notation, with `DECIMALS` or without
   trailing zeros, followed by the exponent, also for 0 (`E+00`);
-- -2147483648 gives no number: a value below 0.1 in magnitude other than zero raises `CX_SY_CONVERSION_OVERFLOW`, any
-  other is `0`, its sign in front, followed by a point and `n` zeros (without `DECIMALS` as many zeros as fill 8,200
-  characters, none for a zero) and `E-0.`;
-- any other value raises `CX_SY_CONVERSION_OVERFLOW`.
+- any other value raises `CX_SY_CONVERSION_OVERFLOW`, -2147483648 included.
 
 A text with options is at most 8,200 characters: decimals are rounded off to fit, and where the rest does not fit,
 `CX_SY_CONVERSION_OVERFLOW` is raised.
@@ -403,14 +405,11 @@ U+2029, U+202F, U+205F, U+3000) and U+001C to U+001F.
 - The length of the result is `WIDTH`; without it, or with 0, it is the length of the operand, for a `string` its
   current length. It is never less than the characters that remain, so a negative `WIDTH` or a small one cuts
   nothing (`00123` with `IN` and `WIDTH = 1` is `123`).
-- A result longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE`. A `WIDTH` more than 2³¹ below the
-  number of characters that remain ends the program with `RUNT_INTERNAL_ERROR`, as without `ALPHA`.
+- A result longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE`.
 - `CASE` applies to the result; a value that names no case changes nothing and raises nothing.
 
-**A number that names no format** is as `RAW`, without an exception, with one exception to that. For a `c` or `n`
-without `WIDTH` (or with 0) whose text is shorter than the field, ABAP is expected to give a text of the length of
-the field whose rest holds whatever the memory held. abap2go ends the program then with `RUNT_INTERNAL_ERROR`, which
-is abap2go's result, not ABAP's.
+**A number that names no format** is as `RAW`, for every operand, without an exception: the keyword documentation
+lists `IN`, `OUT` and `RAW` as the fixed values.
 
 ### The options that read the session
 
@@ -493,10 +492,9 @@ mathematical notation:
 - an `f` with one of these styles only: without `STYLE` it takes the decimal separator but no thousands separators;
 - no text with an exponent (`EXPONENT`, the scientific styles).
 
-The separators fill the longest text from the right, and where they do not all fit, those at the left are left out:
-- a `p` or whole number without `STYLE`: 44 characters, a `-` not counted (a `p` of 31 digits with `DECIMALS = 8` is
-  `1234567890123456789.012.345.678.901,00000000`);
-- otherwise 8,200 characters, the sign included.
+The separators fill the longest text, 8,200 characters with the sign, from the right, and where they do not all fit,
+those at the left are left out. A `p` or whole number always takes all of them (a `p` of 31 digits with
+`DECIMALS = 8` is `1.234.567.890.123.456.789.012.345.678.901,00000000`).
 
 A calculated expression and a numeric function follow the kind of their result.
 
@@ -506,16 +504,14 @@ The currency gives a number of decimals `n`: that of its entry in the setup, 2 w
 
 | Operand | Text | `-1234567` with `n` = 3 |
 |---|---|---|
-| `i`, `int8`, `b`, `s`, calculated or not; a `p` data object or literal | the digits with a decimal point in front of the last `n`, at least one digit before it; a `p` loses its own decimals, nothing is rounded (`-1.50` with 2 decimals of its type is `-0.150`); a `p` is held to the field of a packed number (below) | `-1234.567` |
+| `i`, `int8`, `b`, `s`, calculated or not; a `p` data object or literal | the digits with a decimal point in front of the last `n`, at least one digit before it; a `p` loses its own decimals, nothing is rounded (`-1.50` with 2 decimals of its type is `-0.150`) | `-1234.567` |
 | a calculated `p` | as `DECIMALS = n` | `-1234567.000` |
 | `f` | rounded to `n` decimals, but to no more than leave 17 significant digits; a `0` before the point does not count, unlike with `DECIMALS` (`0.5` with 17 is `0.50000000000000000`), and zero has 16 decimals at most | `-1234567.000` |
 | `decfloat16`, `decfloat34` | as `STYLE = SIGN_AS_POSTFIX` with `DECIMALS = n`; a `SIGN` other than 0 replaces the postfix by its own form | `1234567.000-` |
 
-- The field of a `p` data object or literal is that of [`DECIMALS` on a `p`](#without-style-p): where the digits and
-  the point are longer, the text starts with `*` and the point may be lost. A positive number of 46 characters that
-  starts with `0.` loses that `0` first.
-- A calculated `p` or numeric function with `n` above 14 ends the program with `RUNT_INTERNAL_ERROR`, which is
-  abap2go's result, not ABAP's: ABAP's result is not expected to be predictable there (the program may end).
+- The text of a `p` is complete, however many digits it has, as with [`DECIMALS`](#without-style-p).
+- A calculated `p` with `n` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as `DECIMALS` above 14 does: per
+  the keyword documentation `CURRENCY` works as `DECIMALS` there.
 - `NUMBER` and `COUNTRY` add their separators to this text.
 - With `STYLE`, `-1` is as without it, and `7`, a number without a keyword that is valid with `CURRENCY` only, writes
   the number itself (the point not moved) with the sign as postfix, filled with zeros to `n` decimals and never
@@ -616,7 +612,7 @@ subnormal values and random values. Characters the table has no notation for (ta
 
 [`runtime/go/abap/testdata/template_options.tsv`](../../runtime/go/abap/testdata/template_options.tsv) holds the
 cells of the options, in the same notation, with `EXC:<class>` for an exception, `SYNTAX` for a syntax error with
-the static type and `DUMP:<runtime error>`: 3,547 texts, 183 exceptions, 82 syntax errors, 7 runtime errors. They cover `WIDTH` from -1 to 40 on every kind,
+the static type and `DUMP:<runtime error>`: 3,554 texts, 183 exceptions and 82 syntax errors. They cover `WIDTH` from -1 to 40 on every kind,
 `ALIGN` with widths around the length of the text, `PAD` with empty, blank and longer texts, `CASE` on every kind and
 on letters beyond ASCII, `SIGN` and `ZERO` on every numeric kind with zeros of both signs and with the layout options,
 the dynamic values from -1 to 7 and 99, values of other types, the order of the checks, and 685 random combinations
@@ -624,7 +620,7 @@ of the six options. Without cells: a `PAD` whose first code unit is one half of 
 Multilingual Plane (the table has no notation for a lone surrogate), and results of 100,000 characters and more.
 
 [`runtime/go/abap/testdata/template_numbers.tsv`](../../runtime/go/abap/testdata/template_numbers.tsv) holds the cells
-of `DECIMALS`, `STYLE` and `EXPONENT`: 18,738 texts, 1,080 exceptions, 827 syntax errors and 3 runtime errors. In an
+of `DECIMALS`, `STYLE` and `EXPONENT`: 18,394 texts, 1,140 exceptions, 827 syntax errors and 287 runtime errors. In an
 expected text, `*{n}` and `0{n}` stand for `n` asterisks and zeros. They cover every numeric kind with its boundaries
 in every style, `DECIMALS` and `EXPONENT` from the smallest to the largest values of `i`, the rounding of `p` and `f`
 (random values among them), long results, dynamic values, the order of the checks, the combinations with the six
@@ -633,7 +629,7 @@ options above, and the syntax errors. The cells of calculated expressions, funct
 characters from both ends.
 
 [`runtime/go/abap/testdata/template_xsd_alpha.tsv`](../../runtime/go/abap/testdata/template_xsd_alpha.tsv) holds the
-cells of `XSD` and `ALPHA`: 4,538 texts, 357 exceptions, 1,063 syntax errors and 21 runtime errors. They cover every
+cells of `XSD` and `ALPHA`: 4,559 texts, 357 exceptions and 1,063 syntax errors. They cover every
 kind with `XSD`, its boundaries and invalid contents, `ALPHA` with texts of digits, other texts and blank characters,
 every `WIDTH` around the length of the text, negative and huge ones, the dynamic values, the combinations with the
 options above and the order of the checks. The cells of calculated expressions, functions and literals stand at the
@@ -648,7 +644,7 @@ cells of the literal parts: every printable ASCII character after a backslash, t
 without data objects. Without cells: templates over several lines.
 
 [`runtime/go/abap/testdata/template_session.tsv`](../../runtime/go/abap/testdata/template_session.tsv) holds the
-cells of the options that read the session: 12,712 texts, 1,819 exceptions, 452 syntax errors and 15 runtime errors.
+cells of the options that read the session: 12,686 texts, 1,819 exceptions, 452 syntax errors and 41 runtime errors.
 Each names its session, a user of `template_setup.json` and, for `ENVIRONMENT`, the country of `SET COUNTRY`. They cover
 every kind the options take, currencies with 0 to 255 decimals and keys that do not match, every format of the setup,
 invalid dates, times and time stamps, dynamic values, the combinations with the options above, the order of the checks

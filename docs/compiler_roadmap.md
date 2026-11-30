@@ -435,8 +435,9 @@ Done:
   conversions, arithmetic, comparisons, `DO` and subfields follow the specification; the compiler compares two
   statically typed `f` with `abap.CompareFloat`. The value an exception leaves is stored and the program goes on, so
   `SPECIAL_VALUE_NOT_SUPPORTED` and its exception to the guiding principle are gone. `WRITE` and `out->write( )` of
-  `f` and decimal floating point numbers are refused instead, ahead of step 7. `MOD` of two decimal infinities ends
-  with `RUNT_INTERNAL_ERROR`; `ipow( )` that does not finish waits without using the processor
+  `f` and decimal floating point numbers are refused instead, ahead of step 7. Since 2026-11-30 `MOD` of two decimal
+  infinities raises `CX_SY_ARITHMETIC_OVERFLOW` and a special exponent of `ipow( )` is converted to `i` first
+  (decision "Documentation enforced behaviour"), so every operation finishes
   - every cell of the four tables that the runtime runs passes on the generic path, and every one the compiler
     compiles passes end to end (2,577 of `special_calculation.tsv`, 817 of `special_comparison.tsv`, 3,877 of
     `special_comparison_expr.tsv`, 312 of `special_conversion.tsv`); the rest need the numeric functions, `CONV`,
@@ -741,11 +742,15 @@ Next:
   `CURRENCY`, …), `WRITE … TO` and `DESCRIBE … OUTPUT-LENGTH` are out of scope (2026-11-27, see "Purpose")
 - [ ] the rest of the calculation type table: `COLLECT`, arithmetic expressions as actual parameters, the other
   built-in numeric functions
-- [ ] apply the decision "Documentation enforced behaviour" (2026-11-30, [aot_for_abap.md](aot_for_abap.md)) to
+- [x] apply the decision "Documentation enforced behaviour" (2026-11-30, [aot_for_abap.md](aot_for_abap.md)) to
   the specs, their cells and the runtime: `ALPHA` with a value that names no format, `WIDTH` below the minimum
-  length, `DECIMALS` below 0 and above 14, the text of a `p` with `DECIMALS`, `EXPONENT` out of range and on an
-  `f`, `MOD` with infinite operands, the exponent of `ipow( )`, and `INSERT LINES OF` into a sorted table with a
-  non-unique key
+  length, `DECIMALS` below 0 and above 14, the text of a `p` with `DECIMALS` and the thousands separators of a `p`,
+  `EXPONENT` out of range and on an `f`, `MOD` with infinite operands and the exponent of `ipow( )`. Done
+  2026-11-30; `noEnd` is gone, as every operation finishes. `INSERT LINES OF` into a sorted table with a non-unique
+  key waits for internal tables
+- [ ] the three cases added to the decision on 2026-11-30: `DECIMALS` below 0 and above 6144 on an `f` and a decimal
+  floating point number, `DECIMALS` on an `f` in scientific notation with at most 16, and an `f` NaN converted to an
+  integer type. They change cells of `template_numbers.tsv`, `conversion*.tsv` and `special_conversion.tsv`
 - [ ] the length of an `ALPHA` result assigned to a fixed-length target: per the keyword documentation, a string
   template of one embedded data object without `WIDTH`, assigned to a `c`, `n`, `d` or `t` field, takes the length
   of that field and is cut on the right where it does not fit. [spec/templates.md](spec/templates.md) uses the

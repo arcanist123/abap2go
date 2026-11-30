@@ -528,18 +528,20 @@ func (p ipow) scan(s *scanState) { p.base.scan(s) }
 
 func (p ipow) eval(c *calc) num {
 	base := p.base.eval(c)
-	// the exponent on its own: an infinite or NaN f does not end, a decimal floating point one counts as 0
+	// The exponent is converted to i first, whatever the base: an f infinity or NaN raises CX_SY_CONVERSION_OVERFLOW,
+	// as a NaN is not within the range of i, a decimal floating point special value CX_SY_CONVERSION_NO_NUMBER.
 	var s scanState
 	p.exp.scan(&s)
-	if ect := s.calcType(); ect == CalcF || ect == CalcDecfloat34 {
-		if e, err := evaluate(p.exp, ect, false); err == nil && specialResult(ect, e) {
-			if ect == CalcDecfloat34 {
-				return c.one()
-			}
-			return floatSpecialExponent(c, base)
-		}
+	s.add(TypeI, false)
+	ect := s.calcType()
+	e, err := evaluate(p.exp, ect, false)
+	if err != nil {
+		raise(err)
 	}
-	r, err := Calculate(p.exp, TypeI)
+	if ect == CalcF && math.IsNaN(e.f) {
+		raise(errOverflow)
+	}
+	r, err := moveResult(ect, e, TypeI)
 	if err != nil {
 		raise(err)
 	}

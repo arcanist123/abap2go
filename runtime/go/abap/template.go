@@ -292,12 +292,7 @@ func templateText(session *Session, operand func() (templateOperand, error),
 			text = caseMapped(text, s)
 		}
 	}
-	// An ALPHA that names no format is as RAW. For a c or n whose text is shorter than the field ABAP leaves the rest
-	// as it was in memory, unless WIDTH gives the length
-	if alpha != AlphaRaw && (x.t.Kind == KindC || x.t.Kind == KindN) && s.get(OptionWidth, 0) == 0 &&
-		textLen(text) < textLen(x.v.(string)) {
-		return "", &RuntimeError{Name: "RUNT_INTERNAL_ERROR", Text: "a value of ALPHA that has no result"}
-	}
+	// an ALPHA that names no format is as RAW
 	return padded(text, s)
 }
 
@@ -312,19 +307,13 @@ func caseMapped(text string, s *settings) string {
 	return text
 }
 
-var errNoWidthResult = &RuntimeError{Name: "RUNT_INTERNAL_ERROR", Text: "a width of a string template that has no result"}
-
-// padded applies WIDTH, ALIGN and PAD.
+// padded applies WIDTH, ALIGN and PAD. A WIDTH that is not greater than the length of the text is ignored.
 func padded(text string, s *settings) (string, error) {
 	if !s.given[OptionWidth] {
 		return text, nil
 	}
 	width, length := int64(s.number[OptionWidth]), int64(textLen(text))
 	align := s.get(OptionAlign, AlignLeft)
-	// two widths give no result in ABAP, which ends the session or does not return
-	if width < 0 && align == AlignCenter || width-length < math.MinInt32 {
-		return "", errNoWidthResult
-	}
 	if width <= length {
 		return text, nil
 	}
