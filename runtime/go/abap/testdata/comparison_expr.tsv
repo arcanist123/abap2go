@@ -1206,3 +1206,82 @@ trunc( a ) <> 0	a=c20[-0.000000000000001]	F
 trunc( a ) <> 0	a=c20[2.000000000000000]	T
 frac( a ) <> 0	a=c20[1.000000000000001]	F
 frac( a ) <> 0	a=c20[2.000000000000000]	F
+# round( ), rescale( ), nmax( ) and nmin( )
+nmax( val1 = a val2 = b ) = c	a=i[7] b=i[2] c=i[7]	T
+nmax( val1 = a val2 = b ) < c	a=i[7] b=i[2] c=i[7]	F
+nmax( val1 = a val2 = b ) > c	a=i[7] b=i[2] c=i[7]	F
+nmax( val1 = a val2 = b ) = c	a=i[7] b=i[2] c=p8.2[7.00]	T
+nmax( val1 = a val2 = b ) < c	a=i[7] b=i[2] c=p8.2[7.00]	F
+nmax( val1 = a val2 = b ) > c	a=i[7] b=i[2] c=p8.2[7.00]	F
+nmax( val1 = a val2 = b ) = c	a=i[7] b=i[2] c=f[2]	F
+nmax( val1 = a val2 = b ) < c	a=i[7] b=i[2] c=f[2]	F
+nmax( val1 = a val2 = b ) > c	a=i[7] b=i[2] c=f[2]	T
+nmax( val1 = a val2 = b ) = c	a=p8.2[2.50] b=i[2] c=p8.1[2.5]	T
+nmax( val1 = a val2 = b ) < c	a=p8.2[2.50] b=i[2] c=p8.1[2.5]	F
+nmax( val1 = a val2 = b ) > c	a=p8.2[2.50] b=i[2] c=p8.1[2.5]	F
+nmax( val1 = a val2 = b ) = c	a=decfloat34[2.50] b=i[2] c=f[2.5]	T
+nmax( val1 = a val2 = b ) < c	a=decfloat34[2.50] b=i[2] c=f[2.5]	F
+nmax( val1 = a val2 = b ) > c	a=decfloat34[2.50] b=i[2] c=f[2.5]	F
+nmax( val1 = a val2 = b ) = c	a=f[0.1] b=i[0] c=decfloat34[0.1]	F
+nmax( val1 = a val2 = b ) < c	a=f[0.1] b=i[0] c=decfloat34[0.1]	F
+nmax( val1 = a val2 = b ) > c	a=f[0.1] b=i[0] c=decfloat34[0.1]	T
+nmax( val1 = a val2 = b ) = + c	a=i[7] b=i[2] c=c10[7.0]	T
+nmax( val1 = a val2 = b ) < + c	a=i[7] b=i[2] c=c10[7.0]	F
+nmax( val1 = a val2 = b ) > + c	a=i[7] b=i[2] c=c10[7.0]	F
+nmax( val1 = a / b val2 = 1 ) * 2 = 7	a=i[7] b=i[2]	F
+nmax( val1 = a / b val2 = 1 ) * 2 = + '7.0'	a=i[7] b=i[2]	T
+nmin( val1 = a val2 = b ) = c	a=i[7] b=i[2] c=i[7]	F
+nmin( val1 = a val2 = b ) < c	a=i[7] b=i[2] c=i[7]	T
+nmin( val1 = a val2 = b ) > c	a=i[7] b=i[2] c=i[7]	F
+nmin( val1 = a val2 = b ) = c	a=i[7] b=i[2] c=p8.2[7.00]	F
+nmin( val1 = a val2 = b ) < c	a=i[7] b=i[2] c=p8.2[7.00]	T
+nmin( val1 = a val2 = b ) > c	a=i[7] b=i[2] c=p8.2[7.00]	F
+nmin( val1 = a val2 = b ) = c	a=i[7] b=i[2] c=f[2]	T
+nmin( val1 = a val2 = b ) < c	a=i[7] b=i[2] c=f[2]	F
+nmin( val1 = a val2 = b ) > c	a=i[7] b=i[2] c=f[2]	F
+nmin( val1 = a val2 = b ) = c	a=p8.2[2.50] b=i[2] c=p8.1[2.5]	F
+nmin( val1 = a val2 = b ) < c	a=p8.2[2.50] b=i[2] c=p8.1[2.5]	T
+nmin( val1 = a val2 = b ) > c	a=p8.2[2.50] b=i[2] c=p8.1[2.5]	F
+nmin( val1 = a val2 = b ) = c	a=decfloat34[2.50] b=i[2] c=f[2.5]	F
+nmin( val1 = a val2 = b ) < c	a=decfloat34[2.50] b=i[2] c=f[2.5]	T
+nmin( val1 = a val2 = b ) > c	a=decfloat34[2.50] b=i[2] c=f[2.5]	F
+nmin( val1 = a val2 = b ) = c	a=f[0.1] b=i[0] c=decfloat34[0.1]	F
+nmin( val1 = a val2 = b ) < c	a=f[0.1] b=i[0] c=decfloat34[0.1]	T
+nmin( val1 = a val2 = b ) > c	a=f[0.1] b=i[0] c=decfloat34[0.1]	F
+nmin( val1 = a val2 = b ) = + c	a=i[7] b=i[2] c=c10[7.0]	F
+nmin( val1 = a val2 = b ) < + c	a=i[7] b=i[2] c=c10[7.0]	T
+nmin( val1 = a val2 = b ) > + c	a=i[7] b=i[2] c=c10[7.0]	F
+nmin( val1 = a / b val2 = 1 ) * 2 = 7	a=i[7] b=i[2]	F
+nmin( val1 = a / b val2 = 1 ) * 2 = + '7.0'	a=i[7] b=i[2]	F
+nmax( val1 = a / b val2 = c ) * 3 = 2	a=i[2] b=i[3] c=p8.2[0.50]	T
+nmin( val1 = a / b val2 = c ) * 3 = 2	a=i[2] b=i[3] c=p8.2[0.50]	F
+round( val = a dec = 1 ) = b	a=decfloat34[1.25] b=p8.2[1.30]	T
+round( val = a dec = 1 ) < b	a=decfloat34[1.25] b=p8.2[1.30]	F
+round( val = a dec = 1 ) > b	a=decfloat34[1.25] b=p8.2[1.30]	F
+round( val = a dec = 1 ) = b	a=decfloat34[1.25] b=f[1.3]	T
+round( val = a dec = 1 ) < b	a=decfloat34[1.25] b=f[1.3]	F
+round( val = a dec = 1 ) > b	a=decfloat34[1.25] b=f[1.3]	F
+round( val = a dec = 1 ) = b	a=f[1.25] b=f[1.3]	T
+round( val = a dec = 1 ) < b	a=f[1.25] b=f[1.3]	F
+round( val = a dec = 1 ) > b	a=f[1.25] b=f[1.3]	F
+round( val = a dec = 1 ) = b	a=i[1] b=i[1]	T
+round( val = a dec = 1 ) < b	a=i[1] b=i[1]	F
+round( val = a dec = 1 ) > b	a=i[1] b=i[1]	F
+round( val = a dec = 1 ) = b	a=f[0.1] b=f[0.1]	F
+round( val = a dec = 1 ) < b	a=f[0.1] b=f[0.1]	T
+round( val = a dec = 1 ) > b	a=f[0.1] b=f[0.1]	F
+rescale( val = a dec = 1 ) = b	a=decfloat34[1.25] b=p8.2[1.30]	T
+rescale( val = a dec = 1 ) < b	a=decfloat34[1.25] b=p8.2[1.30]	F
+rescale( val = a dec = 1 ) > b	a=decfloat34[1.25] b=p8.2[1.30]	F
+rescale( val = a dec = 1 ) = b	a=decfloat34[1.25] b=f[1.3]	T
+rescale( val = a dec = 1 ) < b	a=decfloat34[1.25] b=f[1.3]	F
+rescale( val = a dec = 1 ) > b	a=decfloat34[1.25] b=f[1.3]	F
+rescale( val = a dec = 1 ) = b	a=f[1.25] b=f[1.3]	T
+rescale( val = a dec = 1 ) < b	a=f[1.25] b=f[1.3]	F
+rescale( val = a dec = 1 ) > b	a=f[1.25] b=f[1.3]	F
+rescale( val = a dec = 1 ) = b	a=i[1] b=i[1]	T
+rescale( val = a dec = 1 ) < b	a=i[1] b=i[1]	F
+rescale( val = a dec = 1 ) > b	a=i[1] b=i[1]	F
+rescale( val = a dec = 1 ) = b	a=f[0.1] b=f[0.1]	F
+rescale( val = a dec = 1 ) < b	a=f[0.1] b=f[0.1]	T
+rescale( val = a dec = 1 ) > b	a=f[0.1] b=f[0.1]	F

@@ -54,6 +54,7 @@ const (
 	CxZerodivide         = "CX_SY_ZERODIVIDE"
 	CxArgOutOfDomain     = "CX_SY_ARG_OUT_OF_DOMAIN"
 	CxConversionRounding = "CX_SY_CONVERSION_ROUNDING"
+	CxOperationFailure   = "CX_SY_OPERATION_FAILURE"
 )
 
 var (
@@ -61,4 +62,5 @@ var (
 	errZerodivide         = &Exception{Class: CxZerodivide}
 	errArgOutOfDomain     = &Exception{Class: CxArgOutOfDomain}
 	errRounding           = &Exception{Class: CxConversionRounding}
+	errOperationFailure   = &Exception{Class: CxOperationFailure}
 )

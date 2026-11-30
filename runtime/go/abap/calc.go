@@ -633,19 +633,7 @@ func (p ipow) eval(c *calc) num {
 	base := p.base.eval(c)
 	// The exponent is converted to i first, whatever the base: an f infinity or NaN raises CX_SY_CONVERSION_OVERFLOW,
 	// a decimal floating point special value CX_SY_CONVERSION_NO_NUMBER.
-	var s scanState
-	p.exp.scan(&s)
-	s.add(TypeI, false)
-	ect := s.calcType()
-	e, err := evaluate(p.exp, ect, false)
-	if err != nil {
-		raise(err)
-	}
-	r, err := moveResult(ect, e, TypeI)
-	if err != nil {
-		raise(err)
-	}
-	n := int64(r.(int32))
+	n := int64(integerArgument(p.exp))
 	if n == 0 {
 		return c.one()
 	}
@@ -693,6 +681,24 @@ func (p ipow) eval(c *calc) num {
 		v = c.op(OpDivide, c.one(), v)
 	}
 	return v
+}
+
+// integerArgument is an argument of a function that expects an i, such as the exponent of ipow( ): calculated on its
+// own, as for an i result field.
+func integerArgument(e Expr) int32 {
+	var s scanState
+	e.scan(&s)
+	s.add(TypeI, false)
+	ct := s.calcType()
+	v, err := evaluate(e, ct, false)
+	if err != nil {
+		raise(err)
+	}
+	r, err := moveResult(ct, v, TypeI)
+	if err != nil {
+		raise(err)
+	}
+	return r.(int32)
 }
 
 // op is one binary operation in the calculation type.

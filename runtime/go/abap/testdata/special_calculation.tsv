@@ -3044,3 +3044,500 @@ i[5]	ipow( base = b exp = a )	decfloat34[@NaN]	i[1]	-	EXC:CX_SY_CONVERSION_NO_NU
 p8.2[5]	ipow( base = b exp = a )	decfloat34[@NaN]	p8.2[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
 int8[5]	ipow( base = b exp = a )	decfloat34[@NaN]	int8[2]	-	EXC:CX_SY_CONVERSION_NO_NUMBER
 f[5]	ipow( base = 1 exp = a )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_OVERFLOW
+# round( ), rescale( ), nmax( ) and nmin( )
+f	nmax( val1 = a val2 = b )	f[@+Inf]	f[@+Inf]	-	7FF0000000000000
+f	nmax( val1 = a val2 = b )	f[@+Inf]	f[@-Inf]	-	7FF0000000000000
+f	nmax( val1 = a val2 = b )	f[@+Inf]	f[@NaN]	-	7FF0000000000000
+f	nmax( val1 = a val2 = b )	f[@+Inf]	f[@-NaN]	-	7FF0000000000000
+f	nmax( val1 = a val2 = b )	f[@+Inf]	f[1]	-	7FF0000000000000
+f	nmax( val1 = a val2 = b )	f[@-Inf]	f[@+Inf]	-	7FF0000000000000
+f	nmax( val1 = a val2 = b )	f[@-Inf]	f[@-Inf]	-	FFF0000000000000
+f	nmax( val1 = a val2 = b )	f[@-Inf]	f[@NaN]	-	FFF0000000000000
+f	nmax( val1 = a val2 = b )	f[@-Inf]	f[@-NaN]	-	FFF0000000000000
+f	nmax( val1 = a val2 = b )	f[@-Inf]	f[1]	-	3FF0000000000000
+f	nmax( val1 = a val2 = b )	f[@NaN]	f[@+Inf]	-	7FF8000000000000
+f	nmax( val1 = a val2 = b )	f[@NaN]	f[@-Inf]	-	7FF8000000000000
+f	nmax( val1 = a val2 = b )	f[@NaN]	f[@NaN]	-	7FF8000000000000
+f	nmax( val1 = a val2 = b )	f[@NaN]	f[@-NaN]	-	7FF8000000000000
+f	nmax( val1 = a val2 = b )	f[@NaN]	f[1]	-	7FF8000000000000
+f	nmax( val1 = a val2 = b )	f[@-NaN]	f[@+Inf]	-	FFF8000000000000
+f	nmax( val1 = a val2 = b )	f[@-NaN]	f[@-Inf]	-	FFF8000000000000
+f	nmax( val1 = a val2 = b )	f[@-NaN]	f[@NaN]	-	FFF8000000000000
+f	nmax( val1 = a val2 = b )	f[@-NaN]	f[@-NaN]	-	FFF8000000000000
+f	nmax( val1 = a val2 = b )	f[@-NaN]	f[1]	-	FFF8000000000000
+f	nmax( val1 = a val2 = b )	f[1]	f[@+Inf]	-	7FF0000000000000
+f	nmax( val1 = a val2 = b )	f[1]	f[@-Inf]	-	3FF0000000000000
+f	nmax( val1 = a val2 = b )	f[1]	f[@NaN]	-	3FF0000000000000
+f	nmax( val1 = a val2 = b )	f[1]	f[@-NaN]	-	3FF0000000000000
+f	nmax( val1 = a val2 = b )	f[-1]	f[@+Inf]	-	7FF0000000000000
+f	nmax( val1 = a val2 = b )	f[-1]	f[@-Inf]	-	BFF0000000000000
+f	nmax( val1 = a val2 = b )	f[-1]	f[@NaN]	-	BFF0000000000000
+f	nmax( val1 = a val2 = b )	f[-1]	f[@-NaN]	-	BFF0000000000000
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[@-Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[@-NaN]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[1]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[@-Inf]	-	-Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[@-NaN]	-	-Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[1]	-	1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[@-Inf]	-	-Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[@-NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[1]	-	1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[@+Inf]	-	-NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[@-Inf]	-	-NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[@-NaN]	-	-NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[1]	-	-NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[1]	decfloat34[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[1]	decfloat34[@-Inf]	-	1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[1]	decfloat34[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[1]	decfloat34[@-NaN]	-	1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[-1]	decfloat34[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[-1]	decfloat34[@-Inf]	-	-1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[-1]	decfloat34[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat34[-1]	decfloat34[@-NaN]	-	-1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[@-Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[@-NaN]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[1]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[@-Inf]	-	-Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[@-NaN]	-	-Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[1]	-	1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[@-Inf]	-	-Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[@-NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[1]	-	1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[@+Inf]	-	-NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[@-Inf]	-	-NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[@-NaN]	-	-NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[1]	-	-NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[1]	decfloat16[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[1]	decfloat16[@-Inf]	-	1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[1]	decfloat16[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[1]	decfloat16[@-NaN]	-	1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[-1]	decfloat16[@+Inf]	-	+Infinity
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[-1]	decfloat16[@-Inf]	-	-1E+0000
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[-1]	decfloat16[@NaN]	-	NaN
+decfloat34	nmax( val1 = a val2 = b )	decfloat16[-1]	decfloat16[@-NaN]	-	-1E+0000
+f	nmin( val1 = a val2 = b )	f[@+Inf]	f[@+Inf]	-	7FF0000000000000
+f	nmin( val1 = a val2 = b )	f[@+Inf]	f[@-Inf]	-	FFF0000000000000
+f	nmin( val1 = a val2 = b )	f[@+Inf]	f[@NaN]	-	7FF0000000000000
+f	nmin( val1 = a val2 = b )	f[@+Inf]	f[@-NaN]	-	7FF0000000000000
+f	nmin( val1 = a val2 = b )	f[@+Inf]	f[1]	-	3FF0000000000000
+f	nmin( val1 = a val2 = b )	f[@-Inf]	f[@+Inf]	-	FFF0000000000000
+f	nmin( val1 = a val2 = b )	f[@-Inf]	f[@-Inf]	-	FFF0000000000000
+f	nmin( val1 = a val2 = b )	f[@-Inf]	f[@NaN]	-	FFF0000000000000
+f	nmin( val1 = a val2 = b )	f[@-Inf]	f[@-NaN]	-	FFF0000000000000
+f	nmin( val1 = a val2 = b )	f[@-Inf]	f[1]	-	FFF0000000000000
+f	nmin( val1 = a val2 = b )	f[@NaN]	f[@+Inf]	-	7FF8000000000000
+f	nmin( val1 = a val2 = b )	f[@NaN]	f[@-Inf]	-	7FF8000000000000
+f	nmin( val1 = a val2 = b )	f[@NaN]	f[@NaN]	-	7FF8000000000000
+f	nmin( val1 = a val2 = b )	f[@NaN]	f[@-NaN]	-	7FF8000000000000
+f	nmin( val1 = a val2 = b )	f[@NaN]	f[1]	-	7FF8000000000000
+f	nmin( val1 = a val2 = b )	f[@-NaN]	f[@+Inf]	-	FFF8000000000000
+f	nmin( val1 = a val2 = b )	f[@-NaN]	f[@-Inf]	-	FFF8000000000000
+f	nmin( val1 = a val2 = b )	f[@-NaN]	f[@NaN]	-	FFF8000000000000
+f	nmin( val1 = a val2 = b )	f[@-NaN]	f[@-NaN]	-	FFF8000000000000
+f	nmin( val1 = a val2 = b )	f[@-NaN]	f[1]	-	FFF8000000000000
+f	nmin( val1 = a val2 = b )	f[1]	f[@+Inf]	-	3FF0000000000000
+f	nmin( val1 = a val2 = b )	f[1]	f[@-Inf]	-	FFF0000000000000
+f	nmin( val1 = a val2 = b )	f[1]	f[@NaN]	-	3FF0000000000000
+f	nmin( val1 = a val2 = b )	f[1]	f[@-NaN]	-	3FF0000000000000
+f	nmin( val1 = a val2 = b )	f[-1]	f[@+Inf]	-	BFF0000000000000
+f	nmin( val1 = a val2 = b )	f[-1]	f[@-Inf]	-	FFF0000000000000
+f	nmin( val1 = a val2 = b )	f[-1]	f[@NaN]	-	BFF0000000000000
+f	nmin( val1 = a val2 = b )	f[-1]	f[@-NaN]	-	BFF0000000000000
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[@+Inf]	-	+Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[@-NaN]	-	+Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@+Inf]	decfloat34[1]	-	1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[@+Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[@-NaN]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-Inf]	decfloat34[1]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[@+Inf]	-	+Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[@-NaN]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@NaN]	decfloat34[1]	-	1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[@+Inf]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[@-Inf]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[@NaN]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[@-NaN]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[@-NaN]	decfloat34[1]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[1]	decfloat34[@+Inf]	-	1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[1]	decfloat34[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[1]	decfloat34[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[1]	decfloat34[@-NaN]	-	1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[-1]	decfloat34[@+Inf]	-	-1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[-1]	decfloat34[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[-1]	decfloat34[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat34[-1]	decfloat34[@-NaN]	-	-1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[@+Inf]	-	+Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[@-NaN]	-	+Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@+Inf]	decfloat16[1]	-	1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[@+Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[@-NaN]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-Inf]	decfloat16[1]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[@+Inf]	-	+Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[@-NaN]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@NaN]	decfloat16[1]	-	1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[@+Inf]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[@-Inf]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[@NaN]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[@-NaN]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[@-NaN]	decfloat16[1]	-	-NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[1]	decfloat16[@+Inf]	-	1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[1]	decfloat16[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[1]	decfloat16[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[1]	decfloat16[@-NaN]	-	1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[-1]	decfloat16[@+Inf]	-	-1E+0000
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[-1]	decfloat16[@-Inf]	-	-Infinity
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[-1]	decfloat16[@NaN]	-	NaN
+decfloat34	nmin( val1 = a val2 = b )	decfloat16[-1]	decfloat16[@-NaN]	-	-1E+0000
+f	nmax( val1 = a val2 = b val3 = c )	f[@+Inf]	f[1]	f[2]	7FF0000000000000
+f	nmax( val1 = a val2 = b val3 = c )	f[@+Inf]	f[2]	f[1]	7FF0000000000000
+f	nmax( val1 = b val2 = a val3 = c )	f[@+Inf]	f[1]	f[2]	7FF0000000000000
+f	nmax( val1 = b val2 = a val3 = c )	f[@+Inf]	f[2]	f[1]	7FF0000000000000
+f	nmax( val1 = b val2 = c val3 = a )	f[@+Inf]	f[1]	f[2]	7FF0000000000000
+f	nmax( val1 = b val2 = c val3 = a )	f[@+Inf]	f[2]	f[1]	7FF0000000000000
+f	nmax( val1 = a val2 = b val3 = c )	f[@-Inf]	f[1]	f[2]	4000000000000000
+f	nmax( val1 = a val2 = b val3 = c )	f[@-Inf]	f[2]	f[1]	4000000000000000
+f	nmax( val1 = b val2 = a val3 = c )	f[@-Inf]	f[1]	f[2]	4000000000000000
+f	nmax( val1 = b val2 = a val3 = c )	f[@-Inf]	f[2]	f[1]	4000000000000000
+f	nmax( val1 = b val2 = c val3 = a )	f[@-Inf]	f[1]	f[2]	4000000000000000
+f	nmax( val1 = b val2 = c val3 = a )	f[@-Inf]	f[2]	f[1]	4000000000000000
+f	nmax( val1 = a val2 = b val3 = c )	f[@NaN]	f[1]	f[2]	7FF8000000000000
+f	nmax( val1 = a val2 = b val3 = c )	f[@NaN]	f[2]	f[1]	7FF8000000000000
+f	nmax( val1 = b val2 = a val3 = c )	f[@NaN]	f[1]	f[2]	4000000000000000
+f	nmax( val1 = b val2 = a val3 = c )	f[@NaN]	f[2]	f[1]	4000000000000000
+f	nmax( val1 = b val2 = c val3 = a )	f[@NaN]	f[1]	f[2]	4000000000000000
+f	nmax( val1 = b val2 = c val3 = a )	f[@NaN]	f[2]	f[1]	4000000000000000
+f	nmax( val1 = a val2 = b val3 = c )	f[@-NaN]	f[1]	f[2]	FFF8000000000000
+f	nmax( val1 = a val2 = b val3 = c )	f[@-NaN]	f[2]	f[1]	FFF8000000000000
+f	nmax( val1 = b val2 = a val3 = c )	f[@-NaN]	f[1]	f[2]	4000000000000000
+f	nmax( val1 = b val2 = a val3 = c )	f[@-NaN]	f[2]	f[1]	4000000000000000
+f	nmax( val1 = b val2 = c val3 = a )	f[@-NaN]	f[1]	f[2]	4000000000000000
+f	nmax( val1 = b val2 = c val3 = a )	f[@-NaN]	f[2]	f[1]	4000000000000000
+decfloat34	nmax( val1 = a val2 = b val3 = c )	decfloat34[@+Inf]	decfloat34[1]	decfloat34[2]	+Infinity
+decfloat34	nmax( val1 = a val2 = b val3 = c )	decfloat34[@+Inf]	decfloat34[2]	decfloat34[1]	+Infinity
+decfloat34	nmax( val1 = b val2 = a val3 = c )	decfloat34[@+Inf]	decfloat34[1]	decfloat34[2]	+Infinity
+decfloat34	nmax( val1 = b val2 = a val3 = c )	decfloat34[@+Inf]	decfloat34[2]	decfloat34[1]	+Infinity
+decfloat34	nmax( val1 = b val2 = c val3 = a )	decfloat34[@+Inf]	decfloat34[1]	decfloat34[2]	+Infinity
+decfloat34	nmax( val1 = b val2 = c val3 = a )	decfloat34[@+Inf]	decfloat34[2]	decfloat34[1]	+Infinity
+decfloat34	nmax( val1 = a val2 = b val3 = c )	decfloat34[@-Inf]	decfloat34[1]	decfloat34[2]	2E+0000
+decfloat34	nmax( val1 = a val2 = b val3 = c )	decfloat34[@-Inf]	decfloat34[2]	decfloat34[1]	2E+0000
+decfloat34	nmax( val1 = b val2 = a val3 = c )	decfloat34[@-Inf]	decfloat34[1]	decfloat34[2]	2E+0000
+decfloat34	nmax( val1 = b val2 = a val3 = c )	decfloat34[@-Inf]	decfloat34[2]	decfloat34[1]	2E+0000
+decfloat34	nmax( val1 = b val2 = c val3 = a )	decfloat34[@-Inf]	decfloat34[1]	decfloat34[2]	2E+0000
+decfloat34	nmax( val1 = b val2 = c val3 = a )	decfloat34[@-Inf]	decfloat34[2]	decfloat34[1]	2E+0000
+decfloat34	nmax( val1 = a val2 = b val3 = c )	decfloat34[@NaN]	decfloat34[1]	decfloat34[2]	2E+0000
+decfloat34	nmax( val1 = a val2 = b val3 = c )	decfloat34[@NaN]	decfloat34[2]	decfloat34[1]	2E+0000
+decfloat34	nmax( val1 = b val2 = a val3 = c )	decfloat34[@NaN]	decfloat34[1]	decfloat34[2]	NaN
+decfloat34	nmax( val1 = b val2 = a val3 = c )	decfloat34[@NaN]	decfloat34[2]	decfloat34[1]	NaN
+decfloat34	nmax( val1 = b val2 = c val3 = a )	decfloat34[@NaN]	decfloat34[1]	decfloat34[2]	2E+0000
+decfloat34	nmax( val1 = b val2 = c val3 = a )	decfloat34[@NaN]	decfloat34[2]	decfloat34[1]	1E+0000
+decfloat34	nmax( val1 = a val2 = b val3 = c )	decfloat34[@-NaN]	decfloat34[1]	decfloat34[2]	-NaN
+decfloat34	nmax( val1 = a val2 = b val3 = c )	decfloat34[@-NaN]	decfloat34[2]	decfloat34[1]	-NaN
+decfloat34	nmax( val1 = b val2 = a val3 = c )	decfloat34[@-NaN]	decfloat34[1]	decfloat34[2]	2E+0000
+decfloat34	nmax( val1 = b val2 = a val3 = c )	decfloat34[@-NaN]	decfloat34[2]	decfloat34[1]	2E+0000
+decfloat34	nmax( val1 = b val2 = c val3 = a )	decfloat34[@-NaN]	decfloat34[1]	decfloat34[2]	2E+0000
+decfloat34	nmax( val1 = b val2 = c val3 = a )	decfloat34[@-NaN]	decfloat34[2]	decfloat34[1]	2E+0000
+f	nmin( val1 = a val2 = b val3 = c )	f[@+Inf]	f[1]	f[2]	3FF0000000000000
+f	nmin( val1 = a val2 = b val3 = c )	f[@+Inf]	f[2]	f[1]	3FF0000000000000
+f	nmin( val1 = b val2 = a val3 = c )	f[@+Inf]	f[1]	f[2]	3FF0000000000000
+f	nmin( val1 = b val2 = a val3 = c )	f[@+Inf]	f[2]	f[1]	3FF0000000000000
+f	nmin( val1 = b val2 = c val3 = a )	f[@+Inf]	f[1]	f[2]	3FF0000000000000
+f	nmin( val1 = b val2 = c val3 = a )	f[@+Inf]	f[2]	f[1]	3FF0000000000000
+f	nmin( val1 = a val2 = b val3 = c )	f[@-Inf]	f[1]	f[2]	FFF0000000000000
+f	nmin( val1 = a val2 = b val3 = c )	f[@-Inf]	f[2]	f[1]	FFF0000000000000
+f	nmin( val1 = b val2 = a val3 = c )	f[@-Inf]	f[1]	f[2]	FFF0000000000000
+f	nmin( val1 = b val2 = a val3 = c )	f[@-Inf]	f[2]	f[1]	FFF0000000000000
+f	nmin( val1 = b val2 = c val3 = a )	f[@-Inf]	f[1]	f[2]	FFF0000000000000
+f	nmin( val1 = b val2 = c val3 = a )	f[@-Inf]	f[2]	f[1]	FFF0000000000000
+f	nmin( val1 = a val2 = b val3 = c )	f[@NaN]	f[1]	f[2]	7FF8000000000000
+f	nmin( val1 = a val2 = b val3 = c )	f[@NaN]	f[2]	f[1]	7FF8000000000000
+f	nmin( val1 = b val2 = a val3 = c )	f[@NaN]	f[1]	f[2]	3FF0000000000000
+f	nmin( val1 = b val2 = a val3 = c )	f[@NaN]	f[2]	f[1]	3FF0000000000000
+f	nmin( val1 = b val2 = c val3 = a )	f[@NaN]	f[1]	f[2]	3FF0000000000000
+f	nmin( val1 = b val2 = c val3 = a )	f[@NaN]	f[2]	f[1]	3FF0000000000000
+f	nmin( val1 = a val2 = b val3 = c )	f[@-NaN]	f[1]	f[2]	FFF8000000000000
+f	nmin( val1 = a val2 = b val3 = c )	f[@-NaN]	f[2]	f[1]	FFF8000000000000
+f	nmin( val1 = b val2 = a val3 = c )	f[@-NaN]	f[1]	f[2]	3FF0000000000000
+f	nmin( val1 = b val2 = a val3 = c )	f[@-NaN]	f[2]	f[1]	3FF0000000000000
+f	nmin( val1 = b val2 = c val3 = a )	f[@-NaN]	f[1]	f[2]	3FF0000000000000
+f	nmin( val1 = b val2 = c val3 = a )	f[@-NaN]	f[2]	f[1]	3FF0000000000000
+decfloat34	nmin( val1 = a val2 = b val3 = c )	decfloat34[@+Inf]	decfloat34[1]	decfloat34[2]	1E+0000
+decfloat34	nmin( val1 = a val2 = b val3 = c )	decfloat34[@+Inf]	decfloat34[2]	decfloat34[1]	1E+0000
+decfloat34	nmin( val1 = b val2 = a val3 = c )	decfloat34[@+Inf]	decfloat34[1]	decfloat34[2]	1E+0000
+decfloat34	nmin( val1 = b val2 = a val3 = c )	decfloat34[@+Inf]	decfloat34[2]	decfloat34[1]	1E+0000
+decfloat34	nmin( val1 = b val2 = c val3 = a )	decfloat34[@+Inf]	decfloat34[1]	decfloat34[2]	1E+0000
+decfloat34	nmin( val1 = b val2 = c val3 = a )	decfloat34[@+Inf]	decfloat34[2]	decfloat34[1]	1E+0000
+decfloat34	nmin( val1 = a val2 = b val3 = c )	decfloat34[@-Inf]	decfloat34[1]	decfloat34[2]	-Infinity
+decfloat34	nmin( val1 = a val2 = b val3 = c )	decfloat34[@-Inf]	decfloat34[2]	decfloat34[1]	-Infinity
+decfloat34	nmin( val1 = b val2 = a val3 = c )	decfloat34[@-Inf]	decfloat34[1]	decfloat34[2]	-Infinity
+decfloat34	nmin( val1 = b val2 = a val3 = c )	decfloat34[@-Inf]	decfloat34[2]	decfloat34[1]	-Infinity
+decfloat34	nmin( val1 = b val2 = c val3 = a )	decfloat34[@-Inf]	decfloat34[1]	decfloat34[2]	-Infinity
+decfloat34	nmin( val1 = b val2 = c val3 = a )	decfloat34[@-Inf]	decfloat34[2]	decfloat34[1]	-Infinity
+decfloat34	nmin( val1 = a val2 = b val3 = c )	decfloat34[@NaN]	decfloat34[1]	decfloat34[2]	1E+0000
+decfloat34	nmin( val1 = a val2 = b val3 = c )	decfloat34[@NaN]	decfloat34[2]	decfloat34[1]	1E+0000
+decfloat34	nmin( val1 = b val2 = a val3 = c )	decfloat34[@NaN]	decfloat34[1]	decfloat34[2]	NaN
+decfloat34	nmin( val1 = b val2 = a val3 = c )	decfloat34[@NaN]	decfloat34[2]	decfloat34[1]	NaN
+decfloat34	nmin( val1 = b val2 = c val3 = a )	decfloat34[@NaN]	decfloat34[1]	decfloat34[2]	2E+0000
+decfloat34	nmin( val1 = b val2 = c val3 = a )	decfloat34[@NaN]	decfloat34[2]	decfloat34[1]	1E+0000
+decfloat34	nmin( val1 = a val2 = b val3 = c )	decfloat34[@-NaN]	decfloat34[1]	decfloat34[2]	-NaN
+decfloat34	nmin( val1 = a val2 = b val3 = c )	decfloat34[@-NaN]	decfloat34[2]	decfloat34[1]	-NaN
+decfloat34	nmin( val1 = b val2 = a val3 = c )	decfloat34[@-NaN]	decfloat34[1]	decfloat34[2]	1E+0000
+decfloat34	nmin( val1 = b val2 = a val3 = c )	decfloat34[@-NaN]	decfloat34[2]	decfloat34[1]	1E+0000
+decfloat34	nmin( val1 = b val2 = c val3 = a )	decfloat34[@-NaN]	decfloat34[1]	decfloat34[2]	1E+0000
+decfloat34	nmin( val1 = b val2 = c val3 = a )	decfloat34[@-NaN]	decfloat34[2]	decfloat34[1]	1E+0000
+decfloat34	round( val = a dec = 0 )	decfloat34[@+Inf]	-	-	+Infinity
+decfloat34	round( val = a dec = 2 )	decfloat34[@+Inf]	-	-	+Infinity
+decfloat34	round( val = a dec = -2 )	decfloat34[@+Inf]	-	-	+Infinity
+decfloat34	round( val = a dec = -7000 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34[7]	round( val = a prec = 1 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = 0 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	decfloat34[@+Inf]	-	-	+Infinity
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat34[@+Inf]	-	-	+Infinity
+i[7]	round( val = a dec = 2 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	decfloat34[@-Inf]	-	-	-Infinity
+decfloat34	round( val = a dec = 2 )	decfloat34[@-Inf]	-	-	-Infinity
+decfloat34	round( val = a dec = -2 )	decfloat34[@-Inf]	-	-	-Infinity
+decfloat34	round( val = a dec = -7000 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34[7]	round( val = a prec = 1 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = 0 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	decfloat34[@-Inf]	-	-	-Infinity
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat34[@-Inf]	-	-	-Infinity
+i[7]	round( val = a dec = 2 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	decfloat34[@NaN]	-	-	NaN
+decfloat34	round( val = a dec = 2 )	decfloat34[@NaN]	-	-	NaN
+decfloat34	round( val = a dec = -2 )	decfloat34[@NaN]	-	-	NaN
+decfloat34	round( val = a dec = -7000 )	decfloat34[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	round( val = a prec = 1 )	decfloat34[@NaN]	-	-	NaN
+decfloat34[7]	round( val = a prec = 0 )	decfloat34[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	decfloat34[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	decfloat34[@NaN]	-	-	NaN
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat34[@NaN]	-	-	NaN
+i[7]	round( val = a dec = 2 )	decfloat34[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34	round( val = a dec = 2 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34	round( val = a dec = -2 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34	round( val = a dec = -7000 )	decfloat34[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	round( val = a prec = 1 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34[7]	round( val = a prec = 0 )	decfloat34[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	decfloat34[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat34[@-NaN]	-	-	-NaN
+i[7]	round( val = a dec = 2 )	decfloat34[@-NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	decfloat16[@+Inf]	-	-	+Infinity
+decfloat34	round( val = a dec = 2 )	decfloat16[@+Inf]	-	-	+Infinity
+decfloat34	round( val = a dec = -2 )	decfloat16[@+Inf]	-	-	+Infinity
+decfloat34	round( val = a dec = -7000 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34[7]	round( val = a prec = 1 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = 0 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	decfloat16[@+Inf]	-	-	+Infinity
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat16[@+Inf]	-	-	+Infinity
+i[7]	round( val = a dec = 2 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	decfloat16[@-Inf]	-	-	-Infinity
+decfloat34	round( val = a dec = 2 )	decfloat16[@-Inf]	-	-	-Infinity
+decfloat34	round( val = a dec = -2 )	decfloat16[@-Inf]	-	-	-Infinity
+decfloat34	round( val = a dec = -7000 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34[7]	round( val = a prec = 1 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = 0 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	decfloat16[@-Inf]	-	-	-Infinity
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat16[@-Inf]	-	-	-Infinity
+i[7]	round( val = a dec = 2 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	decfloat16[@NaN]	-	-	NaN
+decfloat34	round( val = a dec = 2 )	decfloat16[@NaN]	-	-	NaN
+decfloat34	round( val = a dec = -2 )	decfloat16[@NaN]	-	-	NaN
+decfloat34	round( val = a dec = -7000 )	decfloat16[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	round( val = a prec = 1 )	decfloat16[@NaN]	-	-	NaN
+decfloat34[7]	round( val = a prec = 0 )	decfloat16[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	decfloat16[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	decfloat16[@NaN]	-	-	NaN
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat16[@NaN]	-	-	NaN
+i[7]	round( val = a dec = 2 )	decfloat16[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34	round( val = a dec = 2 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34	round( val = a dec = -2 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34	round( val = a dec = -7000 )	decfloat16[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	round( val = a prec = 1 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34[7]	round( val = a prec = 0 )	decfloat16[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	decfloat16[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34	EXACT decfloat34( round( val = a dec = 2 ) )	decfloat16[@-NaN]	-	-	-NaN
+i[7]	round( val = a dec = 2 )	decfloat16[@-NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	f[@+Inf]	-	-	+Infinity
+decfloat34	round( val = a dec = 2 )	f[@+Inf]	-	-	+Infinity
+decfloat34	round( val = a dec = -2 )	f[@+Inf]	-	-	+Infinity
+decfloat34	round( val = a dec = -7000 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34[7]	round( val = a prec = 1 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = 0 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	f[@+Inf]	-	-	+Infinity
+i[7]	round( val = a dec = 2 )	f[@+Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	f[@-Inf]	-	-	-Infinity
+decfloat34	round( val = a dec = 2 )	f[@-Inf]	-	-	-Infinity
+decfloat34	round( val = a dec = -2 )	f[@-Inf]	-	-	-Infinity
+decfloat34	round( val = a dec = -7000 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34[7]	round( val = a prec = 1 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a prec = 0 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	f[@-Inf]	-	-	-Infinity
+i[7]	round( val = a dec = 2 )	f[@-Inf]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	f[@NaN]	-	-	NaN
+decfloat34	round( val = a dec = 2 )	f[@NaN]	-	-	NaN
+decfloat34	round( val = a dec = -2 )	f[@NaN]	-	-	NaN
+decfloat34	round( val = a dec = -7000 )	f[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	round( val = a prec = 1 )	f[@NaN]	-	-	NaN
+decfloat34[7]	round( val = a prec = 0 )	f[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	f[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	f[@NaN]	-	-	NaN
+i[7]	round( val = a dec = 2 )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	round( val = a dec = 0 )	f[@-NaN]	-	-	-NaN
+decfloat34	round( val = a dec = 2 )	f[@-NaN]	-	-	-NaN
+decfloat34	round( val = a dec = -2 )	f[@-NaN]	-	-	-NaN
+decfloat34	round( val = a dec = -7000 )	f[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	round( val = a prec = 1 )	f[@-NaN]	-	-	-NaN
+decfloat34[7]	round( val = a prec = 0 )	f[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	round( val = a dec = 1 mode = 99 )	f[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	round( val = a dec = 1 mode = 2 )	f[@-NaN]	-	-	-NaN
+i[7]	round( val = a dec = 2 )	f[@-NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34[7]	rescale( val = a dec = 0 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 2 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -2 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -7000 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 1 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 0 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 2 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+i[7]	rescale( val = a dec = 2 )	decfloat34[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7
+decfloat34[7]	rescale( val = a dec = 0 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 2 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -2 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -7000 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 1 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 0 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 2 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+i[7]	rescale( val = a dec = 2 )	decfloat34[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7
+decfloat34	rescale( val = a dec = 0 )	decfloat34[@NaN]	-	-	NaN
+decfloat34	rescale( val = a dec = 2 )	decfloat34[@NaN]	-	-	NaN
+decfloat34	rescale( val = a dec = -2 )	decfloat34[@NaN]	-	-	NaN
+decfloat34	rescale( val = a dec = -7000 )	decfloat34[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	rescale( val = a prec = 1 )	decfloat34[@NaN]	-	-	NaN
+decfloat34[7]	rescale( val = a prec = 0 )	decfloat34[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	decfloat34[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	rescale( val = a dec = 1 mode = 2 )	decfloat34[@NaN]	-	-	NaN
+decfloat34	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat34[@NaN]	-	-	NaN
+i[7]	rescale( val = a dec = 2 )	decfloat34[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	rescale( val = a dec = 0 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34	rescale( val = a dec = 2 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34	rescale( val = a dec = -2 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34	rescale( val = a dec = -7000 )	decfloat34[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	rescale( val = a prec = 1 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34[7]	rescale( val = a prec = 0 )	decfloat34[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	decfloat34[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	rescale( val = a dec = 1 mode = 2 )	decfloat34[@-NaN]	-	-	-NaN
+decfloat34	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat34[@-NaN]	-	-	-NaN
+i[7]	rescale( val = a dec = 2 )	decfloat34[@-NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34[7]	rescale( val = a dec = 0 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 2 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -2 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -7000 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 1 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 0 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 2 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+i[7]	rescale( val = a dec = 2 )	decfloat16[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7
+decfloat34[7]	rescale( val = a dec = 0 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 2 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -2 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -7000 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 1 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 0 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 2 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+i[7]	rescale( val = a dec = 2 )	decfloat16[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7
+decfloat34	rescale( val = a dec = 0 )	decfloat16[@NaN]	-	-	NaN
+decfloat34	rescale( val = a dec = 2 )	decfloat16[@NaN]	-	-	NaN
+decfloat34	rescale( val = a dec = -2 )	decfloat16[@NaN]	-	-	NaN
+decfloat34	rescale( val = a dec = -7000 )	decfloat16[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	rescale( val = a prec = 1 )	decfloat16[@NaN]	-	-	NaN
+decfloat34[7]	rescale( val = a prec = 0 )	decfloat16[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	decfloat16[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	rescale( val = a dec = 1 mode = 2 )	decfloat16[@NaN]	-	-	NaN
+decfloat34	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat16[@NaN]	-	-	NaN
+i[7]	rescale( val = a dec = 2 )	decfloat16[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	rescale( val = a dec = 0 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34	rescale( val = a dec = 2 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34	rescale( val = a dec = -2 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34	rescale( val = a dec = -7000 )	decfloat16[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	rescale( val = a prec = 1 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34[7]	rescale( val = a prec = 0 )	decfloat16[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	decfloat16[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	rescale( val = a dec = 1 mode = 2 )	decfloat16[@-NaN]	-	-	-NaN
+decfloat34	EXACT decfloat34( rescale( val = a dec = 2 ) )	decfloat16[@-NaN]	-	-	-NaN
+i[7]	rescale( val = a dec = 2 )	decfloat16[@-NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34[7]	rescale( val = a dec = 0 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 2 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -2 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -7000 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 1 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 0 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 2 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+i[7]	rescale( val = a dec = 2 )	f[@+Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7
+decfloat34[7]	rescale( val = a dec = 0 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 2 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -2 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = -7000 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 1 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a prec = 0 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 2 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+i[7]	rescale( val = a dec = 2 )	f[@-Inf]	-	-	EXC:CX_SY_OPERATION_FAILURE,7
+decfloat34	rescale( val = a dec = 0 )	f[@NaN]	-	-	NaN
+decfloat34	rescale( val = a dec = 2 )	f[@NaN]	-	-	NaN
+decfloat34	rescale( val = a dec = -2 )	f[@NaN]	-	-	NaN
+decfloat34	rescale( val = a dec = -7000 )	f[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	rescale( val = a prec = 1 )	f[@NaN]	-	-	NaN
+decfloat34[7]	rescale( val = a prec = 0 )	f[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	f[@NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	rescale( val = a dec = 1 mode = 2 )	f[@NaN]	-	-	NaN
+i[7]	rescale( val = a dec = 2 )	f[@NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7
+decfloat34	rescale( val = a dec = 0 )	f[@-NaN]	-	-	-NaN
+decfloat34	rescale( val = a dec = 2 )	f[@-NaN]	-	-	-NaN
+decfloat34	rescale( val = a dec = -2 )	f[@-NaN]	-	-	-NaN
+decfloat34	rescale( val = a dec = -7000 )	f[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE
+decfloat34	rescale( val = a prec = 1 )	f[@-NaN]	-	-	-NaN
+decfloat34[7]	rescale( val = a prec = 0 )	f[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34[7]	rescale( val = a dec = 1 mode = 99 )	f[@-NaN]	-	-	EXC:CX_SY_OPERATION_FAILURE,7E+0000
+decfloat34	rescale( val = a dec = 1 mode = 2 )	f[@-NaN]	-	-	-NaN
+i[7]	rescale( val = a dec = 2 )	f[@-NaN]	-	-	EXC:CX_SY_CONVERSION_NO_NUMBER,7

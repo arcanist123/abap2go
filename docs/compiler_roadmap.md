@@ -227,8 +227,13 @@ through the dump, and the lowering imports nothing from abaplint.
      2026-11-30: `sign`, `ceil`, `floor`, `trunc` and `frac`
      ([spec/calculation.md](spec/calculation.md), "Functions"), as operands of expressions and of comparisons, with
      the rule that rounds a text operand of a `p` calculation to 31 digits; 4,581 cells in `calculation.tsv`,
-     `calculation_contexts.tsv` and `comparison_expr.tsv`. Left: `log10`, `nmax`, `nmin`, `round`, `rescale` and the
-     trigonometric and hyperbolic functions
+     `calculation_contexts.tsv` and `comparison_expr.tsv`. Done 2026-11-30: `nmax`, `nmin`, `round` and `rescale`
+     ([spec/calculation.md](spec/calculation.md), "Functions"), 17,849 cells in `calculation.tsv`,
+     `calculation_contexts.tsv`, `comparison_expr.tsv`, `special_calculation.tsv` and `special_comparison_expr.tsv`;
+     44 of them, with an `f` set from the text `-0.0`, are pending on that conversion. Not compiled yet; end to end,
+     the cells with a `dec`, `prec` or `mode` of another type than `i` are pending, as abaplint rejects them
+     (arcanist123/abaplint#88). Left:
+     `log10` and the trigonometric and hyperbolic functions
    - subfields: `spec/substring.md` with a table of cells, offset and length on every kind, the whole-field forms
      (`u(*)`, `i+0`, `i(4)`), static and variable bounds, and bounds beyond the range of `i`
    - the text, byte, length, bit and `utclong` functions and the string and byte processing statements:
