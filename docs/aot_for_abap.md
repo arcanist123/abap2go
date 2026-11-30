@@ -795,6 +795,9 @@ from the program.
       `f` and an offset of 0 from a decimal floating point number.
     - `log( )` and `log10( )` of an `f` zero raise `CX_SY_ARG_OUT_OF_DOMAIN`, as every argument outside the
       definition range (> 0) does, for `f` as for `decfloat34`.
+    - `abs( )` and `frac( )` of a text with more than 14 decimals, outside an arithmetic expression, give a `p` with
+      14 decimals, rounded half away from zero, instead of a runtime error: the documentation names only catchable
+      exceptions for the numeric functions, and further decimals are rounded off as they are beyond 31 digits.
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
     are not compiled yet) and `log10( )` (not in the runtime yet). How the rules of `EXPONENT` on an
     `f` are read is in [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the

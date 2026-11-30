@@ -1,7 +1,5 @@
 package abap
 
-import "fmt"
-
 // Values calculated for a comparison of data objects. A built-in function of a single data object, outside an
 // arithmetic expression, is a value of the type of its result, which the argument decides (docs/spec/comparison.md,
 // "Built-in functions as operands"). An arithmetic expression after CASE is calculated on its own (there, "CASE").
@@ -79,26 +77,23 @@ func MustValueOf(f Expr) (Type, any) {
 
 // packedValue types a result of calculation type p. A p argument keeps its type, which a result of ceil( ) or floor( )
 // may not fit (CX_SY_ARITHMETIC_OVERFLOW). For a text argument (c, n, string) the result is a p with the decimals of
-// the result (those of the number the text holds for abs( ) and frac( ), none for the others), as far as 31 digits
-// in all leave room for them; the digits before the point count as at least one. Beyond 31 digits it raises
-// CX_SY_CONVERSION_OVERFLOW, and more than the 14 decimals a p can have end the program.
+// the result (those of the number the text holds for abs( ) and frac( ), none for the others), as far as the 14
+// decimals of a p and 31 digits in all leave room for them; the digits before the point count as at least one, and
+// further decimals are rounded off. Beyond 31 digits it raises CX_SY_CONVERSION_OVERFLOW.
 func packedValue(arg Type, d decimal) (Type, any, error) {
 	t := arg
 	if arg.Kind != KindP {
 		decimals := max(0, -d.exp)
-		if room := 31 - max(1, d.integerDigits()); decimals > room {
-			if room < 0 {
-				return Type{}, nil, errOverflow
-			}
-			decimals = room
+		room := 31 - max(1, d.integerDigits())
+		if room < 0 {
+			return Type{}, nil, errOverflow
+		}
+		if limit := min(room, 14); decimals > limit {
+			decimals = limit
 			d = d.roundAway(-decimals)
 			if d.integerDigits()+decimals > 31 {
 				return Type{}, nil, errOverflow // the rounding carried into one more digit
 			}
-		}
-		if decimals > 14 {
-			return Type{}, nil, &RuntimeError{Name: "SYSTEM_TYPE_NOT_ELEMENTARY",
-				Text: fmt.Sprintf("a p with %d decimals is not a valid type", decimals)}
 		}
 		t = TypeP(16, decimals)
 	}

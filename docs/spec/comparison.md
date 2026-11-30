@@ -242,12 +242,14 @@ For the numeric functions the argument decides the type of the result, per the k
   included, and these decide how a text on the other side is rounded: `abs( c_'-1.25' ) = '1.2504'` is true,
   `abs( c_'-1.250' ) = '1.254'` is false. It holds 31 digits, the digits before the point counting as at least one:
   decimals beyond that are rounded off, and more than 31 digits before the point raise `CX_SY_CONVERSION_OVERFLOW`.
-  A `p` has at most 14 decimals, so a number that keeps more ends the program with the runtime error
-  `SYSTEM_TYPE_NOT_ELEMENTARY`, also when its value is 0.
+  A `p` has at most 14 decimals, so further decimals are rounded off, half away from zero:
+  `abs( c_'1.000000000000005' ) = '1.00000000000001'` is true, and so is `frac( c_'2.000000000000000' ) = 0`. The
+  keyword documentation names only catchable exceptions for the numeric functions, so no runtime error ends the
+  program here.
 - `ceil( )` and `floor( )` of a `p` keep its type, which the result may not fit: `ceil( )` of 9.99 in a
   `p LENGTH 2 DECIMALS 2` raises `CX_SY_ARITHMETIC_OVERFLOW`. Of a text, `sign( )`, `ceil( )`, `floor( )` and
   `trunc( )` make a `p` without decimals (`ceil( c_'1.50' ) = '2.4'` is true), and `frac( )` one with the decimals of
-  the number, as `abs( )` does, with the same runtime error beyond 14; the others raise none.
+  the number, as `abs( )` does, at most 14.
 - The operands are evaluated from left to right, both before they are compared, and only when their relational
   expression is (see *Logical expressions*): with `x` below the lower bound, the function in the upper bound of
   `BETWEEN` is not called.
@@ -469,7 +471,6 @@ section.
 |---|---|
 | `CONVT_NO_NUMBER` (runtime error) | a text operand that is not a number in a numeric comparison type |
 | `CONVT_OVERFLOW` (runtime error) | a text or `n` operand that does not fit the comparison type `p` (more than 31 digits) |
-| `SYSTEM_TYPE_NOT_ELEMENTARY` (runtime error) | `abs( )` of a text whose number needs more than 14 decimals, outside an arithmetic expression |
 | `CX_SY_CONVERSION_OVERFLOW` | `abs( )` of a text whose number has more than 31 digits before the point, outside an arithmetic expression |
 | `COMPARE_NOT_SUPPORTED` (runtime error) | operands of kinds without a comparison type, known at run time only |
 | `UC_OBJECTS_NOT_CHARLIKE` (runtime error) | an operand of a string operator, or of a `CP` or `NP` row of `IN`, that is not character-like, known at run time only |
