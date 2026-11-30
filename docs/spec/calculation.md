@@ -203,6 +203,15 @@ or 0 without an exception (`1E-308 * 1E-10` is subnormal, `1E-308 * 1E-20` is 0)
   `1.1102230246251565E-16`, the rounding of the binary values showing. When the quotient is beyond the range of `f`
   and positive, `MOD` is 0 (`7.5 MOD 1E-308`, `1E308 MOD 0.1`); when it is negative, `MOD` raises
   `CX_SY_ARITHMETIC_OVERFLOW` (`-7.5 MOD 1E-308`).
+- `**` in `f` is not correctly rounded in every case. The keyword documentation calculates `f` "using the binary
+  floating point arithmetic of the current platform"; abap2go fixes that platform as the `pow` of the GNU C library
+  (since version 2.28, the algorithm of Arm's optimized-routines) in its form without fused multiply-add, ported to
+  Go (`runtime/go/abap/fpow.go`), so that a result is the same on every machine. Its error is at most about 0.54
+  units in the last place (0.5 for correct rounding), so a result is rarely one unit in the last place away from the
+  correctly rounded one: `10 ** 23` is `1.0000000000000001E+23`, the exact value lying halfway between two `f`
+  values. The 3,080 cells of `a ** b` on two `f` operands in `calculation.tsv` cover integer,
+  short decimal and random bases and exponents, rates over many periods, negative bases and results near overflow and
+  underflow.
 
 ### Calculation type decfloat34
 

@@ -67,7 +67,7 @@ func floatSpecialPow(a, b float64) float64 {
 	case math.IsNaN(b):
 		return b
 	}
-	return math.Pow(a, b)
+	return libmPow(a, b)
 }
 
 // floatSpecialUnary is - a, abs( a ) or sqrt( a ) of an f special value. None of them overflows.
