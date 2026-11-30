@@ -782,7 +782,7 @@ func (c *calc) floatPow(a, b float64) float64 {
 	if a < 0 && b != math.Trunc(b) {
 		raise(errArgOutOfDomain)
 	}
-	r := math.Pow(a, b)
+	r := libmPow(a, b)
 	if math.IsInf(r, 0) || math.IsNaN(r) {
 		raise(errArithmeticOverflow)
 	}

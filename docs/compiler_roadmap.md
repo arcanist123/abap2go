@@ -222,7 +222,8 @@ through the dump, and the lowering imports nothing from abaplint.
      undefined
    - the numeric built-in functions: the rest of the calculation type table (`sign ceil floor trunc frac exp log
      log10 nmax nmin round rescale` and the trigonometric and hyperbolic functions), with `**`, `exp` and `log` on
-     `f` settled first (see "Data-dependent differences"); then their cells of `special_calculation.tsv` pass
+     `f` settled first (see "Data-dependent differences"; `**` done 2026-11-30); then their cells of
+     `special_calculation.tsv` pass
    - subfields: `spec/substring.md` with a table of cells, offset and length on every kind, the whole-field forms
      (`u(*)`, `i+0`, `i(4)`), static and variable bounds, and bounds beyond the range of `i`
    - the text, byte, length, bit and `utclong` functions and the string and byte processing statements:
@@ -766,9 +767,12 @@ that depends on data or the run-time environment, so the build cannot refuse it.
 principle until fixed, made a static input or listed as an exception. Text as UTF-16 (under "Next" above) was the
 first of this kind.
 
-- [ ] `**` on `f`: work out expected values over a sweep of inputs and compare `math.Pow`; on a difference,
-  a correctly rounded `pow` or one that matches ABAP's. The same for `exp`, `log` and the trigonometric functions
-  before they are compiled
+- [x] `**` on `f`: work out expected values over a sweep of inputs and compare `math.Pow`; on a difference,
+  a correctly rounded `pow` or one that matches ABAP's. Done 2026-11-30: the GNU C library's `pow` without fused
+  multiply-add, ported to Go (decision in [aot_for_abap.md](aot_for_abap.md), "Data-dependent differences"), 3,080
+  cells in `calculation.tsv`
+- [ ] `exp`, `log`, `log10`, `sqrt`, the trigonometric and the hyperbolic functions on `f`: the same, ported from the
+  same library with the numeric functions
 - [ ] list columns by display width: East Asian full-width characters take two columns in the list processor,
   with test cases
 - [x] decide unspecified but deterministic behaviour (2026-11-25): case by case, the fastest implementation
