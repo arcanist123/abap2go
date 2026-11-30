@@ -34,6 +34,7 @@ const (
 	OptionTime
 	OptionTimestamp
 	OptionCountry
+	OptionTimezone
 	// OptionTargetLength is no option of the language: the length of the c, n, d or t field a template of one data
 	// object is assigned to, which ALPHA = IN and OUT take without WIDTH.
 	OptionTargetLength
@@ -102,7 +103,7 @@ const (
 )
 
 // TemplateSetting is one option of an embedded expression with its value: a data object of type Type, converted to i
-// for every option but PAD, CURRENCY and COUNTRY, whose value is the ABAP text of a character-like data object. A
+// for every option but PAD, CURRENCY, COUNTRY and TIMEZONE, whose value is the ABAP text of a character-like data object. A
 // keyword is the i it stands for (Setting).
 type TemplateSetting struct {
 	Option TemplateOption
@@ -126,6 +127,8 @@ type settings struct {
 	pad     string // one code unit
 	// currency and country are the keys of CURRENCY and COUNTRY, without trailing blanks
 	currency, country string
+	// timeZone is the value of TIMEZONE, "" for an initial one
+	timeZone string
 }
 
 // get is the value of an option, or def without it.
@@ -156,6 +159,9 @@ func convertSettings(list []TemplateSetting) (*settings, error) {
 			continue
 		case OptionCountry:
 			s.country, s.given[o.Option] = customizingKey(o.Value.(string), countryKeyLength), true
+			continue
+		case OptionTimezone:
+			s.timeZone, s.given[o.Option] = timeZoneValue(o.Type, o.Value.(string)), true
 			continue
 		}
 		v, err := Convert(o.Type, o.Value, TypeI)

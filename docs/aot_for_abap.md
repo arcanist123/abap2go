@@ -746,6 +746,10 @@ from the program.
       and `RAW` as the fixed values.
     - `ALPHA` without `WIDTH` in a template of one data object assigned to a field of fixed length takes that length,
       and a longer result is cut on the right, for an `n` field too; a substring of a `string` is such a data object.
+    - `TIMEZONE`: daylight saving time is the period of the year in which it starts, a fixed rule of a year replacing
+      the variable one, up to the last year of the calendar. A negative time stamp in a `p` is not valid and is not
+      shifted. Where a zone cannot be applied to a time stamp in a `p`, the text is that of UTC in every form. The
+      special first value apart, a time stamp in a `p` is shifted wherever its local time is in the calendar.
     - `WIDTH` less than the minimum required length is ignored, for every value of `WIDTH` and `ALIGN`, with
       `ALPHA` too.
     - `DECIMALS` below 0 is handled like 0, the value of an integer type or a `p` multiplied by 10 to the power of

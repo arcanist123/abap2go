@@ -81,8 +81,17 @@ func TestTemplateAlphaTargetTable(t *testing.T) {
 // The session of a cell is a user of template_setup.json, and after a / the country SET COUNTRY chose. The expression
 // is that of the value a.
 func TestTemplateSessionTable(t *testing.T) {
+	runSessionTable(t, "template_session.tsv")
+}
+
+// The cells of TIMEZONE, in the notation of template_session.tsv.
+func TestTemplateTimezoneTable(t *testing.T) {
+	runSessionTable(t, "template_timezone.tsv")
+}
+
+func runSessionTable(t *testing.T, name string) {
 	sessions := map[string]*Session{}
-	runTable(t, "template_session.tsv", 6, 1, func(t *testing.T, cols []string, want string) string {
+	runTable(t, name, 6, 1, func(t *testing.T, cols []string, want string) string {
 		s := sessions[cols[0]]
 		if s == nil {
 			user, country, _ := strings.Cut(cols[0], "/")
@@ -173,7 +182,8 @@ func templateValue(t *testing.T, typ Type, value string) any {
 var templateOptionNames = map[string]TemplateOption{"WIDTH": OptionWidth, "ALIGN": OptionAlign, "PAD": OptionPad,
 	"CASE": OptionCase, "SIGN": OptionSign, "ZERO": OptionZero, "DECIMALS": OptionDecimals, "STYLE": OptionStyle,
 	"EXPONENT": OptionExponent, "XSD": OptionXSD, "ALPHA": OptionAlpha, "CURRENCY": OptionCurrency,
-	"NUMBER": OptionNumber, "DATE": OptionDate, "TIME": OptionTime, "TIMESTAMP": OptionTimestamp, "COUNTRY": OptionCountry}
+	"NUMBER": OptionNumber, "DATE": OptionDate, "TIME": OptionTime, "TIMESTAMP": OptionTimestamp, "COUNTRY": OptionCountry,
+	"TIMEZONE": OptionTimezone}
 
 var templateKeywords = map[TemplateOption]map[string]int32{
 	OptionAlign: {"LEFT": AlignLeft, "RIGHT": AlignRight, "CENTER": AlignCenter},
@@ -240,15 +250,19 @@ func templateSettings(t *testing.T, text string) []TemplateSetting {
 // templateSetting is an option with the data object its value gives. The value is evaluated when the list is read; a
 // value of these cells raises no exception before its conversion to i.
 func templateSetting(t *testing.T, o TemplateOption, value string) TemplateSetting {
-	if o == OptionCurrency || o == OptionCountry { // a character-like data object, a literal
+	if o == OptionCurrency || o == OptionCountry || o == OptionTimezone { // a character-like data object, a literal
 		text := ""
+		typ := TypeString
+		if value == "space" || strings.HasPrefix(value, "'") {
+			typ = TypeC(max(len(value)-2, 1))
+		}
 		if value != "space" {
 			if len(value) < 2 || !strings.ContainsRune("'`", rune(value[0])) {
 				t.Fatalf("format option value %q", value)
 			}
 			text = value[1 : len(value)-1]
 		}
-		return TemplateSetting{Option: o, Type: TypeString, Value: FromUTF8(text)}
+		return TemplateSetting{Option: o, Type: typ, Value: FromUTF8(text)}
 	}
 	if value == "-2147483648" {
 		return Setting(o, math.MinInt32)

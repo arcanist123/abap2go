@@ -118,7 +118,17 @@ func TestUserSetupCustomizingRefused(t *testing.T) {
 		{`"countries": {"Z1": {"dateFormat": "A"}}`, "country Z1: date format A is not supported yet"},
 		{`"countries": {"Z1": {"decimalNotation": "Z"}}`, `country Z1: decimal notation "Z" is not a decimal notation`},
 		{`"countries": {"Z1": {"timeFormat": "5"}}`, `country Z1: time format "5" is not a time format`},
-		{`"timeZones": {"CET": {}}`, "time zones are not supported yet"},
+		{`"timeZones": {"ZZZZZZZ": {"utcOffset": "+010000"}}`, "is not 1 to 6 characters"},
+		{`"timeZones": {"Z1": null}`, "time zone Z1: no rules"},
+		{`"timeZones": {"Z1": {}}`, "time zone Z1: utcOffset is to be a sign and hhmmss"},
+		{`"timeZones": {"Z1": {"utcOffset": "+240000"}}`, `utcOffset "+240000" is to be a sign and hhmmss`},
+		{`"timeZones": {"Z1": {"utcOffset": "+010000", "dst": {}}}`, "dst has no difference"},
+		{`"timeZones": {"Z1": {"utcOffset": "+010000", "dst": {"difference": "1"}}}`, `difference "1" is to be hhmmss`},
+		{`"timeZones": {"Z1": {"utcOffset": "+010000", "dst": {"difference": "010000", "fixed": [
+			{"year": 2020, "from": "20200230 000000", "to": "20201001 000000"}]}}}`, "fixed rule of 2020"},
+		{`"timeZones": {"Z1": {"utcOffset": "+010000", "dst": {"difference": "010000", "variable": [
+			{"yearFrom": 2020, "from": {"month": 3, "weekday": 8, "week": 5, "time": "020000"},
+			"to": {"month": 10, "weekday": 1, "week": 5, "time": "030000"}}]}}}`, "variable rule from 2020"},
 	}
 	for _, c := range cases {
 		file := `{"users": [{"user": "a"}], ` + c.sections + `}`

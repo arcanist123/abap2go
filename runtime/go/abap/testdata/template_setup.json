@@ -25,5 +25,33 @@
     "ZT2": { "decimalNotation": "X", "dateFormat": "2", "timeFormat": "2" },
     "ZT3": { "decimalNotation": "Y", "dateFormat": "4", "timeFormat": "3" },
     "ZT4": { "decimalNotation": "X", "dateFormat": "5", "timeFormat": "4" }
+  },
+  "timeZones": {
+    "UTC": { "utcOffset": "+000000" },
+    "ZA": { "utcOffset": "+000000" },
+    "ZB": { "utcOffset": "+010000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 1990, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZC": { "utcOffset": "-050000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 2000, "from": { "month": 3, "weekday": 1, "week": 2, "time": "020000" }, "to": { "month": 11, "weekday": 1, "week": 1, "time": "020000" } }, { "yearFrom": 2010, "from": { "month": 4, "weekday": 7, "week": 4, "time": "120000" }, "to": { "month": 9, "weekday": 4, "week": 3, "time": "180000" } }] } },
+    "ZD": { "utcOffset": "+010000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 2000, "from": { "month": 10, "weekday": 1, "week": 1, "time": "020000" }, "to": { "month": 4, "weekday": 1, "week": 1, "time": "030000" } }, { "yearFrom": 2010, "from": { "month": 9, "weekday": 2, "week": 5, "time": "000000" }, "to": { "month": 3, "weekday": 6, "week": 5, "time": "000000" } }] } },
+    "ZE": { "utcOffset": "+000000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 2000, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }, { "yearFrom": 2010, "from": { "month": 10, "weekday": 1, "week": 1, "time": "020000" }, "to": { "month": 4, "weekday": 1, "week": 1, "time": "030000" } }, { "yearFrom": 2020, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZF": { "utcOffset": "+000000", "dst": { "difference": "010000", "fixed": [{ "year": 2020, "from": "20200310 020000", "to": "20201010 030000" }, { "year": 2022, "from": "20221001 020000", "to": "20230301 030000" }, { "year": 2024, "from": "20240101 000000", "to": "20241231 235959" }, { "year": 2026, "from": "20260501 000000", "to": "20260501 000000" }] } },
+    "ZG": { "utcOffset": "+010000", "dst": { "difference": "010000", "fixed": [{ "year": 2021, "from": "20210101 120000", "to": "20210201 120000" }, { "year": 2023, "from": "20231101 000000", "to": "20240215 000000" }], "variable": [{ "yearFrom": 1990, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZH": { "utcOffset": "+000000", "dst": { "difference": "010000", "fixed": [{ "year": 2021, "from": "20210601 000000", "to": "20210701 000000" }], "variable": [{ "yearFrom": 2000, "from": { "month": 10, "weekday": 1, "week": 1, "time": "020000" }, "to": { "month": 4, "weekday": 1, "week": 1, "time": "030000" } }] } },
+    "ZI": { "utcOffset": "+000000", "dst": { "difference": "003000", "variable": [{ "yearFrom": 1990, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZJ": { "utcOffset": "+000000", "dst": { "difference": "020000", "variable": [{ "yearFrom": 1990, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZK": { "utcOffset": "+000000", "dst": { "difference": "120000", "variable": [{ "yearFrom": 1990, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZL": { "utcOffset": "+010000", "dst": { "difference": "000000", "variable": [{ "yearFrom": 1990, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZM": { "utcOffset": "+000000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 1990, "from": { "month": 3, "weekday": 1, "week": 1, "time": "000000" }, "to": { "month": 10, "weekday": 1, "week": 1, "time": "000000" } }] } },
+    "ZN": { "utcOffset": "+000000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 1990, "from": { "month": 12, "weekday": 1, "week": 5, "time": "233000" }, "to": { "month": 1, "weekday": 1, "week": 1, "time": "003000" } }] } },
+    "ZO": { "utcOffset": "+010000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 1, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZP": { "utcOffset": "+000000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 1, "from": { "month": 12, "weekday": 1, "week": 1, "time": "000000" }, "to": { "month": 2, "weekday": 1, "week": 1, "time": "000000" } }] } },
+    "ZQ": { "utcOffset": "+000000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 1990, "from": { "month": 6, "weekday": 1, "week": 1, "time": "020000" }, "to": { "month": 6, "weekday": 1, "week": 1, "time": "020000" } }] } },
+    "ZR": { "utcOffset": "+000000", "dst": { "difference": "010000", "variable": [{ "yearFrom": 1990, "from": { "month": 6, "weekday": 1, "week": 3, "time": "020000" }, "to": { "month": 6, "weekday": 1, "week": 1, "time": "020000" } }] } },
+    "ZS": { "utcOffset": "+140000" },
+    "ZT": { "utcOffset": "-120000" },
+    "ZU": { "utcOffset": "+000130" },
+    "ZV": { "utcOffset": "+235959", "dst": { "difference": "010000", "variable": [{ "yearFrom": 1990, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZW": { "utcOffset": "-235959", "dst": { "difference": "010000", "variable": [{ "yearFrom": 1990, "from": { "month": 3, "weekday": 1, "week": 5, "time": "020000" }, "to": { "month": 10, "weekday": 1, "week": 5, "time": "030000" } }] } },
+    "ZX": { "utcOffset": "-000000" },
+    "ZNORUL": { "utcOffset": "+010000", "dst": { "difference": "010000" } }
   }
 }

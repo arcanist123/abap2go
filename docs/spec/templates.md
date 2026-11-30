@@ -24,8 +24,9 @@ Expressions* and *Formatting Options*.
   [`calculation_contexts.tsv`](../../runtime/go/abap/testdata/calculation_contexts.tsv)
 - `CURRENCY`, `NUMBER`, `DATE`, `TIME`, `TIMESTAMP` and `COUNTRY`, 14,998 cells
   ([`template_session.tsv`](../../runtime/go/abap/testdata/template_session.tsv))
+- `TIMEZONE`, 7,171 cells ([`template_timezone.tsv`](../../runtime/go/abap/testdata/template_timezone.tsv))
 
-`TIMEZONE` is still to be specified. The special values in templates are specified in
+The special values in templates are specified in
 [special_values.md](special_values.md), "String templates", with 315 cells (`special_template.tsv`), and the embedded
 arithmetic expressions in [calculation.md](calculation.md) (calculation type, 77 cells of
 `calculation_contexts.tsv`). The runtime has what is specified here (`runtime/go/abap/template.go`,
@@ -598,8 +599,61 @@ absolute value of the `p`, further digits in front dropped (none or 7 decimals).
 
 ### `TIMEZONE`
 
-To be specified: a time zone, the rules it reads and their shape in the user setup file, a zone that is not in the
-setup, a local time outside the range, and the options it combines with.
+Specified 2026-11-30, with the cells of
+[`template_timezone.tsv`](../../runtime/go/abap/testdata/template_timezone.tsv). `TIMEZONE = tz` takes the value as a
+UTC time stamp, converts it into the local date and time of the zone `tz` and formats that as a time stamp. A
+statically typed operand and a generic one give the same text.
+
+**The kinds.** `utclong`, and a `p` of the two time stamp types ([above](#the-options-that-read-the-session)); a
+generic operand of type `numeric` or `p`. Anything else is a syntax error.
+
+**The values.** `tz` is a data object of type `c`, `n`, `d`, `t` or `string`, a literal of these, or a substring;
+numbers, parentheses, expressions and functions are syntax errors.
+
+**The key.** A `c`, `n`, `d` or `t` loses its trailing blanks, a `string` is taken as it is. An initial value (blanks
+in a fixed-length field, an empty string) shifts nothing and reads no rules. A value longer than six UTF-16 code
+units, the trailing blanks of a `string` included, names no zone. Otherwise the key is the value without trailing
+blanks, compared as written, in `timeZones` of the setup ([user_setup.md](user_setup.md)). A `string` of blanks is not
+initial and names no zone.
+
+**Combinations.** `TIMEZONE` takes `TIMESTAMP`, `COUNTRY`, `DECIMALS`, `WIDTH`, `ALIGN`, `PAD` and `CASE`; every
+other option is a syntax error. Without `TIMESTAMP` and `COUNTRY` a `utclong` has its form without options and a time
+stamp in a `p` the form of `TIMESTAMP = SPACE`, also with `TIMESTAMP = (-1)`.
+
+**The offset.** The rules are those of the keyword documentation. Daylight saving time is a period that belongs to the
+year in which it starts:
+- the period of a year is the fixed one of that year, and without one that of the variable rule with the greatest
+  `yearFrom` up to that year; a year before the first rule has none;
+- a variable rule gives the start and the end in the year by the day and time of `from` and `to`. Where the end lies
+  before the start, it is that of the following year, by the same rule; where both are the same, the period is empty;
+- `from` is a local standard time and `to` a local daylight saving time: with the offset `o` and the difference `d`,
+  daylight saving time holds from the UTC time `from - o` up to, and without, `to - o - d`.
+
+The local time is UTC plus `utcOffset`, plus `difference` during any such period. Dates and weekdays are those of
+ABAP's calendar (Julian before 1582-10-15).
+
+**A `utclong`.**
+- The initial value stays initial; its blanks have the length of the form.
+- The minimum value `0001-01-01T00:00:00.0000000` is not shifted.
+- A value from `9999-12-31T23:59:59` on is not shifted and formats as `9999-12-31T23:59:59.9999999`.
+- A zone that is not in the setup, the initial value and these two ranges included, and a local time before the year 1
+  or after 9999 raise `CX_SY_CONVERSION_NO_DATE_TIME`.
+
+**A time stamp in a `p`.**
+- Digits that are no time stamp (a negative number, a date that is not one of ABAP's calendar, an hour above 23, a
+  minute or second above 59) are formatted as without `TIMEZONE`, and no rules are read. The ten days the reform
+  skipped are valid dates and are shifted as the days they fall on.
+- `00010101000000` is not shifted.
+- With a zone that is not in the setup, and where the local time is outside the calendar, UTC is used: the text is
+  that of the unshifted value, with every form.
+- The decimals of the second are not changed.
+
+**An incomplete rule set** (a difference other than 0 without any rule) ends the program with the runtime error
+`CONVERT_TSTMP_INCONSISTENT_TAB`, which cannot be caught.
+
+**The order at run time**, within [that above](#the-options-that-read-the-session): the values are converted, the
+country and the value of `TIMESTAMP` are checked, then `DECIMALS` of a `utclong`, then the zone is read. `ALIGN` and
+`CASE` are checked afterwards.
 
 ## Chaining with `&&`
 
@@ -624,10 +678,10 @@ A result longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE`.
 ## The static input
 
 The entries of the user setup file for the decimals of a currency, the formats of a country and the rules of a time
-zone are given in [user_setup.md](user_setup.md) (2026-11-29). A currency that is not in the setup has two decimals, a
-country that is not in it raises `CX_SY_STRG_FORMAT`. The cells run with
-[`template_setup.json`](../../runtime/go/abap/testdata/template_setup.json), whose keys are invented. To be specified
-with `TIMEZONE`: the shape of a time zone entry and what a zone that is not in the setup gives.
+zone are given in [user_setup.md](user_setup.md) (2026-11-29, time zones 2026-11-30). A currency that is not in the
+setup has two decimals, a country that is not in it raises `CX_SY_STRG_FORMAT`, and a time zone that is not in it is
+treated as under [`TIMEZONE`](#timezone). The cells run with
+[`template_setup.json`](../../runtime/go/abap/testdata/template_setup.json), whose keys are invented, `UTC` apart.
 
 ## Test cases
 
@@ -684,4 +738,10 @@ invalid dates, times and time stamps, dynamic values, the combinations with the 
 and calculated expressions. Numbers of more than 300 characters have no cells; the Go tests of the runtime hold
 some.
 
-To come: the cells of `TIMEZONE`.
+[`runtime/go/abap/testdata/template_timezone.tsv`](../../runtime/go/abap/testdata/template_timezone.tsv) holds the
+cells of `TIMEZONE`, in the same notation. They cover the instants around the changes of offset of rules of every kind
+(fixed and variable periods, periods over the turn of a year, successive rules, differences of half an hour to twelve
+hours, offsets up to a day), random time stamps of every zone, both ends of the calendar and the reform gap, time
+stamps that are none, the forms of the key, the combinations and the order of the checks, incomplete rule sets and the
+syntax errors. Without cells: a zone without an offset rule or a daylight saving rule at all, which the setup cannot
+express.
