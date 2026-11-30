@@ -744,6 +744,8 @@ from the program.
       [spec/comparison.md](spec/comparison.md), "Patterns"; implemented).
     - `ALPHA` with a value that names no format: as `RAW`, for every operand. The documentation lists `IN`, `OUT`
       and `RAW` as the fixed values.
+    - `ALPHA` without `WIDTH` in a template of one data object assigned to a field of fixed length takes that length,
+      and a longer result is cut on the right, for an `n` field too; a substring of a `string` is such a data object.
     - `WIDTH` less than the minimum required length is ignored, for every value of `WIDTH` and `ALIGN`, with
       `ALPHA` too.
     - `DECIMALS` below 0 is handled like 0, the value of an integer type or a `p` multiplied by 10 to the power of

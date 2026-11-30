@@ -11,7 +11,8 @@ import (
 
 // The cells of string templates: the text of one embedded expression, without format options (template.tsv), with
 // those of layout, case and sign (template_options.tsv), with those of numbers (template_numbers.tsv), with XSD and
-// ALPHA (template_xsd_alpha.tsv), with the options that read the session (template_session.tsv) and of special values
+// ALPHA (template_xsd_alpha.tsv), of ALPHA assigned to a field of fixed
+// length (template_alpha_target.tsv), with the options that read the session (template_session.tsv) and of special values
 // (special_template.tsv), and the cells of && (template_chain.tsv). Cells with an option the runtime does not have are
 // unsupported. The compiler decodes literal parts, so template_literals.tsv is run end to end only.
 
@@ -33,6 +34,48 @@ func TestTemplateNumbersTable(t *testing.T) {
 
 func TestTemplateXSDAlphaTable(t *testing.T) {
 	runTable(t, "template_xsd_alpha.tsv", 4, 1, templateCell)
+}
+
+// The cells of ALPHA assigned to a field of fixed length: the content of the target after r = <template>. Those whose
+// template is not one embedded data object a are run end to end only, as the build decides whether the length of the
+// target applies.
+func TestTemplateAlphaTargetTable(t *testing.T) {
+	single := regexp.MustCompile(`^\|\{ a (ALPHA = [^{}]*) \}\|$`)
+	runTable(t, "template_alpha_target.tsv", 5, 1, func(t *testing.T, cols []string, _ string) string {
+		m := single.FindStringSubmatch(cols[3])
+		if m == nil {
+			panic(notRun("a template whose length the build decides"))
+		}
+		typ := parseTypeName(t, cols[0])
+		v := templateValue(t, typ, unbracket(cols[1]))
+		checkValue(t, typ, v)
+		settings := templateSettings(t, m[1])
+		target := TypeString
+		if cols[2] != "string" {
+			target = parseTypeName(t, cols[2])
+			length := map[string]int32{"d": 8, "t": 6}[cols[2]]
+			if length == 0 {
+				n, err := strconv.Atoi(cols[2][1:])
+				if err != nil {
+					t.Fatalf("target %q", cols[2])
+				}
+				length = int32(n)
+			}
+			settings = append(settings, Setting(OptionTargetLength, length))
+		}
+		r, err := attempt(func() (any, error) {
+			text, err := Embed(templateSession(), typ, v, settings...)
+			if err != nil {
+				return nil, err
+			}
+			return Convert(TypeString, text, target)
+		})
+		if err != nil {
+			return describe(err)
+		}
+		checkValue(t, target, r)
+		return "[" + ToUTF8(r.(string)) + "]"
+	})
 }
 
 // The session of a cell is a user of template_setup.json, and after a / the country SET COUNTRY chose. The expression

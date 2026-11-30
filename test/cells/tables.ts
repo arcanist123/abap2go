@@ -241,6 +241,22 @@ const template: Table = {
   },
 };
 
+// type, value, target type, the template over the data object a, expected
+const alphaTarget: Table = {
+  columns: 5,
+  expected: 1,
+  cell([type, value, target, expression], _, n): Cell {
+    const setup = operand(`a_${n}`, type, unbracket(value));
+    const r = `r_${n}`;
+    setup.push(declare(r, target));
+    return {
+      setup,
+      tested: [`${r} = ${expression.replace(/\ba(?=[ +(])/g, `a_${n}`)}.`],
+      outcome: run => run.end || run.value(r),
+    };
+  },
+};
+
 // type and value of the left operand, those of the right one, expected
 const chain: Table = {
   columns: 5,
@@ -317,6 +333,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "template_options.tsv": template,
     "template_numbers.tsv": template,
     "template_xsd_alpha.tsv": template,
+    "template_alpha_target.tsv": alphaTarget,
     "template_chain.tsv": chain,
     "template_literals.tsv": templateLiteral,
     "special_template.tsv": template,

@@ -34,6 +34,9 @@ const (
 	OptionTime
 	OptionTimestamp
 	OptionCountry
+	// OptionTargetLength is no option of the language: the length of the c, n, d or t field a template of one data
+	// object is assigned to, which ALPHA = IN and OUT take without WIDTH.
+	OptionTargetLength
 	templateOptions
 )
 
