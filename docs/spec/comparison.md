@@ -229,6 +229,7 @@ For the numeric functions the argument decides the type of the result, per the k
 | `abs( )` | `i`, `b`, `s`, `d`, `t`, `x`, `xstring` | `i` |
 | `abs( )` | `int8`, `p`, `f`, `decfloat16`, `decfloat34` | that of the argument (decimal floating point: compared in `decfloat34`) |
 | `abs( )` | `c`, `n`, `string` | `p` |
+| `sign( )`, `ceil( )`, `floor( )`, `trunc( )`, `frac( )` | any | as for `abs( )` |
 | `sqrt( )` | `decfloat16`, `decfloat34` | `decfloat34` |
 | `sqrt( )` | any other | `f` |
 
@@ -243,11 +244,16 @@ For the numeric functions the argument decides the type of the result, per the k
   decimals beyond that are rounded off, and more than 31 digits before the point raise `CX_SY_CONVERSION_OVERFLOW`.
   A `p` has at most 14 decimals, so a number that keeps more ends the program with the runtime error
   `SYSTEM_TYPE_NOT_ELEMENTARY`, also when its value is 0.
+- `ceil( )` and `floor( )` of a `p` keep its type, which the result may not fit: `ceil( )` of 9.99 in a
+  `p LENGTH 2 DECIMALS 2` raises `CX_SY_ARITHMETIC_OVERFLOW`. Of a text, `sign( )`, `ceil( )`, `floor( )` and
+  `trunc( )` make a `p` without decimals (`ceil( c_'1.50' ) = '2.4'` is true), and `frac( )` one with the decimals of
+  the number, as `abs( )` does, with the same runtime error beyond 14; the others raise none.
 - The operands are evaluated from left to right, both before they are compared, and only when their relational
   expression is (see *Logical expressions*): with `x` below the lower bound, the function in the upper bound of
   `BETWEEN` is not called.
 
-**Arithmetic expressions.** `ipow( )`, and `abs( )` or `sqrt( )` of an arithmetic expression or of another function,
+**Arithmetic expressions.** `ipow( )`, and any of the functions above but `strlen( )` of an arithmetic expression or
+of another function,
 are arithmetic expressions: the rules of *Arithmetic expressions as operands* apply, so `ipow( base = i exp = 2 ) =
 c` is a syntax error, and `abs( i_min + 0 ) > int8_0` and `abs( abs( i_min ) ) > int8_0` are calculated in `int8`
 without an overflow. The same holds for any function when the other side, or another operand of the `BETWEEN`, is an

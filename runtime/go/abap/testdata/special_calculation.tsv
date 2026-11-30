@@ -2994,7 +2994,7 @@ decfloat34[5]	+ a	decfloat34[@-NaN]	-	-	-NaN
 decfloat34[5]	- a	decfloat34[@-NaN]	-	-	NaN
 decfloat34[5]	abs( a )	decfloat34[@-NaN]	-	-	NaN
 decfloat34[5]	sqrt( a )	decfloat34[@-NaN]	-	-	-NaN
-decfloat34[5]	sign( a )	decfloat34[@-NaN]	-	-	-1
+decfloat34[5]	sign( a )	decfloat34[@-NaN]	-	-	-1E+0000
 decfloat34[5]	ceil( a )	decfloat34[@-NaN]	-	-	-NaN
 decfloat34[5]	floor( a )	decfloat34[@-NaN]	-	-	-NaN
 decfloat34[5]	trunc( a )	decfloat34[@-NaN]	-	-	-NaN

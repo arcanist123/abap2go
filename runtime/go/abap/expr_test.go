@@ -11,7 +11,8 @@ import (
 
 // The operands, expressions and logical expressions of the test cells, as far as the generic path runs them: operands
 // by name, offsets and lengths, number, text and string literals, abap_true and abap_false, + - * / DIV MOD ** with
-// ABAP's priorities, parentheses, signs, abs( ), sqrt( ), ipow( base = exp = ), strlen( ), CONV type( ), comparisons,
+// ABAP's priorities, parentheses, signs, abs( ), sign( ), ceil( ), floor( ), trunc( ),
+// frac( ), sqrt( ), exp( ), log( ), ipow( base = exp = ), strlen( ), CONV type( ), comparisons,
 // BETWEEN, IS [NOT] INITIAL, the string, byte and bit operators, NOT, AND, OR and EQUIV. Anything else makes a cell
 // unsupported.
 
@@ -54,6 +55,16 @@ func (n *cellNode) expr() Expr {
 		return n.args[0].expr()
 	case "abs":
 		return Abs(n.args[0].expr())
+	case "sign":
+		return Sign(n.args[0].expr())
+	case "ceil":
+		return Ceil(n.args[0].expr())
+	case "floor":
+		return Floor(n.args[0].expr())
+	case "trunc":
+		return Trunc(n.args[0].expr())
+	case "frac":
+		return Frac(n.args[0].expr())
 	case "sqrt":
 		return Sqrt(n.args[0].expr())
 	case "exp":
@@ -176,7 +187,7 @@ var (
 	numberLiteral = regexp.MustCompile(`^-?\d+$`)
 	subfield      = regexp.MustCompile(`^(\w+)(?:\+(\w+))?(?:\((\w+)\))?$`)
 	// the built-in functions of one argument
-	functionNames = []string{"abs", "sqrt", "exp", "log"}
+	functionNames = []string{"abs", "sign", "ceil", "floor", "trunc", "frac", "sqrt", "exp", "log"}
 )
 
 func (p *exprParser) primary() *cellNode {

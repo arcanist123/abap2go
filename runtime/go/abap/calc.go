@@ -7,6 +7,7 @@ package abap
 // type they have at run time, so static and generic expressions go through the same rules.
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"math/big"
@@ -104,6 +105,21 @@ func Negate(x Expr) Expr { return unary{fn: fnNegate, x: x} }
 
 // Abs is abs( x ).
 func Abs(x Expr) Expr { return unary{fn: fnAbs, x: x} }
+
+// Sign is sign( x ): -1, 0 or 1.
+func Sign(x Expr) Expr { return unary{fn: fnSign, x: x} }
+
+// Ceil is ceil( x ), the smallest integer that is not below x.
+func Ceil(x Expr) Expr { return unary{fn: fnCeil, x: x} }
+
+// Floor is floor( x ), the largest integer that is not above x.
+func Floor(x Expr) Expr { return unary{fn: fnFloor, x: x} }
+
+// Trunc is trunc( x ), the integer part of x.
+func Trunc(x Expr) Expr { return unary{fn: fnTrunc, x: x} }
+
+// Frac is frac( x ), the decimal places of x.
+func Frac(x Expr) Expr { return unary{fn: fnFrac, x: x} }
 
 // Sqrt is sqrt( x ), a floating point function.
 func Sqrt(x Expr) Expr { return unary{fn: fnSqrt, x: x} }
@@ -425,6 +441,10 @@ func pOperand(t Type, v any) decimal {
 		if !ok {
 			raise(errNoNumber)
 		}
+		d, err := pText(d)
+		if err != nil {
+			raise(err)
+		}
 		return d
 	case KindP:
 		return v.(Packed).decimal(t.Decimals)
@@ -432,6 +452,23 @@ func pOperand(t Type, v any) decimal {
 		return decimalFromInt64(v.(int64))
 	}
 	return decimalFromInt64(int64(mustConvert(t, v, TypeI).(int32)))
+}
+
+// pText is the number of a text operand in a p calculation: 31 digits in all, the digits before the point counting
+// as at least one, so further decimals are rounded off. More than 31 digits before the point, also after that
+// rounding, raise CX_SY_CONVERSION_OVERFLOW.
+func pText(d decimal) (decimal, error) {
+	room := 31 - max(1, d.integerDigits())
+	if room < 0 {
+		return d, errOverflow
+	}
+	if -d.exp > room {
+		d = d.roundAway(-room)
+		if d.integerDigits()+room > 31 {
+			return d, errOverflow // the rounding carried into one more digit
+		}
+	}
+	return d, nil
 }
 
 // --- operators
@@ -476,6 +513,11 @@ const (
 	fnSqrt
 	fnExp
 	fnLog
+	fnSign
+	fnCeil
+	fnFloor
+	fnTrunc
+	fnFrac
 )
 
 type unary struct {
@@ -494,8 +536,17 @@ func (u unary) eval(c *calc) num {
 	x := u.x.eval(c)
 	switch c.ct {
 	case CalcI, CalcInt8:
-		if u.fn == fnAbs && x.i >= 0 {
+		switch u.fn {
+		case fnSign:
+			return num{i: int64(cmp.Compare(x.i, 0))}
+		case fnCeil, fnFloor, fnTrunc:
 			return x
+		case fnFrac:
+			return num{}
+		case fnAbs:
+			if x.i >= 0 {
+				return x
+			}
 		}
 		return num{i: c.intOp(OpSubtract, 0, x.i)}
 	case CalcF:
@@ -507,6 +558,8 @@ func (u unary) eval(c *calc) num {
 			return num{f: 0 - x.f}
 		case fnAbs:
 			return num{f: math.Abs(x.f)}
+		case fnSign, fnCeil, fnFloor, fnTrunc, fnFrac:
+			return num{f: floatPart(u.fn, x.f)}
 		case fnExp:
 			r := libmExp(x.f)
 			if math.IsInf(r, 0) {
@@ -532,6 +585,14 @@ func (u unary) eval(c *calc) num {
 			return num{d: x.d.negated()}
 		case fnAbs:
 			return num{d: x.d.abs()}
+		case fnSign:
+			return num{d: signDecimal(x.d)}
+		case fnCeil, fnFloor:
+			return num{d: dfCeilFloor(u.fn, x.d)}
+		case fnTrunc:
+			return num{d: dfTrunc(x.d)}
+		case fnFrac:
+			return num{d: fracDecimal(x.d)}
 		case fnExp:
 			r, ok := dfExp(x.d)
 			if !ok {
@@ -546,8 +607,20 @@ func (u unary) eval(c *calc) num {
 		}
 		return num{d: c.dfSqrt(x.d)}
 	}
-	if u.fn == fnAbs {
+	switch u.fn {
+	case fnAbs:
 		return num{d: x.d.abs()}
+	case fnSign:
+		return num{d: signDecimal(x.d)}
+	case fnCeil, fnFloor, fnTrunc:
+		r := roundInteger(u.fn, x.d)
+		r.neg = r.neg && r.coef.Sign() != 0 // a zero of p is positive
+		return num{d: c.pFit(r)}
+	case fnFrac:
+		return num{d: fracDecimal(x.d)} // with the decimals of x, also when it is zero
+	}
+	if x.d.isZero() {
+		return num{d: x.d.abs()} // - a of a zero keeps its decimals
 	}
 	return num{d: c.pFit(x.d.negated())}
 }

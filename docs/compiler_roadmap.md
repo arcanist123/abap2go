@@ -223,7 +223,12 @@ through the dump, and the lowering imports nothing from abaplint.
    - the numeric built-in functions: the rest of the calculation type table (`sign ceil floor trunc frac exp log
      log10 nmax nmin round rescale` and the trigonometric and hyperbolic functions), with `**`, `exp` and `log` on
      `f` settled first (see "Data-dependent differences"; done 2026-11-30, with `exp( )` and `log( )` in `f` in the
-     runtime, in `decfloat34` too, not compiled yet); then their cells of `special_calculation.tsv` pass
+     runtime, in `decfloat34` too, not compiled yet); then their cells of `special_calculation.tsv` pass. Done
+     2026-11-30: `sign`, `ceil`, `floor`, `trunc` and `frac`
+     ([spec/calculation.md](spec/calculation.md), "Functions"), as operands of expressions and of comparisons, with
+     the rule that rounds a text operand of a `p` calculation to 31 digits; 4,581 cells in `calculation.tsv`,
+     `calculation_contexts.tsv` and `comparison_expr.tsv`. Left: `log10`, `nmax`, `nmin`, `round`, `rescale` and the
+     trigonometric and hyperbolic functions
    - subfields: `spec/substring.md` with a table of cells, offset and length on every kind, the whole-field forms
      (`u(*)`, `i+0`, `i(4)`), static and variable bounds, and bounds beyond the range of `i`
    - the text, byte, length, bit and `utclong` functions and the string and byte processing statements:

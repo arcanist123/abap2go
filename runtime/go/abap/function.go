@@ -6,8 +6,8 @@ import "fmt"
 // arithmetic expression, is a value of the type of its result, which the argument decides (docs/spec/comparison.md,
 // "Built-in functions as operands"). An arithmetic expression after CASE is calculated on its own (there, "CASE").
 
-// ValueOf is the type and value of f: abs( x ) or sqrt( x ) of a data object x, calculated in the calculation type
-// of x alone, or strlen( x ) as Strlen gives it. The error is an *Exception or a *RuntimeError.
+// ValueOf is the type and value of f: a numeric function such as abs( x ) of a data object x, calculated in the
+// calculation type of x alone, or strlen( x ) as Strlen gives it. The error is an *Exception or a *RuntimeError.
 func ValueOf(f Expr) (Type, any, error) {
 	if x, ok := f.(operand); ok {
 		return x.t, x.v, nil // strlen( ) is an i already
@@ -77,10 +77,11 @@ func MustValueOf(f Expr) (Type, any) {
 	return t, v
 }
 
-// packedValue types a result of calculation type p. A p argument keeps its type. For a text argument (c, n, string)
-// the result is a p with the decimals of the number the text holds, as far as 31 digits in all leave room for them;
-// the digits before the point count as at least one. Beyond 31 digits it raises CX_SY_CONVERSION_OVERFLOW, and more
-// than the 14 decimals a p can have end the program.
+// packedValue types a result of calculation type p. A p argument keeps its type, which a result of ceil( ) or floor( )
+// may not fit (CX_SY_ARITHMETIC_OVERFLOW). For a text argument (c, n, string) the result is a p with the decimals of
+// the result (those of the number the text holds for abs( ) and frac( ), none for the others), as far as 31 digits
+// in all leave room for them; the digits before the point count as at least one. Beyond 31 digits it raises
+// CX_SY_CONVERSION_OVERFLOW, and more than the 14 decimals a p can have end the program.
 func packedValue(arg Type, d decimal) (Type, any, error) {
 	t := arg
 	if arg.Kind != KindP {
@@ -101,6 +102,6 @@ func packedValue(arg Type, d decimal) (Type, any, error) {
 		}
 		t = TypeP(16, decimals)
 	}
-	v, err := fromPacked(d, t)
+	v, err := pResult(d, t)
 	return t, v, err
 }
