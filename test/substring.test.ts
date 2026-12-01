@@ -121,8 +121,8 @@ const calculated: [string, string, string][] = [
     "0033\n0032\n"],
   ["a literal whole d is a date", "i = d+0 - d. out->write( i ).\ni = d(8) - d. out->write( i ).\ni = d+0(*) - d. out->write( i ).",
     "0 \n0 \n0 \n"],
-  ["the whole of a d through variables is a number", "off = 0. len = 8. i = d+off(len). out->write( i ).\ni = d+off. out->write( i ).",
-    "20240229 \n20240229 \n"],
+  ["the whole of a d through variables is a d", "off = 0. len = 8. i = d+off(len) - d. out->write( i ).\ni = d+off. i = i - d. out->write( i ).\nd+off += 1. out->write( d ).\nlen = 4. i = d+off(len). out->write( i ).",
+    "0 \n0 \n20240301\n2024 \n"],
   ["a * as the length is the rest", "off = 2. r = s+off(*). out->write( r ).\nr = c5+1(*). out->write( r ).\noff = 8. rc+off(*) = 'XYZ'. out->write( rc ).",
     "c  d\nb\nabcdefghXY\n"],
 ];

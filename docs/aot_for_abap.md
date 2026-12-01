@@ -805,8 +805,6 @@ from the program.
       (`CX_SY_CONVERSION_OVERFLOW` beyond the range of `i`, `CX_SY_CONVERSION_NO_NUMBER` for text that is no number),
       the offset before the length and both before the bounds are checked (2026-12-01,
       [spec/substring.md](spec/substring.md)).
-    - An offset and length given by variables make a subfield, also when it covers a whole `d` or `t`: its type is
-      `n`, as the documented type of a subfield says. Only literals and constants give the field itself (2026-12-01).
     - `log( )` and `log10( )` of an `f` zero raise `CX_SY_ARG_OUT_OF_DOMAIN`, as every argument outside the
       definition range (> 0) does, for `f` as for `decfloat34`.
     - `abs( )` and `frac( )` of a text with more than 14 decimals, outside an arithmetic expression, give a `p` with

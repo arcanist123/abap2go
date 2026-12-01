@@ -53,8 +53,11 @@ value is 0 for the offset or the length of `dobj` for the length, are `dobj` its
   `s(5)` is a subfield
 - as a target the form is the field, so the source is converted into the type of `dobj`
 
-With a variable as offset or length the access is a subfield, also when it covers all of `dobj`: of a `d` or `t` it is
-an `n` (`d+off(len)` with 0 and 8 reads as the number of its digits, and a source is moved into it as into an `n`).
+With a variable as offset or length the type is decided when the statement runs: a subfield that turns out to cover
+all of a flat `dobj`, offset 0 and its whole length, is `dobj` with its type as well. Of a `d` or `t` it is a `d` or
+`t` then (`d+off` with `off` 0 is a number of days in a calculation, and a source is moved into it as into a `d`),
+while any shorter subfield is an `n`. An inline declaration takes the type known when the program is built, see
+"Inline declarations".
 
 ## Bounds
 
