@@ -840,6 +840,8 @@ from the program.
     - `nmax( )` and `nmin( )` of more than two arguments compare them as the documented control structure of two does,
       pair by pair: the first argument is held, and each other one, from the last to the second, takes its place when
       `held >= other` (`<=`) is false. This decides which of equal values, and so which scale, the result has.
+    - `min` of `to_mixed( )` and `from_mixed( )` is a numeric expression position of type `i`: a special value is
+      converted to `i` and raises, as `n` of `DO n TIMES` does (2026-12-01).
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
     are not compiled yet). How the rules of `EXPONENT` on an
     `f` are read is in [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the

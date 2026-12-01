@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"unicode"
 )
 
 // TemplateOption is a format option of an embedded expression.
@@ -423,28 +422,3 @@ func (x templateOperand) isZero() bool {
 	return ok && d.isZero()
 }
 
-// mapUnits maps every UTF-16 code unit of the text; the halves of a surrogate pair stay.
-func mapUnits(text string, m func(rune) rune) string {
-	b := []byte(text)
-	for i := 0; i+1 < len(b); i += 2 {
-		u := m(rune(b[i])<<8 | rune(b[i+1]))
-		b[i], b[i+1] = byte(u>>8), byte(u)
-	}
-	return string(b)
-}
-
-// upperUnit and lowerUnit are the case mappings of to_upper( ) and to_lower( ): the simple case mappings of Unicode,
-// without the letters of its version 17 (case_upper.tsv holds the upper case).
-func upperUnit(u rune) rune {
-	if u == 0xA7CF || u == 0xA7D3 || u == 0xA7D5 {
-		return u
-	}
-	return unicode.ToUpper(u)
-}
-
-func lowerUnit(u rune) rune {
-	if u == 0xA7CE || u == 0xA7D2 || u == 0xA7D4 {
-		return u
-	}
-	return unicode.ToLower(u)
-}

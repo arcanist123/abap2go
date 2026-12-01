@@ -250,7 +250,10 @@ through the dump, and the lowering imports nothing from abaplint.
      the function that does the same; the statements in character and byte mode, with the `sy-subrc` and `sy-fdpos`
      they set. In this order, the case mapping first:
      - case mapping over the non-ASCII characters: `to_upper`, `to_lower`, `to_mixed`, `from_mixed` and `TRANSLATE …
-       TO UPPER CASE` and `TO LOWER CASE`
+       TO UPPER CASE` and `TO LOWER CASE`. Done 2026-12-01: [spec/functions.md](spec/functions.md), "Case mapping",
+       4,820 cells (`case_lower.tsv`, `case_functions.tsv`, `case_translate.tsv`) besides the 1,195 of `case_upper.tsv`,
+       every one passing on the generic path. Not compiled yet; end to end 808 of them are pending on a `case` that
+       abaplint refuses (arcanist123/abaplint#95)
      - lengths and character order: `strlen`, `xstrlen`, `numofchar`, `charlen`, `cmax`, `cmin`, `distance`
      - parts and rearrangements: `substring` and its variants, `repeat`, `reverse`, `insert`
      - moving and exchanging characters: `condense`, `shift_left`, `shift_right`, `translate` and the statements
@@ -839,7 +842,8 @@ first of this kind.
   update task, `ROLLBACK WORK`
 - [ ] time zones from ABAP's own rules (the `TTZ*` tables, or the user setup without a database); Go's time zone
   database never used for ABAP time
-- [ ] character properties: case mapping over a sweep of non-ASCII characters against expected values; `AS TEXT`
+- [ ] character properties: case mapping over every UTF-16 code unit against expected values (done 2026-12-01,
+  [spec/functions.md](spec/functions.md), "Case mapping"); regular expression character classes remain. `AS TEXT`
   and `SET LOCALE` stay build errors until specified
 - [ ] per-session state decided in code before the first service root: statics, class constructors,
   `LOAD-OF-PROGRAM`, ABAP and SAP memory, `sy` fields, `SET COUNTRY`; no Go globals for any of them
