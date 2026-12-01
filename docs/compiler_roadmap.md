@@ -254,7 +254,11 @@ through the dump, and the lowering imports nothing from abaplint.
        4,820 cells (`case_lower.tsv`, `case_functions.tsv`, `case_translate.tsv`) besides the 1,195 of `case_upper.tsv`,
        every one passing on the generic path. Not compiled yet; end to end 808 of them are pending on a `case` that
        abaplint refuses (arcanist123/abaplint#95)
-     - lengths and character order: `strlen`, `xstrlen`, `numofchar`, `charlen`, `cmax`, `cmin`, `distance`
+     - lengths and character order: `strlen`, `xstrlen`, `numofchar`, `charlen`, `cmax`, `cmin`, `distance`. Done
+       2026-12-01: [spec/functions.md](spec/functions.md), "Lengths and character order", 3,092 cells
+       (`length_functions.tsv`, `extremum_functions.tsv`, `distance.tsv`), every one passing on the generic path. Of
+       these functions only `strlen` is compiled; end to end the cells abaplint refuses are pending
+       (arcanist123/abaplint#96)
      - parts and rearrangements: `substring` and its variants, `repeat`, `reverse`, `insert`
      - moving and exchanging characters: `condense`, `shift_left`, `shift_right`, `translate` and the statements
        `CONDENSE`, `SHIFT`, `TRANSLATE … USING` and `OVERLAY`

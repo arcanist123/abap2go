@@ -1,0 +1,1923 @@
+# The function distance, see docs/spec/functions.md.
+# Columns: expression, operands, expected: the i `r = <expression>.` gives, or EXC:<class>.
+# Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv.
+# values, blanks, characters outside the Basic Multilingual Plane, max and its exceptions
+distance( val1 = a val2 = b )	a=string[] b=string[]	0
+distance( val1 = a val2 = b )	a=c12[] b=c12[]	0
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[1]	0
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[2]	0
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[3]	0
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[4]	0
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[5]	0
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[6]	0
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[7]	0
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[100]	0
+distance( val1 = a val2 = b )	a=string[] b=string[a]	1
+distance( val1 = a val2 = b )	a=c12[] b=c12[a]	1
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a] m=i[2]	1
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a] m=i[3]	1
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a] m=i[5]	1
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a] m=i[6]	1
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a] m=i[7]	1
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a] m=i[100]	1
+distance( val1 = a val2 = b )	a=string[a] b=string[]	1
+distance( val1 = a val2 = b )	a=c12[a] b=c12[]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[] m=i[2]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[] m=i[3]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[] m=i[5]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[] m=i[6]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[] m=i[7]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[] m=i[100]	1
+distance( val1 = a val2 = b )	a=string[] b=string[abc]	3
+distance( val1 = a val2 = b )	a=c12[] b=c12[abc]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[6]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[7]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[100]	3
+distance( val1 = a val2 = b )	a=string[a] b=string[a]	0
+distance( val1 = a val2 = b )	a=c12[a] b=c12[a]	0
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[1]	0
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[2]	0
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[3]	0
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[4]	0
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[5]	0
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[6]	0
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[7]	0
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[100]	0
+distance( val1 = a val2 = b )	a=string[a] b=string[b]	1
+distance( val1 = a val2 = b )	a=c12[a] b=c12[b]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[b] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[b] m=i[2]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[b] m=i[3]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[b] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[b] m=i[5]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[b] m=i[6]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[b] m=i[7]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[b] m=i[100]	1
+distance( val1 = a val2 = b )	a=string[abc] b=string[abc]	0
+distance( val1 = a val2 = b )	a=c12[abc] b=c12[abc]	0
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abc] m=i[1]	0
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abc] m=i[2]	0
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abc] m=i[3]	0
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abc] m=i[4]	0
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abc] m=i[5]	0
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abc] m=i[6]	0
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abc] m=i[7]	0
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abc] m=i[100]	0
+distance( val1 = a val2 = b )	a=string[abcdefg] b=string[abcXefg]	1
+distance( val1 = a val2 = b )	a=c12[abcdefg] b=c12[abcXefg]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[abcXefg] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[abcXefg] m=i[2]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[abcXefg] m=i[3]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[abcXefg] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[abcXefg] m=i[5]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[abcXefg] m=i[6]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[abcXefg] m=i[7]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[abcXefg] m=i[100]	1
+distance( val1 = a val2 = b )	a=string[abcdefg] b=string[aXcdXXg]	3
+distance( val1 = a val2 = b )	a=c12[abcdefg] b=c12[aXcdXXg]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[aXcdXXg] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[aXcdXXg] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[aXcdXXg] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[aXcdXXg] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[aXcdXXg] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[aXcdXXg] m=i[6]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[aXcdXXg] m=i[7]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdefg] b=string[aXcdXXg] m=i[100]	3
+distance( val1 = a val2 = b )	a=string[kitten] b=string[sitting]	3
+distance( val1 = a val2 = b )	a=c12[kitten] b=c12[sitting]	3
+distance( val1 = a val2 = b max = m )	a=string[kitten] b=string[sitting] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[kitten] b=string[sitting] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[kitten] b=string[sitting] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[kitten] b=string[sitting] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[kitten] b=string[sitting] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=string[kitten] b=string[sitting] m=i[6]	3
+distance( val1 = a val2 = b max = m )	a=string[kitten] b=string[sitting] m=i[7]	3
+distance( val1 = a val2 = b max = m )	a=string[kitten] b=string[sitting] m=i[100]	3
+distance( val1 = a val2 = b )	a=string[flaw] b=string[lawn]	2
+distance( val1 = a val2 = b )	a=c12[flaw] b=c12[lawn]	2
+distance( val1 = a val2 = b max = m )	a=string[flaw] b=string[lawn] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[flaw] b=string[lawn] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[flaw] b=string[lawn] m=i[3]	2
+distance( val1 = a val2 = b max = m )	a=string[flaw] b=string[lawn] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=string[flaw] b=string[lawn] m=i[5]	2
+distance( val1 = a val2 = b max = m )	a=string[flaw] b=string[lawn] m=i[6]	2
+distance( val1 = a val2 = b max = m )	a=string[flaw] b=string[lawn] m=i[7]	2
+distance( val1 = a val2 = b max = m )	a=string[flaw] b=string[lawn] m=i[100]	2
+distance( val1 = a val2 = b )	a=string[ab] b=string[ba]	2
+distance( val1 = a val2 = b )	a=c12[ab] b=c12[ba]	2
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[ba] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[ba] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[ba] m=i[3]	2
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[ba] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[ba] m=i[5]	2
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[ba] m=i[6]	2
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[ba] m=i[7]	2
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[ba] m=i[100]	2
+distance( val1 = a val2 = b )	a=string[abc] b=string[ca]	3
+distance( val1 = a val2 = b )	a=c12[abc] b=c12[ca]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[ca] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[ca] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[ca] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[ca] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[ca] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[ca] m=i[6]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[ca] m=i[7]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[ca] m=i[100]	3
+distance( val1 = a val2 = b )	a=string[a] b=string[A]	1
+distance( val1 = a val2 = b )	a=c12[a] b=c12[A]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[A] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[A] m=i[2]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[A] m=i[3]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[A] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[A] m=i[5]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[A] m=i[6]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[A] m=i[7]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[A] m=i[100]	1
+distance( val1 = a val2 = b )	a=string[abc] b=string[xyz]	3
+distance( val1 = a val2 = b )	a=c12[abc] b=c12[xyz]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[6]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[7]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[100]	3
+distance( val1 = a val2 = b )	a=string[abcdef] b=string[abc]	3
+distance( val1 = a val2 = b )	a=c12[abcdef] b=c12[abc]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[abc] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[abc] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[abc] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[abc] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[abc] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[abc] m=i[6]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[abc] m=i[7]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[abc] m=i[100]	3
+distance( val1 = a val2 = b )	a=string[abc] b=string[abcdef]	3
+distance( val1 = a val2 = b )	a=c12[abc] b=c12[abcdef]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abcdef] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abcdef] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abcdef] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abcdef] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abcdef] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abcdef] m=i[6]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abcdef] m=i[7]	3
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[abcdef] m=i[100]	3
+distance( val1 = a val2 = b )	a=string[a ] b=string[a]	1
+distance( val1 = a val2 = b )	a=c12[a ] b=c12[a]	0
+distance( val1 = a val2 = b max = m )	a=string[a ] b=string[a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a ] b=string[a] m=i[2]	1
+distance( val1 = a val2 = b max = m )	a=string[a ] b=string[a] m=i[3]	1
+distance( val1 = a val2 = b max = m )	a=string[a ] b=string[a] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[a ] b=string[a] m=i[5]	1
+distance( val1 = a val2 = b max = m )	a=string[a ] b=string[a] m=i[6]	1
+distance( val1 = a val2 = b max = m )	a=string[a ] b=string[a] m=i[7]	1
+distance( val1 = a val2 = b max = m )	a=string[a ] b=string[a] m=i[100]	1
+distance( val1 = a val2 = b )	a=string[a  ] b=string[]	3
+distance( val1 = a val2 = b )	a=c12[a  ] b=c12[]	1
+distance( val1 = a val2 = b max = m )	a=string[a  ] b=string[] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a  ] b=string[] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[a  ] b=string[] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[a  ] b=string[] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[a  ] b=string[] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=string[a  ] b=string[] m=i[6]	3
+distance( val1 = a val2 = b max = m )	a=string[a  ] b=string[] m=i[7]	3
+distance( val1 = a val2 = b max = m )	a=string[a  ] b=string[] m=i[100]	3
+distance( val1 = a val2 = b )	a=string[  ] b=string[]	2
+distance( val1 = a val2 = b )	a=c12[  ] b=c12[]	0
+distance( val1 = a val2 = b max = m )	a=string[  ] b=string[] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[  ] b=string[] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[  ] b=string[] m=i[3]	2
+distance( val1 = a val2 = b max = m )	a=string[  ] b=string[] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=string[  ] b=string[] m=i[5]	2
+distance( val1 = a val2 = b max = m )	a=string[  ] b=string[] m=i[6]	2
+distance( val1 = a val2 = b max = m )	a=string[  ] b=string[] m=i[7]	2
+distance( val1 = a val2 = b max = m )	a=string[  ] b=string[] m=i[100]	2
+distance( val1 = a val2 = b )	a=string[ a] b=string[a]	1
+distance( val1 = a val2 = b )	a=c12[ a] b=c12[a]	1
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[a] m=i[2]	1
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[a] m=i[3]	1
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[a] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[a] m=i[5]	1
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[a] m=i[6]	1
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[a] m=i[7]	1
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[a] m=i[100]	1
+distance( val1 = a val2 = b )	a=string[😀] b=string[a]	2
+distance( val1 = a val2 = b )	a=c12[😀] b=c12[a]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[a] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[a] m=i[3]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[a] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[a] m=i[5]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[a] m=i[6]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[a] m=i[7]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[a] m=i[100]	2
+distance( val1 = a val2 = b )	a=string[a] b=string[😀]	2
+distance( val1 = a val2 = b )	a=c12[a] b=c12[😀]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[😀] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[😀] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[😀] m=i[3]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[😀] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[😀] m=i[5]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[😀] m=i[6]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[😀] m=i[7]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[😀] m=i[100]	2
+distance( val1 = a val2 = b )	a=string[😀] b=string[😁]	1
+distance( val1 = a val2 = b )	a=c12[😀] b=c12[😁]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[😁] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[😁] m=i[2]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[😁] m=i[3]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[😁] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[😁] m=i[5]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[😁] m=i[6]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[😁] m=i[7]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[😁] m=i[100]	1
+distance( val1 = a val2 = b )	a=string[😀] b=string[]	2
+distance( val1 = a val2 = b )	a=c12[😀] b=c12[]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[] m=i[3]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[] m=i[5]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[] m=i[6]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[] m=i[7]	2
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[] m=i[100]	2
+distance( val1 = a val2 = b )	a=string[x😀y] b=string[xy]	2
+distance( val1 = a val2 = b )	a=c12[x😀y] b=c12[xy]	2
+distance( val1 = a val2 = b max = m )	a=string[x😀y] b=string[xy] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[x😀y] b=string[xy] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[x😀y] b=string[xy] m=i[3]	2
+distance( val1 = a val2 = b max = m )	a=string[x😀y] b=string[xy] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=string[x😀y] b=string[xy] m=i[5]	2
+distance( val1 = a val2 = b max = m )	a=string[x😀y] b=string[xy] m=i[6]	2
+distance( val1 = a val2 = b max = m )	a=string[x😀y] b=string[xy] m=i[7]	2
+distance( val1 = a val2 = b max = m )	a=string[x😀y] b=string[xy] m=i[100]	2
+distance( val1 = a val2 = b )	a=string[é] b=string[é]	2
+distance( val1 = a val2 = b )	a=c12[é] b=c12[é]	2
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[é] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[é] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[é] m=i[3]	2
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[é] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[é] m=i[5]	2
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[é] m=i[6]	2
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[é] m=i[7]	2
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[é] m=i[100]	2
+distance( val1 = a val2 = b )	a=string[intention] b=string[execution]	5
+distance( val1 = a val2 = b )	a=c12[intention] b=c12[execution]	5
+distance( val1 = a val2 = b max = m )	a=string[intention] b=string[execution] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[intention] b=string[execution] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[intention] b=string[execution] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[intention] b=string[execution] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[intention] b=string[execution] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=string[intention] b=string[execution] m=i[6]	5
+distance( val1 = a val2 = b max = m )	a=string[intention] b=string[execution] m=i[7]	5
+distance( val1 = a val2 = b max = m )	a=string[intention] b=string[execution] m=i[100]	5
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[0]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[0]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[0]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[0]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[] b=string[] m=i[-2147483648]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[-2147483648]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abc] b=string[xyz] m=i[-2147483648]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abc] m=i[-2147483648]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b )	a=n5[00042] b=n3[042]	2
+distance( val1 = a val2 = b )	a=d[20240229] b=t[123456]	7
+distance( val1 = a val2 = b )	a=c4[ab] b=string[ab  ]	2
+distance( val1 = a val2 = b )	a=d[00000000] b=string[]	8
+distance( val1 = a val2 = b )	a=n3[000] b=string[]	3
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=i[2147483647]	6
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=i[2147483647]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=b[2]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=b[2]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=s[-2]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=s[-2]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=s[2]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=s[2]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=p8.2[1.50]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=p8.2[1.50]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=p8.2[2.49]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=p8.2[2.49]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=p8.2[0.40]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=p8.2[0.40]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=p8.2[0.50]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=p8.2[0.50]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=p8.2[-0.50]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=p8.2[-0.50]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=f[2.5]	3
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=f[2.5]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=f[0.4]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=f[0.4]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=decfloat16[1.5]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=decfloat16[1.5]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=decfloat34[2.5]	3
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=decfloat34[2.5]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=c5[]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=c5[]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=c5[2]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=c5[2]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=c5[1-]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=c5[1-]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=c5[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=c5[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=string[3]	3
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=string[3]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=string[]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=string[]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=string[2.5]	3
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=string[2.5]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=n3[002]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=n3[002]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=n3[000]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=n3[000]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=d[00010103]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=d[00010103]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=t[000002]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=t[000002]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=x1[02]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=x1[02]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=x1[00]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=x1[00]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=x4[FFFFFFFF]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=x4[FFFFFFFF]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=x6[000000000002]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=x6[000000000002]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=xstring[02]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=xstring[02]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=xstring[]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=xstring[]	EXC:CX_SY_STRG_PAR_VAL
+# max beyond the range of i
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[4294967296]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[4294967296]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[-4294967294]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[-4294967294]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[2147483647]	6
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[2147483647]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[-2147483649]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[-2147483649]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[9223372036854775807]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[9223372036854775807]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=int8[-9223372036854775808]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=int8[-9223372036854775808]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=p16.0[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=p16.0[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=p16.0[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=p16.0[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=p16.0[-4294967294]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=p16.0[-4294967294]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=p16.2[2147483647.50]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=p16.2[2147483647.50]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=f[1E10]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=f[1E10]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=f[-1E10]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=f[-1E10]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=f[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=f[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=decfloat34[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=decfloat34[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=decfloat34[-1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=decfloat34[-1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=c12[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=c12[4294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=string[-4294967294]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=string[-4294967294]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=n12[004294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=n12[004294967298]	EXC:CX_SY_CONVERSION_OVERFLOW
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=x8[0000000100000002]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=x8[0000000100000002]	0
+distance( val1 = a val2 = b max = m )	a=string[abcdef] b=string[uvwxyz] m=xstring[0100000002]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[a] m=xstring[0100000002]	0
+# the order of the checks
+distance( val1 = c val2 = c max = m )	c=c5[ab_cd] m=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+distance( val1 = c+o val2 = c max = m )	c=c5[ab_cd] o=i[9] m=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+distance( val1 = c val2 = c+o max = bad )	c=c5[ab_cd] o=i[9] bad=string[abc]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+distance( max = bad val1 = c+o val2 = c )	c=c5[ab_cd] o=i[9] bad=string[abc]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+distance( max = m val1 = c val2 = c+o )	c=c5[ab_cd] o=i[9] m=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+distance( val1 = c+o val2 = c max = bad )	c=c5[ab_cd] o=i[9] bad=string[abc]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+distance( val1 = c val2 = c max = 0 )	c=c5[ab_cd]	EXC:CX_SY_STRG_PAR_VAL
+# random values and max
+distance( val1 = a val2 = b max = m )	a=string[aaababab] b=c24[baabbaaaaabb] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[__Aß😁ßßß_] b=string[😁😀 ]	8
+distance( val1 = a val2 = b )	a=string[Σ__a😀ßΣa😁] b=string[a😀ß😀AaA😀a 😀Aa😀]	14
+distance( val1 = a val2 = b )	a=string[€€ €a�] b=string[]	7
+distance( val1 = a val2 = b max = m )	a=string[aca  c c bbb] b=string[cacbc  b] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[aaa  acc    ] b=string[ b]	7
+distance( val1 = a val2 = b )	a=string[퟿ 😀é퟿퟿é€~�é!] b=string[퟿퟿€!a😀€!~�é!퟿]	10
+distance( val1 = a val2 = b )	a=string[bbcaccaa] b=string[  aa a ]	6
+distance( val1 = a val2 = b )	a=string[abcb acaabb cb] b=string[cbbcc]	10
+distance( val1 = a val2 = b )	a=string[] b=string[yx]	2
+distance( val1 = a val2 = b max = m )	a=string[😀퟿�] b=string[퟿é] m=i[14]	5
+distance( val1 = a val2 = b max = m )	a=string[caabaacc] b=string[b   a ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[xxzvwvzzz] b=string[xxvwxwzzywwvxw] m=i[13]	9
+distance( val1 = a val2 = b )	a=c24[a~퟿é퟿ é~é�] b=string[�!!é �€]	9
+distance( val1 = a val2 = b max = m )	a=string[yyx] b=string[xwxzxyyvzwv] m=i[10]	9
+distance( val1 = a val2 = b )	a=string[bbabb] b=string[babbbbaa]	4
+distance( val1 = a val2 = b max = m )	a=string[A] b=string[😀ßaß_AA Σß] m=i[9]	9
+distance( val1 = a val2 = b )	a=string[aa] b=string[aa]	0
+distance( val1 = a val2 = b )	a=string[퟿!�€€�] b=string[퟿a]	6
+distance( val1 = a val2 = b )	a=string[ __Σa😁] b=string[ß😀😁]	5
+distance( val1 = a val2 = b )	a=string[zvz] b=c24[w]	3
+distance( val1 = a val2 = b )	a=string[baab] b=string[aaba]	2
+distance( val1 = a val2 = b )	a=string[] b=string[y]	1
+distance( val1 = a val2 = b max = m )	a=string[😀~é퟿] b=string[😀 ] m=i[11]	4
+distance( val1 = a val2 = b max = m )	a=c24[] b=c24[퟿€a�] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[ßßΣ ΣaΣ 😁aa ßA] b=string[Σ]	14
+distance( val1 = a val2 = b max = m )	a=string[퟿�~a퟿é!퟿ €] b=string[!a�a퟿ééé ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[aa~€퟿éé~~] b=string[€] m=i[13]	9
+distance( val1 = a val2 = b max = m )	a=c24[zvzyxv] b=string[] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[wzvzyywxzz] b=string[yyzywzvxy] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[bbaabbb  b ] b=string[c] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[😁Σßa] b=c24[ ßAΣA_a😀_ ] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[bbaaaaabbababa] b=string[bbbbbbaab]	7
+distance( val1 = a val2 = b max = m )	a=string[bba] b=string[aabaabbb] m=i[10]	6
+distance( val1 = a val2 = b )	a=string[a aababbbccc] b=string[acacabbbccb]	4
+distance( val1 = a val2 = b )	a=string[v] b=string[yxyzxzy]	7
+distance( val1 = a val2 = b max = m )	a=string[a b b babaac] b=string[  bbbbc ] m=i[5]	5
+distance( val1 = a val2 = b )	a=c24[a😁😀ß AAa😀😁😀] b=string[_Σ ]	15
+distance( val1 = a val2 = b max = m )	a=string[aaaΣß_😁😀Σß😀ß] b=string[AaAΣ_  ] m=i[14]	12
+distance( val1 = a val2 = b )	a=string[bbc c  ba] b=c24[c]	8
+distance( val1 = a val2 = b max = m )	a=string[~€] b=string[ 😀�! é] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[ΣΣa] b=string[ A😀_😁😁AA] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[x] b=string[xzxwvvwwz] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[~€€] b=string[!!😀€a퟿�a!퟿]	10
+distance( val1 = a val2 = b max = m )	a=string[zxvvyvy] b=string[zvyyx] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[aaaabba] b=string[bbabbba] m=i[14]	3
+distance( val1 = a val2 = b max = m )	a=c24[   abb  bca] b=string[] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[c a] b=string[abbba  cac]	8
+distance( val1 = a val2 = b max = m )	a=string[xwwwwzzvzyz] b=c24[ywxwv] m=i[10]	8
+distance( val1 = a val2 = b )	a=string[ 😀!!€a��😀~!] b=string[ €😀퟿😀퟿ �~€€퟿~€]	11
+distance( val1 = a val2 = b max = m )	a=string[c b aacba] b=string[b  b] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[�~] b=c24[~~~�~€!!]	6
+distance( val1 = a val2 = b )	a=c24[ A😀AΣ] b=string[a😁😀_😀a]	7
+distance( val1 = a val2 = b max = m )	a=string[] b=c24[zyxvxzzvywy] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[yxvvvyyzvwyzy] b=string[zyvvxzxwxzzy]	8
+distance( val1 = a val2 = b max = m )	a=string[zvzywvzyv] b=string[wwywzzvyxvyxw] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[abbaaaaa] b=string[bbabbbba]	5
+distance( val1 = a val2 = b )	a=string[babcbb b] b=string[]	8
+distance( val1 = a val2 = b )	a=string[€퟿~é~é] b=string[😀  ퟿! 😀   😀]	13
+distance( val1 = a val2 = b max = m )	a=string[aaaaabbaabab] b=string[bbbbabaaab] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[~] b=string[��!!퟿😀a😀~é ] m=i[9]	9
+distance( val1 = a val2 = b )	a=string[baaba] b=string[abaabba]	2
+distance( val1 = a val2 = b max = m )	a=string[aabaaa] b=string[baaabbbbbaaaba] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[aaabababbaaa] b=string[baaabababa]	4
+distance( val1 = a val2 = b max = m )	a=c24[~~éa😀��!😀] b=c24[!퟿!!] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[xvxyzwwvyvyww] b=c24[wvxvzyvwv]	7
+distance( val1 = a val2 = b max = m )	a=string[aa] b=c24[a] m=i[8]	1
+distance( val1 = a val2 = b max = m )	a=string[ba] b=string[bca ba a ] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[😁aAΣßß] b=c24[A]	6
+distance( val1 = a val2 = b max = m )	a=string[zxvyywyzyvxvw] b=string[vxwvwzyv] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[Σ_😁ß😁😀  aß] b=string[]	13
+distance( val1 = a val2 = b )	a=string[vyyzwxvywzyy] b=c24[zvwzv]	8
+distance( val1 = a val2 = b max = m )	a=c24[xvxvyzz] b=string[y] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[vxxvwxw] b=c24[zxwzzyzwyzx]	9
+distance( val1 = a val2 = b max = m )	a=string[😀퟿] b=c24[é😀😀 é~€] m=i[13]	8
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[bbbbbbaaa] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[xwyyzvzvv] b=string[vwyxyxvvz]	5
+distance( val1 = a val2 = b )	a=c24[yvzxvyyyyx] b=c24[zwyxyvwx]	7
+distance( val1 = a val2 = b )	a=string[cbb ccc c cc c] b=string[bbbba a]	11
+distance( val1 = a val2 = b max = m )	a=string[a babc bc ] b=string[b bbacb] m=i[13]	6
+distance( val1 = a val2 = b )	a=c24[ΣßAa 😁ßAß] b=c24[ß😁]	7
+distance( val1 = a val2 = b max = m )	a=string[] b=string[é ~] m=i[6]	4
+distance( val1 = a val2 = b max = m )	a=string[wvwywwzvzv] b=string[xwyzxyvxv] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[aab] b=string[aaabaabaa]	6
+distance( val1 = a val2 = b max = m )	a=string[] b=string[😀😀!!€€a퟿!é!!éé] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[   b   a] b=c24[bc cb abccc]	8
+distance( val1 = a val2 = b )	a=string[é~~€éé~€😀퟿ ퟿] b=string[~퟿�]	12
+distance( val1 = a val2 = b )	a=string[bbaaaaabaaaaa] b=string[ababaa]	8
+distance( val1 = a val2 = b max = m )	a=string[bbaababbbaaa] b=c24[aab] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[bbcbcccc cca] b=string[  b ] m=i[6]	6
+distance( val1 = a val2 = b max = m )	a=string[é€a € !] b=string[é!😀a !~~😀퟿😀a] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[] b=string[wzvwxzzywwvz]	12
+distance( val1 = a val2 = b )	a=c24[xwyzvzwyvvx] b=string[vxvv]	8
+distance( val1 = a val2 = b max = m )	a=string[a  b  c ac cbc] b=string[a  c] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[babbaaababa] b=string[aabbaabbaab] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[x] b=string[zvzwxvyyvvv] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ab  bba] b=c24[accbc] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[a퟿~a😀~퟿�] b=c24[퟿~😀�퟿]	6
+distance( val1 = a val2 = b max = m )	a=string[baabbbbbbbabab] b=string[abbbb] m=i[11]	9
+distance( val1 = a val2 = b max = m )	a=string[bbcaacabcb] b=string[ba] m=i[6]	6
+distance( val1 = a val2 = b max = m )	a=string[퟿é !aa 😀é !] b=string[€ ퟿�!�~😀😀] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[xxxvvzvyvxwxy] b=string[xwzy] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[vvywwx] b=c24[vyywvyyvwvy] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[é�€a~ 😀!😀�] b=c24[é퟿] m=i[14]	12
+distance( val1 = a val2 = b max = m )	a=string[  ] b=c24[cbcc a] m=i[7]	5
+distance( val1 = a val2 = b max = m )	a=string[aaa] b=c24[bb] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[bb] b=string[aabbababbbbabb]	12
+distance( val1 = a val2 = b )	a=string[babbba] b=string[babaa]	2
+distance( val1 = a val2 = b )	a=string[bbbbbb] b=string[b]	5
+distance( val1 = a val2 = b )	a=string[v] b=string[xyzzzxxxvxx]	10
+distance( val1 = a val2 = b max = m )	a=string[vvyzvw] b=string[vzwzvxzxzx] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[wyxxy] b=string[yzyz] m=i[10]	4
+distance( val1 = a val2 = b max = m )	a=string[a😁😁😀_😀 ΣΣ😀Σ] b=string[Σ😁_Aß😀Σ ] m=i[6]	6
+distance( val1 = a val2 = b )	a=string[vwzvywyzvxvyx] b=string[yvvzz]	10
+distance( val1 = a val2 = b )	a=string[bbabaaabbbba] b=c24[baaba]	7
+distance( val1 = a val2 = b max = m )	a=string[ A😀A😁ß😀ß😁a _a] b=string[_😁😁 A😁_😀ß ] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[xvxwzzvvxw] b=c24[xyv]	8
+distance( val1 = a val2 = b max = m )	a=string[퟿  ! a€!] b=string[퟿😀!~] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ababababbbb] b=c24[babba] m=i[14]	6
+distance( val1 = a val2 = b max = m )	a=string[éé😀a퟿] b=string[a😀~퟿é�] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[€😀 �퟿ �~!�] b=c24[!�!aa퟿€�!a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[ ] b=string[éa  😀~é€é!] m=i[8]	8
+distance( val1 = a val2 = b )	a=string[vvzvvvvxvy] b=c24[www]	10
+distance( val1 = a val2 = b )	a=string[ ca   a] b=string[]	7
+distance( val1 = a val2 = b max = m )	a=string[] b=string[😀퟿é] m=i[7]	4
+distance( val1 = a val2 = b )	a=string[_] b=c24[aßAΣ Σ]	6
+distance( val1 = a val2 = b )	a=string[😀a퟿ !] b=string[퟿퟿é퟿퟿퟿😀a😀 �]	9
+distance( val1 = a val2 = b max = m )	a=c24[xzvvv] b=string[wxyzvyvyx] m=i[8]	5
+distance( val1 = a val2 = b max = m )	a=string[wxyzywz] b=c24[yv] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[😀_ßßA] b=c24[😁Σ😀] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[c baccbbab ] b=string[  cbc]	8
+distance( val1 = a val2 = b )	a=string[ c acbbbaa ] b=string[ca bb a a]	6
+distance( val1 = a val2 = b max = m )	a=c24[zzxvyxzyvy] b=string[] m=i[14]	10
+distance( val1 = a val2 = b max = m )	a=string[xwvwvwyvvzw] b=string[wzyyyzxx] m=i[10]	9
+distance( val1 = a val2 = b )	a=string[zxzw] b=string[]	4
+distance( val1 = a val2 = b )	a=string[€�] b=string[é]	2
+distance( val1 = a val2 = b )	a=c24[ ퟿😀😀éa €😀€ 😀] b=string[€~~퟿é �é~]	14
+distance( val1 = a val2 = b )	a=string[Σ_] b=c24[]	2
+distance( val1 = a val2 = b )	a=string[€aé!~aa ] b=string[]	12
+distance( val1 = a val2 = b max = m )	a=string[ab babcb bc b] b=string[bcbac] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[A] b=string[ßΣ a😁ßß😀ß😁aΣ_A]	16
+distance( val1 = a val2 = b max = m )	a=string[ß_ßΣΣßΣ😀ßΣaA] b=string[aΣ😁 😀Σ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[ßß_😀ΣA_ a_ 😁] b=string[ß😀_a ßΣAA_] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ ퟿!😀é~ !é~퟿] b=c24[a~]	14
+distance( val1 = a val2 = b )	a=string[퟿😀€�퟿éé€é é] b=c24[퟿ ]	13
+distance( val1 = a val2 = b )	a=c24[ca] b=string[aa]	1
+distance( val1 = a val2 = b )	a=string[baaabb] b=string[bbbba]	4
+distance( val1 = a val2 = b max = m )	a=string[Σa😁😀 😁] b=string[😁ß😁Σ😁Σ ß _ß__] m=i[14]	12
+distance( val1 = a val2 = b max = m )	a=c24[wvxzwvywyz] b=string[] m=i[10]	10
+distance( val1 = a val2 = b )	a=string[abaabbbbaabb] b=string[babababb]	5
+distance( val1 = a val2 = b max = m )	a=string[  cbb a] b=c24[] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[bb] b=string[aaabababbabab]	11
+distance( val1 = a val2 = b max = m )	a=string[wzyxxwxwz] b=c24[zzxvzxzyv] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[wwzyywxyw] b=c24[zwvvw]	6
+distance( val1 = a val2 = b )	a=string[ßΣΣ Σ] b=string[😁_ 😀_😁_😁a😀ß_]	16
+distance( val1 = a val2 = b )	a=string[bababaabb] b=c24[abbbaaaa]	4
+distance( val1 = a val2 = b max = m )	a=string[aaabbababaaa] b=string[baabbba] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[] b=string[~~€ é퟿ !�é€é~~]	14
+distance( val1 = a val2 = b )	a=c24[A__] b=string[ΣAAß😀a😀ΣΣ😁]	12
+distance( val1 = a val2 = b )	a=string[xxwwvx] b=string[xxxyvv]	3
+distance( val1 = a val2 = b max = m )	a=string[€ ~~a] b=string[😀~a퟿�!] m=i[12]	6
+distance( val1 = a val2 = b )	a=string[] b=string[zyvyvzywv]	9
+distance( val1 = a val2 = b )	a=c24[ac ] b=c24[aaba accbac]	9
+distance( val1 = a val2 = b max = m )	a=c24[] b=c24[Σ  😁] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[y] b=c24[vzvzvwwxw]	9
+distance( val1 = a val2 = b max = m )	a=c24[vvwzz] b=string[wwzwyyzx] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[x] b=string[wv]	2
+distance( val1 = a val2 = b )	a=string[😀aé] b=string[!é~€�]	6
+distance( val1 = a val2 = b )	a=c24[b] b=c24[bbbaab]	5
+distance( val1 = a val2 = b max = m )	a=string[!😀a😀�퟿a퟿�é ] b=c24[~�é~� ퟿퟿] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[é € ퟿!a~~😀😀] b=string[€€�éa!] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[ßß😀😁 Aß😁_😀Σ Σ] b=string[ßßßA😀Σ ]	10
+distance( val1 = a val2 = b )	a=string[] b=string[é �~!a]	8
+distance( val1 = a val2 = b )	a=string[baababab] b=string[bbbbabb]	3
+distance( val1 = a val2 = b max = m )	a=c24[xvzxyv] b=string[vvzwzww] m=i[6]	5
+distance( val1 = a val2 = b )	a=string[aaaabb] b=string[ababbab]	3
+distance( val1 = a val2 = b )	a=string[abbb] b=string[aaabaababaabbb]	10
+distance( val1 = a val2 = b max = m )	a=string[ΣßΣΣA_A] b=c24[😁😁😀😁ßßΣa😀] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[cccb] b=c24[ab]	3
+distance( val1 = a val2 = b max = m )	a=string[ababb] b=string[baabbbbaaaab] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[€퟿ é퟿ aé !€] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[xzwvxyyyxxvy] b=string[zwy] m=i[9]	9
+distance( val1 = a val2 = b max = m )	a=c24[aéé퟿é~😀�!퟿€] b=c24[€�~ ] m=i[5]	5
+distance( val1 = a val2 = b )	a=string[ababbabbbbbbab] b=string[abbaabaabbbba]	5
+distance( val1 = a val2 = b )	a=string[zvyxwzzv] b=string[vvvyzwwwxwvyx]	9
+distance( val1 = a val2 = b )	a=string[AA😁_] b=string[_😀ß aßA😁 ]	8
+distance( val1 = a val2 = b )	a=c24[퟿aa~ a� �😀] b=string[€😀~]	11
+distance( val1 = a val2 = b max = m )	a=string[bcb ac  babc a] b=string[  bbbbbbca] m=i[5]	5
+distance( val1 = a val2 = b )	a=string[xzyyxzzyxyzxw] b=c24[]	13
+distance( val1 = a val2 = b max = m )	a=string[xzwzwywvzzy] b=string[vxwvzxwyvvw] m=i[12]	8
+distance( val1 = a val2 = b )	a=c24[  c bcb] b=c24[ab babccaab]	7
+distance( val1 = a val2 = b )	a=string[aabbabb] b=string[a]	6
+distance( val1 = a val2 = b max = m )	a=c24[yzyvyvzvz] b=string[w] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[a!�😀é�] b=string[€€€!!~😀😀!€�é퟿]	12
+distance( val1 = a val2 = b max = m )	a=string[wywyyzzz] b=string[wy] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[] b=string[bbaaaaabbbbab] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[AAΣa😀😀_AaΣa😀_A] b=string[aΣ ß 😀_ ß😀Σ😁a]	13
+distance( val1 = a val2 = b max = m )	a=string[ac] b=string[ ] m=i[10]	2
+distance( val1 = a val2 = b max = m )	a=c24[aacb] b=string[ aa a bccaaaac] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[ccac cb abacb] b=string[ab abbcacaba a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[x] b=string[yzzy] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[ a] b=string[ bac]	2
+distance( val1 = a val2 = b max = m )	a=string[😀a😀!é!] b=string[�퟿ ~😀~é😀€~ ~] m=i[13]	11
+distance( val1 = a val2 = b )	a=string[a] b=c24[~]	1
+distance( val1 = a val2 = b max = m )	a=string[😁ΣAA😁ßaA😀😀😁AΣ_] b=string[😀ß_😀aßa] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[yxyxz] b=string[zvwvyyyywxz]	7
+distance( val1 = a val2 = b )	a=c24[vyvzwx] b=string[xxyxxwzxwww]	8
+distance( val1 = a val2 = b )	a=string[a ] b=string[]	2
+distance( val1 = a val2 = b )	a=c24[xzwwxyxwyvvx] b=c24[yvyzwvyx]	8
+distance( val1 = a val2 = b max = m )	a=string[cbca caab acb] b=string[aac ] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ywyxw] b=string[yzz] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[Σ 😀 😁😀A] b=string[😀😁😁]	5
+distance( val1 = a val2 = b )	a=string[abababbaaaba] b=c24[bbaaabaaabbb]	5
+distance( val1 = a val2 = b max = m )	a=string[퟿] b=string[] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[😁__😁aA Σ] b=string[ßΣ]	9
+distance( val1 = a val2 = b )	a=c24[] b=string[�a€é~é]	7
+distance( val1 = a val2 = b max = m )	a=c24[�퟿! �!!� ] b=string[퟿~!퟿] m=i[10]	9
+distance( val1 = a val2 = b )	a=string[bbba] b=string[b]	3
+distance( val1 = a val2 = b )	a=string[wxw] b=string[wyzwvxzzyzywwv]	11
+distance( val1 = a val2 = b )	a=string[AA 😁a_] b=string[aa😁ß]	5
+distance( val1 = a val2 = b )	a=string[bbbaabb] b=string[baa]	4
+distance( val1 = a val2 = b max = m )	a=string[bbbabababba] b=string[aaaabbaaaba] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[abbbccbcabca] b=string[bacc cbba]	6
+distance( val1 = a val2 = b )	a=c24[  ca bcb  ca] b=string[caaacb b]	7
+distance( val1 = a val2 = b )	a=string[ ß_a_ßßß] b=c24[ßaΣΣaa_]	7
+distance( val1 = a val2 = b max = m )	a=string[ b   bbaab] b=string[acac  cbbb ] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[b ] b=string[bbabcabcca  ] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[] b=c24[ßA_A]	4
+distance( val1 = a val2 = b max = m )	a=string[] b=string[bbbaabbaaabbaa] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[yyzxvyyvwwyy] b=string[xyxwzvvxyw] m=i[6]	6
+distance( val1 = a val2 = b )	a=string[   Σ] b=string[a 😀_]	4
+distance( val1 = a val2 = b max = m )	a=string[bbaaaaaaba] b=string[bababbaba] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[__😀] b=string[😀ßA]	4
+distance( val1 = a val2 = b )	a=string[ ßß] b=c24[AΣa😀A]	6
+distance( val1 = a val2 = b )	a=string[�😀€!~ ] b=c24[éé€]	6
+distance( val1 = a val2 = b )	a=string[bba] b=string[a]	2
+distance( val1 = a val2 = b max = m )	a=string[Σ😁 😁ß😀 😀] b=string[ΣaAßA_😁_ΣA 😁] m=i[9]	9
+distance( val1 = a val2 = b )	a=c24[b accbcbacc] b=string[bcc  aac ab c]	8
+distance( val1 = a val2 = b )	a=string[aaabaaaabbab] b=c24[bb]	10
+distance( val1 = a val2 = b max = m )	a=string[a] b=c24[bbbbbab] m=i[11]	6
+distance( val1 = a val2 = b max = m )	a=string[xzvywvww] b=string[wxwvzxxvyvx] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[_ ß😀_ß_AAΣ] b=string[_a😁A aßA]	8
+distance( val1 = a val2 = b )	a=string[A😀ß] b=c24[ A Σ_😀😁ß😀aAa]	11
+distance( val1 = a val2 = b max = m )	a=c24[abaa] b=c24[] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[😀😀�é€�€] b=string[퟿퟿é ퟿€😀€€] m=i[13]	9
+distance( val1 = a val2 = b max = m )	a=string[a  baabc] b=string[   bcc b ] m=i[14]	5
+distance( val1 = a val2 = b max = m )	a=string[] b=string[ 😀a �퟿! 😀] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[zyvwyywv] b=c24[yxv] m=i[9]	6
+distance( val1 = a val2 = b )	a=c24[😀 😁 Aß😀] b=string[_aΣ_😁a 😁a]	9
+distance( val1 = a val2 = b )	a=string[ cab   cb a ] b=string[ ]	11
+distance( val1 = a val2 = b )	a=c24[cacb ab ] b=string[aa   ]	5
+distance( val1 = a val2 = b max = m )	a=string[xyyzywywyvvxv] b=string[wwxwxwxwzyyzyx] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[a  c a aa ac ] b=string[ccacac ab]	8
+distance( val1 = a val2 = b )	a=c24[€~] b=c24[a�€]	3
+distance( val1 = a val2 = b )	a=string[abbbaab] b=string[abababb]	2
+distance( val1 = a val2 = b max = m )	a=c24[yw] b=string[wz] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=c24[aaababaa] b=c24[ababaabbbb] m=i[14]	5
+distance( val1 = a val2 = b max = m )	a=c24[bbaababbba] b=c24[aabbabaabaaa] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=string[wxwzxv] b=string[xxv] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[_AA😀] b=c24[ß a😁Σa😀  ] m=i[9]	7
+distance( val1 = a val2 = b )	a=string[c ] b=string[cccb a cb bba]	11
+distance( val1 = a val2 = b )	a=string[] b=string[ ]	1
+distance( val1 = a val2 = b )	a=string[zvwyvvwywxwvwz] b=string[x]	13
+distance( val1 = a val2 = b max = m )	a=string[ ] b=string[�é~😀~퟿😀퟿a] m=i[10]	10
+distance( val1 = a val2 = b max = m )	a=c24[ ퟿ ] b=string[€~퟿é�€~퟿aaé] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[A __😁Aßßß😀] b=c24[A😀ß😁a] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[wvy] b=string[xzxwwvwvxx]	8
+distance( val1 = a val2 = b )	a=c24[ ] b=string[a]	1
+distance( val1 = a val2 = b max = m )	a=c24[ b  ] b=string[aacbbac bbbc ] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[bcc ] b=string[] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[A😀_ ß😀😀  aA😀😁😀] b=string[Σ_aΣ] m=i[10]	10
+distance( val1 = a val2 = b )	a=c24[bbbaa] b=c24[bbaabbbbabab]	7
+distance( val1 = a val2 = b )	a=c24[abbbbaaba] b=c24[aaaa]	5
+distance( val1 = a val2 = b )	a=string[퟿] b=string[a�😀aa😀 é�]	12
+distance( val1 = a val2 = b )	a=c24[aaaaab] b=string[bbbabbabbbbb]	9
+distance( val1 = a val2 = b )	a=string[!�€~ é~!€a ~] b=string[~~~a😀]	10
+distance( val1 = a val2 = b max = m )	a=c24[yyzxyxxvwyv] b=string[ywyzyvzwv] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[xxyzxxxx] b=string[yxxw] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[b] b=string[baaa]	3
+distance( val1 = a val2 = b )	a=c24[😀😀~] b=c24[  !퟿😀퟿퟿]	6
+distance( val1 = a val2 = b )	a=c24[zwvzv] b=string[vz]	3
+distance( val1 = a val2 = b )	a=string[ßA_aßΣ] b=string[AAΣ😁_ß😁😁_ _😁ß]	15
+distance( val1 = a val2 = b max = m )	a=string[ !] b=string[é] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[bba b a   ] b=c24[] m=i[12]	7
+distance( val1 = a val2 = b )	a=string[wwvxww] b=string[xy]	5
+distance( val1 = a val2 = b max = m )	a=string[baaabababaa] b=c24[bbaab] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[Σa😁ß] b=string[] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[ cbccaccc] b=string[ ccabaa]	5
+distance( val1 = a val2 = b )	a=string[é😀é €�!  ! ] b=string[]	13
+distance( val1 = a val2 = b max = m )	a=string[bbb] b=c24[abbb] m=i[2]	1
+distance( val1 = a val2 = b )	a=string[] b=string[~a퟿� aééé€€�]	13
+distance( val1 = a val2 = b max = m )	a=string[~!!~éa] b=string[~] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[yvw] b=string[ywwwzzwzxyxyy] m=i[12]	11
+distance( val1 = a val2 = b max = m )	a=c24[aaaabbaab] b=string[babbabbbbb] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[😁😀Σ  Σ] b=string[Σ😀  __ß😀a😀]	11
+distance( val1 = a val2 = b )	a=string[baaaaa] b=string[bbbbbbaa]	5
+distance( val1 = a val2 = b max = m )	a=string[] b=c24[ab ac] m=i[13]	5
+distance( val1 = a val2 = b )	a=string[xvy] b=string[yvxxww]	5
+distance( val1 = a val2 = b )	a=c24[wvv] b=c24[vyzzxyxzv]	8
+distance( val1 = a val2 = b max = m )	a=string[aaabbbaaababba] b=string[aaabaababaabb] m=i[10]	5
+distance( val1 = a val2 = b max = m )	a=string[ΣΣ😁] b=string[😀ΣaA  AΣaßΣ_ßß] m=i[10]	10
+distance( val1 = a val2 = b )	a=string[aba] b=string[babbababbbaa]	9
+distance( val1 = a val2 = b )	a=c24[baaaaba] b=c24[abbbbbb]	6
+distance( val1 = a val2 = b max = m )	a=string[] b=string[b] m=i[11]	1
+distance( val1 = a val2 = b max = m )	a=string[zy] b=string[wyyxwzx] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[ba] b=c24[baabbaa]	5
+distance( val1 = a val2 = b max = m )	a=string[baaaaab] b=string[bbbbbab] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[aaabaabab] b=c24[abbbaaaab] m=i[4]	3
+distance( val1 = a val2 = b )	a=string[€퟿ 😀] b=string[]	6
+distance( val1 = a val2 = b max = m )	a=c24[ c bbb cacc] b=string[b  a b] m=i[8]	8
+distance( val1 = a val2 = b max = m )	a=string[퟿!퟿ �😀 ] b=string[�aaé�~~퟿ 😀] m=i[10]	10
+distance( val1 = a val2 = b max = m )	a=string[wzvxxxvywxxxvw] b=string[x] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[a] b=c24[ b    c] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[bc ac] b=string[caccbaccba]	7
+distance( val1 = a val2 = b )	a=string[bbaaaa] b=string[b]	5
+distance( val1 = a val2 = b max = m )	a=c24[Σ_a aa ßΣ😀aΣ] b=string[😁a😁Aa ß] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[bccbca bac ] b=string[ba b] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[bbabbbbababb] b=string[baaabb] m=i[7]	6
+distance( val1 = a val2 = b max = m )	a=string[abbaababbabba] b=c24[aba] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[cbbab ] b=string[ bc bca    cc]	9
+distance( val1 = a val2 = b )	a=string[ ab  aacbacc ] b=string[a]	12
+distance( val1 = a val2 = b max = m )	a=c24[cc] b=string[c cc ba ] m=i[8]	6
+distance( val1 = a val2 = b )	a=c24[ba ] b=c24[cbbbaaca b]	8
+distance( val1 = a val2 = b max = m )	a=string[😀€�~퟿!] b=string[��퟿a€퟿😀!😀~�퟿] m=i[10]	10
+distance( val1 = a val2 = b max = m )	a=string[abbbababaa] b=string[] m=i[11]	10
+distance( val1 = a val2 = b )	a=string[퟿!é!�a😀] b=string[!!é]	7
+distance( val1 = a val2 = b )	a=string[😀é ~  !!é~ 😀 ] b=c24[a�€]	15
+distance( val1 = a val2 = b max = m )	a=c24[yv] b=string[v] m=i[2]	1
+distance( val1 = a val2 = b )	a=string[wvvxxvxyxyyv] b=string[yvyv]	9
+distance( val1 = a val2 = b max = m )	a=c24[ a cb c aa] b=string[aaabaca ] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[aaababaabaaab] b=string[b]	12
+distance( val1 = a val2 = b max = m )	a=string[  bc b] b=string[ abcc ] m=i[12]	3
+distance( val1 = a val2 = b max = m )	a=string[acc  cbbca] b=string[c] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[ c  bcc] b=string[cab b  cc ]	6
+distance( val1 = a val2 = b max = m )	a=string[xxvyyxzwyx] b=string[vvxzwvvzzxwv] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[abbbabbabba] b=string[bbbbbabbbbba]	3
+distance( val1 = a val2 = b )	a=c24[😁_ 😀] b=string[ ΣAßΣ_ _ ßΣΣ]	10
+distance( val1 = a val2 = b max = m )	a=string[퟿~~é!�~  ~~] b=string[😀éé~�~�!a] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[zwx] b=string[yy] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[c] b=c24[ ] m=i[2]	1
+distance( val1 = a val2 = b max = m )	a=string[xzwvwvx] b=string[yxyzvyvz] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a a] b=string[bbc ] m=i[6]	4
+distance( val1 = a val2 = b max = m )	a=string[bbbcb] b=string[cbcbaa] m=i[9]	4
+distance( val1 = a val2 = b max = m )	a=string[a aa b acbcb] b=string[  ] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[accaabab ] b=c24[a cbac  b]	5
+distance( val1 = a val2 = b max = m )	a=string[�퟿퟿] b=string[!😀�~~😀] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[  _ΣΣa😁 Σ😀A] b=c24[_ Σ😀a😁A😀_ΣA ]	8
+distance( val1 = a val2 = b max = m )	a=string[] b=string[abbbaaaabaaaab] m=i[14]	14
+distance( val1 = a val2 = b )	a=string[ßaΣA  aß😀ßΣΣa] b=string[ aa😁ß]	10
+distance( val1 = a val2 = b max = m )	a=c24[€!a😀퟿a] b=string[퟿�😀😀éé€] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ c  b] b=string[bbb ba]	4
+distance( val1 = a val2 = b )	a=c24[a ] b=string[ bb bccbab]	9
+distance( val1 = a val2 = b max = m )	a=string[aaaaabbb] b=string[abbbbbb] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[€a~é€�  ] b=string[]	12
+distance( val1 = a val2 = b max = m )	a=string[vxwvxz] b=string[yvwv] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[b] b=string[a]	1
+distance( val1 = a val2 = b )	a=string[aca ] b=c24[ acbbc a ]	5
+distance( val1 = a val2 = b max = m )	a=string[aa c a  ] b=string[a a abc] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[_😀aß_a😀😀aßA] b=c24[aAß A😀A_ ]	11
+distance( val1 = a val2 = b )	a=string[abaaaab] b=string[abba]	4
+distance( val1 = a val2 = b )	a=string[yywyzyzvwxx] b=string[vvywwzwxwxwxw]	8
+distance( val1 = a val2 = b )	a=c24[] b=c24[]	0
+distance( val1 = a val2 = b max = m )	a=string[Σa aA😀😀Σ 😀a😁] b=string[😀Σa😁aΣß😀ΣΣΣΣ] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ ퟿~  €!😀😀! �~€] b=c24[ !�!😀😀aéé]	10
+distance( val1 = a val2 = b )	a=string[a_aΣ _A] b=string[A😀AAßa_😀😁😀ß_a]	14
+distance( val1 = a val2 = b )	a=c24[aaaab] b=string[bbabaabbb]	5
+distance( val1 = a val2 = b max = m )	a=c24[acbbb ac a] b=string[cccbcb    ] m=i[7]	6
+distance( val1 = a val2 = b )	a=string[vzvvy] b=c24[xzz]	4
+distance( val1 = a val2 = b )	a=c24[baabaaaab] b=string[babbaaaabba]	3
+distance( val1 = a val2 = b )	a=string[😀] b=string[😀😀😁😁Σ😁AßΣaA😁Σ ]	18
+distance( val1 = a val2 = b )	a=c24[baaab] b=string[bbab]	2
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a퟿😀€!] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ßa ßAa_😁Aa😁] b=string[_ ß_  AΣßa_😁a] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[a�!€�] b=string[!a]	5
+distance( val1 = a val2 = b )	a=string[] b=c24[zz]	2
+distance( val1 = a val2 = b max = m )	a=c24[b] b=string[bbbaaababbb] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[_😁Σ_A😀ß😀_aa] b=string[_Σ😀 ß  _  ßa😁] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[_😁😀a __] b=string[AAaa ßaAßΣ😁ß] m=i[9]	9
+distance( val1 = a val2 = b )	a=string[A__😁😁😁Σ Σ_😀😁] b=string[AßaA😁a 😁aß a]	13
+distance( val1 = a val2 = b max = m )	a=string[baababb] b=string[ba] m=i[9]	5
+distance( val1 = a val2 = b max = m )	a=string[ !] b=string[~aa😀�] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[wywzxv] b=c24[vvyvyxy] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[😀AA 😀Aaß😁Σ_] b=string[ ß😁A_😁a😀] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[bbbbabab] b=string[bbabbbbaabba]	5
+distance( val1 = a val2 = b max = m )	a=c24[xx] b=string[yyzyx] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ababa] b=string[aaab]	2
+distance( val1 = a val2 = b )	a=string[aababbab] b=string[bbbab]	3
+distance( val1 = a val2 = b )	a=string[ a  abbaba a] b=c24[ bcca]	9
+distance( val1 = a val2 = b max = m )	a=string[bbba] b=string[bababab] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[_😁😁A] b=c24[😁Σ_😁_😁ß] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[w] b=string[yvwzv] m=i[9]	4
+distance( val1 = a val2 = b max = m )	a=string[ ~퟿�  ~�!a퟿] b=c24[😀] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[aaa] b=string[bbaabaaabab] m=i[8]	8
+distance( val1 = a val2 = b )	a=c24[A😁 Σa AΣ] b=c24[A ]	8
+distance( val1 = a val2 = b max = m )	a=string[baca   ] b=string[c] m=i[13]	6
+distance( val1 = a val2 = b max = m )	a=string[bbbbbaaabaaa] b=string[abbaabb] m=i[9]	7
+distance( val1 = a val2 = b max = m )	a=string[zw] b=string[vxyvzvvyvvv] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[wxwxzxwvwzvvz] b=string[wvvwwyywwx]	10
+distance( val1 = a val2 = b max = m )	a=string[baaaabbbbb] b=c24[bb] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[aa bb aac] b=string[ccbbabc aa]	6
+distance( val1 = a val2 = b max = m )	a=string[abaaa  aaacbb] b=c24[aa ] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[yxx] b=string[ywx] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[ßAΣ_ß😁aΣ😀] b=string[Σ a_A_a ßaaaa😀]	10
+distance( val1 = a val2 = b )	a=string[éé] b=string[a !😀퟿!!]	8
+distance( val1 = a val2 = b )	a=string[   bb  ] b=string[b]	6
+distance( val1 = a val2 = b )	a=string[A_ΣΣßßΣ😀😁] b=string[Σ😀AA_😁😁😁😁😀Σa]	14
+distance( val1 = a val2 = b max = m )	a=string[ !] b=string[�!퟿ ퟿퟿] m=i[14]	5
+distance( val1 = a val2 = b max = m )	a=string[abbaaabbbb] b=c24[] m=i[7]	7
+distance( val1 = a val2 = b max = m )	a=c24[😀퟿😀~] b=string[] m=i[9]	6
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[abbbaaabbababa] m=i[7]	7
+distance( val1 = a val2 = b max = m )	a=string[aaaababaabbb] b=string[aaa] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[ b accacc ba] b=c24[c  baabc b b]	8
+distance( val1 = a val2 = b max = m )	a=string[a cbba a c ] b=string[ abaabb a] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[éé~a�!!~�] b=string[�!~€aa€]	9
+distance( val1 = a val2 = b )	a=c24[] b=string[퟿!€😀퟿😀a😀!퟿!]	14
+distance( val1 = a val2 = b )	a=c24[😁ß Σß] b=string[😀ß_ _ß😀ßaA😁a]	11
+distance( val1 = a val2 = b )	a=string[v] b=string[xxxvvxvx]	7
+distance( val1 = a val2 = b max = m )	a=string[yyxwzzzyxxyv] b=string[xwvxxyzwxyzx] m=i[7]	7
+distance( val1 = a val2 = b )	a=string[xvvxvyvzwzx] b=string[vyxxz]	8
+distance( val1 = a val2 = b )	a=string[vvzvxz] b=string[]	6
+distance( val1 = a val2 = b max = m )	a=c24[ΣßßΣ😁] b=string[Σ_ß😀_a😁A😀] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[ba a] b=string[ba bbbcb]	5
+distance( val1 = a val2 = b max = m )	a=string[] b=c24[bbbaab] m=i[13]	6
+distance( val1 = a val2 = b max = m )	a=c24[wvvz] b=string[vvxww] m=i[5]	4
+distance( val1 = a val2 = b max = m )	a=string[] b=string[aababb] m=i[9]	6
+distance( val1 = a val2 = b )	a=string[aabab] b=c24[babb]	2
+distance( val1 = a val2 = b max = m )	a=c24[ 😁😁] b=string[ _ A😁] m=i[10]	3
+distance( val1 = a val2 = b max = m )	a=string[aabbaaab] b=string[babbaba] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=string[a ßΣ A😀ΣA  aA] b=c24[😀 _] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[😀😁😀ß _😁😁A  ] b=string[a😁Σ😁_AßaßaAß] m=i[10]	10
+distance( val1 = a val2 = b )	a=string[A😀😀Σ_Σ😀a] b=string[__Σ😁ßaaßAß😁]	12
+distance( val1 = a val2 = b )	a=string[xzxw] b=string[yyvzyvzy]	7
+distance( val1 = a val2 = b )	a=c24[A😁A_A_] b=c24[]	7
+distance( val1 = a val2 = b max = m )	a=string[yyyx] b=string[zwxzxxwzwvz] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[�~�~!��€] b=c24[�€!€a€] m=i[14]	8
+distance( val1 = a val2 = b max = m )	a=c24[bbbbaabbba] b=c24[] m=i[5]	5
+distance( val1 = a val2 = b )	a=string[😀😀�] b=string[퟿퟿ a !]	7
+distance( val1 = a val2 = b max = m )	a=c24[abaab] b=c24[baaabbb] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[A] b=string[  _😀__😀A😀_ Σ 😁]	17
+distance( val1 = a val2 = b max = m )	a=c24[bbbbba] b=string[aabbbaaa] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[퟿~€!€] b=string[€é😀a!] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[b] b=string[babaa]	4
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[😁😁 😁_ ßAΣaa] m=i[8]	8
+distance( val1 = a val2 = b max = m )	a=string[abbbabbbbb] b=string[a] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[a acbaa c acca] b=string[accaacb]	9
+distance( val1 = a val2 = b max = m )	a=string[] b=string[😀a😁a 😀] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[abc bb   c ] b=string[ a aa]	8
+distance( val1 = a val2 = b )	a=string[baba] b=string[bababba]	3
+distance( val1 = a val2 = b )	a=c24[b] b=c24[ab]	1
+distance( val1 = a val2 = b )	a=string[   acab] b=string[b]	6
+distance( val1 = a val2 = b )	a=string[] b=string[ba ab]	5
+distance( val1 = a val2 = b )	a=c24[ß😀ΣΣ a_Σ  Σ] b=string[ ß😁_ Σ]	8
+distance( val1 = a val2 = b max = m )	a=c24[bc] b=c24[  c] m=i[4]	2
+distance( val1 = a val2 = b max = m )	a=c24[abbabb] b=c24[abbaabababab] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[ab   ] b=string[c ac bc] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[] b=string[vwwwv]	5
+distance( val1 = a val2 = b max = m )	a=string[baaabbbabaaaa] b=string[ababbaaaaa] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[ ~😀!~�é€€퟿a] b=string[�a! €€é] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[bbca abc abca ] b=string[b ba c    ca ] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[] b=string[퟿😀 a~��€a~~] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[A😁ΣΣ] b=c24[Σ😀ß😀ΣΣ😀a AΣ]	11
+distance( val1 = a val2 = b max = m )	a=string[😁  ß😁a Aaa_  ] b=c24[AaA😁_] m=i[11]	11
+distance( val1 = a val2 = b max = m )	a=string[bbbaab] b=c24[ababbabba] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[aAA😀 😀😁 ] b=c24[_ßAß _aAAßAΣ]	11
+distance( val1 = a val2 = b max = m )	a=string[zywzyywywvv] b=string[zwwwvzyzxvyxyz] m=i[6]	6
+distance( val1 = a val2 = b )	a=string[yvxvwwwvxwvx] b=string[yvyvvzzxvzwxz]	8
+distance( val1 = a val2 = b )	a=string[bb] b=string[aaaabaaab]	7
+distance( val1 = a val2 = b max = m )	a=c24[bbababaabba] b=string[aa] m=i[9]	9
+distance( val1 = a val2 = b )	a=string[b a cbaaab] b=c24[ab  cc c]	7
+distance( val1 = a val2 = b max = m )	a=string[vxxvzvzzxxwx] b=c24[zxvvwy] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[ccbbb babb b] b=c24[ac b]	9
+distance( val1 = a val2 = b )	a=string[� ] b=string[aé€€😀 €]	7
+distance( val1 = a val2 = b )	a=c24[ΣΣ😀a  😁  aa] b=string[A_😀Aß]	11
+distance( val1 = a val2 = b max = m )	a=string[!�~!😀a!] b=string[😀😀] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[] b=string[zwxwxzywyyzxwy] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[xzzwwx] b=string[wyvvv]	6
+distance( val1 = a val2 = b max = m )	a=string[wvzzywxyww] b=string[xywvxxzywvx] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[yvxxwzz] b=c24[yzzvwvwzyyyv]	8
+distance( val1 = a val2 = b max = m )	a=string[😁😁 aAΣA ß😁 ] b=string[ßßAA_ Σ_] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[vzwzvvv] b=string[wzvyzzyzwyzxvv] m=i[5]	5
+distance( val1 = a val2 = b )	a=c24[zxwxwwwzy] b=string[x]	8
+distance( val1 = a val2 = b max = m )	a=string[vvyxwyz] b=c24[wy] m=i[11]	5
+distance( val1 = a val2 = b max = m )	a=string[bbab] b=string[aaabbbaa] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[    c] b=string[c ccbccc]	6
+distance( val1 = a val2 = b max = m )	a=c24[baabbbba] b=string[abaaaaaa] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[yyw] b=string[v]	3
+distance( val1 = a val2 = b )	a=string[yzwwzvzwzxw] b=string[vvvzxvvyzxzzx]	10
+distance( val1 = a val2 = b max = m )	a=c24[_AAA_] b=string[] m=i[8]	5
+distance( val1 = a val2 = b )	a=string[aß_Σ__Σa😁ß😁] b=string[😁_😀Σaa]	10
+distance( val1 = a val2 = b max = m )	a=c24[퟿😀€~!é] b=string[퟿~a퟿~!!퟿€ é] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[bbaaab] b=string[babbaab]	2
+distance( val1 = a val2 = b max = m )	a=c24[aa] b=string[aaabb] m=i[4]	3
+distance( val1 = a val2 = b )	a=string[zvyz] b=string[yxvxyzxwzzxy]	9
+distance( val1 = a val2 = b max = m )	a=c24[vxzxz] b=string[xwvzy] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[babbbaabaab] b=string[a] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[aa] b=string[babbabaa]	6
+distance( val1 = a val2 = b max = m )	a=string[😀퟿ �a!😀] b=c24[a!] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[abbbabbaa] b=string[abbbbabbbbaaaa]	5
+distance( val1 = a val2 = b )	a=string[] b=c24[ccbbb]	5
+distance( val1 = a val2 = b max = m )	a=string[acccabb] b=string[] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[A Σ😀a😀 AA] b=string[AaΣ Σ😁AaA😀]	8
+distance( val1 = a val2 = b )	a=string[b ] b=string[acab cacb ]	8
+distance( val1 = a val2 = b )	a=string[] b=string[ a   acbb]	9
+distance( val1 = a val2 = b )	a=string[bbbbababbbb] b=string[baaabbbbaa]	6
+distance( val1 = a val2 = b )	a=string[ababaaababaaa] b=string[abbbbaaa]	5
+distance( val1 = a val2 = b )	a=c24[ accb bcc ] b=string[c  c ]	6
+distance( val1 = a val2 = b )	a=string[bcb] b=string[cacacb aaca bb]	11
+distance( val1 = a val2 = b max = m )	a=c24[yvvzyyyx] b=string[vvwvxyv] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[aababaaabba] b=string[a]	10
+distance( val1 = a val2 = b max = m )	a=c24[] b=c24[😀_😀 ΣaßA_Σ😁] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[~!😀] b=string[€€~ ퟿é€!😀]	8
+distance( val1 = a val2 = b max = m )	a=string[c ccbb cbcac] b=string[aababca ccacbc] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[zzwvvwv] b=string[vxxvxzwwxzywwv] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[Σa a😁aΣΣa_Aa😀😀] b=string[😀😁ß😀]	13
+distance( val1 = a val2 = b max = m )	a=string[Aß😀_aA😁Σ ] b=string[😁😀Σ😁😁Aa] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[퟿ � a€�] b=c24[€]	6
+distance( val1 = a val2 = b )	a=string[aaaaabb] b=string[babbabababbb]	6
+distance( val1 = a val2 = b max = m )	a=string[ß_Σa😁] b=c24[A_Σ ß_aA 😁 A] m=i[10]	8
+distance( val1 = a val2 = b max = m )	a=string[ ab] b=string[aaa  acccaccc ] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[abaababbb] b=string[baa] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[yzvyzwxyyxxvxy] b=string[yvvvwxv]	9
+distance( val1 = a val2 = b )	a=string[퟿€~é~�~퟿€😀] b=c24[😀�� 😀€]	10
+distance( val1 = a val2 = b max = m )	a=string[vyvz] b=string[wxwvxxwwvzw] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[abbaaabb] b=string[aaaabbbababab]	6
+distance( val1 = a val2 = b )	a=c24[zywyvyv] b=c24[wxxxvvz]	6
+distance( val1 = a val2 = b max = m )	a=string[abaca ca aa] b=c24[   ccaabcb] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=string[aaabaa] b=c24[babababa] m=i[7]	3
+distance( val1 = a val2 = b )	a=string[_ 😁AΣ] b=string[A😁ß _😀Σ]	7
+distance( val1 = a val2 = b )	a=string[a] b=c24[babbbbaaa]	8
+distance( val1 = a val2 = b max = m )	a=string[a_] b=string[] m=i[5]	2
+distance( val1 = a val2 = b max = m )	a=string[xvvv] b=string[vzzzzyzyvwvw] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[�😀é �!!a�~a😀~] b=string[ €]	15
+distance( val1 = a val2 = b )	a=c24[] b=c24[c]	1
+distance( val1 = a val2 = b max = m )	a=string[yzwxyyywy] b=string[xzvwxwzw] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[a] b=c24[bbbbaa]	5
+distance( val1 = a val2 = b )	a=c24[ 😁] b=string[😀aßΣ  Aßß 😁 aA]	13
+distance( val1 = a val2 = b max = m )	a=string[wxzyz] b=string[v] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[ b bc ] b=string[c cb bac bba  ] m=i[7]	7
+distance( val1 = a val2 = b )	a=string[_] b=c24[😁aAΣßA😁 _ßA_]	13
+distance( val1 = a val2 = b max = m )	a=string[abababababb] b=string[abaaababaaaa] m=i[5]	4
+distance( val1 = a val2 = b max = m )	a=string[wzvvywwzx] b=c24[z] m=i[11]	8
+distance( val1 = a val2 = b )	a=string[a] b=string[abbaab]	5
+distance( val1 = a val2 = b )	a=string[wxxywxyxyyyvvx] b=string[]	14
+distance( val1 = a val2 = b max = m )	a=string[😁aAAß ] b=string[a😁_ß ] m=i[11]	4
+distance( val1 = a val2 = b max = m )	a=string[zwy] b=string[wyvyzxzxzyvw] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[a€퟿!!�퟿��a] b=string[��€~~]	9
+distance( val1 = a val2 = b )	a=string[caa] b=c24[]	3
+distance( val1 = a val2 = b max = m )	a=string[aabaabbbb] b=string[baaa] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[bacabaccbabb  ] b=string[b b baa] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[😀a é퟿�] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[bbbbaa] b=c24[bbb]	3
+distance( val1 = a val2 = b )	a=string[bbbbaaaabbabaa] b=string[baaabbb]	7
+distance( val1 = a val2 = b max = m )	a=c24[aaaba] b=c24[abbabb] m=i[7]	3
+distance( val1 = a val2 = b max = m )	a=string[vyvyw] b=string[vywyw] m=i[12]	1
+distance( val1 = a val2 = b )	a=string[😁Σß] b=string[ß😁ßa]	3
+distance( val1 = a val2 = b max = m )	a=string[y] b=string[zxzwwv] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[~😀퟿!é ] b=c24[~a]	6
+distance( val1 = a val2 = b max = m )	a=string[    ccabb] b=string[c  c] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=string[abbbaab] b=c24[babbaabaaa] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[w] b=c24[zx]	2
+distance( val1 = a val2 = b max = m )	a=string[aaababaaa] b=string[bbbabb] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[accba c] b=string[a ccba  aaca]	5
+distance( val1 = a val2 = b max = m )	a=string[wvwwyzv] b=c24[wyvyxx] m=i[12]	5
+distance( val1 = a val2 = b )	a=c24[bbbaaaabb] b=string[baba]	6
+distance( val1 = a val2 = b max = m )	a=string[ww] b=string[xvxxyzxyzv] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a ac] b=string[ccab aaa] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[ßA_     ß😀] b=c24[ΣΣ_ 😀 😁a]	8
+distance( val1 = a val2 = b max = m )	a=string[aaaabaaab] b=string[b] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[cbaba bcc bc] b=string[bbc ba  acac] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[bbbabbabbb] b=string[bbaababa] m=i[9]	4
+distance( val1 = a val2 = b max = m )	a=c24[_aß😁😀_ Σa] b=string[__ßΣ] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[퟿ éa~😀!] b=string[퟿퟿]	7
+distance( val1 = a val2 = b )	a=c24[bbaaabbaabbb] b=string[aaaaabb]	5
+distance( val1 = a val2 = b )	a=c24[ aa acabac b] b=string[c c cb ]	8
+distance( val1 = a val2 = b max = m )	a=c24[vyzwyzxvwv] b=string[zyzvyxzw] m=i[12]	5
+distance( val1 = a val2 = b max = m )	a=string[😀a😀] b=c24[ßΣ_ßaΣΣA] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[bca bca] b=string[c]	6
+distance( val1 = a val2 = b max = m )	a=string[  aΣ😁a_😁] b=string[aΣ😀😀] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a€�😀~퟿😀�!😀] b=string[�] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[  a  cbbc  aa ] b=string[  cbca] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[ß ] b=string[_aß😁 AΣ] m=i[12]	6
+distance( val1 = a val2 = b )	a=string[c bcccabbcbb] b=string[abb acb ccca]	9
+distance( val1 = a val2 = b )	a=string[abaabbbaa] b=c24[bbb]	6
+distance( val1 = a val2 = b max = m )	a=string[~!é€éaé퟿€] b=string[] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[cbb cabcc acb] b=c24[a  ac c ]	8
+distance( val1 = a val2 = b max = m )	a=c24[c a bba c] b=string[bc ca ] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[~~~�é �!�~] b=string[퟿éa~€퟿퟿퟿]	11
+distance( val1 = a val2 = b max = m )	a=string[bbbbbbabaaaab] b=string[aaba] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[_ß_😁ß] b=string[Σ__]	5
+distance( val1 = a val2 = b )	a=string[_ß_😁ß😀😀_😁😀aΣA] b=string[ß__ aa_ßAaa]	14
+distance( val1 = a val2 = b max = m )	a=c24[] b=string[ ccaaaccabcb] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[bacab] b=string[aabbb b cc b]	9
+distance( val1 = a val2 = b )	a=string[vwvyvwwwxwvzz] b=string[yxzyyw]	11
+distance( val1 = a val2 = b max = m )	a=string[😀ßAΣ] b=string[ß ΣAaA😀] m=i[12]	7
+distance( val1 = a val2 = b )	a=string[ a_😀 😀😁ß__😁] b=string[ aßΣ   Σ__😀_ß]	11
+distance( val1 = a val2 = b max = m )	a=c24[ abacbacb] b=string[c c] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[cb c a] b=string[bcba] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[wzxxxxvy] b=c24[]	8
+distance( val1 = a val2 = b max = m )	a=string[babbbbbb] b=string[ababba] m=i[7]	4
+distance( val1 = a val2 = b )	a=c24[😀] b=string[€a😀!~😀€!a]	12
+distance( val1 = a val2 = b max = m )	a=string[ AAßA  Σ😀Σ😁] b=c24[A😁ΣßΣ 😁😁] m=i[14]	9
+distance( val1 = a val2 = b )	a=string[€éé !� ] b=c24[]	7
+distance( val1 = a val2 = b )	a=c24[bbbbbbbaab] b=string[aabbbabbbbb]	5
+distance( val1 = a val2 = b max = m )	a=string[ aab ba] b=string[] m=i[7]	7
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[~~é!] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[yyvwyzzz] b=string[xwxzxwyyww] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[😀ßa😁😁_ß_] b=c24[] m=i[13]	11
+distance( val1 = a val2 = b max = m )	a=string[wyyzyzxz] b=string[z] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[Σ__Σ] b=string[_Σa ]	4
+distance( val1 = a val2 = b max = m )	a=c24[ΣA😁ß😁 ] b=string[ßΣ_😀😀Σ😀A 😁] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=string[bba] b=string[bbab] m=i[7]	1
+distance( val1 = a val2 = b )	a=string[yyvzwxyvxvvxz] b=string[vxyvzxzvyx]	8
+distance( val1 = a val2 = b )	a=c24[abbaaaa] b=string[ababbaababbba]	6
+distance( val1 = a val2 = b )	a=string[cbac aa] b=string[  bc abbcbaaca]	9
+distance( val1 = a val2 = b max = m )	a=c24[bababbbbbbab] b=string[aaaa] m=i[10]	9
+distance( val1 = a val2 = b )	a=string[ cbcc  ] b=string[a ac  abab]	8
+distance( val1 = a val2 = b )	a=string[aba   b a abc] b=string[cabca c abac]	7
+distance( val1 = a val2 = b max = m )	a=string[aaacccc b  ] b=string[baccc] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[~] b=string[!€~�~] m=i[13]	5
+distance( val1 = a val2 = b max = m )	a=string[€é�éa�é퟿] b=c24[a!!�퟿ !퟿] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[babbc a c] b=c24[a cbc] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[!éé] b=string[ �€ ��~] m=i[12]	10
+distance( val1 = a val2 = b max = m )	a=string[퟿~] b=string[�~~a퟿€~~!] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[xwzzvyy] b=string[zxvyxyyzzzvz] m=i[9]	9
+distance( val1 = a val2 = b )	a=string[a~é퟿] b=string[é!😀😀]	8
+distance( val1 = a val2 = b )	a=string[babaaaaaa] b=string[]	9
+distance( val1 = a val2 = b )	a=c24[a bbccaab] b=string[ aa a a  b]	8
+distance( val1 = a val2 = b max = m )	a=string[ywzxwvwvz] b=string[vzvwywyvwv] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[] b=string[ c acb c ]	9
+distance( val1 = a val2 = b )	a=string[A A😁😁Σ😀😀😁] b=string[ßßΣ😁]	11
+distance( val1 = a val2 = b max = m )	a=string[ ] b=string[ß_😁😁  Σ😁 ] m=i[7]	7
+distance( val1 = a val2 = b max = m )	a=string[😀😀!€ ~] b=string[a!a!퟿😀] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[c  bbb] b=string[c  bb] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[ywwwwxwxxwzv] b=c24[wzywvzxwz] m=i[14]	7
+distance( val1 = a val2 = b max = m )	a=string[b] b=string[abbbbbba] m=i[14]	7
+distance( val1 = a val2 = b max = m )	a=c24[AA😀_😀😁Σ😀] b=string[_ 😁a😀😁] m=i[13]	7
+distance( val1 = a val2 = b )	a=string[zwzzxvwz] b=c24[x]	7
+distance( val1 = a val2 = b max = m )	a=string[yywvv] b=string[zyvvvyyz] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[cabba] b=string[ b] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ß😀] b=string[Aa_a] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[😀�퟿a] b=string[é퟿a€€퟿€!~퟿]	10
+distance( val1 = a val2 = b max = m )	a=c24[é퟿] b=string[퟿ �] m=i[4]	3
+distance( val1 = a val2 = b )	a=string[😀_😀Σ 😀ßß😁aßAa] b=string[ΣAa_]	15
+distance( val1 = a val2 = b )	a=c24[_😁_😁__aΣ ] b=string[aA😀]	9
+distance( val1 = a val2 = b )	a=string[aa  cba caa ba] b=string[ cb]	11
+distance( val1 = a val2 = b max = m )	a=string[😁Σß_ 😀] b=string[😀_ßßΣ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[xwzvxv] b=string[x] m=i[8]	5
+distance( val1 = a val2 = b max = m )	a=string[zxxvzyvzwxz] b=string[y] m=i[9]	9
+distance( val1 = a val2 = b )	a=string[z] b=string[vxwyy]	5
+distance( val1 = a val2 = b max = m )	a=string[ß] b=string[ ] m=i[4]	1
+distance( val1 = a val2 = b max = m )	a=string[wzzyxxyvyx] b=c24[yxw] m=i[8]	8
+distance( val1 = a val2 = b )	a=string[acabcbccb] b=string[aaca   cbb bb]	7
+distance( val1 = a val2 = b )	a=string[aabc cca] b=c24[ b cbacbcb]	7
+distance( val1 = a val2 = b )	a=string[vwvvzzyx] b=c24[yzxyyyyzzy]	8
+distance( val1 = a val2 = b max = m )	a=c24[x] b=string[wxyvwzzzwxxywz] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[v] b=string[xx] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[vyyxyvwv] b=string[zzwvvyvvx]	7
+distance( val1 = a val2 = b max = m )	a=string[Σ😀AA😀a] b=string[aΣΣΣ Σ😀ß_] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[abbbab] b=c24[]	6
+distance( val1 = a val2 = b )	a=string[zzywyxvyw] b=string[xzxvxvyv]	5
+distance( val1 = a val2 = b )	a=string[😀 Σ😁_aΣ] b=c24[Σ😀aa😀Σa😁_Aß]	8
+distance( val1 = a val2 = b max = m )	a=string[caababccc  b] b=string[bba ba c  c b] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a ~€! €! 😀] b=string[a~a~€~ ] m=i[12]	7
+distance( val1 = a val2 = b )	a=string[vyxy] b=string[wzxvzwxyyxzw]	9
+distance( val1 = a val2 = b )	a=string[ 😀] b=c24[😁a]	3
+distance( val1 = a val2 = b max = m )	a=string[😁ß ß_] b=string[AΣ  _ß] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[a ] b=string[ca  ab ac]	7
+distance( val1 = a val2 = b max = m )	a=string[w] b=string[xzwwwwvvywzw] m=i[13]	11
+distance( val1 = a val2 = b )	a=string[c bcbcbc bacbb] b=string[]	14
+distance( val1 = a val2 = b max = m )	a=string[abbbbb] b=string[abaaabbbbaaaab] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[cba ] b=string[ba cca aa aa] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[A ΣΣ __A_] b=string[_😁😀😀😁Σ😀😀😁😁Aß A]	20
+distance( val1 = a val2 = b )	a=string[bbab] b=c24[bbabaababb]	6
+distance( val1 = a val2 = b )	a=string[abaaaaaababb] b=c24[aabb]	8
+distance( val1 = a val2 = b max = m )	a=string[ac  b] b=string[bbbcacbac  b ] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[ cb a  ] b=string[ a  acabbabba] m=i[13]	9
+distance( val1 = a val2 = b max = m )	a=c24[aaé😀퟿😀] b=string[é😀€퟿é퟿!] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[__ΣAΣ_😁😁ΣΣ😀a] b=string[ßΣΣ A a😁 ]	12
+distance( val1 = a val2 = b )	a=c24[__😁_A] b=c24[Σa😀ßßa😀_]	9
+distance( val1 = a val2 = b )	a=string[é] b=string[€퟿~a퟿é😀]	9
+distance( val1 = a val2 = b max = m )	a=string[aaaba] b=c24[babbaaabbbab] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[vz] b=string[vvxwzvyzzyxvw] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=c24[aΣΣAß A😀_ßß] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[ é퟿éa€] b=string[€!] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[abbaaaababb] b=string[babbaabb]	5
+distance( val1 = a val2 = b max = m )	a=string[é!�éé~!] b=c24[~a😀 !😀] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[] b=c24[😀!😀퟿a é퟿!€ ]	13
+distance( val1 = a val2 = b )	a=string[😀] b=string[😀퟿ a]	4
+distance( val1 = a val2 = b )	a=c24[vzyvxxvwwvwz] b=string[wy]	11
+distance( val1 = a val2 = b )	a=string[aa] b=string[]	2
+distance( val1 = a val2 = b max = m )	a=string[b] b=string[caabcaacbb] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[zwx] b=string[xyvxzyxvwxxzzx] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[_A😁] b=string[A] m=i[14]	3
+distance( val1 = a val2 = b )	a=string[] b=string[aaaaab]	6
+distance( val1 = a val2 = b )	a=string[wzwwxzv] b=string[vwx]	5
+distance( val1 = a val2 = b max = m )	a=string[!�€�!�a~aa] b=string[~] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a  bcbbabaca] b=c24[] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ €~a퟿ é~] b=c24[]	11
+distance( val1 = a val2 = b )	a=string[abbabbabaabab] b=c24[aaabababbb]	5
+distance( val1 = a val2 = b max = m )	a=string[yyxzwy] b=string[yyyxzwyxw] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[ßA] b=c24[ AΣßa😀ΣAAß_] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[] b=c24[yv]	2
+distance( val1 = a val2 = b )	a=c24[ab] b=string[babababbbbbb]	10
+distance( val1 = a val2 = b )	a=string[ aa😀a_😁a😀😀Aß] b=string[Aßß_AΣ😀😁aß😀]	12
+distance( val1 = a val2 = b )	a=string[xzwyxwyyw] b=string[vzv]	8
+distance( val1 = a val2 = b )	a=c24[퟿~!!€😀�é] b=string[�€]	10
+distance( val1 = a val2 = b )	a=string[wxzvvzvyzz] b=c24[zzzzwxzvx]	8
+distance( val1 = a val2 = b )	a=string[퟿�€😀éaa é!é] b=c24[퟿a😀~é~~�]	9
+distance( val1 = a val2 = b max = m )	a=c24[ ퟿éé!aa😀] b=string[a!~ !!! a!😀] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[wvxwvxyv] b=string[xyvzxw]	6
+distance( val1 = a val2 = b )	a=string[!] b=c24[! 😀�a]	6
+distance( val1 = a val2 = b )	a=string[vyxwwvzyyvvvv] b=string[xyyxwyywy]	9
+distance( val1 = a val2 = b max = m )	a=string[ Σ😀___] b=string[😀  A_Σ  😀😁Σ😀] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[ c a] b=string[cbc acab  ccb]	10
+distance( val1 = a val2 = b )	a=string[a😀é] b=string[ !�😀😀�!€]	10
+distance( val1 = a val2 = b )	a=string[wzwvwwzyvxvxzy] b=string[wzzww]	10
+distance( val1 = a val2 = b max = m )	a=string[c] b=string[bcbbbc b] m=i[11]	7
+distance( val1 = a val2 = b )	a=string[Aß😀aa_😁aa a😀😁 ] b=string[ß😁aa😀]	11
+distance( val1 = a val2 = b )	a=c24[é~퟿! ~😀~😀é] b=string[é~€😀 é~😀퟿aa]	10
+distance( val1 = a val2 = b max = m )	a=string[ c  ba] b=string[ba] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[abbbbbaba] b=string[abaaabababbbab] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[zvwzvvzwwwwxw] b=string[vwvv] m=i[14]	9
+distance( val1 = a val2 = b max = m )	a=string[] b=string[퟿é~é !€é] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ c c  cbac  aa] b=string[a  aaa cc] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[A😀😀😀Aß_😀] b=c24[😀_ß😀😁] m=i[9]	7
+distance( val1 = a val2 = b )	a=string[😁_a😀😀] b=string[😀 _ßΣ😀😀ΣΣß]	7
+distance( val1 = a val2 = b )	a=string[babaaabbaaa] b=string[]	11
+distance( val1 = a val2 = b )	a=string[wxzyvy] b=c24[vzwvzvwxv]	7
+distance( val1 = a val2 = b max = m )	a=c24[bbaabbba] b=c24[abab] m=i[13]	5
+distance( val1 = a val2 = b max = m )	a=string[cccbabcabbc a] b=c24[abaabccac] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[xwvxvzyyv] b=string[zwxyv] m=i[9]	5
+distance( val1 = a val2 = b max = m )	a=string[😀�~a� �] b=c24[] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[😀A__Σ] b=string[Σ _] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[😀 ] b=string[!!!퟿😀aa] m=i[11]	8
+distance( val1 = a val2 = b )	a=string[!] b=string[~�a�]	5
+distance( val1 = a val2 = b max = m )	a=string[€�é��~퟿] b=string[😀😀퟿€퟿ 😀é😀~€~� ] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[�~!😀😀!!a 😀퟿] b=c24[]	14
+distance( val1 = a val2 = b max = m )	a=c24[a] b=string[a] m=i[6]	0
+distance( val1 = a val2 = b max = m )	a=c24[] b=string[😁😀Σa_a 😁_😀] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[vywyy] b=c24[]	5
+distance( val1 = a val2 = b max = m )	a=string[😁😁AΣ_ß ] b=string[A _A😁 😀 ] m=i[5]	5
+distance( val1 = a val2 = b )	a=string[😀éé�!€é�!] b=string[€a!€]	8
+distance( val1 = a val2 = b max = m )	a=string[~€] b=string[~�~é퟿a€€] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[~😀a😀 €퟿�é] b=string[퟿😀퟿😀😀€] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[😀😁Σ_ ] b=string[😀a😀Σ] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[€é퟿] b=string[€aa €😀éé€� 😀 ] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[bbab] b=string[bbabab] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[😀a��!!😀😀   !!] b=string[€�!!퟿😀]	11
+distance( val1 = a val2 = b )	a=c24[babbabbaaba] b=c24[a]	10
+distance( val1 = a val2 = b max = m )	a=c24[😀€€] b=string[😀��~~ ~~€ ] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[a__😁Σ😁_] b=string[_😁] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[v] b=string[zxzxyzvywyw]	10
+distance( val1 = a val2 = b )	a=c24[yzw] b=string[vxxxzyvwvywyvv]	12
+distance( val1 = a val2 = b )	a=string[😁😀😀Σ] b=string[]	7
+distance( val1 = a val2 = b )	a=string[caa] b=string[]	3
+distance( val1 = a val2 = b )	a=string[] b=string[_ aA A😁AΣßΣ ß😁]	16
+distance( val1 = a val2 = b )	a=string[b] b=string[bbabb]	4
+distance( val1 = a val2 = b max = m )	a=string[] b=string[😀aa😀é ퟿~! ��] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[é€a! a] b=string[€😀~a!�a ퟿!] m=i[7]	7
+distance( val1 = a val2 = b )	a=string[bbbbaabbb] b=c24[bbabaabaab]	3
+distance( val1 = a val2 = b max = m )	a=string[€😀€😀!😀퟿퟿~€] b=string[�€�€ !aé] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[��a😀~😀😀] b=string[é😀€😀~!!!�퟿] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[wvywywvw] b=string[zwzzvxzvzw] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[yvzwzxv] b=string[wwyyyxyyvzwv]	9
+distance( val1 = a val2 = b )	a=string[cbcb a c  ] b=string[bc]	8
+distance( val1 = a val2 = b )	a=string[yvzyzzyy] b=string[wxx]	8
+distance( val1 = a val2 = b max = m )	a=string[__ß ] b=string[ 😁ß ΣAß ] m=i[6]	6
+distance( val1 = a val2 = b max = m )	a=string[ bbbab  abcc ] b=c24[ab bacbba] m=i[9]	9
+distance( val1 = a val2 = b )	a=string[bbbbcbcc] b=c24[acb  aabb]	8
+distance( val1 = a val2 = b max = m )	a=string[] b=string[😁😁😁_  😀Σ😁aAA] m=i[5]	5
+distance( val1 = a val2 = b )	a=c24[AAΣ 😀__a] b=string[Σ😁A]	7
+distance( val1 = a val2 = b max = m )	a=string[vvv] b=string[yzxywxvwywy] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[wxyyxw] b=string[wxzyyzx]	3
+distance( val1 = a val2 = b )	a=string[a] b=string[aba acaca b]	10
+distance( val1 = a val2 = b max = m )	a=string[yvyyxvxzxy] b=c24[xzv] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[ß😁😁] b=string[]	5
+distance( val1 = a val2 = b max = m )	a=string[�€a�!� €!a€😀�] b=string[ �😀~�€!�a퟿퟿] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[b] b=c24[babbbb] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[€퟿��a] b=string[] m=i[9]	6
+distance( val1 = a val2 = b )	a=string[ac ] b=string[cb a cccaaabc]	11
+distance( val1 = a val2 = b )	a=c24[] b=string[yvzvzz]	6
+distance( val1 = a val2 = b max = m )	a=string[a 😀 ΣΣ😁Σ ß] b=string[aßA😀ßa😁ßaaAa😀😀] m=i[6]	6
+distance( val1 = a val2 = b )	a=c24[😀] b=c24[퟿]	2
+distance( val1 = a val2 = b )	a=c24[xyz] b=string[wyvxzv]	4
+distance( val1 = a val2 = b )	a=string[é ] b=string[a �]	2
+distance( val1 = a val2 = b max = m )	a=string[!a😀a ퟿😀�퟿퟿�a�] b=c24[~!!! !!€  �] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[yyzzvwxz] b=string[zyywwvz]	5
+distance( val1 = a val2 = b max = m )	a=string[zyxyzvzz] b=string[xyyvyyvvyz] m=i[6]	6
+distance( val1 = a val2 = b max = m )	a=string[é�€!aéééé€ ] b=string[] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[ AΣ😀Σ😀_ßA😁 😁aa] b=string[ßß😀AßΣ]	15
+distance( val1 = a val2 = b max = m )	a=string[bbaababbb] b=string[baaaaaabab] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[] b=string[abbbbbbb]	8
+distance( val1 = a val2 = b max = m )	a=string[abb] b=string[abbbabab] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[b b b ccb ] b=string[c b bbacacacb] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=string[zwzwwzzxwv] b=string[zzxxzvwxvy] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[😀! �!~] b=c24[ ] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[bacc caa bbab] b=c24[ca] m=i[8]	8
+distance( val1 = a val2 = b max = m )	a=string[Σß😀😁_] b=c24[] m=i[14]	7
+distance( val1 = a val2 = b )	a=c24[wywwx] b=string[yxz]	4
+distance( val1 = a val2 = b )	a=c24[Σ] b=string[AßΣa_ß_ΣΣ😁😁Σ]	13
+distance( val1 = a val2 = b )	a=c24[~€] b=string[]	3
+distance( val1 = a val2 = b )	a=string[vwyxzxzzxvzz] b=string[yxvxxvyvxyz]	8
+distance( val1 = a val2 = b )	a=string[Aßßaßß] b=string[ 😁aΣAß😀a]	8
+distance( val1 = a val2 = b )	a=string[퟿ �~~~ 😀😀퟿�€] b=string[  a😀�]	9
+distance( val1 = a val2 = b )	a=c24[baaabb] b=string[aaaab]	2
+distance( val1 = a val2 = b )	a=c24[aab] b=string[aa]	1
+distance( val1 = a val2 = b max = m )	a=string[😀�€😀!😀€�!a ] b=string[😀a퟿a!] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[�퟿aa] b=string[€  �é�a~!!!] m=i[10]	9
+distance( val1 = a val2 = b max = m )	a=string[bcbab bbbca a] b=string[ bacaaab aa] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[abb] b=string[aaaababb] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[bbaababbab] b=string[ababaaabbb] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[b  bcc  ] b=c24[abaa] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[~€ ퟿~] b=string[é€]	5
+distance( val1 = a val2 = b max = m )	a=c24[퟿é퟿�é~€] b=string[�€😀€a!! !�  ] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[] b=c24[wyvzvvxxxwwv]	12
+distance( val1 = a val2 = b )	a=string[ΣA  ßΣ a_😁] b=string[aA😀]	9
+distance( val1 = a val2 = b max = m )	a=string[aaé!aéé😀a퟿퟿퟿] b=string[] m=i[10]	10
+distance( val1 = a val2 = b max = m )	a=string[baaaabba] b=string[bba] m=i[8]	5
+distance( val1 = a val2 = b max = m )	a=string[aab cbcc ca] b=string[] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=string[vxwxvvyvvwyxv] b=string[zywxzxvyz] m=i[12]	9
+distance( val1 = a val2 = b max = m )	a=c24[abbaabc] b=string[aabc a caa   a] m=i[6]	6
+distance( val1 = a val2 = b )	a=string[bb] b=string[ac]	2
+distance( val1 = a val2 = b )	a=string[ßß_😀_Aß 😀ß😁a] b=string[aΣ😁ΣAß😀aA😀A]	10
+distance( val1 = a val2 = b )	a=string[ ] b=string[_A  Σ😁😀Σ😀😀__]	15
+distance( val1 = a val2 = b max = m )	a=string[A] b=c24[😀ßß] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[aababaabba] b=string[bbbb]	6
+distance( val1 = a val2 = b )	a=string[aß ß  _ßAaaa] b=c24[ß 😁😀😁  😁Σ ]	12
+distance( val1 = a val2 = b max = m )	a=c24[yv] b=string[wvzwxyxvvv] m=i[8]	8
+distance( val1 = a val2 = b )	a=string[bbaaababaa] b=string[bbaab]	5
+distance( val1 = a val2 = b max = m )	a=c24[a_AAa] b=string[AΣA 😁] m=i[13]	5
+distance( val1 = a val2 = b )	a=c24[abbbbbbbb] b=c24[bbaaba]	6
+distance( val1 = a val2 = b max = m )	a=string[bababbbbaab] b=c24[aba] m=i[9]	8
+distance( val1 = a val2 = b max = m )	a=string[aAAΣΣß] b=c24[] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[wz] b=string[xvxxywyvwvvvyy] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[€a] b=c24[ 😀퟿  ~~�é�~] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[ab] b=c24[aaaabbaaa]	7
+distance( val1 = a val2 = b max = m )	a=string[bbccb a] b=string[ b ] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[aa bc] b=string[ cab ] m=i[6]	4
+distance( val1 = a val2 = b )	a=c24[ a bbc cb] b=string[bcbcaa bcb a ]	9
+distance( val1 = a val2 = b )	a=string[wvxzwvwzxy] b=string[wvyxwxwyvyxv]	7
+distance( val1 = a val2 = b max = m )	a=c24[bac b cab] b=string[ccb aaaba] m=i[8]	6
+distance( val1 = a val2 = b )	a=c24[퟿�é  ] b=string[!~퟿a a퟿~]	9
+distance( val1 = a val2 = b )	a=string[cacbc] b=c24[accccca]	4
+distance( val1 = a val2 = b max = m )	a=string[퟿퟿😀😀~�€€] b=string[~] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[vzyxywy] b=string[xzzzyvv]	5
+distance( val1 = a val2 = b )	a=string[bbaaaaaaaaa] b=c24[bbaaaaaa]	3
+distance( val1 = a val2 = b )	a=string[bbbaab] b=string[babab]	2
+distance( val1 = a val2 = b )	a=c24[abb] b=string[bababbaa]	5
+distance( val1 = a val2 = b max = m )	a=string[  cc] b=string[bc b a] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[ß😁ßΣA] b=string[aΣΣΣ 😀ß_]	8
+distance( val1 = a val2 = b max = m )	a=string[bbb] b=string[bbabbbbb] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=string[é] b=string[€��~퟿ a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[ababbbabbbab] b=string[ababa] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[~!] b=c24[ �a! é]	5
+distance( val1 = a val2 = b max = m )	a=c24[bbbbbbbabbba] b=string[abbbbbbbaa] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[~ ~~éa�😀�] b=string[�é퟿퟿é]	9
+distance( val1 = a val2 = b max = m )	a=string[€ a€퟿] b=string[~퟿aé😀é€퟿€퟿] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[aß_] b=string[_AΣ😁 ß_]	6
+distance( val1 = a val2 = b )	a=string[bbbaabbbba] b=string[abbbbbb]	4
+distance( val1 = a val2 = b )	a=c24[vzzxyzxywy] b=c24[vzw]	7
+distance( val1 = a val2 = b )	a=string[ abcccb a ] b=string[c cbbab]	6
+distance( val1 = a val2 = b max = m )	a=string[퟿] b=c24[! ] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[abbbbababbabaa] b=string[abbabaaabbaa]	4
+distance( val1 = a val2 = b max = m )	a=c24[ywvzzyvzzx] b=string[vwxwywv] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[bccabbabc] b=string[  ab ca]	7
+distance( val1 = a val2 = b max = m )	a=string[bb c     ] b=c24[ba  ba] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[ ~😀é€a퟿] b=string[é!�] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[a~!éé€] b=c24[a퟿a!€!€! ]	6
+distance( val1 = a val2 = b max = m )	a=c24[퟿  �a퟿é!a😀] b=c24[� ! ퟿😀] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[😀ΣaßΣΣA] b=string[😁 a_Σ ] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[baaaaa] b=c24[ba]	4
+distance( val1 = a val2 = b )	a=string[�!€~~퟿😀퟿~] b=string[€�~a~😀😀]	9
+distance( val1 = a val2 = b max = m )	a=string[] b=c24[] m=i[13]	0
+distance( val1 = a val2 = b )	a=string[xzyzyxxwvx] b=c24[x]	9
+distance( val1 = a val2 = b )	a=string[vv] b=string[yxwxzwzxvzwxw]	12
+distance( val1 = a val2 = b max = m )	a=c24[bcbcb] b=string[aa] m=i[13]	5
+distance( val1 = a val2 = b max = m )	a=c24[_ß😀A_ A_😁] b=c24[ΣAΣ😀 Σaa_😀aß] m=i[14]	10
+distance( val1 = a val2 = b )	a=string[cbcbcaabb c] b=string[aa  a ba cc bc]	11
+distance( val1 = a val2 = b )	a=string[!�a!!��퟿!] b=c24[~😀😀]	9
+distance( val1 = a val2 = b max = m )	a=c24[a😀Σ _a_] b=string[a_Aß] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[wvwwxxvzwv] b=string[vvwyvvvxxwwwxz] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ !€😀é!😀] b=string[퟿a!�€~😀é😀퟿!]	10
+distance( val1 = a val2 = b max = m )	a=c24[_] b=string[ aΣΣΣß] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[abbabbbbbaabaa] b=string[bbbaababaaabba] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[xwwwv] b=string[zx] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[é!😀~é�😀éé퟿��] b=string[] m=i[14]	14
+distance( val1 = a val2 = b )	a=string[😀😁Σ  A😀aAΣ a] b=string[😁ß_A😁ß😀]	11
+distance( val1 = a val2 = b max = m )	a=string[ _😀ßAAß Σ😁😀A] b=string[] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[_😀ßa 😀Σ😀😀] b=string[😁😁]	11
+distance( val1 = a val2 = b )	a=string[ß] b=string[😀ß_😀ß_ ]	8
+distance( val1 = a val2 = b max = m )	a=c24[é€퟿] b=string[😀] m=i[6]	5
+distance( val1 = a val2 = b )	a=string[vzzvvxvwyywv] b=string[vvzx]	9
+distance( val1 = a val2 = b max = m )	a=string[bbbabaaa] b=string[bbaababbabaaab] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[bcbba] b=c24[cba ] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[xzwy] b=string[x]	3
+distance( val1 = a val2 = b max = m )	a=string[a_ΣAßßA😁😀] b=string[__aa😁😀 😁a] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[acbabba] b=string[]	7
+distance( val1 = a val2 = b )	a=string[aacca c a  b] b=c24[bc cb]	8
+distance( val1 = a val2 = b )	a=string[a €�😀~😀�a] b=string[aé�a~�퟿€€�é]	11
+distance( val1 = a val2 = b max = m )	a=c24[a_ß  _] b=string[a] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[~!€] b=string[é€😀a] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=string[_  __ _😀_a_a] m=i[7]	7
+distance( val1 = a val2 = b )	a=c24[zxvzv] b=string[xvx]	3
+distance( val1 = a val2 = b )	a=string[vyxvzwzw] b=c24[vwxyvwzyzx]	5
+distance( val1 = a val2 = b max = m )	a=c24[~] b=string[~😀퟿! é é ] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ywyvywzv] b=string[xxwxyzvyvw] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[bbaabababbaaaa] b=string[bababaaabaaba] m=i[8]	5
+distance( val1 = a val2 = b max = m )	a=string[ ba] b=string[ a  bc  aa cca] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[a_] b=string[ßa😀😀ΣßAß__A]	11
+distance( val1 = a val2 = b max = m )	a=c24[y] b=string[xzwxv] m=i[9]	5
+distance( val1 = a val2 = b max = m )	a=string[aa😁😁a_ßß_] b=string[😀 A😀ß] m=i[6]	6
+distance( val1 = a val2 = b )	a=c24[~aéa!!a] b=c24[퟿]	9
+distance( val1 = a val2 = b )	a=c24[😀_Σ Σ] b=string[😀ß😀😀😀 😁_😀ßAΣ]	14
+distance( val1 = a val2 = b max = m )	a=string[aabab] b=c24[] m=i[13]	5
+distance( val1 = a val2 = b )	a=string[aaa] b=c24[baabbbaa]	5
+distance( val1 = a val2 = b max = m )	a=string[] b=string[ß😁😀] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[abbabbbbabbbba] b=string[b] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[a€é!퟿€é] b=string[a�퟿€�!😀� ] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[yyxwyww] b=string[yzvxz] m=i[14]	6
+distance( val1 = a val2 = b )	a=string[~a] b=c24[~~€é€�퟿]	6
+distance( val1 = a val2 = b )	a=string[ ퟿~!!퟿😀~!�] b=string[ ~a!]	10
+distance( val1 = a val2 = b max = m )	a=string[ba] b=string[baaa  a ba cb] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[wvwvwwx] b=c24[xvvwxvv]	5
+distance( val1 = a val2 = b max = m )	a=string[😁😁] b=string[ß_😁😁Σß😀ΣaΣ😁😀A] m=i[9]	9
+distance( val1 = a val2 = b )	a=c24[] b=c24[abbaabab]	8
+distance( val1 = a val2 = b max = m )	a=string[ßß😁😁a😁😁Σ_] b=c24[a _aaAa] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[wwyyvxxwyy] b=string[wwvxxyvxv]	6
+distance( val1 = a val2 = b )	a=c24[퟿~a€ éa~�~] b=string[�😀]	12
+distance( val1 = a val2 = b )	a=string[aabbabbbbb] b=string[abb]	7
+distance( val1 = a val2 = b )	a=string[abbaaa] b=c24[]	6
+distance( val1 = a val2 = b )	a=string[a] b=c24[ac]	1
+distance( val1 = a val2 = b max = m )	a=c24[wywywyyw] b=string[zvx] m=i[5]	5
+distance( val1 = a val2 = b )	a=c24[�€a~€!�é퟿퟿] b=c24[é!😀 ~~😀a😀€€]	13
+distance( val1 = a val2 = b )	a=c24[] b=string[ababbaababa]	11
+distance( val1 = a val2 = b max = m )	a=string[yz] b=string[wyzwzwxwzwz] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[b ba] b=string[ba  a]	2
+distance( val1 = a val2 = b max = m )	a=string[cacac] b=c24[baa caa] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ ccc c  c bac] b=string[cbabaa a]	10
+distance( val1 = a val2 = b max = m )	a=string[� !~!퟿~] b=string[��aé!é😀퟿é퟿] m=i[10]	10
+distance( val1 = a val2 = b )	a=string[Σ] b=string[ßΣ_😀😁😁😀😁😀A 😀a]	19
+distance( val1 = a val2 = b max = m )	a=c24[wvwvzvxyv] b=string[xyy] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[ßΣ_ΣAa] b=c24[a_😀😁  ] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[bbababbbaba] b=string[aabb]	7
+distance( val1 = a val2 = b max = m )	a=string[babbbbb] b=string[abbbaabbbb] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[abba] b=string[babbb]	2
+distance( val1 = a val2 = b )	a=string[zvxwzyxyzwwv] b=string[ww]	10
+distance( val1 = a val2 = b max = m )	a=string[!a~~é €!퟿퟿!퟿] b=string[ aaé~~�a] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[zyvzyzxvxxzy] b=string[yyy]	9
+distance( val1 = a val2 = b max = m )	a=string[] b=string[a] m=i[8]	1
+distance( val1 = a val2 = b )	a=c24[�€퟿~!] b=string[!�a~]	4
+distance( val1 = a val2 = b )	a=string[ccb b] b=string[cacbcac  ]	5
+distance( val1 = a val2 = b max = m )	a=string[€a!�a~퟿ ퟿😀é ] b=string[aé~😀éa😀 😀퟿] m=i[8]	8
+distance( val1 = a val2 = b max = m )	a=string[baaaaabbba] b=string[abaaaaabab] m=i[4]	3
+distance( val1 = a val2 = b )	a=c24[~!] b=c24[�€~퟿]	3
+distance( val1 = a val2 = b )	a=string[ € ퟿a😀] b=string[�!!aa]	7
+distance( val1 = a val2 = b )	a=string[] b=c24[bbaabbbbbaa]	11
+distance( val1 = a val2 = b )	a=c24[bbb] b=string[baaaabaaa]	7
+distance( val1 = a val2 = b )	a=string[bbb] b=c24[bb]	1
+distance( val1 = a val2 = b )	a=c24[cbbcb  accb] b=string[ccabccbc cb ]	7
+distance( val1 = a val2 = b )	a=string[😀 a 😁] b=string[😁ßΣaa]	6
+distance( val1 = a val2 = b )	a=string[~!€~a😀é퟿😀€😀] b=string[aa€~😀😀€é]	8
+distance( val1 = a val2 = b max = m )	a=string[~ a퟿퟿a€é!a!�] b=c24[€�€] m=i[14]	12
+distance( val1 = a val2 = b )	a=string[😁_😀 ] b=string[ _ ß😁_Σ_A😁😁_ ]	11
+distance( val1 = a val2 = b )	a=string[ Σß😀😁Σ😀ß ß😀A_ ] b=c24[A]	17
+distance( val1 = a val2 = b max = m )	a=string[ΣAΣ😁😁AAßa_😀😁Aß] b=string[] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[a_ßß 😁 a] b=c24[ 😁aAß_]	8
+distance( val1 = a val2 = b max = m )	a=c24[� é~퟿] b=string[😀�] m=i[8]	6
+distance( val1 = a val2 = b )	a=string[aé€] b=string[a€]	1
+distance( val1 = a val2 = b max = m )	a=string[bbaba] b=string[abbbaaa] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[퟿😀] b=string[] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[  c] b=string[]	3
+distance( val1 = a val2 = b )	a=string[abaa cab b] b=string[bcb]	7
+distance( val1 = a val2 = b max = m )	a=string[AΣa😁ß aΣa] b=string[AA ] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[aaca baaa acb ] b=string[ccaa]	11
+distance( val1 = a val2 = b max = m )	a=c24[baabbbabb] b=string[bb] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ba] b=string[a] m=i[2]	1
+distance( val1 = a val2 = b )	a=string[AAΣ😁_A😁ΣΣ😀] b=string[ΣΣßa_😀A😁aß😀Σ]	9
+distance( val1 = a val2 = b max = m )	a=c24[aaabb] b=string[bababbaba] m=i[13]	5
+distance( val1 = a val2 = b )	a=string[a] b=c24[bbbababbabaa]	11
+distance( val1 = a val2 = b )	a=c24[abaaba] b=string[]	6
+distance( val1 = a val2 = b max = m )	a=string[aaaa abcba] b=string[ccbcaccc] m=i[13]	8
+distance( val1 = a val2 = b )	a=c24[ b cac] b=string[a bab aaaaa ]	8
+distance( val1 = a val2 = b )	a=string[vwz] b=string[zy]	3
+distance( val1 = a val2 = b )	a=string[a    c   ] b=string[abc a  a  ]	5
+distance( val1 = a val2 = b max = m )	a=string[a] b=c24[abababbbaaaa] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[b] b=string[bbbbbaabbbbb] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[aaA] b=string[😁 a_😀_😀Σ😁AΣß] m=i[9]	9
+distance( val1 = a val2 = b )	a=string[ß_ß😀a😀] b=c24[😁😁]	6
+distance( val1 = a val2 = b max = m )	a=string[aΣ a] b=string[😁😁 ΣaAΣ_A] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[😁Σ_ΣAaaAΣ ] b=string[aA😀😁ßΣ]	9
+distance( val1 = a val2 = b max = m )	a=c24[é~!] b=c24[€] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[ ] b=string[�~€퟿😀~퟿a] m=i[14]	9
+distance( val1 = a val2 = b )	a=string[aabbbaaaa] b=string[baaababbba]	6
+distance( val1 = a val2 = b max = m )	a=string[b] b=string[baaaababaabba] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[aΣ__ßßaß] b=string[]	8
+distance( val1 = a val2 = b max = m )	a=c24[aa] b=string[abababaaa] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ßa__😁a ] b=string[   aΣ😀  😁 _] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[ca] b=string[baaa  b cc  a ]	12
+distance( val1 = a val2 = b max = m )	a=c24[x] b=string[ywvvyxwxzxv] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[abbbbbabbbb] b=string[bbababaaaaaaba]	9
+distance( val1 = a val2 = b max = m )	a=string[a _AA Σ ] b=string[ AßßΣa😀😀_ß] m=i[7]	7
+distance( val1 = a val2 = b )	a=string[y] b=string[wzvyzxxzwv]	9
+distance( val1 = a val2 = b max = m )	a=string[cbcbbbbaa c] b=string[abaacbc aa ] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[cac] b=c24[  ccacba] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[c c abba] b=string[c]	7
+distance( val1 = a val2 = b max = m )	a=string[bacbbbbc] b=string[cba ccabba] m=i[5]	5
+distance( val1 = a val2 = b )	a=string[😀_😁] b=string[_Aa😀 ]	5
+distance( val1 = a val2 = b )	a=string[A] b=string[a😀Σ _Σß__AΣ]	11
+distance( val1 = a val2 = b max = m )	a=string[ß😀a😀A Σ😁ΣA] b=c24[A] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[aA AaßAß😀a] b=string[]	11
+distance( val1 = a val2 = b max = m )	a=string[ca aaacb] b=string[bacbc  bacccab] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[x] b=string[] m=i[11]	1
+distance( val1 = a val2 = b max = m )	a=string[wv] b=string[zwwvwxwzzxxx] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[c  b cac a] b=c24[cbccbb b] m=i[14]	6
+distance( val1 = a val2 = b max = m )	a=string[~�😀éa😀] b=string[!a퟿a� ��é] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[cbbbacc aacc] b=string[   c c b]	10
+distance( val1 = a val2 = b )	a=string[Σ😀😀😀A😀_😀😀] b=c24[ßAΣßA😁😁Σ😀A😁]	11
+distance( val1 = a val2 = b max = m )	a=string[] b=string[xvwww] m=i[6]	5
+distance( val1 = a val2 = b )	a=string[  c] b=string[ccaab]	5
+distance( val1 = a val2 = b )	a=c24[] b=string[ ca]	3
+distance( val1 = a val2 = b )	a=c24[!] b=string[!~é~�é�a~�퟿ a퟿]	13
+distance( val1 = a val2 = b )	a=string[] b=string[bb]	2
+distance( val1 = a val2 = b )	a=c24[z] b=c24[xyxxvyw]	7
+distance( val1 = a val2 = b max = m )	a=string[😀aaßΣaΣ] b=string[A__ 😀A_] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[퟿~퟿~~!�a] b=c24[ €€�a�퟿퟿ ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[babbbbaaabbab] b=c24[] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[�😀é !a!é😀퟿�é] b=string[ 😀€�!퟿~😀]	9
+distance( val1 = a val2 = b max = m )	a=string[_a] b=c24[ßΣ😁] m=i[13]	4
+distance( val1 = a val2 = b )	a=string[ c   babacabc] b=c24[ caba]	8
+distance( val1 = a val2 = b max = m )	a=string[] b=string[é€!😀a~] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[ ] b=string[___😁a A_ ßaß]	13
+distance( val1 = a val2 = b max = m )	a=string[v] b=string[yywyx] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[aaaaabbb] b=string[abaabaa]	4
+distance( val1 = a val2 = b max = m )	a=c24[] b=c24[cbc ] m=i[14]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=string[é~é😀 ~ ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[aaaababbaaba] b=c24[abbaab] m=i[9]	6
+distance( val1 = a val2 = b max = m )	a=string[abababbaaaaa] b=c24[aababab] m=i[13]	6
+distance( val1 = a val2 = b )	a=c24[😀!] b=string[é€~�€~ ��€�~]	12
+distance( val1 = a val2 = b )	a=c24[yyyzvvzxzwz] b=string[yxz]	8
+distance( val1 = a val2 = b )	a=string[bbcb bcc  aa] b=string[aa abcb]	10
+distance( val1 = a val2 = b max = m )	a=string[baabaa] b=c24[bb] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[zyxy] b=c24[wzwx] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[ßΣA ΣAß 😀aa 😀] b=string[ß]	14
+distance( val1 = a val2 = b )	a=string[😀ßß😀   __ΣßA] b=string[AΣ😀A😀Σa😀_]	11
+distance( val1 = a val2 = b )	a=string[ca ca] b=string[bccbba]	4
+distance( val1 = a val2 = b max = m )	a=c24[cbbbb aca b] b=string[] m=i[11]	11
+distance( val1 = a val2 = b max = m )	a=string[vy] b=string[ywz] m=i[10]	3
+distance( val1 = a val2 = b )	a=c24[aé😀!a😀] b=c24[!퟿a~ ]	9
+distance( val1 = a val2 = b max = m )	a=string[�é😀😀!é€] b=string[😀€😀😀~퟿] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[wzvwyxxwzzyzv] b=string[vywwzyxv] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[bbc acc] b=string[  bbaa]	6
+distance( val1 = a val2 = b max = m )	a=c24[wzyxyxy] b=string[yxwyxv] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[wvyzvwyxxx] b=c24[zzxvzzx] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[ca] b=string[acbacaac]	6
+distance( val1 = a val2 = b )	a=string[vzxyvvwz] b=string[yvxw]	5
+distance( val1 = a val2 = b )	a=string[bbabaabbaaabab] b=c24[babaabb]	7
+distance( val1 = a val2 = b max = m )	a=string[] b=string[wvxzw] m=i[14]	5
+distance( val1 = a val2 = b max = m )	a=string[bbaaabbabaaaab] b=string[aaababbaba] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[abaab  abaabab] b=string[  c a aca] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[!é😀] b=string[퟿퟿ééa퟿]	6
+distance( val1 = a val2 = b )	a=string[vvx] b=string[yxyyxzxxxvy]	10
+distance( val1 = a val2 = b max = m )	a=string[zvwwwvxyxywwzv] b=string[vwyvvvwzyzvyv] m=i[14]	9
+distance( val1 = a val2 = b max = m )	a=string[😀éé~~!  ] b=string[éé😀!~�~€] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[ ~!éa a ! € ퟿] b=string[  ퟿a😀~!퟿~] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[€] b=string[~퟿€😀퟿!a�😀] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ ab] b=string[b  ca]	4
+distance( val1 = a val2 = b )	a=string[aaaaa] b=c24[]	5
+distance( val1 = a val2 = b )	a=c24[ ΣAΣß] b=string[_a A_ ]	5
+distance( val1 = a val2 = b )	a=string[ababaaab] b=string[aababbbbbbb]	6
+distance( val1 = a val2 = b )	a=string[!😀aé~a!aé] b=string[😀éé]	9
+distance( val1 = a val2 = b max = m )	a=c24[ab] b=string[bba] m=i[4]	2
+distance( val1 = a val2 = b )	a=string[z] b=string[xzvvv]	4
+distance( val1 = a val2 = b max = m )	a=c24[aabbaaabaa] b=string[ab] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[bbaaa] b=c24[baaa] m=i[6]	1
+distance( val1 = a val2 = b max = m )	a=string[xvyyzvyvvzvy] b=string[xyww] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[ccc a   cbb] b=c24[ bac cca] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[aba] b=string[ababba]	3
+distance( val1 = a val2 = b max = m )	a=string[bab aaab] b=c24[bbbc] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[😁Σ 😁aΣ _A] b=c24[] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[y] b=string[wyxvyyy]	6
+distance( val1 = a val2 = b max = m )	a=string[xwvxxvwvxvwy] b=c24[xzyvvwvx] m=i[11]	7
+distance( val1 = a val2 = b )	a=string[yvvvxwywxwxzxx] b=string[wywxzxvzzyz]	10
+distance( val1 = a val2 = b )	a=c24[€ ] b=string[~!�~! ]	9
+distance( val1 = a val2 = b )	a=string[😀~!] b=string[� ��]	6
+distance( val1 = a val2 = b )	a=c24[~é �~~] b=string[~!�é]	4
+distance( val1 = a val2 = b )	a=string[] b=c24[aab]	3
+distance( val1 = a val2 = b max = m )	a=c24[퟿�😀퟿😀!!😀] b=string[퟿!é�a] m=i[13]	10
+distance( val1 = a val2 = b )	a=string[!퟿퟿� ~�éé~] b=string[😀]	10
+distance( val1 = a val2 = b max = m )	a=string[€��aa€é�a😀 ] b=string[! ퟿�~�] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[] b=string[ ퟿😀~€ é�]	9
+distance( val1 = a val2 = b )	a=c24[b] b=string[]	1
+distance( val1 = a val2 = b )	a=string[abb] b=c24[aabaabb]	4
+distance( val1 = a val2 = b max = m )	a=string[!] b=string[é�] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[abbbbbbbcab] b=string[bbaa  bb c ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[aaaab] b=string[abca c bacc ] m=i[12]	9
+distance( val1 = a val2 = b max = m )	a=string[xwxxyz] b=c24[yyzzx] m=i[6]	6
+distance( val1 = a val2 = b )	a=string[bbbbbabbbab] b=c24[]	11
+distance( val1 = a val2 = b max = m )	a=string[ 😀Σ😀Σ ] b=string[😀 ΣΣß😁Σa_ΣA_😁A] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[퟿] b=string[] m=i[4]	1
+distance( val1 = a val2 = b )	a=string[v] b=string[wwxyyyvv]	7
+distance( val1 = a val2 = b max = m )	a=string[] b=string[aa] m=i[3]	2
+distance( val1 = a val2 = b )	a=string[bacbcb] b=string[  ac b cb ]	5
+distance( val1 = a val2 = b )	a=string[ ab a] b=string[bcbcbaa aa ]	8
+distance( val1 = a val2 = b max = m )	a=c24[abacaacbbcb] b=string[ba cbacbcba] m=i[14]	5
+distance( val1 = a val2 = b max = m )	a=string[cc] b=c24[bbb  baacbb] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[   abc ba ] b=string[cbbccabcbabbc]	9
+distance( val1 = a val2 = b max = m )	a=string[bbaaaabaabbbab] b=c24[bbba] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[퟿퟿  ] b=string[퟿ééa😀~]	7
+distance( val1 = a val2 = b max = m )	a=string[xxwzv] b=string[vxvwvvv] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[zzxzywz] b=string[wzxzwvxwwxzz] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[ywwvywvyyxxyzv] b=string[] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[ cab a bbcac] b=string[c]	11
+distance( val1 = a val2 = b max = m )	a=string[zwyyxwzwxwzy] b=string[zzwzxxyzvzw] m=i[7]	7
+distance( val1 = a val2 = b )	a=c24[ΣaA] b=c24[Σaß😀aßß _ΣA]	9
+distance( val1 = a val2 = b max = m )	a=c24[ bba] b=string[] m=i[12]	4
+distance( val1 = a val2 = b )	a=string[yxyxzxwwyyzxwv] b=string[yw]	12
+distance( val1 = a val2 = b )	a=string[é�éé€!a] b=string[퟿퟿~a€aa€~😀!]	13
+distance( val1 = a val2 = b max = m )	a=string[é€!  ~~�] b=string[퟿€� 😀!�퟿a😀] m=i[10]	10
+distance( val1 = a val2 = b max = m )	a=c24[yzvwyvywzwzz] b=c24[vyxv] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[  a  Σ😀] b=c24[aß ßΣ😁aß] m=i[11]	7
+distance( val1 = a val2 = b max = m )	a=c24[ab] b=string[aab] m=i[12]	1
+distance( val1 = a val2 = b max = m )	a=c24[😀~😀€] b=string[�~�~�€é€a€!퟿] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[😁Σ_ a😁a😀Σß] b=c24[😁]	11
+distance( val1 = a val2 = b )	a=string[c ca abac c] b=string[]	11
+distance( val1 = a val2 = b )	a=string[€�a€é] b=string[😀�!€]	5
+distance( val1 = a val2 = b )	a=string[퟿a] b=c24[a 😀~!~]	7
+distance( val1 = a val2 = b )	a=string[a ccbcbabaca] b=string[cba ccabba aba]	6
+distance( val1 = a val2 = b )	a=string[b ca  ca] b=string[accb bab ]	7
+distance( val1 = a val2 = b )	a=string[abbbb] b=string[]	5
+distance( val1 = a val2 = b max = m )	a=string[ b] b=string[a  babacc] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[] b=string[wy] m=i[11]	2
+distance( val1 = a val2 = b max = m )	a=string[ababbbabbaba] b=string[ab] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[baabb] b=string[abb] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[~€é �!€ ~�] b=string[]	12
+distance( val1 = a val2 = b max = m )	a=string[yzyxxxyyw] b=string[wwvxwywxxw] m=i[14]	8
+distance( val1 = a val2 = b )	a=string[wwv] b=c24[vyzvwxwx]	6
+distance( val1 = a val2 = b )	a=c24[baabaab] b=c24[aabbaabb]	3
+distance( val1 = a val2 = b max = m )	a=string[ΣA😁😀  ßa😁😀A] b=string[A] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[Σ_ß] b=c24[ ] m=i[14]	3
+distance( val1 = a val2 = b )	a=string[ß😁😁ß😁Σ ßAß😀Σ😁😀] b=string[ßΣA__😁A _a]	16
+distance( val1 = a val2 = b max = m )	a=string[aa] b=string[] m=i[3]	2
+distance( val1 = a val2 = b )	a=string[😀 😀] b=c24[_Aa😀_ß😀😀]	7
+distance( val1 = a val2 = b max = m )	a=string[AΣaßA😁AA 😀Σa] b=c24[ 😀😁__😀ßß_aßß] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[yyxvxwwvxxxy] b=string[zzxvyywvvyw] m=i[11]	8
+distance( val1 = a val2 = b )	a=c24[! 😀 €😀] b=c24[~!é]	9
+distance( val1 = a val2 = b max = m )	a=string[éé퟿ a😀] b=string[퟿] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[ßAΣ_Σa😀a😀] b=string[😁_😀ΣA_]	8
+distance( val1 = a val2 = b )	a=string[bbbc a ] b=c24[ c]	6
+distance( val1 = a val2 = b )	a=string[ acb aaacc a ] b=string[b  ]	10
+distance( val1 = a val2 = b max = m )	a=c24[bcbbca bbaa] b=c24[ bb aaa ] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[vvy] b=c24[xxzw]	4
+distance( val1 = a val2 = b )	a=c24[bab] b=c24[bababaabba]	7
+distance( val1 = a val2 = b )	a=string[�~퟿~퟿€!퟿퟿] b=string[€퟿]	9
+distance( val1 = a val2 = b max = m )	a=string[__ΣΣ] b=string[Σ😁_Σ😀a😁a_ß😀] m=i[12]	12
+distance( val1 = a val2 = b max = m )	a=string[b] b=string[ababccba   ] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[aabbbabbabbaa] b=string[b]	12
+distance( val1 = a val2 = b )	a=string[~~퟿€] b=string[퟿~€😀 ퟿  😀!€€!]	13
+distance( val1 = a val2 = b )	a=string[a aa] b=string[A_😀aΣ]	5
+distance( val1 = a val2 = b )	a=string[a] b=string[aaaaaba]	6
+distance( val1 = a val2 = b max = m )	a=string[ bb aacb] b=c24[baa   a] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[acbca] b=string[cab  babcccc] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[ywyxyxwwyvxz] b=c24[ywy]	9
+distance( val1 = a val2 = b max = m )	a=string[xyxywzx] b=string[zyywx] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[a😀😀 ] b=string[€�   ] m=i[9]	6
+distance( val1 = a val2 = b max = m )	a=string[😁A😁😁] b=string[😀ß😁 _😁😀_A😁] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[😀] b=string[Σ] m=i[7]	2
+distance( val1 = a val2 = b )	a=string[xvzwxy] b=c24[yvvyzyzyy]	6
+distance( val1 = a val2 = b max = m )	a=string[c ] b=string[ba] m=i[4]	2
+distance( val1 = a val2 = b )	a=string[ccc bab ] b=c24[cbacab  b ]	6
+distance( val1 = a val2 = b max = m )	a=c24[a] b=string[] m=i[4]	1
+distance( val1 = a val2 = b )	a=c24[baabbaaabba] b=string[bbbbaabbb]	4
+distance( val1 = a val2 = b )	a=string[abb] b=string[]	3
+distance( val1 = a val2 = b )	a=string[__😀😁ß😁😀Σ] b=c24[Aß😀ß😁A😀AΣa]	7
+distance( val1 = a val2 = b )	a=string[�퟿퟿😀!a !!] b=string[]	10
+distance( val1 = a val2 = b max = m )	a=string[] b=string[xzwzxwz] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=c24[AA__ ßA_😁😀] b=c24[ A😁_] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[aba aacbccac ] b=string[bba] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[] b=c24[ywxzwxwv] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[ß_😁ß] b=string[] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[xxyyvwzz] b=string[xzvzwvvwwwv] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[abbbabab] b=c24[abbabababaa] m=i[9]	3
+distance( val1 = a val2 = b )	a=string[] b=string[aaa]	3
+distance( val1 = a val2 = b )	a=string[ a ] b=string[ baaac]	4
+distance( val1 = a val2 = b )	a=string[  bc] b=string[  ccc  ]	4
+distance( val1 = a val2 = b max = m )	a=c24[�é aa�€😀] b=string[a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[bbababababa] b=string[bbbabaaba] m=i[5]	2
+distance( val1 = a val2 = b )	a=string[😀�é~😀!  ] b=string[a 😀€!!aa ퟿éa]	12
+distance( val1 = a val2 = b )	a=c24[vyzxw] b=string[xwyww]	4
+distance( val1 = a val2 = b )	a=string[ ! ~ ] b=string[€�퟿ é�~€€aé  ]	10
+distance( val1 = a val2 = b max = m )	a=string[] b=string[zzyvxxxvyvyvx] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[€a! 😀퟿€😀€] b=string[é�€!😀!]	9
+distance( val1 = a val2 = b )	a=c24[wwxwwxwxz] b=string[xxwvxzzxx]	6
+distance( val1 = a val2 = b max = m )	a=string[   a] b=string[ca] m=i[14]	3
+distance( val1 = a val2 = b max = m )	a=c24[a] b=c24[abbaaaa] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[wvvvyvwxvx] b=string[xyy]	9
+distance( val1 = a val2 = b max = m )	a=string[ AA😁_aß ΣaA_A] b=c24[aΣ ß😀_😁_ß😁😀_] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[aaa] b=string[aaaab]	2
+distance( val1 = a val2 = b max = m )	a=string[wzyw] b=string[x] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[cac b ] b=string[c bc ac ] m=i[10]	5
+distance( val1 = a val2 = b max = m )	a=c24[b] b=string[abaab] m=i[8]	4
+distance( val1 = a val2 = b max = m )	a=c24[ 😀aaß _ß😁] b=string[ΣaA😀😀😁AaAA] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[baaab] b=string[b]	4
+distance( val1 = a val2 = b )	a=string[] b=c24[a]	1
+distance( val1 = a val2 = b )	a=string[ a��😀퟿é] b=string[�~a€! é�😀]	10
+distance( val1 = a val2 = b max = m )	a=string[€�😀😀éa] b=string[€é€ �] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[퟿~é😀😀 �] b=string[] m=i[7]	7
+distance( val1 = a val2 = b )	a=string[�퟿aa€�~a퟿a퟿] b=string[€😀!é]	11
+distance( val1 = a val2 = b )	a=c24[ccccb] b=string[c]	4
+distance( val1 = a val2 = b max = m )	a=string[wyxyywyyz] b=string[xw] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[�!aé~�! ~ aa퟿] b=string[~€€€�� éa!a~]	10
+distance( val1 = a val2 = b max = m )	a=c24[cbba] b=c24[c c ] m=i[5]	3
+distance( val1 = a val2 = b max = m )	a=c24[aaacccc  ] b=string[ aac cb b acb] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[zwxx] b=string[yvvxxz] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[aaΣAAßa_ ] b=string[😁] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[abababaaaaaba] b=c24[abaaaaabaa]	4
+distance( val1 = a val2 = b )	a=c24[vwzzwxwywv] b=string[xzxy]	7
+distance( val1 = a val2 = b )	a=string[aa] b=string[bbbaba]	4
+distance( val1 = a val2 = b max = m )	a=string[xz] b=string[wzyzvvvxvwv] m=i[5]	5
+distance( val1 = a val2 = b )	a=c24[bbaa] b=c24[bbbbababba]	6
+distance( val1 = a val2 = b max = m )	a=string[bbbbbabaaa] b=string[aaa] m=i[6]	6
+distance( val1 = a val2 = b max = m )	a=string[c abbcabaab] b=string[cbc bbc  ] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[] b=string[~]	1
+distance( val1 = a val2 = b )	a=string[!!�~€é ~퟿] b=string[  é ퟿aé😀~!é €€]	12
+distance( val1 = a val2 = b )	a=c24[a c] b=string[]	3
+distance( val1 = a val2 = b max = m )	a=string[ab] b=string[bbaabbbbaababa] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[�é😀 ퟿é~a€�😀] b=string[퟿é€aaa~😀] m=i[8]	8
+distance( val1 = a val2 = b max = m )	a=string[😁😀ΣΣ] b=c24[ Σ_😀😀ß😀aaa😁 ] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[bacbbcc] b=string[]	7
+distance( val1 = a val2 = b max = m )	a=c24[bcbaaca] b=string[cb a acbb c] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[�퟿퟿€�~!€ ퟿€~] b=string[~é�a퟿] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[Aa😁 Σ😁😀] b=c24[😁😁A  Aß😁😀]	6
+distance( val1 = a val2 = b )	a=string[ a] b=string[a ]	2
+distance( val1 = a val2 = b max = m )	a=string[😀�~~퟿😀a!] b=string[] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[a_Σ ßßßΣß Σ_] b=string[_A ß_a_ aaa A ] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[abbbbabab] b=string[abbbbbaa] m=i[3]	2
+distance( val1 = a val2 = b )	a=string[퟿éa€�퟿�😀a😀] b=string[!퟿~~~� 😀]	9
+distance( val1 = a val2 = b max = m )	a=string[yyyxzwv] b=string[y] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[  c bbbaaa  ] b=string[ a bc aba bc c] m=i[13]	8
+distance( val1 = a val2 = b max = m )	a=string[~��!😀é!~] b=string[a퟿é] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[a😁😀_  _ΣΣ] b=string[aß_ßAaΣ]	8
+distance( val1 = a val2 = b )	a=string[bccbbc bbb] b=string[cb c]	7
+distance( val1 = a val2 = b )	a=string[ aAa] b=c24[a_😀😀]	6
+distance( val1 = a val2 = b max = m )	a=string[ccb  ] b=string[abcbb  abaa] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[Σ_😀A ] b=c24[a 😁😀ß] m=i[14]	5
+distance( val1 = a val2 = b )	a=string[a] b=string[     aaa ]	8
+distance( val1 = a val2 = b )	a=c24[ccb] b=string[bc   c]	5
+distance( val1 = a val2 = b )	a=c24[aa] b=string[AßAΣ😁😀a_ßa😁_Σ]	14
+distance( val1 = a val2 = b )	a=string[€€😀€퟿~퟿] b=c24[😀€ é~]	6
+distance( val1 = a val2 = b )	a=string[b c c] b=c24[cacca c c ca]	8
+distance( val1 = a val2 = b )	a=c24[ ] b=string[Σ😁ß😁Σ😀Σ😁😁Σ😁]	17
+distance( val1 = a val2 = b max = m )	a=string[  bcaaacbc ca] b=c24[cbaaaab aa] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[vyxxz] b=string[wwxvx] m=i[12]	4
+distance( val1 = a val2 = b max = m )	a=string[A__ 😁AΣ😁_Σß] b=c24[AaΣ] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[aabaabaababb] b=string[abbb]	8
+distance( val1 = a val2 = b max = m )	a=string[a퟿a!é€] b=string[é퟿a] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[wwxyvw] b=string[zxz]	5
+distance( val1 = a val2 = b max = m )	a=string[vyyvyz] b=string[wxywxxw] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[c ccbba  ] b=string[acb bcc]	7
+distance( val1 = a val2 = b max = m )	a=string[😁A😀] b=string[ AΣaΣ_ 😀_Σ ] m=i[11]	10
+distance( val1 = a val2 = b )	a=string[xvwyvvxw] b=c24[xwxzwvzyyxxw]	7
+distance( val1 = a val2 = b )	a=c24[] b=c24[baba]	4
+distance( val1 = a val2 = b max = m )	a=string[bbabbba] b=string[babaa] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[baababaaa] b=c24[abbbabb]	5
+distance( val1 = a val2 = b max = m )	a=string[bbabb] b=string[abaaaba] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[😀 ퟿~!퟿��😀€] b=string[!] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[Σ😁ΣaΣßAA😁ß_ _] b=string[😀 Σ] m=i[5]	5
+distance( val1 = a val2 = b )	a=string[😁] b=c24[ΣA😁a_ ]	4
+distance( val1 = a val2 = b )	a=string[zvzvzvzvzxwv] b=string[]	12
+distance( val1 = a val2 = b )	a=string[bbbabaaab] b=string[abbbaba]	4
+distance( val1 = a val2 = b )	a=string[abbaaabab] b=string[aa]	7
+distance( val1 = a val2 = b max = m )	a=c24[yyxvyv] b=string[xvww] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[] b=c24[zxvyyz]	6
+distance( val1 = a val2 = b max = m )	a=c24[yzxyx] b=string[yvzvwx] m=i[3]	3
+distance( val1 = a val2 = b )	a=c24[accbaa  ] b=string[aa ]	4
+distance( val1 = a val2 = b )	a=string[Σ😁] b=string[_ 😀😁Σ😁😁Σa ]	11
+distance( val1 = a val2 = b )	a=string[ßßΣ  _] b=string[ßß_Σ😀AΣA😀_A😀a]	12
+distance( val1 = a val2 = b max = m )	a=string[cb   b] b=string[c bcac ccbb] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[!퟿ ���] b=c24[~~퟿!😀😀a] m=i[12]	8
+distance( val1 = a val2 = b max = m )	a=string[é~€��!é!퟿😀é~] b=string[a!~ a😀~€�] m=i[6]	6
+distance( val1 = a val2 = b )	a=string[!a] b=string[ €!~�€!퟿퟿ ]	10
+distance( val1 = a val2 = b max = m )	a=string[xyv] b=string[] m=i[8]	3
+distance( val1 = a val2 = b )	a=c24[� ] b=c24[a퟿😀퟿ €!]	9
+distance( val1 = a val2 = b )	a=string[😀ß_ß😀AAAA_ßa] b=c24[Σ 😁ß]	12
+distance( val1 = a val2 = b )	a=string[zv] b=string[yyxxzwxyx]	8
+distance( val1 = a val2 = b )	a=string[vzvv] b=c24[xzvz]	2
+distance( val1 = a val2 = b max = m )	a=string[] b=string[b] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[] b=string[😀😀😀  !éa]	12
+distance( val1 = a val2 = b max = m )	a=string[] b=string[cca a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[babba ] b=string[cbccbc] m=i[8]	5
+distance( val1 = a val2 = b )	a=c24[퟿aa] b=string[😀!!!퟿~]	7
+distance( val1 = a val2 = b max = m )	a=string[a] b=string[abba] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[wwxxywvzw] b=string[vzxyyzzzwzwxx] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[xyvzx] b=c24[zxvwvxv]	5
+distance( val1 = a val2 = b )	a=string[aa] b=c24[b]	2
+distance( val1 = a val2 = b )	a=c24[ ] b=string[€ ퟿a~]	5
+distance( val1 = a val2 = b )	a=c24[😀€��é😀~😀a] b=string[a é~€~😀]	9
+distance( val1 = a val2 = b max = m )	a=string[aaabbababb] b=string[baaabbbaaa] m=i[5]	4
+distance( val1 = a val2 = b max = m )	a=string[abaab] b=c24[abb] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[ac cbcc bbccbc] b=c24[ ac  bcbaac ] m=i[5]	5
+distance( val1 = a val2 = b max = m )	a=string[aabaaba] b=string[baabaabaa] m=i[11]	2
+distance( val1 = a val2 = b max = m )	a=c24[zyx] b=string[vywv] m=i[11]	3
+distance( val1 = a val2 = b )	a=string[  a ] b=string[ba   babba ]	7
+distance( val1 = a val2 = b )	a=string[bbabbaabbabb] b=c24[abaabbbbbab]	5
+distance( val1 = a val2 = b max = m )	a=string[ca   cb ] b=string[ caaabbaaac bb] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[aabaabaaaab] b=c24[abaaaaaba]	4
+distance( val1 = a val2 = b )	a=string[aaabbbabb] b=c24[abab]	5
+distance( val1 = a val2 = b max = m )	a=string[é€é�€�😀~~€éé€] b=string[😀😀€] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[😀😀_ßa_Aß] b=string[ 😁]	9
+distance( val1 = a val2 = b max = m )	a=c24[ aa] b=string[bbccbb a abb] m=i[12]	9
+distance( val1 = a val2 = b max = m )	a=string[😀😀~a퟿~a~] b=c24[! !€ �😀~a] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[~€~ ퟿!a] b=string[€퟿€~€ ] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[€퟿€€€!!~퟿ aa~] b=string[] m=i[11]	11
+distance( val1 = a val2 = b )	a=string[zvxxyz] b=string[xxwyxzx]	5
+distance( val1 = a val2 = b max = m )	a=c24[xwzzzyxyvxzx] b=string[] m=i[6]	6
+distance( val1 = a val2 = b )	a=string[] b=c24[aabaaabbba]	10
+distance( val1 = a val2 = b )	a=string[😁A😁ß😁ß] b=c24[ß_A😀 ß😀 ]	6
+distance( val1 = a val2 = b max = m )	a=c24[  😀 ퟿€!é] b=string[!~é😀a퟿!�a] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[퟿퟿éa�a] b=string[�€퟿�] m=i[8]	5
+distance( val1 = a val2 = b )	a=string[] b=string[bc aba aa ]	10
+distance( val1 = a val2 = b max = m )	a=string[bababbbbaaaab] b=string[aabbababbabbab] m=i[8]	5
+distance( val1 = a val2 = b max = m )	a=string[ ~aé!é] b=string[! a€😀€퟿] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[xxx] b=string[zwvxwz] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[�€�!é�!퟿!é ] b=c24[ ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[bb] b=string[aaaabbba] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[aa a cbb a cba] b=string[a  cbcc ]	8
+distance( val1 = a val2 = b )	a=string[ababba] b=c24[baababbbaa]	4
+distance( val1 = a val2 = b max = m )	a=string[Σ] b=string[😁😁Σ] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[a!a~!] b=c24[€€~]	4
+distance( val1 = a val2 = b )	a=c24[  cca  c ] b=string[cbab]	6
+distance( val1 = a val2 = b )	a=string[aaaabaabba] b=string[]	10
+distance( val1 = a val2 = b )	a=string[] b=string[ �퟿😀a퟿퟿ ]	10
+distance( val1 = a val2 = b )	a=string[ Σ aß😁aΣ] b=string[Σß😁ßa A😀ß]	9
+distance( val1 = a val2 = b )	a=string[ß😀Aa 😁😁Aß_] b=string[A]	12
+distance( val1 = a val2 = b max = m )	a=string[€ a퟿] b=c24[!€€퟿~퟿é] m=i[4]	4
+distance( val1 = a val2 = b )	a=c24[yyxyz] b=string[zyzzyy]	4
+distance( val1 = a val2 = b )	a=string[cccbb abb] b=string[]	9
+distance( val1 = a val2 = b max = m )	a=c24[😀 �😀é~!é ] b=string[] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=c24[bbabaa] b=string[baaaa] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[yzxwwvvwwy] b=string[vwxwxv]	7
+distance( val1 = a val2 = b )	a=string[ accba  ] b=string[c]	7
+distance( val1 = a val2 = b )	a=c24[wwzxvvxz] b=string[yw]	7
+distance( val1 = a val2 = b )	a=string[zyv] b=c24[xvwvzxzvwwxw]	10
+distance( val1 = a val2 = b )	a=string[bbbabb] b=string[a]	5
+distance( val1 = a val2 = b )	a=c24[ß😀  😀 Aa  __] b=string[aß   😁😁a😀_a😁]	11
+distance( val1 = a val2 = b max = m )	a=string[wxxzwvvy] b=string[ywxwwyzwzwz] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[aa ab ca ] b=string[ aaacc c c c ]	8
+distance( val1 = a val2 = b )	a=string[b a ] b=string[acc abaa cc]	8
+distance( val1 = a val2 = b )	a=string[�!é€😀~ ] b=c24[!€~~퟿é!😀é!�]	10
+distance( val1 = a val2 = b )	a=string[aabbb] b=c24[bbaabbbaaaa]	6
+distance( val1 = a val2 = b max = m )	a=string[ aacaacbaba ] b=string[a  c ] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[zxvwxxyxvyyz] b=string[xxx]	9
+distance( val1 = a val2 = b max = m )	a=string[Σ _ aßΣ_ 😁😀 ] b=string[_ßß_a] m=i[6]	6
+distance( val1 = a val2 = b )	a=c24[ a aabccabc] b=c24[ ca]	8
+distance( val1 = a val2 = b )	a=string[abbaa] b=string[abbbaabab]	4
+distance( val1 = a val2 = b max = m )	a=string[yzywzzwyvxwxv] b=string[] m=i[7]	7
+distance( val1 = a val2 = b )	a=string[a  aab] b=c24[bbcaabcac]	6
+distance( val1 = a val2 = b max = m )	a=string[w] b=string[w] m=i[7]	0
+distance( val1 = a val2 = b max = m )	a=c24[] b=string[abbbbaaabbb] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[��a!€!😀] b=string[ ]	8
+distance( val1 = a val2 = b )	a=string[wzxyzvyvwwx] b=string[xwwvv]	8
+distance( val1 = a val2 = b max = m )	a=c24[babababb] b=string[babbb] m=i[9]	3
+distance( val1 = a val2 = b max = m )	a=string[b] b=string[baaab] m=i[12]	4
+distance( val1 = a val2 = b )	a=string[bababa] b=c24[bbbbaabbba]	5
+distance( val1 = a val2 = b )	a=c24[vvvvzy] b=string[wvvyzvx]	4
+distance( val1 = a val2 = b )	a=string[] b=string[aca]	3
+distance( val1 = a val2 = b max = m )	a=string[zzyyyvzzzwyyyw] b=string[vzwvzwyvy] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[wywxzwvyvz] b=c24[xzzwzvw] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[bc abc  b] b=string[c    cbc ca]	7
+distance( val1 = a val2 = b )	a=string[_aß 😁] b=string[ AΣ__a_ΣßΣ]	8
+distance( val1 = a val2 = b )	a=string[zyvzvxzzyvyx] b=string[zwzwzwvvwwvv]	10
+distance( val1 = a val2 = b )	a=string[babaababaaba] b=c24[a]	11
+distance( val1 = a val2 = b max = m )	a=string[  a ] b=c24[a bc] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=c24[yyzwvzxwywy] b=string[vwzvvxywwvvz] m=i[7]	7
+distance( val1 = a val2 = b )	a=string[_ß😀ß  ßΣΣ😀] b=c24[ßa_😀a]	10
+distance( val1 = a val2 = b )	a=string[ab a baaca] b=string[bb ]	8
+distance( val1 = a val2 = b )	a=string[ΣΣ] b=string[_ 😁😁aß_aA😀ß😁Σ]	16
+distance( val1 = a val2 = b )	a=string[xxxvz] b=string[yzwv]	4
+distance( val1 = a val2 = b max = m )	a=string[퟿a�~] b=string[ é!a!€] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[baa] b=string[ab]	2
+distance( val1 = a val2 = b max = m )	a=c24[aaab] b=c24[bbabbaa] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[ Σ_] b=string[aa 😁 ßa😀ß]	10
+distance( val1 = a val2 = b max = m )	a=string[vzvxwwxwxwzvz] b=string[wxxwxzz] m=i[10]	7
+distance( val1 = a val2 = b max = m )	a=c24[�€!aé😀!é] b=string[!퟿😀] m=i[14]	6
+distance( val1 = a val2 = b max = m )	a=string[] b=string[b] m=i[3]	1
+distance( val1 = a val2 = b )	a=string[cbcb bca a ] b=string[ a]	9
+distance( val1 = a val2 = b max = m )	a=string[ ΣΣ] b=string[A_😁Aa😀 😀😁] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ΣA a_ßa] b=string[ 😀_ a😀a😁AΣ]	10
+distance( val1 = a val2 = b max = m )	a=string[xvzxzvzxyv] b=string[yvwxwzwww] m=i[14]	7
+distance( val1 = a val2 = b )	a=c24[zxxxxwwz] b=string[ywvx]	7
+distance( val1 = a val2 = b max = m )	a=string[ _A_] b=string[ßa] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[😀] b=string[ ßA A😀ßΣ_ ]	9
+distance( val1 = a val2 = b )	a=string[ éé😀😀�퟿!éa] b=string[퟿a😀😀퟿�€]	9
+distance( val1 = a val2 = b )	a=string[ ca acbcb] b=c24[cc  c]	6
+distance( val1 = a val2 = b )	a=string[ß aaΣΣAß😀a] b=string[AA]	10
+distance( val1 = a val2 = b max = m )	a=c24[aaabbabbbbaa] b=c24[bababab] m=i[8]	7
+distance( val1 = a val2 = b )	a=string[zxzyvvyvxxvyv] b=c24[zvyzy]	9
+distance( val1 = a val2 = b max = m )	a=string[ cb  aa cbcc] b=string[c caccc ] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[😀A😀😁Σ] b=string[A_😀ß_ß ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=c24[ a  a😁aß] b=c24[😀ßa__a] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[baabbbbaaa] b=string[aabbabaab] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[_ß😁ΣΣaAa😀 ßΣ] b=string[😀ΣΣA__aAß_] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[a😀__Σ😁 ßaa😁] b=c24[__]	12
+distance( val1 = a val2 = b max = m )	a=c24[aac b ] b=string[c b ccb  b ] m=i[9]	8
+distance( val1 = a val2 = b )	a=string[A Σß_😀😁Aa😀aß😁] b=c24[ Aa😀😀 Σ]	12
+distance( val1 = a val2 = b )	a=c24[a ] b=string[ b  c a b]	8
+distance( val1 = a val2 = b max = m )	a=string[xzyw] b=string[yyvyzvzyyvxxy] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[bbaaab] b=string[bbababab] m=i[3]	2
+distance( val1 = a val2 = b max = m )	a=string[Σ_a😁_] b=string[ ] m=i[1]	1
+distance( val1 = a val2 = b )	a=c24[aa] b=string[bbbaaaaa]	6
+distance( val1 = a val2 = b )	a=c24[ ퟿é~😀€!aa] b=string[�é😀é퟿😀퟿€]	9
+distance( val1 = a val2 = b max = m )	a=string[ßAΣ😀ΣaA] b=string[_] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[abbabbabbb] b=string[babababbabaabb]	4
+distance( val1 = a val2 = b max = m )	a=c24[  ퟿퟿�] b=string[é] m=i[13]	5
+distance( val1 = a val2 = b )	a=string[aaΣ Σ😁a😀ΣΣaßa_] b=string[😀AΣAßΣ]	12
+distance( val1 = a val2 = b max = m )	a=c24[😁A 😀] b=string[😀A ΣA😁A😁ß😁😁ßß] m=i[7]	7
+distance( val1 = a val2 = b )	a=string[€€!é퟿€€!!!~] b=string[~퟿ é��]	11
+distance( val1 = a val2 = b max = m )	a=string[a😀a ~���😀😀] b=string[aé~ €😀é 😀é�~] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[😀ß ΣAAa_😁Σ_] b=string[AΣΣ]	11
+distance( val1 = a val2 = b max = m )	a=c24[퟿!😀éa퟿ ퟿] b=string[a😀😀 ] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[zzy] b=c24[]	3
+distance( val1 = a val2 = b max = m )	a=string[ac acc] b=c24[b  bbbbba] m=i[9]	8
+distance( val1 = a val2 = b max = m )	a=string[éa퟿😀!!!] b=c24[é�~é  ] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[a aΣaß ß  aa] b=string[Σ 😀_A]	10
+distance( val1 = a val2 = b max = m )	a=c24[yyxxzxwvwzvv] b=string[yxyvyv] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[yww] b=string[zyzz]	3
+distance( val1 = a val2 = b max = m )	a=string[abaabaaba] b=string[abaaaaabbabb] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[ b bcbaabcbab] b=c24[c c] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[~~ééé� é!a] b=string[ aa€!!!😀!€퟿a😀€] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[z] b=c24[xzxvv]	4
+distance( val1 = a val2 = b )	a=string[zwvvzx] b=string[yzyzwv]	6
+distance( val1 = a val2 = b max = m )	a=string[ab ca cc bab] b=string[aaccba] m=i[14]	6
+distance( val1 = a val2 = b max = m )	a=string[bb] b=string[bbbbabb] m=i[10]	5
+distance( val1 = a val2 = b )	a=string[zxxxzyvy] b=string[zxzxvxzywvzy]	4
+distance( val1 = a val2 = b max = m )	a=c24[ ] b=string[ß😀Σ😀aAßß😁aΣaAA] m=i[9]	9
+distance( val1 = a val2 = b max = m )	a=string[ababbbbabbbbbb] b=string[baa] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=c24[caab cabc] b=string[ aca] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[] b=string[c bba ] m=i[14]	6
+distance( val1 = a val2 = b )	a=string[ A_ A _] b=string[Aa😀ß😀😁]	9
+distance( val1 = a val2 = b )	a=string[yyxxyvzz] b=string[xzyxywxx]	6
+distance( val1 = a val2 = b max = m )	a=string[bb] b=string[ ] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[bb] b=string[baab] m=i[10]	2
+distance( val1 = a val2 = b )	a=c24[zwwwzyvvxxz] b=string[wzyzyzwzyvwzv]	9
+distance( val1 = a val2 = b max = m )	a=string[abaabaabbabba] b=string[aabaabaaaababa] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=c24[€퟿~퟿é�~é] b=string[퟿ ] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ababb] b=string[bbaaabbaaaabab]	9
+distance( val1 = a val2 = b )	a=string[vvvyvvxzxyyzyy] b=string[z]	13
+distance( val1 = a val2 = b max = m )	a=string[ß_ ΣΣ😁] b=c24[ß  a aß] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[a] b=c24[] m=i[3]	1
+distance( val1 = a val2 = b max = m )	a=string[abaccabcaa] b=c24[ba] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[A😁😁] b=c24[ _Σ😁]	3
+distance( val1 = a val2 = b )	a=string[zzvyvzywyvvxvw] b=string[wxxwxzxvwyyyzw]	11
+distance( val1 = a val2 = b max = m )	a=string[   b bbb bbb b] b=c24[c c] m=i[3]	3
+distance( val1 = a val2 = b max = m )	a=string[wwyzvw] b=string[x] m=i[14]	6
+distance( val1 = a val2 = b max = m )	a=string[�!~] b=c24[] m=i[7]	4
+distance( val1 = a val2 = b )	a=string[😀a😁_ ] b=c24[A_]	6
+distance( val1 = a val2 = b )	a=string[퟿😀😀a퟿! ퟿€] b=string[€€]	12
+distance( val1 = a val2 = b max = m )	a=string[vx] b=string[vywzyywx] m=i[2]	2
+distance( val1 = a val2 = b max = m )	a=string[c  b cc c] b=c24[b  c cbb] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[yvv] b=string[wyvyzx] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[] b=string[a   cab]	7
+distance( val1 = a val2 = b )	a=string[xvwx] b=c24[y]	4
+distance( val1 = a val2 = b max = m )	a=c24[vxyywyv] b=string[wyyywwxzyw] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[ 😁a ß😀] b=string[😁_😀AΣAß😀ßa_AΣΣ]	13
+distance( val1 = a val2 = b )	a=string[A😀a😁] b=string[ 😀A_😁ß_ ΣΣß😁ΣA]	13
+distance( val1 = a val2 = b max = m )	a=string[wxzvwx] b=c24[zyzvwwzwxzw] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[ a] b=string[ c caaba] m=i[9]	6
+distance( val1 = a val2 = b max = m )	a=c24[aaababbb] b=c24[bbaaaaba] m=i[9]	5
+distance( val1 = a val2 = b )	a=string[ _  a😁ß_ßA] b=string[a_AA😀Σ😁AAΣAaΣ]	11
+distance( val1 = a val2 = b max = m )	a=string[bbaaa] b=c24[b] m=i[11]	4
+distance( val1 = a val2 = b )	a=string[baaabbab] b=string[b]	7
+distance( val1 = a val2 = b )	a=string[] b=string[퟿]	1
+distance( val1 = a val2 = b )	a=string[baabbb] b=string[a]	5
+distance( val1 = a val2 = b max = m )	a=string[퟿�~!] b=string[~!] m=i[4]	3
+distance( val1 = a val2 = b max = m )	a=string[퟿é퟿퟿~!a�~!é~é] b=string[~€é!퟿� 😀퟿€é~] m=i[14]	10
+distance( val1 = a val2 = b max = m )	a=string[Σ__a😁 ] b=string[A A😁_ 😀😁ßßßß] m=i[4]	4
+distance( val1 = a val2 = b )	a=string[😀] b=string[😁😁aΣ ]	6
+distance( val1 = a val2 = b max = m )	a=string[yyxyxy] b=string[] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[😁ß😀_AΣaA_😀] b=c24[😁] m=i[2]	2
+distance( val1 = a val2 = b )	a=string[😀_a😁😁ΣaAa _a] b=string[😀AΣΣΣA]	11
+distance( val1 = a val2 = b max = m )	a=string[bbaab] b=string[abaabaaaaaba] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[bbaaaaaabaab] b=c24[bababbaab] m=i[3]	3
+distance( val1 = a val2 = b )	a=string[😀😀  a] b=c24[€😀]	5
+distance( val1 = a val2 = b max = m )	a=string[xwzzvzvzwv] b=string[yv] m=i[9]	9
+distance( val1 = a val2 = b max = m )	a=c24[wxwzzxwxvzy] b=c24[wvyzzwzvv] m=i[4]	4
+distance( val1 = a val2 = b max = m )	a=string[퟿!~€퟿éa😀aé] b=string[ !퟿] m=i[12]	10
+distance( val1 = a val2 = b max = m )	a=string[ßaaΣa😀😁 A😁 _] b=c24[ ßßß] m=i[2]	2
+distance( val1 = a val2 = b )	a=c24[a! €€퟿é퟿�a] b=string[ éa]	9
+distance( val1 = a val2 = b max = m )	a=string[aba] b=string[  c bb ] m=i[1]	1
+distance( val1 = a val2 = b )	a=string[ cb bb cb] b=string[]	9
+distance( val1 = a val2 = b max = m )	a=c24[ a aa] b=string[aacbb a] m=i[10]	5
+distance( val1 = a val2 = b max = m )	a=string[  a bb b cba] b=string[acc ] m=i[10]	10
+distance( val1 = a val2 = b )	a=string[zvvyx] b=c24[wvvzyvww]	5
+distance( val1 = a val2 = b )	a=string[ab] b=string[bbbaaa]	5
+distance( val1 = a val2 = b )	a=string[_A_ß😁ΣßßΣ] b=c24[ßa😁 _]	8
+distance( val1 = a val2 = b max = m )	a=c24[😀~ €] b=string[  éé😀😀퟿é���] m=i[1]	1
+distance( val1 = a val2 = b max = m )	a=string[zwxyx] b=c24[xxyzyywyvwz] m=i[1]	1

@@ -744,6 +744,9 @@ abaplint (main `af7440a`, default config, `v757`).
 
 ### Valid ABAP mistreated
 
+- [ ] [arcanist123/abaplint#96](https://github.com/arcanist123/abaplint/issues/96) `val8` and `val9` of `cmax( )` and
+  `cmin( )`, `max` of `distance( )` and a constructor expression with a non-character result as an argument of
+  `cmax( )` and `cmin( )` are reported ([spec/functions.md](spec/functions.md), "Operands and results")
 - [ ] [arcanist123/abaplint#95](https://github.com/arcanist123/abaplint/issues/95) `case` of `to_mixed( )` and
   `from_mixed( )` that is not a `c` of length 1 is reported as not compatible
   ([spec/functions.md](spec/functions.md), "Operands")
@@ -777,6 +780,8 @@ abaplint (main `af7440a`, default config, `v757`).
 ### Invalid ABAP accepted
 
 No error from check_syntax where ABAP is expected to give one:
+- [ ] [arcanist123/abaplint#96](https://github.com/arcanist123/abaplint/issues/96) operands of the wrong kind of the
+  length functions, `cmax( )`, `cmin( )` and `distance( )`
 - [ ] [arcanist123/abaplint#95](https://github.com/arcanist123/abaplint/issues/95) operands of the case functions that
   are not character-like, and `TRANSLATE … CASE` of a field that is not
 - [ ] [arcanist123/abaplint#93](https://github.com/arcanist123/abaplint/issues/93) a `utclong` as offset or length of a
