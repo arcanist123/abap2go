@@ -157,29 +157,37 @@ export function lowerTarget(target: Node, variables: Variables, where: Where): I
 }
 
 /**
- * The subfield of base given by its FieldOffset and FieldLength nodes. A subfield of a utclong, a static length of 0
- * in a flat field and static bounds outside a c or x field are reported by abaplint, static bounds outside an n, d
- * or t field by layer 2 (src/check/substring.ts). Offset/length access to a numeric field that passes both is valid
- * ABAP and not compiled yet.
+ * The subfield of base given by its FieldOffset and FieldLength nodes, or base itself for a whole-field form: an
+ * offset of 0 or none with no length, * or the length of the field (docs/spec/substring.md, "The whole field"). A
+ * static length of 0 in a flat field and static bounds outside a c or x field are reported by abaplint, static bounds
+ * outside an n, d or t field by layer 2 (src/check/substring.ts). A constant as offset or length is not compiled yet.
  */
 function lowerSubstring(base: IRVariable, nodes: (Node)[],
-    variables: Variables, where: Where): IRSubstring {
+    variables: Variables, where: Where): IRVariable | IRSubstring {
   const offsetNode = nodes.find(n => n.isExpression() && n.isExpression("FieldOffset"));
   const lengthNode = nodes.find(n => n.isExpression() && n.isExpression("FieldLength"));
   const text = `${base.name}${nodes.map(n => n.concatTokens()).join("")}`;
+  const valueOf = (node: Node | undefined) => node === undefined ? []
+    : (node as Node).children.filter(c => !["+", "(", ")"].includes(c.concatTokens()));
+  const textOf = (node: Node | undefined) => valueOf(node).map(c => c.concatTokens()).join("");
   const size = flatLength(base.type);
+  const length0 = textOf(lengthNode);
+  if ((offsetNode === undefined || /^0+$/.test(textOf(offsetNode)))
+      && (lengthNode === undefined || length0 === "*" || (/^\d+$/.test(length0) && Number(length0) === fieldLength(base.type)))) {
+    return base;
+  }
   const flat = base.type.kind !== "string" && base.type.kind !== "xstring";
   if (flat && size === undefined) {
     throw notCompiled(`${text}: offset/length access to a field of type ${base.type.kind} is not compiled yet`, where);
   }
 
-  // the offset or length: an integer or a variable
+  // the offset or length: an integer or a variable; * as length is the rest, as without a length
   const position = (node: Node | undefined): IRLiteral | IRVariable | undefined => {
-    if (node === undefined) {
+    const value = valueOf(node);
+    const valueText = textOf(node);
+    if (node === undefined || valueText === "*") {
       return undefined;
     }
-    const value = (node as Node).children.filter(c => !["+", "(", ")"].includes(c.concatTokens()));
-    const valueText = value.map(c => c.concatTokens()).join("");
     if (/^\d+$/.test(valueText)) {
       return { kind: "literal", type: { kind: "i" }, value: String(parseInt(valueText, 10)) };
     }
@@ -204,6 +212,19 @@ function lowerSubstring(base: IRVariable, nodes: (Node)[],
     default: type = base.type;
   }
   return { kind: "substring", base, offset, length, type };
+}
+
+/** The length of a field of fixed length in characters or bytes, undefined for a string or xstring. */
+function fieldLength(t: IRType): number | undefined {
+  switch (t.kind) {
+    case "p": return t.length;
+    case "b": return 1;
+    case "s": return 2;
+    case "i": return 4;
+    case "int8": case "f": case "decfloat16": case "utclong": return 8;
+    case "decfloat34": return 16;
+  }
+  return flatLength(t);
 }
 
 /** The length in characters or bytes of a flat type with subfields. */

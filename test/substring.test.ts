@@ -101,35 +101,41 @@ for (const [name, body, refused] of refusals) {
   });
 }
 
-// Offset/length access that takes a whole numeric field is valid ABAP, as is u(*) for a utclong; none of it is
-// compiled yet.
-const NUMERIC = `DATA i8 TYPE int8.
-DATA p TYPE p LENGTH 5.
-DATA f TYPE f.
-DATA df16 TYPE decfloat16.
-DATA df34 TYPE decfloat34.
-`;
-const numeric: [string, string, string, string][] = [
-  ["an offset of 0 in an i", "r = i+0.", "i+0", "i"],
-  ["the length * of an i", "r = i(*).", "i(*)", "i"],
-  ["the length of an i", "r = i(4).", "i(4)", "i"],
-  ["an offset and length of an i as target", "i+0(4) = '1'.", "i+0(4)", "i"],
-  ["an int8", "r = i8+0.", "i8+0", "int8"],
-  ["a p", "r = p(5).", "p(5)", "p"],
-  ["an f", "r = f(8).", "f(8)", "f"],
-  ["a decfloat16", "r = df16+0.", "df16+0", "decfloat16"],
-  ["a decfloat34", "r = df34+0.", "df34+0", "decfloat34"],
-  ["in WRITE", "WRITE i+0.", "i+0", "i"],
-  ["in a calculation", "i = i+0 + 1.", "i+0", "i"],
-  ["in a comparison", "IF i+0 = 1.\nENDIF.", "i+0", "i"],
-  ["the length * of a utclong", "r = u(*).", "u(*)", "utclong"],
+// The offsets and lengths of a target come first, then those of the sources, then the calculation
+// (docs/spec/substring.md, "Order"). The single moves and conversions are cells of testdata/substring*.tsv.
+const ordered: [string, string][] = [
+  ["a target before the calculation", "off = 10. rc+off(1) = 1 / i."],
+  ["a target before a compound assignment", "off = 99. n4+off(1) += 1 / i."],
+  ["a source before the calculation", "off = 9. i = 1 / i + n4+off(1)."],
+  ["a source before the calculation into a subfield", "off = 9. rc+0(2) = 1 / i + n4+off(1)."],
 ];
-for (const [name, body, text, type] of numeric) {
-  test(`substring not compiled yet: ${name}`, () => {
-    const result = run("prog", "REPORT zprobe.\n" + DECLARATIONS + NUMERIC + body);
-    const refused = result.refused ?? "";
-    assert.ok(refused.includes(`${text}: offset/length access to a field of type ${type} is not compiled yet`),
-      refused || `built, stdout ${JSON.stringify(result.stdout)}`);
-    assert.doesNotMatch(refused, /syntax check/);
+for (const [name, body] of ordered) {
+  test(`substring order: ${name}`, () => {
+    const result = run("clas", classrun(DECLARATIONS + body));
+    assert.match(result.failed ?? "", /CX_SY_RANGE_OUT_OF_BOUNDS/);
+  });
+}
+
+const calculated: [string, string, string][] = [
+  ["into a subfield, cut on the left as a move into n", "n4+1(3) = 100 / 3. out->write( n4 ).\nn4+1(3) += 999. out->write( n4 ).",
+    "0033\n0032\n"],
+  ["a literal whole d is a date", "i = d+0 - d. out->write( i ).\ni = d(8) - d. out->write( i ).\ni = d+0(*) - d. out->write( i ).",
+    "0 \n0 \n0 \n"],
+  ["the whole of a d through variables is a number", "off = 0. len = 8. i = d+off(len). out->write( i ).\ni = d+off. out->write( i ).",
+    "20240229 \n20240229 \n"],
+  ["a * as the length is the rest", "off = 2. r = s+off(*). out->write( r ).\nr = c5+1(*). out->write( r ).\noff = 8. rc+off(*) = 'XYZ'. out->write( rc ).",
+    "c  d\nb\nabcdefghXY\n"],
+];
+for (const [name, body, stdout] of calculated) {
+  test(`substring: ${name}`, () => {
+    assert.deepEqual(run("clas", classrun(DECLARATIONS + body)), { stdout });
+  });
+}
+
+// Anything but the whole field is a syntax error on a numeric field.
+for (const body of ["r = i+1.", "r = i(2).", "off = 0. r = i+off."]) {
+  test(`substring refused: ${body}`, () => {
+    const result = run("clas", classrun(DECLARATIONS + body));
+    assert.ok(result.refused !== undefined, `built, stdout ${JSON.stringify(result.stdout)}`);
   });
 }

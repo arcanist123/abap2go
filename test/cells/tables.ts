@@ -303,6 +303,50 @@ const valueLiteral: Table = {
   },
 };
 
+/** The data objects of a column name=type[value] ..., declared and set for cell n, and their names. */
+function namedOperands(column: string, n: number): { setup: string[]; names: string[] } {
+  const operands = [...column.matchAll(/(\w+)=([\w.]+)\[([^\]]*)\]/g)];
+  assert.equal(operands.map(m => m[0]).join(" "), column, `operands ${column}`);
+  return {
+    setup: operands.flatMap(([, name, type, value]) => operand(`${name}_${n}`, type, value)),
+    names: operands.map(m => m[1]),
+  };
+}
+
+// target type, subfield, operands, expected
+const substring: Table = {
+  columns: 4,
+  expected: 1,
+  cell([type, subfield, operandColumn], _, n): Cell {
+    const { setup, names } = namedOperands(operandColumn, n);
+    const r = `r_${n}`;
+    const inline = type === "DATA";
+    if (!inline) {
+      setup.push(declare(r, type));
+    }
+    return {
+      setup,
+      tested: [`${inline ? `DATA(${r})` : r} = ${rename(subfield, names, n)}.`],
+      outcome: run => run.end || (inline ? `${run.type(r)}:${run.value(r)}` : run.value(r)),
+    };
+  },
+};
+
+// assignment, operands, expected: the data object a, after an exception as EXC:<class>,<a>
+const substringTarget: Table = {
+  columns: 3,
+  expected: 1,
+  cell([statement, operandColumn], _, n): Cell {
+    const { setup, names } = namedOperands(operandColumn, n);
+    const a = `a_${n}`;
+    return {
+      setup,
+      tested: [`${rename(statement, names, n)}.`],
+      outcome: run => run.end === "" ? run.value(a) : `${run.end},${run.value(a)}`,
+    };
+  },
+};
+
 /** The tables, grouped as the test files run them. */
 export const GROUPS: Record<string, Record<string, Table>> = {
   conversion: {
@@ -321,6 +365,10 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "comparison.tsv": comparison,
     "comparison_random.tsv": comparison,
     "special_comparison.tsv": comparison,
+  },
+  substring: {
+    "substring.tsv": substring,
+    "substring_target.tsv": substringTarget,
   },
   expressions: {
     "comparison_expr.tsv": expressions,
