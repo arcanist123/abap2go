@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [case mapping](#case-mapping).
+Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order).
 
 ## Case mapping
 
@@ -52,6 +52,10 @@ Anything else is a syntax error, numbers, byte-like data objects and calculation
 function returns a `string`.
 
 `sep` defaults to `_`, `min` to 1.
+
+`val` of the four functions is expected to take a constructor expression whose result is not character-like too, converted
+to `string` as the string template gives it, as for `cmax` and `cmin` ([below](#operands-and-results), where the
+cells are).
 
 ### Checks
 
@@ -107,3 +111,82 @@ With `min` 0, every upper case letter from the second character on takes a separ
 
 Not compiled yet (step 9 of the milestone). abaplint refuses a `case` that is not a `c` of length 1
 (arcanist123/abaplint#95); those cells are listed as pending end to end.
+
+## Lengths and character order
+
+`strlen`, `numofchar`, `charlen` (`abenlength_functions`), `xstrlen` (`abendescriptive_functions_binary`), `cmax`,
+`cmin` (`abencmax_cmin_functions`) and `distance` (`abendistance_functions`). `dbmaxlen` is not part of milestone 1.
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`length_functions.tsv`](../../runtime/go/abap/testdata/length_functions.tsv) | 347 | the four length functions: every kind of operand, blanks, surrogates |
+| [`extremum_functions.tsv`](../../runtime/go/abap/testdata/extremum_functions.tsv) | 829 | `cmax` and `cmin`: two to nine arguments, blanks, order, constructor expressions |
+| [`distance.tsv`](../../runtime/go/abap/testdata/distance.tsv) | 1,916 | `distance`: values, `max` of every kind, exceptions, order |
+
+All run on the generic path (`runtime/go/abap/length_test.go`, which also has the cases with halves of a surrogate pair
+that a text file cannot hold) and end to end (`test/cells/`).
+
+### Operands and results
+
+| Function | Argument | Valid | Taken as | Result |
+|---|---|---|---|---|
+| `strlen` | unnamed | character-like | without trailing blanks for `c`, `n`, `d`, `t`; a `string` as it is | `i` |
+| `numofchar` | unnamed | character-like | without trailing blanks, a `string` too | `i` |
+| `charlen` | unnamed | character-like | as a whole, trailing blanks included | `i` |
+| `xstrlen` | unnamed | byte-like: `x` and `xstring` data objects, subfields, `&&` of them, constructor expressions | as a whole | `i` |
+| `cmax`, `cmin` | `val1`, `val2`, up to `val9` without a gap | character-like | as `val` of `to_upper` | `string` |
+| `distance` | `val1`, `val2` | character-like | the same | `i` |
+| `distance` | `max`, optional | a numeric expression position of type `i` | converted to `i` by the conversion table | |
+
+- *Character-like* is a data object, literal, subfield or string expression of `c`, `n`, `d`, `t` or `string`, or a
+  character-like function. A number, a calculation or a numeric function there is a syntax error, as is anything
+  byte-like.
+- For `val1` to `val9` of `cmax` and `cmin`, also a constructor expression whose result is not character-like: it is
+  converted to `string` as the string template gives it (`|{ x }|`, [templates.md](templates.md)), so `-12` for an
+  `i`, not the `12-` of a move. The length functions and `distance` take none (a syntax error).
+- The arguments of the length functions are unnamed: `strlen( val = c )` is a syntax error. Those of the others are
+  named, in any order.
+- No function here sets `sy-subrc` or `sy-fdpos`. A subfield outside its field raises `CX_SY_RANGE_OUT_OF_BOUNDS`.
+
+Every character and length is counted in UTF-16 code units: a character outside the Basic Multilingual Plane counts
+two. Only U+0020 is a blank; U+00A0, U+3000, tabs and line feeds stay.
+
+### `strlen`, `numofchar`, `xstrlen`
+
+The number of characters of the operand as it is taken, or of bytes: an `x` field has its full length. `strlen` and
+`numofchar` differ only for a `string` ending in blanks.
+
+### `charlen`
+
+The number of code units of the first character: 2 where the operand starts with a high surrogate followed by a low
+one, 1 for any other first character, half a pair among them, and 0 for an empty `string`. A blank flat field starts
+with a blank and gives 1.
+
+### `cmax`, `cmin`
+
+The greatest or smallest argument. Texts are compared code unit by code unit from the left, and the first difference
+decides; a text that is the start of a longer one is the smaller. Nothing is padded, so the `string` `a ` is greater
+than `a`. The order is that of the code units, not of the code points: a surrogate pair is smaller than U+E000. The
+locale plays no part.
+
+### `distance`
+
+1. The arguments are evaluated.
+2. With `max`, it is converted to `i`: `CX_SY_CONVERSION_OVERFLOW` beyond its range and for an `f` special value,
+   `CX_SY_CONVERSION_NO_NUMBER` for text that is no number and for a decimal floating point special value.
+3. A `max` of 0 or less: `CX_SY_STRG_PAR_VAL`.
+4. The result is the Levenshtein distance of the two texts in code units (so the distance of a character outside the
+   Basic Multilingual Plane from `a` is 2), or `max` where the distance is greater.
+
+With `max`, the runtime computes only the part of the table that can stay below it, so the time is at most the shorter
+length times twice `max`, plus the length of the longer text.
+
+### Compiler status
+
+`strlen` is compiled as an operand of arithmetic expressions and comparisons and as the source of a move; the others
+wait for step 9 of the milestone. That step also settles the order of exceptions where arguments are expressions: in
+`cmax` and `cmin`, a subfield outside its field is expected to raise before an expression argument written ahead of
+it does, while `distance` evaluates its arguments from `val1` on. abaplint refuses `val8`, `val9`, `max` and the
+constructor expressions above (arcanist123/abaplint#96); their cells are listed as pending end to end.

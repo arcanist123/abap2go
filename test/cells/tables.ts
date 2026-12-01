@@ -347,21 +347,23 @@ const substringTarget: Table = {
   },
 };
 
-// expression, operands, expected: the string the expression gives
-const caseFunction: Table = {
-  columns: 3,
-  expected: 1,
-  cell([expression, operandColumn], _, n): Cell {
-    const { setup, names } = namedOperands(operandColumn, n);
-    const r = `r_${n}`;
-    setup.push(declare(r, "string"));
-    return {
-      setup,
-      tested: [`${r} = ${rename(expression, names, n)}.`],
-      outcome: run => run.end || run.value(r),
-    };
-  },
-};
+// expression, operands, expected: what the expression gives, assigned to a result of the type
+function builtInFunction(type: string): Table {
+  return {
+    columns: 3,
+    expected: 1,
+    cell([expression, operandColumn], _, n): Cell {
+      const { setup, names } = namedOperands(operandColumn, n);
+      const r = `r_${n}`;
+      setup.push(declare(r, type));
+      return {
+        setup,
+        tested: [`${r} = ${rename(expression, names, n)}.`],
+        outcome: run => run.end || run.value(r),
+      };
+    },
+  };
+}
 
 // a UTF-16 code unit and its lower case
 const caseLower: Table = {
@@ -382,9 +384,12 @@ const caseLower: Table = {
 /** The tables, grouped as the test files run them. */
 export const GROUPS: Record<string, Record<string, Table>> = {
   functions: {
-    "case_functions.tsv": caseFunction,
+    "case_functions.tsv": builtInFunction("string"),
     "case_translate.tsv": substringTarget,
     "case_lower.tsv": caseLower,
+    "length_functions.tsv": builtInFunction("i"),
+    "extremum_functions.tsv": builtInFunction("string"),
+    "distance.tsv": builtInFunction("i"),
   },
   conversion: {
     "conversion.tsv": conversion,
