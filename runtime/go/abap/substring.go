@@ -3,7 +3,8 @@ package abap
 // Offset/length access (dobj+off(len), dobj+off, dobj(len)) and strlen( ). Offsets and lengths count characters
 // (UTF-16 code units, see text.go) for the text kinds and bytes for x and xstring.
 //
-// The subfield of c is a c, of n, d and t an n, of x an x, of string a string and of xstring an xstring. A
+// The subfield of c is a c, of n, d and t an n, of x an x, of string a string and of xstring an xstring; a subfield
+// that is the whole of a flat field has the field's type, so a whole d or t stays a d or t. A
 // subfield of a flat field must lie within it and be at least one character or byte long; a subfield of a string
 // or xstring lies within its current length and may be empty. Anything else raises CX_SY_RANGE_OUT_OF_BOUNDS.
 
@@ -35,6 +36,9 @@ func Substring(t Type, v string, off, length int32, hasLength bool) (Type, strin
 	}
 	if off < 0 || length < minLength || off > size || length > size-off {
 		panic(errRangeOutOfBounds)
+	}
+	if flat && off == 0 && length == size {
+		return t, v // the whole field keeps its type, also when variables give the bounds: a d stays a d
 	}
 	sub := v[int(off)*w : int(off+length)*w]
 	switch t.Kind {

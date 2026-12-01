@@ -240,7 +240,11 @@ through the dump, and the lowering imports nothing from abaplint.
      an `f` set from the text `-0.0` pending on that conversion. Not compiled yet. With these, the numeric functions
      of the milestone are specified and run on the generic path
    - subfields: `spec/substring.md` with a table of cells, offset and length on every kind, the whole-field forms
-     (`u(*)`, `i+0`, `i(4)`), static and variable bounds, and bounds beyond the range of `i`
+     (`u(*)`, `i+0`, `i(4)`), static and variable bounds, and bounds beyond the range of `i`. Done 2026-12-01:
+     [spec/substring.md](spec/substring.md), 1,525 cells (`substring.tsv`, `substring_target.tsv`), every one passing
+     on the generic path; end to end 1,503 pass, 18 inline declarations are not compiled yet and 4 whole-field forms of
+     a `utclong` are refused by abaplint (arcanist123/abaplint#93). The whole-field forms with literals are compiled as
+     the field, and `*` as a length; before, `d+0`, `d(8)` and `t+0(6)` compiled to a subfield of type `n`
    - the text, byte, length, bit and `utclong` functions and the string and byte processing statements:
      `spec/functions.md` and its cells, the case mapping over non-ASCII characters settled first
    - `DESCRIBE FIELD`: `spec/describe.md` and its cells
@@ -258,9 +262,8 @@ through the dump, and the lowering imports nothing from abaplint.
    overflow checks, all checked against every cell, the special values included. A test asserts that the Go of every
    end-to-end program has no call of the generic path. The benchmarks are recorded before and after
 6. [ ] **Declarations and moves**: `CONSTANTS`, `TYPES`, every data element and domain of the package, inline
-   declarations, `MOVE`, `CLEAR`, `CONV`, `EXACT`, `abap_true` and `abap_false`, `sy-subrc`; the whole-field
-   subfields (`u(*)`, `i+0`, `i(4)`, compiled as the field); the six transpiler fixtures that move a literal, run
-   as written. Before them, in abaplint, the types the compiler would take over wrongly: an operand after a
+   declarations, `MOVE`, `CLEAR`, `CONV`, `EXACT`, `abap_true` and `abap_false`, `sy-subrc`; the six
+   transpiler fixtures that move a literal, run as written. Before them, in abaplint, the types the compiler would take over wrongly: an operand after a
    constructor expression (`CONV i( 1 ) + p` typed `i`, arcanist123/abaplint#17), a constant as offset or length
    (arcanist123/abaplint#18) and an inline declaration from a calculation with a text operand (`DATA(x) = i * '2'.`
    typed `i`, arcanist123/abaplint#22). #18 (PR abaplint#4850; the rest is arcanist123/abaplint#24 to #27) and #22
@@ -278,8 +281,8 @@ through the dump, and the lowering imports nothing from abaplint.
      all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN` (the checks of fork #4 to #6 are not
      ported to layer 2: invalid code is undefined since 2026-11-29)
 9. [ ] **Built-in functions and string statements**, compiled on the static path
-10. [ ] **Subfields and `DESCRIBE FIELD`**: the whole-field forms compiled as the field, the bounds beyond the range
-    of `i` as specified, `DESCRIBE FIELD` as constants of the build
+10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i` on the
+    static path, `DESCRIBE FIELD` as constants of the build
 11. [ ] **Close**: every transpiler fixture within the milestone runs, every exit criterion is checked off, and the
     benchmarks are recorded here
 
@@ -603,8 +606,8 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
   - a layer 2 check goes once an abaplint release reports its case in every form; its tests then expect abaplint's
     finding
   - not syntax checks: the scope pass (next item), and in the lowering the refusals of valid code not compiled yet, a `utclong` after
-    `WHEN` against a calculated `CASE` operand (`caseValue` in `src/lower_cond.ts`) and a subfield of a numeric type
-    (`lowerSubstring`), which could be compiled as the whole field
+    `WHEN` against a calculated `CASE` operand (`caseValue` in `src/lower_cond.ts`). A subfield of a numeric type is
+    compiled as the field since 2026-12-01 where it is the whole field, see step 4
 - [ ] **the scope pass, `src/scope/`**: valid ABAP that abap2go does not compile by design, reported before the
   lowering under its own heading (decided 2026-11-28, [aot_for_abap.md](aot_for_abap.md), "Four kinds of refusal")
   - [x] the pass (2026-11-28): `scope()` in `src/scope/index.ts`, called in `src/load.ts` after layer 2. The
@@ -808,7 +811,8 @@ first of this kind.
   raises the catchable `CX_SY_CONVERSION_OVERFLOW` (`CX_SY_CONVERSION_NO_NUMBER` for text that is no number). ABAP is
   expected to differ by type: a runtime error for `int8`, `p` and text, while an `f` or a decimal floating point
   number raises nothing and the passes do not follow from the value. To be specified, then made a runtime error or
-  matched; offsets and lengths of subfields, which are converted the same way, need the same look
+  matched. Offsets and lengths of subfields are settled (2026-12-01, [spec/substring.md](spec/substring.md), "Offset
+  and length operands")
 - [ ] `READ TABLE … BINARY SEARCH` on a table not sorted by the search key: decided by the same rule when it is
   compiled. With duplicates in a correctly sorted table the keyword documentation specifies the first hit (lowest
   line number), so that case is exact, not open

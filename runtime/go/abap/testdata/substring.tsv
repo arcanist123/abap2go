@@ -1,0 +1,952 @@
+# Subfields as sources, see docs/spec/substring.md.
+# Columns: target type, subfield, operands, expected: the target after `r = <subfield>.` or EXC:<class>. With
+# the target DATA the statement is `DATA(r) = <subfield>.` and the expected result type:value.
+# Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv.
+# variable offsets and lengths, absent and * included, on every kind with subfields
+string	a(*)	a=c5[abcde]	[abcde]
+string	a(l)	a=c5[abcde] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=c5[abcde] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=c5[abcde] l=i[1]	[a]
+string	a(l)	a=c5[abcde] l=i[2]	[ab]
+string	a(l)	a=c5[abcde] l=i[4]	[abcd]
+string	a(l)	a=c5[abcde] l=i[5]	[abcde]
+string	a(l)	a=c5[abcde] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=c5[abcde] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[-1] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=i[0]	[abcde]
+string	a+o(*)	a=c5[abcde] o=i[0]	[abcde]
+string	a+o(l)	a=c5[abcde] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[0] l=i[1]	[a]
+string	a+o(l)	a=c5[abcde] o=i[0] l=i[2]	[ab]
+string	a+o(l)	a=c5[abcde] o=i[0] l=i[4]	[abcd]
+string	a+o(l)	a=c5[abcde] o=i[0] l=i[5]	[abcde]
+string	a+o(l)	a=c5[abcde] o=i[0] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=i[1]	[bcde]
+string	a+o(*)	a=c5[abcde] o=i[1]	[bcde]
+string	a+o(l)	a=c5[abcde] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[1] l=i[1]	[b]
+string	a+o(l)	a=c5[abcde] o=i[1] l=i[2]	[bc]
+string	a+o(l)	a=c5[abcde] o=i[1] l=i[4]	[bcde]
+string	a+o(l)	a=c5[abcde] o=i[1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=i[4]	[e]
+string	a+o(*)	a=c5[abcde] o=i[4]	[e]
+string	a+o(l)	a=c5[abcde] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[4] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[4] l=i[1]	[e]
+string	a+o(l)	a=c5[abcde] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[4] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[4] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[4] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=c5[abcde] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[5] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[5] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=c5[abcde] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[6] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[abcde] o=i[6] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(*)	a=c5[ b d]	[ b d]
+string	a(l)	a=c5[ b d] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=c5[ b d] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=c5[ b d] l=i[1]	[]
+string	a(l)	a=c5[ b d] l=i[2]	[ b]
+string	a(l)	a=c5[ b d] l=i[4]	[ b d]
+string	a(l)	a=c5[ b d] l=i[5]	[ b d]
+string	a(l)	a=c5[ b d] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[ b d] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=c5[ b d] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[-1] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[ b d] o=i[0]	[ b d]
+string	a+o(*)	a=c5[ b d] o=i[0]	[ b d]
+string	a+o(l)	a=c5[ b d] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[0] l=i[1]	[]
+string	a+o(l)	a=c5[ b d] o=i[0] l=i[2]	[ b]
+string	a+o(l)	a=c5[ b d] o=i[0] l=i[4]	[ b d]
+string	a+o(l)	a=c5[ b d] o=i[0] l=i[5]	[ b d]
+string	a+o(l)	a=c5[ b d] o=i[0] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[ b d] o=i[1]	[b d]
+string	a+o(*)	a=c5[ b d] o=i[1]	[b d]
+string	a+o(l)	a=c5[ b d] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[1] l=i[1]	[b]
+string	a+o(l)	a=c5[ b d] o=i[1] l=i[2]	[b]
+string	a+o(l)	a=c5[ b d] o=i[1] l=i[4]	[b d]
+string	a+o(l)	a=c5[ b d] o=i[1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[ b d] o=i[4]	[]
+string	a+o(*)	a=c5[ b d] o=i[4]	[]
+string	a+o(l)	a=c5[ b d] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[4] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[4] l=i[1]	[]
+string	a+o(l)	a=c5[ b d] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[4] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[4] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[4] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[ b d] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=c5[ b d] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[5] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[5] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[ b d] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=c5[ b d] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[6] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=c5[ b d] o=i[6] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(*)	a=n5[01234]	[01234]
+string	a(l)	a=n5[01234] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=n5[01234] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=n5[01234] l=i[1]	[0]
+string	a(l)	a=n5[01234] l=i[2]	[01]
+string	a(l)	a=n5[01234] l=i[4]	[0123]
+string	a(l)	a=n5[01234] l=i[5]	[01234]
+string	a(l)	a=n5[01234] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=n5[01234] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=n5[01234] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[-1] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=n5[01234] o=i[0]	[01234]
+string	a+o(*)	a=n5[01234] o=i[0]	[01234]
+string	a+o(l)	a=n5[01234] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[0] l=i[1]	[0]
+string	a+o(l)	a=n5[01234] o=i[0] l=i[2]	[01]
+string	a+o(l)	a=n5[01234] o=i[0] l=i[4]	[0123]
+string	a+o(l)	a=n5[01234] o=i[0] l=i[5]	[01234]
+string	a+o(l)	a=n5[01234] o=i[0] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=n5[01234] o=i[1]	[1234]
+string	a+o(*)	a=n5[01234] o=i[1]	[1234]
+string	a+o(l)	a=n5[01234] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[1] l=i[1]	[1]
+string	a+o(l)	a=n5[01234] o=i[1] l=i[2]	[12]
+string	a+o(l)	a=n5[01234] o=i[1] l=i[4]	[1234]
+string	a+o(l)	a=n5[01234] o=i[1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=n5[01234] o=i[4]	[4]
+string	a+o(*)	a=n5[01234] o=i[4]	[4]
+string	a+o(l)	a=n5[01234] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[4] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[4] l=i[1]	[4]
+string	a+o(l)	a=n5[01234] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[4] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[4] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[4] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=n5[01234] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=n5[01234] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[5] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[5] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=n5[01234] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=n5[01234] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[6] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=n5[01234] o=i[6] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(*)	a=d[20240229]	[20240229]
+i	a(*)	a=d[20240229]	738946
+string	a(l)	a=d[20240229] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a(l)	a=d[20240229] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=d[20240229] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a(l)	a=d[20240229] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=d[20240229] l=i[1]	[2]
+i	a(l)	a=d[20240229] l=i[1]	2
+string	a(l)	a=d[20240229] l=i[2]	[20]
+i	a(l)	a=d[20240229] l=i[2]	20
+string	a(l)	a=d[20240229] l=i[7]	[2024022]
+i	a(l)	a=d[20240229] l=i[7]	2024022
+string	a(l)	a=d[20240229] l=i[8]	[20240229]
+i	a(l)	a=d[20240229] l=i[8]	738946
+string	a(l)	a=d[20240229] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a(l)	a=d[20240229] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=d[20240229] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o	a=d[20240229] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=d[20240229] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(*)	a=d[20240229] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[-1] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[-1] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[-1] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[-1] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=d[20240229] o=i[0]	[20240229]
+i	a+o	a=d[20240229] o=i[0]	738946
+string	a+o(*)	a=d[20240229] o=i[0]	[20240229]
+i	a+o(*)	a=d[20240229] o=i[0]	738946
+string	a+o(l)	a=d[20240229] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[0] l=i[1]	[2]
+i	a+o(l)	a=d[20240229] o=i[0] l=i[1]	2
+string	a+o(l)	a=d[20240229] o=i[0] l=i[2]	[20]
+i	a+o(l)	a=d[20240229] o=i[0] l=i[2]	20
+string	a+o(l)	a=d[20240229] o=i[0] l=i[7]	[2024022]
+i	a+o(l)	a=d[20240229] o=i[0] l=i[7]	2024022
+string	a+o(l)	a=d[20240229] o=i[0] l=i[8]	[20240229]
+i	a+o(l)	a=d[20240229] o=i[0] l=i[8]	738946
+string	a+o(l)	a=d[20240229] o=i[0] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[0] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=d[20240229] o=i[1]	[0240229]
+i	a+o	a=d[20240229] o=i[1]	240229
+string	a+o(*)	a=d[20240229] o=i[1]	[0240229]
+i	a+o(*)	a=d[20240229] o=i[1]	240229
+string	a+o(l)	a=d[20240229] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[1] l=i[1]	[0]
+i	a+o(l)	a=d[20240229] o=i[1] l=i[1]	0
+string	a+o(l)	a=d[20240229] o=i[1] l=i[2]	[02]
+i	a+o(l)	a=d[20240229] o=i[1] l=i[2]	2
+string	a+o(l)	a=d[20240229] o=i[1] l=i[7]	[0240229]
+i	a+o(l)	a=d[20240229] o=i[1] l=i[7]	240229
+string	a+o(l)	a=d[20240229] o=i[1] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[1] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[1] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[1] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=d[20240229] o=i[7]	[9]
+i	a+o	a=d[20240229] o=i[7]	9
+string	a+o(*)	a=d[20240229] o=i[7]	[9]
+i	a+o(*)	a=d[20240229] o=i[7]	9
+string	a+o(l)	a=d[20240229] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[7] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[7] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[7] l=i[1]	[9]
+i	a+o(l)	a=d[20240229] o=i[7] l=i[1]	9
+string	a+o(l)	a=d[20240229] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[7] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[7] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[7] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[7] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[7] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[7] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=d[20240229] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o	a=d[20240229] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=d[20240229] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(*)	a=d[20240229] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[8] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[8] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[8] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[8] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[8] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[8] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=d[20240229] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o	a=d[20240229] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=d[20240229] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(*)	a=d[20240229] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[9] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[9] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[9] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[9] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=d[20240229] o=i[9] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=d[20240229] o=i[9] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(*)	a=t[123456]	[123456]
+i	a(*)	a=t[123456]	45296
+string	a(l)	a=t[123456] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a(l)	a=t[123456] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=t[123456] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a(l)	a=t[123456] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=t[123456] l=i[1]	[1]
+i	a(l)	a=t[123456] l=i[1]	1
+string	a(l)	a=t[123456] l=i[2]	[12]
+i	a(l)	a=t[123456] l=i[2]	12
+string	a(l)	a=t[123456] l=i[5]	[12345]
+i	a(l)	a=t[123456] l=i[5]	12345
+string	a(l)	a=t[123456] l=i[6]	[123456]
+i	a(l)	a=t[123456] l=i[6]	45296
+string	a(l)	a=t[123456] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a(l)	a=t[123456] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=t[123456] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o	a=t[123456] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=t[123456] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(*)	a=t[123456] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=t[123456] o=i[0]	[123456]
+i	a+o	a=t[123456] o=i[0]	45296
+string	a+o(*)	a=t[123456] o=i[0]	[123456]
+i	a+o(*)	a=t[123456] o=i[0]	45296
+string	a+o(l)	a=t[123456] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[0] l=i[1]	[1]
+i	a+o(l)	a=t[123456] o=i[0] l=i[1]	1
+string	a+o(l)	a=t[123456] o=i[0] l=i[2]	[12]
+i	a+o(l)	a=t[123456] o=i[0] l=i[2]	12
+string	a+o(l)	a=t[123456] o=i[0] l=i[5]	[12345]
+i	a+o(l)	a=t[123456] o=i[0] l=i[5]	12345
+string	a+o(l)	a=t[123456] o=i[0] l=i[6]	[123456]
+i	a+o(l)	a=t[123456] o=i[0] l=i[6]	45296
+string	a+o(l)	a=t[123456] o=i[0] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[0] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=t[123456] o=i[1]	[23456]
+i	a+o	a=t[123456] o=i[1]	23456
+string	a+o(*)	a=t[123456] o=i[1]	[23456]
+i	a+o(*)	a=t[123456] o=i[1]	23456
+string	a+o(l)	a=t[123456] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[1] l=i[1]	[2]
+i	a+o(l)	a=t[123456] o=i[1] l=i[1]	2
+string	a+o(l)	a=t[123456] o=i[1] l=i[2]	[23]
+i	a+o(l)	a=t[123456] o=i[1] l=i[2]	23
+string	a+o(l)	a=t[123456] o=i[1] l=i[5]	[23456]
+i	a+o(l)	a=t[123456] o=i[1] l=i[5]	23456
+string	a+o(l)	a=t[123456] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=t[123456] o=i[5]	[6]
+i	a+o	a=t[123456] o=i[5]	6
+string	a+o(*)	a=t[123456] o=i[5]	[6]
+i	a+o(*)	a=t[123456] o=i[5]	6
+string	a+o(l)	a=t[123456] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[5] l=i[1]	[6]
+i	a+o(l)	a=t[123456] o=i[5] l=i[1]	6
+string	a+o(l)	a=t[123456] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[5] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[5] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[5] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[5] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=t[123456] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o	a=t[123456] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=t[123456] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(*)	a=t[123456] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[6] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[6] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[6] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[6] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=t[123456] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o	a=t[123456] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=t[123456] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(*)	a=t[123456] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[7] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[7] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[7] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[7] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[7] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[7] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[7] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[7] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=t[123456] o=i[7] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+i	a+o(l)	a=t[123456] o=i[7] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a(*)	a=x5[0102030405]	0102030405
+xstring	a(l)	a=x5[0102030405] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a(l)	a=x5[0102030405] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a(l)	a=x5[0102030405] l=i[1]	01
+xstring	a(l)	a=x5[0102030405] l=i[2]	0102
+xstring	a(l)	a=x5[0102030405] l=i[4]	01020304
+xstring	a(l)	a=x5[0102030405] l=i[5]	0102030405
+xstring	a(l)	a=x5[0102030405] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=x5[0102030405] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(*)	a=x5[0102030405] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[-1] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=x5[0102030405] o=i[0]	0102030405
+xstring	a+o(*)	a=x5[0102030405] o=i[0]	0102030405
+xstring	a+o(l)	a=x5[0102030405] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[0] l=i[1]	01
+xstring	a+o(l)	a=x5[0102030405] o=i[0] l=i[2]	0102
+xstring	a+o(l)	a=x5[0102030405] o=i[0] l=i[4]	01020304
+xstring	a+o(l)	a=x5[0102030405] o=i[0] l=i[5]	0102030405
+xstring	a+o(l)	a=x5[0102030405] o=i[0] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=x5[0102030405] o=i[1]	02030405
+xstring	a+o(*)	a=x5[0102030405] o=i[1]	02030405
+xstring	a+o(l)	a=x5[0102030405] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[1] l=i[1]	02
+xstring	a+o(l)	a=x5[0102030405] o=i[1] l=i[2]	0203
+xstring	a+o(l)	a=x5[0102030405] o=i[1] l=i[4]	02030405
+xstring	a+o(l)	a=x5[0102030405] o=i[1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=x5[0102030405] o=i[4]	05
+xstring	a+o(*)	a=x5[0102030405] o=i[4]	05
+xstring	a+o(l)	a=x5[0102030405] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[4] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[4] l=i[1]	05
+xstring	a+o(l)	a=x5[0102030405] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[4] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[4] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[4] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=x5[0102030405] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(*)	a=x5[0102030405] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[5] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[5] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=x5[0102030405] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(*)	a=x5[0102030405] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[6] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=x5[0102030405] o=i[6] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(*)	a=string[abc d ]	[abc d ]
+string	a(l)	a=string[abc d ] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=string[abc d ] l=i[0]	[]
+string	a(l)	a=string[abc d ] l=i[1]	[a]
+string	a(l)	a=string[abc d ] l=i[2]	[ab]
+string	a(l)	a=string[abc d ] l=i[5]	[abc d]
+string	a(l)	a=string[abc d ] l=i[6]	[abc d ]
+string	a(l)	a=string[abc d ] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=string[abc d ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=string[abc d ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=string[abc d ] o=i[0]	[abc d ]
+string	a+o(*)	a=string[abc d ] o=i[0]	[abc d ]
+string	a+o(l)	a=string[abc d ] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[0] l=i[0]	[]
+string	a+o(l)	a=string[abc d ] o=i[0] l=i[1]	[a]
+string	a+o(l)	a=string[abc d ] o=i[0] l=i[2]	[ab]
+string	a+o(l)	a=string[abc d ] o=i[0] l=i[5]	[abc d]
+string	a+o(l)	a=string[abc d ] o=i[0] l=i[6]	[abc d ]
+string	a+o(l)	a=string[abc d ] o=i[0] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=string[abc d ] o=i[1]	[bc d ]
+string	a+o(*)	a=string[abc d ] o=i[1]	[bc d ]
+string	a+o(l)	a=string[abc d ] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[1] l=i[0]	[]
+string	a+o(l)	a=string[abc d ] o=i[1] l=i[1]	[b]
+string	a+o(l)	a=string[abc d ] o=i[1] l=i[2]	[bc]
+string	a+o(l)	a=string[abc d ] o=i[1] l=i[5]	[bc d ]
+string	a+o(l)	a=string[abc d ] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=string[abc d ] o=i[5]	[ ]
+string	a+o(*)	a=string[abc d ] o=i[5]	[ ]
+string	a+o(l)	a=string[abc d ] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[5] l=i[0]	[]
+string	a+o(l)	a=string[abc d ] o=i[5] l=i[1]	[ ]
+string	a+o(l)	a=string[abc d ] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[5] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[5] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=string[abc d ] o=i[6]	[]
+string	a+o(*)	a=string[abc d ] o=i[6]	[]
+string	a+o(l)	a=string[abc d ] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[6] l=i[0]	[]
+string	a+o(l)	a=string[abc d ] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[6] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[6] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=string[abc d ] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=string[abc d ] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[7] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[7] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[7] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[7] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[abc d ] o=i[7] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(*)	a=string[]	[]
+string	a(l)	a=string[] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=string[] l=i[0]	[]
+string	a(l)	a=string[] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(l)	a=string[] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=string[] o=i[0]	[]
+string	a+o(*)	a=string[] o=i[0]	[]
+string	a+o(l)	a=string[] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[0] l=i[0]	[]
+string	a+o(l)	a=string[] o=i[0] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[0] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=string[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(*)	a=string[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(l)	a=string[] o=i[1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a(*)	a=xstring[0A0B0C0D0E]	0A0B0C0D0E
+xstring	a(l)	a=xstring[0A0B0C0D0E] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a(l)	a=xstring[0A0B0C0D0E] l=i[0]	
+xstring	a(l)	a=xstring[0A0B0C0D0E] l=i[1]	0A
+xstring	a(l)	a=xstring[0A0B0C0D0E] l=i[2]	0A0B
+xstring	a(l)	a=xstring[0A0B0C0D0E] l=i[4]	0A0B0C0D
+xstring	a(l)	a=xstring[0A0B0C0D0E] l=i[5]	0A0B0C0D0E
+xstring	a(l)	a=xstring[0A0B0C0D0E] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=xstring[0A0B0C0D0E] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(*)	a=xstring[0A0B0C0D0E] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[-1] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=xstring[0A0B0C0D0E] o=i[0]	0A0B0C0D0E
+xstring	a+o(*)	a=xstring[0A0B0C0D0E] o=i[0]	0A0B0C0D0E
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[0] l=i[0]	
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[0] l=i[1]	0A
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[0] l=i[2]	0A0B
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[0] l=i[4]	0A0B0C0D
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[0] l=i[5]	0A0B0C0D0E
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[0] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=xstring[0A0B0C0D0E] o=i[1]	0B0C0D0E
+xstring	a+o(*)	a=xstring[0A0B0C0D0E] o=i[1]	0B0C0D0E
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[1] l=i[0]	
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[1] l=i[1]	0B
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[1] l=i[2]	0B0C
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[1] l=i[4]	0B0C0D0E
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=xstring[0A0B0C0D0E] o=i[4]	0E
+xstring	a+o(*)	a=xstring[0A0B0C0D0E] o=i[4]	0E
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[4] l=i[0]	
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[4] l=i[1]	0E
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[4] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[4] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[4] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=xstring[0A0B0C0D0E] o=i[5]	
+xstring	a+o(*)	a=xstring[0A0B0C0D0E] o=i[5]	
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[5] l=i[0]	
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[5] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[5] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=xstring[0A0B0C0D0E] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(*)	a=xstring[0A0B0C0D0E] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[6] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[0A0B0C0D0E] o=i[6] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a(*)	a=xstring[]	
+xstring	a(l)	a=xstring[] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a(l)	a=xstring[] l=i[0]	
+xstring	a(l)	a=xstring[] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a(l)	a=xstring[] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=xstring[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(*)	a=xstring[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=xstring[] o=i[0]	
+xstring	a+o(*)	a=xstring[] o=i[0]	
+xstring	a+o(l)	a=xstring[] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[0] l=i[0]	
+xstring	a+o(l)	a=xstring[] o=i[0] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[0] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o	a=xstring[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(*)	a=xstring[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+o(l)	a=xstring[] o=i[1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+# literal offsets and lengths
+string	a+1(2)	a=c5[abcde]	[bc]
+string	a+1(*)	a=c5[abcde]	[bcde]
+string	a+1	a=c5[abcde]	[bcde]
+string	a(2)	a=c5[abcde]	[ab]
+string	a+4(1)	a=c5[abcde]	[e]
+string	a+4(*)	a=c5[abcde]	[e]
+string	a+1(2)	a=n5[12345]	[23]
+string	a+1	a=n5[12345]	[2345]
+string	a+4(2)	a=d[20240229]	[02]
+string	a+6	a=d[20240229]	[29]
+string	a+2(2)	a=t[123456]	[34]
+string	a+2	a=t[123456]	[3456]
+xstring	a+1(2)	a=x4[01020304]	0203
+xstring	a+3	a=x4[01020304]	04
+string	a+1(2)	a=string[abcde]	[bc]
+string	a+5	a=string[abcde]	[]
+string	a+1(0)	a=string[abcde]	[]
+string	a(0)	a=string[abcde]	[]
+string	a+1(*)	a=string[abcde]	[bcde]
+xstring	a+1(2)	a=xstring[01020304]	0203
+xstring	a+4	a=xstring[01020304]	
+xstring	a+4(0)	a=xstring[01020304]	
+string	a+5(l)	a=c5[abcde] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+6(l)	a=c5[abcde] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(6)	a=c5[abcde] o=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+xstring	a+4(l)	a=x4[01020304] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o(5)	a=string[abcde] o=i[0]	[abcde]
+string	a+5(l)	a=string[abcde] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+# inline declarations: DATA(r) = <subfield>. declares r with the type of the subfield
+DATA	a+1(2)	a=c5[abcde]	c2:[bc]
+DATA	a+1(*)	a=c5[abcde]	c4:[bcde]
+DATA	a+1	a=c5[abcde]	c4:[bcde]
+DATA	a(5)	a=c5[abcde]	c5:[abcde]
+DATA	a+1	a=n5[12345]	n4:[2345]
+DATA	a+0(8)	a=d[20240229]	d:[20240229]
+DATA	a+0	a=d[20240229]	d:[20240229]
+DATA	a(*)	a=d[20240229]	d:[20240229]
+DATA	a+4(2)	a=d[20240229]	n2:[02]
+DATA	a+0(6)	a=t[123456]	t:[123456]
+DATA	a+2	a=t[123456]	n4:[3456]
+DATA	a+1(2)	a=x4[01020304]	x2:0203
+DATA	a+0	a=x4[01020304]	x4:01020304
+DATA	a+o(l)	a=string[abcde] o=i[0] l=i[2]	string:[ab]
+DATA	a+0	a=string[abcde]	string:[abcde]
+DATA	a+1(0)	a=string[abcde]	string:[]
+DATA	a+o	a=xstring[01020304] o=i[0]	xstring:01020304
+DATA	a(*)	a=xstring[01020304]	xstring:01020304
+# the whole field: a+0, a(*), a+0(*), a(L) and a+0(L) with L the length of the field, on every kind
+i	a+0	a=i[258]	258
+i	a(*)	a=i[258]	258
+i	a+0(*)	a=i[258]	258
+i	a(4)	a=i[258]	258
+i	a+0(4)	a=i[258]	258
+int8	a+0	a=int8[-9000000000]	-9000000000
+int8	a(*)	a=int8[-9000000000]	-9000000000
+int8	a+0(*)	a=int8[-9000000000]	-9000000000
+int8	a(8)	a=int8[-9000000000]	-9000000000
+int8	a+0(8)	a=int8[-9000000000]	-9000000000
+b	a+0	a=b[200]	200
+b	a(*)	a=b[200]	200
+b	a+0(*)	a=b[200]	200
+b	a(1)	a=b[200]	200
+b	a+0(1)	a=b[200]	200
+s	a+0	a=s[-3]	-3
+s	a(*)	a=s[-3]	-3
+s	a+0(*)	a=s[-3]	-3
+s	a(2)	a=s[-3]	-3
+s	a+0(2)	a=s[-3]	-3
+p5.2	a+0	a=p5.2[-1.50]	-1.50
+p5.2	a(*)	a=p5.2[-1.50]	-1.50
+p5.2	a+0(*)	a=p5.2[-1.50]	-1.50
+p5.2	a(5)	a=p5.2[-1.50]	-1.50
+p5.2	a+0(5)	a=p5.2[-1.50]	-1.50
+f	a+0	a=f[1.5]	3FF8000000000000
+f	a(*)	a=f[1.5]	3FF8000000000000
+f	a+0(*)	a=f[1.5]	3FF8000000000000
+f	a(8)	a=f[1.5]	3FF8000000000000
+f	a+0(8)	a=f[1.5]	3FF8000000000000
+decfloat16	a+0	a=decfloat16[1.50]	1.50E+0000
+decfloat16	a(*)	a=decfloat16[1.50]	1.50E+0000
+decfloat16	a+0(*)	a=decfloat16[1.50]	1.50E+0000
+decfloat16	a(8)	a=decfloat16[1.50]	1.50E+0000
+decfloat16	a+0(8)	a=decfloat16[1.50]	1.50E+0000
+decfloat34	a+0	a=decfloat34[-2.50]	-2.50E+0000
+decfloat34	a(*)	a=decfloat34[-2.50]	-2.50E+0000
+decfloat34	a+0(*)	a=decfloat34[-2.50]	-2.50E+0000
+decfloat34	a(16)	a=decfloat34[-2.50]	-2.50E+0000
+decfloat34	a+0(16)	a=decfloat34[-2.50]	-2.50E+0000
+utclong	a+0	a=utclong[2024-02-29 12:34:56.1234567]	2024-02-29 12:34:56.1234567
+utclong	a(*)	a=utclong[2024-02-29 12:34:56.1234567]	2024-02-29 12:34:56.1234567
+utclong	a+0(*)	a=utclong[2024-02-29 12:34:56.1234567]	2024-02-29 12:34:56.1234567
+utclong	a(8)	a=utclong[2024-02-29 12:34:56.1234567]	2024-02-29 12:34:56.1234567
+utclong	a+0(8)	a=utclong[2024-02-29 12:34:56.1234567]	2024-02-29 12:34:56.1234567
+string	a+0	a=c5[abcde]	[abcde]
+string	a(*)	a=c5[abcde]	[abcde]
+string	a+0(*)	a=c5[abcde]	[abcde]
+string	a(5)	a=c5[abcde]	[abcde]
+string	a+0(5)	a=c5[abcde]	[abcde]
+string	a+0	a=c5[ b d]	[ b d]
+string	a(*)	a=c5[ b d]	[ b d]
+string	a+0(*)	a=c5[ b d]	[ b d]
+string	a(5)	a=c5[ b d]	[ b d]
+string	a+0(5)	a=c5[ b d]	[ b d]
+string	a+0	a=n5[01234]	[01234]
+string	a(*)	a=n5[01234]	[01234]
+string	a+0(*)	a=n5[01234]	[01234]
+string	a(5)	a=n5[01234]	[01234]
+string	a+0(5)	a=n5[01234]	[01234]
+string	a+0	a=d[20240229]	[20240229]
+i	a+0	a=d[20240229]	738946
+string	a(*)	a=d[20240229]	[20240229]
+i	a(*)	a=d[20240229]	738946
+string	a+0(*)	a=d[20240229]	[20240229]
+i	a+0(*)	a=d[20240229]	738946
+string	a(8)	a=d[20240229]	[20240229]
+i	a(8)	a=d[20240229]	738946
+string	a+0(8)	a=d[20240229]	[20240229]
+i	a+0(8)	a=d[20240229]	738946
+string	a+0	a=t[123456]	[123456]
+i	a+0	a=t[123456]	45296
+string	a(*)	a=t[123456]	[123456]
+i	a(*)	a=t[123456]	45296
+string	a+0(*)	a=t[123456]	[123456]
+i	a+0(*)	a=t[123456]	45296
+string	a(6)	a=t[123456]	[123456]
+i	a(6)	a=t[123456]	45296
+string	a+0(6)	a=t[123456]	[123456]
+i	a+0(6)	a=t[123456]	45296
+xstring	a+0	a=x5[0102030405]	0102030405
+xstring	a(*)	a=x5[0102030405]	0102030405
+xstring	a+0(*)	a=x5[0102030405]	0102030405
+xstring	a(5)	a=x5[0102030405]	0102030405
+xstring	a+0(5)	a=x5[0102030405]	0102030405
+string	a+0	a=string[abc d ]	[abc d ]
+string	a(*)	a=string[abc d ]	[abc d ]
+string	a+0(*)	a=string[abc d ]	[abc d ]
+string	a+0	a=string[]	[]
+string	a(*)	a=string[]	[]
+string	a+0(*)	a=string[]	[]
+xstring	a+0	a=xstring[0A0B0C0D0E]	0A0B0C0D0E
+xstring	a(*)	a=xstring[0A0B0C0D0E]	0A0B0C0D0E
+xstring	a+0(*)	a=xstring[0A0B0C0D0E]	0A0B0C0D0E
+xstring	a+0	a=xstring[]	
+xstring	a(*)	a=xstring[]	
+xstring	a+0(*)	a=xstring[]	
+# an offset or length of another type is converted to i, then the bounds are checked
+string	a+o	a=c5[abcde] o=i[1]	[bcde]
+string	a(o)	a=c5[abcde] o=i[1]	[a]
+string	a+o	a=c5[abcde] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=i[5]	[abcde]
+string	a+o	a=c5[abcde] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=int8[1]	[bcde]
+string	a(o)	a=c5[abcde] o=int8[1]	[a]
+string	a+o	a=c5[abcde] o=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a(o)	a=c5[abcde] o=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o	a=c5[abcde] o=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a(o)	a=c5[abcde] o=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o	a=c5[abcde] o=b[1]	[bcde]
+string	a(o)	a=c5[abcde] o=b[1]	[a]
+string	a+o	a=c5[abcde] o=s[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=s[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=s[2]	[cde]
+string	a(o)	a=c5[abcde] o=s[2]	[ab]
+string	a+o	a=c5[abcde] o=p16.2[1.40]	[bcde]
+string	a(o)	a=c5[abcde] o=p16.2[1.40]	[a]
+string	a+o	a=c5[abcde] o=p16.2[1.50]	[cde]
+string	a(o)	a=c5[abcde] o=p16.2[1.50]	[ab]
+string	a+o	a=c5[abcde] o=p16.2[2.50]	[de]
+string	a(o)	a=c5[abcde] o=p16.2[2.50]	[abc]
+string	a+o	a=c5[abcde] o=p16.2[-0.40]	[abcde]
+string	a(o)	a=c5[abcde] o=p16.2[-0.40]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=p16.2[-0.50]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=p16.2[-0.50]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=p16.2[4.49]	[e]
+string	a(o)	a=c5[abcde] o=p16.2[4.49]	[abcd]
+string	a+o	a=c5[abcde] o=p16.2[4.50]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=p16.2[4.50]	[abcde]
+string	a+o	a=c5[abcde] o=p16.2[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a(o)	a=c5[abcde] o=p16.2[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o	a=c5[abcde] o=f[1.5]	[cde]
+string	a(o)	a=c5[abcde] o=f[1.5]	[ab]
+string	a+o	a=c5[abcde] o=f[2.5]	[de]
+string	a(o)	a=c5[abcde] o=f[2.5]	[abc]
+string	a+o	a=c5[abcde] o=f[-0.4]	[abcde]
+string	a(o)	a=c5[abcde] o=f[-0.4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=f[-0.5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=f[-0.5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=f[1E10]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a(o)	a=c5[abcde] o=f[1E10]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o	a=c5[abcde] o=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a(o)	a=c5[abcde] o=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o	a=c5[abcde] o=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a(o)	a=c5[abcde] o=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o	a=c5[abcde] o=decfloat16[1.5]	[cde]
+string	a(o)	a=c5[abcde] o=decfloat16[1.5]	[ab]
+string	a+o	a=c5[abcde] o=decfloat16[2.5]	[de]
+string	a(o)	a=c5[abcde] o=decfloat16[2.5]	[abc]
+string	a+o	a=c5[abcde] o=decfloat16[-0.4]	[abcde]
+string	a(o)	a=c5[abcde] o=decfloat16[-0.4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=decfloat16[1E10]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a(o)	a=c5[abcde] o=decfloat16[1E10]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o	a=c5[abcde] o=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a(o)	a=c5[abcde] o=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a+o	a=c5[abcde] o=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a(o)	a=c5[abcde] o=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a+o	a=c5[abcde] o=decfloat34[2]	[cde]
+string	a(o)	a=c5[abcde] o=decfloat34[2]	[ab]
+string	a+o	a=c5[abcde] o=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a(o)	a=c5[abcde] o=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o	a=c5[abcde] o=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a(o)	a=c5[abcde] o=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a+o	a=c5[abcde] o=c12[ 1 ]	[bcde]
+string	a(o)	a=c5[abcde] o=c12[ 1 ]	[a]
+string	a+o	a=c5[abcde] o=c12[1.5]	[cde]
+string	a(o)	a=c5[abcde] o=c12[1.5]	[ab]
+string	a+o	a=c5[abcde] o=c12[]	[abcde]
+string	a(o)	a=c5[abcde] o=c12[]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=c12[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a(o)	a=c5[abcde] o=c12[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a+o	a=c5[abcde] o=c12[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a(o)	a=c5[abcde] o=c12[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o	a=c5[abcde] o=c12[1-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=c12[1-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=c12[+2]	[cde]
+string	a(o)	a=c5[abcde] o=c12[+2]	[ab]
+string	a+o	a=c5[abcde] o=c12[1E0]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a(o)	a=c5[abcde] o=c12[1E0]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a+o	a=c5[abcde] o=n3[002]	[cde]
+string	a(o)	a=c5[abcde] o=n3[002]	[ab]
+string	a+o	a=c5[abcde] o=n3[000]	[abcde]
+string	a(o)	a=c5[abcde] o=n3[000]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=d[00010101]	[abcde]
+string	a(o)	a=c5[abcde] o=d[00010101]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=d[00010103]	[cde]
+string	a(o)	a=c5[abcde] o=d[00010103]	[ab]
+string	a+o	a=c5[abcde] o=d[20240229]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=d[20240229]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=d[00000000]	[abcde]
+string	a(o)	a=c5[abcde] o=d[00000000]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=t[000002]	[cde]
+string	a(o)	a=c5[abcde] o=t[000002]	[ab]
+string	a+o	a=c5[abcde] o=t[000100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=t[000100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=string[2]	[cde]
+string	a(o)	a=c5[abcde] o=string[2]	[ab]
+string	a+o	a=c5[abcde] o=string[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a(o)	a=c5[abcde] o=string[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a+o	a=c5[abcde] o=string[]	[abcde]
+string	a(o)	a=c5[abcde] o=string[]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=string[2.5]	[de]
+string	a(o)	a=c5[abcde] o=string[2.5]	[abc]
+string	a+o	a=c5[abcde] o=string[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=string[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=x1[02]	[cde]
+string	a(o)	a=c5[abcde] o=x1[02]	[ab]
+string	a+o	a=c5[abcde] o=x1[FF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=x1[FF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=x4[00000002]	[cde]
+string	a(o)	a=c5[abcde] o=x4[00000002]	[ab]
+string	a+o	a=c5[abcde] o=x4[FFFFFFFF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=x4[FFFFFFFF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=x6[000000000002]	[cde]
+string	a(o)	a=c5[abcde] o=x6[000000000002]	[ab]
+string	a+o	a=c5[abcde] o=xstring[02]	[cde]
+string	a(o)	a=c5[abcde] o=xstring[02]	[ab]
+string	a+o	a=c5[abcde] o=xstring[]	[abcde]
+string	a(o)	a=c5[abcde] o=xstring[]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=xstring[FF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=xstring[FF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a+o	a=c5[abcde] o=xstring[0102030405]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+string	a(o)	a=c5[abcde] o=xstring[0102030405]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+# the offset is converted first, then the length, then the bounds are checked
+string	a+o(l)	a=c8[abcdefgh] o=string[abc] l=int8[3000000000]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a+o(l)	a=c8[abcdefgh] o=int8[3000000000] l=string[abc]	EXC:CX_SY_CONVERSION_OVERFLOW
+string	a+o(l)	a=c8[abcdefgh] o=i[99] l=string[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a+o(l)	a=c8[abcdefgh] o=string[abc] l=i[99]	EXC:CX_SY_CONVERSION_NO_NUMBER
+string	a+o(l)	a=c8[abcdefgh] o=i[99] l=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW

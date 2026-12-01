@@ -744,6 +744,9 @@ abaplint (main `af7440a`, default config, `v757`).
 
 ### Valid ABAP mistreated
 
+- [ ] [arcanist123/abaplint#93](https://github.com/arcanist123/abaplint/issues/93) `u(8)` and `u+0(8)` of a `utclong`,
+  the whole field, are reported as a substring the type does not permit
+  ([spec/substring.md](spec/substring.md), "The whole field")
 - [ ] **[#1809](https://github.com/abaplint/abaplint/issues/1809)** a macro of the same name in two methods: the
   second call expands the first definition, `"foo" not found`; macros need scoping by position (keyword
   documentation: a macro is valid from its DEFINE onward). Valid code is expanded wrongly
@@ -771,6 +774,10 @@ abaplint (main `af7440a`, default config, `v757`).
 ### Invalid ABAP accepted
 
 No error from check_syntax where ABAP is expected to give one:
+- [ ] [arcanist123/abaplint#93](https://github.com/arcanist123/abaplint/issues/93) a `utclong` as offset or length of a
+  substring
+- [ ] [arcanist123/abaplint#94](https://github.com/arcanist123/abaplint/issues/94) an inline declaration from a
+  substring of a flat field whose length is not static
 - [ ] **[#2088](https://github.com/abaplint/abaplint/issues/2088)** rest: assignment to an IMPORTING (by reference)
   parameter or a constant is reported; `SORT itab`, `APPEND ... TO itab` and `CLEAR text` on IMPORTING parameters
   are not. Overlaps [#2097](https://github.com/abaplint/abaplint/issues/2097) /

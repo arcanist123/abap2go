@@ -801,6 +801,10 @@ from the program.
       converted to it: a special value raises as in a move into an `i` (`CX_SY_CONVERSION_OVERFLOW`,
       `CX_SY_CONVERSION_NO_NUMBER`), before the bounds are checked, instead of `CX_SY_RANGE_OUT_OF_BOUNDS` from an
       `f` and an offset of 0 from a decimal floating point number.
+    - Every other offset or length that does not convert to `i` raises the exception of the conversion too
+      (`CX_SY_CONVERSION_OVERFLOW` beyond the range of `i`, `CX_SY_CONVERSION_NO_NUMBER` for text that is no number),
+      the offset before the length and both before the bounds are checked (2026-12-01,
+      [spec/substring.md](spec/substring.md)).
     - `log( )` and `log10( )` of an `f` zero raise `CX_SY_ARG_OUT_OF_DOMAIN`, as every argument outside the
       definition range (> 0) does, for `f` as for `decfloat34`.
     - `abs( )` and `frac( )` of a text with more than 14 decimals, outside an arithmetic expression, give a `p` with
