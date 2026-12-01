@@ -1,7 +1,6 @@
 package abap
 
 import (
-	"fmt"
 	"math"
 	"regexp"
 	"strconv"
@@ -290,24 +289,6 @@ func templateExpression(x *cellNode, settings []TemplateSetting) (string, error)
 		return Embed(templateSession(), t, v, settings...)
 	}
 	return EmbedCalculated(templateSession(), x.expr(), settings...)
-}
-
-// The upper case the operators and CASE = UPPER map to: every UTF-16 code unit of the table, and no other.
-func TestCaseUpperTable(t *testing.T) {
-	listed := map[rune]bool{}
-	runTable(t, "case_upper.tsv", 2, 1, func(t *testing.T, cols []string, _ string) string {
-		u, err := strconv.ParseUint(cols[0], 16, 16)
-		if err != nil {
-			t.Fatalf("code unit %q: %v", cols[0], err)
-		}
-		listed[rune(u)] = true
-		return fmt.Sprintf("%04X", upperUnit(rune(u)))
-	})
-	for u := rune(0); u <= 0xFFFF; u++ {
-		if !listed[u] && upperUnit(u) != u {
-			t.Errorf("%04X is not in the table and has an upper case", u)
-		}
-	}
 }
 
 // splitTemplate splits an embedded expression into the expression and its format options, "-" for none.

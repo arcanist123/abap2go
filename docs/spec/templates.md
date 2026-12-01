@@ -177,8 +177,8 @@ those options' rows below.
 
    `CASE = UPPER` and `CASE = LOWER` map every UTF-16 code unit of the text as `to_upper( )` and `to_lower( )` do,
    for every code unit of the Basic Multilingual Plane. The upper case is that of
-   [`case_upper.tsv`](../../runtime/go/abap/testdata/case_upper.tsv) ([comparison.md](comparison.md)); the lower case
-   comes with `spec/functions.md`. `ǅ` is `Ǆ` in upper case, `İ` is `i` in lower case, and `ß`, `ﬃ` and characters
+   [`case_upper.tsv`](../../runtime/go/abap/testdata/case_upper.tsv), the lower case that of
+   [`case_lower.tsv`](../../runtime/go/abap/testdata/case_lower.tsv) ([functions.md](functions.md), "Case mapping"). `ǅ` is `Ǆ` in upper case, `İ` is `i` in lower case, and `ß`, `ﬃ` and characters
    outside the Basic Multilingual Plane stay as they are. The hexadecimal digits of `x` and `xstring` are affected
    (`0aff`). In the text of a number the only letters are those of an exponent, which the options of
    [the next section](#numbers-decimals-style-exponent) add: `CASE = LOWER` gives `1.5e+03`, and a value that

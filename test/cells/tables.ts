@@ -347,8 +347,45 @@ const substringTarget: Table = {
   },
 };
 
+// expression, operands, expected: the string the expression gives
+const caseFunction: Table = {
+  columns: 3,
+  expected: 1,
+  cell([expression, operandColumn], _, n): Cell {
+    const { setup, names } = namedOperands(operandColumn, n);
+    const r = `r_${n}`;
+    setup.push(declare(r, "string"));
+    return {
+      setup,
+      tested: [`${r} = ${rename(expression, names, n)}.`],
+      outcome: run => run.end || run.value(r),
+    };
+  },
+};
+
+// a UTF-16 code unit and its lower case
+const caseLower: Table = {
+  columns: 2,
+  expected: 1,
+  cell([upper], want, n): Cell {
+    const a = `a_${n}`;
+    const r = `r_${n}`;
+    const unit = (hex: string) => String.fromCharCode(parseInt(hex, 16));
+    return {
+      setup: [declare(a, "c1"), `${a} = \`${unit(upper)}\`.`, declare(r, "string")],
+      tested: [`${r} = to_lower( ${a} ).`],
+      outcome: run => run.end || (run.value(r) === unit(want) ? want : run.value(r)),
+    };
+  },
+};
+
 /** The tables, grouped as the test files run them. */
 export const GROUPS: Record<string, Record<string, Table>> = {
+  functions: {
+    "case_functions.tsv": caseFunction,
+    "case_translate.tsv": substringTarget,
+    "case_lower.tsv": caseLower,
+  },
   conversion: {
     "conversion.tsv": conversion,
     "conversion_edges.tsv": conversion,
