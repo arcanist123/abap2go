@@ -678,6 +678,22 @@ from the program.
      machine. For `tan`, `asin`, `acos` and `atan` the version whose other functions are ported is correctly rounded
      in every case tried, so both choices agree. A difference in the last place does not reach a `p` result field of 12 decimals or fewer in four
      million random arguments.
+     *Reviewed (2026-12-01):* "the current platform" means that ABAP itself fixes no last bit for these functions.
+     The C library's forms with and without fused multiply-add also differ for `**`, `exp` and `log` (in about one
+     random argument in 1,300, 2,200 and 12,000), so one ABAP installation is expected to give other last bits on
+     another processor, with another library version or on another operating system. No implementation can match
+     "ABAP's" bits, and abap2go does not try to: what it fixes is a result that is the same on every target and less
+     than one unit in the last place from the exact value, at little cost. The functions as decided do that. Go's
+     `math` package does not reliably: the Go compiler may fuse a multiplication and an addition on arm64, ppc64le,
+     s390x and amd64 with `GOAMD64=v3`, so its results can change with the target, and its `math.Pow` is far less
+     accurate for large exponents (for bases between 0.5 and 2, up to 8 units in the last place from the ported `**`
+     with exponents within 10, 73 within 100 and 524 within 700). It is not faster than the ports either: the ported
+     `**` takes about a quarter of the time of `math.Pow`, `exp` half that of `math.Exp`, `log` about two thirds that
+     of `math.Log`. Correct
+     rounding of the trigonometric functions costs 3 to 5 ns per call over `math.Sin`, `math.Cos` and `math.Atan`,
+     and `tan` about four times the time of `math.Tan` (about 40 ns against 11 ns), small next to the moves and
+     conversions around a call. The choice is kept as decided; switching the ported functions to correct rounding
+     would gain nothing a program can rely on.
      *Decimal floating point (2026-11-30):* `exp`, `log` and `log10` in `decfloat34` reproduce IBM's decNumber
      library, ported to Go, rather than being correctly rounded ([spec/calculation.md](spec/calculation.md), "Calculation type
      decfloat34").
