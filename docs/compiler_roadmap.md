@@ -246,7 +246,22 @@ through the dump, and the lowering imports nothing from abaplint.
      a `utclong` are refused by abaplint (arcanist123/abaplint#93). The whole-field forms with literals are compiled as
      the field, and `*` as a length; before, `d+0`, `d(8)` and `t+0(6)` compiled to a subfield of type `n`
    - the text, byte, length, bit and `utclong` functions and the string and byte processing statements:
-     `spec/functions.md` and its cells, the case mapping over non-ASCII characters settled first
+     `spec/functions.md` and its cells. Split by subject (2026-12-01), so that a statement is specified together with
+     the function that does the same; the statements in character and byte mode, with the `sy-subrc` and `sy-fdpos`
+     they set. In this order, the case mapping first:
+     - case mapping over the non-ASCII characters: `to_upper`, `to_lower`, `to_mixed`, `from_mixed` and `TRANSLATE …
+       TO UPPER CASE` and `TO LOWER CASE`
+     - lengths and character order: `strlen`, `xstrlen`, `numofchar`, `charlen`, `cmax`, `cmin`, `distance`
+     - parts and rearrangements: `substring` and its variants, `repeat`, `reverse`, `insert`
+     - moving and exchanging characters: `condense`, `shift_left`, `shift_right`, `translate` and the statements
+       `CONDENSE`, `SHIFT`, `TRANSLATE … USING` and `OVERLAY`
+     - joining and splitting: `CONCATENATE` (with `SEPARATED BY` and `RESPECTING BLANKS`), `SPLIT` into fields and
+       `segment`
+     - search and replace without `regex` or `pcre`: `find`, `count`, `contains` and its variants, `replace` and the
+       statements `FIND` and `REPLACE`
+     - `escape`
+     - bits: `bit-set`, `boolx`, `SET BIT`, `GET BIT`
+     - time stamps: `utclong_add`, `utclong_diff`, `utclong_current`
    - `DESCRIBE FIELD`: `spec/describe.md` and its cells
    - what is specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
      and the 72 pending cells (7 conversions, 65 `VALUE` start values). `IS INITIAL` and the string, byte and bit
