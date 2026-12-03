@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting).
+Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace).
 
 ## Case mapping
 
@@ -481,6 +481,139 @@ whose result holds half a surrogate pair is not listed: the format has no notati
 - Truncation that cuts a surrogate pair is not listed (see above).
 - An argument that is an expression (`1 / z`, a template, a nested function) is not part of the cells; the order in which
   arguments are evaluated and checked is settled with step 9 of the milestone, with the other functions.
+
+### Compiler status
+
+Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+
+## Search and replace
+
+The functions `find`, `find_end`, `find_any_of`, `find_any_not_of` (`abensearch_functions`), `count`, `count_any_of`,
+`count_any_not_of` (`abencount_functions`), `contains`, `contains_any_of`, `contains_any_not_of`
+(`abencontains_functions`) and `replace` (`abenreplace_functions`), and the statements `FIND` and `REPLACE` with a
+substring (`abapfind`, `abapreplace`), in character and, for the statements, byte mode. The `pcre`, `regex` and `xpath`
+forms, `FIND` and `REPLACE` with `PCRE` or `REGEX`, `SUBMATCHES`, `RESULTS` and the forms `IN TABLE` are not part of
+milestone 1.
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`find_functions.tsv`](../../runtime/go/abap/testdata/find_functions.tsv) | 6,510 | `find`, `find_end`, `find_any_of`, `find_any_not_of`: every character kind of `val` and `sub`, blanks, empty operands, characters outside the Basic Multilingual Plane, `case`, `occ` from -4 to 2, `off` and `len` at and beyond the boundaries, numeric arguments of other kinds, the order of the checks |
+| [`count_functions.tsv`](../../runtime/go/abap/testdata/count_functions.tsv) | 1,452 | `count`, `count_any_of`, `count_any_not_of`, the same operands with `off` and `len` |
+| [`contains_functions.tsv`](../../runtime/go/abap/testdata/contains_functions.tsv) | 9,019 | `contains` with `sub`, `start` and `end`, `contains_any_of` and `contains_any_not_of`, with `case`, `occ`, `off` and `len` |
+| [`replace_functions.tsv`](../../runtime/go/abap/testdata/replace_functions.tsv) | 5,533 | `replace` with `sub`, `with`, `case` and `occ`, and with `off`, `len` and `with` |
+| [`find_statement.tsv`](../../runtime/go/abap/testdata/find_statement.tsv) | 1,749 | `FIND` with `FIRST OCCURRENCE`, `ALL OCCURRENCES`, `SECTION`, `IGNORING CASE`, `MATCH COUNT`, `MATCH OFFSET` and `MATCH LENGTH`, in character and byte mode, targets of other kinds, numeric operands of every kind |
+| [`replace_statement.tsv`](../../runtime/go/abap/testdata/replace_statement.tsv) | 4,769 | `REPLACE` with a substring and `REPLACE SECTION`, in character and byte mode, into fields of every kind and length, with the `REPLACEMENT` additions |
+
+All run on the generic path (`runtime/go/abap/strsearch_test.go`) and end to end (`test/cells/`). The expected column
+of a function is the `i` or the string it gives, of a predicate function `true` or `false`. That of a statement lists
+the data objects of the cell after it as `name=value`, text and byte strings in `[]`, then ` sy-subrc=<n>`; after an
+exception `EXC:<class>` and the data objects, and `DUMP:<name>` where the program ends with a runtime error.
+
+### Operands
+
+- `val`, `sub`, `with` and the substring and replacement of the statements are character-like (byte-like in byte mode).
+  A flat argument of a function is taken without its trailing blanks, a `string` as it is; so is the substring and the
+  replacement text of a statement in character mode. In byte mode every operand is taken as it is.
+- The data object `dobj` of `FIND` and `REPLACE` is taken as it is: a flat field with its trailing blanks.
+- `off`, `len` and `occ` are numeric expression positions of type `i`, converted by the conversion table: an `f`
+  infinity, NaN or value beyond `i` and any other value beyond `i` raise `CX_SY_CONVERSION_OVERFLOW`, a decimal floating
+  point infinity or NaN and a text that is no number `CX_SY_CONVERSION_NO_NUMBER`. The `OFFSET` and `LENGTH` of `SECTION`
+  are converted the same way, and a value that does not convert ends the program with the runtime error of the
+  conversion (`CONVT_OVERFLOW`, `CONVT_NO_NUMBER`, `BCD_OVERFLOW`), as the places of `SHIFT` do.
+- Characters, offsets and lengths are UTF-16 code units, bytes in byte mode. The comparison is by code unit; `case =
+  abap_false` and `IGNORING CASE` map both texts to upper case first ([case mapping](#case-mapping)).
+- The functions set neither `sy-subrc` nor `sy-fdpos`; `FIND` and `REPLACE` set `sy-subrc` and leave `sy-fdpos` alone.
+
+### The search range of the functions
+
+`off` and `len` name the range searched: by default from 0 to the end. Where `occ` is negative, the range is read from
+its end: `off` is where it ends (by default the end of the text) and `len` how far it reaches back (by default to the
+start). An `off` or `len` below 0, an `off` beyond the end and a range not within the text raise
+`CX_SY_RANGE_OUT_OF_BOUNDS`.
+
+The trailing blanks of a flat `val` are cut off as long as no `off` above 0 is given and `occ` is not negative. With an
+`off` above 0 or a negative `occ`, `find`, `find_end`, `find_any_of`, `find_any_not_of` and the `count` functions take
+the field as it is, its trailing blanks included: `find( val = c8 sub = ` ` occ = -1 )` with `c8` holding `abcabc` is 7,
+and `off = 5 len = 3` is a range within it.
+
+The arguments are converted first, `off`, `len`, `occ` in this order; then an empty `sub` (where it is not allowed) and
+an `occ` of 0 raise `CX_SY_STRG_PAR_VAL`; then the range is checked.
+
+### `find`, `find_end`, `find_any_of`, `find_any_not_of`
+
+- `find` is the offset, in the whole text, of the `occ`-th occurrence of `sub` in the range, from the left, from the
+  right for a negative `occ`; occurrences do not overlap, each direction starting at its own end. `find_end` is the
+  offset behind it. An empty `sub` raises `CX_SY_STRG_PAR_VAL`; no occurrence gives -1.
+- `find_any_of` is the offset of the `occ`-th character in the range that is one of `sub`, `find_any_not_of` of the one
+  that is not; -1 where there is none. An empty `sub` holds no character: `find_any_of` gives -1, and for
+  `find_any_not_of` every character counts, its result then being the offset counted from the start of the range
+  (`find_any_not_of( val = 'abcabcabc' sub = '' off = 5 )` is 0).
+
+### `count`, `count_any_of`, `count_any_not_of`
+
+The number of occurrences of `sub` in the range (`count`, not overlapping; an empty `sub` raises `CX_SY_STRG_PAR_VAL`),
+or of the characters that are (`count_any_of`) or are not (`count_any_not_of`) in `sub`. With an empty `sub` both set
+functions give 0.
+
+### `contains`, `contains_any_of`, `contains_any_not_of`
+
+- True where the range holds at least `occ` (default 1) matches. `occ` of 0 or below raises `CX_SY_STRG_PAR_VAL`, so
+  does an empty `sub`, `start` or `end` of `contains`.
+- With `sub` the matches can be anywhere; with `start` they follow one another from the start of the range, with `end`
+  they end it, one before the other.
+- With `end` the range is read from its end, as for a negative `occ` above: `off` is where it ends (by default the end of
+  the text) and `len` how far it reaches back. `contains( val = 'abcabcabc' end = 'bc' off = 0 )` is false, `off = 0 len = 1`
+  raises `CX_SY_RANGE_OUT_OF_BOUNDS`.
+- A match of `contains_any_of` is one character of `sub`, of `contains_any_not_of` one that is not. An empty `sub` holds
+  no character: `contains_any_of` is false, `contains_any_not_of` true wherever the range has enough characters.
+- The trailing blanks of a flat `val` are always cut off.
+
+### `replace`
+
+- With `sub`: the `occ`-th occurrence (default 1; from the right for a negative `occ`) replaced by `with`, all of them,
+  not overlapping, for an `occ` of 0. No occurrence leaves `val`. An empty `sub` raises `CX_SY_STRG_PAR_VAL`, after `occ`
+  is converted. The `off`/`len` range does not apply.
+- With `off` and `len`: the `len` characters from `off` replaced; `off` alone inserts `with` there, `len` alone replaces
+  the first `len` characters. A range not within `val` raises `CX_SY_RANGE_OUT_OF_BOUNDS`.
+- The result is a `string`.
+
+### `FIND`
+
+`FIND [{FIRST OCCURRENCE}|{ALL OCCURRENCES} OF] [SUBSTRING] sub IN [SECTION [OFFSET off] [LENGTH len] OF] dobj
+[IN {CHARACTER|BYTE} MODE] [{RESPECTING|IGNORING} CASE] [MATCH COUNT mcnt] [MATCH OFFSET moff] [MATCH LENGTH mlen]`
+
+- The section is `dobj` from `off` (default 0) for `len` units (default, and for a `len` of -1, up to the end). A
+  negative `off`, an `off` beyond the end, a `len` below -1 and a section not within `dobj` raise
+  `CX_SY_RANGE_OUT_OF_BOUNDS`.
+- The first occurrence, or all of them from the left without overlapping, is looked for. An empty substring (also a
+  flat one of blanks) is found before the first unit of the section, with `ALL OCCURRENCES` it raises
+  `CX_SY_FIND_INFINITE_LOOP`.
+- `sy-subrc` is 0 where an occurrence is found, 4 otherwise. `mcnt` takes the number of occurrences (1 without `ALL
+  OCCURRENCES`), 0 where there is none; `moff` and `mlen` the offset and length of the last one, and keep their value
+  where there is none. A target of another type than `i` takes the number by the conversion table.
+
+### `REPLACE`
+
+`REPLACE [{FIRST OCCURRENCE}|{ALL OCCURRENCES} OF] [SUBSTRING] sub IN [SECTION ... OF] dobj WITH new [IN {CHARACTER|BYTE}
+MODE] [{RESPECTING|IGNORING} CASE] [REPLACEMENT COUNT rcnt] [REPLACEMENT OFFSET roff] [REPLACEMENT LENGTH rlen]` and
+`REPLACE SECTION [OFFSET off] [LENGTH len] OF dobj WITH new [IN {CHARACTER|BYTE} MODE]`
+
+- The occurrences are found as by `FIND` (`CX_SY_REPLACE_INFINITE_LOOP` for an empty substring with `ALL OCCURRENCES`)
+  and replaced by `new` in an interim result without a length limit. `REPLACE SECTION` replaces the section.
+- A `string` or `xstring` takes the interim result. A flat field takes it padded with blanks (the byte 0 in byte mode)
+  or truncated on the right; `sy-subrc` is 2 where the part cut off holds a character other than a blank (in byte mode:
+  any byte), else 0. Without an occurrence `dobj` is unchanged and `sy-subrc` is 4.
+- `rcnt`, `roff` and `rlen` describe the replacements that begin within the value stored: their number, and the offset
+  and length of the last one, the length cut where the field ends. `roff` and `rlen` keep their value without a
+  replacement; `rcnt` is then 0.
+- A field of kind `n`, `d` or `t` takes the characters as they are.
+
+### Open points
+
+- An argument that is an expression (a template, a calculation, a nested function) is not part of the cells; the order
+  in which arguments are evaluated is settled with step 9 of the milestone.
 
 ### Compiler status
 

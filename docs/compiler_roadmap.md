@@ -276,7 +276,12 @@ through the dump, and the lowering imports nothing from abaplint.
        Not compiled yet; end to end every cell is unsupported. The forms with an internal table (`LINES OF`, `INTO TABLE`,
        `concat_lines_of( )`) wait for the internal tables, `INTO DATA(r)` for the declarations of step 6
      - search and replace without `regex` or `pcre`: `find`, `count`, `contains` and its variants, `replace` and the
-       statements `FIND` and `REPLACE`
+       statements `FIND` and `REPLACE`. Done 2026-12-03: [spec/functions.md](spec/functions.md), "Search and replace",
+       29,032 cells (`find_functions.tsv`, `count_functions.tsv`, `contains_functions.tsv`, `replace_functions.tsv`,
+       `find_statement.tsv`, `replace_statement.tsv`), every one passing on the generic path. Not compiled yet; end to end
+       every cell is unsupported. `off`, `len`, `occ` and the `SECTION` of the statements follow the conversion table for
+       `f` and decimal floating point values (decision in [aot_for_abap.md](aot_for_abap.md), "Documentation enforced
+       behaviour")
      - `escape`
      - bits: `bit-set`, `boolx`, `SET BIT`, `GET BIT`
      - time stamps: `utclong_add`, `utclong_diff`, `utclong_current`
