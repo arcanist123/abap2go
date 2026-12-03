@@ -11,7 +11,7 @@ and Time Fields*, *Time Stamp Fields*); the details below go further than the do
 *Known gaps*), in the Go runtime,
 [`runtime/go/abap/conv.go`](../../runtime/go/abap/conv.go), one implementation per cell for static and generic
 operands (`abap.Convert`). The test cases are
-[`testdata/conversion.tsv`](../../runtime/go/abap/testdata/conversion.tsv) (7,449 cells, chosen at the edges of
+[`testdata/conversion.tsv`](../../runtime/go/abap/testdata/conversion.tsv) (7,453 cells, chosen at the edges of
 each rule), [`testdata/conversion_random.tsv`](../../runtime/go/abap/testdata/conversion_random.tsv) (4,275
 cells from random values), [`testdata/conversion_edges.tsv`](../../runtime/go/abap/testdata/conversion_edges.tsv)
 (2,102 cells at and beyond the ranges of the integer, p and n targets) and
@@ -96,8 +96,9 @@ not.
 - the text `-0` gives +0, while `-0.0` and `-1E-400` give -0.
 
 **stamp** (target utclong): `YYYY-MM-DD`, a blank or `T` (upper case), `hh:mm:ss`, optionally a point or comma and 0
-to 7 digits of fraction, then only blanks. A blank text is the initial value. `24:00:00` is the next day; seconds
-60 and minutes 60 are errors, as are leading blanks, `Z`, a fraction of 8 digits and a five-digit year. The date
+to 7 digits of fraction, more only if the further digits are zeros (`.12345670`, `.1234567000`), then only blanks.
+A blank text is the initial value. `24:00:00` is the next day; seconds 60 and minutes 60 are errors, as are leading
+blanks, `Z`, an eighth digit of fraction that is not 0 and a five-digit year. The date
 follows the calendar described under d below, except that the ten days 1582-10-05 to 1582-10-14 are refused. A
 time within the last second of that calendar, `9999-12-31 23:59:59` with or without a fraction, is expected to give
 the largest value, with the fraction `.9999999`. The exception is `CX_SY_CONVERSION_NO_DATE_TIME`.
