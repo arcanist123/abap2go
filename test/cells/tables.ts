@@ -42,6 +42,57 @@ const conversion: Table = {
   },
 };
 
+/**
+ * Whether `EXACT` between operands of these types is a syntax error with static types: the pairs that raise
+ * CX_SY_CONVERSION_EXACT_NOT_SUP with a generic operand, and a utclong into a c too short for any time stamp, which
+ * raises CX_SY_CONVERSION_DATA_LOSS then (docs/spec/exact.md).
+ */
+function exactRefused(source: string, target: string, want: string): boolean {
+  const c = /^c(\d+)$/.exec(target);
+  return want.startsWith("EXC:CX_SY_CONVERSION_EXACT_NOT_SUP") || source === "utclong" && c !== null && +c[1] < 27;
+}
+
+// source type, source value, target type[start value], expected: the cells of conversion.tsv under EXACT
+const exact: Table = {
+  columns: 4,
+  expected: 1,
+  cell([source, value, target], want, n): Cell {
+    if (value.startsWith("[@x")) {
+      return { unsupported: "a p field with the bytes given, which a declaration cannot set" };
+    }
+    const a = `a_${n}`;
+    const r = `r_${n}`;
+    const { type, value: start } = typed(target);
+    const setup = operand(a, source, unbracket(value));
+    setup.push(declare(r, type));
+    if (start !== undefined) {
+      setup.push(`DATA hr_${n} TYPE string.`, `hr_${n} = \`${start}\`.`, `${r} = hr_${n}.`);
+    }
+    return {
+      setup,
+      tested: [`${r} = EXACT #( ${a} ).`],
+      want: exactRefused(source, type, want) ? "SYNTAX" : undefined,
+      outcome: run => run.end === "" ? run.value(r) : start !== undefined ? `${run.end},${run.value(r)}` : run.end,
+    };
+  },
+};
+
+// source type, target type, OK or the syntax check's verdict on `EXACT` between them
+const exactSyntax: Table = {
+  columns: 3,
+  expected: 1,
+  cell([source, target], want, n): Cell {
+    const a = `a_${n}`;
+    const r = `r_${n}`;
+    return {
+      setup: [declare(a, source), declare(r, target)],
+      tested: [`${r} = EXACT #( ${a} ).`],
+      want: want === "SYNTAX:NOT_COMPATIBLE" ? "SYNTAX" : "OK",
+      outcome: run => run.end === "" ? "OK" : run.end,
+    };
+  },
+};
+
 /** The statements on a result field that name it themselves: the assignment operators and their siblings. */
 const ASSIGNMENT_OPERATOR = /^(?:r )?([-+*/]= .*)$/;
 const ARITHMETIC_STATEMENT = /^(ADD|SUBTRACT|MULTIPLY|DIVIDE)\b/;
@@ -552,6 +603,10 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "conversion_random.tsv": conversion,
     "conversion_target.tsv": conversion,
     "special_conversion.tsv": conversion,
+    "exact_conversion.tsv": exact,
+    "exact_extra.tsv": exact,
+    "exact_target.tsv": exact,
+    "exact_syntax.tsv": exactSyntax,
   },
   calculation: {
     "calculation.tsv": calculation,

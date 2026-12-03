@@ -310,12 +310,20 @@ through the dump, and the lowering imports nothing from abaplint.
      generic path and in the end-to-end runner of `value_literal.tsv`, and no cell of `testdata/pending/` is left.
      `EXACT` of a data object is `abap.ConvertExact` (`exact.go`): the special values of the cells of
      `special_calculation.tsv` (252 cells) and a numeric value that the move rounds, `CX_SY_CONVERSION_ROUNDING`;
-     the other checks of the lossless assignment (valid and suitable values per kind) stay to be specified with their
-     cells. `boolc( )`, `xsdbool( )` and `utclong_current( )` are operands of the generic path's test runner only,
+     the other checks of the lossless assignment are the next item. `boolc( )`, `xsdbool( )` and `utclong_current( )` are operands of the generic path's test runner only,
      they are not compiled yet. The start values of `VALUE` are `abap.MustStart` (`start.go`). The last second of
      9999-12-31 is the largest time stamp, a text `-0.0` and `-1E-400` give the negative zero in `f`, and an `f`
      operand keeps the sign of a zero when a calculation in `decfloat34` takes it over (`nmax( )`, `nmin( )`).
      `IS INITIAL` and the string, byte and bit operators with `sy-fdpos` run on the generic path since 2026-11-29
+   - the lossless assignment, `EXACT` of a data object: `spec/exact.md` and its cells. Done 2026-12-03:
+     [spec/exact.md](spec/exact.md), the refused pairs (kinds and lengths), the valid values of each source kind, the
+     suitable values of each target kind and the order of the checks, 22,770 cells (`exact_conversion.tsv`, the cells
+     of `conversion.tsv` under `EXACT`; `exact_extra.tsv`, `exact_target.tsv`, `exact_syntax.tsv`), every one passing
+     on the generic path but the 388 of a `p` holding bytes `abap.Packed` cannot hold (no packed number, or a negative
+     zero) and the 756 of `exact_syntax.tsv`, which are static only. Not compiled yet; end to end
+     every cell is unsupported. Minutes and seconds of `t` are valid from 00, and a `p` into `int8` is not checked for
+     rounding. A time stamp text may have more than seven digits of fraction when the further ones are zeros, in the
+     move too (4 new cells of `conversion.tsv`)
    - the open points of the specifications: a sum with an inexact interim result into a `string`, `ipow( )` with a
      special exponent for the other bases, `DO n TIMES` with a special result and with a value beyond the range of
      `i`; and, written down as a refusal at build time with its cells, a numeric function as the right operand of a

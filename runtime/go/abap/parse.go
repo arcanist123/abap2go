@@ -234,7 +234,7 @@ func hexValue(c byte) byte {
 }
 
 // parseUtclong reads a time stamp: YYYY-MM-DD, a blank or T, hh:mm:ss, optionally a point or comma with up to
-// seven digits of fraction, then only blanks. Blank text is the initial value. 24:00:00 is the next day. Dates
+// seven digits of fraction (more when the further ones are zeros), then only blanks. Blank text is the initial value. 24:00:00 is the next day. Dates
 // follow ABAP's calendar, except that the days skipped by the Gregorian reform are refused.
 func parseUtclong(text string) (Utclong, error) {
 	s := strings.TrimRight(text, " ")
@@ -255,10 +255,10 @@ func parseUtclong(text string) (Utclong, error) {
 	}
 	frac := 0
 	if rest := s[19:]; rest != "" {
-		if rest[0] != '.' && rest[0] != ',' || len(rest) > 8 {
+		if rest[0] != '.' && rest[0] != ',' || len(rest) > 8 && strings.Trim(rest[8:], "0") != "" {
 			return 0, errNoDateTime
 		}
-		digits := rest[1:]
+		digits := rest[1:min(len(rest), 8)]
 		if digits != "" {
 			v, ok := digitsValue(digits)
 			if !ok {
