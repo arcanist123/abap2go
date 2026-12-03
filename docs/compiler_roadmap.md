@@ -259,7 +259,10 @@ through the dump, and the lowering imports nothing from abaplint.
        (`length_functions.tsv`, `extremum_functions.tsv`, `distance.tsv`), every one passing on the generic path. Of
        these functions only `strlen` is compiled; end to end the cells abaplint refuses are pending
        (arcanist123/abaplint#96)
-     - parts and rearrangements: `substring` and its variants, `repeat`, `reverse`, `insert`
+     - parts and rearrangements: `substring` and its variants, `repeat`, `reverse`, `insert`. Done 2026-12-03:
+       [spec/functions.md](spec/functions.md), "Parts and rearrangements", 7,427 cells (`parts_functions.tsv`,
+       `substring_search.tsv`), every one passing on the generic path. Not compiled yet; end to end every cell is
+       unsupported. The `pcre` and `regex` forms stay out of the milestone
      - moving and exchanging characters: `condense`, `shift_left`, `shift_right`, `translate` and the statements
        `CONDENSE`, `SHIFT`, `TRANSLATE … USING` and `OVERLAY`
      - joining and splitting: `CONCATENATE` (with `SEPARATED BY` and `RESPECTING BLANKS`), `SPLIT` into fields and
