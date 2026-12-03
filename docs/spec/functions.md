@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping).
+Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits).
 
 ## Case mapping
 
@@ -700,3 +700,79 @@ as the table says: *HH* upper case, *hh* lower case.
 ### Compiler status
 
 Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+
+## Bits
+
+The functions `bit-set( n )` (`abenbit_functions`) and `boolx( bool = … bit = … )` (`abenboole_functions`), and the
+statements `SET BIT` (`abapset_bit`) and `GET BIT` (`abapget_bit`). A byte string is counted in bits from left to right,
+from the most significant bit of its first byte.
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`bit_functions.tsv`](../../runtime/go/abap/testdata/bit_functions.tsv) | 155 | `bit-set( )` for the positions -300 to 300 around every byte border and for larger ones, and for every kind of numeric argument; `boolx( )` with a true and with a false condition, the conditions of the keyword documentation, and the same kinds |
+| [`bit_statement.tsv`](../../runtime/go/abap/testdata/bit_statement.tsv) | 743 | `SET BIT` with and without `TO`, `GET BIT`, on `x` of several lengths, on `xstring` and on its subfields, with positions and values around the borders, every kind of numeric position and value, targets of `GET BIT` of several types, and the order of the checks |
+
+Both run on the generic path (`runtime/go/abap/bit_test.go`) and end to end (`test/cells/`).
+
+### Operands
+
+| Argument | Valid | Taken as |
+|---|---|---|
+| `n` of `bit-set`, `bit` of `boolx` | a numeric expression position of type `i`: any numeric operand, converted to `i` | the conversion table of `i` |
+| `bitpos`, `val` | the same | the same |
+| `byte_string` | a data object of type `x` or `xstring`, or a subfield of one | its bytes |
+| `val` of `GET BIT` | a variable the conversion table fills from an `i` (the keyword documentation names `i`) | the bit, converted from `i` |
+
+A data object that is not byte-like, `bit-set( )` as the operand of `xstrlen( )`, of `IS INITIAL` or in a string
+template, and a calculation as `bit` of `boolx( )` are syntax errors. The conversion into `i` raises
+`CX_SY_CONVERSION_OVERFLOW` for an `f` special value or any `f`, `decfloat` or `int8` value beyond `i` and
+`CX_SY_CONVERSION_NO_NUMBER` for a `decfloat` special value and a text that is no number; in the statements these end
+the program with the runtime errors `CONVT_OVERFLOW` and `CONVT_NO_NUMBER`.
+
+### `bit-set`
+
+- A positive `n` gives the bytes up to the one that holds bit `n`: that bit is 1, every other bit is 0. `n` = 0 gives the
+  empty byte string. A negative `n` sets the bits 1 to -`n`; the last byte is padded with 0 bits.
+- The result is an `xstring`; its length is the number of bytes needed for the bits set. There is no limit but
+  memory: `bit-set( 2147483647 )` is 256 MB. Assigned to a field of type `x` it is cut or padded with zero bytes on the
+  right.
+
+### `boolx`
+
+`boolx( bool = log_exp bit = n )` is `bit-set( n )` for a true condition and `bit-set( 0 )`, the empty `xstring`,
+for a false one; `bit` is not converted then, so an `n` that cannot be converted raises nothing. The arguments may be
+written in either order.
+
+### `SET BIT`
+
+`SET BIT pos OF byte_string [TO val]`:
+
+1. `pos`, then `val` (1 by default) are converted to `i`.
+2. A `pos` of 0 or less ends the program with `BIT_OFFSET_NOT_POSITIVE`.
+3. A `pos` beyond the last bit sets `sy-subrc` to 4 and changes nothing; `val` is not looked at.
+4. A `val` that is not 0 or 1 ends the program with `BIT_NO_ZERO_OR_ONE`.
+5. Otherwise the bit is set to `val` and `sy-subrc` is 0.
+
+An empty `xstring` has no bit, so every positive `pos` gives 4. The subfield `a+o(l)` counts its bits from its own
+first byte, and `a+o` up to the end of `a`.
+
+### `GET BIT`
+
+`GET BIT pos OF byte_string INTO val`: `pos` is converted to `i`; a `pos` of 0 or less ends the program with
+`BIT_OFFSET_NOT_POSITIVE`; a `pos` beyond the last bit gives `sy-subrc` 4 and sets `val` to 0; otherwise `val` is the
+bit and `sy-subrc` is 0. `val` is converted from `i` by the conversion table, `c5` takes `   1 `.
+
+### Open points
+
+- An argument that is an expression (a calculation, a nested function) and the inline declarations of `GET BIT` are not
+  part of the cells; the order in which arguments are evaluated is settled with step 9 of the milestone, the
+  declarations with step 6.
+- `bit-set( )` and `boolx( )` as operands of the bit operators `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` are
+  specified with those operators.
+
+### Compiler status
+
+Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+

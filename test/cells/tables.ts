@@ -491,6 +491,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "contains_functions.tsv": predicateFunction,
     "replace_functions.tsv": builtInFunction("string"),
     "escape_functions.tsv": builtInFunction("string"),
+    "bit_functions.tsv": builtInFunction("xstring"),
+    "bit_statement.tsv": searchStatement,
     "find_statement.tsv": searchStatement,
     "replace_statement.tsv": searchStatement,
   },

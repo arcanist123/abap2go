@@ -1,0 +1,158 @@
+# The functions bit-set( ) and boolx( ), see docs/spec/functions.md, "Bits".
+# Columns: expression, operands, expected: the xstring `r = <expression>.` gives, in hex digits, or EXC:<class>.
+# Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv. 0{n} stands for n zeros.
+bit-set( n )	n=i[-70]	FFFFFFFFFFFFFFFFFC
+bit-set( n )	n=i[-65]	FFFFFFFFFFFFFFFF80
+bit-set( n )	n=i[-64]	FFFFFFFFFFFFFFFF
+bit-set( n )	n=i[-17]	FFFF80
+bit-set( n )	n=i[-16]	FFFF
+bit-set( n )	n=i[-9]	FF80
+bit-set( n )	n=i[-8]	FF
+bit-set( n )	n=i[-7]	FE
+bit-set( n )	n=i[-2]	C0
+bit-set( n )	n=i[-1]	80
+bit-set( n )	n=i[0]	
+bit-set( n )	n=i[1]	80
+bit-set( n )	n=i[2]	40
+bit-set( n )	n=i[3]	20
+bit-set( n )	n=i[7]	02
+bit-set( n )	n=i[8]	01
+bit-set( n )	n=i[9]	0080
+bit-set( n )	n=i[15]	0002
+bit-set( n )	n=i[16]	0001
+bit-set( n )	n=i[17]	000080
+bit-set( n )	n=i[24]	000001
+bit-set( n )	n=i[25]	00000080
+bit-set( n )	n=i[31]	00000002
+bit-set( n )	n=i[32]	00000001
+bit-set( n )	n=i[33]	0{8}80
+bit-set( n )	n=i[63]	0{14}02
+bit-set( n )	n=i[64]	0{14}01
+bit-set( n )	n=i[65]	0{16}80
+bit-set( n )	n=i[100]	0{24}10
+bit-set( n )	n=i[255]	0{62}02
+bit-set( n )	n=i[256]	0{62}01
+bit-set( n )	n=i[257]	0{64}80
+bit-set( n )	n=i[-3]	E0
+bit-set( n )	n=int8[2]	40
+bit-set( n )	n=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+bit-set( n )	n=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+bit-set( n )	n=p8.2[1.50]	40
+bit-set( n )	n=p8.2[2.50]	20
+bit-set( n )	n=p8.2[-1.50]	C0
+bit-set( n )	n=f[1.5]	40
+bit-set( n )	n=f[2.5]	20
+bit-set( n )	n=f[-1.5]	C0
+bit-set( n )	n=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+bit-set( n )	n=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+bit-set( n )	n=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+bit-set( n )	n=c3[2]	40
+bit-set( n )	n=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+bit-set( n )	n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+bit-set( n )	n=string[]	
+bit-set( n )	n=string[3-]	E0
+bit-set( n )	n=string[ 3 ]	20
+bit-set( n )	n=decfloat34[2.5]	20
+bit-set( n )	n=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+bit-set( n )	n=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+bit-set( n )	n=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+bit-set( n )	n=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+bit-set( n )	n=n3[002]	40
+bit-set( n )	n=x1[02]	40
+bit-set( n )	n=b[2]	40
+bit-set( n )	n=s[-1]	80
+bit-set( n )	n=d[00000002]	
+bit-set( 3 )		20
+boolx( bool = 1 = 1 bit = n )	n=i[-17]	FFFF80
+boolx( bool = 1 = 1 bit = n )	n=i[-9]	FF80
+boolx( bool = 1 = 1 bit = n )	n=i[-8]	FF
+boolx( bool = 1 = 1 bit = n )	n=i[-1]	80
+boolx( bool = 1 = 1 bit = n )	n=i[0]	
+boolx( bool = 1 = 1 bit = n )	n=i[1]	80
+boolx( bool = 1 = 1 bit = n )	n=i[2]	40
+boolx( bool = 1 = 1 bit = n )	n=i[8]	01
+boolx( bool = 1 = 1 bit = n )	n=i[9]	0080
+boolx( bool = 1 = 1 bit = n )	n=i[16]	0001
+boolx( bool = 1 = 1 bit = n )	n=i[17]	000080
+boolx( bool = 1 = 1 bit = n )	n=i[100]	0{24}10
+boolx( bool = 1 = 2 bit = n )	n=i[-17]	
+boolx( bool = 1 = 2 bit = n )	n=i[-9]	
+boolx( bool = 1 = 2 bit = n )	n=i[-8]	
+boolx( bool = 1 = 2 bit = n )	n=i[-1]	
+boolx( bool = 1 = 2 bit = n )	n=i[0]	
+boolx( bool = 1 = 2 bit = n )	n=i[1]	
+boolx( bool = 1 = 2 bit = n )	n=i[2]	
+boolx( bool = 1 = 2 bit = n )	n=i[8]	
+boolx( bool = 1 = 2 bit = n )	n=i[9]	
+boolx( bool = 1 = 2 bit = n )	n=i[16]	
+boolx( bool = 1 = 2 bit = n )	n=i[17]	
+boolx( bool = 1 = 2 bit = n )	n=i[100]	
+boolx( bool = 1 = 1 bit = n )	n=i[-3]	E0
+boolx( bool = 1 = 1 bit = n )	n=int8[2]	40
+boolx( bool = 1 = 1 bit = n )	n=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+boolx( bool = 1 = 1 bit = n )	n=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+boolx( bool = 1 = 1 bit = n )	n=p8.2[1.50]	40
+boolx( bool = 1 = 1 bit = n )	n=p8.2[2.50]	20
+boolx( bool = 1 = 1 bit = n )	n=p8.2[-1.50]	C0
+boolx( bool = 1 = 1 bit = n )	n=f[1.5]	40
+boolx( bool = 1 = 1 bit = n )	n=f[2.5]	20
+boolx( bool = 1 = 1 bit = n )	n=f[-1.5]	C0
+boolx( bool = 1 = 1 bit = n )	n=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+boolx( bool = 1 = 1 bit = n )	n=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+boolx( bool = 1 = 1 bit = n )	n=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+boolx( bool = 1 = 1 bit = n )	n=c3[2]	40
+boolx( bool = 1 = 1 bit = n )	n=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+boolx( bool = 1 = 1 bit = n )	n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+boolx( bool = 1 = 1 bit = n )	n=string[]	
+boolx( bool = 1 = 1 bit = n )	n=string[3-]	E0
+boolx( bool = 1 = 1 bit = n )	n=string[ 3 ]	20
+boolx( bool = 1 = 1 bit = n )	n=decfloat34[2.5]	20
+boolx( bool = 1 = 1 bit = n )	n=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+boolx( bool = 1 = 1 bit = n )	n=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+boolx( bool = 1 = 1 bit = n )	n=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+boolx( bool = 1 = 1 bit = n )	n=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+boolx( bool = 1 = 1 bit = n )	n=n3[002]	40
+boolx( bool = 1 = 1 bit = n )	n=x1[02]	40
+boolx( bool = 1 = 1 bit = n )	n=b[2]	40
+boolx( bool = 1 = 1 bit = n )	n=s[-1]	80
+boolx( bool = 1 = 1 bit = n )	n=d[00000002]	
+boolx( bool = 1 = 2 bit = n )	n=i[-3]	
+boolx( bool = 1 = 2 bit = n )	n=int8[2]	
+boolx( bool = 1 = 2 bit = n )	n=int8[3000000000]	
+boolx( bool = 1 = 2 bit = n )	n=int8[-3000000000]	
+boolx( bool = 1 = 2 bit = n )	n=p8.2[1.50]	
+boolx( bool = 1 = 2 bit = n )	n=p8.2[2.50]	
+boolx( bool = 1 = 2 bit = n )	n=p8.2[-1.50]	
+boolx( bool = 1 = 2 bit = n )	n=f[1.5]	
+boolx( bool = 1 = 2 bit = n )	n=f[2.5]	
+boolx( bool = 1 = 2 bit = n )	n=f[-1.5]	
+boolx( bool = 1 = 2 bit = n )	n=f[@+Inf]	
+boolx( bool = 1 = 2 bit = n )	n=f[@NaN]	
+boolx( bool = 1 = 2 bit = n )	n=f[1E20]	
+boolx( bool = 1 = 2 bit = n )	n=c3[2]	
+boolx( bool = 1 = 2 bit = n )	n=c12[1E10]	
+boolx( bool = 1 = 2 bit = n )	n=string[x]	
+boolx( bool = 1 = 2 bit = n )	n=string[]	
+boolx( bool = 1 = 2 bit = n )	n=string[3-]	
+boolx( bool = 1 = 2 bit = n )	n=string[ 3 ]	
+boolx( bool = 1 = 2 bit = n )	n=decfloat34[2.5]	
+boolx( bool = 1 = 2 bit = n )	n=decfloat34[@+Inf]	
+boolx( bool = 1 = 2 bit = n )	n=decfloat34[@NaN]	
+boolx( bool = 1 = 2 bit = n )	n=decfloat34[1E40]	
+boolx( bool = 1 = 2 bit = n )	n=decfloat16[@+Inf]	
+boolx( bool = 1 = 2 bit = n )	n=n3[002]	
+boolx( bool = 1 = 2 bit = n )	n=x1[02]	
+boolx( bool = 1 = 2 bit = n )	n=b[2]	
+boolx( bool = 1 = 2 bit = n )	n=s[-1]	
+boolx( bool = 1 = 2 bit = n )	n=d[00000002]	
+boolx( bool = a = b bit = n )	a=i[1] b=i[1] c=i[2] n=i[4]	10
+boolx( bool = a <> b bit = n )	a=i[1] b=i[1] c=i[2] n=i[4]	
+boolx( bool = a IS INITIAL bit = n )	a=i[1] b=i[1] c=i[2] n=i[4]	
+boolx( bool = NOT a = b bit = n )	a=i[1] b=i[1] c=i[2] n=i[4]	
+boolx( bool = a = b AND b = c bit = n )	a=i[1] b=i[1] c=i[2] n=i[4]	
+boolx( bit = n bool = a = b )	a=i[1] b=i[1] c=i[2] n=i[4]	10
+bit-set( n )	n=i[1000]	0{248}01
+bit-set( n )	n=i[1025]	0{256}80
+bit-set( n )	n=i[4096]	0{1022}01
+bit-set( n )	n=i[100000]	0{24998}01
+bit-set( n )	n=i[10000000]	0{2499998}01
