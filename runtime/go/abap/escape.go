@@ -29,6 +29,7 @@ const (
 	EURL             = 12
 	EURLFull         = 14
 	EURI             = 16
+	EURILatin        = 17 // no constant of CL_ABAP_FORMAT
 	EURIFull         = 18
 	EXSSURL7B        = 19
 	ERegex           = 20
@@ -45,8 +46,11 @@ const (
 	EXSSCSSNU        = 31
 	EXSSURL          = 32
 	EURI1            = 33
+	EURI1Full        = 34 // no constant of CL_ABAP_FORMAT
 	EURILC           = 35
 	EURIFullLC       = 36
+	EURI1LC          = 37 // no constant of CL_ABAP_FORMAT
+	EURI1FullLC      = 38 // no constant of CL_ABAP_FORMAT
 	EJSONStringNU    = 39
 	EPCRE            = 40
 	EPCREExtended    = 41
@@ -56,7 +60,7 @@ const (
 // escapeFormats are the valid values of format.
 var escapeFormats = func() map[int32]bool {
 	m := map[int32]bool{}
-	for _, f := range []int32{0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 39, 40, 41} {
+	for _, f := range []int32{0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41} {
 		m[f] = true
 	}
 	return m
@@ -113,7 +117,7 @@ func isHexDigit(c byte) bool {
 
 func escapeURL(f int32) bool {
 	switch f {
-	case EURL, EURLFull, EURI, EURIFull, EXSSURL, EURI1, EURILC, EURIFullLC:
+	case EURL, EURLFull, EURI, EURILatin, EURIFull, EXSSURL, EURI1, EURI1Full, EURILC, EURIFullLC, EURI1LC, EURI1FullLC:
 		return true
 	}
 	return false
@@ -133,7 +137,8 @@ func escapeUTF8(cp rune, f int32) string {
 
 func percent(x byte, f int32) string {
 	s := strings.ToUpper(strconv.FormatInt(int64(x)+256, 16)[1:])
-	if f == EXSSURL || f == EXSSURL7B || f == EURILC || f == EURIFullLC {
+	switch f {
+	case EURILatin, EXSSURL, EXSSURL7B, EURILC, EURIFullLC, EURI1LC, EURI1FullLC:
 		s = strings.ToLower(s)
 	}
 	return "%" + s
@@ -186,11 +191,22 @@ func escapeUnit(f int32, u rune) (string, bool) {
 		return escapePercent(u, "!$'()*+,-._&/:;=?@~#[]", f)
 	case EURIFullLC:
 		return escapePercent(u, "-._~", f)
-	case EURI1:
+	case EURI1, EURI1LC:
 		if u == '\'' {
 			return "''", false
 		}
 		return escapePercent(u, "!$()*+,-._;=@~[]", f)
+	case EURI1Full, EURI1FullLC:
+		if u == '\'' {
+			return "''", false
+		}
+		return escapePercent(u, "-._~", f)
+	case EURILatin:
+		// from 0x80 to 0xFF one byte, from 0x100 on UTF-8
+		if u > 127 && u < 256 {
+			return percent(byte(u), f), false
+		}
+		return escapeXSSURL(u, false, f)
 	case EXSSURL:
 		return escapeXSSURL(u, false, f)
 	case EXSSURL7B:

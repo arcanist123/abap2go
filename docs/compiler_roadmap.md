@@ -282,8 +282,9 @@ through the dump, and the lowering imports nothing from abaplint.
        every cell is unsupported. `off`, `len`, `occ` and the `SECTION` of the statements follow the conversion table for
        `f` and decimal floating point values (decision in [aot_for_abap.md](aot_for_abap.md), "Documentation enforced
        behaviour")
-     - `escape`. Done 2026-12-03: [spec/functions.md](spec/functions.md), "Escaping", the 34 formats of
-       `CL_ABAP_FORMAT`, 49,750 cells (`escape_units.tsv`, `escape_functions.tsv`), every one passing on the generic path.
+     - `escape`. Done 2026-12-03: [spec/functions.md](spec/functions.md), "Escaping", the 38 formats (the constants of
+       `CL_ABAP_FORMAT` and four more values), 65,436 cells (`escape_units.tsv`, `escape_functions.tsv`), every one
+       passing on the generic path.
        Not compiled yet; end to end every cell of `escape_functions.tsv` is unsupported. `CX_SY_CONVERSION_CODEPAGE_EX`
        joins the built-in library
      - bits: `bit-set`, `boolx`, `SET BIT`, `GET BIT`

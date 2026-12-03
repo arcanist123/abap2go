@@ -1792,18 +1792,18 @@ escape( val = a format = 13 )	a=c8[]	EXC:CX_SY_STRG_PAR_VAL
 escape( val = a format = 15 )	a=string[<a>]	EXC:CX_SY_STRG_PAR_VAL
 escape( val = a format = 15 )	a=string[]	EXC:CX_SY_STRG_PAR_VAL
 escape( val = a format = 15 )	a=c8[]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 17 )	a=string[<a>]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 17 )	a=string[]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 17 )	a=c8[]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 34 )	a=string[<a>]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 34 )	a=string[]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 34 )	a=c8[]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 37 )	a=string[<a>]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 37 )	a=string[]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 37 )	a=c8[]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 38 )	a=string[<a>]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 38 )	a=string[]	EXC:CX_SY_STRG_PAR_VAL
-escape( val = a format = 38 )	a=c8[]	EXC:CX_SY_STRG_PAR_VAL
+escape( val = a format = 17 )	a=string[<a>]	[%3ca%3e]
+escape( val = a format = 17 )	a=string[]	[]
+escape( val = a format = 17 )	a=c8[]	[]
+escape( val = a format = 34 )	a=string[<a>]	[%3Ca%3E]
+escape( val = a format = 34 )	a=string[]	[]
+escape( val = a format = 34 )	a=c8[]	[]
+escape( val = a format = 37 )	a=string[<a>]	[%3ca%3e]
+escape( val = a format = 37 )	a=string[]	[]
+escape( val = a format = 37 )	a=c8[]	[]
+escape( val = a format = 38 )	a=string[<a>]	[%3ca%3e]
+escape( val = a format = 38 )	a=string[]	[]
+escape( val = a format = 38 )	a=c8[]	[]
 escape( val = a format = 42 )	a=string[<a>]	EXC:CX_SY_STRG_PAR_VAL
 escape( val = a format = 42 )	a=string[]	EXC:CX_SY_STRG_PAR_VAL
 escape( val = a format = 42 )	a=c8[]	EXC:CX_SY_STRG_PAR_VAL
@@ -2274,3 +2274,195 @@ escape( val = a format = 31 )	a=string[http://]	[http\3a\2f\2f]
 escape( val = a format = 31 )	a=string[x.y/a b]	[x\2ey\2f a\20 b]
 escape( val = a format = 31 )	a=string[?c=d&e=]	[\3f c\3d d\26 e\3d]
 escape( val = a format = 31 )	a=string[f#g]	[f\23g]
+escape( val = a format = 17 )	a=string[ ]	[%20]
+escape( val = a format = 34 )	a=string[ ]	[%20]
+escape( val = a format = 37 )	a=string[ ]	[%20]
+escape( val = a format = 38 )	a=string[ ]	[%20]
+escape( val = a format = 17 )	a=string[  ]	[%20%20]
+escape( val = a format = 34 )	a=string[  ]	[%20%20]
+escape( val = a format = 37 )	a=string[  ]	[%20%20]
+escape( val = a format = 38 )	a=string[  ]	[%20%20]
+escape( val = a format = 17 )	a=c1[ ]	[]
+escape( val = a format = 34 )	a=c1[ ]	[]
+escape( val = a format = 37 )	a=c1[ ]	[]
+escape( val = a format = 38 )	a=c1[ ]	[]
+escape( val = a format = 17 )	a=c8[a b  ]	[a%20b]
+escape( val = a format = 34 )	a=c8[a b  ]	[a%20b]
+escape( val = a format = 37 )	a=c8[a b  ]	[a%20b]
+escape( val = a format = 38 )	a=c8[a b  ]	[a%20b]
+escape( val = a format = 17 )	a=string[a b  ]	[a%20b%20%20]
+escape( val = a format = 34 )	a=string[a b  ]	[a%20b%20%20]
+escape( val = a format = 37 )	a=string[a b  ]	[a%20b%20%20]
+escape( val = a format = 38 )	a=string[a b  ]	[a%20b%20%20]
+escape( val = a format = 17 )	a=c8[ <&> ]	[%20%3c%26%3e]
+escape( val = a format = 34 )	a=c8[ <&> ]	[%20%3C%26%3E]
+escape( val = a format = 37 )	a=c8[ <&> ]	[%20%3c%26%3e]
+escape( val = a format = 38 )	a=c8[ <&> ]	[%20%3c%26%3e]
+escape( val = a format = 17 )	a=string[<&>'"\]	[%3c%26%3e%27%22%5c]
+escape( val = a format = 34 )	a=string[<&>'"\]	[%3C%26%3E''%22%5C]
+escape( val = a format = 37 )	a=string[<&>'"\]	[%3c%26%3e''%22%5c]
+escape( val = a format = 38 )	a=string[<&>'"\]	[%3c%26%3e''%22%5c]
+escape( val = a format = 17 )	a=string[a\u{0000}b]	[a%00b]
+escape( val = a format = 34 )	a=string[a\u{0000}b]	[a%00b]
+escape( val = a format = 37 )	a=string[a\u{0000}b]	[a%00b]
+escape( val = a format = 38 )	a=string[a\u{0000}b]	[a%00b]
+escape( val = a format = 17 )	a=string[\u{0000}]	[%00]
+escape( val = a format = 34 )	a=string[\u{0000}]	[%00]
+escape( val = a format = 37 )	a=string[\u{0000}]	[%00]
+escape( val = a format = 38 )	a=string[\u{0000}]	[%00]
+escape( val = a format = 17 )	a=string[\u{0000}\u{0000}]	[%00%00]
+escape( val = a format = 34 )	a=string[\u{0000}\u{0000}]	[%00%00]
+escape( val = a format = 37 )	a=string[\u{0000}\u{0000}]	[%00%00]
+escape( val = a format = 38 )	a=string[\u{0000}\u{0000}]	[%00%00]
+escape( val = a format = 17 )	a=string[ a]	[%20a]
+escape( val = a format = 34 )	a=string[ a]	[%20a]
+escape( val = a format = 37 )	a=string[ a]	[%20a]
+escape( val = a format = 38 )	a=string[ a]	[%20a]
+escape( val = a format = 17 )	a=string[ g]	[%20g]
+escape( val = a format = 34 )	a=string[ g]	[%20g]
+escape( val = a format = 37 )	a=string[ g]	[%20g]
+escape( val = a format = 38 )	a=string[ g]	[%20g]
+escape( val = a format = 17 )	a=string[ 1]	[%201]
+escape( val = a format = 34 )	a=string[ 1]	[%201]
+escape( val = a format = 37 )	a=string[ 1]	[%201]
+escape( val = a format = 38 )	a=string[ 1]	[%201]
+escape( val = a format = 17 )	a=string[ F]	[%20F]
+escape( val = a format = 34 )	a=string[ F]	[%20F]
+escape( val = a format = 37 )	a=string[ F]	[%20F]
+escape( val = a format = 38 )	a=string[ F]	[%20F]
+escape( val = a format = 17 )	a=string[!a]	[%21a]
+escape( val = a format = 34 )	a=string[!a]	[%21a]
+escape( val = a format = 37 )	a=string[!a]	[!a]
+escape( val = a format = 38 )	a=string[!a]	[%21a]
+escape( val = a format = 17 )	a=string[!A]	[%21A]
+escape( val = a format = 34 )	a=string[!A]	[%21A]
+escape( val = a format = 37 )	a=string[!A]	[!A]
+escape( val = a format = 38 )	a=string[!A]	[%21A]
+escape( val = a format = 17 )	a=string[!G]	[%21G]
+escape( val = a format = 34 )	a=string[!G]	[%21G]
+escape( val = a format = 37 )	a=string[!G]	[!G]
+escape( val = a format = 38 )	a=string[!G]	[%21G]
+escape( val = a format = 17 )	a=string[!]	[%21]
+escape( val = a format = 34 )	a=string[!]	[%21]
+escape( val = a format = 37 )	a=string[!]	[!]
+escape( val = a format = 38 )	a=string[!]	[%21]
+escape( val = a format = 17 )	a=string[  a]	[%20%20a]
+escape( val = a format = 34 )	a=string[  a]	[%20%20a]
+escape( val = a format = 37 )	a=string[  a]	[%20%20a]
+escape( val = a format = 38 )	a=string[  a]	[%20%20a]
+escape( val = a format = 17 )	a=string[\u{0009}b]	[%09b]
+escape( val = a format = 34 )	a=string[\u{0009}b]	[%09b]
+escape( val = a format = 37 )	a=string[\u{0009}b]	[%09b]
+escape( val = a format = 38 )	a=string[\u{0009}b]	[%09b]
+escape( val = a format = 17 )	a=string[\u{0009}0]	[%090]
+escape( val = a format = 34 )	a=string[\u{0009}0]	[%090]
+escape( val = a format = 37 )	a=string[\u{0009}0]	[%090]
+escape( val = a format = 38 )	a=string[\u{0009}0]	[%090]
+escape( val = a format = 17 )	a=string[Āa]	[%c4%80a]
+escape( val = a format = 34 )	a=string[Āa]	[%C4%80a]
+escape( val = a format = 37 )	a=string[Āa]	[%c4%80a]
+escape( val = a format = 38 )	a=string[Āa]	[%c4%80a]
+escape( val = a format = 17 )	a=string[Āg]	[%c4%80g]
+escape( val = a format = 34 )	a=string[Āg]	[%C4%80g]
+escape( val = a format = 37 )	a=string[Āg]	[%c4%80g]
+escape( val = a format = 38 )	a=string[Āg]	[%c4%80g]
+escape( val = a format = 17 )	a=string[éa]	[%e9a]
+escape( val = a format = 34 )	a=string[éa]	[%C3%A9a]
+escape( val = a format = 37 )	a=string[éa]	[%c3%a9a]
+escape( val = a format = 38 )	a=string[éa]	[%c3%a9a]
+escape( val = a format = 17 )	a=string[éz]	[%e9z]
+escape( val = a format = 34 )	a=string[éz]	[%C3%A9z]
+escape( val = a format = 37 )	a=string[éz]	[%c3%a9z]
+escape( val = a format = 38 )	a=string[éz]	[%c3%a9z]
+escape( val = a format = 17 )	a=string[\u{000A}\u{000D}\u{0008}\u{000C}\u{000B}]	[%0a%0d%08%0c%0b]
+escape( val = a format = 34 )	a=string[\u{000A}\u{000D}\u{0008}\u{000C}\u{000B}]	[%0A%0D%08%0C%0B]
+escape( val = a format = 37 )	a=string[\u{000A}\u{000D}\u{0008}\u{000C}\u{000B}]	[%0a%0d%08%0c%0b]
+escape( val = a format = 38 )	a=string[\u{000A}\u{000D}\u{0008}\u{000C}\u{000B}]	[%0a%0d%08%0c%0b]
+escape( val = a format = 17 )	a=string[\u{0001}F]	[%01F]
+escape( val = a format = 34 )	a=string[\u{0001}F]	[%01F]
+escape( val = a format = 37 )	a=string[\u{0001}F]	[%01F]
+escape( val = a format = 38 )	a=string[\u{0001}F]	[%01F]
+escape( val = a format = 17 )	a=string[x\u{001F}f]	[x%1ff]
+escape( val = a format = 34 )	a=string[x\u{001F}f]	[x%1Ff]
+escape( val = a format = 37 )	a=string[x\u{001F}f]	[x%1ff]
+escape( val = a format = 38 )	a=string[x\u{001F}f]	[x%1ff]
+escape( val = a format = 17 )	a=string[😀]	[%f0%9f%98%80]
+escape( val = a format = 34 )	a=string[😀]	[%F0%9F%98%80]
+escape( val = a format = 37 )	a=string[😀]	[%f0%9f%98%80]
+escape( val = a format = 38 )	a=string[😀]	[%f0%9f%98%80]
+escape( val = a format = 17 )	a=string[a😀b]	[a%f0%9f%98%80b]
+escape( val = a format = 34 )	a=string[a😀b]	[a%F0%9F%98%80b]
+escape( val = a format = 37 )	a=string[a😀b]	[a%f0%9f%98%80b]
+escape( val = a format = 38 )	a=string[a😀b]	[a%f0%9f%98%80b]
+escape( val = a format = 17 )	a=c6[a😀b]	[a%f0%9f%98%80b]
+escape( val = a format = 34 )	a=c6[a😀b]	[a%F0%9F%98%80b]
+escape( val = a format = 37 )	a=c6[a😀b]	[a%f0%9f%98%80b]
+escape( val = a format = 38 )	a=c6[a😀b]	[a%f0%9f%98%80b]
+escape( val = a format = 17 )	a=string[\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 34 )	a=string[\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 37 )	a=string[\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 38 )	a=string[\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 17 )	a=string[\u{DE00}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 34 )	a=string[\u{DE00}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 37 )	a=string[\u{DE00}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 38 )	a=string[\u{DE00}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 17 )	a=string[\u{DE00}\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 34 )	a=string[\u{DE00}\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 37 )	a=string[\u{DE00}\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 38 )	a=string[\u{DE00}\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 17 )	a=string[\u{D83D}a]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 34 )	a=string[\u{D83D}a]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 37 )	a=string[\u{D83D}a]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 38 )	a=string[\u{D83D}a]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 17 )	a=string[a\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 34 )	a=string[a\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 37 )	a=string[a\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 38 )	a=string[a\u{D83D}]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 17 )	a=string[\u{D83D}😀]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 34 )	a=string[\u{D83D}😀]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 37 )	a=string[\u{D83D}😀]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 38 )	a=string[\u{D83D}😀]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 17 )	a=string[\u{DE00}a]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 34 )	a=string[\u{DE00}a]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 37 )	a=string[\u{DE00}a]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 38 )	a=string[\u{DE00}a]	EXC:CX_SY_CONVERSION_CODEPAGE_EX
+escape( val = a format = 17 )	a=string[€ü中]	[%e2%82%ac%fc%e4%b8%ad]
+escape( val = a format = 34 )	a=string[€ü中]	[%E2%82%AC%C3%BC%E4%B8%AD]
+escape( val = a format = 37 )	a=string[€ü中]	[%e2%82%ac%c3%bc%e4%b8%ad]
+escape( val = a format = 38 )	a=string[€ü中]	[%e2%82%ac%c3%bc%e4%b8%ad]
+escape( val = a format = 17 )	a=string[IF a < b.]	[IF%20a%20%3c%20b.]
+escape( val = a format = 34 )	a=string[IF a < b.]	[IF%20a%20%3C%20b.]
+escape( val = a format = 37 )	a=string[IF a < b.]	[IF%20a%20%3c%20b.]
+escape( val = a format = 38 )	a=string[IF a < b.]	[IF%20a%20%3c%20b.]
+escape( val = a format = 17 )	a=string[Numbers: 1, 2]	[Numbers%3a%201%2c%202]
+escape( val = a format = 34 )	a=string[Numbers: 1, 2]	[Numbers%3A%201%2C%202]
+escape( val = a format = 37 )	a=string[Numbers: 1, 2]	[Numbers%3a%201,%202]
+escape( val = a format = 38 )	a=string[Numbers: 1, 2]	[Numbers%3a%201%2c%202]
+escape( val = a format = 17 )	a=string[This is a backslash: "\"]	[This%20is%20a%20backslash%3a%20%22%5c%22]
+escape( val = a format = 34 )	a=string[This is a backslash: "\"]	[This%20is%20a%20backslash%3A%20%22%5C%22]
+escape( val = a format = 37 )	a=string[This is a backslash: "\"]	[This%20is%20a%20backslash%3a%20%22%5c%22]
+escape( val = a format = 38 )	a=string[This is a backslash: "\"]	[This%20is%20a%20backslash%3a%20%22%5c%22]
+escape( val = a format = 17 )	a=string[German umlauts: "äöü"]	[German%20umlauts%3a%20%22%e4%f6%fc%22]
+escape( val = a format = 34 )	a=string[German umlauts: "äöü"]	[German%20umlauts%3A%20%22%C3%A4%C3%B6%C3%BC%22]
+escape( val = a format = 37 )	a=string[German umlauts: "äöü"]	[German%20umlauts%3a%20%22%c3%a4%c3%b6%c3%bc%22]
+escape( val = a format = 38 )	a=string[German umlauts: "äöü"]	[German%20umlauts%3a%20%22%c3%a4%c3%b6%c3%bc%22]
+escape( val = a format = 17 )	a=string[a\u{0009}b\u{000A}c\u{000D}d]	[a%09b%0ac%0dd]
+escape( val = a format = 34 )	a=string[a\u{0009}b\u{000A}c\u{000D}d]	[a%09b%0Ac%0Dd]
+escape( val = a format = 37 )	a=string[a\u{0009}b\u{000A}c\u{000D}d]	[a%09b%0ac%0dd]
+escape( val = a format = 38 )	a=string[a\u{0009}b\u{000A}c\u{000D}d]	[a%09b%0ac%0dd]
+escape( val = a format = 17 )	a=string[http://x.y/a b?c=d&e=f#g]	[http%3a%2f%2fx.y%2fa%20b%3fc%3dd%26e%3df%23g]
+escape( val = a format = 34 )	a=string[http://x.y/a b?c=d&e=f#g]	[http%3A%2F%2Fx.y%2Fa%20b%3Fc%3Dd%26e%3Df%23g]
+escape( val = a format = 37 )	a=string[http://x.y/a b?c=d&e=f#g]	[http%3a%2f%2fx.y%2fa%20b%3fc=d%26e=f%23g]
+escape( val = a format = 38 )	a=string[http://x.y/a b?c=d&e=f#g]	[http%3a%2f%2fx.y%2fa%20b%3fc%3dd%26e%3df%23g]
+escape( val = a format = 17 )	a=n5[01234]	[01234]
+escape( val = a format = 34 )	a=n5[01234]	[01234]
+escape( val = a format = 37 )	a=n5[01234]	[01234]
+escape( val = a format = 38 )	a=n5[01234]	[01234]
+escape( val = a format = 17 )	a=d[20240229]	[20240229]
+escape( val = a format = 34 )	a=d[20240229]	[20240229]
+escape( val = a format = 37 )	a=d[20240229]	[20240229]
+escape( val = a format = 38 )	a=d[20240229]	[20240229]
+escape( val = a format = 17 )	a=t[123456]	[123456]
+escape( val = a format = 34 )	a=t[123456]	[123456]
+escape( val = a format = 37 )	a=t[123456]	[123456]
+escape( val = a format = 38 )	a=t[123456]	[123456]
