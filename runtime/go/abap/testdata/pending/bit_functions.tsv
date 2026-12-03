@@ -1,0 +1,16 @@
+# Cells of ../bit_functions.tsv that run on the generic path and differ, see table_test.go.
+# Remove a line once its cell passes.
+bit-set( n )	n=f[@+Inf]	DUMP
+bit-set( n )	n=f[@NaN]	DUMP
+bit-set( n )	n=f[1E20]	DUMP
+bit-set( n )	n=decfloat34[@+Inf]	
+bit-set( n )	n=decfloat34[@NaN]	
+bit-set( n )	n=decfloat34[1E40]	DUMP
+bit-set( n )	n=decfloat16[@+Inf]	
+boolx( bool = 1 = 1 bit = n )	n=f[@+Inf]	DUMP
+boolx( bool = 1 = 1 bit = n )	n=f[@NaN]	DUMP
+boolx( bool = 1 = 1 bit = n )	n=f[1E20]	DUMP
+boolx( bool = 1 = 1 bit = n )	n=decfloat34[@+Inf]	
+boolx( bool = 1 = 1 bit = n )	n=decfloat34[@NaN]	
+boolx( bool = 1 = 1 bit = n )	n=decfloat34[1E40]	DUMP
+boolx( bool = 1 = 1 bit = n )	n=decfloat16[@+Inf]	

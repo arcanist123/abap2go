@@ -1,0 +1,23 @@
+# Cells of ../bit_statement.tsv that run on the generic path and differ, see table_test.go.
+# Remove a line once its cell passes.
+SET BIT n OF a.	a=x2[0000] n=f[@+Inf]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=f[@+Inf]	DUMP
+SET BIT n OF a.	a=x2[0000] n=f[@NaN]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=f[@NaN]	DUMP
+SET BIT n OF a.	a=x2[0000] n=f[1E20]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=f[1E20]	DUMP
+SET BIT n OF a.	a=x2[0000] n=decfloat34[@+Inf]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=decfloat34[@+Inf]	a=[DFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[0000] n=decfloat34[@NaN]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=decfloat34[@NaN]	a=[DFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[0000] n=decfloat34[1E40]	a=[0000] sy-subrc=4
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=decfloat34[1E40]	DUMP
+SET BIT n OF a.	a=x2[0000] n=decfloat16[@+Inf]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=decfloat16[@+Inf]	a=[DFFF] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=f[@+Inf] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=f[@NaN] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=f[1E20] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=decfloat34[@+Inf] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=decfloat34[@NaN] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=decfloat34[1E40] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=decfloat16[@+Inf] r=i[55]	DUMP

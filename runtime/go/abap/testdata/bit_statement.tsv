@@ -1,0 +1,746 @@
+# The statements SET BIT and GET BIT, see docs/spec/functions.md, "Bits".
+# Columns: statement, operands, expected: for SET BIT the data object a, for GET BIT the data object r, then ` sy-subrc=<n>`; after a runtime
+# error DUMP:<name>. Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv.
+SET BIT n OF a.	a=x1[A5] n=i[-9]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[-9] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[-9] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x1[A5] n=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[-1] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[-1] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x1[A5] n=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[0] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[0] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x1[A5] n=i[1]	a=[A5] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[A5] n=i[1] k=i[0]	a=[25] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[A5] n=i[1] k=i[1]	a=[A5] sy-subrc=0
+SET BIT n OF a.	a=x1[A5] n=i[2]	a=[E5] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[A5] n=i[2] k=i[0]	a=[A5] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[A5] n=i[2] k=i[1]	a=[E5] sy-subrc=0
+SET BIT n OF a.	a=x1[A5] n=i[7]	a=[A7] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[A5] n=i[7] k=i[0]	a=[A5] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[A5] n=i[7] k=i[1]	a=[A7] sy-subrc=0
+SET BIT n OF a.	a=x1[A5] n=i[8]	a=[A5] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[A5] n=i[8] k=i[0]	a=[A4] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[A5] n=i[8] k=i[1]	a=[A5] sy-subrc=0
+SET BIT n OF a.	a=x1[A5] n=i[9]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[9] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[9] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=x1[A5] n=i[16]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[16] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[16] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=x1[A5] n=i[17]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[17] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[17] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=x1[A5] n=i[24]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[24] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[24] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=x1[A5] n=i[25]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[25] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[25] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=x1[A5] n=i[64]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[64] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[64] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=x1[A5] n=i[65]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[65] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[65] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=x1[A5] n=i[100]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[100] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[100] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=x3[0F00FF] n=i[-9]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[-9] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[-9] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x3[0F00FF] n=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[-1] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[-1] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x3[0F00FF] n=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[0] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[0] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x3[0F00FF] n=i[1]	a=[8F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[1] k=i[0]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[1] k=i[1]	a=[8F00FF] sy-subrc=0
+SET BIT n OF a.	a=x3[0F00FF] n=i[2]	a=[4F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[2] k=i[0]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[2] k=i[1]	a=[4F00FF] sy-subrc=0
+SET BIT n OF a.	a=x3[0F00FF] n=i[7]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[7] k=i[0]	a=[0D00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[7] k=i[1]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a.	a=x3[0F00FF] n=i[8]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[8] k=i[0]	a=[0E00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[8] k=i[1]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a.	a=x3[0F00FF] n=i[9]	a=[0F80FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[9] k=i[0]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[9] k=i[1]	a=[0F80FF] sy-subrc=0
+SET BIT n OF a.	a=x3[0F00FF] n=i[16]	a=[0F01FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[16] k=i[0]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[16] k=i[1]	a=[0F01FF] sy-subrc=0
+SET BIT n OF a.	a=x3[0F00FF] n=i[17]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[17] k=i[0]	a=[0F007F] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[17] k=i[1]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a.	a=x3[0F00FF] n=i[24]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[24] k=i[0]	a=[0F00FE] sy-subrc=0
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[24] k=i[1]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a.	a=x3[0F00FF] n=i[25]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[25] k=i[0]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[25] k=i[1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a.	a=x3[0F00FF] n=i[64]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[64] k=i[0]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[64] k=i[1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a.	a=x3[0F00FF] n=i[65]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[65] k=i[0]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[65] k=i[1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a.	a=x3[0F00FF] n=i[100]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[100] k=i[0]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[100] k=i[1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a.	a=x8[0000000000000001] n=i[-9]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[-9] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[-9] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x8[0000000000000001] n=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[-1] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[-1] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x8[0000000000000001] n=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[0] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[0] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x8[0000000000000001] n=i[1]	a=[8000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[1] k=i[0]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[1] k=i[1]	a=[8000000000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[2]	a=[4000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[2] k=i[0]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[2] k=i[1]	a=[4000000000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[7]	a=[0200000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[7] k=i[0]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[7] k=i[1]	a=[0200000000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[8]	a=[0100000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[8] k=i[0]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[8] k=i[1]	a=[0100000000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[9]	a=[0080000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[9] k=i[0]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[9] k=i[1]	a=[0080000000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[16]	a=[0001000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[16] k=i[0]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[16] k=i[1]	a=[0001000000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[17]	a=[0000800000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[17] k=i[0]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[17] k=i[1]	a=[0000800000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[24]	a=[0000010000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[24] k=i[0]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[24] k=i[1]	a=[0000010000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[25]	a=[0000008000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[25] k=i[0]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[25] k=i[1]	a=[0000008000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[64]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[64] k=i[0]	a=[0000000000000000] sy-subrc=0
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[64] k=i[1]	a=[0000000000000001] sy-subrc=0
+SET BIT n OF a.	a=x8[0000000000000001] n=i[65]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[65] k=i[0]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[65] k=i[1]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a.	a=x8[0000000000000001] n=i[100]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[100] k=i[0]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[100] k=i[1]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a.	a=xstring[A5] n=i[-9]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[-9] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[-9] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=xstring[A5] n=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[-1] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[-1] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=xstring[A5] n=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[0] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[0] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=xstring[A5] n=i[1]	a=[A5] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[A5] n=i[1] k=i[0]	a=[25] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[A5] n=i[1] k=i[1]	a=[A5] sy-subrc=0
+SET BIT n OF a.	a=xstring[A5] n=i[2]	a=[E5] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[A5] n=i[2] k=i[0]	a=[A5] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[A5] n=i[2] k=i[1]	a=[E5] sy-subrc=0
+SET BIT n OF a.	a=xstring[A5] n=i[7]	a=[A7] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[A5] n=i[7] k=i[0]	a=[A5] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[A5] n=i[7] k=i[1]	a=[A7] sy-subrc=0
+SET BIT n OF a.	a=xstring[A5] n=i[8]	a=[A5] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[A5] n=i[8] k=i[0]	a=[A4] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[A5] n=i[8] k=i[1]	a=[A5] sy-subrc=0
+SET BIT n OF a.	a=xstring[A5] n=i[9]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[9] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[9] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=xstring[A5] n=i[16]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[16] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[16] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=xstring[A5] n=i[17]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[17] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[17] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=xstring[A5] n=i[24]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[24] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[24] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=xstring[A5] n=i[25]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[25] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[25] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=xstring[A5] n=i[64]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[64] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[64] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=xstring[A5] n=i[65]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[65] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[65] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=xstring[A5] n=i[100]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[100] k=i[0]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[100] k=i[1]	a=[A5] sy-subrc=4
+SET BIT n OF a.	a=xstring[0F00FF] n=i[-9]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[-9] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[-9] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=xstring[0F00FF] n=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[-1] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[-1] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=xstring[0F00FF] n=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[0] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[0] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=xstring[0F00FF] n=i[1]	a=[8F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[1] k=i[0]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[1] k=i[1]	a=[8F00FF] sy-subrc=0
+SET BIT n OF a.	a=xstring[0F00FF] n=i[2]	a=[4F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[2] k=i[0]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[2] k=i[1]	a=[4F00FF] sy-subrc=0
+SET BIT n OF a.	a=xstring[0F00FF] n=i[7]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[7] k=i[0]	a=[0D00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[7] k=i[1]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a.	a=xstring[0F00FF] n=i[8]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[8] k=i[0]	a=[0E00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[8] k=i[1]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a.	a=xstring[0F00FF] n=i[9]	a=[0F80FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[9] k=i[0]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[9] k=i[1]	a=[0F80FF] sy-subrc=0
+SET BIT n OF a.	a=xstring[0F00FF] n=i[16]	a=[0F01FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[16] k=i[0]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[16] k=i[1]	a=[0F01FF] sy-subrc=0
+SET BIT n OF a.	a=xstring[0F00FF] n=i[17]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[17] k=i[0]	a=[0F007F] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[17] k=i[1]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a.	a=xstring[0F00FF] n=i[24]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[24] k=i[0]	a=[0F00FE] sy-subrc=0
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[24] k=i[1]	a=[0F00FF] sy-subrc=0
+SET BIT n OF a.	a=xstring[0F00FF] n=i[25]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[25] k=i[0]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[25] k=i[1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a.	a=xstring[0F00FF] n=i[64]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[64] k=i[0]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[64] k=i[1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a.	a=xstring[0F00FF] n=i[65]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[65] k=i[0]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[65] k=i[1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a.	a=xstring[0F00FF] n=i[100]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[100] k=i[0]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[100] k=i[1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[-9]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[] n=i[-9] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[] n=i[-9] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=xstring[] n=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[] n=i[-1] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[] n=i[-1] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=xstring[] n=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[] n=i[0] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[] n=i[0] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=xstring[] n=i[1]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[1] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[1] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[2]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[2] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[2] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[7]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[7] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[7] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[8]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[8] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[8] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[9]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[9] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[9] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[16]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[16] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[16] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[17]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[17] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[17] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[24]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[24] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[24] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[25]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[25] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[25] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[64]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[64] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[64] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[65]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[65] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[65] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=xstring[] n=i[100]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[100] k=i[0]	a=[] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[100] k=i[1]	a=[] sy-subrc=4
+SET BIT n OF a.	a=x1[00] n=i[-9]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[00] n=i[-9] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[00] n=i[-9] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x1[00] n=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[00] n=i[-1] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[00] n=i[-1] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x1[00] n=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[00] n=i[0] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[00] n=i[0] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x1[00] n=i[1]	a=[80] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[00] n=i[1] k=i[0]	a=[00] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[00] n=i[1] k=i[1]	a=[80] sy-subrc=0
+SET BIT n OF a.	a=x1[00] n=i[2]	a=[40] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[00] n=i[2] k=i[0]	a=[00] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[00] n=i[2] k=i[1]	a=[40] sy-subrc=0
+SET BIT n OF a.	a=x1[00] n=i[7]	a=[02] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[00] n=i[7] k=i[0]	a=[00] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[00] n=i[7] k=i[1]	a=[02] sy-subrc=0
+SET BIT n OF a.	a=x1[00] n=i[8]	a=[01] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[00] n=i[8] k=i[0]	a=[00] sy-subrc=0
+SET BIT n OF a TO k.	a=x1[00] n=i[8] k=i[1]	a=[01] sy-subrc=0
+SET BIT n OF a.	a=x1[00] n=i[9]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[9] k=i[0]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[9] k=i[1]	a=[00] sy-subrc=4
+SET BIT n OF a.	a=x1[00] n=i[16]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[16] k=i[0]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[16] k=i[1]	a=[00] sy-subrc=4
+SET BIT n OF a.	a=x1[00] n=i[17]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[17] k=i[0]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[17] k=i[1]	a=[00] sy-subrc=4
+SET BIT n OF a.	a=x1[00] n=i[24]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[24] k=i[0]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[24] k=i[1]	a=[00] sy-subrc=4
+SET BIT n OF a.	a=x1[00] n=i[25]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[25] k=i[0]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[25] k=i[1]	a=[00] sy-subrc=4
+SET BIT n OF a.	a=x1[00] n=i[64]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[64] k=i[0]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[64] k=i[1]	a=[00] sy-subrc=4
+SET BIT n OF a.	a=x1[00] n=i[65]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[65] k=i[0]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[65] k=i[1]	a=[00] sy-subrc=4
+SET BIT n OF a.	a=x1[00] n=i[100]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[100] k=i[0]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[100] k=i[1]	a=[00] sy-subrc=4
+SET BIT n OF a.	a=x2[FFFF] n=i[-9]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[-9] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[-9] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x2[FFFF] n=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[-1] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[-1] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x2[FFFF] n=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[0] k=i[0]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[0] k=i[1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x2[FFFF] n=i[1]	a=[FFFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[1] k=i[0]	a=[7FFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[1] k=i[1]	a=[FFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[FFFF] n=i[2]	a=[FFFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[2] k=i[0]	a=[BFFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[2] k=i[1]	a=[FFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[FFFF] n=i[7]	a=[FFFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[7] k=i[0]	a=[FDFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[7] k=i[1]	a=[FFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[FFFF] n=i[8]	a=[FFFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[8] k=i[0]	a=[FEFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[8] k=i[1]	a=[FFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[FFFF] n=i[9]	a=[FFFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[9] k=i[0]	a=[FF7F] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[9] k=i[1]	a=[FFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[FFFF] n=i[16]	a=[FFFF] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[16] k=i[0]	a=[FFFE] sy-subrc=0
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[16] k=i[1]	a=[FFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[FFFF] n=i[17]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[17] k=i[0]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[17] k=i[1]	a=[FFFF] sy-subrc=4
+SET BIT n OF a.	a=x2[FFFF] n=i[24]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[24] k=i[0]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[24] k=i[1]	a=[FFFF] sy-subrc=4
+SET BIT n OF a.	a=x2[FFFF] n=i[25]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[25] k=i[0]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[25] k=i[1]	a=[FFFF] sy-subrc=4
+SET BIT n OF a.	a=x2[FFFF] n=i[64]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[64] k=i[0]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[64] k=i[1]	a=[FFFF] sy-subrc=4
+SET BIT n OF a.	a=x2[FFFF] n=i[65]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[65] k=i[0]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[65] k=i[1]	a=[FFFF] sy-subrc=4
+SET BIT n OF a.	a=x2[FFFF] n=i[100]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[100] k=i[0]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x2[FFFF] n=i[100] k=i[1]	a=[FFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[1] k=i[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x1[A5] n=i[100] k=i[2]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[0] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[-1] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[1] k=i[-1]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x1[A5] n=i[100] k=i[-1]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[0] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[-1] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[1] k=i[256]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x1[A5] n=i[100] k=i[256]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[0] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[-1] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[1] k=i[100000]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x1[A5] n=i[100] k=i[100000]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[A5] n=i[0] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[A5] n=i[-1] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[1] k=i[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[100] k=i[2]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[0] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[-1] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[1] k=i[-1]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[100] k=i[-1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[0] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[-1] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[1] k=i[256]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[100] k=i[256]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[0] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[-1] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[1] k=i[100000]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[100] k=i[100000]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[0] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x3[0F00FF] n=i[-1] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[1] k=i[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[100] k=i[2]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[0] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[-1] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[1] k=i[-1]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[100] k=i[-1]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[0] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[-1] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[1] k=i[256]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[100] k=i[256]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[0] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[-1] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[1] k=i[100000]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[100] k=i[100000]	a=[0000000000000001] sy-subrc=4
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[0] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x8[0000000000000001] n=i[-1] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[1] k=i[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[100] k=i[2]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[0] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[-1] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[1] k=i[-1]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[100] k=i[-1]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[0] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[-1] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[1] k=i[256]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[100] k=i[256]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[0] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[-1] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[1] k=i[100000]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[100] k=i[100000]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[A5] n=i[0] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[A5] n=i[-1] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[1] k=i[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[100] k=i[2]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[0] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[-1] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[1] k=i[-1]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[100] k=i[-1]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[0] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[-1] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[1] k=i[256]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[100] k=i[256]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[0] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[-1] k=i[256]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[1] k=i[100000]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[100] k=i[100000]	a=[0F00FF] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[0] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=xstring[0F00FF] n=i[-1] k=i[100000]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a.	a=x2[0000] n=i[2]	a=[4000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=i[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=i[-3]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=i[-3]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=int8[2]	a=[4000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=int8[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=int8[3000000000]	DUMP:CONVT_OVERFLOW
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=int8[3000000000]	DUMP:CONVT_OVERFLOW
+SET BIT n OF a.	a=x2[0000] n=int8[-3000000000]	DUMP:CONVT_OVERFLOW
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=int8[-3000000000]	DUMP:CONVT_OVERFLOW
+SET BIT n OF a.	a=x2[0000] n=p8.2[1.50]	a=[4000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=p8.2[1.50]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=p8.2[2.50]	a=[2000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=p8.2[2.50]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=p8.2[-1.50]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=p8.2[-1.50]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=f[1.5]	a=[4000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=f[1.5]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=f[2.5]	a=[2000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=f[2.5]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=f[-1.5]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=f[-1.5]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=f[@+Inf]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=f[@+Inf]	DUMP
+SET BIT n OF a.	a=x2[0000] n=f[@NaN]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=f[@NaN]	DUMP
+SET BIT n OF a.	a=x2[0000] n=f[1E20]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=f[1E20]	DUMP
+SET BIT n OF a.	a=x2[0000] n=c3[2]	a=[4000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=c3[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=c12[1E10]	DUMP:CONVT_NO_NUMBER
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=c12[1E10]	DUMP:CONVT_NO_NUMBER
+SET BIT n OF a.	a=x2[0000] n=string[x]	DUMP:CONVT_NO_NUMBER
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=string[x]	DUMP:CONVT_NO_NUMBER
+SET BIT n OF a.	a=x2[0000] n=string[]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=string[]	a=[DFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[0000] n=string[3-]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=string[3-]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=string[ 3 ]	a=[2000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=string[ 3 ]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=decfloat34[2.5]	a=[2000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=decfloat34[2.5]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=decfloat34[@+Inf]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=decfloat34[@+Inf]	a=[DFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[0000] n=decfloat34[@NaN]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=decfloat34[@NaN]	a=[DFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[0000] n=decfloat34[1E40]	a=[0000] sy-subrc=4
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=decfloat34[1E40]	DUMP
+SET BIT n OF a.	a=x2[0000] n=decfloat16[@+Inf]	DUMP
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=decfloat16[@+Inf]	a=[DFFF] sy-subrc=0
+SET BIT n OF a.	a=x2[0000] n=n3[002]	a=[4000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=n3[002]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=x1[02]	a=[4000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=x1[02]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=b[2]	a=[4000] sy-subrc=0
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=b[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=s[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=s[-1]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a.	a=x2[0000] n=d[00000002]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT 3 OF a TO n.	a=x2[FFFF] n=d[00000002]	a=[DFFF] sy-subrc=0
+SET BIT n OF a+1(2).	a=x4[FFFFFFFF] n=i[1]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a+1(2).	a=x4[FFFFFFFF] n=i[8]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a+1(2).	a=x4[FFFFFFFF] n=i[9]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a+1(2).	a=x4[FFFFFFFF] n=i[16]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a+1(2).	a=x4[FFFFFFFF] n=i[17]	a=[FFFFFFFF] sy-subrc=4
+SET BIT n OF a+1(2).	a=x4[FFFFFFFF] n=i[25]	a=[FFFFFFFF] sy-subrc=4
+SET BIT n OF a+1.	a=x4[FFFFFFFF] n=i[1]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a+1.	a=x4[FFFFFFFF] n=i[8]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a+1.	a=x4[FFFFFFFF] n=i[9]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a+1.	a=x4[FFFFFFFF] n=i[16]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a+1.	a=x4[FFFFFFFF] n=i[17]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a+1.	a=x4[FFFFFFFF] n=i[25]	a=[FFFFFFFF] sy-subrc=4
+SET BIT n OF a(2).	a=x4[FFFFFFFF] n=i[1]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a(2).	a=x4[FFFFFFFF] n=i[8]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a(2).	a=x4[FFFFFFFF] n=i[9]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a(2).	a=x4[FFFFFFFF] n=i[16]	a=[FFFFFFFF] sy-subrc=0
+SET BIT n OF a(2).	a=x4[FFFFFFFF] n=i[17]	a=[FFFFFFFF] sy-subrc=4
+SET BIT n OF a(2).	a=x4[FFFFFFFF] n=i[25]	a=[FFFFFFFF] sy-subrc=4
+SET BIT n OF a+1(2) TO 0.	a=x4[FFFFFFFF] n=i[1]	a=[FF7FFFFF] sy-subrc=0
+SET BIT n OF a+1(2) TO 0.	a=x4[FFFFFFFF] n=i[8]	a=[FFFEFFFF] sy-subrc=0
+SET BIT n OF a+1(2) TO 0.	a=x4[FFFFFFFF] n=i[9]	a=[FFFF7FFF] sy-subrc=0
+SET BIT n OF a+1(2) TO 0.	a=x4[FFFFFFFF] n=i[16]	a=[FFFFFEFF] sy-subrc=0
+SET BIT n OF a+1(2) TO 0.	a=x4[FFFFFFFF] n=i[17]	a=[FFFFFFFF] sy-subrc=4
+SET BIT n OF a+1(2) TO 0.	a=x4[FFFFFFFF] n=i[25]	a=[FFFFFFFF] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[0] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[00] n=i[-1] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[00] n=i[1] k=i[2]	DUMP:BIT_NO_ZERO_OR_ONE
+SET BIT n OF a TO k.	a=x1[00] n=i[100] k=i[2]	a=[00] sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[100] k=i[-1]	a=[00] sy-subrc=4
+SET BIT n OF a TO n.	a=x1[00] n=i[1]	a=[80] sy-subrc=0
+GET BIT n OF a INTO r.	a=x1[A5] n=i[-9] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x1[A5] n=i[-1] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x1[A5] n=i[0] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x1[A5] n=i[1] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x1[A5] n=i[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x1[A5] n=i[7] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x1[A5] n=i[8] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x1[A5] n=i[9] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[A5] n=i[16] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[A5] n=i[17] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[A5] n=i[24] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[A5] n=i[25] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[A5] n=i[64] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[A5] n=i[65] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[A5] n=i[100] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[-9] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[-1] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[0] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[1] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[7] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[8] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[9] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[16] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[17] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[24] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[25] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[64] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[65] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x3[0F00FF] n=i[100] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[-9] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[-1] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[0] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[1] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[7] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[8] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[9] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[16] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[17] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[24] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[25] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[64] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[65] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x8[0000000000000001] n=i[100] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[-9] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[-1] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[0] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[1] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[7] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[8] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[9] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[16] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[17] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[24] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[25] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[64] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[65] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[A5] n=i[100] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[-9] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[-1] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[0] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[1] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[7] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[8] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[9] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[16] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[17] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[24] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[25] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[64] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[65] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[0F00FF] n=i[100] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[-9] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=xstring[] n=i[-1] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=xstring[] n=i[0] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=xstring[] n=i[1] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[2] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[7] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[8] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[9] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[16] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[17] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[24] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[25] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[64] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[65] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=xstring[] n=i[100] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[00] n=i[-9] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x1[00] n=i[-1] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x1[00] n=i[0] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x1[00] n=i[1] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x1[00] n=i[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x1[00] n=i[7] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x1[00] n=i[8] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x1[00] n=i[9] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[00] n=i[16] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[00] n=i[17] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[00] n=i[24] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[00] n=i[25] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[00] n=i[64] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[00] n=i[65] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x1[00] n=i[100] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[-9] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[-1] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[0] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[1] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[2] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[7] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[8] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[9] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[16] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[17] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[24] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[25] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[64] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[65] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[FFFF] n=i[100] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=i[9]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=i[9]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=i[9]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=int8[9]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=int8[9]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=int8[9]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=p8.2[9]	r=1.00 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=p8.2[9]	r=1.00 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=p8.2[9]	r=0.00 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=c5[99]	r=[   1 ] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=c5[99]	r=[   1 ] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=c5[99]	r=[   0 ] sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=c1[9]	r=[1] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=c1[9]	r=[1] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=c1[9]	r=[0] sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=string[99]	r=[1 ] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=string[99]	r=[1 ] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=string[99]	r=[0 ] sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=b[9]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=b[9]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=b[9]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=s[9]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=s[9]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=s[9]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=n5[99]	r=[00001] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=n5[99]	r=[00001] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=n5[99]	r=[00000] sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=x1[09]	r=[01] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=x1[09]	r=[01] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=x1[09]	r=[00] sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[1] r=xstring[09]	r=[01] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[9] r=xstring[09]	r=[01] sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[100] r=xstring[09]	r=[00] sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=i[-3] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x2[A5FF] n=int8[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=int8[3000000000] r=i[55]	DUMP:CONVT_OVERFLOW
+GET BIT n OF a INTO r.	a=x2[A5FF] n=int8[-3000000000] r=i[55]	DUMP:CONVT_OVERFLOW
+GET BIT n OF a INTO r.	a=x2[A5FF] n=p8.2[1.50] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=p8.2[2.50] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=p8.2[-1.50] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x2[A5FF] n=f[1.5] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=f[2.5] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=f[-1.5] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x2[A5FF] n=f[@+Inf] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=f[@NaN] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=f[1E20] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=c3[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=c12[1E10] r=i[55]	DUMP:CONVT_NO_NUMBER
+GET BIT n OF a INTO r.	a=x2[A5FF] n=string[x] r=i[55]	DUMP:CONVT_NO_NUMBER
+GET BIT n OF a INTO r.	a=x2[A5FF] n=string[] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x2[A5FF] n=string[3-] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x2[A5FF] n=string[ 3 ] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=decfloat34[2.5] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=decfloat34[@+Inf] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=decfloat34[@NaN] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=decfloat34[1E40] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a INTO r.	a=x2[A5FF] n=decfloat16[@+Inf] r=i[55]	DUMP
+GET BIT n OF a INTO r.	a=x2[A5FF] n=n3[002] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=x1[02] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=b[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a INTO r.	a=x2[A5FF] n=s[-1] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a INTO r.	a=x2[A5FF] n=d[00000002] r=i[55]	DUMP:BIT_OFFSET_NOT_POSITIVE
+GET BIT n OF a+1(2) INTO r.	a=x4[A5FF0102] n=i[1] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a+1(2) INTO r.	a=x4[A5FF0102] n=i[2] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a+1(2) INTO r.	a=x4[A5FF0102] n=i[8] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a+1(2) INTO r.	a=x4[A5FF0102] n=i[9] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a+1(2) INTO r.	a=x4[A5FF0102] n=i[16] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a+1(2) INTO r.	a=x4[A5FF0102] n=i[17] r=i[55]	r=0 sy-subrc=4
+GET BIT n OF a+1 INTO r.	a=x4[A5FF0102] n=i[1] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a+1 INTO r.	a=x4[A5FF0102] n=i[2] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a+1 INTO r.	a=x4[A5FF0102] n=i[8] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a+1 INTO r.	a=x4[A5FF0102] n=i[9] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a+1 INTO r.	a=x4[A5FF0102] n=i[16] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a+1 INTO r.	a=x4[A5FF0102] n=i[17] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a(2) INTO r.	a=x4[A5FF0102] n=i[1] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a(2) INTO r.	a=x4[A5FF0102] n=i[2] r=i[55]	r=0 sy-subrc=0
+GET BIT n OF a(2) INTO r.	a=x4[A5FF0102] n=i[8] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a(2) INTO r.	a=x4[A5FF0102] n=i[9] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a(2) INTO r.	a=x4[A5FF0102] n=i[16] r=i[55]	r=1 sy-subrc=0
+GET BIT n OF a(2) INTO r.	a=x4[A5FF0102] n=i[17] r=i[55]	r=0 sy-subrc=4
+SET BIT n OF a TO k.	a=x1[00] n=i[0] k=i[-1]	DUMP:BIT_OFFSET_NOT_POSITIVE
+SET BIT n OF a TO k.	a=x1[00] n=string[x] k=i[2]	DUMP:CONVT_NO_NUMBER
+SET BIT n OF a TO k.	a=x1[00] n=i[1] k=string[x]	DUMP:CONVT_NO_NUMBER
+SET BIT n OF a TO k.	a=x1[00] n=i[0] k=string[x]	DUMP:CONVT_NO_NUMBER
+SET BIT n OF a TO k.	a=x1[00] n=int8[3000000000] k=i[2]	DUMP:CONVT_OVERFLOW
+SET BIT n OF a TO k.	a=x1[00] n=i[100] k=int8[3000000000]	DUMP:CONVT_OVERFLOW
+SET BIT n OF a TO k.	a=x1[00] n=i[100] k=string[x]	DUMP:CONVT_NO_NUMBER
+SET BIT n OF a TO k.	a=x1[00] n=string[x] k=string[y]	DUMP:CONVT_NO_NUMBER
+SET BIT n OF a TO k.	a=x1[00] n=int8[3000000000] k=string[x]	DUMP:CONVT_OVERFLOW
+SET BIT n OF a TO k.	a=xstring[] n=i[1] k=int8[3000000000]	DUMP:CONVT_OVERFLOW
+SET BIT n OF a TO k.	a=xstring[A5] n=i[9] k=i[2]	a=[A5] sy-subrc=4
+SET BIT n OF a TO k.	a=xstring[] n=i[0] k=i[2]	DUMP:BIT_OFFSET_NOT_POSITIVE

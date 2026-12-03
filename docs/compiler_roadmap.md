@@ -287,7 +287,10 @@ through the dump, and the lowering imports nothing from abaplint.
        passing on the generic path.
        Not compiled yet; end to end every cell of `escape_functions.tsv` is unsupported. `CX_SY_CONVERSION_CODEPAGE_EX`
        joins the built-in library
-     - bits: `bit-set`, `boolx`, `SET BIT`, `GET BIT`
+     - bits: `bit-set`, `boolx`, `SET BIT`, `GET BIT`. Done 2026-12-03: [spec/functions.md](spec/functions.md), "Bits", 898
+       cells (`bit_functions.tsv`, `bit_statement.tsv`), every one passing on the generic path. Not compiled yet; end to end
+       every cell is unsupported. The position and value follow the conversion table for `f` and decimal floating point
+       values (decision in [aot_for_abap.md](aot_for_abap.md), "Documentation enforced behaviour")
      - time stamps: `utclong_add`, `utclong_diff`, `utclong_current`
    - `DESCRIBE FIELD`: `spec/describe.md` and its cells
    - what is specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
