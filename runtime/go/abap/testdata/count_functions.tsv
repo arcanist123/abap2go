@@ -1,0 +1,1455 @@
+# The functions count, count_any_of and count_any_not_of, see docs/spec/functions.md.
+# Columns: expression, operands, expected: the i `r = <expression>.` gives, or EXC:<class>.
+# Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv.
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=i[2]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=i[2]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=i[2]	1
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=int8[2]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=int8[2]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=int8[2]	1
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=p8.2[1.50]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=p8.2[1.50]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=p8.2[1.50]	1
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=p8.2[2.50]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=p8.2[2.50]	1
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=p8.2[2.50]	2
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=p8.2[-1.50]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=p8.2[-1.50]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=p8.2[-1.50]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=f[1.5]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[1.5]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[1.5]	1
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=f[2.5]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[2.5]	1
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[2.5]	2
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=f[-1.5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[-1.5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[-1.5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=c3[2]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=c3[2]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=c3[2]	1
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=string[]	3
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=string[]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=string[]	0
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=string[ 3 ]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=string[ 3 ]	1
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=string[ 3 ]	2
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[2.5]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[2.5]	1
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[2.5]	2
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=n3[002]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=n3[002]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=n3[002]	1
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=x1[02]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=x1[02]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=x1[02]	1
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=b[2]	2
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=b[2]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=b[2]	1
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=s[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=s[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=s[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = n )	p=string[abcabcabc] s=string[bc] n=d[00000002]	3
+count( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=d[00000002]	0
+count_any_of( val = p sub = s len = n )	p=string[abcabcabc] s=string[bc] n=d[00000002]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] e=string[] o=i[-1] l=i[-1] n=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = m len = l )	p=string[abcabcabc] s=string[bc] e=string[] o=i[-1] l=i[-1] n=i[0] m=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s off = o len = m )	p=string[abcabcabc] s=string[bc] e=string[] o=i[-1] l=i[-1] n=i[0] m=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = s len = l off = o )	p=string[abcabcabc] s=string[bc] e=string[] o=i[-1] l=i[-1] n=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = m len = m )	p=string[abcabcabc] s=string[bc] e=string[] o=i[-1] l=i[-1] n=i[0] m=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+count( val = p sub = e off = o )	p=string[abcabcabc] s=string[bc] e=string[] o=i[-1] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = e )	p=string[abcabcabc] s=string[bc] e=string[] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = e len = l )	p=string[abcabcabc] s=string[bc] e=string[] l=i[-1] n=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = e case = abap_true )	p=string[abcabcabc] s=string[bc] e=string[] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=c8[abcabc] s=c1[b]	2
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=c1[b]	2
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=c1[b]	2
+count( val = p sub = s )	p=c8[abcabc] s=string[bc]	2
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=string[bc]	2
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=string[bc]	2
+count( val = p sub = s )	p=c8[abcabc] s=string[ab]	2
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=string[ab]	2
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=string[ab]	2
+count( val = p sub = s )	p=c8[abcabc] s=c2[bc]	2
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=c2[bc]	2
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=c2[bc]	2
+count( val = p sub = s )	p=c8[abcabc] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=c8[abcabc] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=c8[abcabc] s=string[ ]	0
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=string[ ]	0
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=string[ ]	0
+count( val = p sub = s )	p=c8[abcabc] s=c3[bc ]	2
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=c3[bc ]	2
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=c3[bc ]	2
+count( val = p sub = s )	p=c8[abcabc] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=string[aa]	0
+count( val = p sub = s )	p=c8[abcabc] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=string[B]	2
+count( val = p sub = s )	p=c8[abcabc] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=string[😀]	0
+count( val = p sub = s )	p=c8[abcabc] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=string[abcabcabc]	0
+count( val = p sub = s )	p=c8[abcabc] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=c8[abcabc] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=c8[abcabc] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=c8[abcabc] s=n2[12]	0
+count( val = p sub = s )	p=string[abcabcabc] s=c1[b]	3
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=c1[b]	3
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=c1[b]	3
+count( val = p sub = s )	p=string[abcabcabc] s=string[bc]	3
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=string[bc]	3
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=string[bc]	3
+count( val = p sub = s )	p=string[abcabcabc] s=string[ab]	3
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=string[ab]	3
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=string[ab]	3
+count( val = p sub = s )	p=string[abcabcabc] s=c2[bc]	3
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=c2[bc]	3
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=c2[bc]	3
+count( val = p sub = s )	p=string[abcabcabc] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[abcabcabc] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[abcabcabc] s=string[ ]	0
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=string[ ]	0
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=string[ ]	0
+count( val = p sub = s )	p=string[abcabcabc] s=c3[bc ]	3
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=c3[bc ]	3
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=c3[bc ]	3
+count( val = p sub = s )	p=string[abcabcabc] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=string[aa]	0
+count( val = p sub = s )	p=string[abcabcabc] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=string[B]	3
+count( val = p sub = s )	p=string[abcabcabc] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=string[😀]	0
+count( val = p sub = s )	p=string[abcabcabc] s=string[abcabcabc]	1
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=string[abcabcabc]	1
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=string[abcabcabc]	1
+count( val = p sub = s )	p=string[abcabcabc] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=string[abcabcabc] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=string[abcabcabc] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=string[abcabcabc] s=n2[12]	0
+count( val = p sub = s )	p=string[] s=c1[b]	0
+count( val = p sub = s case = abap_true )	p=string[] s=c1[b]	0
+count( val = p sub = s case = abap_false )	p=string[] s=c1[b]	0
+count( val = p sub = s )	p=string[] s=string[bc]	0
+count( val = p sub = s case = abap_true )	p=string[] s=string[bc]	0
+count( val = p sub = s case = abap_false )	p=string[] s=string[bc]	0
+count( val = p sub = s )	p=string[] s=string[ab]	0
+count( val = p sub = s case = abap_true )	p=string[] s=string[ab]	0
+count( val = p sub = s case = abap_false )	p=string[] s=string[ab]	0
+count( val = p sub = s )	p=string[] s=c2[bc]	0
+count( val = p sub = s case = abap_true )	p=string[] s=c2[bc]	0
+count( val = p sub = s case = abap_false )	p=string[] s=c2[bc]	0
+count( val = p sub = s )	p=string[] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[] s=string[ ]	0
+count( val = p sub = s case = abap_true )	p=string[] s=string[ ]	0
+count( val = p sub = s case = abap_false )	p=string[] s=string[ ]	0
+count( val = p sub = s )	p=string[] s=c3[bc ]	0
+count( val = p sub = s case = abap_true )	p=string[] s=c3[bc ]	0
+count( val = p sub = s case = abap_false )	p=string[] s=c3[bc ]	0
+count( val = p sub = s )	p=string[] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=string[] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=string[] s=string[aa]	0
+count( val = p sub = s )	p=string[] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=string[] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=string[] s=string[B]	0
+count( val = p sub = s )	p=string[] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=string[] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=string[] s=string[😀]	0
+count( val = p sub = s )	p=string[] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[] s=string[abcabcabc]	0
+count( val = p sub = s )	p=string[] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=string[] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=string[] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=string[] s=n2[12]	0
+count( val = p sub = s )	p=c5[] s=c1[b]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=c1[b]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=c1[b]	0
+count( val = p sub = s )	p=c5[] s=string[bc]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=string[bc]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=string[bc]	0
+count( val = p sub = s )	p=c5[] s=string[ab]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=string[ab]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=string[ab]	0
+count( val = p sub = s )	p=c5[] s=c2[bc]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=c2[bc]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=c2[bc]	0
+count( val = p sub = s )	p=c5[] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=c5[] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=c5[] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=c5[] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=c5[] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=c5[] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=c5[] s=string[ ]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=string[ ]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=string[ ]	0
+count( val = p sub = s )	p=c5[] s=c3[bc ]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=c3[bc ]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=c3[bc ]	0
+count( val = p sub = s )	p=c5[] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=string[aa]	0
+count( val = p sub = s )	p=c5[] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=string[B]	0
+count( val = p sub = s )	p=c5[] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=string[😀]	0
+count( val = p sub = s )	p=c5[] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=string[abcabcabc]	0
+count( val = p sub = s )	p=c5[] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=c5[] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=c5[] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=c5[] s=n2[12]	0
+count( val = p sub = s )	p=string[ ] s=c1[b]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=c1[b]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=c1[b]	0
+count( val = p sub = s )	p=string[ ] s=string[bc]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=string[bc]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=string[bc]	0
+count( val = p sub = s )	p=string[ ] s=string[ab]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=string[ab]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=string[ab]	0
+count( val = p sub = s )	p=string[ ] s=c2[bc]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=c2[bc]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=c2[bc]	0
+count( val = p sub = s )	p=string[ ] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[ ] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[ ] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[ ] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[ ] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[ ] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[ ] s=string[ ]	1
+count( val = p sub = s case = abap_true )	p=string[ ] s=string[ ]	1
+count( val = p sub = s case = abap_false )	p=string[ ] s=string[ ]	1
+count( val = p sub = s )	p=string[ ] s=c3[bc ]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=c3[bc ]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=c3[bc ]	0
+count( val = p sub = s )	p=string[ ] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=string[aa]	0
+count( val = p sub = s )	p=string[ ] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=string[B]	0
+count( val = p sub = s )	p=string[ ] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=string[😀]	0
+count( val = p sub = s )	p=string[ ] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=string[abcabcabc]	0
+count( val = p sub = s )	p=string[ ] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=string[ ] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=string[ ] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=string[ ] s=n2[12]	0
+count( val = p sub = s )	p=string[aAbB] s=c1[b]	1
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=c1[b]	1
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=c1[b]	2
+count( val = p sub = s )	p=string[aAbB] s=string[bc]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=string[bc]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=string[bc]	0
+count( val = p sub = s )	p=string[aAbB] s=string[ab]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=string[ab]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=string[ab]	1
+count( val = p sub = s )	p=string[aAbB] s=c2[bc]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=c2[bc]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=c2[bc]	0
+count( val = p sub = s )	p=string[aAbB] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[aAbB] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[aAbB] s=string[ ]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=string[ ]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=string[ ]	0
+count( val = p sub = s )	p=string[aAbB] s=c3[bc ]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=c3[bc ]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=c3[bc ]	0
+count( val = p sub = s )	p=string[aAbB] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=string[aa]	1
+count( val = p sub = s )	p=string[aAbB] s=string[B]	1
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=string[B]	1
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=string[B]	2
+count( val = p sub = s )	p=string[aAbB] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=string[😀]	0
+count( val = p sub = s )	p=string[aAbB] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=string[abcabcabc]	0
+count( val = p sub = s )	p=string[aAbB] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=string[aAbB] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=string[aAbB] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=string[aAbB] s=n2[12]	0
+count( val = p sub = s )	p=string[a😀b😀] s=c1[b]	1
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=c1[b]	1
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=c1[b]	1
+count( val = p sub = s )	p=string[a😀b😀] s=string[bc]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=string[bc]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=string[bc]	0
+count( val = p sub = s )	p=string[a😀b😀] s=string[ab]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=string[ab]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=string[ab]	0
+count( val = p sub = s )	p=string[a😀b😀] s=c2[bc]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=c2[bc]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=c2[bc]	0
+count( val = p sub = s )	p=string[a😀b😀] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[a😀b😀] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[a😀b😀] s=string[ ]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=string[ ]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=string[ ]	0
+count( val = p sub = s )	p=string[a😀b😀] s=c3[bc ]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=c3[bc ]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=c3[bc ]	0
+count( val = p sub = s )	p=string[a😀b😀] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=string[aa]	0
+count( val = p sub = s )	p=string[a😀b😀] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=string[B]	1
+count( val = p sub = s )	p=string[a😀b😀] s=string[😀]	2
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=string[😀]	2
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=string[😀]	2
+count( val = p sub = s )	p=string[a😀b😀] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=string[abcabcabc]	0
+count( val = p sub = s )	p=string[a😀b😀] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=string[a😀b😀] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=string[a😀b😀] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=string[a😀b😀] s=n2[12]	0
+count( val = p sub = s )	p=n5[12121] s=c1[b]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=c1[b]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=c1[b]	0
+count( val = p sub = s )	p=n5[12121] s=string[bc]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=string[bc]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=string[bc]	0
+count( val = p sub = s )	p=n5[12121] s=string[ab]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=string[ab]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=string[ab]	0
+count( val = p sub = s )	p=n5[12121] s=c2[bc]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=c2[bc]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=c2[bc]	0
+count( val = p sub = s )	p=n5[12121] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=n5[12121] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=n5[12121] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=n5[12121] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=n5[12121] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=n5[12121] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=n5[12121] s=string[ ]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=string[ ]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=string[ ]	0
+count( val = p sub = s )	p=n5[12121] s=c3[bc ]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=c3[bc ]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=c3[bc ]	0
+count( val = p sub = s )	p=n5[12121] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=string[aa]	0
+count( val = p sub = s )	p=n5[12121] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=string[B]	0
+count( val = p sub = s )	p=n5[12121] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=string[😀]	0
+count( val = p sub = s )	p=n5[12121] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=string[abcabcabc]	0
+count( val = p sub = s )	p=n5[12121] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=n5[12121] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=n5[12121] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=n5[12121] s=n2[12]	2
+count( val = p sub = s case = abap_true )	p=n5[12121] s=n2[12]	2
+count( val = p sub = s case = abap_false )	p=n5[12121] s=n2[12]	2
+count( val = p sub = s )	p=string[aaaa] s=c1[b]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=c1[b]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=c1[b]	0
+count( val = p sub = s )	p=string[aaaa] s=string[bc]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=string[bc]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=string[bc]	0
+count( val = p sub = s )	p=string[aaaa] s=string[ab]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=string[ab]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=string[ab]	0
+count( val = p sub = s )	p=string[aaaa] s=c2[bc]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=c2[bc]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=c2[bc]	0
+count( val = p sub = s )	p=string[aaaa] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[aaaa] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=string[aaaa] s=string[ ]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=string[ ]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=string[ ]	0
+count( val = p sub = s )	p=string[aaaa] s=c3[bc ]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=c3[bc ]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=c3[bc ]	0
+count( val = p sub = s )	p=string[aaaa] s=string[aa]	2
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=string[aa]	2
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=string[aa]	2
+count( val = p sub = s )	p=string[aaaa] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=string[B]	0
+count( val = p sub = s )	p=string[aaaa] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=string[😀]	0
+count( val = p sub = s )	p=string[aaaa] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=string[abcabcabc]	0
+count( val = p sub = s )	p=string[aaaa] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=string[aaaa] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=string[aaaa] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=string[aaaa] s=n2[12]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c1[b]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=c1[b]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=c1[b]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[bc]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=string[bc]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=string[bc]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[ab]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=string[ab]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=string[ab]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c2[bc]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=c2[bc]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=c2[bc]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[ ]	5
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=string[ ]	5
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=string[ ]	5
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c3[bc ]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=c3[bc ]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=c3[bc ]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=string[aa]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=string[B]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=string[😀]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=string[abcabcabc]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=c11[ 1 : 2 : 3 ] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=c11[ 1 : 2 : 3 ] s=n2[12]	0
+count( val = p sub = s )	p=c6[ab  ab] s=c1[b]	2
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=c1[b]	2
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=c1[b]	2
+count( val = p sub = s )	p=c6[ab  ab] s=string[bc]	0
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=string[bc]	0
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=string[bc]	0
+count( val = p sub = s )	p=c6[ab  ab] s=string[ab]	2
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=string[ab]	2
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=string[ab]	2
+count( val = p sub = s )	p=c6[ab  ab] s=c2[bc]	0
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=c2[bc]	0
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=c2[bc]	0
+count( val = p sub = s )	p=c6[ab  ab] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=string[]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=c6[ab  ab] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=c1[ ]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s )	p=c6[ab  ab] s=string[ ]	2
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=string[ ]	2
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=string[ ]	2
+count( val = p sub = s )	p=c6[ab  ab] s=c3[bc ]	0
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=c3[bc ]	0
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=c3[bc ]	0
+count( val = p sub = s )	p=c6[ab  ab] s=string[aa]	0
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=string[aa]	0
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=string[aa]	0
+count( val = p sub = s )	p=c6[ab  ab] s=string[B]	0
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=string[B]	0
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=string[B]	2
+count( val = p sub = s )	p=c6[ab  ab] s=string[😀]	0
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=string[😀]	0
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=string[😀]	0
+count( val = p sub = s )	p=c6[ab  ab] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=string[abcabcabc]	0
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=string[abcabcabc]	0
+count( val = p sub = s )	p=c6[ab  ab] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=string[abcabcabcabc]	0
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=string[abcabcabcabc]	0
+count( val = p sub = s )	p=c6[ab  ab] s=n2[12]	0
+count( val = p sub = s case = abap_true )	p=c6[ab  ab] s=n2[12]	0
+count( val = p sub = s case = abap_false )	p=c6[ab  ab] s=n2[12]	0
+count_any_of( val = p sub = s )	p=c8[abcabc] s=c1[b]	2
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=c1[b]	4
+count_any_of( val = p sub = s )	p=c8[abcabc] s=string[bc]	4
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=string[bc]	2
+count_any_of( val = p sub = s )	p=c8[abcabc] s=string[cb]	4
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=string[cb]	2
+count_any_of( val = p sub = s )	p=c8[abcabc] s=string[]	0
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=string[]	0
+count_any_of( val = p sub = s )	p=c8[abcabc] s=string[ ]	0
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=string[ ]	6
+count_any_of( val = p sub = s )	p=c8[abcabc] s=c3[bc]	4
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=c3[bc]	2
+count_any_of( val = p sub = s )	p=c8[abcabc] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=string[xyz]	6
+count_any_of( val = p sub = s )	p=c8[abcabc] s=string[😀a]	2
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=string[😀a]	4
+count_any_of( val = p sub = s )	p=c8[abcabc] s=string[abc]	6
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=string[abc]	0
+count_any_of( val = p sub = s )	p=c8[abcabc] s=string[bb]	2
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=string[bb]	4
+count_any_of( val = p sub = s )	p=c8[abcabc] s=c2[ab]	4
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=c2[ab]	2
+count_any_of( val = p sub = s )	p=c8[abcabc] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=c8[abcabc] s=string[B]	6
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=c1[b]	3
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=c1[b]	6
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=string[bc]	6
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=string[bc]	3
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=string[cb]	6
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=string[cb]	3
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=string[]	0
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=string[]	0
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=string[ ]	0
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=string[ ]	9
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=c3[bc]	6
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=c3[bc]	3
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=string[xyz]	9
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=string[😀a]	3
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=string[😀a]	6
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=string[abc]	9
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=string[abc]	0
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=string[bb]	3
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=string[bb]	6
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=c2[ab]	6
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=c2[ab]	3
+count_any_of( val = p sub = s )	p=string[abcabcabc] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=string[abcabcabc] s=string[B]	9
+count_any_of( val = p sub = s )	p=string[] s=c1[b]	0
+count_any_not_of( val = p sub = s )	p=string[] s=c1[b]	0
+count_any_of( val = p sub = s )	p=string[] s=string[bc]	0
+count_any_not_of( val = p sub = s )	p=string[] s=string[bc]	0
+count_any_of( val = p sub = s )	p=string[] s=string[cb]	0
+count_any_not_of( val = p sub = s )	p=string[] s=string[cb]	0
+count_any_of( val = p sub = s )	p=string[] s=string[]	0
+count_any_not_of( val = p sub = s )	p=string[] s=string[]	0
+count_any_of( val = p sub = s )	p=string[] s=string[ ]	0
+count_any_not_of( val = p sub = s )	p=string[] s=string[ ]	0
+count_any_of( val = p sub = s )	p=string[] s=c3[bc]	0
+count_any_not_of( val = p sub = s )	p=string[] s=c3[bc]	0
+count_any_of( val = p sub = s )	p=string[] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=string[] s=string[xyz]	0
+count_any_of( val = p sub = s )	p=string[] s=string[😀a]	0
+count_any_not_of( val = p sub = s )	p=string[] s=string[😀a]	0
+count_any_of( val = p sub = s )	p=string[] s=string[abc]	0
+count_any_not_of( val = p sub = s )	p=string[] s=string[abc]	0
+count_any_of( val = p sub = s )	p=string[] s=string[bb]	0
+count_any_not_of( val = p sub = s )	p=string[] s=string[bb]	0
+count_any_of( val = p sub = s )	p=string[] s=c2[ab]	0
+count_any_not_of( val = p sub = s )	p=string[] s=c2[ab]	0
+count_any_of( val = p sub = s )	p=string[] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=string[] s=string[B]	0
+count_any_of( val = p sub = s )	p=c5[] s=c1[b]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=c1[b]	0
+count_any_of( val = p sub = s )	p=c5[] s=string[bc]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=string[bc]	0
+count_any_of( val = p sub = s )	p=c5[] s=string[cb]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=string[cb]	0
+count_any_of( val = p sub = s )	p=c5[] s=string[]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=string[]	0
+count_any_of( val = p sub = s )	p=c5[] s=string[ ]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=string[ ]	0
+count_any_of( val = p sub = s )	p=c5[] s=c3[bc]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=c3[bc]	0
+count_any_of( val = p sub = s )	p=c5[] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=string[xyz]	0
+count_any_of( val = p sub = s )	p=c5[] s=string[😀a]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=string[😀a]	0
+count_any_of( val = p sub = s )	p=c5[] s=string[abc]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=string[abc]	0
+count_any_of( val = p sub = s )	p=c5[] s=string[bb]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=string[bb]	0
+count_any_of( val = p sub = s )	p=c5[] s=c2[ab]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=c2[ab]	0
+count_any_of( val = p sub = s )	p=c5[] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=c5[] s=string[B]	0
+count_any_of( val = p sub = s )	p=string[ ] s=c1[b]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=c1[b]	1
+count_any_of( val = p sub = s )	p=string[ ] s=string[bc]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=string[bc]	1
+count_any_of( val = p sub = s )	p=string[ ] s=string[cb]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=string[cb]	1
+count_any_of( val = p sub = s )	p=string[ ] s=string[]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=string[]	0
+count_any_of( val = p sub = s )	p=string[ ] s=string[ ]	1
+count_any_not_of( val = p sub = s )	p=string[ ] s=string[ ]	0
+count_any_of( val = p sub = s )	p=string[ ] s=c3[bc]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=c3[bc]	1
+count_any_of( val = p sub = s )	p=string[ ] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=string[xyz]	1
+count_any_of( val = p sub = s )	p=string[ ] s=string[😀a]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=string[😀a]	1
+count_any_of( val = p sub = s )	p=string[ ] s=string[abc]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=string[abc]	1
+count_any_of( val = p sub = s )	p=string[ ] s=string[bb]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=string[bb]	1
+count_any_of( val = p sub = s )	p=string[ ] s=c2[ab]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=c2[ab]	1
+count_any_of( val = p sub = s )	p=string[ ] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=string[ ] s=string[B]	1
+count_any_of( val = p sub = s )	p=string[aAbB] s=c1[b]	1
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=c1[b]	3
+count_any_of( val = p sub = s )	p=string[aAbB] s=string[bc]	1
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=string[bc]	3
+count_any_of( val = p sub = s )	p=string[aAbB] s=string[cb]	1
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=string[cb]	3
+count_any_of( val = p sub = s )	p=string[aAbB] s=string[]	0
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=string[]	0
+count_any_of( val = p sub = s )	p=string[aAbB] s=string[ ]	0
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=string[ ]	4
+count_any_of( val = p sub = s )	p=string[aAbB] s=c3[bc]	1
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=c3[bc]	3
+count_any_of( val = p sub = s )	p=string[aAbB] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=string[xyz]	4
+count_any_of( val = p sub = s )	p=string[aAbB] s=string[😀a]	1
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=string[😀a]	3
+count_any_of( val = p sub = s )	p=string[aAbB] s=string[abc]	2
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=string[abc]	2
+count_any_of( val = p sub = s )	p=string[aAbB] s=string[bb]	1
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=string[bb]	3
+count_any_of( val = p sub = s )	p=string[aAbB] s=c2[ab]	2
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=c2[ab]	2
+count_any_of( val = p sub = s )	p=string[aAbB] s=string[B]	1
+count_any_not_of( val = p sub = s )	p=string[aAbB] s=string[B]	3
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=c1[b]	1
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=c1[b]	5
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=string[bc]	1
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=string[bc]	5
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=string[cb]	1
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=string[cb]	5
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=string[]	0
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=string[]	0
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=string[ ]	0
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=string[ ]	6
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=c3[bc]	1
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=c3[bc]	5
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=string[xyz]	6
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=string[😀a]	5
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=string[😀a]	1
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=string[abc]	2
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=string[abc]	4
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=string[bb]	1
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=string[bb]	5
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=c2[ab]	2
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=c2[ab]	4
+count_any_of( val = p sub = s )	p=string[a😀b😀] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=string[a😀b😀] s=string[B]	6
+count_any_of( val = p sub = s )	p=n5[12121] s=c1[b]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=c1[b]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=string[bc]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=string[bc]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=string[cb]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=string[cb]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=string[]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=string[]	0
+count_any_of( val = p sub = s )	p=n5[12121] s=string[ ]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=string[ ]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=c3[bc]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=c3[bc]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=string[xyz]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=string[😀a]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=string[😀a]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=string[abc]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=string[abc]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=string[bb]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=string[bb]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=c2[ab]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=c2[ab]	5
+count_any_of( val = p sub = s )	p=n5[12121] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=n5[12121] s=string[B]	5
+count_any_of( val = p sub = s )	p=string[aaaa] s=c1[b]	0
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=c1[b]	4
+count_any_of( val = p sub = s )	p=string[aaaa] s=string[bc]	0
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=string[bc]	4
+count_any_of( val = p sub = s )	p=string[aaaa] s=string[cb]	0
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=string[cb]	4
+count_any_of( val = p sub = s )	p=string[aaaa] s=string[]	0
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=string[]	0
+count_any_of( val = p sub = s )	p=string[aaaa] s=string[ ]	0
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=string[ ]	4
+count_any_of( val = p sub = s )	p=string[aaaa] s=c3[bc]	0
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=c3[bc]	4
+count_any_of( val = p sub = s )	p=string[aaaa] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=string[xyz]	4
+count_any_of( val = p sub = s )	p=string[aaaa] s=string[😀a]	4
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=string[😀a]	0
+count_any_of( val = p sub = s )	p=string[aaaa] s=string[abc]	4
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=string[abc]	0
+count_any_of( val = p sub = s )	p=string[aaaa] s=string[bb]	0
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=string[bb]	4
+count_any_of( val = p sub = s )	p=string[aaaa] s=c2[ab]	4
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=c2[ab]	0
+count_any_of( val = p sub = s )	p=string[aaaa] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=string[aaaa] s=string[B]	4
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c1[b]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c1[b]	10
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[bc]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[bc]	10
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[cb]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[cb]	10
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[]	0
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[ ]	5
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[ ]	5
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c3[bc]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c3[bc]	10
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[xyz]	10
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[😀a]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[😀a]	10
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[abc]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[abc]	10
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[bb]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[bb]	10
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c2[ab]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=c2[ab]	10
+count_any_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=c11[ 1 : 2 : 3 ] s=string[B]	10
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=c1[b]	2
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=c1[b]	4
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=string[bc]	2
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=string[bc]	4
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=string[cb]	2
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=string[cb]	4
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=string[]	0
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=string[]	0
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=string[ ]	2
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=string[ ]	4
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=c3[bc]	2
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=c3[bc]	4
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=string[xyz]	0
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=string[xyz]	6
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=string[😀a]	2
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=string[😀a]	4
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=string[abc]	4
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=string[abc]	2
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=string[bb]	2
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=string[bb]	4
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=c2[ab]	4
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=c2[ab]	2
+count_any_of( val = p sub = s )	p=c6[ab  ab] s=string[B]	0
+count_any_not_of( val = p sub = s )	p=c6[ab  ab] s=string[B]	6
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[0]	0
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[1]	0
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[3]	1
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[0]	3
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[3]	1
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[1]	3
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[3]	1
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[5]	1
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[3]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[9]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[0]	0
+count( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[1]	0
+count( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[3]	1
+count( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[0]	3
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[3]	1
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[1]	3
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[1]	1
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[3]	1
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[5]	1
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[3]	1
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[9]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[5]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[9]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[0]	0
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[1]	0
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[3]	1
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[0]	2
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[3]	1
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[1]	2
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[3]	1
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[5]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[3]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[0]	0
+count( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[1]	0
+count( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[3]	1
+count( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[0]	2
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[3]	1
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[1]	2
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[1]	1
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[3]	1
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[5]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[0]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[1]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[3]	0
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[5]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[9]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[0]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[1]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[3]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[100]	EXC:CX_SY_STRG_PAR_VAL
+count( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[0]	0
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[1]	0
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[3]	2
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[0]	6
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[3]	2
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[1]	6
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[1]	1
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[3]	2
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[5]	3
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[1]	1
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[3]	2
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[9]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[0]	0
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[1]	0
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[3]	1
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[0]	3
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[3]	1
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[1]	3
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[1]	1
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[3]	1
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[5]	1
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[3]	1
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[9]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[0]	0
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[1]	0
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[3]	0
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[3]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[3]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[5]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[3]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[9]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[0]	0
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[1]	0
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[3]	2
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[0]	4
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[3]	2
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[1]	4
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[1]	1
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[3]	2
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[5]	1
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[1]	1
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[3]	1
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[0]	0
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[1]	0
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[3]	1
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[0]	2
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[3]	1
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[1]	2
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[1]	1
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[3]	1
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[5]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[3]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[0]	0
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[1]	0
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[3]	0
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[3]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[3]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[5]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[0]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[1]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[3]	0
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[0]	0
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[1]	1
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[3]	1
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[bc] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[0]	3
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[1]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[3]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[1]	2
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[3]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[5]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[3]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[9]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[bc] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[bc] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[0]	0
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[1]	1
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[3]	2
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=c1[b] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[0]	6
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[1]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[3]	2
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[1]	5
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[3]	2
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[5]	3
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[1]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[3]	2
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[9]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=c1[b] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=c1[b] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[0]	0
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[1]	0
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[3]	0
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=string[abcabcabc] s=string[] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[3]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[3]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[5]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[3]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[9]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=string[abcabcabc] s=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=string[abcabcabc] s=string[] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[0]	0
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[1]	1
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[3]	1
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[bc] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[0]	2
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[1]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[3]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[1]	3
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[3]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[5]	2
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[3]	2
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[bc] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[bc] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[0]	0
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[1]	1
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[3]	2
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=c1[b] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[0]	4
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[1]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[3]	2
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[1]	5
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[3]	2
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[5]	3
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[1]	1
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[3]	3
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=c1[b] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=c1[b] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[0]	0
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[1]	0
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[3]	0
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s len = l )	p=c8[abcabc] s=string[] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[3]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[3]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[5]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[0]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[1]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[3]	0
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o )	p=c8[abcabc] s=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+count_any_not_of( val = p sub = s off = o len = l )	p=c8[abcabc] s=string[] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS

@@ -390,6 +390,47 @@ const splitStatement: Table = {
   },
 };
 
+// expression, operands, expected: true or false, as IF takes the predicate function
+const predicateFunction: Table = {
+  columns: 3,
+  expected: 1,
+  cell([expression, operandColumn], _, n): Cell {
+    const { setup, names } = namedOperands(operandColumn, n);
+    const r = `r_${n}`;
+    setup.push(declare(r, "c1"));
+    return {
+      setup,
+      tested: holds(rename(expression, names, n), r),
+      outcome: run => run.end || (text(run, r) === "T" ? "true" : "false"),
+    };
+  },
+};
+
+// statement, operands, expected: the data objects the expected column names, name=value with text in [], and sy-subrc;
+// after an exception EXC:<class> and the data objects; the end of the program by a runtime error is DUMP:<name>
+const searchStatement: Table = {
+  columns: 3,
+  expected: 1,
+  cell([statement, operandColumn], want, n): Cell {
+    const { setup, names } = namedOperands(operandColumn, n);
+    const types = new Map([...operandColumn.matchAll(/(\w+)=([\w.]+)\[/g)].map(m => [m[1], m[2]]));
+    const rc = `rc_${n}`;
+    setup.push(declare(rc, "i"));
+    const shown = [...want.replace(/\[[^\]]*\]/g, "[]").matchAll(/(?:^| )(\w+)=/g)].map(m => m[1]);
+    const textual = (type: string) => /^(c\d+|n\d+|d|t|string|x\d+|xstring)$/.test(type);
+    const show = (run: CellRun) => shown.map(name => {
+      const value = run.value(`${name}_${n}`);
+      return `${name}=${textual(types.get(name) ?? "") && !value.startsWith("[") ? `[${value}]` : value}`;
+    }).join(" ");
+    return {
+      setup,
+      tested: [rename(statement, names, n), `${rc} = sy-subrc.`],
+      outcome: run => run.end.startsWith("DUMP:") ? run.end
+        : run.end !== "" ? `${run.end} ${show(run)}` : `${show(run)} sy-subrc=${run.value(rc)}`,
+    };
+  },
+};
+
 // expression, operands, expected: what the expression gives, assigned to a result of the type
 function builtInFunction(type: string): Table {
   return {
@@ -445,6 +486,12 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "concatenate_statement.tsv": statementOn(true),
     "split_statement.tsv": splitStatement,
     "segment_function.tsv": builtInFunction("string"),
+    "find_functions.tsv": builtInFunction("i"),
+    "count_functions.tsv": builtInFunction("i"),
+    "contains_functions.tsv": predicateFunction,
+    "replace_functions.tsv": builtInFunction("string"),
+    "find_statement.tsv": searchStatement,
+    "replace_statement.tsv": searchStatement,
   },
   conversion: {
     "conversion.tsv": conversion,
