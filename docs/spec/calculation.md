@@ -177,6 +177,15 @@ decimals of their own. An operand has the decimals of its type (a `p`) or of its
 none. A sum or difference has the larger number of decimals of its two operands. An exact quotient or remainder
 has no trailing zeros after the decimal point but keeps the zeros before it (`600 / 6` is `100`, `5.20 / 2.00` is
 `2.6`), `DIV` gives an integer, a zero has no decimals, and an inexact result has all the decimals that fit.
+An inexact operand counts with those decimals in a further sum (`1 / 3 + 1` is `1.33333333333333 ` in a `string`,
+`2 / 3 * 3 + 1` is `3.00000000000000 `, the product having rounded back to exactly 2 with 30 decimals).
+
+One zero keeps decimals: a sum or difference that is zero, of operands with different numbers of decimals, more
+than 14 for one of them, has the larger number, and so goes into a `string` as `0.00000000000000 ` (`2 / 3 * 3 - 2`,
+`2 / 3 + 1 / 3 - 1`). Operands with the same number of decimals give a zero without (`1 / 3 - 1 / 3`,
+`2 / 3 * 3 - 2 / 3 * 3`), and so does a zero of at most 14 decimals (`1.00 - 1` is `0 `). As an operand of a
+further operation such a zero has no decimals: `( 2 / 3 * 3 - 2 ) + 1.00` is `1.00 `, `( 2 / 3 * 3 - 2 ) * 1` is
+`0 `. A zero of operands with different numbers of decimals both above 14 is expected to keep the larger as well.
 
 The scale of a product follows the bytes of a packed number, as far as we know: digits count in pairs. Let `d` be
 the number of decimals of the two factors together, and let each factor whose digits end in `t` zeros (counted on
@@ -451,7 +460,8 @@ into an `n LENGTH 3`: `000`; `f 1000` into a `c LENGTH 3`: `***`; `decfloat34 10
   - into a **string**: an inexact result has all its decimals (`1 / 3` is `0.33333333333333 `, `1 / 3 * 3` is
     `1.00000000000000 `); an exact sum or difference of two operands has the larger number of decimals of the two
     (`1.10 + 1.00` is `2.10 `, `1.50 - 2.000` is `0.500-`), an exact quotient, `DIV` or `MOD` no trailing zeros
-    (`5.20 / 2.00` is `2.6 `, `7.10 MOD 3.00` is `1.1 `), a zero result no decimals (`1.00 - 1.00` is `0 `), an
+    (`5.20 / 2.00` is `2.6 `, `7.10 MOD 3.00` is `1.1 `), a zero result no decimals (`1.00 - 1.00` is `0 `) but
+    for the zero sum of *Calculation type p* that keeps them (`2 / 3 * 3 - 2` is `0.00000000000000 `), an
     exact product the scale of *Calculation type p* (`2.00 * 2.00` is `4.000 `, `2.0 * 2.0` is `4.0 `). As for any
     `p` moved into a `string`, the sign character follows the number;
   - an `n` target takes the rounded integer as the conversion of a `p` does (`2 / 3` into an `n LENGTH 3` is
@@ -511,8 +521,6 @@ anywhere in the expression or as the type is a syntax error.
 
 ## Open points
 
-- Sums with an inexact interim result into a `string` (`a / b + c`): the scale of *Calculation type p* is expected
-  to apply, but the test cases have sums and products of exact interim results only.
 - Not covered yet: `COLLECT` (sums of numeric components), arithmetic expressions in relational expressions (their
   calculation type is also the comparison type and belongs with the comparison table), actual parameters of methods
   and function modules, and the numeric built-in functions `factorial` and `binomial`.
