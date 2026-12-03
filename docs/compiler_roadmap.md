@@ -264,7 +264,12 @@ through the dump, and the lowering imports nothing from abaplint.
        `substring_search.tsv`), every one passing on the generic path. Not compiled yet; end to end every cell is
        unsupported. The `pcre` and `regex` forms stay out of the milestone
      - moving and exchanging characters: `condense`, `shift_left`, `shift_right`, `translate` and the statements
-       `CONDENSE`, `SHIFT`, `TRANSLATE … USING` and `OVERLAY`
+       `CONDENSE`, `SHIFT`, `TRANSLATE … USING` and `OVERLAY`. Done 2026-12-03: [spec/functions.md](spec/functions.md),
+       "Moving and exchanging characters", 6,166 cells (`condense_functions.tsv`, `shift_functions.tsv`,
+       `translate_functions.tsv`, `condense_statement.tsv`, `shift_statement.tsv`, `translate_statement.tsv`,
+       `overlay_statement.tsv`), every one passing on the generic path. Not compiled yet; end to end every cell is
+       unsupported. `places`, `circular` and the `num` of `SHIFT` follow the conversion table for `f` and decimal
+       floating point values (decision in [aot_for_abap.md](aot_for_abap.md), "Documentation enforced behaviour")
      - joining and splitting: `CONCATENATE` (with `SEPARATED BY` and `RESPECTING BLANKS`), `SPLIT` into fields and
        `segment`
      - search and replace without `regex` or `pcre`: `find`, `count`, `contains` and its variants, `replace` and the

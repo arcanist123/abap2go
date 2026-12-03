@@ -1,0 +1,2155 @@
+# The statement SHIFT, see docs/spec/functions.md.
+# Columns: statement, operands, expected: the data object a after it, after an exception as EXC:<class>,<a>; ` sy-subrc=<n>` follows where the statement sets sy-subrc.
+# Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv.
+SHIFT a.	a=c8[ab cd]	[b cd    ] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=c8[ab cd]	[b cd    ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ab cd] n=i[-1]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ab cd] n=i[-1]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ab cd] n=i[-1]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ab cd] n=i[-1]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ab cd] n=i[-1]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ab cd] n=i[0]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ab cd] n=i[0]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ab cd] n=i[0]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ab cd] n=i[0]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ab cd] n=i[0]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ab cd] n=i[1]	[b cd    ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ab cd] n=i[1]	[b cd    ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ab cd] n=i[1]	[b cd   a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ab cd] n=i[1]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ab cd] n=i[1]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ab cd] n=i[2]	[ cd     ] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=c8[ab cd] n=i[2]	[ cd   ab] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ab cd] n=i[2]	[ cd     ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ab cd] n=i[2]	[ cd   ab] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ab cd] n=i[2]	[  ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ab cd] n=i[2]	[  ab cd ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ab cd] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ab cd] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ab cd] n=i[7]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ab cd] n=i[7]	[       a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ab cd] n=i[7]	[b cd   a] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ab cd] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ab cd] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ab cd] n=i[8]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ab cd] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ab cd] n=i[8]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ab cd] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ab cd] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ab cd] n=i[9]	[b cd   a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ab cd] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ab cd] n=i[9]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ab cd] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ab cd] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ab cd] n=i[100]	[d   ab c] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ab cd] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ab cd] n=i[100]	[d   ab c] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=string[b]	[b cd    ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[b]	[b cd    ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[b]	[b cd   a] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[b]	[      ab] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[b]	[ cd   ab] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=string[ab]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[ab]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[ab]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[ab]	[      ab] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[ab]	[ cd   ab] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=string[cd ]	[cd      ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[cd ]	[cd      ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[cd ]	[cd   ab ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[cd ]	[  ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[cd ]	[  ab cd ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=string[]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[]	[        ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=string[ ]	[ cd     ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[ ]	[ cd     ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[ ]	[ cd   ab] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[ ]	[     ab ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[ ]	[cd   ab ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=c3[b ]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=c3[b ]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=c3[b ]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=c3[b ]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=c3[b ]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[ab cd] s=string[zz]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[zz]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[zz]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[zz]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[zz]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[ab cd] s=string[ab cd]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[ab cd]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[ab cd]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[ab cd]	[   ab cd] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[ab cd]	[   ab cd] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=c3[ab ]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=c3[ab ]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=c3[ab ]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=c3[ab ]	[     ab ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=c3[ab ]	[cd   ab ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=string[😀]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[😀]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[😀]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[😀]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[😀]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[ab cd] s=string[a]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[a]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[a]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[a]	[       a] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[a]	[b cd   a] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=string[d]	[d       ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[d]	[d       ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[d]	[d   ab c] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[d]	[   ab cd] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[d]	[   ab cd] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ab cd] s=string[4]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[ab cd] s=string[4]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ab cd] s=string[4]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[ab cd] s=string[4]	[ab cd   ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ab cd] s=string[4]	[ab cd   ] sy-subrc=4
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=string[ ]	[ab cd   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=string[ ]	[   ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=c1[ ]	[ab cd   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=c1[ ]	[   ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=string[a]	[b cd    ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=string[a]	[ab cd   ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=string[ab]	[ cd     ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=string[ab]	[ab cd   ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=string[ab ]	[cd      ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=string[ab ]	[   ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=c3[ab ]	[cd      ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=c3[ab ]	[   ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=string[]	[ab cd   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=string[]	[ab cd   ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=string[dc ]	[ab cd   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=string[dc ]	[      ab] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=string[😀]	[ab cd   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=string[😀]	[ab cd   ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ab cd] m=string[ ab]	[cd      ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ab cd] m=string[ ab]	[   ab cd] sy-subrc=0
+SHIFT a.	a=c8[ ab cd  ]	[ab cd   ] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=c8[ ab cd  ]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ ab cd  ] n=i[-1]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ ab cd  ] n=i[-1]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ ab cd  ] n=i[-1]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ ab cd  ] n=i[-1]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ ab cd  ] n=i[-1]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ ab cd  ] n=i[0]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ ab cd  ] n=i[0]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ ab cd  ] n=i[0]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ ab cd  ] n=i[0]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ ab cd  ] n=i[0]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ ab cd  ] n=i[1]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ ab cd  ] n=i[1]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ ab cd  ] n=i[1]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ ab cd  ] n=i[1]	[  ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ ab cd  ] n=i[1]	[  ab cd ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ ab cd  ] n=i[2]	[b cd    ] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=c8[ ab cd  ] n=i[2]	[b cd   a] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ ab cd  ] n=i[2]	[b cd    ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ ab cd  ] n=i[2]	[b cd   a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ ab cd  ] n=i[2]	[   ab cd] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ ab cd  ] n=i[2]	[   ab cd] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ ab cd  ] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ ab cd  ] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ ab cd  ] n=i[7]	[  ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ ab cd  ] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ ab cd  ] n=i[7]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ ab cd  ] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ ab cd  ] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ ab cd  ] n=i[8]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ ab cd  ] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ ab cd  ] n=i[8]	[ ab cd  ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ ab cd  ] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ ab cd  ] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ ab cd  ] n=i[9]	[ab cd   ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ ab cd  ] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ ab cd  ] n=i[9]	[  ab cd ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[ ab cd  ] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[ ab cd  ] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[ ab cd  ] n=i[100]	[cd   ab ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[ ab cd  ] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[ ab cd  ] n=i[100]	[cd   ab ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[b]	[b cd    ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[b]	[b cd    ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[b]	[b cd   a] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[b]	[      ab] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[b]	[ cd   ab] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[ab]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[ab]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[ab]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[ab]	[      ab] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[ab]	[ cd   ab] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[cd ]	[cd      ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[cd ]	[cd      ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[cd ]	[cd   ab ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[cd ]	[  ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[cd ]	[  ab cd ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[]	[ ab cd  ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[]	[ ab cd  ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[]	[ ab cd  ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[]	[        ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[]	[ ab cd  ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[ ]	[ ab cd  ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[ ]	[ ab cd  ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[ ]	[ ab cd  ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[ ]	[        ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[ ]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=c3[b ]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=c3[b ]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=c3[b ]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=c3[b ]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=c3[b ]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[zz]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[zz]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[zz]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[zz]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[zz]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[ab cd]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[ab cd]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[ab cd]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[ab cd]	[   ab cd] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[ab cd]	[   ab cd] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=c3[ab ]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=c3[ab ]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=c3[ab ]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=c3[ab ]	[     ab ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=c3[ab ]	[cd   ab ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[😀]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[😀]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[😀]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[😀]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[😀]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[a]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[a]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[a]	[ab cd   ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[a]	[       a] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[a]	[b cd   a] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[d]	[d       ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[d]	[d       ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[d]	[d   ab c] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[d]	[   ab cd] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[d]	[   ab cd] sy-subrc=0
+SHIFT a UP TO s.	a=c8[ ab cd  ] s=string[4]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[ ab cd  ] s=string[4]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[ ab cd  ] s=string[4]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[ ab cd  ] s=string[4]	[ ab cd  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[ ab cd  ] s=string[4]	[ ab cd  ] sy-subrc=4
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=string[ ]	[ab cd   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=string[ ]	[   ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=c1[ ]	[ab cd   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=c1[ ]	[   ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=string[a]	[ ab cd  ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=string[a]	[ ab cd  ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=string[ab]	[ ab cd  ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=string[ab]	[ ab cd  ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=string[ab ]	[cd      ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=string[ab ]	[   ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=c3[ab ]	[cd      ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=c3[ab ]	[   ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=string[]	[ ab cd  ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=string[]	[ ab cd  ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=string[dc ]	[ab cd   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=string[dc ]	[      ab] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=string[😀]	[ ab cd  ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=string[😀]	[ ab cd  ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[ ab cd  ] m=string[ ab]	[cd      ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[ ab cd  ] m=string[ ab]	[   ab cd] sy-subrc=0
+SHIFT a.	a=c8[]	[        ] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=c8[]	[        ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[] n=i[-1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[] n=i[-1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[] n=i[-1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[] n=i[-1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[] n=i[-1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[] n=i[0]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[] n=i[0]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[] n=i[0]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[] n=i[0]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[] n=i[0]	[        ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[] n=i[1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[] n=i[1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[] n=i[1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[] n=i[1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[] n=i[1]	[        ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[] n=i[2]	[        ] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=c8[] n=i[2]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[] n=i[2]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[] n=i[2]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[] n=i[2]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[] n=i[2]	[        ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[] n=i[7]	[        ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c8[] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c8[] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c8[] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c8[] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c8[] n=i[100]	[        ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[] s=string[b]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=string[b]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[b]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[b]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[b]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=string[ab]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=string[ab]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[ab]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[ab]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[ab]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=string[cd ]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=string[cd ]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[cd ]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[cd ]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[cd ]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=string[]	[        ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[] s=string[]	[        ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[]	[        ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[]	[        ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[]	[        ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[] s=string[ ]	[        ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c8[] s=string[ ]	[        ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[ ]	[        ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[ ]	[        ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[ ]	[        ] sy-subrc=0
+SHIFT a UP TO s.	a=c8[] s=c3[b ]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=c3[b ]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=c3[b ]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=c3[b ]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=c3[b ]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=string[zz]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=string[zz]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[zz]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[zz]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[zz]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=string[ab cd]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=string[ab cd]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[ab cd]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[ab cd]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[ab cd]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=c3[ab ]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=c3[ab ]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=c3[ab ]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=c3[ab ]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=c3[ab ]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=string[😀]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=string[😀]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[😀]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[😀]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[😀]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=string[a]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=string[a]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[a]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[a]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[a]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=string[d]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=string[d]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[d]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[d]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[d]	[        ] sy-subrc=4
+SHIFT a UP TO s.	a=c8[] s=string[4]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c8[] s=string[4]	[        ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c8[] s=string[4]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c8[] s=string[4]	[        ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c8[] s=string[4]	[        ] sy-subrc=4
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=string[ ]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=string[ ]	[        ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=c1[ ]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=c1[ ]	[        ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=string[a]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=string[a]	[        ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=string[ab]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=string[ab]	[        ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=string[ab ]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=string[ab ]	[        ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=c3[ab ]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=c3[ab ]	[        ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=string[]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=string[]	[        ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=string[dc ]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=string[dc ]	[        ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=string[😀]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=string[😀]	[        ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c8[] m=string[ ab]	[        ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c8[] m=string[ ab]	[        ] sy-subrc=0
+SHIFT a.	a=c1[a]	[ ] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=c1[a]	[ ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c1[a] n=i[-1]	[a] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c1[a] n=i[-1]	[a] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c1[a] n=i[-1]	[a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c1[a] n=i[-1]	[a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c1[a] n=i[-1]	[a] sy-subrc=0
+SHIFT a BY n PLACES.	a=c1[a] n=i[0]	[a] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c1[a] n=i[0]	[a] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c1[a] n=i[0]	[a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c1[a] n=i[0]	[a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c1[a] n=i[0]	[a] sy-subrc=0
+SHIFT a BY n PLACES.	a=c1[a] n=i[1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c1[a] n=i[1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c1[a] n=i[1]	[a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c1[a] n=i[1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c1[a] n=i[1]	[a] sy-subrc=0
+SHIFT a BY n PLACES.	a=c1[a] n=i[2]	[ ] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=c1[a] n=i[2]	[a] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c1[a] n=i[2]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c1[a] n=i[2]	[a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c1[a] n=i[2]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c1[a] n=i[2]	[a] sy-subrc=0
+SHIFT a BY n PLACES.	a=c1[a] n=i[100]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c1[a] n=i[100]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c1[a] n=i[100]	[a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c1[a] n=i[100]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c1[a] n=i[100]	[a] sy-subrc=0
+SHIFT a UP TO s.	a=c1[a] s=string[b]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[b]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[b]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[b]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[b]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=string[ab]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[ab]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[ab]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[ab]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[ab]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=string[cd ]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[cd ]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[cd ]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[cd ]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[cd ]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=string[]	[a] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[]	[a] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[]	[a] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[]	[ ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[]	[a] sy-subrc=0
+SHIFT a UP TO s.	a=c1[a] s=string[ ]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[ ]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[ ]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[ ]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[ ]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=c3[b ]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=c3[b ]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=c3[b ]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=c3[b ]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=c3[b ]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=string[zz]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[zz]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[zz]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[zz]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[zz]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=string[ab cd]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[ab cd]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[ab cd]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[ab cd]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[ab cd]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=c3[ab ]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=c3[ab ]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=c3[ab ]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=c3[ab ]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=c3[ab ]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=string[😀]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[😀]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[😀]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[😀]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[😀]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=string[a]	[a] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[a]	[a] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[a]	[a] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[a]	[a] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[a]	[a] sy-subrc=0
+SHIFT a UP TO s.	a=c1[a] s=string[d]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[d]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[d]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[d]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[d]	[a] sy-subrc=4
+SHIFT a UP TO s.	a=c1[a] s=string[4]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c1[a] s=string[4]	[a] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c1[a] s=string[4]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c1[a] s=string[4]	[a] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c1[a] s=string[4]	[a] sy-subrc=4
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=string[ ]	[a] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=string[ ]	[a] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=c1[ ]	[a] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=c1[ ]	[a] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=string[a]	[ ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=string[a]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=string[ab]	[ ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=string[ab]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=string[ab ]	[ ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=string[ab ]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=c3[ab ]	[ ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=c3[ab ]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=string[]	[a] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=string[]	[a] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=string[dc ]	[a] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=string[dc ]	[a] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=string[😀]	[a] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=string[😀]	[a] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c1[a] m=string[ ab]	[ ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c1[a] m=string[ ab]	[ ] sy-subrc=0
+SHIFT a.	a=string[ab cd ]	[b cd ] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=string[ab cd ]	[b cd ] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ab cd ] n=i[-1]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ab cd ] n=i[-1]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ab cd ] n=i[-1]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ab cd ] n=i[-1]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ab cd ] n=i[-1]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ab cd ] n=i[0]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ab cd ] n=i[0]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ab cd ] n=i[0]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ab cd ] n=i[0]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ab cd ] n=i[0]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ab cd ] n=i[1]	[b cd ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ab cd ] n=i[1]	[b cd ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ab cd ] n=i[1]	[b cd a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ab cd ] n=i[1]	[ ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ab cd ] n=i[1]	[ ab cd] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ab cd ] n=i[2]	[ cd ] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[ab cd ] n=i[2]	[ cd ab] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ab cd ] n=i[2]	[ cd ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ab cd ] n=i[2]	[ cd ab] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ab cd ] n=i[2]	[  ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ab cd ] n=i[2]	[d ab c] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ab cd ] n=i[5]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ab cd ] n=i[5]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ab cd ] n=i[5]	[ ab cd] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ab cd ] n=i[5]	[     ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ab cd ] n=i[5]	[b cd a] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ab cd ] n=i[6]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ab cd ] n=i[6]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ab cd ] n=i[6]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ab cd ] n=i[6]	[      ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ab cd ] n=i[6]	[ab cd ] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ab cd ] n=i[7]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ab cd ] n=i[7]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ab cd ] n=i[7]	[b cd a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ab cd ] n=i[7]	[       ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ab cd ] n=i[7]	[ ab cd] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ab cd ] n=i[100]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ab cd ] n=i[100]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ab cd ] n=i[100]	[d ab c] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ab cd ] n=i[100]	[                                                                                                    ab cd ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ab cd ] n=i[100]	[ cd ab] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=string[b]	[b cd ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[b]	[b cd ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[b]	[b cd a] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[b]	[    ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[b]	[ cd ab] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=string[ab]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[ab]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[ab]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[ab]	[    ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[ab]	[ cd ab] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=string[cd ]	[cd ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[cd ]	[cd ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[cd ]	[cd ab ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[cd ]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[cd ]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=string[]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[]	[      ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=string[ ]	[ cd ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[ ]	[ cd ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[ ]	[ cd ab] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[ ]	[   ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[ ]	[cd ab ] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=c3[b ]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=c3[b ]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=c3[b ]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=c3[b ]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=c3[b ]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ab cd ] s=string[zz]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[zz]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[zz]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[zz]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[zz]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ab cd ] s=string[ab cd]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[ab cd]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[ab cd]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[ab cd]	[ ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[ab cd]	[ ab cd] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=c3[ab ]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=c3[ab ]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=c3[ab ]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=c3[ab ]	[   ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=c3[ab ]	[cd ab ] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=string[😀]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[😀]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[😀]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[😀]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[😀]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ab cd ] s=string[a]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[a]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[a]	[ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[a]	[     ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[a]	[b cd a] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=string[d]	[d ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[d]	[d ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[d]	[d ab c] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[d]	[ ab cd ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[d]	[ ab cd] sy-subrc=0
+SHIFT a UP TO s.	a=string[ab cd ] s=string[4]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ab cd ] s=string[4]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ab cd ] s=string[4]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ab cd ] s=string[4]	[ab cd ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ab cd ] s=string[4]	[ab cd ] sy-subrc=4
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=string[ ]	[ab cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=string[ ]	[ ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=c1[ ]	[ab cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=c1[ ]	[ ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=string[a]	[b cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=string[a]	[ab cd ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=string[ab]	[ cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=string[ab]	[ab cd ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=string[ab ]	[cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=string[ab ]	[ ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=c3[ab ]	[cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=c3[ab ]	[ ab cd] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=string[]	[ab cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=string[]	[ab cd ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=string[dc ]	[ab cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=string[dc ]	[    ab] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=string[😀]	[ab cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=string[😀]	[ab cd ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ab cd ] m=string[ ab]	[cd ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ab cd ] m=string[ ab]	[ ab cd] sy-subrc=0
+SHIFT a.	a=string[]	[] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=string[]	[] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[] n=i[-1]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[] n=i[-1]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[] n=i[-1]	[] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[] n=i[-1]	[] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[] n=i[-1]	[] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[] n=i[0]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[] n=i[0]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[] n=i[0]	[] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[] n=i[0]	[] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[] n=i[0]	[] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[] n=i[1]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[] n=i[1]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[] n=i[1]	[] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[] n=i[1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[] n=i[1]	[] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[] n=i[2]	[] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[] n=i[2]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[] n=i[2]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[] n=i[2]	[] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[] n=i[2]	[  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[] n=i[2]	[] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[] n=i[100]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[] n=i[100]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[] n=i[100]	[] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[] n=i[100]	[                                                                                                    ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[] n=i[100]	[] sy-subrc=0
+SHIFT a UP TO s.	a=string[] s=string[b]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[b]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[b]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[b]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[b]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=string[ab]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[ab]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[ab]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[ab]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[ab]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=string[cd ]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[cd ]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[cd ]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[cd ]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[cd ]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=string[]	[] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[] s=string[]	[] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[]	[] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[] s=string[]	[] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[]	[] sy-subrc=0
+SHIFT a UP TO s.	a=string[] s=string[ ]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[ ]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[ ]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[ ]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[ ]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=c3[b ]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=c3[b ]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=c3[b ]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=c3[b ]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=c3[b ]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=string[zz]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[zz]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[zz]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[zz]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[zz]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=string[ab cd]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[ab cd]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[ab cd]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[ab cd]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[ab cd]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=c3[ab ]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=c3[ab ]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=c3[ab ]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=c3[ab ]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=c3[ab ]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=string[😀]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[😀]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[😀]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[😀]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[😀]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=string[a]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[a]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[a]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[a]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[a]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=string[d]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[d]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[d]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[d]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[d]	[] sy-subrc=4
+SHIFT a UP TO s.	a=string[] s=string[4]	[] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[] s=string[4]	[] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[] s=string[4]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[] s=string[4]	[] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[] s=string[4]	[] sy-subrc=4
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=string[ ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=string[ ]	[] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=c1[ ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=c1[ ]	[] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=string[a]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=string[a]	[] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=string[ab]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=string[ab]	[] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=string[ab ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=string[ab ]	[] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=c3[ab ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=c3[ab ]	[] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=string[]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=string[]	[] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=string[dc ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=string[dc ]	[] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=string[😀]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=string[😀]	[] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[] m=string[ ab]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[] m=string[ ab]	[] sy-subrc=0
+SHIFT a.	a=string[ ]	[] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=string[ ]	[] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ ] n=i[-1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ ] n=i[-1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ ] n=i[-1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ ] n=i[-1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ ] n=i[-1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ ] n=i[0]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ ] n=i[0]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ ] n=i[0]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ ] n=i[0]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ ] n=i[0]	[ ] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ ] n=i[1]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ ] n=i[1]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ ] n=i[1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ ] n=i[1]	[  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ ] n=i[1]	[ ] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ ] n=i[2]	[] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[ ] n=i[2]	[ ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ ] n=i[2]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ ] n=i[2]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ ] n=i[2]	[   ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ ] n=i[2]	[ ] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[ ] n=i[100]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[ ] n=i[100]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[ ] n=i[100]	[ ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[ ] n=i[100]	[                                                                                                     ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[ ] n=i[100]	[ ] sy-subrc=0
+SHIFT a UP TO s.	a=string[ ] s=string[b]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[b]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[b]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[b]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[b]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=string[ab]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[ab]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[ab]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[ab]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[ab]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=string[cd ]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[cd ]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[cd ]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[cd ]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[cd ]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=string[]	[ ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[]	[ ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[]	[ ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[]	[  ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[]	[ ] sy-subrc=0
+SHIFT a UP TO s.	a=string[ ] s=string[ ]	[ ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[ ]	[ ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[ ]	[ ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[ ]	[ ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[ ]	[ ] sy-subrc=0
+SHIFT a UP TO s.	a=string[ ] s=c3[b ]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=c3[b ]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=c3[b ]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=c3[b ]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=c3[b ]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=string[zz]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[zz]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[zz]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[zz]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[zz]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=string[ab cd]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[ab cd]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[ab cd]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[ab cd]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[ab cd]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=c3[ab ]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=c3[ab ]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=c3[ab ]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=c3[ab ]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=c3[ab ]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=string[😀]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[😀]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[😀]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[😀]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[😀]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=string[a]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[a]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[a]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[a]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[a]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=string[d]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[d]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[d]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[d]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[d]	[ ] sy-subrc=4
+SHIFT a UP TO s.	a=string[ ] s=string[4]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[ ] s=string[4]	[ ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[ ] s=string[4]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[ ] s=string[4]	[ ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[ ] s=string[4]	[ ] sy-subrc=4
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=string[ ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=string[ ]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=c1[ ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=c1[ ]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=string[a]	[ ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=string[a]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=string[ab]	[ ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=string[ab]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=string[ab ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=string[ab ]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=c3[ab ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=c3[ab ]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=string[]	[ ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=string[]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=string[dc ]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=string[dc ]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=string[😀]	[ ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=string[😀]	[ ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[ ] m=string[ ab]	[] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[ ] m=string[ ab]	[ ] sy-subrc=0
+SHIFT a.	a=n5[01234]	[1234 ] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=n5[01234]	[1234 ] sy-subrc=0
+SHIFT a BY n PLACES.	a=n5[01234] n=i[-1]	[01234] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=n5[01234] n=i[-1]	[01234] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=n5[01234] n=i[-1]	[01234] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=n5[01234] n=i[-1]	[01234] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=n5[01234] n=i[-1]	[01234] sy-subrc=0
+SHIFT a BY n PLACES.	a=n5[01234] n=i[0]	[01234] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=n5[01234] n=i[0]	[01234] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=n5[01234] n=i[0]	[01234] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=n5[01234] n=i[0]	[01234] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=n5[01234] n=i[0]	[01234] sy-subrc=0
+SHIFT a BY n PLACES.	a=n5[01234] n=i[1]	[1234 ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=n5[01234] n=i[1]	[1234 ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=n5[01234] n=i[1]	[12340] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=n5[01234] n=i[1]	[ 0123] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=n5[01234] n=i[1]	[40123] sy-subrc=0
+SHIFT a BY n PLACES.	a=n5[01234] n=i[2]	[234  ] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=n5[01234] n=i[2]	[23401] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=n5[01234] n=i[2]	[234  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=n5[01234] n=i[2]	[23401] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=n5[01234] n=i[2]	[  012] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=n5[01234] n=i[2]	[34012] sy-subrc=0
+SHIFT a BY n PLACES.	a=n5[01234] n=i[4]	[4    ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=n5[01234] n=i[4]	[4    ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=n5[01234] n=i[4]	[40123] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=n5[01234] n=i[4]	[    0] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=n5[01234] n=i[4]	[12340] sy-subrc=0
+SHIFT a BY n PLACES.	a=n5[01234] n=i[5]	[     ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=n5[01234] n=i[5]	[     ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=n5[01234] n=i[5]	[01234] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=n5[01234] n=i[5]	[     ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=n5[01234] n=i[5]	[01234] sy-subrc=0
+SHIFT a BY n PLACES.	a=n5[01234] n=i[6]	[     ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=n5[01234] n=i[6]	[     ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=n5[01234] n=i[6]	[12340] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=n5[01234] n=i[6]	[     ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=n5[01234] n=i[6]	[40123] sy-subrc=0
+SHIFT a BY n PLACES.	a=n5[01234] n=i[100]	[     ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=n5[01234] n=i[100]	[     ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=n5[01234] n=i[100]	[01234] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=n5[01234] n=i[100]	[     ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=n5[01234] n=i[100]	[01234] sy-subrc=0
+SHIFT a UP TO s.	a=n5[01234] s=string[b]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[b]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[b]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[b]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[b]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=string[ab]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[ab]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[ab]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[ab]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[ab]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=string[cd ]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[cd ]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[cd ]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[cd ]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[cd ]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=string[]	[01234] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[]	[01234] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[]	[01234] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[]	[     ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[]	[01234] sy-subrc=0
+SHIFT a UP TO s.	a=n5[01234] s=string[ ]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[ ]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[ ]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[ ]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[ ]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=c3[b ]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=c3[b ]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=c3[b ]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=c3[b ]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=c3[b ]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=string[zz]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[zz]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[zz]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[zz]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[zz]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=string[ab cd]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[ab cd]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[ab cd]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[ab cd]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[ab cd]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=c3[ab ]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=c3[ab ]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=c3[ab ]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=c3[ab ]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=c3[ab ]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=string[😀]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[😀]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[😀]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[😀]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[😀]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=string[a]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[a]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[a]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[a]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[a]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=string[d]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[d]	[01234] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[d]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[d]	[01234] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[d]	[01234] sy-subrc=4
+SHIFT a UP TO s.	a=n5[01234] s=string[4]	[4    ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=n5[01234] s=string[4]	[4    ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=n5[01234] s=string[4]	[40123] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=n5[01234] s=string[4]	[01234] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=n5[01234] s=string[4]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=string[ ]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=string[ ]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=c1[ ]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=c1[ ]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=string[a]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=string[a]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=string[ab]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=string[ab]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=string[ab ]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=string[ab ]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=c3[ab ]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=c3[ab ]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=string[]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=string[]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=string[dc ]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=string[dc ]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=string[😀]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=string[😀]	[01234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=n5[01234] m=string[ ab]	[01234] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=n5[01234] m=string[ ab]	[01234] sy-subrc=0
+SHIFT a.	a=d[20240229]	[0240229 ] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=d[20240229]	[0240229 ] sy-subrc=0
+SHIFT a BY n PLACES.	a=d[20240229] n=i[-1]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=d[20240229] n=i[-1]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=d[20240229] n=i[-1]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=d[20240229] n=i[-1]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=d[20240229] n=i[-1]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES.	a=d[20240229] n=i[0]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=d[20240229] n=i[0]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=d[20240229] n=i[0]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=d[20240229] n=i[0]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=d[20240229] n=i[0]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES.	a=d[20240229] n=i[1]	[0240229 ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=d[20240229] n=i[1]	[0240229 ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=d[20240229] n=i[1]	[02402292] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=d[20240229] n=i[1]	[ 2024022] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=d[20240229] n=i[1]	[92024022] sy-subrc=0
+SHIFT a BY n PLACES.	a=d[20240229] n=i[2]	[240229  ] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=d[20240229] n=i[2]	[24022920] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=d[20240229] n=i[2]	[240229  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=d[20240229] n=i[2]	[24022920] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=d[20240229] n=i[2]	[  202402] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=d[20240229] n=i[2]	[29202402] sy-subrc=0
+SHIFT a BY n PLACES.	a=d[20240229] n=i[7]	[9       ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=d[20240229] n=i[7]	[9       ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=d[20240229] n=i[7]	[92024022] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=d[20240229] n=i[7]	[       2] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=d[20240229] n=i[7]	[02402292] sy-subrc=0
+SHIFT a BY n PLACES.	a=d[20240229] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=d[20240229] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=d[20240229] n=i[8]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=d[20240229] n=i[8]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=d[20240229] n=i[8]	[20240229] sy-subrc=0
+SHIFT a BY n PLACES.	a=d[20240229] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=d[20240229] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=d[20240229] n=i[9]	[02402292] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=d[20240229] n=i[9]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=d[20240229] n=i[9]	[92024022] sy-subrc=0
+SHIFT a BY n PLACES.	a=d[20240229] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=d[20240229] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=d[20240229] n=i[100]	[02292024] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=d[20240229] n=i[100]	[        ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=d[20240229] n=i[100]	[02292024] sy-subrc=0
+SHIFT a UP TO s.	a=d[20240229] s=string[b]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[b]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[b]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[b]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[b]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=string[ab]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[ab]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[ab]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[ab]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[ab]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=string[cd ]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[cd ]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[cd ]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[cd ]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[cd ]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=string[]	[20240229] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[]	[20240229] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[]	[20240229] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[]	[        ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[]	[20240229] sy-subrc=0
+SHIFT a UP TO s.	a=d[20240229] s=string[ ]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[ ]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[ ]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[ ]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[ ]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=c3[b ]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=c3[b ]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=c3[b ]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=c3[b ]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=c3[b ]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=string[zz]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[zz]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[zz]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[zz]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[zz]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=string[ab cd]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[ab cd]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[ab cd]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[ab cd]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[ab cd]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=c3[ab ]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=c3[ab ]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=c3[ab ]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=c3[ab ]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=c3[ab ]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=string[😀]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[😀]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[😀]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[😀]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[😀]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=string[a]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[a]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[a]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[a]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[a]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=string[d]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[d]	[20240229] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[d]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[d]	[20240229] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[d]	[20240229] sy-subrc=4
+SHIFT a UP TO s.	a=d[20240229] s=string[4]	[40229   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=d[20240229] s=string[4]	[40229   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=d[20240229] s=string[4]	[40229202] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=d[20240229] s=string[4]	[    2024] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=d[20240229] s=string[4]	[02292024] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=string[ ]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=string[ ]	[20240229] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=c1[ ]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=c1[ ]	[20240229] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=string[a]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=string[a]	[20240229] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=string[ab]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=string[ab]	[20240229] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=string[ab ]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=string[ab ]	[20240229] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=c3[ab ]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=c3[ab ]	[20240229] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=string[]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=string[]	[20240229] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=string[dc ]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=string[dc ]	[20240229] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=string[😀]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=string[😀]	[20240229] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=d[20240229] m=string[ ab]	[20240229] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=d[20240229] m=string[ ab]	[20240229] sy-subrc=0
+SHIFT a.	a=t[123456]	[23456 ] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=t[123456]	[23456 ] sy-subrc=0
+SHIFT a BY n PLACES.	a=t[123456] n=i[-1]	[123456] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=t[123456] n=i[-1]	[123456] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=t[123456] n=i[-1]	[123456] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=t[123456] n=i[-1]	[123456] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=t[123456] n=i[-1]	[123456] sy-subrc=0
+SHIFT a BY n PLACES.	a=t[123456] n=i[0]	[123456] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=t[123456] n=i[0]	[123456] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=t[123456] n=i[0]	[123456] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=t[123456] n=i[0]	[123456] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=t[123456] n=i[0]	[123456] sy-subrc=0
+SHIFT a BY n PLACES.	a=t[123456] n=i[1]	[23456 ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=t[123456] n=i[1]	[23456 ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=t[123456] n=i[1]	[234561] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=t[123456] n=i[1]	[ 12345] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=t[123456] n=i[1]	[612345] sy-subrc=0
+SHIFT a BY n PLACES.	a=t[123456] n=i[2]	[3456  ] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=t[123456] n=i[2]	[345612] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=t[123456] n=i[2]	[3456  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=t[123456] n=i[2]	[345612] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=t[123456] n=i[2]	[  1234] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=t[123456] n=i[2]	[561234] sy-subrc=0
+SHIFT a BY n PLACES.	a=t[123456] n=i[5]	[6     ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=t[123456] n=i[5]	[6     ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=t[123456] n=i[5]	[612345] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=t[123456] n=i[5]	[     1] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=t[123456] n=i[5]	[234561] sy-subrc=0
+SHIFT a BY n PLACES.	a=t[123456] n=i[6]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=t[123456] n=i[6]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=t[123456] n=i[6]	[123456] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=t[123456] n=i[6]	[      ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=t[123456] n=i[6]	[123456] sy-subrc=0
+SHIFT a BY n PLACES.	a=t[123456] n=i[7]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=t[123456] n=i[7]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=t[123456] n=i[7]	[234561] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=t[123456] n=i[7]	[      ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=t[123456] n=i[7]	[612345] sy-subrc=0
+SHIFT a BY n PLACES.	a=t[123456] n=i[100]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=t[123456] n=i[100]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=t[123456] n=i[100]	[561234] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=t[123456] n=i[100]	[      ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=t[123456] n=i[100]	[345612] sy-subrc=0
+SHIFT a UP TO s.	a=t[123456] s=string[b]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[b]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[b]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[b]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[b]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=string[ab]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[ab]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[ab]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[ab]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[ab]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=string[cd ]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[cd ]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[cd ]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[cd ]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[cd ]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=string[]	[123456] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[]	[123456] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[]	[123456] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[]	[      ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[]	[123456] sy-subrc=0
+SHIFT a UP TO s.	a=t[123456] s=string[ ]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[ ]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[ ]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[ ]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[ ]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=c3[b ]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=c3[b ]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=c3[b ]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=c3[b ]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=c3[b ]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=string[zz]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[zz]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[zz]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[zz]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[zz]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=string[ab cd]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[ab cd]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[ab cd]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[ab cd]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[ab cd]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=c3[ab ]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=c3[ab ]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=c3[ab ]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=c3[ab ]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=c3[ab ]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=string[😀]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[😀]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[😀]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[😀]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[😀]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=string[a]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[a]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[a]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[a]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[a]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=string[d]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[d]	[123456] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[d]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[d]	[123456] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[d]	[123456] sy-subrc=4
+SHIFT a UP TO s.	a=t[123456] s=string[4]	[456   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=t[123456] s=string[4]	[456   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=t[123456] s=string[4]	[456123] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=t[123456] s=string[4]	[  1234] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=t[123456] s=string[4]	[561234] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=string[ ]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=string[ ]	[123456] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=c1[ ]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=c1[ ]	[123456] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=string[a]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=string[a]	[123456] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=string[ab]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=string[ab]	[123456] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=string[ab ]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=string[ab ]	[123456] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=c3[ab ]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=c3[ab ]	[123456] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=string[]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=string[]	[123456] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=string[dc ]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=string[dc ]	[123456] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=string[😀]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=string[😀]	[123456] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=t[123456] m=string[ ab]	[123456] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=t[123456] m=string[ ab]	[123456] sy-subrc=0
+SHIFT a.	a=string[a😀b]	[😀b] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=string[a😀b]	[😀b] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[a😀b] n=i[-1]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[a😀b] n=i[-1]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[a😀b] n=i[-1]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[a😀b] n=i[-1]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[a😀b] n=i[-1]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[a😀b] n=i[0]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[a😀b] n=i[0]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[a😀b] n=i[0]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[a😀b] n=i[0]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[a😀b] n=i[0]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[a😀b] n=i[1]	[😀b] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[a😀b] n=i[1]	[😀b] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[a😀b] n=i[1]	[😀ba] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[a😀b] n=i[1]	[ a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[a😀b] n=i[1]	[ba😀] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[a😀b] n=i[2]	[  a😀b] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[a😀b] n=i[3]	[b] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[a😀b] n=i[3]	[b] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[a😀b] n=i[3]	[ba😀] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[a😀b] n=i[3]	[   a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[a😀b] n=i[3]	[😀ba] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[a😀b] n=i[4]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[a😀b] n=i[4]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[a😀b] n=i[4]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[a😀b] n=i[4]	[    a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[a😀b] n=i[4]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[a😀b] n=i[5]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[a😀b] n=i[5]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[a😀b] n=i[5]	[😀ba] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[a😀b] n=i[5]	[     a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[a😀b] n=i[5]	[ba😀] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[a😀b] n=i[100]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[a😀b] n=i[100]	[] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=string[a😀b] n=i[100]	[a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[a😀b] n=i[100]	[                                                                                                    a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=string[a😀b] n=i[100]	[a😀b] sy-subrc=0
+SHIFT a UP TO s.	a=string[a😀b] s=string[b]	[b] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[b]	[b] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[b]	[ba😀] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[b]	[a😀b] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[b]	[a😀b] sy-subrc=0
+SHIFT a UP TO s.	a=string[a😀b] s=string[ab]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[ab]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[ab]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[ab]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[ab]	[a😀b] sy-subrc=4
+SHIFT a UP TO s.	a=string[a😀b] s=string[cd ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[cd ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[cd ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[cd ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[cd ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s.	a=string[a😀b] s=string[]	[a😀b] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[]	[a😀b] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[]	[a😀b] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[]	[    a😀b] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[]	[a😀b] sy-subrc=0
+SHIFT a UP TO s.	a=string[a😀b] s=string[ ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[ ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[ ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[ ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[ ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s.	a=string[a😀b] s=c3[b ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=c3[b ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=c3[b ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=c3[b ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=c3[b ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s.	a=string[a😀b] s=string[zz]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[zz]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[zz]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[zz]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[zz]	[a😀b] sy-subrc=4
+SHIFT a UP TO s.	a=string[a😀b] s=string[ab cd]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[ab cd]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[ab cd]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[ab cd]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[ab cd]	[a😀b] sy-subrc=4
+SHIFT a UP TO s.	a=string[a😀b] s=c3[ab ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=c3[ab ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=c3[ab ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=c3[ab ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=c3[ab ]	[a😀b] sy-subrc=4
+SHIFT a UP TO s.	a=string[a😀b] s=string[😀]	[😀b] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[😀]	[😀b] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[😀]	[😀ba] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[😀]	[ a😀b] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[😀]	[ba😀] sy-subrc=0
+SHIFT a UP TO s.	a=string[a😀b] s=string[a]	[a😀b] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[a]	[a😀b] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[a]	[a😀b] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[a]	[   a😀b] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[a]	[😀ba] sy-subrc=0
+SHIFT a UP TO s.	a=string[a😀b] s=string[d]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[d]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[d]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[d]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[d]	[a😀b] sy-subrc=4
+SHIFT a UP TO s.	a=string[a😀b] s=string[4]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=string[a😀b] s=string[4]	[a😀b] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=string[a😀b] s=string[4]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=string[a😀b] s=string[4]	[a😀b] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=string[a😀b] s=string[4]	[a😀b] sy-subrc=4
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=string[ ]	[a😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=string[ ]	[a😀b] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=c1[ ]	[a😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=c1[ ]	[a😀b] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=string[a]	[😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=string[a]	[a😀b] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=string[ab]	[😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=string[ab]	[ a😀] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=string[ab ]	[😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=string[ab ]	[ a😀] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=c3[ab ]	[😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=c3[ab ]	[ a😀] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=string[]	[a😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=string[]	[a😀b] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=string[dc ]	[a😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=string[dc ]	[a😀b] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=string[😀]	[a😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=string[😀]	[a😀b] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=string[a😀b] m=string[ ab]	[😀b] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=string[a😀b] m=string[ ab]	[ a😀] sy-subrc=0
+SHIFT a.	a=c6[a😀b]	[😀b   ] sy-subrc=0
+SHIFT a IN CHARACTER MODE.	a=c6[a😀b]	[😀b   ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c6[a😀b] n=i[-1]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c6[a😀b] n=i[-1]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c6[a😀b] n=i[-1]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c6[a😀b] n=i[-1]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c6[a😀b] n=i[-1]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c6[a😀b] n=i[0]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c6[a😀b] n=i[0]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c6[a😀b] n=i[0]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c6[a😀b] n=i[0]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c6[a😀b] n=i[0]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c6[a😀b] n=i[1]	[😀b   ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c6[a😀b] n=i[1]	[😀b   ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c6[a😀b] n=i[1]	[😀b  a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c6[a😀b] n=i[1]	[ a😀b ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c6[a😀b] n=i[1]	[ a😀b ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c6[a😀b] n=i[2]	[  a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c6[a😀b] n=i[2]	[  a😀b] sy-subrc=0
+SHIFT a BY n PLACES.	a=c6[a😀b] n=i[5]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c6[a😀b] n=i[5]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c6[a😀b] n=i[5]	[ a😀b ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c6[a😀b] n=i[5]	[     a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c6[a😀b] n=i[5]	[😀b  a] sy-subrc=0
+SHIFT a BY n PLACES.	a=c6[a😀b] n=i[6]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c6[a😀b] n=i[6]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c6[a😀b] n=i[6]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c6[a😀b] n=i[6]	[      ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c6[a😀b] n=i[6]	[a😀b  ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c6[a😀b] n=i[7]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c6[a😀b] n=i[7]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c6[a😀b] n=i[7]	[😀b  a] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c6[a😀b] n=i[7]	[      ] sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=c6[a😀b] n=i[7]	[ a😀b ] sy-subrc=0
+SHIFT a BY n PLACES.	a=c6[a😀b] n=i[100]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=c6[a😀b] n=i[100]	[      ] sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR.	a=c6[a😀b] n=i[100]	[  a😀b] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=c6[a😀b] n=i[100]	[      ] sy-subrc=0
+SHIFT a UP TO s.	a=c6[a😀b] s=string[b]	[b     ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[b]	[b     ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[b]	[b  a😀] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[b]	[  a😀b] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[b]	[  a😀b] sy-subrc=0
+SHIFT a UP TO s.	a=c6[a😀b] s=string[ab]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[ab]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[ab]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[ab]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[ab]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s.	a=c6[a😀b] s=string[cd ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[cd ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[cd ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[cd ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[cd ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s.	a=c6[a😀b] s=string[]	[a😀b  ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[]	[a😀b  ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[]	[a😀b  ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[]	[      ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[]	[a😀b  ] sy-subrc=0
+SHIFT a UP TO s.	a=c6[a😀b] s=string[ ]	[      ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[ ]	[      ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[ ]	[  a😀b] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[ ]	[ a😀b ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[ ]	[ a😀b ] sy-subrc=0
+SHIFT a UP TO s.	a=c6[a😀b] s=c3[b ]	[b     ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=c3[b ]	[b     ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=c3[b ]	[b  a😀] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=c3[b ]	[a😀b  ] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=c3[b ]	[a😀b  ] sy-subrc=0
+SHIFT a UP TO s.	a=c6[a😀b] s=string[zz]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[zz]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[zz]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[zz]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[zz]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s.	a=c6[a😀b] s=string[ab cd]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[ab cd]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[ab cd]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[ab cd]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[ab cd]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s.	a=c6[a😀b] s=c3[ab ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=c3[ab ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=c3[ab ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=c3[ab ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=c3[ab ]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s.	a=c6[a😀b] s=string[😀]	[😀b   ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[😀]	[😀b   ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[😀]	[😀b  a] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[😀]	[   a😀] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[😀]	[b  a😀] sy-subrc=0
+SHIFT a UP TO s.	a=c6[a😀b] s=string[a]	[a😀b  ] sy-subrc=0
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[a]	[a😀b  ] sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[a]	[a😀b  ] sy-subrc=0
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[a]	[     a] sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[a]	[😀b  a] sy-subrc=0
+SHIFT a UP TO s.	a=c6[a😀b] s=string[d]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[d]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[d]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[d]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[d]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s.	a=c6[a😀b] s=string[4]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT.	a=c6[a😀b] s=string[4]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR.	a=c6[a😀b] s=string[4]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT.	a=c6[a😀b] s=string[4]	[a😀b  ] sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR.	a=c6[a😀b] s=string[4]	[a😀b  ] sy-subrc=4
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=string[ ]	[a😀b  ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=string[ ]	[  a😀b] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=c1[ ]	[a😀b  ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=c1[ ]	[  a😀b] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=string[a]	[😀b   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=string[a]	[a😀b  ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=string[ab]	[😀b   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=string[ab]	[a😀b  ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=string[ab ]	[😀b   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=string[ab ]	[   a😀] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=c3[ab ]	[😀b   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=c3[ab ]	[   a😀] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=string[]	[a😀b  ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=string[]	[a😀b  ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=string[dc ]	[a😀b  ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=string[dc ]	[  a😀b] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=string[😀]	[a😀b  ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=string[😀]	[a😀b  ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=c6[a😀b] m=string[ ab]	[😀b   ] sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=c6[a😀b] m=string[ ab]	[   a😀] sy-subrc=0
+SHIFT a IN BYTE MODE.	a=x5[0102030405]	0203040500 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x5[0102030405] n=i[-1]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x5[0102030405] n=i[-1]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[-1]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x5[0102030405] n=i[-1]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[-1]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x5[0102030405] n=i[0]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x5[0102030405] n=i[0]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[0]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x5[0102030405] n=i[0]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[0]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x5[0102030405] n=i[1]	0203040500 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x5[0102030405] n=i[1]	0203040500 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[1]	0203040501 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x5[0102030405] n=i[1]	0001020304 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[1]	0501020304 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x5[0102030405] n=i[2]	0304050000 sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[2]	0304050102 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x5[0102030405] n=i[2]	0304050000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[2]	0304050102 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x5[0102030405] n=i[2]	0000010203 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[2]	0405010203 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x5[0102030405] n=i[4]	0500000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x5[0102030405] n=i[4]	0500000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[4]	0501020304 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x5[0102030405] n=i[4]	0000000001 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[4]	0203040501 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x5[0102030405] n=i[5]	0000000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x5[0102030405] n=i[5]	0000000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[5]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x5[0102030405] n=i[5]	0000000000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[5]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x5[0102030405] n=i[6]	0000000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x5[0102030405] n=i[6]	0000000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[6]	0203040501 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x5[0102030405] n=i[6]	0000000000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[6]	0501020304 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x5[0102030405] n=i[100]	0000000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x5[0102030405] n=i[100]	0000000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[100]	0102030405 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x5[0102030405] n=i[100]	0000000000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] n=i[100]	0102030405 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=x5[0102030405] s=x1[0B]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x5[0102030405] s=x1[0B]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[0B]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x5[0102030405] s=x1[0B]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[0B]	0102030405 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x5[0102030405] s=x2[0B0C]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x5[0102030405] s=x2[0B0C]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x2[0B0C]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x5[0102030405] s=x2[0B0C]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x2[0B0C]	0102030405 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x5[0102030405] s=x1[00]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x5[0102030405] s=x1[00]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[00]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x5[0102030405] s=x1[00]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[00]	0102030405 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x5[0102030405] s=xstring[]	0102030405 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x5[0102030405] s=xstring[]	0102030405 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=xstring[]	0102030405 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x5[0102030405] s=xstring[]	0000000000 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=xstring[]	0102030405 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=x5[0102030405] s=x1[0A]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x5[0102030405] s=x1[0A]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[0A]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x5[0102030405] s=x1[0A]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[0A]	0102030405 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x5[0102030405] s=x1[05]	0500000000 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x5[0102030405] s=x1[05]	0500000000 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[05]	0501020304 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x5[0102030405] s=x1[05]	0102030405 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[05]	0102030405 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=x5[0102030405] s=x1[FF]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x5[0102030405] s=x1[FF]	0102030405 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[FF]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x5[0102030405] s=x1[FF]	0102030405 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[FF]	0102030405 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x5[0102030405] s=xstring[0102]	0102030405 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x5[0102030405] s=xstring[0102]	0102030405 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=xstring[0102]	0102030405 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x5[0102030405] s=xstring[0102]	0000000102 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=xstring[0102]	0304050102 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=x5[0102030405] s=x1[01]	0102030405 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x5[0102030405] s=x1[01]	0102030405 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[01]	0102030405 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x5[0102030405] s=x1[01]	0000000001 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x5[0102030405] s=x1[01]	0203040501 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x5[0102030405] m=x1[00]	0102030405 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x5[0102030405] m=x1[00]	0102030405 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x5[0102030405] m=x1[01]	0203040500 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x5[0102030405] m=x1[01]	0102030405 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x5[0102030405] m=x2[0102]	0304050000 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x5[0102030405] m=x2[0102]	0102030405 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x5[0102030405] m=xstring[]	0102030405 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x5[0102030405] m=xstring[]	0102030405 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x5[0102030405] m=x3[000102]	0304050000 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x5[0102030405] m=x3[000102]	0102030405 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x5[0102030405] m=x1[0A]	0102030405 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x5[0102030405] m=x1[0A]	0102030405 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x5[0102030405] m=xstring[0A0B]	0102030405 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x5[0102030405] m=xstring[0A0B]	0102030405 sy-subrc=0
+SHIFT a IN BYTE MODE.	a=x1[01]	00 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x1[01] n=i[-1]	01 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x1[01] n=i[-1]	01 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[-1]	01 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x1[01] n=i[-1]	01 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[-1]	01 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x1[01] n=i[0]	01 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x1[01] n=i[0]	01 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[0]	01 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x1[01] n=i[0]	01 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[0]	01 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x1[01] n=i[1]	00 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x1[01] n=i[1]	00 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[1]	01 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x1[01] n=i[1]	00 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[1]	01 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x1[01] n=i[2]	00 sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR IN BYTE MODE.	a=x1[01] n=i[2]	01 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x1[01] n=i[2]	00 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[2]	01 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x1[01] n=i[2]	00 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[2]	01 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x1[01] n=i[100]	00 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x1[01] n=i[100]	00 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[100]	01 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x1[01] n=i[100]	00 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] n=i[100]	01 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=x1[01] s=x1[0B]	01 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x1[01] s=x1[0B]	01 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[0B]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x1[01] s=x1[0B]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[0B]	01 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x1[01] s=x2[0B0C]	01 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x1[01] s=x2[0B0C]	01 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x1[01] s=x2[0B0C]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x1[01] s=x2[0B0C]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] s=x2[0B0C]	01 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x1[01] s=x1[00]	01 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x1[01] s=x1[00]	01 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[00]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x1[01] s=x1[00]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[00]	01 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x1[01] s=xstring[]	01 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x1[01] s=xstring[]	01 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x1[01] s=xstring[]	01 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x1[01] s=xstring[]	00 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] s=xstring[]	01 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=x1[01] s=x1[0A]	01 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x1[01] s=x1[0A]	01 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[0A]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x1[01] s=x1[0A]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[0A]	01 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x1[01] s=x1[05]	01 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x1[01] s=x1[05]	01 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[05]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x1[01] s=x1[05]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[05]	01 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x1[01] s=x1[FF]	01 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x1[01] s=x1[FF]	01 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[FF]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x1[01] s=x1[FF]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[FF]	01 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x1[01] s=xstring[0102]	01 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x1[01] s=xstring[0102]	01 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x1[01] s=xstring[0102]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x1[01] s=xstring[0102]	01 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] s=xstring[0102]	01 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x1[01] s=x1[01]	01 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x1[01] s=x1[01]	01 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[01]	01 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x1[01] s=x1[01]	01 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x1[01] s=x1[01]	01 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x1[01] m=x1[00]	01 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x1[01] m=x1[00]	01 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x1[01] m=x1[01]	00 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x1[01] m=x1[01]	00 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x1[01] m=x2[0102]	00 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x1[01] m=x2[0102]	00 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x1[01] m=xstring[]	01 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x1[01] m=xstring[]	01 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x1[01] m=x3[000102]	00 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x1[01] m=x3[000102]	00 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x1[01] m=x1[0A]	01 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x1[01] m=x1[0A]	01 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x1[01] m=xstring[0A0B]	01 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x1[01] m=xstring[0A0B]	01 sy-subrc=0
+SHIFT a IN BYTE MODE.	a=xstring[0A0B0C]	0B0C sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C] n=i[-1]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[0A0B0C] n=i[-1]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[-1]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[0A0B0C] n=i[-1]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[-1]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C] n=i[0]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[0A0B0C] n=i[0]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[0]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[0A0B0C] n=i[0]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[0]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C] n=i[1]	0B0C sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[0A0B0C] n=i[1]	0B0C sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[1]	0B0C0A sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[0A0B0C] n=i[1]	000A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[1]	0C0A0B sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C] n=i[2]	0C sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[2]	0C0A0B sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[0A0B0C] n=i[2]	0C sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[2]	0C0A0B sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[0A0B0C] n=i[2]	00000A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[2]	0B0C0A sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C] n=i[3]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[0A0B0C] n=i[3]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[3]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[0A0B0C] n=i[3]	0000000A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[3]	0A0B0C sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C] n=i[4]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[0A0B0C] n=i[4]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[4]	0B0C0A sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[0A0B0C] n=i[4]	000000000A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[4]	0C0A0B sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C] n=i[100]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[0A0B0C] n=i[100]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[100]	0B0C0A sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[0A0B0C] n=i[100]	000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000A0B0C sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] n=i[100]	0C0A0B sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0B]	0B0C sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0B]	0B0C sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0B]	0B0C0A sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0B]	000A0B0C sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0B]	0C0A0B sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[0A0B0C] s=x2[0B0C]	0B0C sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[0A0B0C] s=x2[0B0C]	0B0C sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x2[0B0C]	0B0C0A sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[0A0B0C] s=x2[0B0C]	0A0B0C sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x2[0B0C]	0A0B0C sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[0A0B0C] s=x1[00]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[00]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[00]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[00]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[00]	0A0B0C sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[]	0A0B0C sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[]	0A0B0C sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[]	0A0B0C sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[]	0000000A0B0C sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[]	0A0B0C sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0A]	0A0B0C sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0A]	0A0B0C sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0A]	0A0B0C sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0A]	00000A0B0C sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[0A]	0B0C0A sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[0A0B0C] s=x1[05]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[05]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[05]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[05]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[05]	0A0B0C sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[0A0B0C] s=x1[FF]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[FF]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[FF]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[FF]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[FF]	0A0B0C sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[0102]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[0102]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[0102]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[0102]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=xstring[0102]	0A0B0C sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[0A0B0C] s=x1[01]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[01]	0A0B0C sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[01]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[0A0B0C] s=x1[01]	0A0B0C sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[0A0B0C] s=x1[01]	0A0B0C sy-subrc=4
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[0A0B0C] m=x1[00]	0A0B0C sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[0A0B0C] m=x1[00]	0A0B0C sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[0A0B0C] m=x1[01]	0A0B0C sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[0A0B0C] m=x1[01]	0A0B0C sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[0A0B0C] m=x2[0102]	0A0B0C sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[0A0B0C] m=x2[0102]	0A0B0C sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[0A0B0C] m=xstring[]	0A0B0C sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[0A0B0C] m=xstring[]	0A0B0C sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[0A0B0C] m=x3[000102]	0A0B0C sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[0A0B0C] m=x3[000102]	0A0B0C sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[0A0B0C] m=x1[0A]	0B0C sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[0A0B0C] m=x1[0A]	0A0B0C sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[0A0B0C] m=xstring[0A0B]	0C sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[0A0B0C] m=xstring[0A0B]	0A0B0C sy-subrc=0
+SHIFT a IN BYTE MODE.	a=xstring[]	 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[] n=i[-1]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[] n=i[-1]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[-1]	 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[] n=i[-1]	 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[-1]	 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[] n=i[0]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[] n=i[0]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[0]	 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[] n=i[0]	 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[0]	 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[] n=i[1]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[] n=i[1]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[1]	 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[] n=i[1]	00 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[1]	 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[] n=i[2]	 sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR IN BYTE MODE.	a=xstring[] n=i[2]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[] n=i[2]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[2]	 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[] n=i[2]	0000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[2]	 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[] n=i[100]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=xstring[] n=i[100]	 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[100]	 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=xstring[] n=i[100]	00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] n=i[100]	 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[] s=x1[0B]	 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[] s=x1[0B]	 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[0B]	 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[] s=x1[0B]	 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[0B]	 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[] s=x2[0B0C]	 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[] s=x2[0B0C]	 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[] s=x2[0B0C]	 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[] s=x2[0B0C]	 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] s=x2[0B0C]	 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[] s=x1[00]	 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[] s=x1[00]	 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[00]	 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[] s=x1[00]	 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[00]	 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[] s=xstring[]	 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[] s=xstring[]	 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[] s=xstring[]	 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[] s=xstring[]	 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] s=xstring[]	 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[] s=x1[0A]	 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[] s=x1[0A]	 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[0A]	 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[] s=x1[0A]	 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[0A]	 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[] s=x1[05]	 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[] s=x1[05]	 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[05]	 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[] s=x1[05]	 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[05]	 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[] s=x1[FF]	 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[] s=x1[FF]	 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[FF]	 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[] s=x1[FF]	 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[FF]	 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[] s=xstring[0102]	 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[] s=xstring[0102]	 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[] s=xstring[0102]	 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[] s=xstring[0102]	 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] s=xstring[0102]	 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=xstring[] s=x1[01]	 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=xstring[] s=x1[01]	 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[01]	 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=xstring[] s=x1[01]	 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=xstring[] s=x1[01]	 sy-subrc=4
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[] m=x1[00]	 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[] m=x1[00]	 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[] m=x1[01]	 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[] m=x1[01]	 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[] m=x2[0102]	 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[] m=x2[0102]	 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[] m=xstring[]	 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[] m=xstring[]	 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[] m=x3[000102]	 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[] m=x3[000102]	 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[] m=x1[0A]	 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[] m=x1[0A]	 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=xstring[] m=xstring[0A0B]	 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=xstring[] m=xstring[0A0B]	 sy-subrc=0
+SHIFT a IN BYTE MODE.	a=x3[000100]	010000 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x3[000100] n=i[-1]	000100 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x3[000100] n=i[-1]	000100 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[-1]	000100 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x3[000100] n=i[-1]	000100 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[-1]	000100 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x3[000100] n=i[0]	000100 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x3[000100] n=i[0]	000100 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[0]	000100 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x3[000100] n=i[0]	000100 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[0]	000100 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x3[000100] n=i[1]	010000 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x3[000100] n=i[1]	010000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[1]	010000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x3[000100] n=i[1]	000001 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[1]	000001 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x3[000100] n=i[2]	000000 sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[2]	000001 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x3[000100] n=i[2]	000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[2]	000001 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x3[000100] n=i[2]	000000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[2]	010000 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x3[000100] n=i[3]	000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x3[000100] n=i[3]	000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[3]	000100 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x3[000100] n=i[3]	000000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[3]	000100 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x3[000100] n=i[4]	000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x3[000100] n=i[4]	000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[4]	010000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x3[000100] n=i[4]	000000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[4]	000001 sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=x3[000100] n=i[100]	000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT IN BYTE MODE.	a=x3[000100] n=i[100]	000000 sy-subrc=0
+SHIFT a BY n PLACES LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[100]	010000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT IN BYTE MODE.	a=x3[000100] n=i[100]	000000 sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] n=i[100]	000001 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=x3[000100] s=x1[0B]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x3[000100] s=x1[0B]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[0B]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x3[000100] s=x1[0B]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[0B]	000100 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x3[000100] s=x2[0B0C]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x3[000100] s=x2[0B0C]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x2[0B0C]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x3[000100] s=x2[0B0C]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x2[0B0C]	000100 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x3[000100] s=x1[00]	000100 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x3[000100] s=x1[00]	000100 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[00]	000100 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x3[000100] s=x1[00]	000000 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[00]	010000 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=x3[000100] s=xstring[]	000100 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x3[000100] s=xstring[]	000100 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] s=xstring[]	000100 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x3[000100] s=xstring[]	000000 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] s=xstring[]	000100 sy-subrc=0
+SHIFT a UP TO s IN BYTE MODE.	a=x3[000100] s=x1[0A]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x3[000100] s=x1[0A]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[0A]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x3[000100] s=x1[0A]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[0A]	000100 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x3[000100] s=x1[05]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x3[000100] s=x1[05]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[05]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x3[000100] s=x1[05]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[05]	000100 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x3[000100] s=x1[FF]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x3[000100] s=x1[FF]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[FF]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x3[000100] s=x1[FF]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[FF]	000100 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x3[000100] s=xstring[0102]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x3[000100] s=xstring[0102]	000100 sy-subrc=4
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] s=xstring[0102]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x3[000100] s=xstring[0102]	000100 sy-subrc=4
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] s=xstring[0102]	000100 sy-subrc=4
+SHIFT a UP TO s IN BYTE MODE.	a=x3[000100] s=x1[01]	010000 sy-subrc=0
+SHIFT a UP TO s LEFT IN BYTE MODE.	a=x3[000100] s=x1[01]	010000 sy-subrc=0
+SHIFT a UP TO s LEFT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[01]	010000 sy-subrc=0
+SHIFT a UP TO s RIGHT IN BYTE MODE.	a=x3[000100] s=x1[01]	000001 sy-subrc=0
+SHIFT a UP TO s RIGHT CIRCULAR IN BYTE MODE.	a=x3[000100] s=x1[01]	000001 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x3[000100] m=x1[00]	010000 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x3[000100] m=x1[00]	000001 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x3[000100] m=x1[01]	000100 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x3[000100] m=x1[01]	000100 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x3[000100] m=x2[0102]	000100 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x3[000100] m=x2[0102]	000100 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x3[000100] m=xstring[]	000100 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x3[000100] m=xstring[]	000100 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x3[000100] m=x3[000102]	000000 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x3[000100] m=x3[000102]	000000 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x3[000100] m=x1[0A]	000100 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x3[000100] m=x1[0A]	000100 sy-subrc=0
+SHIFT a LEFT DELETING LEADING m IN BYTE MODE.	a=x3[000100] m=xstring[0A0B]	000100 sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m IN BYTE MODE.	a=x3[000100] m=xstring[0A0B]	000100 sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=int8[2]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=int8[2]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=int8[2]	[  abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=int8[2]	[cdefab] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=int8[2]	0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=int8[3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=int8[3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=int8[3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=int8[3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=int8[3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=int8[-3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=int8[-3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=int8[-3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=int8[-3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=int8[-3000000000]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=p8.2[1.50]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=p8.2[1.50]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=p8.2[1.50]	[  abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=p8.2[1.50]	[cdefab] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=p8.2[1.50]	0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=p8.2[2.50]	[def] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=p8.2[2.50]	[def] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=p8.2[2.50]	[   abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=p8.2[2.50]	[defabc] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=p8.2[2.50]	0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=p16.0[3000000000]	DUMP:BCD_OVERFLOW
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=p16.0[3000000000]	DUMP:BCD_OVERFLOW
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=p16.0[3000000000]	DUMP:BCD_OVERFLOW
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=p16.0[3000000000]	DUMP:BCD_OVERFLOW
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=p16.0[3000000000]	DUMP:BCD_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=f[1.5]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=f[1.5]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=f[1.5]	[  abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=f[1.5]	[cdefab] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=f[1.5]	0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=f[2.5]	[def] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=f[2.5]	[def] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=f[2.5]	[   abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=f[2.5]	[defabc] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=f[2.5]	0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=f[@+Inf]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=f[@+Inf]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=f[@+Inf]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=f[@+Inf]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=f[@+Inf]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=f[@NaN]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=f[@NaN]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=f[@NaN]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=f[@NaN]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=f[@NaN]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=c3[2]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=c3[2]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=c3[2]	[  abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=c3[2]	[cdefab] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=c3[2]	0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=c12[1E10]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=c12[1E10]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=c12[1E10]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=c12[1E10]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=c12[1E10]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES.	a=string[abcdef] n=string[x]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=string[x]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=string[x]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=string[x]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=string[x]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES.	a=string[abcdef] n=string[]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=string[]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=string[]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=string[]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=string[]	0A0B0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=string[3-]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=string[3-]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=string[3-]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=string[3-]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=string[3-]	0A0B0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=string[+2]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=string[+2]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=string[+2]	[  abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=string[+2]	[cdefab] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=string[+2]	0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=string[ 3 ]	[def] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=string[ 3 ]	[def] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=string[ 3 ]	[   abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=string[ 3 ]	[defabc] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=string[ 3 ]	0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=decfloat34[2.5]	[def] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=decfloat34[2.5]	[def] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=decfloat34[2.5]	[   abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=decfloat34[2.5]	[defabc] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=decfloat34[2.5]	0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=decfloat34[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=decfloat34[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=decfloat34[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=decfloat34[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=decfloat34[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES.	a=string[abcdef] n=decfloat34[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=decfloat34[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=decfloat34[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=decfloat34[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=decfloat34[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES.	a=string[abcdef] n=decfloat16[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=decfloat16[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=decfloat16[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=decfloat16[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=decfloat16[@+Inf]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES.	a=string[abcdef] n=decfloat16[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=decfloat16[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=decfloat16[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=decfloat16[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=decfloat16[@NaN]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES.	a=string[abcdef] n=n3[002]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=n3[002]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=n3[002]	[  abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=n3[002]	[cdefab] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=n3[002]	0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=x1[02]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=x1[02]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=x1[02]	[  abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=x1[02]	[cdefab] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=x1[02]	0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=b[2]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=b[2]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=b[2]	[  abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=b[2]	[cdefab] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=b[2]	0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=d[00000002]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES LEFT.	a=string[abcdef] n=d[00000002]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES RIGHT.	a=string[abcdef] n=d[00000002]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES CIRCULAR.	a=string[abcdef] n=d[00000002]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES IN BYTE MODE.	a=xstring[0A0B0C0D] n=d[00000002]	0A0B0C0D sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=f[1E20]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=f[-1E20]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=decfloat34[1E40]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=decfloat16[1E20]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=p8.2[3000000000.00]	DUMP:BCD_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=p8.2[-3000000000.00]	DUMP:BCD_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=int8[2147483647]	[] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=int8[2147483648]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=int8[-2147483648]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=int8[-2147483649]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=c12[2147483648]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=string[2147483648]	DUMP:CONVT_OVERFLOW
+SHIFT a BY n PLACES.	a=string[abcdef] n=decfloat34[-0.5]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=f[-0.5]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=f[0.5]	[bcdef] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=p8.2[0.50]	[bcdef] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=string[1.5]	[cdef] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=string[1E1]	DUMP:CONVT_NO_NUMBER
+SHIFT a BY n PLACES.	a=string[abcdef] n=c3[-2]	[abcdef] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=b[200]	[] sy-subrc=0
+SHIFT a BY n PLACES.	a=string[abcdef] n=s[-3]	[abcdef] sy-subrc=0
+SHIFT a+o(l).	a=c10[ ab cd ef ] o=i[0] l=i[1]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] o=i[0] l=i[1] n=i[2]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] o=i[0] l=i[1] n=i[2]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o(l) UP TO s.	a=c10[ ab cd ef ] o=i[0] l=i[1] s=string[c]	[ ab cd ef ] sy-subrc=4
+SHIFT a+o(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] o=i[0] l=i[1] m=string[ab]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o(l).	a=c10[ ab cd ef ] o=i[0] l=i[3]	[ab  cd ef ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] o=i[0] l=i[3] n=i[2]	[    cd ef ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] o=i[0] l=i[3] n=i[2]	[b a cd ef ] sy-subrc=0
+SHIFT a+o(l) UP TO s.	a=c10[ ab cd ef ] o=i[0] l=i[3] s=string[c]	[ ab cd ef ] sy-subrc=4
+SHIFT a+o(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] o=i[0] l=i[3] m=string[ab]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o(l).	a=c10[ ab cd ef ] o=i[2] l=i[5]	[ a cd  ef ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] o=i[2] l=i[5] n=i[2]	[ a  b cef ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] o=i[2] l=i[5] n=i[2]	[ acd b ef ] sy-subrc=0
+SHIFT a+o(l) UP TO s.	a=c10[ ab cd ef ] o=i[2] l=i[5] s=string[c]	[ acd   ef ] sy-subrc=0
+SHIFT a+o(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] o=i[2] l=i[5] m=string[ab]	[ a cd  ef ] sy-subrc=0
+SHIFT a+o(l).	a=c10[ ab cd ef ] o=i[2] l=i[8]	[ a cd ef  ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] o=i[2] l=i[8] n=i[2]	[ a  b cd e] sy-subrc=0
+SHIFT a+o(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] o=i[2] l=i[8] n=i[2]	[ acd ef b ] sy-subrc=0
+SHIFT a+o(l) UP TO s.	a=c10[ ab cd ef ] o=i[2] l=i[8] s=string[c]	[ acd ef   ] sy-subrc=0
+SHIFT a+o(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] o=i[2] l=i[8] m=string[ab]	[ a cd ef  ] sy-subrc=0
+SHIFT a+o(l).	a=c10[ ab cd ef ] o=i[8] l=i[2]	[ ab cd e  ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] o=i[8] l=i[2] n=i[2]	[ ab cd e  ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] o=i[8] l=i[2] n=i[2]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o(l) UP TO s.	a=c10[ ab cd ef ] o=i[8] l=i[2] s=string[c]	[ ab cd ef ] sy-subrc=4
+SHIFT a+o(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] o=i[8] l=i[2] m=string[ab]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o(l).	a=c10[ ab cd ef ] o=i[4] l=i[6]	[ ab d ef  ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] o=i[4] l=i[6] n=i[2]	[ ab   cd e] sy-subrc=0
+SHIFT a+o(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] o=i[4] l=i[6] n=i[2]	[ ab  ef cd] sy-subrc=0
+SHIFT a+o(l) UP TO s.	a=c10[ ab cd ef ] o=i[4] l=i[6] s=string[c]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] o=i[4] l=i[6] m=string[ab]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o(l).	a=c10[ ab cd ef ] o=i[0] l=i[10]	[ab cd ef  ] sy-subrc=0
+SHIFT a+o(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] o=i[0] l=i[10] n=i[2]	[   ab cd e] sy-subrc=0
+SHIFT a+o(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] o=i[0] l=i[10] n=i[2]	[b cd ef  a] sy-subrc=0
+SHIFT a+o(l) UP TO s.	a=c10[ ab cd ef ] o=i[0] l=i[10] s=string[c]	[cd ef     ] sy-subrc=0
+SHIFT a+o(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] o=i[0] l=i[10] m=string[ab]	[ ab cd ef ] sy-subrc=0
+SHIFT a+o.	a=c10[ ab cd ef ] o=i[0]	[ab cd ef  ] sy-subrc=0
+SHIFT a+o BY n PLACES RIGHT.	a=c10[ ab cd ef ] o=i[0] n=i[2]	[   ab cd e] sy-subrc=0
+SHIFT a+o BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] o=i[0] n=i[2]	[b cd ef  a] sy-subrc=0
+SHIFT a+o UP TO s.	a=c10[ ab cd ef ] o=i[0] s=string[c]	[cd ef     ] sy-subrc=0
+SHIFT a+o LEFT DELETING LEADING m.	a=c10[ ab cd ef ] o=i[0] m=string[ab]	[ ab cd ef ] sy-subrc=0
+SHIFT a(l).	a=c10[ ab cd ef ] l=i[1]	[ ab cd ef ] sy-subrc=0
+SHIFT a(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] l=i[1] n=i[2]	[ ab cd ef ] sy-subrc=0
+SHIFT a(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] l=i[1] n=i[2]	[ ab cd ef ] sy-subrc=0
+SHIFT a(l) UP TO s.	a=c10[ ab cd ef ] l=i[1] s=string[c]	[ ab cd ef ] sy-subrc=4
+SHIFT a(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] l=i[1] m=string[ab]	[ ab cd ef ] sy-subrc=0
+SHIFT a(l).	a=c10[ ab cd ef ] l=i[3]	[ab  cd ef ] sy-subrc=0
+SHIFT a(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] l=i[3] n=i[2]	[    cd ef ] sy-subrc=0
+SHIFT a(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] l=i[3] n=i[2]	[b a cd ef ] sy-subrc=0
+SHIFT a(l) UP TO s.	a=c10[ ab cd ef ] l=i[3] s=string[c]	[ ab cd ef ] sy-subrc=4
+SHIFT a(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] l=i[3] m=string[ab]	[ ab cd ef ] sy-subrc=0
+SHIFT a(l).	a=c10[ ab cd ef ] l=i[10]	[ab cd ef  ] sy-subrc=0
+SHIFT a(l) BY n PLACES RIGHT.	a=c10[ ab cd ef ] l=i[10] n=i[2]	[   ab cd e] sy-subrc=0
+SHIFT a(l) BY n PLACES LEFT CIRCULAR.	a=c10[ ab cd ef ] l=i[10] n=i[2]	[b cd ef  a] sy-subrc=0
+SHIFT a(l) UP TO s.	a=c10[ ab cd ef ] l=i[10] s=string[c]	[cd ef     ] sy-subrc=0
+SHIFT a(l) LEFT DELETING LEADING m.	a=c10[ ab cd ef ] l=i[10] m=string[ab]	[ ab cd ef ] sy-subrc=0

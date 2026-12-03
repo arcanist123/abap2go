@@ -847,6 +847,10 @@ from the program.
     - `off`, `len` and `occ` of `substring( )` and its variants, `repeat( )` and `insert( )` are such positions too: an
       `f` special value raises `CX_SY_CONVERSION_OVERFLOW`, a decimal floating point special value
       `CX_SY_CONVERSION_NO_NUMBER` (2026-12-03).
+    - `places` and `circular` of `shift_left( )` and `shift_right( )` and `num` of `SHIFT ... BY num PLACES` too: an `f`
+      infinity, NaN or value beyond `i` and a decimal floating point value beyond `i` raise `CX_SY_CONVERSION_OVERFLOW`, a
+      decimal floating point infinity or NaN `CX_SY_CONVERSION_NO_NUMBER`; `SHIFT` ends the program with the runtime error
+      of the conversion, `CONVT_OVERFLOW` or `CONVT_NO_NUMBER` (2026-12-03).
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
     are not compiled yet). How the rules of `EXPONENT` on an
     `f` are read is in [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the
