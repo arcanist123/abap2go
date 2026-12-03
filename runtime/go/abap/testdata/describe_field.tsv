@@ -1,0 +1,785 @@
+# DESCRIBE FIELD with TYPE, LENGTH ... IN BYTE MODE or IN CHARACTER MODE and DECIMALS, see docs/spec/describe.md.
+# Columns: statement, operands, expected: the data objects the expected column names after the statement, name=value
+# with text in [], x and xstring as hex digits; after an exception EXC:<class> and those objects, SYNTAX where the
+# statement is a syntax error with static types.
+# Operands: name=type[value], set as in conversion.tsv: a is the data object described, t, l and d the targets of TYPE,
+# LENGTH and DECIMALS, o and n an offset and a length. Targets start with t=x, l=77 and d=77, so a target that the
+# statement leaves alone shows. DESCRIBE FIELD leaves sy-subrc as it is.
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c1[] t=c1[x] l=i[77] d=i[77]	t=[C] l=2 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c2[] t=c1[x] l=i[77] d=i[77]	t=[C] l=4 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c3[] t=c1[x] l=i[77] d=i[77]	t=[C] l=6 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c4[] t=c1[x] l=i[77] d=i[77]	t=[C] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c5[] t=c1[x] l=i[77] d=i[77]	t=[C] l=10 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c10[] t=c1[x] l=i[77] d=i[77]	t=[C] l=20 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c20[] t=c1[x] l=i[77] d=i[77]	t=[C] l=40 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c100[] t=c1[x] l=i[77] d=i[77]	t=[C] l=200 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c255[] t=c1[x] l=i[77] d=i[77]	t=[C] l=510 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c256[] t=c1[x] l=i[77] d=i[77]	t=[C] l=512 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c1000[] t=c1[x] l=i[77] d=i[77]	t=[C] l=2000 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c32767[] t=c1[x] l=i[77] d=i[77]	t=[C] l=65534 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c32768[] t=c1[x] l=i[77] d=i[77]	t=[C] l=65536 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c65535[] t=c1[x] l=i[77] d=i[77]	t=[C] l=131070 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c65536[] t=c1[x] l=i[77] d=i[77]	t=[C] l=131072 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c262143[] t=c1[x] l=i[77] d=i[77]	t=[C] l=524286 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n1[] t=c1[x] l=i[77] d=i[77]	t=[N] l=2 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n2[] t=c1[x] l=i[77] d=i[77]	t=[N] l=4 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n5[] t=c1[x] l=i[77] d=i[77]	t=[N] l=10 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n10[] t=c1[x] l=i[77] d=i[77]	t=[N] l=20 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n255[] t=c1[x] l=i[77] d=i[77]	t=[N] l=510 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n256[] t=c1[x] l=i[77] d=i[77]	t=[N] l=512 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n1000[] t=c1[x] l=i[77] d=i[77]	t=[N] l=2000 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n262143[] t=c1[x] l=i[77] d=i[77]	t=[N] l=524286 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=d[] t=c1[x] l=i[77] d=i[77]	t=[D] l=16 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=t[] t=c1[x] l=i[77] d=i[77]	t=[T] l=12 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=string[] t=c1[x] l=i[77] d=i[77]	t=[g] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=xstring[] t=c1[x] l=i[77] d=i[77]	t=[y] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x1[] t=c1[x] l=i[77] d=i[77]	t=[X] l=1 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x2[] t=c1[x] l=i[77] d=i[77]	t=[X] l=2 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x3[] t=c1[x] l=i[77] d=i[77]	t=[X] l=3 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x4[] t=c1[x] l=i[77] d=i[77]	t=[X] l=4 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x5[] t=c1[x] l=i[77] d=i[77]	t=[X] l=5 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x8[] t=c1[x] l=i[77] d=i[77]	t=[X] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x10[] t=c1[x] l=i[77] d=i[77]	t=[X] l=10 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x16[] t=c1[x] l=i[77] d=i[77]	t=[X] l=16 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x255[] t=c1[x] l=i[77] d=i[77]	t=[X] l=255 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x256[] t=c1[x] l=i[77] d=i[77]	t=[X] l=256 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x1000[] t=c1[x] l=i[77] d=i[77]	t=[X] l=1000 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x65535[] t=c1[x] l=i[77] d=i[77]	t=[X] l=65535 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x65536[] t=c1[x] l=i[77] d=i[77]	t=[X] l=65536 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x524287[] t=c1[x] l=i[77] d=i[77]	t=[X] l=524287 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=i[] t=c1[x] l=i[77] d=i[77]	t=[I] l=4 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=int8[] t=c1[x] l=i[77] d=i[77]	t=[8] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=b[] t=c1[x] l=i[77] d=i[77]	t=[b] l=1 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=s[] t=c1[x] l=i[77] d=i[77]	t=[s] l=2 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p1.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=1 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p2.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=2 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p3.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=3 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p4.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=4 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p5.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=5 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p6.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=6 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p7.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=7 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p8.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p9.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=9 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p10.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=10 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p11.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=11 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p12.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=12 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p13.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=13 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p14.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=14 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p15.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=15 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p16.0[] t=c1[x] l=i[77] d=i[77]	t=[P] l=16 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p1.1[] t=c1[x] l=i[77] d=i[77]	t=[P] l=1 d=1
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p1.2[] t=c1[x] l=i[77] d=i[77]	t=[P] l=1 d=2
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p1.7[] t=c1[x] l=i[77] d=i[77]	t=[P] l=1 d=7
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p1.14[] t=c1[x] l=i[77] d=i[77]	t=[P] l=1 d=14
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p2.1[] t=c1[x] l=i[77] d=i[77]	t=[P] l=2 d=1
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p2.2[] t=c1[x] l=i[77] d=i[77]	t=[P] l=2 d=2
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p2.7[] t=c1[x] l=i[77] d=i[77]	t=[P] l=2 d=7
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p2.14[] t=c1[x] l=i[77] d=i[77]	t=[P] l=2 d=14
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p3.1[] t=c1[x] l=i[77] d=i[77]	t=[P] l=3 d=1
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p3.2[] t=c1[x] l=i[77] d=i[77]	t=[P] l=3 d=2
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p3.7[] t=c1[x] l=i[77] d=i[77]	t=[P] l=3 d=7
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p3.14[] t=c1[x] l=i[77] d=i[77]	t=[P] l=3 d=14
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p4.1[] t=c1[x] l=i[77] d=i[77]	t=[P] l=4 d=1
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p4.2[] t=c1[x] l=i[77] d=i[77]	t=[P] l=4 d=2
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p4.7[] t=c1[x] l=i[77] d=i[77]	t=[P] l=4 d=7
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p4.14[] t=c1[x] l=i[77] d=i[77]	t=[P] l=4 d=14
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p8.1[] t=c1[x] l=i[77] d=i[77]	t=[P] l=8 d=1
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p8.2[] t=c1[x] l=i[77] d=i[77]	t=[P] l=8 d=2
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p8.7[] t=c1[x] l=i[77] d=i[77]	t=[P] l=8 d=7
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p8.14[] t=c1[x] l=i[77] d=i[77]	t=[P] l=8 d=14
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p9.1[] t=c1[x] l=i[77] d=i[77]	t=[P] l=9 d=1
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p9.2[] t=c1[x] l=i[77] d=i[77]	t=[P] l=9 d=2
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p9.7[] t=c1[x] l=i[77] d=i[77]	t=[P] l=9 d=7
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p9.14[] t=c1[x] l=i[77] d=i[77]	t=[P] l=9 d=14
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p16.1[] t=c1[x] l=i[77] d=i[77]	t=[P] l=16 d=1
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p16.2[] t=c1[x] l=i[77] d=i[77]	t=[P] l=16 d=2
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p16.7[] t=c1[x] l=i[77] d=i[77]	t=[P] l=16 d=7
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p16.14[] t=c1[x] l=i[77] d=i[77]	t=[P] l=16 d=14
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p1.14[] t=c1[x] l=i[77] d=i[77]	t=[P] l=1 d=14
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=f[] t=c1[x] l=i[77] d=i[77]	t=[F] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=decfloat16[] t=c1[x] l=i[77] d=i[77]	t=[a] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=decfloat34[] t=c1[x] l=i[77] d=i[77]	t=[e] l=16 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=utclong[] t=c1[x] l=i[77] d=i[77]	t=[p] l=8 d=0
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c1[] t=c1[x] l=i[77] d=i[77]	l=1
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c2[] t=c1[x] l=i[77] d=i[77]	l=2
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c3[] t=c1[x] l=i[77] d=i[77]	l=3
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c4[] t=c1[x] l=i[77] d=i[77]	l=4
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c5[] t=c1[x] l=i[77] d=i[77]	l=5
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c10[] t=c1[x] l=i[77] d=i[77]	l=10
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c20[] t=c1[x] l=i[77] d=i[77]	l=20
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c100[] t=c1[x] l=i[77] d=i[77]	l=100
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c255[] t=c1[x] l=i[77] d=i[77]	l=255
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c256[] t=c1[x] l=i[77] d=i[77]	l=256
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c1000[] t=c1[x] l=i[77] d=i[77]	l=1000
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c32767[] t=c1[x] l=i[77] d=i[77]	l=32767
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c32768[] t=c1[x] l=i[77] d=i[77]	l=32768
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c65535[] t=c1[x] l=i[77] d=i[77]	l=65535
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c65536[] t=c1[x] l=i[77] d=i[77]	l=65536
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c262143[] t=c1[x] l=i[77] d=i[77]	l=262143
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=n1[] t=c1[x] l=i[77] d=i[77]	l=1
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=n2[] t=c1[x] l=i[77] d=i[77]	l=2
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=n5[] t=c1[x] l=i[77] d=i[77]	l=5
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=n10[] t=c1[x] l=i[77] d=i[77]	l=10
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=n255[] t=c1[x] l=i[77] d=i[77]	l=255
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=n256[] t=c1[x] l=i[77] d=i[77]	l=256
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=n1000[] t=c1[x] l=i[77] d=i[77]	l=1000
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=n262143[] t=c1[x] l=i[77] d=i[77]	l=262143
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=d[] t=c1[x] l=i[77] d=i[77]	l=8
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=t[] t=c1[x] l=i[77] d=i[77]	l=6
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=x3[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=string[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=xstring[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=i[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=int8[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=b[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=s[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=p8.2[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=f[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=decfloat16[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=decfloat34[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=utclong[] t=c1[x] l=i[77] d=i[77]	SYNTAX
+DESCRIBE FIELD a TYPE t.	a=c1[] t=c1[x] l=i[77] d=i[77]	t=[C] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=c1[] t=c1[x] l=i[77] d=i[77]	t=[x] l=2 d=77
+DESCRIBE FIELD a DECIMALS d.	a=c1[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=c5[] t=c1[x] l=i[77] d=i[77]	t=[C] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77] d=i[77]	t=[x] l=10 d=77
+DESCRIBE FIELD a DECIMALS d.	a=c5[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=n5[] t=c1[x] l=i[77] d=i[77]	t=[N] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77] d=i[77]	t=[x] l=10 d=77
+DESCRIBE FIELD a DECIMALS d.	a=n5[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=d[] t=c1[x] l=i[77] d=i[77]	t=[D] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77] d=i[77]	t=[x] l=16 d=77
+DESCRIBE FIELD a DECIMALS d.	a=d[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=t[] t=c1[x] l=i[77] d=i[77]	t=[T] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77] d=i[77]	t=[x] l=12 d=77
+DESCRIBE FIELD a DECIMALS d.	a=t[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=string[] t=c1[x] l=i[77] d=i[77]	t=[g] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=string[] t=c1[x] l=i[77] d=i[77]	t=[x] l=8 d=77
+DESCRIBE FIELD a DECIMALS d.	a=string[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=x3[] t=c1[x] l=i[77] d=i[77]	t=[X] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=x3[] t=c1[x] l=i[77] d=i[77]	t=[x] l=3 d=77
+DESCRIBE FIELD a DECIMALS d.	a=x3[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=xstring[] t=c1[x] l=i[77] d=i[77]	t=[y] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=xstring[] t=c1[x] l=i[77] d=i[77]	t=[x] l=8 d=77
+DESCRIBE FIELD a DECIMALS d.	a=xstring[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=i[] t=c1[x] l=i[77] d=i[77]	t=[I] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77] d=i[77]	t=[x] l=4 d=77
+DESCRIBE FIELD a DECIMALS d.	a=i[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=int8[] t=c1[x] l=i[77] d=i[77]	t=[8] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77] d=i[77]	t=[x] l=8 d=77
+DESCRIBE FIELD a DECIMALS d.	a=int8[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=b[] t=c1[x] l=i[77] d=i[77]	t=[b] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77] d=i[77]	t=[x] l=1 d=77
+DESCRIBE FIELD a DECIMALS d.	a=b[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=s[] t=c1[x] l=i[77] d=i[77]	t=[s] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77] d=i[77]	t=[x] l=2 d=77
+DESCRIBE FIELD a DECIMALS d.	a=s[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=p8.2[] t=c1[x] l=i[77] d=i[77]	t=[P] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77] d=i[77]	t=[x] l=8 d=77
+DESCRIBE FIELD a DECIMALS d.	a=p8.2[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=2
+DESCRIBE FIELD a TYPE t.	a=p16.14[] t=c1[x] l=i[77] d=i[77]	t=[P] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=p16.14[] t=c1[x] l=i[77] d=i[77]	t=[x] l=16 d=77
+DESCRIBE FIELD a DECIMALS d.	a=p16.14[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=14
+DESCRIBE FIELD a TYPE t.	a=f[] t=c1[x] l=i[77] d=i[77]	t=[F] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77] d=i[77]	t=[x] l=8 d=77
+DESCRIBE FIELD a DECIMALS d.	a=f[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=decfloat16[] t=c1[x] l=i[77] d=i[77]	t=[a] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77] d=i[77]	t=[x] l=8 d=77
+DESCRIBE FIELD a DECIMALS d.	a=decfloat16[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=decfloat34[] t=c1[x] l=i[77] d=i[77]	t=[e] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77] d=i[77]	t=[x] l=16 d=77
+DESCRIBE FIELD a DECIMALS d.	a=decfloat34[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a TYPE t.	a=utclong[] t=c1[x] l=i[77] d=i[77]	t=[p] l=77 d=77
+DESCRIBE FIELD a LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77] d=i[77]	t=[x] l=8 d=77
+DESCRIBE FIELD a DECIMALS d.	a=utclong[] t=c1[x] l=i[77] d=i[77]	t=[x] l=77 d=0
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=c5[] t=c1[x] l=i[77] d=i[77]	l=5
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=n5[] t=c1[x] l=i[77] d=i[77]	l=5
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=d[] t=c1[x] l=i[77] d=i[77]	l=8
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=t[] t=c1[x] l=i[77] d=i[77]	l=6
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c5[ab c] t=c1[x] l=i[77] d=i[77]	t=[C] l=10 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n5[12345] t=c1[x] l=i[77] d=i[77]	t=[N] l=10 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=d[20240229] t=c1[x] l=i[77] d=i[77]	t=[D] l=16 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=t[123456] t=c1[x] l=i[77] d=i[77]	t=[T] l=12 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=string[abc d] t=c1[x] l=i[77] d=i[77]	t=[g] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=xstring[0A0B] t=c1[x] l=i[77] d=i[77]	t=[y] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=x3[0A0B0C] t=c1[x] l=i[77] d=i[77]	t=[X] l=3 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=i[42] t=c1[x] l=i[77] d=i[77]	t=[I] l=4 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=int8[-5] t=c1[x] l=i[77] d=i[77]	t=[8] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=b[200] t=c1[x] l=i[77] d=i[77]	t=[b] l=1 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=s[-3] t=c1[x] l=i[77] d=i[77]	t=[s] l=2 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=p8.2[1.50] t=c1[x] l=i[77] d=i[77]	t=[P] l=8 d=2
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=f[1.5] t=c1[x] l=i[77] d=i[77]	t=[F] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=decfloat16[1.5] t=c1[x] l=i[77] d=i[77]	t=[a] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=decfloat34[1.5] t=c1[x] l=i[77] d=i[77]	t=[e] l=16 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=utclong[2024-02-29 12:34:56.1234567] t=c1[x] l=i[77] d=i[77]	t=[p] l=8 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=n5[ab] t=c1[x] l=i[77] d=i[77]	t=[N] l=10 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=d[abcdefgh] t=c1[x] l=i[77] d=i[77]	t=[D] l=16 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=t[abcdef] t=c1[x] l=i[77] d=i[77]	t=[T] l=12 d=0
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.	a=c5[     ] t=c1[x] l=i[77] d=i[77]	t=[C] l=10 d=0
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] n=i[1] t=c1[x] l=i[77]	t=[C] l=2
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] n=i[2] t=c1[x] l=i[77]	t=[C] l=4
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] n=i[4] t=c1[x] l=i[77]	t=[C] l=8
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] n=i[5] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[-1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[-1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[-1] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[-1] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[-1] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[-1] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[-1] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[0] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[0] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[0] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[0] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[0] n=i[1] t=c1[x] l=i[77]	t=[C] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[0] n=i[2] t=c1[x] l=i[77]	t=[C] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[0] n=i[4] t=c1[x] l=i[77]	t=[C] l=8
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[0] n=i[5] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[0] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[1] t=c1[x] l=i[77]	t=[C] l=8
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[1] t=c1[x] l=i[77]	t=[C] l=8
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[1] n=i[1] t=c1[x] l=i[77]	t=[C] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[1] n=i[2] t=c1[x] l=i[77]	t=[C] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[1] n=i[4] t=c1[x] l=i[77]	t=[C] l=8
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[1] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[1] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[4] t=c1[x] l=i[77]	t=[C] l=2
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[4] t=c1[x] l=i[77]	t=[C] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[4] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[4] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[4] n=i[1] t=c1[x] l=i[77]	t=[C] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[4] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[4] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[4] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[4] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[5] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[5] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[5] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[5] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[5] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[5] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[5] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[6] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[6] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[6] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[6] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[6] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[6] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=c5[] o=i[6] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] n=i[2] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] n=i[4] t=c1[x] l=i[77]	t=[N] l=8
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] n=i[5] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[-1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[-1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[-1] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[-1] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[-1] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[-1] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[-1] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[0] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[0] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[0] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[0] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[0] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[0] n=i[2] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[0] n=i[4] t=c1[x] l=i[77]	t=[N] l=8
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[0] n=i[5] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[0] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[1] t=c1[x] l=i[77]	t=[N] l=8
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[1] t=c1[x] l=i[77]	t=[N] l=8
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[1] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[1] n=i[2] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[1] n=i[4] t=c1[x] l=i[77]	t=[N] l=8
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[1] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[1] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[4] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[4] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[4] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[4] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[4] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[4] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[4] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[4] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[4] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[5] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[5] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[5] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[5] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[5] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[5] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[5] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[6] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[6] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[6] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[6] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[6] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[6] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=n5[] o=i[6] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] n=i[2] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] n=i[7] t=c1[x] l=i[77]	t=[N] l=14
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] n=i[8] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] n=i[9] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[-1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[-1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[-1] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[-1] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[-1] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[-1] n=i[8] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[-1] n=i[9] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[0] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[0] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[0] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[0] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[0] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[0] n=i[2] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[0] n=i[7] t=c1[x] l=i[77]	t=[N] l=14
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[0] n=i[8] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[0] n=i[9] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[1] t=c1[x] l=i[77]	t=[N] l=14
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[1] t=c1[x] l=i[77]	t=[N] l=14
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[1] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[1] n=i[2] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[1] n=i[7] t=c1[x] l=i[77]	t=[N] l=14
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[1] n=i[8] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[1] n=i[9] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[7] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[7] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[7] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[7] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[7] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[7] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[7] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[7] n=i[8] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[7] n=i[9] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[8] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[8] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[8] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[8] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[8] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[8] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[8] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[8] n=i[8] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[8] n=i[9] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[9] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[9] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[9] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[9] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[9] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[9] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[9] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[9] n=i[8] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=d[] o=i[9] n=i[9] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] n=i[2] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] n=i[5] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] n=i[6] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[-1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[-1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[-1] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[-1] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[-1] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[-1] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[-1] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[0] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[0] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[0] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[0] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[0] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[0] n=i[2] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[0] n=i[5] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[0] n=i[6] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[0] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[1] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[1] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[1] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[1] n=i[2] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[1] n=i[5] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[1] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[1] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[5] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[5] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[5] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[5] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[5] n=i[1] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[5] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[5] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[5] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[5] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[6] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[6] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[6] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[6] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[6] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[6] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[6] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[7] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[7] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[7] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[7] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[7] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[7] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=t[] o=i[7] n=i[7] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] n=i[1] t=c1[x] l=i[77]	t=[X] l=1
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] n=i[2] t=c1[x] l=i[77]	t=[X] l=2
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] n=i[4] t=c1[x] l=i[77]	t=[X] l=4
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] n=i[5] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[-1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[-1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[-1] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[-1] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[-1] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[-1] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[-1] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[0] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[0] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[0] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[0] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[0] n=i[1] t=c1[x] l=i[77]	t=[X] l=1
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[0] n=i[2] t=c1[x] l=i[77]	t=[X] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[0] n=i[4] t=c1[x] l=i[77]	t=[X] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[0] n=i[5] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[0] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[1] t=c1[x] l=i[77]	t=[X] l=4
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[1] t=c1[x] l=i[77]	t=[X] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[1] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[1] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[1] n=i[1] t=c1[x] l=i[77]	t=[X] l=1
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[1] n=i[2] t=c1[x] l=i[77]	t=[X] l=2
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[1] n=i[4] t=c1[x] l=i[77]	t=[X] l=4
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[1] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[1] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[4] t=c1[x] l=i[77]	t=[X] l=1
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[4] t=c1[x] l=i[77]	t=[X] l=1
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[4] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[4] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[4] n=i[1] t=c1[x] l=i[77]	t=[X] l=1
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[4] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[4] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[4] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[4] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[5] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[5] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[5] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[5] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[5] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[5] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[5] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[6] n=i[-1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[6] n=i[0] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[6] n=i[1] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[6] n=i[2] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[6] n=i[4] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[6] n=i[5] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+o(n) TYPE t LENGTH l IN BYTE MODE.	a=x5[] o=i[6] n=i[6] t=c1[x] l=i[77]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS t=[x] l=77
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a(5) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a+0(5) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=10
+DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=4
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=8
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=4
+DESCRIBE FIELD a+4(1) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=2
+DESCRIBE FIELD a+4 TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=2
+DESCRIBE FIELD a+2(*) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=6
+DESCRIBE FIELD a(4) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	t=[C] l=8
+DESCRIBE FIELD a+5 TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(5) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(6) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(0) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+5(1) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+6 TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+4(2) TYPE t LENGTH l IN BYTE MODE.	a=c5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a(5) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+0(5) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=8
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+4(1) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+4 TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+2(*) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=6
+DESCRIBE FIELD a(4) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	t=[N] l=8
+DESCRIBE FIELD a+5 TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(5) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(6) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(0) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+5(1) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+6 TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+4(2) TYPE t LENGTH l IN BYTE MODE.	a=n5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a(8) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a+0(8) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[D] l=16
+DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[N] l=14
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+7(1) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+7 TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+2(*) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[N] l=12
+DESCRIBE FIELD a(7) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	t=[N] l=14
+DESCRIBE FIELD a+8 TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(8) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(9) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(0) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+8(1) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+9 TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+7(2) TYPE t LENGTH l IN BYTE MODE.	a=d[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a(6) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a+0(6) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[T] l=12
+DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[N] l=4
+DESCRIBE FIELD a+5(1) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+5 TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[N] l=2
+DESCRIBE FIELD a+2(*) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[N] l=8
+DESCRIBE FIELD a(5) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	t=[N] l=10
+DESCRIBE FIELD a+6 TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(6) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(7) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(0) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+6(1) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+7 TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+5(2) TYPE t LENGTH l IN BYTE MODE.	a=t[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a(5) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a+0(5) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=5
+DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=2
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=4
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=2
+DESCRIBE FIELD a+4(1) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=1
+DESCRIBE FIELD a+4 TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=1
+DESCRIBE FIELD a+2(*) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=3
+DESCRIBE FIELD a(4) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	t=[X] l=4
+DESCRIBE FIELD a+5 TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(5) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(6) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(0) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+5(1) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+6 TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+4(2) TYPE t LENGTH l IN BYTE MODE.	a=x5[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(2) LENGTH l IN CHARACTER MODE.	a=c5[] t=c1[x] l=i[77]	l=2
+DESCRIBE FIELD a(5) LENGTH l IN CHARACTER MODE.	a=c5[] t=c1[x] l=i[77]	l=5
+DESCRIBE FIELD a+1 LENGTH l IN CHARACTER MODE.	a=c5[] t=c1[x] l=i[77]	l=4
+DESCRIBE FIELD a+1(2) LENGTH l IN CHARACTER MODE.	a=n5[] t=c1[x] l=i[77]	l=2
+DESCRIBE FIELD a(5) LENGTH l IN CHARACTER MODE.	a=n5[] t=c1[x] l=i[77]	l=5
+DESCRIBE FIELD a+1 LENGTH l IN CHARACTER MODE.	a=n5[] t=c1[x] l=i[77]	l=4
+DESCRIBE FIELD a+1(2) LENGTH l IN CHARACTER MODE.	a=d[] t=c1[x] l=i[77]	l=2
+DESCRIBE FIELD a(8) LENGTH l IN CHARACTER MODE.	a=d[] t=c1[x] l=i[77]	l=8
+DESCRIBE FIELD a+1 LENGTH l IN CHARACTER MODE.	a=d[] t=c1[x] l=i[77]	l=7
+DESCRIBE FIELD a+1(2) LENGTH l IN CHARACTER MODE.	a=t[] t=c1[x] l=i[77]	l=2
+DESCRIBE FIELD a(6) LENGTH l IN CHARACTER MODE.	a=t[] t=c1[x] l=i[77]	l=6
+DESCRIBE FIELD a+1 LENGTH l IN CHARACTER MODE.	a=t[] t=c1[x] l=i[77]	l=5
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	t=[I] l=4
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	t=[I] l=4
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	t=[I] l=4
+DESCRIBE FIELD a(4) TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	t=[I] l=4
+DESCRIBE FIELD a+0(4) TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	t=[I] l=4
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(3) TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(5) TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(3) TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(5) TYPE t LENGTH l IN BYTE MODE.	a=i[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	t=[8] l=8
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	t=[8] l=8
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	t=[8] l=8
+DESCRIBE FIELD a(8) TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	t=[8] l=8
+DESCRIBE FIELD a+0(8) TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	t=[8] l=8
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(7) TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(9) TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(7) TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(9) TYPE t LENGTH l IN BYTE MODE.	a=int8[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77]	t=[b] l=1
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77]	t=[b] l=1
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77]	t=[b] l=1
+DESCRIBE FIELD a(1) TYPE t LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77]	t=[b] l=1
+DESCRIBE FIELD a+0(1) TYPE t LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77]	t=[b] l=1
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(0) TYPE t LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(2) TYPE t LENGTH l IN BYTE MODE.	a=b[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	t=[s] l=2
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	t=[s] l=2
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	t=[s] l=2
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	t=[s] l=2
+DESCRIBE FIELD a+0(2) TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	t=[s] l=2
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(1) TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(3) TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(1) TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(3) TYPE t LENGTH l IN BYTE MODE.	a=s[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	t=[P] l=8
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	t=[P] l=8
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	t=[P] l=8
+DESCRIBE FIELD a(8) TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	t=[P] l=8
+DESCRIBE FIELD a+0(8) TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	t=[P] l=8
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(7) TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(9) TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(7) TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(9) TYPE t LENGTH l IN BYTE MODE.	a=p8.2[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	t=[P] l=3
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	t=[P] l=3
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	t=[P] l=3
+DESCRIBE FIELD a(3) TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	t=[P] l=3
+DESCRIBE FIELD a+0(3) TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	t=[P] l=3
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(4) TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(4) TYPE t LENGTH l IN BYTE MODE.	a=p3.1[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	t=[F] l=8
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	t=[F] l=8
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	t=[F] l=8
+DESCRIBE FIELD a(8) TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	t=[F] l=8
+DESCRIBE FIELD a+0(8) TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	t=[F] l=8
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(7) TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(9) TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(7) TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(9) TYPE t LENGTH l IN BYTE MODE.	a=f[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	t=[a] l=8
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	t=[a] l=8
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	t=[a] l=8
+DESCRIBE FIELD a(8) TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	t=[a] l=8
+DESCRIBE FIELD a+0(8) TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	t=[a] l=8
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(7) TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(9) TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(7) TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(9) TYPE t LENGTH l IN BYTE MODE.	a=decfloat16[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	t=[e] l=16
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	t=[e] l=16
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	t=[e] l=16
+DESCRIBE FIELD a(16) TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	t=[e] l=16
+DESCRIBE FIELD a+0(16) TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	t=[e] l=16
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(15) TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(17) TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(15) TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(17) TYPE t LENGTH l IN BYTE MODE.	a=decfloat34[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	t=[p] l=8
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	t=[p] l=8
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	t=[p] l=8
+DESCRIBE FIELD a(8) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	t=[p] l=8
+DESCRIBE FIELD a+0(8) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	t=[p] l=8
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(7) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(9) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(0) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(7) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(9) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
+DESCRIBE FIELD 'abc' TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[C] l=6 d=0
+DESCRIBE FIELD 'ab  ' TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[C] l=8 d=0
+DESCRIBE FIELD '  ab' TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[C] l=8 d=0
+DESCRIBE FIELD '' TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[C] l=2 d=0
+DESCRIBE FIELD ' ' TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[C] l=2 d=0
+DESCRIBE FIELD '1.5' TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[C] l=6 d=0
+DESCRIBE FIELD '12345678901234567890123456789012345678901234567890' TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[C] l=100 d=0
+DESCRIBE FIELD `abc` TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[g] l=8 d=0
+DESCRIBE FIELD `` TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[g] l=8 d=0
+DESCRIBE FIELD `ab  ` TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[g] l=8 d=0
+DESCRIBE FIELD 0 TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[I] l=4 d=0
+DESCRIBE FIELD 12 TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[I] l=4 d=0
+DESCRIBE FIELD -5 TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[I] l=4 d=0
+DESCRIBE FIELD 2147483647 TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[I] l=4 d=0
+DESCRIBE FIELD 2147483648 TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[P] l=8 d=0
+DESCRIBE FIELD 9999999999 TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[P] l=8 d=0
+DESCRIBE FIELD 9223372036854775807 TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[P] l=16 d=0
+DESCRIBE FIELD 1234567890123456789012 TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[P] l=16 d=0
+DESCRIBE FIELD sy-subrc TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[I] l=4 d=0
+DESCRIBE FIELD sy-tabix TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[I] l=4 d=0
+DESCRIBE FIELD sy-index TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[I] l=4 d=0
+DESCRIBE FIELD sy-datum TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[D] l=16 d=0
+DESCRIBE FIELD sy-uzeit TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[T] l=12 d=0
+DESCRIBE FIELD sy-langu TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[C] l=2 d=0
+DESCRIBE FIELD sy-mandt TYPE t LENGTH l IN BYTE MODE DECIMALS d.	t=c1[x] l=i[77] d=i[77]	t=[C] l=6 d=0

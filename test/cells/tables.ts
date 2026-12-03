@@ -406,27 +406,56 @@ const predicateFunction: Table = {
   },
 };
 
-// statement, operands, expected: the data objects the expected column names, name=value with text in [], and sy-subrc;
-// after an exception EXC:<class> and the data objects; the end of the program by a runtime error is DUMP:<name>
-const searchStatement: Table = {
-  columns: 3,
+// statement, operands, expected: the data objects the expected column names, name=value with text in [], and sy-subrc
+// where the statement sets it; after an exception EXC:<class> and the data objects; the end of the program by a runtime
+// error is DUMP:<name>
+function statementShowing(setsSubrc: boolean): Table {
+  return {
+    columns: 3,
+    expected: 1,
+    cell([statement, operandColumn], want, n): Cell {
+      const { setup, names } = namedOperands(operandColumn, n);
+      const types = new Map([...operandColumn.matchAll(/(\w+)=([\w.]+)\[/g)].map(m => [m[1], m[2]]));
+      const rc = `rc_${n}`;
+      if (setsSubrc) {
+        setup.push(declare(rc, "i"));
+      }
+      const shown = [...want.replace(/\[[^\]]*\]/g, "[]").matchAll(/(?:^| )(\w+)=/g)].map(m => m[1]);
+      const textual = (type: string) => /^(c\d+|n\d+|d|t|string|x\d+|xstring)$/.test(type);
+      const show = (run: CellRun) => shown.map(name => {
+        const value = run.value(`${name}_${n}`);
+        return `${name}=${textual(types.get(name) ?? "") && !value.startsWith("[") ? `[${value}]` : value}`;
+      }).join(" ");
+      return {
+        setup,
+        tested: setsSubrc ? [rename(statement, names, n), `${rc} = sy-subrc.`] : [rename(statement, names, n)],
+        outcome: run => run.end.startsWith("DUMP:") ? run.end
+          : run.end !== "" ? `${run.end} ${show(run)}`
+          : setsSubrc ? `${show(run)} sy-subrc=${run.value(rc)}` : show(run),
+      };
+    },
+  };
+}
+const searchStatement = statementShowing(true);
+const describeStatement = statementShowing(false);
+
+// statement, operands, the type of r with its start value, expected: r after the statement; the end of the program by a
+// runtime error is DUMP:<name>. The operand - leaves r the data object the statement describes.
+const describeTarget: Table = {
+  columns: 4,
   expected: 1,
-  cell([statement, operandColumn], want, n): Cell {
-    const { setup, names } = namedOperands(operandColumn, n);
-    const types = new Map([...operandColumn.matchAll(/(\w+)=([\w.]+)\[/g)].map(m => [m[1], m[2]]));
-    const rc = `rc_${n}`;
-    setup.push(declare(rc, "i"));
-    const shown = [...want.replace(/\[[^\]]*\]/g, "[]").matchAll(/(?:^| )(\w+)=/g)].map(m => m[1]);
-    const textual = (type: string) => /^(c\d+|n\d+|d|t|string|x\d+|xstring)$/.test(type);
-    const show = (run: CellRun) => shown.map(name => {
-      const value = run.value(`${name}_${n}`);
-      return `${name}=${textual(types.get(name) ?? "") && !value.startsWith("[") ? `[${value}]` : value}`;
-    }).join(" ");
+  cell([statement, operandColumn, target], _, n): Cell {
+    const { setup, names } = operandColumn === "-" ? { setup: [] as string[], names: [] as string[] } : namedOperands(operandColumn, n);
+    const r = `r_${n}`;
+    const { type, value: start } = typed(target);
+    setup.push(declare(r, type));
+    if (start !== undefined && start !== "") {
+      setup.push(`DATA hr_${n} TYPE string.`, `hr_${n} = \`${start}\`.`, `${r} = hr_${n}.`);
+    }
     return {
       setup,
-      tested: [rename(statement, names, n), `${rc} = sy-subrc.`],
-      outcome: run => run.end.startsWith("DUMP:") ? run.end
-        : run.end !== "" ? `${run.end} ${show(run)}` : `${show(run)} sy-subrc=${run.value(rc)}`,
+      tested: [rename(statement, [...names, "r"], n)],
+      outcome: run => run.end || run.value(r),
     };
   },
 };
@@ -512,6 +541,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "utclong_diff_functions.tsv": builtInFunction("decfloat34"),
     "utclong_diff_targets.tsv": typedFunction,
     "bit_statement.tsv": searchStatement,
+    "describe_field.tsv": describeStatement,
+    "describe_targets.tsv": describeTarget,
     "find_statement.tsv": searchStatement,
     "replace_statement.tsv": searchStatement,
   },

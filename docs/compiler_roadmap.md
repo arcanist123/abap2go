@@ -126,6 +126,7 @@ Exit criteria:
   documentation says they do; each cell run on both paths as above
 - [ ] `DESCRIBE FIELD` specified per kind (`spec/describe.md` and its test cases): the type code, the length in
   both modes and the decimals, for every kind and length, also for fields typed through a data element
+  (2026-12-03: specified and run on the generic path for every kind and length; the data elements wait for step 6)
 - [ ] the checks of layer 2 that exist keep passing (no new ones since 2026-11-29: invalid code is undefined); the
   scope pass refuses a program without the Unicode
   flag or without fixed-point arithmetic; `COMPUTE` is typed by abaplint (PR abaplint#4844, in 2.120.125)
@@ -298,7 +299,12 @@ through the dump, and the lowering imports nothing from abaplint.
        (arcanist123/abaplint#97). `days`, `hours`, `minutes` and `seconds` follow the conversion table for
        `f` and decimal floating point values (decision in [aot_for_abap.md](aot_for_abap.md), "Documentation enforced
        behaviour")
-   - `DESCRIBE FIELD`: `spec/describe.md` and its cells
+   - `DESCRIBE FIELD`: `spec/describe.md` and its cells. Done 2026-12-03: [spec/describe.md](spec/describe.md), `TYPE`, `LENGTH … IN
+     BYTE MODE` and `IN CHARACTER MODE` and `DECIMALS` of every kind and length, subfields, literals and the targets, 1,325 cells
+     (`describe_field.tsv`, `describe_targets.tsv`), every one passing on the generic path. Not compiled yet; end to end 110
+     cells pass, all of them syntax errors, two with the whole field of a `utclong` are refused by abaplint
+     (arcanist123/abaplint#93) and every other cell is unsupported. The cells of fields typed through a data element come
+     with the data elements (step 6)
    - what is specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
      and the 72 pending cells (7 conversions, 65 `VALUE` start values). `IS INITIAL` and the string, byte and bit
      operators with `sy-fdpos` run on the generic path since 2026-11-29
