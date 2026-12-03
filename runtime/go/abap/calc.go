@@ -1010,11 +1010,12 @@ func (c *calc) pFit(d decimal) decimal {
 }
 
 func (c *calc) pOp(op Op, a, b decimal) decimal {
+	a, b = pZeroOperand(a), pZeroOperand(b)
 	switch op {
 	case OpAdd:
-		return c.pFit(decSum(a, b))
+		return c.pSum(a, b)
 	case OpSubtract:
-		return c.pFit(decSum(a, b.negated()))
+		return c.pSum(a, b.negated())
 	case OpMultiply:
 		return c.pFit(pProduct(a, b))
 	}
@@ -1039,6 +1040,26 @@ func (c *calc) pOp(op Op, a, b decimal) decimal {
 		return c.pFit(integral(r.normalized()))
 	}
 	panic(fmt.Sprintf("abap: operator %d in a p calculation", op))
+}
+
+// pSum is a + b in a p calculation. A zero sum of operands with different numbers of decimals, more than 14 for one
+// of them, keeps the larger number: it goes into a string as 0 with 14 decimals (2 / 3 * 3 - 2), while 1 / 3 - 1 / 3
+// and 1.00 - 1 give 0. As an operand of a further operation that zero has no decimals (pZeroOperand).
+func (c *calc) pSum(a, b decimal) decimal {
+	s := decSum(a, b)
+	if s.isZero() && a.exp != b.exp && min(a.exp, b.exp) < -14 {
+		return decimal{coef: new(big.Int), exp: min(a.exp, b.exp)}
+	}
+	return c.pFit(s)
+}
+
+// pZeroOperand is an operand of a p operation: a zero with more than 14 decimals, which only a sum leaves (pSum),
+// counts with none.
+func pZeroOperand(d decimal) decimal {
+	if d.isZero() && d.exp < -14 {
+		return decimal{coef: new(big.Int)}
+	}
+	return d
 }
 
 // integral is d with the zeros before the decimal point in its coefficient: a quotient or remainder of a p

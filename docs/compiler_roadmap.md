@@ -324,11 +324,13 @@ through the dump, and the lowering imports nothing from abaplint.
      every cell is unsupported. Minutes and seconds of `t` are valid from 00, and a `p` into `int8` is not checked for
      rounding. A time stamp text may have more than seven digits of fraction when the further ones are zeros, in the
      move too (4 new cells of `conversion.tsv`)
-   - the open points of the specifications: a sum with an inexact interim result into a `string`, `ipow( )` with a
-     special exponent for the other bases, `DO n TIMES` with a special result and with a value beyond the range of
-     `i`; and, written down as a refusal at build time with its cells, a numeric function as the right operand of a
-     string, byte or bit operator. A `CP` pattern ending in a `#` that escapes nothing matches nothing since
-     2026-11-29 ([spec/comparison.md](spec/comparison.md), "Patterns")
+   - the open points of the specifications: `ipow( )` with a special exponent for the other bases, `DO n TIMES`
+     with a special result and with a value beyond the range of `i`; and, written down as a refusal at build time
+     with its cells, a numeric function as the right operand of a string, byte or bit operator. A `CP` pattern
+     ending in a `#` that escapes nothing matches nothing since 2026-11-29 ([spec/comparison.md](spec/comparison.md),
+     "Patterns"). A sum with an inexact interim result into a `string` is specified since 2026-12-03
+     ([spec/calculation.md](spec/calculation.md), "The scale of an interim result"; 23 new cells of
+     `calculation.tsv`)
 5. [ ] **The static path for what compiles today** ([aot_for_abap.md](aot_for_abap.md), "Static operands"): the
    conversion cells as Go functions with `abap.Convert` dispatching to them, direct calls for static moves, the
    calculation type and the comparison type fixed at build time, native `i`, `int8` and `f` arithmetic with
