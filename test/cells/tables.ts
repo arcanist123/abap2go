@@ -371,6 +371,25 @@ function statementOn(setsSubrc: boolean): Table {
   };
 }
 
+// statement, operands, expected: the fields t1, t2, ... after the statement, each in [], and sy-subrc
+const splitStatement: Table = {
+  columns: 3,
+  expected: 1,
+  cell([statement, operandColumn], _, n): Cell {
+    const { setup, names } = namedOperands(operandColumn, n);
+    const rc = `rc_${n}`;
+    setup.push(declare(rc, "i"));
+    const targets = names.filter(name => /^t\d$/.test(name));
+    const bracketed = (value: string) => (value.startsWith("[") ? value : `[${value}]`);
+    return {
+      setup,
+      tested: [`${rename(statement, names, n)}`, `${rc} = sy-subrc.`],
+      outcome: run => run.end !== "" ? run.end
+        : `${targets.map(name => bracketed(run.value(`${name}_${n}`))).join(" ")} sy-subrc=${run.value(rc)}`,
+    };
+  },
+};
+
 // expression, operands, expected: what the expression gives, assigned to a result of the type
 function builtInFunction(type: string): Table {
   return {
@@ -423,6 +442,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "shift_statement.tsv": statementOn(true),
     "translate_statement.tsv": statementOn(false),
     "overlay_statement.tsv": statementOn(true),
+    "concatenate_statement.tsv": statementOn(true),
+    "split_statement.tsv": splitStatement,
+    "segment_function.tsv": builtInFunction("string"),
   },
   conversion: {
     "conversion.tsv": conversion,

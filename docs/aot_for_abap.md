@@ -851,6 +851,10 @@ from the program.
       infinity, NaN or value beyond `i` and a decimal floating point value beyond `i` raise `CX_SY_CONVERSION_OVERFLOW`, a
       decimal floating point infinity or NaN `CX_SY_CONVERSION_NO_NUMBER`; `SHIFT` ends the program with the runtime error
       of the conversion, `CONVT_OVERFLOW` or `CONVT_NO_NUMBER` (2026-12-03).
+    - `index` of `segment( )` too: an `f` infinity, NaN or value beyond `i` and a decimal floating point value beyond `i`
+      raise `CX_SY_CONVERSION_OVERFLOW`, a decimal floating point infinity or NaN `CX_SY_CONVERSION_NO_NUMBER`, with `sep`
+      and with `space` alike. An `index` of -2147483648, the smallest `i`, names a segment that does not exist and raises
+      `CX_SY_STRG_PAR_VAL`, with `sep` as with `space` (2026-12-03).
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
     are not compiled yet). How the rules of `EXPONENT` on an
     `f` are read is in [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the

@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters).
+Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting).
 
 ## Case mapping
 
@@ -392,6 +392,95 @@ empty `mask` replaces none. The length of `text1` does not change.
 - Not listed: `n`, `d` and `t` fields holding blanks, which only `CASTING` produces.
 - An argument that is an expression (`1 / z`, a template, a nested function) is not part of the cells; the order in
   which arguments are evaluated and checked is settled with step 9 of the milestone, with the other functions.
+
+### Compiler status
+
+Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+
+## Joining and splitting
+
+The statements `CONCATENATE` and `SPLIT` and the function `segment` (`abapconcatenate`, `abapsplit`,
+`abensegment_functions`), in character mode and, for the statements, in byte mode. `concat_lines_of( )` and the forms
+with an internal table (`CONCATENATE LINES OF`, `SPLIT ... INTO TABLE`) wait for the internal tables, the inline
+declarations of the targets (`INTO DATA(r)`) for the declarations of step 6.
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`concatenate_statement.tsv`](../../runtime/go/abap/testdata/concatenate_statement.tsv) | 3,126 | `CONCATENATE` of two and three operands of every character kind and in byte mode, with and without `SEPARATED BY` and `RESPECTING BLANKS`, into targets of every kind and length, with the target among the operands |
+| [`split_statement.tsv`](../../runtime/go/abap/testdata/split_statement.tsv) | 2,066 | `SPLIT` of every character kind and in byte mode at separators of one and more characters, with the separator absent, empty, at the start and the end, in two to four targets of every kind and length, with a target among the operands |
+| [`segment_function.tsv`](../../runtime/go/abap/testdata/segment_function.tsv) | 4,952 | `segment` with `sep`, with `space` and with neither, `index` from -6 to 6 and of every kind that converts |
+
+All run on the generic path (`runtime/go/abap/strjoin_test.go`) and end to end (`test/cells/`). The expected column of
+`CONCATENATE` is the data object `a` (a byte string without brackets, as in the other statement tables) and ` sy-subrc=<n>`;
+that of `SPLIT` the fields `t1`, `t2`, ... in this order, each in `[]`, and ` sy-subrc=<n>`. A field of kind `n`, `d` or
+`t` takes the characters of a segment as they are, as the documentation says: the cells list what it then holds. A cell
+whose result holds half a surrogate pair is not listed: the format has no notation for it.
+
+### `CONCATENATE`
+
+`CONCATENATE dobj1 dobj2 ... INTO result [IN {CHARACTER|BYTE} MODE] [SEPARATED BY sep] [RESPECTING BLANKS]`
+
+- At least two operands; one is a syntax error. In character mode they are character-like, in byte mode byte-like, the
+  separator of the same mode. `RESPECTING BLANKS` is not allowed in byte mode.
+- The result is the operands one behind the other, `sep` between two of them; an empty `sep` is none.
+- In character mode an operand of fixed length (`c`, `n`, `d`, `t`) is taken without its trailing blanks, a `string` as it
+  is; with `RESPECTING BLANKS` an operand of fixed length is taken as it is, so an empty `c5` gives five blanks. A separator is
+  always taken as it is: a `c1` with a blank is one blank, a `c3` with `x` is `x` and two blanks. In byte mode every operand and
+  the separator are taken as they are.
+- A target of fixed length takes the result padded on the right with blanks (with the byte 0 in byte mode); a result that is
+  longer is truncated on the right, counted in code units, and `sy-subrc` is 4. A `string` and an `xstring` take the
+  result as it is. `sy-subrc` is 0 where the whole result was passed.
+- A target of kind `n`, `d` or `t` takes the characters of the result as they are, without a conversion.
+- The operands and the separator are read before the target is assigned: the target may be among them.
+- The addition `IN CHARACTER MODE` changes nothing.
+
+### `SPLIT`
+
+`SPLIT dobj AT sep INTO result1 result2 [...] [IN {CHARACTER|BYTE} MODE]`
+
+- At least two targets. `dobj`, `sep` and the targets are character-like, in byte mode byte-like.
+- `dobj` is searched from the left for the copies of `sep`, none overlapping the one before; upper and lower case differ.
+  A separator is taken as it is, a blank at the end of a `c` included. An `sep` that is empty or not found leaves `dobj`
+  whole as the first segment.
+- The segments before the first copy, between the copies and behind the last one go to the targets one by one. A separator
+  in direct succession, or at the start, gives an empty segment; one at the end gives none to the right of it. With fewer
+  targets than segments the last target takes the rest of `dobj`, with its separators, uncut.
+- A `dobj` of fixed length is taken without its trailing blanks, and so is each segment of it; a `string` and its segments
+  keep theirs. In byte mode nothing is cut.
+- A target of fixed length takes its segment padded on the right with blanks (with the byte 0 in byte mode), or truncated on
+  the right where it is longer, and `sy-subrc` is 4. A `string` and an `xstring` take the segment as it is.
+- A target without a segment, because `dobj` has fewer, is cleared: blanks for `c`, `n`, `d` and `t`, the byte 0 for `x`,
+  empty for `string` and `xstring`. Every target is assigned, also where `dobj` is empty.
+- A target of kind `n`, `d` or `t` takes its segment as it is, without a conversion.
+- `dobj` and `sep` are read before a target is assigned. A target that is named twice keeps the segment of its last place.
+- `sy-subrc` is 4 where a segment was truncated in any target, otherwise 0.
+
+### `segment`
+
+`segment( val = text index = idx [sep = delim | space = delim] )`
+
+- `val`, `sep` and `space` are character-like; a flat field is taken without its trailing blanks, a `string` as it is. `index`
+  is a numeric expression position of type `i`, converted to `i` by the conversion table, as `off`, `len` and `occ` are
+  ([aot_for_abap.md](../aot_for_abap.md), "Documentation enforced behaviour"): an `f` infinity, NaN or value beyond `i` and a
+  decimal floating point value beyond `i` raise `CX_SY_CONVERSION_OVERFLOW`, a decimal floating point infinity or NaN
+  `CX_SY_CONVERSION_NO_NUMBER`. The result is a `string`; the function sets neither `sy-subrc` nor `sy-fdpos`.
+- With `sep`, the segments are the stretches between the copies of `delim`, which are searched from the left and do not
+  overlap. Copies in direct succession enclose an empty segment, a copy at the start gives an empty first segment and one at
+  the end an empty last segment (unlike `SPLIT`). A text without a copy is one segment. An empty text has no segment.
+- With `space`, each character of `delim` is a limit and a run of limits encloses no segment: no empty segment arises, at
+  the start and the end either. A text without a limit is one segment, a text of limits only has none.
+- With neither, `sep` is a string of one blank. A flat field with only blanks as `delim` is empty and raises.
+- A positive `index` counts the segments from the left, a negative one from the right, so -1 is the last. An `index` of 0, one
+  beyond the number of segments and an empty `delim` raise `CX_SY_STRG_PAR_VAL`. The conversion of `index` comes first.
+- Two of the arguments `sep` and `space` at once are a syntax error.
+
+### Open points
+
+- Truncation that cuts a surrogate pair is not listed (see above).
+- An argument that is an expression (`1 / z`, a template, a nested function) is not part of the cells; the order in which
+  arguments are evaluated and checked is settled with step 9 of the milestone, with the other functions.
 
 ### Compiler status
 

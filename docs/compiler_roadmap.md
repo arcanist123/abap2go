@@ -271,7 +271,10 @@ through the dump, and the lowering imports nothing from abaplint.
        unsupported. `places`, `circular` and the `num` of `SHIFT` follow the conversion table for `f` and decimal
        floating point values (decision in [aot_for_abap.md](aot_for_abap.md), "Documentation enforced behaviour")
      - joining and splitting: `CONCATENATE` (with `SEPARATED BY` and `RESPECTING BLANKS`), `SPLIT` into fields and
-       `segment`
+       `segment`. Done 2026-12-03: [spec/functions.md](spec/functions.md), "Joining and splitting", 10,144 cells
+       (`concatenate_statement.tsv`, `split_statement.tsv`, `segment_function.tsv`), every one passing on the generic path.
+       Not compiled yet; end to end every cell is unsupported. The forms with an internal table (`LINES OF`, `INTO TABLE`,
+       `concat_lines_of( )`) wait for the internal tables, `INTO DATA(r)` for the declarations of step 6
      - search and replace without `regex` or `pcre`: `find`, `count`, `contains` and its variants, `replace` and the
        statements `FIND` and `REPLACE`
      - `escape`
