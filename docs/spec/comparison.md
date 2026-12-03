@@ -34,7 +34,8 @@ operands, literals and syntax errors are in
 [`testdata/comparison_expr.tsv`](../../runtime/go/abap/testdata/comparison_expr.tsv) (404 cells). Since 2026-11-25
 the compiler compiles them as `IF` (`test/cells/`): 341 cells run end to end and pass, arithmetic
 operands on `abap.CompareCalculated` (`compare_calc.go`) and built-in functions on `abap.ValueOf` (`function.go`);
-the others wait for predicates, `CONV`, `boolc( )`, `xsdbool( )`, `utclong_current( )` and `abap_true`. A line of
+the others wait for predicates, `CONV`, `boolc( )`, `xsdbool( )`, `utclong_current( )` and `abap_true` (the generic
+path runs `boolc( )`, `xsdbool( )` and `utclong_current( )` since 2026-12-03). A line of
 `comparison.tsv`
 
 ```

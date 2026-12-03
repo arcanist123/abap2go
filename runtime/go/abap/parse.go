@@ -117,8 +117,8 @@ func parseFloat(text string) (float64, error) {
 	if err != nil && !math.IsInf(v, 0) && !math.IsNaN(v) {
 		return 0, errNoNumber
 	}
-	if v == 0 {
-		v = 0 // no negative zero from text
+	if v == 0 && !strings.ContainsAny(numText, ".eE") {
+		v = 0 // the text -0 is +0, while -0.0 and -1E-400 are -0
 	}
 	if math.IsNaN(v) {
 		v = floatNaN
@@ -277,6 +277,9 @@ func parseUtclong(text string) (Utclong, error) {
 		return 0, errNoDateTime
 	}
 	ticks := int64(dayNumber(y, mo, d))*ticksPerDay + int64(h*3600+mi*60+sec)*ticksPerSecond + int64(frac)
+	if y == 9999 && mo == 12 && d == 31 && h == 23 && mi == 59 && sec == 59 {
+		ticks = maxTicks // the last second of the calendar is the largest stamp, whatever its fraction
+	}
 	if ticks >= int64(maxDayNumber+1)*ticksPerDay {
 		return 0, errNoDateTime
 	}

@@ -194,7 +194,13 @@ func calculationStatement(t *testing.T, p *exprParser, expr string, dst Type, be
 		}
 		n := p.parse(m[2])
 		if n.op == "" {
-			panic(unsupported("a lossless assignment, EXACT of a data object"))
+			st, sv := n.value()
+			r, err := ConvertExact(st, sv, typ)
+			checkLeft(t, typ, r, err)
+			if err != nil {
+				return nil, err
+			}
+			return Convert(typ, r, dst)
 		}
 		r, err := CalculateExact(n.expr(), typ)
 		checkLeft(t, typ, r, err)

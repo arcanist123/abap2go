@@ -20,6 +20,8 @@ export interface Literal {
   type: "c" | "string";
   /** Its characters, quotes removed and doubled quotes undone. A text field literal '' holds one blank. */
   value: string;
+  /** The text field literal '' as written, which holds one blank like ' ' but is a start value of its own in a t. */
+  empty?: true;
 }
 
 function textLiteral(literal: Node): Literal {
@@ -27,7 +29,7 @@ function textLiteral(literal: Node): Literal {
   const quote = raw[0];
   const value = raw.slice(1, -1).split(quote + quote).join(quote);
   if (quote === "'") {
-    return { type: "c", value: value === "" ? " " : value };
+    return value === "" ? { type: "c", value: " ", empty: true } : { type: "c", value };
   }
   return { type: "string", value };
 }
@@ -257,7 +259,7 @@ export function lowerConstant(constant: Node, where: Where): IRLiteral {
   if (text !== undefined && text.children.length === 1) {
     const literal = textLiteral(text);
     return literal.type === "c"
-      ? { kind: "literal", type: { kind: "c", length: literal.value.length }, value: literal.value } // UTF-16 code units
+      ? { kind: "literal", type: { kind: "c", length: literal.value.length }, value: literal.value, ...(literal.empty && { empty: true as const }) } // UTF-16 code units
       : { kind: "literal", type: { kind: "string" }, value: literal.value };
   }
   const integer = constant.findDirectExpression("Integer");

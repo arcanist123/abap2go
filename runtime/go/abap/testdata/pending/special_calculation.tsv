@@ -1,8 +1,0 @@
-# Cells of ../special_calculation.tsv that run on the generic path and differ, see table_test.go.
-# Remove a line once its cell passes.
-f[5]	sin( a )	f[-0.0]	-	-	8000000000000000
-f[5]	tan( a )	f[-0.0]	-	-	8000000000000000
-f[5]	asin( a )	f[-0.0]	-	-	8000000000000000
-f[5]	atan( a )	f[-0.0]	-	-	8000000000000000
-f[5]	sinh( a )	f[-0.0]	-	-	8000000000000000
-f[5]	tanh( a )	f[-0.0]	-	-	8000000000000000
