@@ -390,6 +390,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "length_functions.tsv": builtInFunction("i"),
     "extremum_functions.tsv": builtInFunction("string"),
     "distance.tsv": builtInFunction("i"),
+    "parts_functions.tsv": builtInFunction("string"),
+    "substring_search.tsv": builtInFunction("string"),
   },
   conversion: {
     "conversion.tsv": conversion,

@@ -1,0 +1,1344 @@
+# The functions substring, repeat, reverse and insert, see docs/spec/functions.md.
+# Columns: expression, operands, expected: the string, in [], `r = <expression>.` gives, or EXC:<class>.
+# Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv.
+# values, boundaries of off and len, every kind of val, characters outside the Basic Multilingual Plane
+substring( val = a off = o )	a=c8[ab cd] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[ab cd] o=i[0]	[ab cd]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[0] l=i[1]	[a]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[0] l=i[2]	[ab]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[0] l=i[5]	[ab cd]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[0] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[ab cd] o=i[1]	[b cd]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[1] l=i[1]	[b]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[1] l=i[2]	[b ]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[1] l=i[4]	[b cd]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[ab cd] o=i[4]	[d]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[4] l=i[0]	[]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[4] l=i[1]	[d]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[4] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[ab cd] o=i[5]	[]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[5] l=i[0]	[]
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[ab cd] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[6] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[ab cd] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[8] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[8] l=i[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[ab cd] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[9] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[9] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[ab cd] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[10] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[10] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[ab cd] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[11] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[11] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[ab cd] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c8[ab cd] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c8[ab cd] l=i[0]	[]
+substring( val = a len = l )	a=c8[ab cd] l=i[1]	[a]
+substring( val = a len = l )	a=c8[ab cd] l=i[2]	[ab]
+substring( val = a len = l )	a=c8[ab cd] l=i[4]	[ab c]
+substring( val = a len = l )	a=c8[ab cd] l=i[5]	[ab cd]
+substring( val = a len = l )	a=c8[ab cd] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c8[ab cd] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[] o=i[0]	[]
+substring( val = a off = o len = l )	a=c8[] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=c8[] o=i[0] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[0] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[8] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[8] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[9] l=i[-9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[9] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[10] l=i[-10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[10] l=i[-9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c8[] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[11] l=i[-11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[11] l=i[-10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c8[] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c8[] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c8[] l=i[0]	[]
+substring( val = a len = l )	a=c8[] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c8[] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c8[] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c1[a] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c1[a] o=i[0]	[a]
+substring( val = a off = o len = l )	a=c1[a] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=c1[a] o=i[0] l=i[1]	[a]
+substring( val = a off = o len = l )	a=c1[a] o=i[0] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c1[a] o=i[1]	[]
+substring( val = a off = o len = l )	a=c1[a] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=c1[a] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c1[a] o=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[2] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[2] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[2] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[2] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[2] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c1[a] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[8] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[8] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c1[a] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[9] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[9] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c1[a] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[10] l=i[-9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[10] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c1[a] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[11] l=i[-10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[11] l=i[-9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c1[a] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c1[a] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c1[a] l=i[0]	[]
+substring( val = a len = l )	a=c1[a] l=i[1]	[a]
+substring( val = a len = l )	a=c1[a] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c1[a] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[-1] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[0]	[ab cd ]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[0] l=i[1]	[a]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[0] l=i[2]	[ab]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[0] l=i[6]	[ab cd ]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[0] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[1]	[b cd ]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[1] l=i[1]	[b]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[1] l=i[2]	[b ]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[1] l=i[5]	[b cd ]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[5]	[ ]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[5] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[5] l=i[1]	[ ]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[6]	[]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[6] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[6] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[7] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[7] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[7] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[8] l=i[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[9] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[9] l=i[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[10] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[10] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[ab cd ] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[11] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[11] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[ab cd ] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[ab cd ] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[ab cd ] l=i[0]	[]
+substring( val = a len = l )	a=string[ab cd ] l=i[1]	[a]
+substring( val = a len = l )	a=string[ab cd ] l=i[2]	[ab]
+substring( val = a len = l )	a=string[ab cd ] l=i[5]	[ab cd]
+substring( val = a len = l )	a=string[ab cd ] l=i[6]	[ab cd ]
+substring( val = a len = l )	a=string[ab cd ] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[ab cd ] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[] o=i[0]	[]
+substring( val = a off = o len = l )	a=string[] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[] o=i[0] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[0] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[8] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[8] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[9] l=i[-9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[9] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[10] l=i[-10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[10] l=i[-9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[11] l=i[-11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[11] l=i[-10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[] l=i[0]	[]
+substring( val = a len = l )	a=string[] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[  ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[-1] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[  ] o=i[0]	[  ]
+substring( val = a off = o len = l )	a=string[  ] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[  ] o=i[0] l=i[1]	[ ]
+substring( val = a off = o len = l )	a=string[  ] o=i[0] l=i[2]	[  ]
+substring( val = a off = o len = l )	a=string[  ] o=i[0] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[  ] o=i[1]	[ ]
+substring( val = a off = o len = l )	a=string[  ] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[  ] o=i[1] l=i[1]	[ ]
+substring( val = a off = o len = l )	a=string[  ] o=i[1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[  ] o=i[2]	[]
+substring( val = a off = o len = l )	a=string[  ] o=i[2] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[2] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[  ] o=i[2] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[2] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[2] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[  ] o=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[3] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[3] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[3] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[3] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[3] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[  ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[8] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[8] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[  ] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[9] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[9] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[  ] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[10] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[10] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[  ] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[11] l=i[-9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[11] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[  ] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[  ] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[  ] l=i[0]	[]
+substring( val = a len = l )	a=string[  ] l=i[1]	[ ]
+substring( val = a len = l )	a=string[  ] l=i[2]	[  ]
+substring( val = a len = l )	a=string[  ] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[  ] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[0]	[01234]
+substring( val = a off = o len = l )	a=n5[01234] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=n5[01234] o=i[0] l=i[1]	[0]
+substring( val = a off = o len = l )	a=n5[01234] o=i[0] l=i[2]	[01]
+substring( val = a off = o len = l )	a=n5[01234] o=i[0] l=i[5]	[01234]
+substring( val = a off = o len = l )	a=n5[01234] o=i[0] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[1]	[1234]
+substring( val = a off = o len = l )	a=n5[01234] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=n5[01234] o=i[1] l=i[1]	[1]
+substring( val = a off = o len = l )	a=n5[01234] o=i[1] l=i[2]	[12]
+substring( val = a off = o len = l )	a=n5[01234] o=i[1] l=i[4]	[1234]
+substring( val = a off = o len = l )	a=n5[01234] o=i[1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[4]	[4]
+substring( val = a off = o len = l )	a=n5[01234] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[4] l=i[0]	[]
+substring( val = a off = o len = l )	a=n5[01234] o=i[4] l=i[1]	[4]
+substring( val = a off = o len = l )	a=n5[01234] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[4] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[5]	[]
+substring( val = a off = o len = l )	a=n5[01234] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[5] l=i[0]	[]
+substring( val = a off = o len = l )	a=n5[01234] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[6] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[8] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[8] l=i[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[9] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[9] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[10] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[10] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=n5[01234] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[11] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[11] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=n5[01234] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=n5[01234] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=n5[01234] l=i[0]	[]
+substring( val = a len = l )	a=n5[01234] l=i[1]	[0]
+substring( val = a len = l )	a=n5[01234] l=i[2]	[01]
+substring( val = a len = l )	a=n5[01234] l=i[4]	[0123]
+substring( val = a len = l )	a=n5[01234] l=i[5]	[01234]
+substring( val = a len = l )	a=n5[01234] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=n5[01234] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=d[20240229] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[-1] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[-1] l=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=d[20240229] o=i[0]	[20240229]
+substring( val = a off = o len = l )	a=d[20240229] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=d[20240229] o=i[0] l=i[1]	[2]
+substring( val = a off = o len = l )	a=d[20240229] o=i[0] l=i[2]	[20]
+substring( val = a off = o len = l )	a=d[20240229] o=i[0] l=i[8]	[20240229]
+substring( val = a off = o len = l )	a=d[20240229] o=i[0] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=d[20240229] o=i[1]	[0240229]
+substring( val = a off = o len = l )	a=d[20240229] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=d[20240229] o=i[1] l=i[1]	[0]
+substring( val = a off = o len = l )	a=d[20240229] o=i[1] l=i[2]	[02]
+substring( val = a off = o len = l )	a=d[20240229] o=i[1] l=i[7]	[0240229]
+substring( val = a off = o len = l )	a=d[20240229] o=i[1] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=d[20240229] o=i[7]	[9]
+substring( val = a off = o len = l )	a=d[20240229] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[7] l=i[0]	[]
+substring( val = a off = o len = l )	a=d[20240229] o=i[7] l=i[1]	[9]
+substring( val = a off = o len = l )	a=d[20240229] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[7] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=d[20240229] o=i[8]	[]
+substring( val = a off = o len = l )	a=d[20240229] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[8] l=i[0]	[]
+substring( val = a off = o len = l )	a=d[20240229] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=d[20240229] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=d[20240229] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[10] l=i[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=d[20240229] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[11] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[11] l=i[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=d[20240229] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=d[20240229] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=d[20240229] l=i[0]	[]
+substring( val = a len = l )	a=d[20240229] l=i[1]	[2]
+substring( val = a len = l )	a=d[20240229] l=i[2]	[20]
+substring( val = a len = l )	a=d[20240229] l=i[7]	[2024022]
+substring( val = a len = l )	a=d[20240229] l=i[8]	[20240229]
+substring( val = a len = l )	a=d[20240229] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=d[20240229] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[-1] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[0]	[123456]
+substring( val = a off = o len = l )	a=t[123456] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=t[123456] o=i[0] l=i[1]	[1]
+substring( val = a off = o len = l )	a=t[123456] o=i[0] l=i[2]	[12]
+substring( val = a off = o len = l )	a=t[123456] o=i[0] l=i[6]	[123456]
+substring( val = a off = o len = l )	a=t[123456] o=i[0] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[1]	[23456]
+substring( val = a off = o len = l )	a=t[123456] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=t[123456] o=i[1] l=i[1]	[2]
+substring( val = a off = o len = l )	a=t[123456] o=i[1] l=i[2]	[23]
+substring( val = a off = o len = l )	a=t[123456] o=i[1] l=i[5]	[23456]
+substring( val = a off = o len = l )	a=t[123456] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[5]	[6]
+substring( val = a off = o len = l )	a=t[123456] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[5] l=i[0]	[]
+substring( val = a off = o len = l )	a=t[123456] o=i[5] l=i[1]	[6]
+substring( val = a off = o len = l )	a=t[123456] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[6]	[]
+substring( val = a off = o len = l )	a=t[123456] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[6] l=i[0]	[]
+substring( val = a off = o len = l )	a=t[123456] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[6] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[7] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[7] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[7] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[8] l=i[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[9] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[9] l=i[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[10] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[10] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=t[123456] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[11] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[11] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=t[123456] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=t[123456] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=t[123456] l=i[0]	[]
+substring( val = a len = l )	a=t[123456] l=i[1]	[1]
+substring( val = a len = l )	a=t[123456] l=i[2]	[12]
+substring( val = a len = l )	a=t[123456] l=i[5]	[12345]
+substring( val = a len = l )	a=t[123456] l=i[6]	[123456]
+substring( val = a len = l )	a=t[123456] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=t[123456] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[0]	[a😀b]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[0] l=i[1]	[a]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[0] l=i[4]	[a😀b]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[0] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[1]	[😀b]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[1] l=i[2]	[😀]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[1] l=i[3]	[😀b]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[1] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[3]	[b]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[3] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[3] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[3] l=i[1]	[b]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[3] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[3] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[4]	[]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[4] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[a😀b] o=i[4] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[4] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[8] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[8] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[9] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[9] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[10] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[10] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[a😀b] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[11] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[11] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[a😀b] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[a😀b] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[a😀b] l=i[0]	[]
+substring( val = a len = l )	a=string[a😀b] l=i[1]	[a]
+substring( val = a len = l )	a=string[a😀b] l=i[3]	[a😀]
+substring( val = a len = l )	a=string[a😀b] l=i[4]	[a😀b]
+substring( val = a len = l )	a=string[a😀b] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[a😀b] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[0]	[a😀b]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[0] l=i[1]	[a]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[0] l=i[4]	[a😀b]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[0] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[1]	[😀b]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[1] l=i[2]	[😀]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[1] l=i[3]	[😀b]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[1] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[3]	[b]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[3] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[3] l=i[0]	[]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[3] l=i[1]	[b]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[3] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[3] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[4]	[]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[4] l=i[0]	[]
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[4] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[4] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[5] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[8] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[8] l=i[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[9] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[9] l=i[-4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[10] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[10] l=i[-5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=c6[a😀b] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[11] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[11] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=c6[a😀b] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c6[a😀b] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c6[a😀b] l=i[0]	[]
+substring( val = a len = l )	a=c6[a😀b] l=i[1]	[a]
+substring( val = a len = l )	a=c6[a😀b] l=i[3]	[a😀]
+substring( val = a len = l )	a=c6[a😀b] l=i[4]	[a😀b]
+substring( val = a len = l )	a=c6[a😀b] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=c6[a😀b] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[é] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[-1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[é] o=i[0]	[é]
+substring( val = a off = o len = l )	a=string[é] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[0] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[é] o=i[0] l=i[1]	[é]
+substring( val = a off = o len = l )	a=string[é] o=i[0] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[0] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[é] o=i[1]	[]
+substring( val = a off = o len = l )	a=string[é] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[1] l=i[0]	[]
+substring( val = a off = o len = l )	a=string[é] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[1] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[é] o=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[2] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[2] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[2] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[2] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[2] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[é] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[8] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[8] l=i[-6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[8] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[é] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[9] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[9] l=i[-7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[9] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[é] o=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[10] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[10] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[10] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[10] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[10] l=i[-9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[10] l=i[-8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[10] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[é] o=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[11] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[11] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[11] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[11] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[11] l=i[-10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[11] l=i[-9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[é] o=i[11] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[é] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[é] l=i[0]	[]
+substring( val = a len = l )	a=string[é] l=i[1]	[é]
+substring( val = a len = l )	a=string[é] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[é] l=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o len = l )	a=string[abcdef] o=int8[2] l=i[2]	[cd]
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=int8[2]	[bc]
+substring( val = a off = o len = l )	a=string[abcdef] o=p8.2[1.50] l=i[2]	[cd]
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=p8.2[1.50]	[bc]
+substring( val = a off = o len = l )	a=string[abcdef] o=f[1.5] l=i[2]	[cd]
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=f[1.5]	[bc]
+substring( val = a off = o len = l )	a=string[abcdef] o=c3[2] l=i[2]	[cd]
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=c3[2]	[bc]
+substring( val = a off = o len = l )	a=string[abcdef] o=string[2] l=i[2]	[cd]
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=string[2]	[bc]
+substring( val = a off = o len = l )	a=string[abcdef] o=string[x] l=i[2]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o len = l )	a=string[abcdef] o=decfloat34[1.5] l=i[2]	[cd]
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=decfloat34[1.5]	[bc]
+substring( val = a off = o len = l )	a=string[abcdef] o=int8[3000000000] l=i[2]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcdef] o=f[@NaN] l=i[2]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcdef] o=n3[002] l=i[2]	[cd]
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=n3[002]	[bc]
+substring( val = a off = o len = l )	a=string[abcdef] o=b[2] l=i[2]	[cd]
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=b[2]	[bc]
+substring( val = a off = o len = l )	a=string[abcdef] o=x1[02] l=i[2]	[cd]
+substring( val = a off = o len = l )	a=string[abcdef] o=i[1] l=x1[02]	[bc]
+substring( val = a off = 1 )	a=c8[ab cd]	[b cd]
+substring( val = a len = 2 )	a=c8[ab cd]	[ab]
+substring( val = a off = 1 len = 2 )	a=c8[ab cd]	[b ]
+substring( val = a+o off = 1 )	a=c8[ab cd] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = 1 len = bad )	a=c8[ab cd] bad=string[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = 0 len = 0 )	a=c8[ab cd]	[]
+substring( val = a off = 3 len = 100 )	a=c8[ab cd]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( off = 1 val = a len = 1 )	a=c8[ab cd]	[b]
+# repeat
+repeat( val = a occ = n )	a=c8[ab] n=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+repeat( val = a occ = n )	a=c8[ab] n=i[0]	[]
+repeat( val = a occ = n )	a=c8[ab] n=i[1]	[ab]
+repeat( val = a occ = n )	a=c8[ab] n=i[2]	[abab]
+repeat( val = a occ = n )	a=c8[ab] n=i[3]	[ababab]
+repeat( val = a occ = n )	a=c8[ab] n=i[5]	[ababababab]
+repeat( val = a occ = n )	a=c8[ab  ] n=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+repeat( val = a occ = n )	a=c8[ab  ] n=i[0]	[]
+repeat( val = a occ = n )	a=c8[ab  ] n=i[1]	[ab]
+repeat( val = a occ = n )	a=c8[ab  ] n=i[2]	[abab]
+repeat( val = a occ = n )	a=c8[ab  ] n=i[3]	[ababab]
+repeat( val = a occ = n )	a=c8[ab  ] n=i[5]	[ababababab]
+repeat( val = a occ = n )	a=string[ab ] n=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+repeat( val = a occ = n )	a=string[ab ] n=i[0]	[]
+repeat( val = a occ = n )	a=string[ab ] n=i[1]	[ab ]
+repeat( val = a occ = n )	a=string[ab ] n=i[2]	[ab ab ]
+repeat( val = a occ = n )	a=string[ab ] n=i[3]	[ab ab ab ]
+repeat( val = a occ = n )	a=string[ab ] n=i[5]	[ab ab ab ab ab ]
+repeat( val = a occ = n )	a=string[ ] n=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+repeat( val = a occ = n )	a=string[ ] n=i[0]	[]
+repeat( val = a occ = n )	a=string[ ] n=i[1]	[ ]
+repeat( val = a occ = n )	a=string[ ] n=i[2]	[  ]
+repeat( val = a occ = n )	a=string[ ] n=i[3]	[   ]
+repeat( val = a occ = n )	a=string[ ] n=i[5]	[     ]
+repeat( val = a occ = n )	a=string[] n=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+repeat( val = a occ = n )	a=string[] n=i[0]	[]
+repeat( val = a occ = n )	a=string[] n=i[1]	[]
+repeat( val = a occ = n )	a=string[] n=i[2]	[]
+repeat( val = a occ = n )	a=string[] n=i[3]	[]
+repeat( val = a occ = n )	a=string[] n=i[5]	[]
+repeat( val = a occ = n )	a=c3[] n=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+repeat( val = a occ = n )	a=c3[] n=i[0]	[]
+repeat( val = a occ = n )	a=c3[] n=i[1]	[]
+repeat( val = a occ = n )	a=c3[] n=i[2]	[]
+repeat( val = a occ = n )	a=c3[] n=i[3]	[]
+repeat( val = a occ = n )	a=c3[] n=i[5]	[]
+repeat( val = a occ = n )	a=n3[012] n=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+repeat( val = a occ = n )	a=n3[012] n=i[0]	[]
+repeat( val = a occ = n )	a=n3[012] n=i[1]	[012]
+repeat( val = a occ = n )	a=n3[012] n=i[2]	[012012]
+repeat( val = a occ = n )	a=n3[012] n=i[3]	[012012012]
+repeat( val = a occ = n )	a=n3[012] n=i[5]	[012012012012012]
+repeat( val = a occ = n )	a=string[😀] n=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+repeat( val = a occ = n )	a=string[😀] n=i[0]	[]
+repeat( val = a occ = n )	a=string[😀] n=i[1]	[😀]
+repeat( val = a occ = n )	a=string[😀] n=i[2]	[😀😀]
+repeat( val = a occ = n )	a=string[😀] n=i[3]	[😀😀😀]
+repeat( val = a occ = n )	a=string[😀] n=i[5]	[😀😀😀😀😀]
+repeat( val = a occ = n )	a=c1[a] n=i[-1]	EXC:CX_SY_STRG_PAR_VAL
+repeat( val = a occ = n )	a=c1[a] n=i[0]	[]
+repeat( val = a occ = n )	a=c1[a] n=i[1]	[a]
+repeat( val = a occ = n )	a=c1[a] n=i[2]	[aa]
+repeat( val = a occ = n )	a=c1[a] n=i[3]	[aaa]
+repeat( val = a occ = n )	a=c1[a] n=i[5]	[aaaaa]
+repeat( val = a occ = n )	a=string[ab] n=int8[2]	[abab]
+repeat( val = a occ = n )	a=string[ab] n=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+repeat( val = a occ = n )	a=string[ab] n=p8.2[1.50]	[abab]
+repeat( val = a occ = n )	a=string[ab] n=p8.2[2.50]	[ababab]
+repeat( val = a occ = n )	a=string[ab] n=f[1.5]	[abab]
+repeat( val = a occ = n )	a=string[ab] n=f[2.5]	[ababab]
+repeat( val = a occ = n )	a=string[ab] n=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+repeat( val = a occ = n )	a=string[ab] n=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+repeat( val = a occ = n )	a=string[ab] n=c3[2]	[abab]
+repeat( val = a occ = n )	a=string[ab] n=string[2]	[abab]
+repeat( val = a occ = n )	a=string[ab] n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+repeat( val = a occ = n )	a=string[ab] n=decfloat34[2.5]	[ababab]
+repeat( val = a occ = n )	a=string[ab] n=n3[002]	[abab]
+repeat( val = a occ = n )	a=string[ab] n=b[2]	[abab]
+repeat( val = a occ = n )	a=string[ab] n=x1[02]	[abab]
+repeat( val = a occ = n )	a=string[ab] n=d[00000002]	[]
+# reverse
+reverse( a )	a=c8[ab cd]	[dc ba]
+reverse( a )	a=c8[]	[]
+reverse( a )	a=c1[a]	[a]
+reverse( a )	a=string[ab cd ]	[ dc ba]
+reverse( a )	a=string[]	[]
+reverse( a )	a=string[  ]	[  ]
+reverse( a )	a=n5[01234]	[43210]
+reverse( a )	a=d[20240229]	[92204202]
+reverse( a )	a=t[123456]	[654321]
+reverse( a )	a=string[é]	[é]
+# insert
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[XY] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[XY] o=i[0]	[XYab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[XY] o=i[1]	[aXYb cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[XY] o=i[4]	[ab cXYd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[XY] o=i[5]	[ab cdXY]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[XY] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[XY] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[ab cd] s=string[XY]	[XYab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[] o=i[0]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[] o=i[1]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[] o=i[4]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[] o=i[5]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[ab cd] s=string[]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[ ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[ ] o=i[0]	[ ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[ ] o=i[1]	[a b cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[ ] o=i[4]	[ab c d]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[ ] o=i[5]	[ab cd ]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[ ] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[ ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[ab cd] s=string[ ]	[ ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[] o=i[0]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[] o=i[1]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[] o=i[4]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[] o=i[5]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[ab cd] s=c3[]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[  ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[  ] o=i[0]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[  ] o=i[1]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[  ] o=i[4]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[  ] o=i[5]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[  ] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[  ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[ab cd] s=c3[  ]	[ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[X ] o=i[0]	[Xab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[X ] o=i[1]	[aXb cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[X ] o=i[4]	[ab cXd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[X ] o=i[5]	[ab cdX]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[X ] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=c3[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[ab cd] s=c3[X ]	[Xab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[X ] o=i[0]	[X ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[X ] o=i[1]	[aX b cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[X ] o=i[4]	[ab cX d]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[X ] o=i[5]	[ab cdX ]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[X ] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[ab cd] s=string[X ]	[X ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[😀] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[😀] o=i[0]	[😀ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[😀] o=i[1]	[a😀b cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[😀] o=i[4]	[ab c😀d]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[😀] o=i[5]	[ab cd😀]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[😀] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=string[😀] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[ab cd] s=string[😀]	[😀ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=n3[012] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=n3[012] o=i[0]	[012ab cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=n3[012] o=i[1]	[a012b cd]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=n3[012] o=i[4]	[ab c012d]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=n3[012] o=i[5]	[ab cd012]
+insert( val = a sub = s off = o )	a=c8[ab cd] s=n3[012] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[ab cd] s=n3[012] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[ab cd] s=n3[012]	[012ab cd]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[XY] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[XY] o=i[0]	[XYab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[XY] o=i[1]	[aXYb cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[XY] o=i[5]	[ab cdXY ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[XY] o=i[6]	[ab cd XY]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[XY] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[XY] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[ab cd ] s=string[XY]	[XYab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[] o=i[0]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[] o=i[1]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[] o=i[5]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[] o=i[6]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[ab cd ] s=string[]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[ ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[ ] o=i[0]	[ ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[ ] o=i[1]	[a b cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[ ] o=i[5]	[ab cd  ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[ ] o=i[6]	[ab cd  ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[ ] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[ ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[ab cd ] s=string[ ]	[ ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[] o=i[0]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[] o=i[1]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[] o=i[5]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[] o=i[6]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[ab cd ] s=c3[]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[  ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[  ] o=i[0]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[  ] o=i[1]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[  ] o=i[5]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[  ] o=i[6]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[  ] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[  ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[ab cd ] s=c3[  ]	[ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[X ] o=i[0]	[Xab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[X ] o=i[1]	[aXb cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[X ] o=i[5]	[ab cdX ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[X ] o=i[6]	[ab cd X]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[X ] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=c3[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[ab cd ] s=c3[X ]	[Xab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[X ] o=i[0]	[X ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[X ] o=i[1]	[aX b cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[X ] o=i[5]	[ab cdX  ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[X ] o=i[6]	[ab cd X ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[X ] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[ab cd ] s=string[X ]	[X ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[😀] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[😀] o=i[0]	[😀ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[😀] o=i[1]	[a😀b cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[😀] o=i[5]	[ab cd😀 ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[😀] o=i[6]	[ab cd 😀]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[😀] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=string[😀] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[ab cd ] s=string[😀]	[😀ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=n3[012] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=n3[012] o=i[0]	[012ab cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=n3[012] o=i[1]	[a012b cd ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=n3[012] o=i[5]	[ab cd012 ]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=n3[012] o=i[6]	[ab cd 012]
+insert( val = a sub = s off = o )	a=string[ab cd ] s=n3[012] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[ab cd ] s=n3[012] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[ab cd ] s=n3[012]	[012ab cd ]
+insert( val = a sub = s off = o )	a=string[] s=string[XY] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[XY] o=i[0]	[XY]
+insert( val = a sub = s off = o )	a=string[] s=string[XY] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[XY] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[] s=string[XY]	[XY]
+insert( val = a sub = s off = o )	a=string[] s=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[] o=i[0]	[]
+insert( val = a sub = s off = o )	a=string[] s=string[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[] s=string[]	[]
+insert( val = a sub = s off = o )	a=string[] s=string[ ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[ ] o=i[0]	[ ]
+insert( val = a sub = s off = o )	a=string[] s=string[ ] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[ ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[] s=string[ ]	[ ]
+insert( val = a sub = s off = o )	a=string[] s=c3[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=c3[] o=i[0]	[]
+insert( val = a sub = s off = o )	a=string[] s=c3[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=c3[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[] s=c3[]	[]
+insert( val = a sub = s off = o )	a=string[] s=c3[  ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=c3[  ] o=i[0]	[]
+insert( val = a sub = s off = o )	a=string[] s=c3[  ] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=c3[  ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[] s=c3[  ]	[]
+insert( val = a sub = s off = o )	a=string[] s=c3[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=c3[X ] o=i[0]	[X]
+insert( val = a sub = s off = o )	a=string[] s=c3[X ] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=c3[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[] s=c3[X ]	[X]
+insert( val = a sub = s off = o )	a=string[] s=string[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[X ] o=i[0]	[X ]
+insert( val = a sub = s off = o )	a=string[] s=string[X ] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[] s=string[X ]	[X ]
+insert( val = a sub = s off = o )	a=string[] s=string[😀] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[😀] o=i[0]	[😀]
+insert( val = a sub = s off = o )	a=string[] s=string[😀] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=string[😀] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[] s=string[😀]	[😀]
+insert( val = a sub = s off = o )	a=string[] s=n3[012] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=n3[012] o=i[0]	[012]
+insert( val = a sub = s off = o )	a=string[] s=n3[012] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[] s=n3[012] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[] s=n3[012]	[012]
+insert( val = a sub = s off = o )	a=c8[] s=string[XY] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[XY] o=i[0]	[XY]
+insert( val = a sub = s off = o )	a=c8[] s=string[XY] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[XY] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[] s=string[XY]	[XY]
+insert( val = a sub = s off = o )	a=c8[] s=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[] o=i[0]	[]
+insert( val = a sub = s off = o )	a=c8[] s=string[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[] s=string[]	[]
+insert( val = a sub = s off = o )	a=c8[] s=string[ ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[ ] o=i[0]	[ ]
+insert( val = a sub = s off = o )	a=c8[] s=string[ ] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[ ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[] s=string[ ]	[ ]
+insert( val = a sub = s off = o )	a=c8[] s=c3[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=c3[] o=i[0]	[]
+insert( val = a sub = s off = o )	a=c8[] s=c3[] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=c3[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[] s=c3[]	[]
+insert( val = a sub = s off = o )	a=c8[] s=c3[  ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=c3[  ] o=i[0]	[]
+insert( val = a sub = s off = o )	a=c8[] s=c3[  ] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=c3[  ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[] s=c3[  ]	[]
+insert( val = a sub = s off = o )	a=c8[] s=c3[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=c3[X ] o=i[0]	[X]
+insert( val = a sub = s off = o )	a=c8[] s=c3[X ] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=c3[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[] s=c3[X ]	[X]
+insert( val = a sub = s off = o )	a=c8[] s=string[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[X ] o=i[0]	[X ]
+insert( val = a sub = s off = o )	a=c8[] s=string[X ] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[] s=string[X ]	[X ]
+insert( val = a sub = s off = o )	a=c8[] s=string[😀] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[😀] o=i[0]	[😀]
+insert( val = a sub = s off = o )	a=c8[] s=string[😀] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=string[😀] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[] s=string[😀]	[😀]
+insert( val = a sub = s off = o )	a=c8[] s=n3[012] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=n3[012] o=i[0]	[012]
+insert( val = a sub = s off = o )	a=c8[] s=n3[012] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=c8[] s=n3[012] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=c8[] s=n3[012]	[012]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[XY] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[XY] o=i[0]	[XYa😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[XY] o=i[1]	[aXY😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[XY] o=i[3]	[a😀XYb]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[XY] o=i[4]	[a😀bXY]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[XY] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[XY] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[a😀b] s=string[XY]	[XYa😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[] o=i[0]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[] o=i[1]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[] o=i[3]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[] o=i[4]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[a😀b] s=string[]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[ ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[ ] o=i[0]	[ a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[ ] o=i[1]	[a 😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[ ] o=i[3]	[a😀 b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[ ] o=i[4]	[a😀b ]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[ ] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[ ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[a😀b] s=string[ ]	[ a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[] o=i[0]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[] o=i[1]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[] o=i[3]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[] o=i[4]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[a😀b] s=c3[]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[  ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[  ] o=i[0]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[  ] o=i[1]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[  ] o=i[3]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[  ] o=i[4]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[  ] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[  ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[a😀b] s=c3[  ]	[a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[X ] o=i[0]	[Xa😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[X ] o=i[1]	[aX😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[X ] o=i[3]	[a😀Xb]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[X ] o=i[4]	[a😀bX]
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[X ] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=c3[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[a😀b] s=c3[X ]	[Xa😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[X ] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[X ] o=i[0]	[X a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[X ] o=i[1]	[aX 😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[X ] o=i[3]	[a😀X b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[X ] o=i[4]	[a😀bX ]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[X ] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[X ] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[a😀b] s=string[X ]	[X a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[😀] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[😀] o=i[0]	[😀a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[😀] o=i[1]	[a😀😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[😀] o=i[3]	[a😀😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[😀] o=i[4]	[a😀b😀]
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[😀] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=string[😀] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[a😀b] s=string[😀]	[😀a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=n3[012] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=n3[012] o=i[0]	[012a😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=n3[012] o=i[1]	[a012😀b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=n3[012] o=i[3]	[a😀012b]
+insert( val = a sub = s off = o )	a=string[a😀b] s=n3[012] o=i[4]	[a😀b012]
+insert( val = a sub = s off = o )	a=string[a😀b] s=n3[012] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s off = o )	a=string[a😀b] s=n3[012] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+insert( val = a sub = s )	a=string[a😀b] s=n3[012]	[012a😀b]
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=int8[1]	[aXbc]
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=p8.2[1.50]	[abXc]
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=f[1.5]	[abXc]
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=c3[1]	[aXbc]
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=decfloat34[1.5]	[abXc]
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=x1[01]	[aXbc]
+# numeric arguments of other kinds, and the order of the conversions
+substring( val = a off = o )	a=string[abcabc] o=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a len = l )	a=string[abcabc] l=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o )	a=string[abcabc] o=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a len = l )	a=string[abcabc] l=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o )	a=string[abcabc] o=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a len = l )	a=string[abcabc] l=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+repeat( val = a occ = n )	a=string[ab] n=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o )	a=string[abcabc] o=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a len = l )	a=string[abcabc] l=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+repeat( val = a occ = n )	a=string[ab] n=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o )	a=string[abcabc] o=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a len = l )	a=string[abcabc] l=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+repeat( val = a occ = n )	a=string[ab] n=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o )	a=string[abcabc] o=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a len = l )	a=string[abcabc] l=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+repeat( val = a occ = n )	a=string[ab] n=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o )	a=string[abcabc] o=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a len = l )	a=string[abcabc] l=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+repeat( val = a occ = n )	a=string[ab] n=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o )	a=string[abcabc] o=p16.0[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a len = l )	a=string[abcabc] l=p16.0[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+repeat( val = a occ = n )	a=string[ab] n=p16.0[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=p16.0[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o )	a=string[abcabc] o=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a len = l )	a=string[abcabc] l=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+repeat( val = a occ = n )	a=string[ab] n=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o )	a=string[abcabc] o=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a len = l )	a=string[abcabc] l=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+repeat( val = a occ = n )	a=string[ab] n=string[3-]	EXC:CX_SY_STRG_PAR_VAL
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+substring( val = a off = o )	a=string[abcabc] o=string[ 3 ]	[abc]
+substring( val = a len = l )	a=string[abcabc] l=string[ 3 ]	[abc]
+repeat( val = a occ = n )	a=string[ab] n=string[ 3 ]	[ababab]
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=string[ 3 ]	[abcX]
+substring( val = a off = o )	a=string[abcabc] o=string[+2]	[cabc]
+substring( val = a len = l )	a=string[abcabc] l=string[+2]	[ab]
+repeat( val = a occ = n )	a=string[ab] n=string[+2]	[abab]
+insert( val = a sub = s off = o )	a=string[abc] s=string[X] o=string[+2]	[abXc]
+substring( val = a off = o len = l )	a=string[abcabc] o=string[abc] l=int8[3000000000]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o len = l )	a=string[abcabc] o=int8[3000000000] l=string[abc]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcabc] o=string[abc] l=f[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o len = l )	a=string[abcabc] o=f[@NaN] l=string[abc]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcabc] o=int8[3000000000] l=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcabc] o=f[@NaN] l=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcabc] o=i[-1] l=string[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o len = l )	a=string[abcabc] o=string[abc] l=i[-1]	EXC:CX_SY_CONVERSION_NO_NUMBER
+substring( val = a off = o len = l )	a=string[abcabc] o=i[-1] l=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcabc] o=int8[3000000000] l=i[-1]	EXC:CX_SY_CONVERSION_OVERFLOW
+substring( val = a off = o len = l )	a=string[abcabc] o=f[@NaN] l=i[-1]	EXC:CX_SY_CONVERSION_OVERFLOW

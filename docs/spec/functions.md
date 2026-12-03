@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order).
+Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements).
 
 ## Case mapping
 
@@ -190,3 +190,84 @@ wait for step 9 of the milestone. That step also settles the order of exceptions
 `cmax` and `cmin`, a subfield outside its field is expected to raise before an expression argument written ahead of
 it does, while `distance` evaluates its arguments from `val1` on. abaplint refuses `val8`, `val9`, `max` and the
 constructor expressions above (arcanist123/abaplint#96); their cells are listed as pending end to end.
+
+## Parts and rearrangements
+
+`substring`, `substring_from`, `substring_after`, `substring_before`, `substring_to` (`abensubstring_functions`), `repeat`,
+`reverse` and `insert` (`abenrepeat_functions`, `abenreverse_functions`, `abeninsert_functions`). The `pcre` and
+`regex` forms of the search variants are not part of milestone 1.
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`parts_functions.tsv`](../../runtime/go/abap/testdata/parts_functions.tsv) | 1,336 | `substring`, `repeat`, `reverse`, `insert`: every kind of `val`, `off`, `len` and `occ` at and beyond the boundaries, numeric arguments of other kinds, the order of the checks |
+| [`substring_search.tsv`](../../runtime/go/abap/testdata/substring_search.tsv) | 6,091 | the four search variants: `sub`, `occ`, `len`, `case`, blanks, empty operands, characters outside the Basic Multilingual Plane, the order of the checks |
+
+All run on the generic path (`runtime/go/abap/strparts_test.go`) and end to end (`test/cells/`).
+
+### Operands and results
+
+| Argument | Valid | Taken as |
+|---|---|---|
+| `val`, `sub` | character-like: data objects, literals, subfields, string expressions, templates, character-like functions | without trailing blanks for `c`, `n`, `d`, `t`; a `string` as it is. So a blank flat `sub` is empty |
+| `off`, `len`, `occ` | a numeric expression position of type `i` | converted to `i` by the conversion table |
+| `case` | `abap_true` or `abap_false` | `abap_false` ignores case |
+
+Every function returns a `string`. The arguments are named, in any order, but for the unnamed `val` of `reverse`. No
+function sets `sy-subrc` or `sy-fdpos`. Characters, offsets and lengths are UTF-16 code units: a character outside the
+Basic Multilingual Plane counts two, and a result can end between its two halves.
+
+The numeric arguments are converted from the left, `off` or `occ` before `len`, and the first conversion that fails
+raises its exception (`CX_SY_CONVERSION_OVERFLOW`, `CX_SY_CONVERSION_NO_NUMBER`), for an `f` special value and a
+decimal floating point special value too ([special_values.md](special_values.md)). An empty text is 0.
+
+### `substring`
+
+The part of `val` that starts at `off` (default 0) and is `len` characters long (default: up to the end). `off` or
+`len` must be given. `off` and `len` are checked after both are converted: a negative `off` or `len`, an `off` beyond
+the end and a part that does not lie within `val` raise `CX_SY_RANGE_OUT_OF_BOUNDS`. An `off` at the end gives an empty
+string, as does a `len` of 0. A subfield of an argument outside its field raises `CX_SY_RANGE_OUT_OF_BOUNDS` before
+anything else.
+
+### `substring_from`, `substring_after`, `substring_before`, `substring_to`
+
+1. An empty `sub`: `CX_SY_STRG_PAR_VAL`.
+2. `occ` (default 1) is converted; 0 raises `CX_SY_STRG_PAR_VAL`.
+3. `len` is converted; a negative `len` raises `CX_SY_RANGE_OUT_OF_BOUNDS`, whether or not `sub` is found.
+4. The `occ`-th occurrence of `sub` in `val` is looked for from the left, from the right for a negative `occ`
+   (`-1` is the last one). The occurrences do not overlap, each direction starting at its own end: in `aaaa` the
+   occurrences of `aa` are at 0 and 2 from the left and at 2 and 0 from the right. The comparison is by code unit,
+   with the case mapping of [case mapping](#case-mapping) for `case = abap_false`. Where there is none, the result is
+   an empty string, `len` or not.
+5. With `p` the start of the occurrence and `e` its end (`p` plus the length of `sub`):
+
+   | Function | Without `len` | With `len` |
+   |---|---|---|
+   | `substring_from` | `p` to the end | `len` characters from `p` |
+   | `substring_after` | `e` to the end | `len` characters from `e` |
+   | `substring_before` | the start up to `p` | the `len` characters before `p` |
+   | `substring_to` | the start up to `e` | the `len` characters before `e` |
+
+   A `len` that reaches beyond the end (from, after) or the start (before, to) of `val` raises
+   `CX_SY_RANGE_OUT_OF_BOUNDS`.
+
+### `repeat`
+
+`val` `occ` times. A negative `occ` raises `CX_SY_STRG_PAR_VAL`; an empty `val` or an `occ` of 0 gives an empty string.
+A result beyond the longest string is `CX_SY_STRING_SIZE_TOO_LARGE`.
+
+### `reverse`
+
+The code units of `val` in the opposite order, so the two halves of a character outside the Basic Multilingual Plane
+change places.
+
+### `insert`
+
+`sub` put into `val` before the character at `off` (default 0), at the end for an `off` equal to the length. The
+`off` is checked also where `sub` is empty: negative or beyond the end, `CX_SY_RANGE_OUT_OF_BOUNDS`. A `sub` without
+characters leaves `val` as it is.
+
+### Compiler status
+
+Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
