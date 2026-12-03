@@ -347,6 +347,30 @@ const substringTarget: Table = {
   },
 };
 
+// statement, operands, expected: the data object a after the statement and, where it sets sy-subrc, sy-subrc; the end of the
+// program by a runtime error is DUMP:<name>
+function statementOn(setsSubrc: boolean): Table {
+  return {
+    columns: 3,
+    expected: 1,
+    cell([statement, operandColumn], _, n): Cell {
+      const { setup, names } = namedOperands(operandColumn, n);
+      const a = `a_${n}`;
+      const rc = `rc_${n}`;
+      setup.push(declare(rc, "i"));
+      return {
+        setup,
+        tested: [`${rename(statement, names, n)}`, `${rc} = sy-subrc.`],
+        outcome: run => {
+          if (run.end.startsWith("DUMP:")) return run.end;
+          const subrc = setsSubrc && run.end === "" ? ` sy-subrc=${run.value(rc)}` : "";
+          return (run.end === "" ? run.value(a) : `${run.end},${run.value(a)}`) + subrc;
+        },
+      };
+    },
+  };
+}
+
 // expression, operands, expected: what the expression gives, assigned to a result of the type
 function builtInFunction(type: string): Table {
   return {
@@ -392,6 +416,13 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "distance.tsv": builtInFunction("i"),
     "parts_functions.tsv": builtInFunction("string"),
     "substring_search.tsv": builtInFunction("string"),
+    "condense_functions.tsv": builtInFunction("string"),
+    "shift_functions.tsv": builtInFunction("string"),
+    "translate_functions.tsv": builtInFunction("string"),
+    "condense_statement.tsv": statementOn(false),
+    "shift_statement.tsv": statementOn(true),
+    "translate_statement.tsv": statementOn(false),
+    "overlay_statement.tsv": statementOn(true),
   },
   conversion: {
     "conversion.tsv": conversion,

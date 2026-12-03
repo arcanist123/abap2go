@@ -1,0 +1,793 @@
+# The statement OVERLAY, see docs/spec/functions.md.
+# Columns: statement, operands, expected: the data object a after it, after an exception as EXC:<class>,<a>; ` sy-subrc=<n>` follows where the statement sets sy-subrc.
+# Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv.
+OVERLAY a WITH w.	a=c8[a b c] w=c8[XYZWVUTS]	[aYbWcUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c8[XYZWVUTS] m=string[a]	[X b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c8[XYZWVUTS] m=string[ab]	[X Z c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c8[XYZWVUTS] m=string[ ]	[aYbWcUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c8[XYZWVUTS] m=c3[a ]	[XYbWcUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c8[XYZWVUTS] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c8[XYZWVUTS] m=string[a b]	[XYZWcUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c8[XYZWVUTS] m=string[b ]	[aYZWcUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c8[XYZWVUTS] m=c1[ ]	[aYbWcUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c8[XYZWVUTS] m=string[c]	[a b V   ] sy-subrc=0
+OVERLAY a WITH w.	a=c8[a b c] w=c3[XYZ]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c3[XYZ] m=string[a]	[X b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c3[XYZ] m=string[ab]	[X Z c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c3[XYZ] m=string[ ]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c3[XYZ] m=c3[a ]	[XYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c3[XYZ] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c3[XYZ] m=string[a b]	[XYZ c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c3[XYZ] m=string[b ]	[aYZ c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c3[XYZ] m=c1[ ]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c3[XYZ] m=string[c]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[a b c] w=string[XY]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XY] m=string[a]	[X b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XY] m=string[ab]	[X b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XY] m=string[ ]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XY] m=c3[a ]	[XYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XY] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XY] m=string[a b]	[XYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XY] m=string[b ]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XY] m=c1[ ]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XY] m=string[c]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[a b c] w=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[] m=string[a]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[] m=string[ab]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[] m=string[ ]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[] m=c3[a ]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[] m=string[a b]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[] m=string[b ]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[] m=c1[ ]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[] m=string[c]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[a b c] w=c1[X]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c1[X] m=string[a]	[X b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c1[X] m=string[ab]	[X b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c1[X] m=string[ ]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c1[X] m=c3[a ]	[X b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c1[X] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c1[X] m=string[a b]	[X b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c1[X] m=string[b ]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c1[X] m=c1[ ]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=c1[X] m=string[c]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[a b c] w=string[XYZWV   ]	[aYbWc   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XYZWV   ] m=string[a]	[X b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XYZWV   ] m=string[ab]	[X Z c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XYZWV   ] m=string[ ]	[aYbWc   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XYZWV   ] m=c3[a ]	[XYbWc   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XYZWV   ] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XYZWV   ] m=string[a b]	[XYZWc   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XYZWV   ] m=string[b ]	[aYZWc   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XYZWV   ] m=c1[ ]	[aYbWc   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[XYZWV   ] m=string[c]	[a b V   ] sy-subrc=0
+OVERLAY a WITH w.	a=c8[a b c] w=string[ Y ]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[ Y ] m=string[a]	[  b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[ Y ] m=string[ab]	[    c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[ Y ] m=string[ ]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[ Y ] m=c3[a ]	[ Yb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[ Y ] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[ Y ] m=string[a b]	[ Y  c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[ Y ] m=string[b ]	[aY  c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[ Y ] m=c1[ ]	[aYb c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[ Y ] m=string[c]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[😀] m=c3[a ]	[😀b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[😀] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[😀] m=string[a b]	[😀b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=string[😀] m=string[c]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[a b c] w=n5[98765]	[a8b6c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=n5[98765] m=string[a]	[9 b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=n5[98765] m=string[ab]	[9 7 c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=n5[98765] m=string[ ]	[a8b6c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=n5[98765] m=c3[a ]	[98b6c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=n5[98765] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=n5[98765] m=string[a b]	[9876c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=n5[98765] m=string[b ]	[a876c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=n5[98765] m=c1[ ]	[a8b6c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=n5[98765] m=string[c]	[a b 5   ] sy-subrc=0
+OVERLAY a WITH w.	a=c8[a b c] w=d[11111111]	[a1b1c111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=d[11111111] m=string[a]	[1 b c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=d[11111111] m=string[ab]	[1 1 c   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=d[11111111] m=string[ ]	[a1b1c111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=d[11111111] m=c3[a ]	[11b1c111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=d[11111111] m=string[]	[a b c   ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=d[11111111] m=string[a b]	[1111c111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=d[11111111] m=string[b ]	[a111c111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=d[11111111] m=c1[ ]	[a1b1c111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[a b c] w=d[11111111] m=string[c]	[a b 1   ] sy-subrc=0
+OVERLAY a WITH w.	a=c8[  ab] w=c8[XYZWVUTS]	[XYabVUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c8[XYZWVUTS] m=string[a]	[  Zb    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c8[XYZWVUTS] m=string[ab]	[  ZW    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c8[XYZWVUTS] m=string[ ]	[XYabVUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c8[XYZWVUTS] m=c3[a ]	[XYZbVUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c8[XYZWVUTS] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c8[XYZWVUTS] m=string[a b]	[XYZWVUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c8[XYZWVUTS] m=string[b ]	[XYaWVUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c8[XYZWVUTS] m=c1[ ]	[XYabVUTS] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c8[XYZWVUTS] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[  ab] w=c3[XYZ]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c3[XYZ] m=string[a]	[  Zb    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c3[XYZ] m=string[ab]	[  Zb    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c3[XYZ] m=string[ ]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c3[XYZ] m=c3[a ]	[XYZb    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c3[XYZ] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c3[XYZ] m=string[a b]	[XYZb    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c3[XYZ] m=string[b ]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c3[XYZ] m=c1[ ]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c3[XYZ] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[  ab] w=string[XY]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XY] m=string[a]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XY] m=string[ab]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XY] m=string[ ]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XY] m=c3[a ]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XY] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XY] m=string[a b]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XY] m=string[b ]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XY] m=c1[ ]	[XYab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XY] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[  ab] w=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[] m=string[a]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[] m=string[ab]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[] m=string[ ]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[] m=c3[a ]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[] m=string[a b]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[] m=string[b ]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[] m=c1[ ]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[  ab] w=c1[X]	[X ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c1[X] m=string[a]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c1[X] m=string[ab]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c1[X] m=string[ ]	[X ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c1[X] m=c3[a ]	[X ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c1[X] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c1[X] m=string[a b]	[X ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c1[X] m=string[b ]	[X ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c1[X] m=c1[ ]	[X ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=c1[X] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[  ab] w=string[XYZWV   ]	[XYabV   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XYZWV   ] m=string[a]	[  Zb    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XYZWV   ] m=string[ab]	[  ZW    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XYZWV   ] m=string[ ]	[XYabV   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XYZWV   ] m=c3[a ]	[XYZbV   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XYZWV   ] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XYZWV   ] m=string[a b]	[XYZWV   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XYZWV   ] m=string[b ]	[XYaWV   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XYZWV   ] m=c1[ ]	[XYabV   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[XYZWV   ] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[  ab] w=string[ Y ]	[ Yab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[ Y ] m=string[a]	[   b    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[ Y ] m=string[ab]	[   b    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[ Y ] m=string[ ]	[ Yab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[ Y ] m=c3[a ]	[ Y b    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[ Y ] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[ Y ] m=string[a b]	[ Y b    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[ Y ] m=string[b ]	[ Yab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[ Y ] m=c1[ ]	[ Yab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[ Y ] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[  ab] w=string[😀]	[😀ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[😀] m=string[a]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[😀] m=string[ab]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[😀] m=string[ ]	[😀ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[😀] m=c3[a ]	[😀ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[😀] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[😀] m=string[a b]	[😀ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[😀] m=string[b ]	[😀ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[😀] m=c1[ ]	[😀ab    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=string[😀] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[  ab] w=n5[98765]	[98ab5   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=n5[98765] m=string[a]	[  7b    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=n5[98765] m=string[ab]	[  76    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=n5[98765] m=string[ ]	[98ab5   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=n5[98765] m=c3[a ]	[987b5   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=n5[98765] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=n5[98765] m=string[a b]	[98765   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=n5[98765] m=string[b ]	[98a65   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=n5[98765] m=c1[ ]	[98ab5   ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=n5[98765] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[  ab] w=d[11111111]	[11ab1111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=d[11111111] m=string[a]	[  1b    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=d[11111111] m=string[ab]	[  11    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=d[11111111] m=string[ ]	[11ab1111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=d[11111111] m=c3[a ]	[111b1111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=d[11111111] m=string[]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=d[11111111] m=string[a b]	[11111111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=d[11111111] m=string[b ]	[11a11111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=d[11111111] m=c1[ ]	[11ab1111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[  ab] w=d[11111111] m=string[c]	[  ab    ] sy-subrc=4
+OVERLAY a WITH w.	a=string[a b ] w=c8[XYZWVUTS]	[aYbW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c8[XYZWVUTS] m=string[a]	[X b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c8[XYZWVUTS] m=string[ab]	[X Z ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c8[XYZWVUTS] m=string[ ]	[aYbW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c8[XYZWVUTS] m=c3[a ]	[XYbW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c8[XYZWVUTS] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c8[XYZWVUTS] m=string[a b]	[XYZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c8[XYZWVUTS] m=string[b ]	[aYZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c8[XYZWVUTS] m=c1[ ]	[aYbW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c8[XYZWVUTS] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w.	a=string[a b ] w=c3[XYZ]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c3[XYZ] m=string[a]	[X b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c3[XYZ] m=string[ab]	[X Z ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c3[XYZ] m=string[ ]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c3[XYZ] m=c3[a ]	[XYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c3[XYZ] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c3[XYZ] m=string[a b]	[XYZ ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c3[XYZ] m=string[b ]	[aYZ ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c3[XYZ] m=c1[ ]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c3[XYZ] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w.	a=string[a b ] w=string[XY]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XY] m=string[a]	[X b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XY] m=string[ab]	[X b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XY] m=string[ ]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XY] m=c3[a ]	[XYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XY] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XY] m=string[a b]	[XYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XY] m=string[b ]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XY] m=c1[ ]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XY] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w.	a=string[a b ] w=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[] m=string[a]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[] m=string[ab]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[] m=string[ ]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[] m=c3[a ]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[] m=string[a b]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[] m=string[b ]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[] m=c1[ ]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w.	a=string[a b ] w=c1[X]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c1[X] m=string[a]	[X b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c1[X] m=string[ab]	[X b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c1[X] m=string[ ]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c1[X] m=c3[a ]	[X b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c1[X] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c1[X] m=string[a b]	[X b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c1[X] m=string[b ]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c1[X] m=c1[ ]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=c1[X] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w.	a=string[a b ] w=string[XYZWV   ]	[aYbW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XYZWV   ] m=string[a]	[X b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XYZWV   ] m=string[ab]	[X Z ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XYZWV   ] m=string[ ]	[aYbW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XYZWV   ] m=c3[a ]	[XYbW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XYZWV   ] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XYZWV   ] m=string[a b]	[XYZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XYZWV   ] m=string[b ]	[aYZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XYZWV   ] m=c1[ ]	[aYbW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[XYZWV   ] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w.	a=string[a b ] w=string[ Y ]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[ Y ] m=string[a]	[  b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[ Y ] m=string[ab]	[    ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[ Y ] m=string[ ]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[ Y ] m=c3[a ]	[ Yb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[ Y ] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[ Y ] m=string[a b]	[ Y  ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[ Y ] m=string[b ]	[aY  ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[ Y ] m=c1[ ]	[aYb ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[ Y ] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[😀] m=c3[a ]	[😀b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[😀] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[😀] m=string[a b]	[😀b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=string[😀] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w.	a=string[a b ] w=n5[98765]	[a8b6] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=n5[98765] m=string[a]	[9 b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=n5[98765] m=string[ab]	[9 7 ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=n5[98765] m=string[ ]	[a8b6] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=n5[98765] m=c3[a ]	[98b6] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=n5[98765] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=n5[98765] m=string[a b]	[9876] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=n5[98765] m=string[b ]	[a876] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=n5[98765] m=c1[ ]	[a8b6] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=n5[98765] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w.	a=string[a b ] w=d[11111111]	[a1b1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=d[11111111] m=string[a]	[1 b ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=d[11111111] m=string[ab]	[1 1 ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=d[11111111] m=string[ ]	[a1b1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=d[11111111] m=c3[a ]	[11b1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=d[11111111] m=string[]	[a b ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=d[11111111] m=string[a b]	[1111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=d[11111111] m=string[b ]	[a111] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=d[11111111] m=c1[ ]	[a1b1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[a b ] w=d[11111111] m=string[c]	[a b ] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=c8[XYZWVUTS]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c8[XYZWVUTS] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c8[XYZWVUTS] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c8[XYZWVUTS] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c8[XYZWVUTS] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c8[XYZWVUTS] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c8[XYZWVUTS] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c8[XYZWVUTS] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c8[XYZWVUTS] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c8[XYZWVUTS] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=c3[XYZ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c3[XYZ] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c3[XYZ] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c3[XYZ] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c3[XYZ] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c3[XYZ] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c3[XYZ] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c3[XYZ] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c3[XYZ] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c3[XYZ] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=string[XY]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XY] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XY] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XY] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XY] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XY] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XY] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XY] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XY] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XY] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=c1[X]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c1[X] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c1[X] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c1[X] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c1[X] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c1[X] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c1[X] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c1[X] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c1[X] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=c1[X] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=string[XYZWV   ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XYZWV   ] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XYZWV   ] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XYZWV   ] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XYZWV   ] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XYZWV   ] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XYZWV   ] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XYZWV   ] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XYZWV   ] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[XYZWV   ] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=string[ Y ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[ Y ] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[ Y ] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[ Y ] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[ Y ] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[ Y ] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[ Y ] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[ Y ] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[ Y ] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[ Y ] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=string[😀]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[😀] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[😀] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[😀] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[😀] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[😀] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[😀] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[😀] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[😀] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=string[😀] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=n5[98765]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=n5[98765] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=n5[98765] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=n5[98765] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=n5[98765] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=n5[98765] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=n5[98765] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=n5[98765] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=n5[98765] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=n5[98765] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=string[] w=d[11111111]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=d[11111111] m=string[a]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=d[11111111] m=string[ab]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=d[11111111] m=string[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=d[11111111] m=c3[a ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=d[11111111] m=string[]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=d[11111111] m=string[a b]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=d[11111111] m=string[b ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=d[11111111] m=c1[ ]	[] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[] w=d[11111111] m=string[c]	[] sy-subrc=4
+OVERLAY a WITH w.	a=c1[ ] w=c8[XYZWVUTS]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c8[XYZWVUTS] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c8[XYZWVUTS] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c8[XYZWVUTS] m=string[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c8[XYZWVUTS] m=c3[a ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c8[XYZWVUTS] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c8[XYZWVUTS] m=string[a b]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c8[XYZWVUTS] m=string[b ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c8[XYZWVUTS] m=c1[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c8[XYZWVUTS] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w.	a=c1[ ] w=c3[XYZ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c3[XYZ] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c3[XYZ] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c3[XYZ] m=string[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c3[XYZ] m=c3[a ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c3[XYZ] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c3[XYZ] m=string[a b]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c3[XYZ] m=string[b ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c3[XYZ] m=c1[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c3[XYZ] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w.	a=c1[ ] w=string[XY]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XY] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XY] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XY] m=string[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XY] m=c3[a ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XY] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XY] m=string[a b]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XY] m=string[b ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XY] m=c1[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XY] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w.	a=c1[ ] w=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[] m=string[ ]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[] m=c3[a ]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[] m=string[a b]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[] m=string[b ]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[] m=c1[ ]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w.	a=c1[ ] w=c1[X]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c1[X] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c1[X] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c1[X] m=string[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c1[X] m=c3[a ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c1[X] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c1[X] m=string[a b]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c1[X] m=string[b ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c1[X] m=c1[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=c1[X] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w.	a=c1[ ] w=string[XYZWV   ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XYZWV   ] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XYZWV   ] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XYZWV   ] m=string[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XYZWV   ] m=c3[a ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XYZWV   ] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XYZWV   ] m=string[a b]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XYZWV   ] m=string[b ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XYZWV   ] m=c1[ ]	[X] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[XYZWV   ] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w.	a=c1[ ] w=string[ Y ]	[ ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[ Y ] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[ Y ] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[ Y ] m=string[ ]	[ ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[ Y ] m=c3[a ]	[ ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[ Y ] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[ Y ] m=string[a b]	[ ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[ Y ] m=string[b ]	[ ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[ Y ] m=c1[ ]	[ ] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[ Y ] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[😀] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[😀] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[😀] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=string[😀] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w.	a=c1[ ] w=n5[98765]	[9] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=n5[98765] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=n5[98765] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=n5[98765] m=string[ ]	[9] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=n5[98765] m=c3[a ]	[9] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=n5[98765] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=n5[98765] m=string[a b]	[9] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=n5[98765] m=string[b ]	[9] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=n5[98765] m=c1[ ]	[9] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=n5[98765] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w.	a=c1[ ] w=d[11111111]	[1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=d[11111111] m=string[a]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=d[11111111] m=string[ab]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=d[11111111] m=string[ ]	[1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=d[11111111] m=c3[a ]	[1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=d[11111111] m=string[]	[ ] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=d[11111111] m=string[a b]	[1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=d[11111111] m=string[b ]	[1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=d[11111111] m=c1[ ]	[1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c1[ ] w=d[11111111] m=string[c]	[ ] sy-subrc=4
+OVERLAY a WITH w.	a=c8[abcdefgh] w=c8[XYZWVUTS]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c8[XYZWVUTS] m=string[a]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c8[XYZWVUTS] m=string[ab]	[XYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c8[XYZWVUTS] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c8[XYZWVUTS] m=c3[a ]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c8[XYZWVUTS] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c8[XYZWVUTS] m=string[a b]	[XYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c8[XYZWVUTS] m=string[b ]	[aYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c8[XYZWVUTS] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c8[XYZWVUTS] m=string[c]	[abZdefgh] sy-subrc=0
+OVERLAY a WITH w.	a=c8[abcdefgh] w=c3[XYZ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c3[XYZ] m=string[a]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c3[XYZ] m=string[ab]	[XYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c3[XYZ] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c3[XYZ] m=c3[a ]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c3[XYZ] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c3[XYZ] m=string[a b]	[XYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c3[XYZ] m=string[b ]	[aYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c3[XYZ] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c3[XYZ] m=string[c]	[abZdefgh] sy-subrc=0
+OVERLAY a WITH w.	a=c8[abcdefgh] w=string[XY]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XY] m=string[a]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XY] m=string[ab]	[XYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XY] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XY] m=c3[a ]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XY] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XY] m=string[a b]	[XYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XY] m=string[b ]	[aYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XY] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XY] m=string[c]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w.	a=c8[abcdefgh] w=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[] m=string[a]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[] m=string[ab]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[] m=c3[a ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[] m=string[a b]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[] m=string[b ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[] m=string[c]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w.	a=c8[abcdefgh] w=c1[X]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c1[X] m=string[a]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c1[X] m=string[ab]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c1[X] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c1[X] m=c3[a ]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c1[X] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c1[X] m=string[a b]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c1[X] m=string[b ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c1[X] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=c1[X] m=string[c]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w.	a=c8[abcdefgh] w=string[XYZWV   ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XYZWV   ] m=string[a]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XYZWV   ] m=string[ab]	[XYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XYZWV   ] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XYZWV   ] m=c3[a ]	[Xbcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XYZWV   ] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XYZWV   ] m=string[a b]	[XYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XYZWV   ] m=string[b ]	[aYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XYZWV   ] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[XYZWV   ] m=string[c]	[abZdefgh] sy-subrc=0
+OVERLAY a WITH w.	a=c8[abcdefgh] w=string[ Y ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[ Y ] m=string[a]	[ bcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[ Y ] m=string[ab]	[ Ycdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[ Y ] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[ Y ] m=c3[a ]	[ bcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[ Y ] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[ Y ] m=string[a b]	[ Ycdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[ Y ] m=string[b ]	[aYcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[ Y ] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[ Y ] m=string[c]	[ab defgh] sy-subrc=0
+OVERLAY a WITH w.	a=c8[abcdefgh] w=string[😀]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[😀] m=string[ab]	[😀cdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[😀] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[😀] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[😀] m=string[a b]	[😀cdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[😀] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=string[😀] m=string[c]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w.	a=c8[abcdefgh] w=n5[98765]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=n5[98765] m=string[a]	[9bcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=n5[98765] m=string[ab]	[98cdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=n5[98765] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=n5[98765] m=c3[a ]	[9bcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=n5[98765] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=n5[98765] m=string[a b]	[98cdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=n5[98765] m=string[b ]	[a8cdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=n5[98765] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=n5[98765] m=string[c]	[ab7defgh] sy-subrc=0
+OVERLAY a WITH w.	a=c8[abcdefgh] w=d[11111111]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=d[11111111] m=string[a]	[1bcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=d[11111111] m=string[ab]	[11cdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=d[11111111] m=string[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=d[11111111] m=c3[a ]	[1bcdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=d[11111111] m=string[]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=d[11111111] m=string[a b]	[11cdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=d[11111111] m=string[b ]	[a1cdefgh] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=d[11111111] m=c1[ ]	[abcdefgh] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c8[abcdefgh] w=d[11111111] m=string[c]	[ab1defgh] sy-subrc=0
+OVERLAY a WITH w.	a=string[😀 b] w=c8[XYZWVUTS]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c8[XYZWVUTS] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c8[XYZWVUTS] m=string[ab]	[😀 W] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c8[XYZWVUTS] m=string[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c8[XYZWVUTS] m=c3[a ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c8[XYZWVUTS] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c8[XYZWVUTS] m=string[a b]	[😀ZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c8[XYZWVUTS] m=string[b ]	[😀ZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c8[XYZWVUTS] m=c1[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c8[XYZWVUTS] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=string[😀 b] w=c3[XYZ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c3[XYZ] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c3[XYZ] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c3[XYZ] m=string[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c3[XYZ] m=c3[a ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c3[XYZ] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c3[XYZ] m=string[a b]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c3[XYZ] m=string[b ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c3[XYZ] m=c1[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c3[XYZ] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=string[😀 b] w=string[XY]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XY] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XY] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XY] m=string[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XY] m=c3[a ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XY] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XY] m=string[a b]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XY] m=string[b ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XY] m=c1[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XY] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=string[😀 b] w=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[] m=string[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[] m=c3[a ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[] m=string[a b]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[] m=string[b ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[] m=c1[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=string[😀 b] w=c1[X]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c1[X] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c1[X] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c1[X] m=string[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c1[X] m=c3[a ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c1[X] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c1[X] m=string[a b]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c1[X] m=string[b ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c1[X] m=c1[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=c1[X] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=string[😀 b] w=string[XYZWV   ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XYZWV   ] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XYZWV   ] m=string[ab]	[😀 W] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XYZWV   ] m=string[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XYZWV   ] m=c3[a ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XYZWV   ] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XYZWV   ] m=string[a b]	[😀ZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XYZWV   ] m=string[b ]	[😀ZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XYZWV   ] m=c1[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[XYZWV   ] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=string[😀 b] w=string[ Y ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[ Y ] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[ Y ] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[ Y ] m=string[ ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[ Y ] m=c3[a ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[ Y ] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[ Y ] m=string[a b]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[ Y ] m=string[b ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[ Y ] m=c1[ ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[ Y ] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=string[😀 b] w=string[😀]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[😀] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[😀] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[😀] m=string[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[😀] m=c3[a ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[😀] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[😀] m=string[a b]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[😀] m=string[b ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[😀] m=c1[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=string[😀] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=string[😀 b] w=n5[98765]	[😀7b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=n5[98765] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=n5[98765] m=string[ab]	[😀 6] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=n5[98765] m=string[ ]	[😀7b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=n5[98765] m=c3[a ]	[😀7b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=n5[98765] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=n5[98765] m=string[a b]	[😀76] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=n5[98765] m=string[b ]	[😀76] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=n5[98765] m=c1[ ]	[😀7b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=n5[98765] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=string[😀 b] w=d[11111111]	[😀1b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=d[11111111] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=d[11111111] m=string[ab]	[😀 1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=d[11111111] m=string[ ]	[😀1b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=d[11111111] m=c3[a ]	[😀1b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=d[11111111] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=d[11111111] m=string[a b]	[😀11] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=d[11111111] m=string[b ]	[😀11] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=d[11111111] m=c1[ ]	[😀1b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=string[😀 b] w=d[11111111] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=c8[XYZWVUTS]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c8[XYZWVUTS] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c8[XYZWVUTS] m=string[ab]	[😀 W] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c8[XYZWVUTS] m=string[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c8[XYZWVUTS] m=c3[a ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c8[XYZWVUTS] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c8[XYZWVUTS] m=string[a b]	[😀ZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c8[XYZWVUTS] m=string[b ]	[😀ZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c8[XYZWVUTS] m=c1[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c8[XYZWVUTS] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=c3[XYZ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c3[XYZ] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c3[XYZ] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c3[XYZ] m=string[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c3[XYZ] m=c3[a ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c3[XYZ] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c3[XYZ] m=string[a b]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c3[XYZ] m=string[b ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c3[XYZ] m=c1[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c3[XYZ] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=string[XY]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XY] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XY] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XY] m=string[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XY] m=c3[a ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XY] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XY] m=string[a b]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XY] m=string[b ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XY] m=c1[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XY] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[] m=string[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[] m=c3[a ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[] m=string[a b]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[] m=string[b ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[] m=c1[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=c1[X]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c1[X] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c1[X] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c1[X] m=string[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c1[X] m=c3[a ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c1[X] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c1[X] m=string[a b]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c1[X] m=string[b ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c1[X] m=c1[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=c1[X] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=string[XYZWV   ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XYZWV   ] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XYZWV   ] m=string[ab]	[😀 W] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XYZWV   ] m=string[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XYZWV   ] m=c3[a ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XYZWV   ] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XYZWV   ] m=string[a b]	[😀ZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XYZWV   ] m=string[b ]	[😀ZW] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XYZWV   ] m=c1[ ]	[😀Zb] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[XYZWV   ] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=string[ Y ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[ Y ] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[ Y ] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[ Y ] m=string[ ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[ Y ] m=c3[a ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[ Y ] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[ Y ] m=string[a b]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[ Y ] m=string[b ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[ Y ] m=c1[ ]	[😀 b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[ Y ] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=string[😀]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[😀] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[😀] m=string[ab]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[😀] m=string[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[😀] m=c3[a ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[😀] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[😀] m=string[a b]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[😀] m=string[b ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[😀] m=c1[ ]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=string[😀] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=n5[98765]	[😀7b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=n5[98765] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=n5[98765] m=string[ab]	[😀 6] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=n5[98765] m=string[ ]	[😀7b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=n5[98765] m=c3[a ]	[😀7b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=n5[98765] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=n5[98765] m=string[a b]	[😀76] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=n5[98765] m=string[b ]	[😀76] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=n5[98765] m=c1[ ]	[😀7b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=n5[98765] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a WITH w.	a=c4[😀 b] w=d[11111111]	[😀1b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=d[11111111] m=string[a]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=d[11111111] m=string[ab]	[😀 1] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=d[11111111] m=string[ ]	[😀1b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=d[11111111] m=c3[a ]	[😀1b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=d[11111111] m=string[]	[😀 b] sy-subrc=4
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=d[11111111] m=string[a b]	[😀11] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=d[11111111] m=string[b ]	[😀11] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=d[11111111] m=c1[ ]	[😀1b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c4[😀 b] w=d[11111111] m=string[c]	[😀 b] sy-subrc=4
+OVERLAY a+o(l) WITH w.	a=c10[ ab cd ef ] o=i[0] l=i[1] w=string[XYZWVUTS]	[Xab cd ef ] sy-subrc=0
+OVERLAY a+o(l) WITH w.	a=c10[ ab cd ef ] o=i[0] l=i[3] w=string[XYZWVUTS]	[Xab cd ef ] sy-subrc=0
+OVERLAY a+o(l) WITH w.	a=c10[ ab cd ef ] o=i[2] l=i[5] w=string[XYZWVUTS]	[ abYcdVef ] sy-subrc=0
+OVERLAY a+o(l) WITH w.	a=c10[ ab cd ef ] o=i[2] l=i[8] w=string[XYZWVUTS]	[ abYcdVefS] sy-subrc=0
+OVERLAY a+o(l) WITH w.	a=c10[ ab cd ef ] o=i[8] l=i[2] w=string[XYZWVUTS]	[ ab cd efY] sy-subrc=0
+OVERLAY a+o(l) WITH w.	a=c10[ ab cd ef ] o=i[4] l=i[6] w=string[XYZWVUTS]	[ ab cdZefU] sy-subrc=0
+OVERLAY a+o(l) WITH w.	a=c10[ ab cd ef ] o=i[0] l=i[10] w=string[XYZWVUTS]	[XabWcdTef ] sy-subrc=0
+OVERLAY a+o WITH w.	a=c10[ ab cd ef ] o=i[0] w=string[XYZWVUTS]	[XabWcdTef ] sy-subrc=0
+OVERLAY a(l) WITH w.	a=c10[ ab cd ef ] l=i[1] w=string[XYZWVUTS]	[Xab cd ef ] sy-subrc=0
+OVERLAY a(l) WITH w.	a=c10[ ab cd ef ] l=i[3] w=string[XYZWVUTS]	[Xab cd ef ] sy-subrc=0
+OVERLAY a(l) WITH w.	a=c10[ ab cd ef ] l=i[10] w=string[XYZWVUTS]	[XabWcdTef ] sy-subrc=0
