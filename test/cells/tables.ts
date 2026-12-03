@@ -490,6 +490,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "count_functions.tsv": builtInFunction("i"),
     "contains_functions.tsv": predicateFunction,
     "replace_functions.tsv": builtInFunction("string"),
+    "escape_functions.tsv": builtInFunction("string"),
     "find_statement.tsv": searchStatement,
     "replace_statement.tsv": searchStatement,
   },
@@ -535,9 +536,10 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 
 /**
  * The tables that do not run end to end: IN takes an internal table, and the cells of the options that read the session
- * wait for the end-to-end runner to start a program with a user setup.
+ * wait for the end-to-end runner to start a program with a user setup; escape_units.tsv lists the result for one code
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "template_session.tsv", "template_timezone.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "template_session.tsv", "template_timezone.tsv"];
 
 export function runGroup(group: keyof typeof GROUPS): void {
   for (const [name, table] of Object.entries(GROUPS[group])) {

@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace).
+Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping).
 
 ## Case mapping
 
@@ -614,6 +614,90 @@ MODE] [{RESPECTING|IGNORING} CASE] [REPLACEMENT COUNT rcnt] [REPLACEMENT OFFSET 
 
 - An argument that is an expression (a template, a calculation, a nested function) is not part of the cells; the order
   in which arguments are evaluated is settled with step 9 of the milestone.
+
+### Compiler status
+
+Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+
+## Escaping
+
+The function `escape( val = … format = … )` (`abenescape_functions`): `val` with the special characters of a markup
+language, a URL or URI, JSON, a regular expression, a string template or a script replaced by escape sequences, by
+the rule the format names. The formats are the constants `E_*` of `CL_ABAP_FORMAT`.
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`escape_units.tsv`](../../runtime/go/abap/testdata/escape_units.tsv) | 47,478 | one code unit of the Basic Multilingual Plane through each of the 34 formats: every code unit for the formats that change few of them, a sample (the units below 0x300, every 61st and those around the borders of the ranges) for the others |
+| [`escape_functions.tsv`](../../runtime/go/abap/testdata/escape_functions.tsv) | 2,272 | whole texts through every format: blanks and empty texts, every character-like kind of `val`, control characters, a NUL character, characters outside the Basic Multilingual Plane and halves of a pair, the blank after an escape in the CSS formats, the examples of the keyword documentation, values that are no format, the order of the checks, expressions as `val` |
+
+Both run on the generic path (`runtime/go/abap/escape_test.go`); the second also end to end (`test/cells/`). A code
+unit that is not printable is written `\u{hhhh}` in a cell, and so is half a pair of surrogates; every other
+character stands for itself. In `escape_units.tsv` a code unit that no row lists is returned as it is, for the
+formats of the line `# full:`; for the others only the sampled units are specified.
+
+### Operands and result
+
+| Argument | Valid | Taken as |
+|---|---|---|
+| `val` | character-like: data objects, literals, subfields, string expressions, templates, character-like functions | without trailing blanks for `c`, `n`, `d`, `t`; a `string` as it is |
+| `format` | a data object of type `i`: a literal, a constant or a variable; no expression and no other type | the value of a constant `E_*` of `CL_ABAP_FORMAT` |
+
+The result is a `string`. Both arguments are required; `escape` sets neither `sy-subrc` nor `sy-fdpos`. A `val` that
+is not character-like, a `format` of another type than `i` and an expression as `format` are syntax errors. `val` is
+evaluated first (a subfield outside its field raises `CX_SY_RANGE_OUT_OF_BOUNDS` before the format is looked at), then
+`format` is checked: a value that is no constant of `CL_ABAP_FORMAT` raises `CX_SY_STRG_PAR_VAL`, also for an empty
+`val`.
+
+### The formats
+
+A text is handled code unit by code unit, in UTF-16; a unit that a rule does not list stays. Hex digits are written
+as the table says: *HH* upper case, *hh* lower case.
+
+| Value | Constant | Rule |
+|---|---|---|
+| 0 | `E_XML_TEXT` | `&` to `&amp;`, `<` to `&lt;` |
+| 1 | `E_XML_ATTR` | as 0, and `"` to `&quot;`, `'` to `&apos;`, TAB to `&#9;`, LF to `&#xA;`, CR to `&#xD;` |
+| 2, 3 | `E_XML_ATTR_DQ`, `E_XML_ATTR_SQ` | as 1 without the apostrophe (2) or without the quotation mark (3) |
+| 4 | `E_HTML_TEXT` | `&`, `<` and `>` (`&gt;`) |
+| 5 | `E_HTML_ATTR` | as 4, and `"` to `&quot;`, `'` to `&#39;` |
+| 6, 7 | `E_HTML_ATTR_DQ`, `E_HTML_ATTR_SQ` | as 5 without the apostrophe (6) or without the quotation mark (7) |
+| 8 | `E_HTML_JS` | `"` and `'` and `\` prefixed with `\`; TAB, LF, CR, BS, FF as `\t \n \r \b \f`; every other unit below 0x20 as `\xHH` |
+| 10 | `E_HTML_JS_HTML` | `& < > " '` as 5, the rest as 8 |
+| 12 | `E_URL` | every unit but `0-9 a-z A-Z` and ``! $ ' ( ) * + , - . _ & / : ; = ? @`` as `%HH`; from 0x80 on the bytes of its UTF-8 form, each as `%HH` |
+| 14 | `E_URL_FULL` | as 12, keeping only ``! $ ' ( ) * + , - . _`` |
+| 16 | `E_URI` | as 12, keeping the characters of 12 and `~ # [ ]` |
+| 18 | `E_URI_FULL` | as 12, keeping only `- . _ ~` |
+| 33 | `E_URI_1` | as 12, keeping ``! $ ( ) * + , - . _ ; = @ ~ [ ]``, and the apostrophe doubled (`''`) |
+| 35, 36 | `E_URI_LC`, `E_URI_FULL_LC` | as 16 and 18 with *hh* lower case |
+| 20, 40 | `E_REGEX`, `E_PCRE` | `\b \t \n \v \f \r` for the units 8 to 13; `$ ( ) * + . ? [ \ ] ^ { | }` prefixed with `\` |
+| 41 | `E_PCRE_EXTENDED` | as 40, and a blank, `#`, U+0085, U+200E, U+200F, U+2028 and U+2029 prefixed with `\` |
+| 22 | `E_STRING_TPL` | `\ { | }` prefixed with `\`; TAB, LF, CR as `\t \n \r` |
+| 24 | `E_JSON_STRING` | `"` and `\` prefixed with `\`; the units 8, 9, 10, 12, 13 as `\b \t \n \f \r`; every other unit below 0x20 as `\uHHHH` |
+| 39 | `E_JSON_STRING_NU` | as 24, and every unit from 0x80 on as `\uHHHH` |
+| 26 | `E_XSS_ML` | `&` to `&amp;`, `<` to `&lt;`, `>` to `&gt;`; `0-9 a-z A-Z , - . _` stay; the control characters (below 0x20 but TAB, LF and CR, and 0x7F to 0x9F) become `&#xfffd;`; every other unit below 0x100 `&#xhh;` (one digit below 0x10); the units from 0x100 stay, but U+2028 and U+2029 become `&#x2028;` and `&#x2029;` |
+| 27, 25 | `E_XSS_ML_NU`, `E_XSS_ML_7B` | as 26, but with `&#xhhhh;` for every unit from 0x100 (27), or leaving every unit from 0x80 on (25) |
+| 28 | `E_XSS_JS` | `0-9 a-z A-Z , . _` stay; every other unit below 0x100 as `\xhh`; the units from 0x100 stay, but U+2028 and U+2029 become ` ` and ` ` |
+| 29, 23 | `E_XSS_JS_NU`, `E_XSS_JS_7B` | as 28, but with `\uhhhh` for every unit from 0x100 (29), or leaving every unit from 0x80 on (23) |
+| 30 | `E_XSS_CSS` | `0-9 a-z A-Z` stay; every other unit below 0x100 as `\hh`; the units from 0x100 stay, but U+2028 and U+2029 become `\2028` and `\2029`. A blank follows an escape when the next character of `val` is a hex digit (`0-9 a-f A-F`) |
+| 31, 21 | `E_XSS_CSS_NU`, `E_XSS_CSS_7B` | as 30, but with `\hhhh` for every unit from 0x100 (31), or leaving every unit from 0x80 on (21) |
+| 32 | `E_XSS_URL` | `0-9 a-z A-Z * - . _` stay; every other unit as `%hh`, from 0x80 on the bytes of its UTF-8 form |
+| 19 | `E_XSS_URL_7B` | as 32, but leaving every unit from 0x80 on |
+
+- **NUL.** The formats 0 to 7 drop a NUL character; every other format keeps it as its rule says (`%00`, `\x00`,
+  `\u0000`, `&#xfffd;`).
+- **Surrogates.** The URL and URI formats (12, 14, 16, 18, 33, 35, 36 and 32) convert a pair of surrogates to one
+  character and write its four UTF-8 bytes (U+1F600 is `%F0%9F%98%80`); a half of a pair on its own raises
+  `CX_SY_CONVERSION_CODEPAGE_EX`. Every other format treats the code units one by one: the pair stays whole where a
+  rule leaves units from 0x100 on, and the `_NU` formats write both halves (`&#xd83d;&#xde00;`, `😀`,
+  `\d83d\de00`, `😀` for 39).
+- **Formats that name no constant.** A value that `CL_ABAP_FORMAT` has no constant for raises `CX_SY_STRG_PAR_VAL`,
+  the values 17, 34, 37 and 38 among them.
+
+### Open points
+
+- The values 17, 34, 37 and 38 are not specified as formats (see above); the cells say `CX_SY_STRG_PAR_VAL`.
 
 ### Compiler status
 
