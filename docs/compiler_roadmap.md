@@ -231,7 +231,7 @@ through the dump, and the lowering imports nothing from abaplint.
      `calculation_contexts.tsv` and `comparison_expr.tsv`. Done 2026-11-30: `nmax`, `nmin`, `round` and `rescale`
      ([spec/calculation.md](spec/calculation.md), "Functions"), 17,849 cells in `calculation.tsv`,
      `calculation_contexts.tsv`, `comparison_expr.tsv`, `special_calculation.tsv` and `special_comparison_expr.tsv`;
-     44 of them, with an `f` set from the text `-0.0`, are pending on that conversion. Not compiled yet; end to end,
+     the 44 with an `f` set from the text `-0.0` pass since 2026-12-03. Not compiled yet; end to end,
      the cells with a `dec`, `prec` or `mode` of another type than `i` are pending, as abaplint rejects them
      (arcanist123/abaplint#88). Done 2026-11-30: `log10` in `f` and `decfloat34`, and the trigonometric and
      hyperbolic functions in `f` ([spec/calculation.md](spec/calculation.md), "Calculation type f" and "Functions"),
@@ -305,9 +305,17 @@ through the dump, and the lowering imports nothing from abaplint.
      cells pass, all of them syntax errors, two with the whole field of a `utclong` are refused by abaplint
      (arcanist123/abaplint#93) and every other cell is unsupported. The cells of fields typed through a data element come
      with the data elements (step 6)
-   - what is specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
-     and the 72 pending cells (7 conversions, 65 `VALUE` start values). `IS INITIAL` and the string, byte and bit
-     operators with `sy-fdpos` run on the generic path since 2026-11-29
+   - what was specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
+     and the 72 pending cells (7 conversions, 65 `VALUE` start values). Done 2026-12-03: all of them run on the
+     generic path and in the end-to-end runner of `value_literal.tsv`, and no cell of `testdata/pending/` is left.
+     `EXACT` of a data object is `abap.ConvertExact` (`exact.go`): the special values of the cells of
+     `special_calculation.tsv` (252 cells) and a numeric value that the move rounds, `CX_SY_CONVERSION_ROUNDING`;
+     the other checks of the lossless assignment (valid and suitable values per kind) stay to be specified with their
+     cells. `boolc( )`, `xsdbool( )` and `utclong_current( )` are operands of the generic path's test runner only,
+     they are not compiled yet. The start values of `VALUE` are `abap.MustStart` (`start.go`). The last second of
+     9999-12-31 is the largest time stamp, a text `-0.0` and `-1E-400` give the negative zero in `f`, and an `f`
+     operand keeps the sign of a zero when a calculation in `decfloat34` takes it over (`nmax( )`, `nmin( )`).
+     `IS INITIAL` and the string, byte and bit operators with `sy-fdpos` run on the generic path since 2026-11-29
    - the open points of the specifications: a sum with an inexact interim result into a `string`, `ipow( )` with a
      special exponent for the other bases, `DO n TIMES` with a special result and with a value beyond the range of
      `i`; and, written down as a refusal at build time with its cells, a numeric function as the right operand of a
@@ -461,10 +469,10 @@ Done:
   for it: the test fails when an unlisted cell differs, when a listed one passes and when a listed line is no pending
   cell any more; `go test ./abap -update-pending` rewrites the lists, and `go test ./abap -run Table -v` shows the
   counts. `go test ./abap` shows none of them otherwise
-  - pending: 7 cells, the conversions of `conversion.tsv` below
-  - unsupported: 11,315 cells, those of the predicates and string, byte and bit operators, the case mapping, string
-    templates, the numeric functions the runtime lacks, `EXACT` of a data object, `boolc( )`, `xsdbool( )` and
-    `utclong_current( )`
+  - pending: none since 2026-12-03 (7 cells of `conversion.tsv` and 56 with an `f` of `-0.0` before)
+  - unsupported (2026-11-28): 11,315 cells, those of the predicates and string, byte and bit operators, the case
+    mapping, string templates, the numeric functions the runtime lacks, `EXACT` of a data object, `boolc( )`,
+    `xsdbool( )` and `utclong_current( )`; none of these is unsupported on the generic path any more
   - found on the way and fixed: a `d` compared with a `string` kept the trailing blanks, so the `d` of 2024-02-29
     did not equal `` `20240229 ` ``, against the cell of `comparison_expr.tsv`. Both operands are expected to lose
     their trailing blanks ([spec/comparison.md](spec/comparison.md))
@@ -482,11 +490,11 @@ Done:
     predicates and string, byte and bit operators, the case mapping, string templates, `CONV`, `EXACT`, the numeric
     functions the compiler lacks, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, inline declarations and field symbols
   - `value_literal.tsv` says what each valid declaration starts with (2026-11-28), and `conversion.tsv` has cells for
-    two rules the runtime lacks. Pending, not implemented yet: 65 `VALUE`
+    two rules the runtime lacked. Done 2026-12-03: 65 `VALUE`
     start values that differ from a move of the literal (a number literal for `xstring`, 41 cells, twelve of which
-    raise `CX_SY_CONVERSION_OVERFLOW` today; zero in a decimal floating point type; an empty literal for `d` and `t`;
-    one time stamp), and 7 conversions (the last second of 9999-12-31 into `utclong`, `-0.0` and `-1E-400` into `f`)
-    ([spec/conversion.md](spec/conversion.md), "The literal of VALUE" and "Known gaps"). The 797 cells of
+    raised `CX_SY_CONVERSION_OVERFLOW`; zero in a decimal floating point type and in `f`; an empty literal for `d` and
+    `t`; one time stamp), and 7 conversions (the last second of 9999-12-31 into `utclong`, `-0.0` and `-1E-400` into
+    `f`) ([spec/conversion.md](spec/conversion.md), "The literal of VALUE"). The 797 cells of
     `template_options.tsv` whose options did not parse are unsupported like the other template cells since
     2026-11-29 (PR abaplint#4853, see step 4)
   - `test/contexts.test.ts` and `test/comparison_expr.test.ts` are gone: the runner runs every cell they ran

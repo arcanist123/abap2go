@@ -1,6 +1,6 @@
 import { BuildError, InternalError } from "./errors";
 import {
-  IRArithOp, IRComparand, IRCompareOp, IRCondition, IRData, IRExpr, IRFunction, IRRoot, IRSource, IRStatement,
+  IRArithOp, IRComparand, IRCompareOp, IRCondition, IRData, IRLiteral, IRExpr, IRFunction, IRRoot, IRSource, IRStatement,
   IRResult, IRSubstring, IRTarget, IRType, IRVariable,
 } from "./ir";
 
@@ -66,7 +66,7 @@ function cells(blocks: IRStatement[][]): string[] {
     // moved into its data object as part of the cell
     const declare = data.flatMap(d => statement({ ...d, value: undefined }));
     const values = data.filter(d => d.value !== undefined)
-      .map(d => `${goName(d.variable)} = ${convert(d.value!, d.variable.type)}`);
+      .map(d => `${goName(d.variable)} = ${start(d.value!, d.variable.type)}`);
     return [
       "",
       `func cell${k}(session *abap.Session) {`,
@@ -353,7 +353,7 @@ function statementOnly(s: IRStatement): string[] {
     case "data": {
       const init = s.value === undefined
         ? `abap.Initial(${goTypeValue(s.variable.type)}).(${goType(s.variable.type)})`
-        : convert(s.value, s.variable.type);
+        : start(s.value, s.variable.type);
       return [`${goName(s.variable)} := ${init}`, `_ = ${goName(s.variable)}`];
     }
     case "move":
@@ -521,6 +521,17 @@ function convert(source: IRSource, to: IRType): string {
     return operand(source);
   }
   return `abap.MustConvert[${goType(to)}](${typeValue(source)}, ${operand(source)}, ${goTypeValue(to)})`;
+}
+
+/** The start value of a data object declared with VALUE literal: abap.MustStart (docs/spec/conversion.md, "The literal of VALUE"). */
+function start(source: IRLiteral, to: IRType): string {
+  if (source.empty && to.kind === "t") {
+    return `abap.Initial(${goTypeValue(to)}).(${goType(to)})`; // '' starts a t with zeros, not a blank and five zeros
+  }
+  if (sameType(source.type, to)) {
+    return operand(source);
+  }
+  return `abap.MustStart[${goType(to)}](${typeValue(source)}, ${operand(source)}, ${goTypeValue(to)})`;
 }
 
 /** The abap.Type of a source or target: that of a subfield, function or result comes from its temporary. */

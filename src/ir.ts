@@ -76,6 +76,8 @@ export interface IRLiteral {
   type: IRType;
   /** The characters of a c or string literal, the decimal digits (with sign) of an integer. */
   value: string;
+  /** The text field literal '', which holds one blank. */
+  empty?: true;
 }
 
 /** A variable, by its ABAP name (lower case). */

@@ -295,6 +295,22 @@ func (p *exprParser) primary() *cellNode {
 			t, v := x.value()
 			return MustValueOf(Strlen(t, v.(string)))
 		})
+	case tok == "boolc(" || tok == "xsdbool(":
+		c := p.equivalence()
+		p.expect(")")
+		return leaf(func() (Type, any) {
+			text := " "
+			if c() {
+				text = "X"
+			}
+			if tok == "boolc(" {
+				return TypeString, FromUTF8(text)
+			}
+			return TypeC(1), FromUTF8(text)
+		})
+	case tok == "utclong_current(":
+		p.expect(")")
+		return leaf(func() (Type, any) { return TypeUtclong, UtclongCurrent() })
 	case tok == "CONV":
 		return p.conversion()
 	case strings.HasPrefix(tok, "|"):

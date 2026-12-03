@@ -449,7 +449,11 @@ func (o operand) eval(c *calc) num {
 	case CalcF:
 		return num{f: mustConvert(o.t, o.v, TypeF).(float64)}
 	case CalcDecfloat34:
-		return num{d: mustConvert(o.t, o.v, TypeDecfloat34).(Decfloat).decimal()}
+		d := mustConvert(o.t, o.v, TypeDecfloat34).(Decfloat).decimal()
+		if f, ok := o.v.(float64); ok && o.t.Kind == KindF && f == 0 && math.Signbit(f) {
+			d.neg = true // an f operand keeps the sign of a zero in the calculation, unlike the move of the data object
+		}
+		return num{d: d}
 	}
 	return num{d: pOperand(o.t, o.v)}
 }

@@ -287,9 +287,9 @@ That is not checked yet.
 
 ## Known gaps
 
-- **Specified on 2026-11-28, not implemented yet:** the largest time stamp for a time within the last second of
-  9999-12-31, the negative zero of `-0.0` and `-1E-400` in f, and the start values of `VALUE` that differ from a
-  move. Their cells are listed in `runtime/go/abap/testdata/pending/` and `testdata/compiled/`.
+- The rules specified on 2026-11-28 (the largest time stamp for a time within the last second of 9999-12-31, the
+  negative zero of `-0.0` and `-1E-400` in f, and the start values of `VALUE` that differ from a move) are
+  implemented since 2026-12-03.
 - **b and s** are implemented, but the compiler cannot declare them yet: abaplint does not type them, so a
   declaration with a DDIC type such as INT1 or INT2 is a build error for now.
 - The compiler uses the cells for `=` between variables and literals, `VALUE` and `out->write( )`. Other places
