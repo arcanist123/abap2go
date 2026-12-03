@@ -291,7 +291,13 @@ through the dump, and the lowering imports nothing from abaplint.
        cells (`bit_functions.tsv`, `bit_statement.tsv`), every one passing on the generic path. Not compiled yet; end to end
        every cell is unsupported. The position and value follow the conversion table for `f` and decimal floating point
        values (decision in [aot_for_abap.md](aot_for_abap.md), "Documentation enforced behaviour")
-     - time stamps: `utclong_add`, `utclong_diff`, `utclong_current`
+     - time stamps: `utclong_add`, `utclong_diff`, `utclong_current`. Done 2026-12-03: [spec/functions.md](spec/functions.md),
+       "Time stamps", 1,823 cells (`utclong_add_functions.tsv`, `utclong_diff_functions.tsv`, `utclong_diff_targets.tsv`),
+       every one passing on the generic path; `utclong_current( )` has no cells, its test is in the runtime. Not compiled
+       yet; end to end every cell is unsupported, but five with a `minutes` that is not an `int8`, which abaplint refuses
+       (arcanist123/abaplint#97). `days`, `hours`, `minutes` and `seconds` follow the conversion table for
+       `f` and decimal floating point values (decision in [aot_for_abap.md](aot_for_abap.md), "Documentation enforced
+       behaviour")
    - `DESCRIBE FIELD`: `spec/describe.md` and its cells
    - what is specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
      and the 72 pending cells (7 conversions, 65 `VALUE` start values). `IS INITIAL` and the string, byte and bit

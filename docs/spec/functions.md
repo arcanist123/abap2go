@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits).
+Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits), [time stamps](#time-stamps).
 
 ## Case mapping
 
@@ -776,3 +776,96 @@ bit and `sy-subrc` is 0. `val` is converted from `i` by the conversion table, `c
 
 Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
 
+## Time stamps
+
+The functions `utclong_add( )` (`abenutclong_add`), `utclong_diff( )` (`abenutclong_diff`) and `utclong_current( )`
+(`abenutclong_current`) of the time stamp type `utclong` ([storage.md](storage.md), "utclong"). A time stamp is a number
+of ticks of 100 ns since 0001-01-01 00:00:00, up to 9999-12-31 23:59:59.9999999; the initial value is taken as the
+smallest time stamp, 0001-01-01 00:00:00.0000000, by all three functions.
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`utclong_add_functions.tsv`](../../runtime/go/abap/testdata/utclong_add_functions.tsv) | 1,537 | `utclong_add( )` with one parameter on 14 time stamps (the initial value, the first and last ticks, the reform of the calendar, 1500-02-29, the end of the calendar) and many values of days, hours, minutes and seconds around every border; every kind of numeric argument for each parameter; several parameters, the order of their steps and of their checks; the last second of the calendar |
+| [`utclong_diff_functions.tsv`](../../runtime/go/abap/testdata/utclong_diff_functions.tsv) | 202 | `utclong_diff( )` on every pair of those 14 time stamps, and with `low` before `high` in the call |
+| [`utclong_diff_targets.tsv`](../../runtime/go/abap/testdata/utclong_diff_targets.tsv) | 84 | the result of `utclong_diff( )` assigned to a data object of 14 other types |
+
+All run on the generic path (`runtime/go/abap/timestamp_test.go`). `utclong_current( )` has no cells, its value being
+the time of the run; the test of the runtime checks its range, its resolution and its order. The notation of the
+decfloat34 results is that of the cells of [`conversion.tsv`](../../runtime/go/abap/testdata/conversion.tsv): one digit,
+the other digits of the coefficient, and the exponent of the first digit, so `4.3200E+0004` is 43200 written as the
+coefficient 43200 and the exponent 0.
+
+### Operands
+
+| Argument | Valid | Taken as |
+|---|---|---|
+| `val` of `utclong_add`, `high` and `low` of `utclong_diff` | a data object of the type `utclong`, or a function or a functional method call that gives one | the time stamp, the initial value as the smallest |
+| `days`, `hours` | a numeric expression position of type `i`: any numeric operand, converted to `i` | the conversion table of `i` |
+| `minutes` | the same, of type `int8` | the conversion table of `int8` |
+| `seconds` | the same, of type `decfloat34` | the conversion table of `decfloat34`, then rounded, see below |
+
+`val` is mandatory and at least one of the other parameters must be given, each at most once, in any order. A `val`,
+`high` or `low` of the types `c`, `string`, `d`, `t`, `p`, `i` or of a time stamp in a `p` (`timestamp`,
+`timestampl`), a `utclong` as one of the numeric parameters, `utclong_diff( )` with `IS INITIAL` and a call without
+`val` or without any parameter are syntax errors.
+
+### `utclong_add`
+
+1. **Ticks.** The time stamp is added to as a number of ticks, a day being 864,000,000,000 of them, so the days that the
+   change from the Julian to the Gregorian calendar left out are not seen: one day after `1582-10-04 12:00:00` is
+   `1582-10-15 12:00:00`, 100 ns after `1582-10-04 23:59:59.9999999` is `1582-10-15 00:00:00.0000000`, and one day before
+   `1582-10-15 12:00:00` is `1582-10-04 12:00:00`. The result is a `utclong`, never the initial value: the initial
+   value with 0 days gives `0001-01-01 00:00:00.0000000`.
+2. **The steps.** The given parameters are taken one at a time in the order `days`, `hours`, `minutes`, `seconds`,
+   whatever the order in the call: the value is converted, added, and the sum checked, then the next. A sum before
+   0001-01-01 00:00:00.0000000 or beyond 9999-12-31 23:59:59.9999999 raises `CX_SY_ARITHMETIC_OVERFLOW`, so it does
+   where a later step would have brought the time stamp back: `days = 1 minutes = -1440` on the largest time stamp
+   raises it, `days = -1 hours = 24` does not. A conversion that fails raises its exception (`CX_SY_CONVERSION_OVERFLOW`
+   for a value beyond `i` or `int8` and for an `f` infinity or NaN, `CX_SY_CONVERSION_NO_NUMBER` for a decfloat infinity
+   or NaN and a text that is no number, as in the conversion table), and what comes after the failing parameter, in
+   this order, is not looked at.
+3. **The seconds** are converted to `decfloat34` and rounded to seven decimals, half away from zero: `0.00000005` is
+   one tick, `-0.00000005` minus one tick, `0.00000004` nothing, `0.00000015` two ticks. An infinity, a NaN and a number
+   beyond every time stamp (more than 315,538,070,400 s) raise `CX_SY_ARITHMETIC_OVERFLOW`; an `f` or decfloat that
+   is a number is converted as every other.
+4. **The last second of the calendar** is the largest time stamp: a result from `9999-12-31 23:59:59.0000000` on is
+   `9999-12-31 23:59:59.9999999` ([conversion.md](conversion.md), "utclong"). Only the result is changed, not the
+   sum of a step before the last: `9999-12-30 23:59:59.5` with `days = 1 seconds = -1` is `9999-12-31 23:59:58.5000000`,
+   with `seconds = -0.5` it is `9999-12-31 23:59:59.9999999`.
+
+### `utclong_diff`
+
+- The result is `high` minus `low` in seconds, exact, as `decfloat34`: positive if `high` is the later time stamp, 0 for
+  equal ones, else negative. The largest, with the initial value as `low`, is 315,538,070,399.9999999 s. No
+  exception arises for the valid time stamps that a program can hold.
+- The scale of the result is the shortest one: the fraction has no trailing zeros and the exponent is not above 0.
+  Ten seconds are 10 and not `1E+1`, 0.1 s is 0.1, one tick `1E-7`; the text of `STYLE = SCALE_PRESERVING` shows it,
+  the plain text and the value of a comparison do not.
+- As an operand of an arithmetic expression the function gives the calculation type `decfloat34`. Assigned or passed on,
+  the result is converted by the conversion table from `decfloat34`, the decimals not cut off: `1.1` is 1 in an `i`
+  and `1.1` in a `string`, `0.5` is 1 in an `i`, `-1.1` is `-1.10` in a `p` with two decimals and an overflow in a
+  `b`. `trunc( )` cuts them.
+
+### `utclong_current`
+
+The result is the time stamp of the system time in UTC, a `utclong` that is never the initial value. The resolution is
+that of the clock, as far as we know the usual one of a microsecond, so the seventh decimal is 0 (the keyword
+documentation says it depends on the hardware). Two calls do not give a decreasing result as long as the clock is not
+set back, and may give the same value.
+
+### Open points
+
+- An argument that is an expression (a calculation, a nested function, a text literal) is not part of the cells; the
+  order in which arguments are evaluated is settled with step 9 of the milestone. `utclong_diff( )` as an operand of a
+  calculation, of a comparison and of a template is specified by the rules of its type, `decfloat34`
+  ([calculation.md](calculation.md), [comparison.md](comparison.md), [templates.md](templates.md)).
+- A time stamp that is not valid (a `utclong` set from raw bytes) does not exist in abap2go; ABAP raises
+  `CX_SY_CONVERSION_NO_DATE_TIME` for it.
+- The time zone does not enter: `CONVERT UTCLONG` and the `TIMEZONE` option of templates shift a time stamp
+  ([templates.md](templates.md)), these functions add and subtract only.
+
+### Compiler status
+
+Not compiled yet (step 9 of the milestone). The cells are run on the generic path; end to end five cells of `utclong_add( )` are refused by abaplint, a `minutes` of the type `i`, `b`, `s` or `x` (arcanist123/abaplint#97).

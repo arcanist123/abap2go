@@ -449,6 +449,22 @@ function builtInFunction(type: string): Table {
   };
 }
 
+// expression, operands, type of the result, expected: what the expression gives, assigned to a result of that type
+const typedFunction: Table = {
+  columns: 4,
+  expected: 1,
+  cell([expression, operandColumn, type], _, n): Cell {
+    const { setup, names } = namedOperands(operandColumn, n);
+    const r = `r_${n}`;
+    setup.push(declare(r, type));
+    return {
+      setup,
+      tested: [`${r} = ${rename(expression, names, n)}.`],
+      outcome: run => run.end || run.value(r),
+    };
+  },
+};
+
 // a UTF-16 code unit and its lower case
 const caseLower: Table = {
   columns: 2,
@@ -492,6 +508,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "replace_functions.tsv": builtInFunction("string"),
     "escape_functions.tsv": builtInFunction("string"),
     "bit_functions.tsv": builtInFunction("xstring"),
+    "utclong_add_functions.tsv": builtInFunction("utclong"),
+    "utclong_diff_functions.tsv": builtInFunction("decfloat34"),
+    "utclong_diff_targets.tsv": typedFunction,
     "bit_statement.tsv": searchStatement,
     "find_statement.tsv": searchStatement,
     "replace_statement.tsv": searchStatement,
