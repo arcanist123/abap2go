@@ -3,7 +3,7 @@
 # gives, in [], or EXC:<class>. A code unit that is listed in no row is expected to be returned as it is. The formats of the line `# full:`
 # are listed for every code unit of the Basic Multilingual Plane; for the others (which change most of them) the units
 # below 0x300, every 61st one and those around 0x7F0 to 0x810, 0x2020 to 0x2030, 0xD7F0 to 0xE010 and from 0xFFF0 on are listed.
-# full: 
+# full: 0 1 2 3 4 5 6 7 8 10 19 20 21 22 23 24 25 26 28 30 40 41
 0	0000	[]
 0	0026	[&amp;]
 0	003C	[&lt;]
@@ -47480,5 +47480,7 @@
 41	007C	[\|]
 41	007D	[\}]
 41	0085	[\\u{0085}]
+41	200E	[\‎]
+41	200F	[\‏]
 41	2028	[\\u{2028}]
 41	2029	[\\u{2029}]
