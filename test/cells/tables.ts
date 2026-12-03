@@ -347,6 +347,49 @@ const substringTarget: Table = {
   },
 };
 
+// statement, operands, expected: the data object a after the statement and, where it sets sy-subrc, sy-subrc; the end of the
+// program by a runtime error is DUMP:<name>
+function statementOn(setsSubrc: boolean): Table {
+  return {
+    columns: 3,
+    expected: 1,
+    cell([statement, operandColumn], _, n): Cell {
+      const { setup, names } = namedOperands(operandColumn, n);
+      const a = `a_${n}`;
+      const rc = `rc_${n}`;
+      setup.push(declare(rc, "i"));
+      return {
+        setup,
+        tested: [`${rename(statement, names, n)}`, `${rc} = sy-subrc.`],
+        outcome: run => {
+          if (run.end.startsWith("DUMP:")) return run.end;
+          const subrc = setsSubrc && run.end === "" ? ` sy-subrc=${run.value(rc)}` : "";
+          return (run.end === "" ? run.value(a) : `${run.end},${run.value(a)}`) + subrc;
+        },
+      };
+    },
+  };
+}
+
+// statement, operands, expected: the fields t1, t2, ... after the statement, each in [], and sy-subrc
+const splitStatement: Table = {
+  columns: 3,
+  expected: 1,
+  cell([statement, operandColumn], _, n): Cell {
+    const { setup, names } = namedOperands(operandColumn, n);
+    const rc = `rc_${n}`;
+    setup.push(declare(rc, "i"));
+    const targets = names.filter(name => /^t\d$/.test(name));
+    const bracketed = (value: string) => (value.startsWith("[") ? value : `[${value}]`);
+    return {
+      setup,
+      tested: [`${rename(statement, names, n)}`, `${rc} = sy-subrc.`],
+      outcome: run => run.end !== "" ? run.end
+        : `${targets.map(name => bracketed(run.value(`${name}_${n}`))).join(" ")} sy-subrc=${run.value(rc)}`,
+    };
+  },
+};
+
 // expression, operands, expected: what the expression gives, assigned to a result of the type
 function builtInFunction(type: string): Table {
   return {
@@ -392,6 +435,16 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "distance.tsv": builtInFunction("i"),
     "parts_functions.tsv": builtInFunction("string"),
     "substring_search.tsv": builtInFunction("string"),
+    "condense_functions.tsv": builtInFunction("string"),
+    "shift_functions.tsv": builtInFunction("string"),
+    "translate_functions.tsv": builtInFunction("string"),
+    "condense_statement.tsv": statementOn(false),
+    "shift_statement.tsv": statementOn(true),
+    "translate_statement.tsv": statementOn(false),
+    "overlay_statement.tsv": statementOn(true),
+    "concatenate_statement.tsv": statementOn(true),
+    "split_statement.tsv": splitStatement,
+    "segment_function.tsv": builtInFunction("string"),
   },
   conversion: {
     "conversion.tsv": conversion,

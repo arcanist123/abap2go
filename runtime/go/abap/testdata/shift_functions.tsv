@@ -1,0 +1,1097 @@
+# The functions shift_left and shift_right, see docs/spec/functions.md.
+# Columns: expression, operands, expected: the string, in [], `r = <expression>.` gives, or EXC:<class>.
+# Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv.
+shift_left( a )	a=c8[ab cd]	[ab cd]
+shift_left( val = a places = p )	a=c8[ab cd] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[ab cd] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[ab cd] p=i[0]	[ab cd]
+shift_left( val = a circular = p )	a=c8[ab cd] p=i[0]	[ab cd]
+shift_left( val = a places = p )	a=c8[ab cd] p=i[1]	[b cd]
+shift_left( val = a circular = p )	a=c8[ab cd] p=i[1]	[b cda]
+shift_left( val = a places = p )	a=c8[ab cd] p=i[2]	[ cd]
+shift_left( val = a circular = p )	a=c8[ab cd] p=i[2]	[ cdab]
+shift_left( val = a places = p )	a=c8[ab cd] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[ab cd] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[ab cd] p=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[ab cd] p=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[ab cd] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[ab cd] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[ab cd] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[ab cd] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[]	[ab cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[ ]	[ab cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=c1[ ]	[ab cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[a]	[b cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[ab]	[ cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=c3[a ]	[b cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[a ]	[ab cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[ a]	[ab cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[abab]	[ab cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[😀]	[ab cd]
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[ab cd]	[]
+shift_left( val = a sub = s )	a=c8[ab cd] s=string[A]	[ab cd]
+shift_left( a )	a=c8[  ab   cd  ]	[ab   c]
+shift_left( val = a places = p )	a=c8[  ab   cd  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[  ab   cd  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[  ab   cd  ] p=i[0]	[  ab   c]
+shift_left( val = a circular = p )	a=c8[  ab   cd  ] p=i[0]	[  ab   c]
+shift_left( val = a places = p )	a=c8[  ab   cd  ] p=i[1]	[ ab   c]
+shift_left( val = a circular = p )	a=c8[  ab   cd  ] p=i[1]	[ ab   c ]
+shift_left( val = a places = p )	a=c8[  ab   cd  ] p=i[2]	[ab   c]
+shift_left( val = a circular = p )	a=c8[  ab   cd  ] p=i[2]	[ab   c  ]
+shift_left( val = a places = p )	a=c8[  ab   cd  ] p=i[7]	[c]
+shift_left( val = a circular = p )	a=c8[  ab   cd  ] p=i[7]	[c  ab   ]
+shift_left( val = a places = p )	a=c8[  ab   cd  ] p=i[8]	[]
+shift_left( val = a circular = p )	a=c8[  ab   cd  ] p=i[8]	[  ab   c]
+shift_left( val = a places = p )	a=c8[  ab   cd  ] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[  ab   cd  ] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[  ab   cd  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[  ab   cd  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[ ]	[ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=c1[ ]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[a]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[ab]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=c3[a ]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[a ]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[ a]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[abab]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[😀]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[ab cd]	[  ab   c]
+shift_left( val = a sub = s )	a=c8[  ab   cd  ] s=string[A]	[  ab   c]
+shift_left( a )	a=c8[]	[]
+shift_left( val = a places = p )	a=c8[] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[] p=i[0]	[]
+shift_left( val = a circular = p )	a=c8[] p=i[0]	[]
+shift_left( val = a places = p )	a=c8[] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[] p=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[] p=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c8[] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c8[] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=c8[] s=string[]	[]
+shift_left( val = a sub = s )	a=c8[] s=string[ ]	[]
+shift_left( val = a sub = s )	a=c8[] s=c1[ ]	[]
+shift_left( val = a sub = s )	a=c8[] s=string[a]	[]
+shift_left( val = a sub = s )	a=c8[] s=string[ab]	[]
+shift_left( val = a sub = s )	a=c8[] s=c3[a ]	[]
+shift_left( val = a sub = s )	a=c8[] s=string[a ]	[]
+shift_left( val = a sub = s )	a=c8[] s=string[ a]	[]
+shift_left( val = a sub = s )	a=c8[] s=string[abab]	[]
+shift_left( val = a sub = s )	a=c8[] s=string[😀]	[]
+shift_left( val = a sub = s )	a=c8[] s=string[ab cd]	[]
+shift_left( val = a sub = s )	a=c8[] s=string[A]	[]
+shift_left( a )	a=c1[a]	[a]
+shift_left( val = a places = p )	a=c1[a] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c1[a] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c1[a] p=i[0]	[a]
+shift_left( val = a circular = p )	a=c1[a] p=i[0]	[a]
+shift_left( val = a places = p )	a=c1[a] p=i[1]	[]
+shift_left( val = a circular = p )	a=c1[a] p=i[1]	[a]
+shift_left( val = a places = p )	a=c1[a] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c1[a] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c1[a] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c1[a] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=c1[a] s=string[]	[a]
+shift_left( val = a sub = s )	a=c1[a] s=string[ ]	[a]
+shift_left( val = a sub = s )	a=c1[a] s=c1[ ]	[a]
+shift_left( val = a sub = s )	a=c1[a] s=string[a]	[]
+shift_left( val = a sub = s )	a=c1[a] s=string[ab]	[a]
+shift_left( val = a sub = s )	a=c1[a] s=c3[a ]	[]
+shift_left( val = a sub = s )	a=c1[a] s=string[a ]	[a]
+shift_left( val = a sub = s )	a=c1[a] s=string[ a]	[a]
+shift_left( val = a sub = s )	a=c1[a] s=string[abab]	[a]
+shift_left( val = a sub = s )	a=c1[a] s=string[😀]	[a]
+shift_left( val = a sub = s )	a=c1[a] s=string[ab cd]	[a]
+shift_left( val = a sub = s )	a=c1[a] s=string[A]	[a]
+shift_left( a )	a=c1[ ]	[]
+shift_left( val = a places = p )	a=c1[ ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c1[ ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c1[ ] p=i[0]	[]
+shift_left( val = a circular = p )	a=c1[ ] p=i[0]	[]
+shift_left( val = a places = p )	a=c1[ ] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c1[ ] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c1[ ] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c1[ ] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c1[ ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c1[ ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=c1[ ] s=string[]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=string[ ]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=c1[ ]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=string[a]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=string[ab]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=c3[a ]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=string[a ]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=string[ a]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=string[abab]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=string[😀]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=string[ab cd]	[]
+shift_left( val = a sub = s )	a=c1[ ] s=string[A]	[]
+shift_left( a )	a=string[  ab   cd  ]	[ab   cd  ]
+shift_left( val = a places = p )	a=string[  ab   cd  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[  ab   cd  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[  ab   cd  ] p=i[0]	[  ab   cd  ]
+shift_left( val = a circular = p )	a=string[  ab   cd  ] p=i[0]	[  ab   cd  ]
+shift_left( val = a places = p )	a=string[  ab   cd  ] p=i[1]	[ ab   cd  ]
+shift_left( val = a circular = p )	a=string[  ab   cd  ] p=i[1]	[ ab   cd   ]
+shift_left( val = a places = p )	a=string[  ab   cd  ] p=i[2]	[ab   cd  ]
+shift_left( val = a circular = p )	a=string[  ab   cd  ] p=i[2]	[ab   cd    ]
+shift_left( val = a places = p )	a=string[  ab   cd  ] p=i[10]	[ ]
+shift_left( val = a circular = p )	a=string[  ab   cd  ] p=i[10]	[   ab   cd ]
+shift_left( val = a places = p )	a=string[  ab   cd  ] p=i[11]	[]
+shift_left( val = a circular = p )	a=string[  ab   cd  ] p=i[11]	[  ab   cd  ]
+shift_left( val = a places = p )	a=string[  ab   cd  ] p=i[12]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[  ab   cd  ] p=i[12]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[  ab   cd  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[  ab   cd  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[ ]	[ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=c1[ ]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[a]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[ab]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=c3[a ]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[a ]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[ a]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[abab]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[😀]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[ab cd]	[  ab   cd  ]
+shift_left( val = a sub = s )	a=string[  ab   cd  ] s=string[A]	[  ab   cd  ]
+shift_left( a )	a=string[ab cd ]	[ab cd ]
+shift_left( val = a places = p )	a=string[ab cd ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[ab cd ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[ab cd ] p=i[0]	[ab cd ]
+shift_left( val = a circular = p )	a=string[ab cd ] p=i[0]	[ab cd ]
+shift_left( val = a places = p )	a=string[ab cd ] p=i[1]	[b cd ]
+shift_left( val = a circular = p )	a=string[ab cd ] p=i[1]	[b cd a]
+shift_left( val = a places = p )	a=string[ab cd ] p=i[2]	[ cd ]
+shift_left( val = a circular = p )	a=string[ab cd ] p=i[2]	[ cd ab]
+shift_left( val = a places = p )	a=string[ab cd ] p=i[5]	[ ]
+shift_left( val = a circular = p )	a=string[ab cd ] p=i[5]	[ ab cd]
+shift_left( val = a places = p )	a=string[ab cd ] p=i[6]	[]
+shift_left( val = a circular = p )	a=string[ab cd ] p=i[6]	[ab cd ]
+shift_left( val = a places = p )	a=string[ab cd ] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[ab cd ] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[ab cd ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[ab cd ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[]	[ab cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[ ]	[ab cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=c1[ ]	[ab cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[a]	[b cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[ab]	[ cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=c3[a ]	[b cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[a ]	[ab cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[ a]	[ab cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[abab]	[ab cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[😀]	[ab cd ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[ab cd]	[ ]
+shift_left( val = a sub = s )	a=string[ab cd ] s=string[A]	[ab cd ]
+shift_left( a )	a=string[]	[]
+shift_left( val = a places = p )	a=string[] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[] p=i[0]	[]
+shift_left( val = a circular = p )	a=string[] p=i[0]	[]
+shift_left( val = a places = p )	a=string[] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=string[] s=string[]	[]
+shift_left( val = a sub = s )	a=string[] s=string[ ]	[]
+shift_left( val = a sub = s )	a=string[] s=c1[ ]	[]
+shift_left( val = a sub = s )	a=string[] s=string[a]	[]
+shift_left( val = a sub = s )	a=string[] s=string[ab]	[]
+shift_left( val = a sub = s )	a=string[] s=c3[a ]	[]
+shift_left( val = a sub = s )	a=string[] s=string[a ]	[]
+shift_left( val = a sub = s )	a=string[] s=string[ a]	[]
+shift_left( val = a sub = s )	a=string[] s=string[abab]	[]
+shift_left( val = a sub = s )	a=string[] s=string[😀]	[]
+shift_left( val = a sub = s )	a=string[] s=string[ab cd]	[]
+shift_left( val = a sub = s )	a=string[] s=string[A]	[]
+shift_left( a )	a=string[   ]	[]
+shift_left( val = a places = p )	a=string[   ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[   ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[   ] p=i[0]	[   ]
+shift_left( val = a circular = p )	a=string[   ] p=i[0]	[   ]
+shift_left( val = a places = p )	a=string[   ] p=i[1]	[  ]
+shift_left( val = a circular = p )	a=string[   ] p=i[1]	[   ]
+shift_left( val = a places = p )	a=string[   ] p=i[2]	[ ]
+shift_left( val = a circular = p )	a=string[   ] p=i[2]	[   ]
+shift_left( val = a places = p )	a=string[   ] p=i[3]	[]
+shift_left( val = a circular = p )	a=string[   ] p=i[3]	[   ]
+shift_left( val = a places = p )	a=string[   ] p=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[   ] p=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[   ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[   ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=string[   ] s=string[]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=string[ ]	[]
+shift_left( val = a sub = s )	a=string[   ] s=c1[ ]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=string[a]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=string[ab]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=c3[a ]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=string[a ]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=string[ a]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=string[abab]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=string[😀]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=string[ab cd]	[   ]
+shift_left( val = a sub = s )	a=string[   ] s=string[A]	[   ]
+shift_left( a )	a=string[ a]	[a]
+shift_left( val = a places = p )	a=string[ a] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[ a] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[ a] p=i[0]	[ a]
+shift_left( val = a circular = p )	a=string[ a] p=i[0]	[ a]
+shift_left( val = a places = p )	a=string[ a] p=i[1]	[a]
+shift_left( val = a circular = p )	a=string[ a] p=i[1]	[a ]
+shift_left( val = a places = p )	a=string[ a] p=i[2]	[]
+shift_left( val = a circular = p )	a=string[ a] p=i[2]	[ a]
+shift_left( val = a places = p )	a=string[ a] p=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[ a] p=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[ a] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[ a] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=string[ a] s=string[]	[ a]
+shift_left( val = a sub = s )	a=string[ a] s=string[ ]	[a]
+shift_left( val = a sub = s )	a=string[ a] s=c1[ ]	[ a]
+shift_left( val = a sub = s )	a=string[ a] s=string[a]	[ a]
+shift_left( val = a sub = s )	a=string[ a] s=string[ab]	[ a]
+shift_left( val = a sub = s )	a=string[ a] s=c3[a ]	[ a]
+shift_left( val = a sub = s )	a=string[ a] s=string[a ]	[ a]
+shift_left( val = a sub = s )	a=string[ a] s=string[ a]	[]
+shift_left( val = a sub = s )	a=string[ a] s=string[abab]	[ a]
+shift_left( val = a sub = s )	a=string[ a] s=string[😀]	[ a]
+shift_left( val = a sub = s )	a=string[ a] s=string[ab cd]	[ a]
+shift_left( val = a sub = s )	a=string[ a] s=string[A]	[ a]
+shift_left( a )	a=n5[01234]	[01234]
+shift_left( val = a places = p )	a=n5[01234] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=n5[01234] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=n5[01234] p=i[0]	[01234]
+shift_left( val = a circular = p )	a=n5[01234] p=i[0]	[01234]
+shift_left( val = a places = p )	a=n5[01234] p=i[1]	[1234]
+shift_left( val = a circular = p )	a=n5[01234] p=i[1]	[12340]
+shift_left( val = a places = p )	a=n5[01234] p=i[2]	[234]
+shift_left( val = a circular = p )	a=n5[01234] p=i[2]	[23401]
+shift_left( val = a places = p )	a=n5[01234] p=i[4]	[4]
+shift_left( val = a circular = p )	a=n5[01234] p=i[4]	[40123]
+shift_left( val = a places = p )	a=n5[01234] p=i[5]	[]
+shift_left( val = a circular = p )	a=n5[01234] p=i[5]	[01234]
+shift_left( val = a places = p )	a=n5[01234] p=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=n5[01234] p=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=n5[01234] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=n5[01234] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=n5[01234] s=string[]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=string[ ]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=c1[ ]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=string[a]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=string[ab]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=c3[a ]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=string[a ]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=string[ a]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=string[abab]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=string[😀]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=string[ab cd]	[01234]
+shift_left( val = a sub = s )	a=n5[01234] s=string[A]	[01234]
+shift_left( a )	a=d[20240229]	[20240229]
+shift_left( val = a places = p )	a=d[20240229] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=d[20240229] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=d[20240229] p=i[0]	[20240229]
+shift_left( val = a circular = p )	a=d[20240229] p=i[0]	[20240229]
+shift_left( val = a places = p )	a=d[20240229] p=i[1]	[0240229]
+shift_left( val = a circular = p )	a=d[20240229] p=i[1]	[02402292]
+shift_left( val = a places = p )	a=d[20240229] p=i[2]	[240229]
+shift_left( val = a circular = p )	a=d[20240229] p=i[2]	[24022920]
+shift_left( val = a places = p )	a=d[20240229] p=i[7]	[9]
+shift_left( val = a circular = p )	a=d[20240229] p=i[7]	[92024022]
+shift_left( val = a places = p )	a=d[20240229] p=i[8]	[]
+shift_left( val = a circular = p )	a=d[20240229] p=i[8]	[20240229]
+shift_left( val = a places = p )	a=d[20240229] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=d[20240229] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=d[20240229] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=d[20240229] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=d[20240229] s=string[]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=string[ ]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=c1[ ]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=string[a]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=string[ab]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=c3[a ]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=string[a ]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=string[ a]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=string[abab]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=string[😀]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=string[ab cd]	[20240229]
+shift_left( val = a sub = s )	a=d[20240229] s=string[A]	[20240229]
+shift_left( a )	a=t[123456]	[123456]
+shift_left( val = a places = p )	a=t[123456] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=t[123456] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=t[123456] p=i[0]	[123456]
+shift_left( val = a circular = p )	a=t[123456] p=i[0]	[123456]
+shift_left( val = a places = p )	a=t[123456] p=i[1]	[23456]
+shift_left( val = a circular = p )	a=t[123456] p=i[1]	[234561]
+shift_left( val = a places = p )	a=t[123456] p=i[2]	[3456]
+shift_left( val = a circular = p )	a=t[123456] p=i[2]	[345612]
+shift_left( val = a places = p )	a=t[123456] p=i[5]	[6]
+shift_left( val = a circular = p )	a=t[123456] p=i[5]	[612345]
+shift_left( val = a places = p )	a=t[123456] p=i[6]	[]
+shift_left( val = a circular = p )	a=t[123456] p=i[6]	[123456]
+shift_left( val = a places = p )	a=t[123456] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=t[123456] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=t[123456] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=t[123456] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=t[123456] s=string[]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=string[ ]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=c1[ ]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=string[a]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=string[ab]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=c3[a ]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=string[a ]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=string[ a]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=string[abab]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=string[😀]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=string[ab cd]	[123456]
+shift_left( val = a sub = s )	a=t[123456] s=string[A]	[123456]
+shift_left( a )	a=c10[a😀 b]	[a😀 b]
+shift_left( val = a places = p )	a=c10[a😀 b] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c10[a😀 b] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c10[a😀 b] p=i[0]	[a😀 b]
+shift_left( val = a circular = p )	a=c10[a😀 b] p=i[0]	[a😀 b]
+shift_left( val = a places = p )	a=c10[a😀 b] p=i[1]	[😀 b]
+shift_left( val = a circular = p )	a=c10[a😀 b] p=i[1]	[😀 ba]
+shift_left( val = a places = p )	a=c10[a😀 b] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c10[a😀 b] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c10[a😀 b] p=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c10[a😀 b] p=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c10[a😀 b] p=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c10[a😀 b] p=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=c10[a😀 b] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=c10[a😀 b] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[]	[a😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[ ]	[a😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=c1[ ]	[a😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[a]	[😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[ab]	[a😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=c3[a ]	[😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[a ]	[a😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[ a]	[a😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[abab]	[a😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[😀]	[a😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[ab cd]	[a😀 b]
+shift_left( val = a sub = s )	a=c10[a😀 b] s=string[A]	[a😀 b]
+shift_left( a )	a=string[a😀b]	[a😀b]
+shift_left( val = a places = p )	a=string[a😀b] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[a😀b] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[a😀b] p=i[0]	[a😀b]
+shift_left( val = a circular = p )	a=string[a😀b] p=i[0]	[a😀b]
+shift_left( val = a places = p )	a=string[a😀b] p=i[1]	[😀b]
+shift_left( val = a circular = p )	a=string[a😀b] p=i[1]	[😀ba]
+shift_left( val = a places = p )	a=string[a😀b] p=i[3]	[b]
+shift_left( val = a circular = p )	a=string[a😀b] p=i[3]	[ba😀]
+shift_left( val = a places = p )	a=string[a😀b] p=i[4]	[]
+shift_left( val = a circular = p )	a=string[a😀b] p=i[4]	[a😀b]
+shift_left( val = a places = p )	a=string[a😀b] p=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[a😀b] p=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[a😀b] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[a😀b] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=string[a😀b] s=string[]	[a😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=string[ ]	[a😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=c1[ ]	[a😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=string[a]	[😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=string[ab]	[a😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=c3[a ]	[😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=string[a ]	[a😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=string[ a]	[a😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=string[abab]	[a😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=string[😀]	[a😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=string[ab cd]	[a😀b]
+shift_left( val = a sub = s )	a=string[a😀b] s=string[A]	[a😀b]
+shift_left( a )	a=string[a  b  ]	[a  b  ]
+shift_left( val = a places = p )	a=string[a  b  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[a  b  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[a  b  ] p=i[0]	[a  b  ]
+shift_left( val = a circular = p )	a=string[a  b  ] p=i[0]	[a  b  ]
+shift_left( val = a places = p )	a=string[a  b  ] p=i[1]	[  b  ]
+shift_left( val = a circular = p )	a=string[a  b  ] p=i[1]	[  b  a]
+shift_left( val = a places = p )	a=string[a  b  ] p=i[2]	[ b  ]
+shift_left( val = a circular = p )	a=string[a  b  ] p=i[2]	[ b  a ]
+shift_left( val = a places = p )	a=string[a  b  ] p=i[5]	[ ]
+shift_left( val = a circular = p )	a=string[a  b  ] p=i[5]	[ a  b ]
+shift_left( val = a places = p )	a=string[a  b  ] p=i[6]	[]
+shift_left( val = a circular = p )	a=string[a  b  ] p=i[6]	[a  b  ]
+shift_left( val = a places = p )	a=string[a  b  ] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[a  b  ] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[a  b  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[a  b  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[]	[a  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[ ]	[a  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=c1[ ]	[a  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[a]	[  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[ab]	[a  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=c3[a ]	[  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[a ]	[a  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[ a]	[a  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[abab]	[a  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[😀]	[a  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[ab cd]	[a  b  ]
+shift_left( val = a sub = s )	a=string[a  b  ] s=string[A]	[a  b  ]
+shift_left( a )	a=string[a　b  ]	[a　b  ]
+shift_left( val = a places = p )	a=string[a　b  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[a　b  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[a　b  ] p=i[0]	[a　b  ]
+shift_left( val = a circular = p )	a=string[a　b  ] p=i[0]	[a　b  ]
+shift_left( val = a places = p )	a=string[a　b  ] p=i[1]	[　b  ]
+shift_left( val = a circular = p )	a=string[a　b  ] p=i[1]	[　b  a]
+shift_left( val = a places = p )	a=string[a　b  ] p=i[2]	[b  ]
+shift_left( val = a circular = p )	a=string[a　b  ] p=i[2]	[b  a　]
+shift_left( val = a places = p )	a=string[a　b  ] p=i[4]	[ ]
+shift_left( val = a circular = p )	a=string[a　b  ] p=i[4]	[ a　b ]
+shift_left( val = a places = p )	a=string[a　b  ] p=i[5]	[]
+shift_left( val = a circular = p )	a=string[a　b  ] p=i[5]	[a　b  ]
+shift_left( val = a places = p )	a=string[a　b  ] p=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[a　b  ] p=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[a　b  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[a　b  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[]	[a　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[ ]	[a　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=c1[ ]	[a　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[a]	[　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[ab]	[a　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=c3[a ]	[　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[a ]	[a　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[ a]	[a　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[abab]	[a　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[😀]	[a　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[ab cd]	[a　b  ]
+shift_left( val = a sub = s )	a=string[a　b  ] s=string[A]	[a　b  ]
+shift_right( a )	a=c8[ab cd]	[ab cd]
+shift_right( val = a places = p )	a=c8[ab cd] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[ab cd] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[ab cd] p=i[0]	[ab cd]
+shift_right( val = a circular = p )	a=c8[ab cd] p=i[0]	[ab cd]
+shift_right( val = a places = p )	a=c8[ab cd] p=i[1]	[ab c]
+shift_right( val = a circular = p )	a=c8[ab cd] p=i[1]	[dab c]
+shift_right( val = a places = p )	a=c8[ab cd] p=i[2]	[ab ]
+shift_right( val = a circular = p )	a=c8[ab cd] p=i[2]	[cdab ]
+shift_right( val = a places = p )	a=c8[ab cd] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[ab cd] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[ab cd] p=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[ab cd] p=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[ab cd] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[ab cd] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[ab cd] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[ab cd] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[ ]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=c1[ ]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[a]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[ab]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=c3[a ]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[a ]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[ a]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[abab]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[😀]	[ab cd]
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[ab cd]	[]
+shift_right( val = a sub = s )	a=c8[ab cd] s=string[A]	[ab cd]
+shift_right( a )	a=c8[  ab   cd  ]	[  ab   c]
+shift_right( val = a places = p )	a=c8[  ab   cd  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[  ab   cd  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[  ab   cd  ] p=i[0]	[  ab   c]
+shift_right( val = a circular = p )	a=c8[  ab   cd  ] p=i[0]	[  ab   c]
+shift_right( val = a places = p )	a=c8[  ab   cd  ] p=i[1]	[  ab   ]
+shift_right( val = a circular = p )	a=c8[  ab   cd  ] p=i[1]	[c  ab   ]
+shift_right( val = a places = p )	a=c8[  ab   cd  ] p=i[2]	[  ab  ]
+shift_right( val = a circular = p )	a=c8[  ab   cd  ] p=i[2]	[ c  ab  ]
+shift_right( val = a places = p )	a=c8[  ab   cd  ] p=i[7]	[ ]
+shift_right( val = a circular = p )	a=c8[  ab   cd  ] p=i[7]	[ ab   c ]
+shift_right( val = a places = p )	a=c8[  ab   cd  ] p=i[8]	[]
+shift_right( val = a circular = p )	a=c8[  ab   cd  ] p=i[8]	[  ab   c]
+shift_right( val = a places = p )	a=c8[  ab   cd  ] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[  ab   cd  ] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[  ab   cd  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[  ab   cd  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[ ]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=c1[ ]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[a]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[ab]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=c3[a ]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[a ]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[ a]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[abab]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[😀]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[ab cd]	[  ab   c]
+shift_right( val = a sub = s )	a=c8[  ab   cd  ] s=string[A]	[  ab   c]
+shift_right( a )	a=c8[]	[]
+shift_right( val = a places = p )	a=c8[] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[] p=i[0]	[]
+shift_right( val = a circular = p )	a=c8[] p=i[0]	[]
+shift_right( val = a places = p )	a=c8[] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[] p=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[] p=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c8[] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c8[] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=c8[] s=string[]	[]
+shift_right( val = a sub = s )	a=c8[] s=string[ ]	[]
+shift_right( val = a sub = s )	a=c8[] s=c1[ ]	[]
+shift_right( val = a sub = s )	a=c8[] s=string[a]	[]
+shift_right( val = a sub = s )	a=c8[] s=string[ab]	[]
+shift_right( val = a sub = s )	a=c8[] s=c3[a ]	[]
+shift_right( val = a sub = s )	a=c8[] s=string[a ]	[]
+shift_right( val = a sub = s )	a=c8[] s=string[ a]	[]
+shift_right( val = a sub = s )	a=c8[] s=string[abab]	[]
+shift_right( val = a sub = s )	a=c8[] s=string[😀]	[]
+shift_right( val = a sub = s )	a=c8[] s=string[ab cd]	[]
+shift_right( val = a sub = s )	a=c8[] s=string[A]	[]
+shift_right( a )	a=c1[a]	[a]
+shift_right( val = a places = p )	a=c1[a] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c1[a] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c1[a] p=i[0]	[a]
+shift_right( val = a circular = p )	a=c1[a] p=i[0]	[a]
+shift_right( val = a places = p )	a=c1[a] p=i[1]	[]
+shift_right( val = a circular = p )	a=c1[a] p=i[1]	[a]
+shift_right( val = a places = p )	a=c1[a] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c1[a] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c1[a] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c1[a] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=c1[a] s=string[]	[a]
+shift_right( val = a sub = s )	a=c1[a] s=string[ ]	[a]
+shift_right( val = a sub = s )	a=c1[a] s=c1[ ]	[a]
+shift_right( val = a sub = s )	a=c1[a] s=string[a]	[]
+shift_right( val = a sub = s )	a=c1[a] s=string[ab]	[a]
+shift_right( val = a sub = s )	a=c1[a] s=c3[a ]	[]
+shift_right( val = a sub = s )	a=c1[a] s=string[a ]	[a]
+shift_right( val = a sub = s )	a=c1[a] s=string[ a]	[a]
+shift_right( val = a sub = s )	a=c1[a] s=string[abab]	[a]
+shift_right( val = a sub = s )	a=c1[a] s=string[😀]	[a]
+shift_right( val = a sub = s )	a=c1[a] s=string[ab cd]	[a]
+shift_right( val = a sub = s )	a=c1[a] s=string[A]	[a]
+shift_right( a )	a=c1[ ]	[]
+shift_right( val = a places = p )	a=c1[ ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c1[ ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c1[ ] p=i[0]	[]
+shift_right( val = a circular = p )	a=c1[ ] p=i[0]	[]
+shift_right( val = a places = p )	a=c1[ ] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c1[ ] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c1[ ] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c1[ ] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c1[ ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c1[ ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=c1[ ] s=string[]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=string[ ]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=c1[ ]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=string[a]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=string[ab]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=c3[a ]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=string[a ]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=string[ a]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=string[abab]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=string[😀]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=string[ab cd]	[]
+shift_right( val = a sub = s )	a=c1[ ] s=string[A]	[]
+shift_right( a )	a=string[  ab   cd  ]	[  ab   cd]
+shift_right( val = a places = p )	a=string[  ab   cd  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[  ab   cd  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[  ab   cd  ] p=i[0]	[  ab   cd  ]
+shift_right( val = a circular = p )	a=string[  ab   cd  ] p=i[0]	[  ab   cd  ]
+shift_right( val = a places = p )	a=string[  ab   cd  ] p=i[1]	[  ab   cd ]
+shift_right( val = a circular = p )	a=string[  ab   cd  ] p=i[1]	[   ab   cd ]
+shift_right( val = a places = p )	a=string[  ab   cd  ] p=i[2]	[  ab   cd]
+shift_right( val = a circular = p )	a=string[  ab   cd  ] p=i[2]	[    ab   cd]
+shift_right( val = a places = p )	a=string[  ab   cd  ] p=i[10]	[ ]
+shift_right( val = a circular = p )	a=string[  ab   cd  ] p=i[10]	[ ab   cd   ]
+shift_right( val = a places = p )	a=string[  ab   cd  ] p=i[11]	[]
+shift_right( val = a circular = p )	a=string[  ab   cd  ] p=i[11]	[  ab   cd  ]
+shift_right( val = a places = p )	a=string[  ab   cd  ] p=i[12]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[  ab   cd  ] p=i[12]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[  ab   cd  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[  ab   cd  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[ ]	[  ab   cd]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=c1[ ]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[a]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[ab]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=c3[a ]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[a ]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[ a]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[abab]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[😀]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[ab cd]	[  ab   cd  ]
+shift_right( val = a sub = s )	a=string[  ab   cd  ] s=string[A]	[  ab   cd  ]
+shift_right( a )	a=string[ab cd ]	[ab cd]
+shift_right( val = a places = p )	a=string[ab cd ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[ab cd ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[ab cd ] p=i[0]	[ab cd ]
+shift_right( val = a circular = p )	a=string[ab cd ] p=i[0]	[ab cd ]
+shift_right( val = a places = p )	a=string[ab cd ] p=i[1]	[ab cd]
+shift_right( val = a circular = p )	a=string[ab cd ] p=i[1]	[ ab cd]
+shift_right( val = a places = p )	a=string[ab cd ] p=i[2]	[ab c]
+shift_right( val = a circular = p )	a=string[ab cd ] p=i[2]	[d ab c]
+shift_right( val = a places = p )	a=string[ab cd ] p=i[5]	[a]
+shift_right( val = a circular = p )	a=string[ab cd ] p=i[5]	[b cd a]
+shift_right( val = a places = p )	a=string[ab cd ] p=i[6]	[]
+shift_right( val = a circular = p )	a=string[ab cd ] p=i[6]	[ab cd ]
+shift_right( val = a places = p )	a=string[ab cd ] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[ab cd ] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[ab cd ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[ab cd ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[ ]	[ab cd]
+shift_right( val = a sub = s )	a=string[ab cd ] s=c1[ ]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[a]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[ab]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=c3[a ]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[a ]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[ a]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[abab]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[😀]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[ab cd]	[ab cd ]
+shift_right( val = a sub = s )	a=string[ab cd ] s=string[A]	[ab cd ]
+shift_right( a )	a=string[]	[]
+shift_right( val = a places = p )	a=string[] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[] p=i[0]	[]
+shift_right( val = a circular = p )	a=string[] p=i[0]	[]
+shift_right( val = a places = p )	a=string[] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[] p=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[] p=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=string[] s=string[]	[]
+shift_right( val = a sub = s )	a=string[] s=string[ ]	[]
+shift_right( val = a sub = s )	a=string[] s=c1[ ]	[]
+shift_right( val = a sub = s )	a=string[] s=string[a]	[]
+shift_right( val = a sub = s )	a=string[] s=string[ab]	[]
+shift_right( val = a sub = s )	a=string[] s=c3[a ]	[]
+shift_right( val = a sub = s )	a=string[] s=string[a ]	[]
+shift_right( val = a sub = s )	a=string[] s=string[ a]	[]
+shift_right( val = a sub = s )	a=string[] s=string[abab]	[]
+shift_right( val = a sub = s )	a=string[] s=string[😀]	[]
+shift_right( val = a sub = s )	a=string[] s=string[ab cd]	[]
+shift_right( val = a sub = s )	a=string[] s=string[A]	[]
+shift_right( a )	a=string[   ]	[]
+shift_right( val = a places = p )	a=string[   ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[   ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[   ] p=i[0]	[   ]
+shift_right( val = a circular = p )	a=string[   ] p=i[0]	[   ]
+shift_right( val = a places = p )	a=string[   ] p=i[1]	[  ]
+shift_right( val = a circular = p )	a=string[   ] p=i[1]	[   ]
+shift_right( val = a places = p )	a=string[   ] p=i[2]	[ ]
+shift_right( val = a circular = p )	a=string[   ] p=i[2]	[   ]
+shift_right( val = a places = p )	a=string[   ] p=i[3]	[]
+shift_right( val = a circular = p )	a=string[   ] p=i[3]	[   ]
+shift_right( val = a places = p )	a=string[   ] p=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[   ] p=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[   ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[   ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=string[   ] s=string[]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=string[ ]	[]
+shift_right( val = a sub = s )	a=string[   ] s=c1[ ]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=string[a]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=string[ab]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=c3[a ]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=string[a ]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=string[ a]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=string[abab]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=string[😀]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=string[ab cd]	[   ]
+shift_right( val = a sub = s )	a=string[   ] s=string[A]	[   ]
+shift_right( a )	a=string[ a]	[ a]
+shift_right( val = a places = p )	a=string[ a] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[ a] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[ a] p=i[0]	[ a]
+shift_right( val = a circular = p )	a=string[ a] p=i[0]	[ a]
+shift_right( val = a places = p )	a=string[ a] p=i[1]	[ ]
+shift_right( val = a circular = p )	a=string[ a] p=i[1]	[a ]
+shift_right( val = a places = p )	a=string[ a] p=i[2]	[]
+shift_right( val = a circular = p )	a=string[ a] p=i[2]	[ a]
+shift_right( val = a places = p )	a=string[ a] p=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[ a] p=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[ a] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[ a] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=string[ a] s=string[]	[ a]
+shift_right( val = a sub = s )	a=string[ a] s=string[ ]	[ a]
+shift_right( val = a sub = s )	a=string[ a] s=c1[ ]	[ a]
+shift_right( val = a sub = s )	a=string[ a] s=string[a]	[ ]
+shift_right( val = a sub = s )	a=string[ a] s=string[ab]	[ a]
+shift_right( val = a sub = s )	a=string[ a] s=c3[a ]	[ ]
+shift_right( val = a sub = s )	a=string[ a] s=string[a ]	[ a]
+shift_right( val = a sub = s )	a=string[ a] s=string[ a]	[]
+shift_right( val = a sub = s )	a=string[ a] s=string[abab]	[ a]
+shift_right( val = a sub = s )	a=string[ a] s=string[😀]	[ a]
+shift_right( val = a sub = s )	a=string[ a] s=string[ab cd]	[ a]
+shift_right( val = a sub = s )	a=string[ a] s=string[A]	[ a]
+shift_right( a )	a=n5[01234]	[01234]
+shift_right( val = a places = p )	a=n5[01234] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=n5[01234] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=n5[01234] p=i[0]	[01234]
+shift_right( val = a circular = p )	a=n5[01234] p=i[0]	[01234]
+shift_right( val = a places = p )	a=n5[01234] p=i[1]	[0123]
+shift_right( val = a circular = p )	a=n5[01234] p=i[1]	[40123]
+shift_right( val = a places = p )	a=n5[01234] p=i[2]	[012]
+shift_right( val = a circular = p )	a=n5[01234] p=i[2]	[34012]
+shift_right( val = a places = p )	a=n5[01234] p=i[4]	[0]
+shift_right( val = a circular = p )	a=n5[01234] p=i[4]	[12340]
+shift_right( val = a places = p )	a=n5[01234] p=i[5]	[]
+shift_right( val = a circular = p )	a=n5[01234] p=i[5]	[01234]
+shift_right( val = a places = p )	a=n5[01234] p=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=n5[01234] p=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=n5[01234] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=n5[01234] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=n5[01234] s=string[]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=string[ ]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=c1[ ]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=string[a]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=string[ab]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=c3[a ]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=string[a ]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=string[ a]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=string[abab]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=string[😀]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=string[ab cd]	[01234]
+shift_right( val = a sub = s )	a=n5[01234] s=string[A]	[01234]
+shift_right( a )	a=d[20240229]	[20240229]
+shift_right( val = a places = p )	a=d[20240229] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=d[20240229] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=d[20240229] p=i[0]	[20240229]
+shift_right( val = a circular = p )	a=d[20240229] p=i[0]	[20240229]
+shift_right( val = a places = p )	a=d[20240229] p=i[1]	[2024022]
+shift_right( val = a circular = p )	a=d[20240229] p=i[1]	[92024022]
+shift_right( val = a places = p )	a=d[20240229] p=i[2]	[202402]
+shift_right( val = a circular = p )	a=d[20240229] p=i[2]	[29202402]
+shift_right( val = a places = p )	a=d[20240229] p=i[7]	[2]
+shift_right( val = a circular = p )	a=d[20240229] p=i[7]	[02402292]
+shift_right( val = a places = p )	a=d[20240229] p=i[8]	[]
+shift_right( val = a circular = p )	a=d[20240229] p=i[8]	[20240229]
+shift_right( val = a places = p )	a=d[20240229] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=d[20240229] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=d[20240229] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=d[20240229] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=d[20240229] s=string[]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=string[ ]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=c1[ ]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=string[a]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=string[ab]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=c3[a ]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=string[a ]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=string[ a]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=string[abab]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=string[😀]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=string[ab cd]	[20240229]
+shift_right( val = a sub = s )	a=d[20240229] s=string[A]	[20240229]
+shift_right( a )	a=t[123456]	[123456]
+shift_right( val = a places = p )	a=t[123456] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=t[123456] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=t[123456] p=i[0]	[123456]
+shift_right( val = a circular = p )	a=t[123456] p=i[0]	[123456]
+shift_right( val = a places = p )	a=t[123456] p=i[1]	[12345]
+shift_right( val = a circular = p )	a=t[123456] p=i[1]	[612345]
+shift_right( val = a places = p )	a=t[123456] p=i[2]	[1234]
+shift_right( val = a circular = p )	a=t[123456] p=i[2]	[561234]
+shift_right( val = a places = p )	a=t[123456] p=i[5]	[1]
+shift_right( val = a circular = p )	a=t[123456] p=i[5]	[234561]
+shift_right( val = a places = p )	a=t[123456] p=i[6]	[]
+shift_right( val = a circular = p )	a=t[123456] p=i[6]	[123456]
+shift_right( val = a places = p )	a=t[123456] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=t[123456] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=t[123456] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=t[123456] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=t[123456] s=string[]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=string[ ]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=c1[ ]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=string[a]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=string[ab]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=c3[a ]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=string[a ]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=string[ a]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=string[abab]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=string[😀]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=string[ab cd]	[123456]
+shift_right( val = a sub = s )	a=t[123456] s=string[A]	[123456]
+shift_right( a )	a=c10[a😀 b]	[a😀 b]
+shift_right( val = a places = p )	a=c10[a😀 b] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c10[a😀 b] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c10[a😀 b] p=i[0]	[a😀 b]
+shift_right( val = a circular = p )	a=c10[a😀 b] p=i[0]	[a😀 b]
+shift_right( val = a places = p )	a=c10[a😀 b] p=i[1]	[a😀 ]
+shift_right( val = a circular = p )	a=c10[a😀 b] p=i[1]	[ba😀 ]
+shift_right( val = a places = p )	a=c10[a😀 b] p=i[2]	[a😀]
+shift_right( val = a circular = p )	a=c10[a😀 b] p=i[2]	[ ba😀]
+shift_right( val = a places = p )	a=c10[a😀 b] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c10[a😀 b] p=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c10[a😀 b] p=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c10[a😀 b] p=i[10]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c10[a😀 b] p=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c10[a😀 b] p=i[11]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=c10[a😀 b] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=c10[a😀 b] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[ ]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=c1[ ]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[a]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[ab]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=c3[a ]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[a ]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[ a]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[abab]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[😀]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[ab cd]	[a😀 b]
+shift_right( val = a sub = s )	a=c10[a😀 b] s=string[A]	[a😀 b]
+shift_right( a )	a=string[a😀b]	[a😀b]
+shift_right( val = a places = p )	a=string[a😀b] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[a😀b] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[a😀b] p=i[0]	[a😀b]
+shift_right( val = a circular = p )	a=string[a😀b] p=i[0]	[a😀b]
+shift_right( val = a places = p )	a=string[a😀b] p=i[1]	[a😀]
+shift_right( val = a circular = p )	a=string[a😀b] p=i[1]	[ba😀]
+shift_right( val = a places = p )	a=string[a😀b] p=i[3]	[a]
+shift_right( val = a circular = p )	a=string[a😀b] p=i[3]	[😀ba]
+shift_right( val = a places = p )	a=string[a😀b] p=i[4]	[]
+shift_right( val = a circular = p )	a=string[a😀b] p=i[4]	[a😀b]
+shift_right( val = a places = p )	a=string[a😀b] p=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[a😀b] p=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[a😀b] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[a😀b] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=string[a😀b] s=string[]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=string[ ]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=c1[ ]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=string[a]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=string[ab]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=c3[a ]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=string[a ]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=string[ a]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=string[abab]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=string[😀]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=string[ab cd]	[a😀b]
+shift_right( val = a sub = s )	a=string[a😀b] s=string[A]	[a😀b]
+shift_right( a )	a=string[a  b  ]	[a  b  ]
+shift_right( val = a places = p )	a=string[a  b  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[a  b  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[a  b  ] p=i[0]	[a  b  ]
+shift_right( val = a circular = p )	a=string[a  b  ] p=i[0]	[a  b  ]
+shift_right( val = a places = p )	a=string[a  b  ] p=i[1]	[a  b ]
+shift_right( val = a circular = p )	a=string[a  b  ] p=i[1]	[ a  b ]
+shift_right( val = a places = p )	a=string[a  b  ] p=i[2]	[a  b]
+shift_right( val = a circular = p )	a=string[a  b  ] p=i[2]	[  a  b]
+shift_right( val = a places = p )	a=string[a  b  ] p=i[5]	[a]
+shift_right( val = a circular = p )	a=string[a  b  ] p=i[5]	[  b  a]
+shift_right( val = a places = p )	a=string[a  b  ] p=i[6]	[]
+shift_right( val = a circular = p )	a=string[a  b  ] p=i[6]	[a  b  ]
+shift_right( val = a places = p )	a=string[a  b  ] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[a  b  ] p=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[a  b  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[a  b  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[ ]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=c1[ ]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[a]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[ab]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=c3[a ]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[a ]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[ a]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[abab]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[😀]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[ab cd]	[a  b  ]
+shift_right( val = a sub = s )	a=string[a  b  ] s=string[A]	[a  b  ]
+shift_right( a )	a=string[a　b  ]	[a　b]
+shift_right( val = a places = p )	a=string[a　b  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[a　b  ] p=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[a　b  ] p=i[0]	[a　b  ]
+shift_right( val = a circular = p )	a=string[a　b  ] p=i[0]	[a　b  ]
+shift_right( val = a places = p )	a=string[a　b  ] p=i[1]	[a　b ]
+shift_right( val = a circular = p )	a=string[a　b  ] p=i[1]	[ a　b ]
+shift_right( val = a places = p )	a=string[a　b  ] p=i[2]	[a　b]
+shift_right( val = a circular = p )	a=string[a　b  ] p=i[2]	[  a　b]
+shift_right( val = a places = p )	a=string[a　b  ] p=i[4]	[a]
+shift_right( val = a circular = p )	a=string[a　b  ] p=i[4]	[　b  a]
+shift_right( val = a places = p )	a=string[a　b  ] p=i[5]	[]
+shift_right( val = a circular = p )	a=string[a　b  ] p=i[5]	[a　b  ]
+shift_right( val = a places = p )	a=string[a　b  ] p=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[a　b  ] p=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[a　b  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[a　b  ] p=i[100]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[ ]	[a　b]
+shift_right( val = a sub = s )	a=string[a　b  ] s=c1[ ]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[a]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[ab]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=c3[a ]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[a ]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[ a]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[abab]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[😀]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[ab cd]	[a　b  ]
+shift_right( val = a sub = s )	a=string[a　b  ] s=string[A]	[a　b  ]
+shift_left( val = a places = p )	a=string[abcdef] p=int8[2]	[cdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=int8[2]	[cdefab]
+shift_right( val = a places = p )	a=string[abcdef] p=int8[2]	[abcd]
+shift_right( val = a circular = p )	a=string[abcdef] p=int8[2]	[efabcd]
+shift_left( val = a places = p )	a=string[abcdef] p=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a circular = p )	a=string[abcdef] p=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a places = p )	a=string[abcdef] p=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a circular = p )	a=string[abcdef] p=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a places = p )	a=string[abcdef] p=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=p8.2[1.50]	[cdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=p8.2[1.50]	[cdefab]
+shift_right( val = a places = p )	a=string[abcdef] p=p8.2[1.50]	[abcd]
+shift_right( val = a circular = p )	a=string[abcdef] p=p8.2[1.50]	[efabcd]
+shift_left( val = a places = p )	a=string[abcdef] p=p8.2[2.50]	[def]
+shift_left( val = a circular = p )	a=string[abcdef] p=p8.2[2.50]	[defabc]
+shift_right( val = a places = p )	a=string[abcdef] p=p8.2[2.50]	[abc]
+shift_right( val = a circular = p )	a=string[abcdef] p=p8.2[2.50]	[defabc]
+shift_left( val = a places = p )	a=string[abcdef] p=p16.0[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a circular = p )	a=string[abcdef] p=p16.0[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a places = p )	a=string[abcdef] p=p16.0[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=p16.0[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=f[1.5]	[cdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=f[1.5]	[cdefab]
+shift_right( val = a places = p )	a=string[abcdef] p=f[1.5]	[abcd]
+shift_right( val = a circular = p )	a=string[abcdef] p=f[1.5]	[efabcd]
+shift_left( val = a places = p )	a=string[abcdef] p=f[2.5]	[def]
+shift_left( val = a circular = p )	a=string[abcdef] p=f[2.5]	[defabc]
+shift_right( val = a places = p )	a=string[abcdef] p=f[2.5]	[abc]
+shift_right( val = a circular = p )	a=string[abcdef] p=f[2.5]	[defabc]
+shift_left( val = a places = p )	a=string[abcdef] p=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a circular = p )	a=string[abcdef] p=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a places = p )	a=string[abcdef] p=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a circular = p )	a=string[abcdef] p=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a places = p )	a=string[abcdef] p=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=c3[2]	[cdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=c3[2]	[cdefab]
+shift_right( val = a places = p )	a=string[abcdef] p=c3[2]	[abcd]
+shift_right( val = a circular = p )	a=string[abcdef] p=c3[2]	[efabcd]
+shift_left( val = a places = p )	a=string[abcdef] p=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a circular = p )	a=string[abcdef] p=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a places = p )	a=string[abcdef] p=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a circular = p )	a=string[abcdef] p=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a places = p )	a=string[abcdef] p=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a circular = p )	a=string[abcdef] p=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a places = p )	a=string[abcdef] p=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a circular = p )	a=string[abcdef] p=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a places = p )	a=string[abcdef] p=string[]	[abcdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=string[]	[abcdef]
+shift_right( val = a places = p )	a=string[abcdef] p=string[]	[abcdef]
+shift_right( val = a circular = p )	a=string[abcdef] p=string[]	[abcdef]
+shift_left( val = a places = p )	a=string[abcdef] p=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a circular = p )	a=string[abcdef] p=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a places = p )	a=string[abcdef] p=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[abcdef] p=string[3-]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[abcdef] p=string[+2]	[cdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=string[+2]	[cdefab]
+shift_right( val = a places = p )	a=string[abcdef] p=string[+2]	[abcd]
+shift_right( val = a circular = p )	a=string[abcdef] p=string[+2]	[efabcd]
+shift_left( val = a places = p )	a=string[abcdef] p=string[ 3 ]	[def]
+shift_left( val = a circular = p )	a=string[abcdef] p=string[ 3 ]	[defabc]
+shift_right( val = a places = p )	a=string[abcdef] p=string[ 3 ]	[abc]
+shift_right( val = a circular = p )	a=string[abcdef] p=string[ 3 ]	[defabc]
+shift_left( val = a places = p )	a=string[abcdef] p=decfloat34[2.5]	[def]
+shift_left( val = a circular = p )	a=string[abcdef] p=decfloat34[2.5]	[defabc]
+shift_right( val = a places = p )	a=string[abcdef] p=decfloat34[2.5]	[abc]
+shift_right( val = a circular = p )	a=string[abcdef] p=decfloat34[2.5]	[defabc]
+shift_left( val = a places = p )	a=string[abcdef] p=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a circular = p )	a=string[abcdef] p=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a places = p )	a=string[abcdef] p=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a circular = p )	a=string[abcdef] p=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a places = p )	a=string[abcdef] p=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a circular = p )	a=string[abcdef] p=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a places = p )	a=string[abcdef] p=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a circular = p )	a=string[abcdef] p=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a places = p )	a=string[abcdef] p=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a circular = p )	a=string[abcdef] p=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a places = p )	a=string[abcdef] p=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a circular = p )	a=string[abcdef] p=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a places = p )	a=string[abcdef] p=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a circular = p )	a=string[abcdef] p=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a places = p )	a=string[abcdef] p=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a circular = p )	a=string[abcdef] p=decfloat16[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a places = p )	a=string[abcdef] p=n3[002]	[cdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=n3[002]	[cdefab]
+shift_right( val = a places = p )	a=string[abcdef] p=n3[002]	[abcd]
+shift_right( val = a circular = p )	a=string[abcdef] p=n3[002]	[efabcd]
+shift_left( val = a places = p )	a=string[abcdef] p=x1[02]	[cdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=x1[02]	[cdefab]
+shift_right( val = a places = p )	a=string[abcdef] p=x1[02]	[abcd]
+shift_right( val = a circular = p )	a=string[abcdef] p=x1[02]	[efabcd]
+shift_left( val = a places = p )	a=string[abcdef] p=b[2]	[cdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=b[2]	[cdefab]
+shift_right( val = a places = p )	a=string[abcdef] p=b[2]	[abcd]
+shift_right( val = a circular = p )	a=string[abcdef] p=b[2]	[efabcd]
+shift_left( val = a places = p )	a=string[abcdef] p=d[00000002]	[abcdef]
+shift_left( val = a circular = p )	a=string[abcdef] p=d[00000002]	[abcdef]
+shift_right( val = a places = p )	a=string[abcdef] p=d[00000002]	[abcdef]
+shift_right( val = a circular = p )	a=string[abcdef] p=d[00000002]	[abcdef]
+shift_left( val = a places = o )	a=c8[ab cd] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = bad )	a=c8[ab cd] bad=string[abc]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a places = 1 )	a=c8[ab cd]	[b cd]
+shift_left( val = a circular = 1 )	a=c8[ab cd]	[b cda]
+shift_left( places = 1 val = a )	a=c8[ab cd]	[b cd]
+shift_right( val = a places = 1 )	a=c8[ab cd]	[ab c]
+shift_right( val = a circular = 1 )	a=c8[ab cd]	[dab c]
+shift_left( val = a sub = ' ' )	a=c8[ab cd]	[ab cd]
+shift_left( val = a sub = ` ` )	a=c8[ab cd]	[ab cd]
+shift_left( val = a sub = '' )	a=c8[ab cd]	[ab cd]
+shift_left( val = a sub = `` )	a=c8[ab cd]	[ab cd]
+shift_right( val = a sub = ' ' )	a=c8[ab cd]	[ab cd]
+shift_right( val = a sub = ` ` )	a=c8[ab cd]	[ab cd]
+shift_right( val = `  a  ` )		[  a]
+shift_right( `  a  ` )		[  a]
+shift_left( `  a  ` )		[a  ]
+shift_left( val = a places = p )	a=string[abcdef] p=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=f[-1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=f[-1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=decfloat16[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=decfloat16[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=p8.2[3000000000.00]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=p8.2[3000000000.00]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=p8.2[-3000000000.00]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=p8.2[-3000000000.00]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=int8[2147483647]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[abcdef] p=int8[2147483647]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[abcdef] p=int8[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=int8[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=int8[-2147483648]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[abcdef] p=int8[-2147483648]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[abcdef] p=int8[-2147483649]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=int8[-2147483649]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=c12[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=c12[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=string[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_right( val = a circular = p )	a=string[abcdef] p=string[2147483648]	EXC:CX_SY_CONVERSION_OVERFLOW
+shift_left( val = a places = p )	a=string[abcdef] p=decfloat34[-0.5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[abcdef] p=decfloat34[-0.5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[abcdef] p=f[-0.5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[abcdef] p=f[-0.5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[abcdef] p=f[0.5]	[bcdef]
+shift_right( val = a circular = p )	a=string[abcdef] p=f[0.5]	[fabcde]
+shift_left( val = a places = p )	a=string[abcdef] p=p8.2[0.50]	[bcdef]
+shift_right( val = a circular = p )	a=string[abcdef] p=p8.2[0.50]	[fabcde]
+shift_left( val = a places = p )	a=string[abcdef] p=string[1.5]	[cdef]
+shift_right( val = a circular = p )	a=string[abcdef] p=string[1.5]	[efabcd]
+shift_left( val = a places = p )	a=string[abcdef] p=string[1E1]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_right( val = a circular = p )	a=string[abcdef] p=string[1E1]	EXC:CX_SY_CONVERSION_NO_NUMBER
+shift_left( val = a places = p )	a=string[abcdef] p=c3[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[abcdef] p=c3[-2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[abcdef] p=b[200]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[abcdef] p=b[200]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_left( val = a places = p )	a=string[abcdef] p=s[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+shift_right( val = a circular = p )	a=string[abcdef] p=s[-3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
