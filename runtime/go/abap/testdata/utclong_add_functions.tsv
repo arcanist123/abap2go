@@ -1,0 +1,1540 @@
+# The function utclong_add( ), see docs/spec/functions.md, "Time stamps".
+# Columns: expression, operands, expected: the time stamp `r = <expression>.` gives for r of type utclong, as YYYY-MM-DD hh:mm:ss.fffffff, or EXC:<class>.
+# Operands: name=type[value], set as in conversion.tsv; special values as in special_conversion.tsv; u=utclong[] is the initial value.
+utclong_add( val = u days = n )	u=utclong[] n=i[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[1]	0001-01-02 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[] n=i[2]	0001-01-03 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[7]	0001-01-08 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[30]	0001-01-31 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[31]	0001-02-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[365]	0002-01-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[-365]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[] n=i[366]	0002-01-02 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[1000]	0003-09-28 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[-1000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[] n=i[100000]	0274-10-15 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[-100000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[] n=i[577736]	1582-10-04 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[-577736]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[] n=i[3652058]	9999-12-29 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[3652059]	9999-12-30 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[3652060]	9999-12-31 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[] n=i[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[1]	0001-01-01 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[] n=i[12]	0001-01-01 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[23]	0001-01-01 23:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[24]	0001-01-02 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[25]	0001-01-02 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[-24]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[] n=i[100]	0001-01-05 04:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[8766]	0002-01-01 06:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[-8766]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[] n=i[87649416]	9999-12-30 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[87649417]	9999-12-30 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[1]	0001-01-01 00:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[59]	0001-01-01 00:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[60]	0001-01-01 01:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[61]	0001-01-01 01:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[1440]	0001-01-02 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[-1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[525600]	0002-01-01 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[5259492]	0011-01-01 10:12:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[5259493]	0011-01-01 10:13:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[-5259492]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[2147483648]	4084-01-22 02:08:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[1]	0001-01-01 00:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[0.5]	0001-01-01 00:00:00.5000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[0.0000001]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-0.0000001]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[0.00000004]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[0.00000005]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[0.00000006]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[0.00000015]	0001-01-01 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[0.00000025]	0001-01-01 00:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-0.00000004]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-0.00000005]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-0.00000006]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-0.00000015]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[59.9999999]	0001-01-01 00:00:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[60]	0001-01-01 00:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[86400]	0001-01-02 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[86399.9999999]	0001-01-01 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[31536000]	0002-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[315537897599]	9999-12-29 23:59:59.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[315537897600]	9999-12-30 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[315537897599.9999999]	9999-12-29 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[315537897599.99999994]	9999-12-29 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[315537897599.99999995]	9999-12-30 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[1E10]	0317-11-18 17:46:40.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[1E-8]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[] n=decfloat34[123456789.1234567891]	0004-11-29 21:33:09.1234568
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[1]	0001-01-02 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[2]	0001-01-03 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[7]	0001-01-08 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[30]	0001-01-31 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[31]	0001-02-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[365]	0002-01-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-365]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[366]	0002-01-02 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[1000]	0003-09-28 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-1000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[100000]	0274-10-15 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-100000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[577736]	1582-10-04 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-577736]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[3652058]	9999-12-29 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[3652059]	9999-12-30 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[3652060]	9999-12-31 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[1]	0001-01-01 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[12]	0001-01-01 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[23]	0001-01-01 23:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[24]	0001-01-02 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[25]	0001-01-02 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-24]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[100]	0001-01-05 04:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[8766]	0002-01-01 06:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-8766]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[87649416]	9999-12-30 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[87649417]	9999-12-30 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000000] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[1]	0001-01-01 00:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[59]	0001-01-01 00:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[60]	0001-01-01 01:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[61]	0001-01-01 01:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[1440]	0001-01-02 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[-1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[525600]	0002-01-01 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[5259492]	0011-01-01 10:12:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[5259493]	0011-01-01 10:13:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[-5259492]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[2147483648]	4084-01-22 02:08:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000000] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[1]	0001-01-01 00:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[0.5]	0001-01-01 00:00:00.5000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[0.0000001]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-0.0000001]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[0.00000004]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[0.00000005]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[0.00000006]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[0.00000015]	0001-01-01 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[0.00000025]	0001-01-01 00:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-0.00000004]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-0.00000005]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-0.00000006]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-0.00000015]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[59.9999999]	0001-01-01 00:00:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[60]	0001-01-01 00:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[86400]	0001-01-02 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[86399.9999999]	0001-01-01 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[31536000]	0002-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[315537897599]	9999-12-29 23:59:59.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[315537897600]	9999-12-30 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[315537897599.9999999]	9999-12-29 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[315537897599.99999994]	9999-12-29 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[315537897599.99999995]	9999-12-30 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[1E10]	0317-11-18 17:46:40.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[1E-8]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000000] n=decfloat34[123456789.1234567891]	0004-11-29 21:33:09.1234568
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[0]	0001-01-01 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[1]	0001-01-02 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[2]	0001-01-03 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[7]	0001-01-08 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[30]	0001-01-31 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[31]	0001-02-01 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[365]	0002-01-01 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-365]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[366]	0002-01-02 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[1000]	0003-09-28 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-1000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[100000]	0274-10-15 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-100000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[577736]	1582-10-04 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-577736]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[3652058]	9999-12-29 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[3652059]	9999-12-30 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[3652060]	9999-12-31 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[0]	0001-01-01 00:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[1]	0001-01-01 01:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[12]	0001-01-01 12:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[23]	0001-01-01 23:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[24]	0001-01-02 00:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[25]	0001-01-02 01:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-24]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[100]	0001-01-05 04:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[8766]	0002-01-01 06:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-8766]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[87649416]	9999-12-30 00:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[87649417]	9999-12-30 01:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 00:00:00.0000001] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[0]	0001-01-01 00:00:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[1]	0001-01-01 00:01:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[59]	0001-01-01 00:59:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[60]	0001-01-01 01:00:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[61]	0001-01-01 01:01:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[1440]	0001-01-02 00:00:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[-1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[525600]	0002-01-01 00:00:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[5259492]	0011-01-01 10:12:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[5259493]	0011-01-01 10:13:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[-5259492]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[2147483648]	4084-01-22 02:08:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 00:00:00.0000001] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[0]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[1]	0001-01-01 00:00:01.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[0.5]	0001-01-01 00:00:00.5000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[0.0000001]	0001-01-01 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-0.0000001]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[0.00000004]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[0.00000005]	0001-01-01 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[0.00000006]	0001-01-01 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[0.00000015]	0001-01-01 00:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[0.00000025]	0001-01-01 00:00:00.0000004
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-0.00000004]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-0.00000005]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-0.00000006]	0001-01-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-0.00000015]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[59.9999999]	0001-01-01 00:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[60]	0001-01-01 00:01:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[86400]	0001-01-02 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[86399.9999999]	0001-01-02 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[31536000]	0002-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[315537897599]	9999-12-29 23:59:59.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[315537897600]	9999-12-30 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[315537897599.9999999]	9999-12-30 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[315537897599.99999994]	9999-12-30 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[315537897599.99999995]	9999-12-30 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[1E10]	0317-11-18 17:46:40.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[1E-8]	0001-01-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 00:00:00.0000001] n=decfloat34[123456789.1234567891]	0004-11-29 21:33:09.1234569
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[0]	0001-01-01 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[1]	0001-01-02 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[-1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[2]	0001-01-03 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[7]	0001-01-08 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[30]	0001-01-31 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[31]	0001-02-01 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[365]	0002-01-01 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[-365]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[366]	0002-01-02 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[1000]	0003-09-28 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[-1000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[100000]	0274-10-15 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[-100000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[577736]	1582-10-04 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[-577736]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[3652058]	9999-12-29 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[3652059]	9999-12-30 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[3652060]	9999-12-31 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[0001-01-01 12:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[0]	0001-01-01 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[1]	0001-01-01 13:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[-1]	0001-01-01 11:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[12]	0001-01-02 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[23]	0001-01-02 11:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[24]	0001-01-02 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[25]	0001-01-02 13:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[-24]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[100]	0001-01-05 16:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[8766]	0002-01-01 18:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[-8766]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[87649416]	9999-12-30 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[87649417]	9999-12-30 13:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[0001-01-01 12:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[0]	0001-01-01 12:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[1]	0001-01-01 12:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[-1]	0001-01-01 11:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[59]	0001-01-01 12:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[60]	0001-01-01 13:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[61]	0001-01-01 13:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[1440]	0001-01-02 12:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[-1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[525600]	0002-01-01 12:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[5259492]	0011-01-01 22:12:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[5259493]	0011-01-01 22:13:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[-5259492]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[2147483648]	4084-01-22 14:08:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[0001-01-01 12:00:00] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[0]	0001-01-01 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[1]	0001-01-01 12:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-1]	0001-01-01 11:59:59.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[0.5]	0001-01-01 12:00:00.5000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[0.0000001]	0001-01-01 12:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-0.0000001]	0001-01-01 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[0.00000004]	0001-01-01 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[0.00000005]	0001-01-01 12:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[0.00000006]	0001-01-01 12:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[0.00000015]	0001-01-01 12:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[0.00000025]	0001-01-01 12:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-0.00000004]	0001-01-01 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-0.00000005]	0001-01-01 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-0.00000006]	0001-01-01 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-0.00000015]	0001-01-01 11:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[59.9999999]	0001-01-01 12:00:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[60]	0001-01-01 12:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[86400]	0001-01-02 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[86399.9999999]	0001-01-02 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[31536000]	0002-01-01 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[315537897599]	9999-12-30 11:59:59.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[315537897600]	9999-12-30 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[315537897599.9999999]	9999-12-30 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[315537897599.99999994]	9999-12-30 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[315537897599.99999995]	9999-12-30 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[1E10]	0317-11-19 05:46:40.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[1E-8]	0001-01-01 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[0001-01-01 12:00:00] n=decfloat34[123456789.1234567891]	0004-11-30 09:33:09.1234568
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[0]	1582-10-04 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[1]	1582-10-15 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-1]	1582-10-03 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[2]	1582-10-16 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[7]	1582-10-21 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[30]	1582-11-13 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[31]	1582-11-14 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[365]	1583-10-14 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-365]	1581-10-04 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[366]	1583-10-15 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[1000]	1585-07-10 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-1000]	1580-01-08 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[100000]	1856-07-29 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-100000]	1308-12-21 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[577736]	3164-07-28 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-577736]	0001-01-01 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[0]	1582-10-04 23:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[1]	1582-10-15 00:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-1]	1582-10-04 22:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[12]	1582-10-15 11:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[23]	1582-10-15 22:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[24]	1582-10-15 23:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[25]	1582-10-16 00:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-24]	1582-10-03 23:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[100]	1582-10-19 03:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[8766]	1583-10-15 05:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-8766]	1581-10-04 17:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-04 23:59:59.9999999] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[0]	1582-10-04 23:59:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[1]	1582-10-15 00:00:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[-1]	1582-10-04 23:58:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[59]	1582-10-15 00:58:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[60]	1582-10-15 00:59:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[61]	1582-10-15 01:00:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[1440]	1582-10-15 23:59:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[-1440]	1582-10-03 23:59:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[525600]	1583-10-14 23:59:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[5259492]	1592-10-14 10:11:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[5259493]	1592-10-14 10:12:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[-5259492]	1572-10-04 13:47:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[2147483648]	5665-11-06 02:07:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[1582-10-04 23:59:59.9999999] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[0]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[1]	1582-10-15 00:00:00.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-1]	1582-10-04 23:59:58.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[0.5]	1582-10-15 00:00:00.4999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[0.0000001]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-0.0000001]	1582-10-04 23:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[0.00000004]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[0.00000005]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[0.00000006]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[0.00000015]	1582-10-15 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[0.00000025]	1582-10-15 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-0.00000004]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-0.00000005]	1582-10-04 23:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-0.00000006]	1582-10-04 23:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-0.00000015]	1582-10-04 23:59:59.9999997
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[59.9999999]	1582-10-15 00:00:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[60]	1582-10-15 00:00:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[86400]	1582-10-15 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-86400]	1582-10-03 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[86399.9999999]	1582-10-15 23:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[31536000]	1583-10-14 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[1E10]	1899-09-03 17:46:39.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[1E-8]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-04 23:59:59.9999999] n=decfloat34[123456789.1234567891]	1586-09-12 21:33:09.1234567
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[0]	1582-10-15 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[1]	1582-10-16 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[-1]	1582-10-04 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[2]	1582-10-17 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[7]	1582-10-22 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[30]	1582-11-14 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[31]	1582-11-15 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[365]	1583-10-15 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[-365]	1581-10-05 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[366]	1583-10-16 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[1000]	1585-07-11 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[-1000]	1580-01-09 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[100000]	1856-07-30 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[-100000]	1308-12-22 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[577736]	3164-07-29 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[-577736]	0001-01-02 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[0]	1582-10-15 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[1]	1582-10-15 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[-1]	1582-10-04 23:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[12]	1582-10-15 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[23]	1582-10-15 23:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[24]	1582-10-16 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[25]	1582-10-16 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[-24]	1582-10-04 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[100]	1582-10-19 04:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[8766]	1583-10-15 06:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[-8766]	1581-10-04 18:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[0]	1582-10-15 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[1]	1582-10-15 00:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[-1]	1582-10-04 23:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[59]	1582-10-15 00:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[60]	1582-10-15 01:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[61]	1582-10-15 01:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[1440]	1582-10-16 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[-1440]	1582-10-04 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[525600]	1583-10-15 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[5259492]	1592-10-14 10:12:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[5259493]	1592-10-14 10:13:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[-5259492]	1572-10-04 13:48:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[2147483648]	5665-11-06 02:08:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[0]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[1]	1582-10-15 00:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-1]	1582-10-04 23:59:59.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[0.5]	1582-10-15 00:00:00.5000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[0.0000001]	1582-10-15 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-0.0000001]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[0.00000004]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[0.00000005]	1582-10-15 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[0.00000006]	1582-10-15 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[0.00000015]	1582-10-15 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[0.00000025]	1582-10-15 00:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-0.00000004]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-0.00000005]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-0.00000006]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-0.00000015]	1582-10-04 23:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[59.9999999]	1582-10-15 00:00:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[60]	1582-10-15 00:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[86400]	1582-10-16 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-86400]	1582-10-04 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[86399.9999999]	1582-10-15 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[31536000]	1583-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[1E10]	1899-09-03 17:46:40.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[1E-8]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00] n=decfloat34[123456789.1234567891]	1586-09-12 21:33:09.1234568
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[0]	1582-10-15 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[1]	1582-10-16 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-1]	1582-10-04 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[2]	1582-10-17 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[7]	1582-10-22 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[30]	1582-11-14 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[31]	1582-11-15 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[365]	1583-10-15 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-365]	1581-10-05 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[366]	1583-10-16 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[1000]	1585-07-11 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-1000]	1580-01-09 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[100000]	1856-07-30 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-100000]	1308-12-22 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[577736]	3164-07-29 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-577736]	0001-01-02 00:00:00.0000001
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[0]	1582-10-15 00:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[1]	1582-10-15 01:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-1]	1582-10-04 23:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[12]	1582-10-15 12:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[23]	1582-10-15 23:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[24]	1582-10-16 00:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[25]	1582-10-16 01:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-24]	1582-10-04 00:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[100]	1582-10-19 04:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[8766]	1583-10-15 06:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-8766]	1581-10-04 18:00:00.0000001
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1582-10-15 00:00:00.0000001] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[0]	1582-10-15 00:00:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[1]	1582-10-15 00:01:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[-1]	1582-10-04 23:59:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[59]	1582-10-15 00:59:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[60]	1582-10-15 01:00:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[61]	1582-10-15 01:01:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[1440]	1582-10-16 00:00:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[-1440]	1582-10-04 00:00:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[525600]	1583-10-15 00:00:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[5259492]	1592-10-14 10:12:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[5259493]	1592-10-14 10:13:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[-5259492]	1572-10-04 13:48:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[2147483648]	5665-11-06 02:08:00.0000001
+utclong_add( val = u minutes = n )	u=utclong[1582-10-15 00:00:00.0000001] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[0]	1582-10-15 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[1]	1582-10-15 00:00:01.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-1]	1582-10-04 23:59:59.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[0.5]	1582-10-15 00:00:00.5000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[0.0000001]	1582-10-15 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-0.0000001]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[0.00000004]	1582-10-15 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[0.00000005]	1582-10-15 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[0.00000006]	1582-10-15 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[0.00000015]	1582-10-15 00:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[0.00000025]	1582-10-15 00:00:00.0000004
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-0.00000004]	1582-10-15 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-0.00000005]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-0.00000006]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-0.00000015]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[59.9999999]	1582-10-15 00:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[60]	1582-10-15 00:01:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[86400]	1582-10-16 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-86400]	1582-10-04 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[86399.9999999]	1582-10-16 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[31536000]	1583-10-15 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[1E10]	1899-09-03 17:46:40.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[1E-8]	1582-10-15 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1582-10-15 00:00:00.0000001] n=decfloat34[123456789.1234567891]	1586-09-12 21:33:09.1234569
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[0]	1500-02-29 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[1]	1500-03-01 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[-1]	1500-02-28 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[2]	1500-03-02 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[7]	1500-03-07 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[30]	1500-03-30 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[31]	1500-03-31 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[365]	1501-02-28 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[-365]	1499-03-01 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[366]	1501-03-01 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[1000]	1502-11-25 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[-1000]	1497-06-04 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[100000]	1773-12-23 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[-100000]	1226-05-18 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[577736]	3081-12-22 06:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[-577736]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1500-02-29 06:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[0]	1500-02-29 06:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[1]	1500-02-29 07:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[-1]	1500-02-29 05:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[12]	1500-02-29 18:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[23]	1500-03-01 05:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[24]	1500-03-01 06:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[25]	1500-03-01 07:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[-24]	1500-02-28 06:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[100]	1500-03-04 10:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[8766]	1501-02-28 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[-8766]	1499-03-01 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1500-02-29 06:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[0]	1500-02-29 06:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[1]	1500-02-29 06:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[-1]	1500-02-29 05:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[59]	1500-02-29 06:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[60]	1500-02-29 07:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[61]	1500-02-29 07:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[1440]	1500-03-01 06:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[-1440]	1500-02-28 06:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[525600]	1501-02-28 06:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[5259492]	1510-02-28 16:12:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[5259493]	1510-02-28 16:13:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[-5259492]	1490-02-28 19:48:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[2147483648]	5583-04-02 08:08:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1500-02-29 06:00:00] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[0]	1500-02-29 06:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[1]	1500-02-29 06:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-1]	1500-02-29 05:59:59.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[0.5]	1500-02-29 06:00:00.5000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[0.0000001]	1500-02-29 06:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-0.0000001]	1500-02-29 05:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[0.00000004]	1500-02-29 06:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[0.00000005]	1500-02-29 06:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[0.00000006]	1500-02-29 06:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[0.00000015]	1500-02-29 06:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[0.00000025]	1500-02-29 06:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-0.00000004]	1500-02-29 06:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-0.00000005]	1500-02-29 05:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-0.00000006]	1500-02-29 05:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-0.00000015]	1500-02-29 05:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[59.9999999]	1500-02-29 06:00:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[60]	1500-02-29 06:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[86400]	1500-03-01 06:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-86400]	1500-02-28 06:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[86399.9999999]	1500-03-01 05:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[31536000]	1501-02-28 06:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[1E10]	1817-01-27 23:46:40.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[1E-8]	1500-02-29 06:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1500-02-29 06:00:00] n=decfloat34[123456789.1234567891]	1504-01-28 03:33:09.1234568
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[0]	1900-03-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[1]	1900-03-02 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[-1]	1900-02-28 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[2]	1900-03-03 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[7]	1900-03-08 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[30]	1900-03-31 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[31]	1900-04-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[365]	1901-03-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[-365]	1899-03-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[366]	1901-03-02 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[1000]	1902-11-26 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[-1000]	1897-06-04 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[100000]	2173-12-14 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[-100000]	1626-05-16 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[577736]	3481-12-13 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[-577736]	0318-05-17 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[1900-03-01 00:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[0]	1900-03-01 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[1]	1900-03-01 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[-1]	1900-02-28 23:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[12]	1900-03-01 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[23]	1900-03-01 23:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[24]	1900-03-02 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[25]	1900-03-02 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[-24]	1900-02-28 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[100]	1900-03-05 04:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[8766]	1901-03-01 06:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[-8766]	1899-02-28 18:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[1900-03-01 00:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[0]	1900-03-01 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[1]	1900-03-01 00:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[-1]	1900-02-28 23:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[59]	1900-03-01 00:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[60]	1900-03-01 01:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[61]	1900-03-01 01:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[1440]	1900-03-02 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[-1440]	1900-02-28 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[525600]	1901-03-01 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[5259492]	1910-03-01 10:12:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[5259493]	1910-03-01 10:13:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[-5259492]	1890-02-28 13:48:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[2147483648]	5983-03-24 02:08:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[1900-03-01 00:00:00] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[0]	1900-03-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[1]	1900-03-01 00:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-1]	1900-02-28 23:59:59.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[0.5]	1900-03-01 00:00:00.5000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[0.0000001]	1900-03-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-0.0000001]	1900-02-28 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[0.00000004]	1900-03-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[0.00000005]	1900-03-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[0.00000006]	1900-03-01 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[0.00000015]	1900-03-01 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[0.00000025]	1900-03-01 00:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-0.00000004]	1900-03-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-0.00000005]	1900-02-28 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-0.00000006]	1900-02-28 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-0.00000015]	1900-02-28 23:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[59.9999999]	1900-03-01 00:00:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[60]	1900-03-01 00:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[86400]	1900-03-02 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-86400]	1900-02-28 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[86399.9999999]	1900-03-01 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[31536000]	1901-03-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[1E10]	2217-01-18 17:46:40.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[1E-8]	1900-03-01 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[1900-03-01 00:00:00] n=decfloat34[123456789.1234567891]	1904-01-28 21:33:09.1234568
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[0]	2024-02-29 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[1]	2024-03-01 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-1]	2024-02-28 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[2]	2024-03-02 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[7]	2024-03-07 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[30]	2024-03-30 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[31]	2024-03-31 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[365]	2025-02-28 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-365]	2023-03-01 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[366]	2025-03-01 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[1000]	2026-11-25 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-1000]	2021-06-04 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[100000]	2297-12-14 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-100000]	1750-05-16 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[577736]	3605-12-13 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-577736]	0442-05-16 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[0]	2024-02-29 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[1]	2024-02-29 13:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-1]	2024-02-29 11:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[12]	2024-03-01 00:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[23]	2024-03-01 11:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[24]	2024-03-01 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[25]	2024-03-01 13:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-24]	2024-02-28 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[100]	2024-03-04 16:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[8766]	2025-02-28 18:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-8766]	2023-03-01 06:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[0]	2024-02-29 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[1]	2024-02-29 12:35:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-1]	2024-02-29 12:33:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[59]	2024-02-29 13:33:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[60]	2024-02-29 13:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[61]	2024-02-29 13:35:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[1440]	2024-03-01 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-1440]	2024-02-28 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[525600]	2025-02-28 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[5259492]	2034-02-28 22:46:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[5259493]	2034-02-28 22:47:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-5259492]	2014-03-01 02:22:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[2147483648]	6107-03-24 14:42:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-2147483649]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[0]	2024-02-29 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1]	2024-02-29 12:34:57.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-1]	2024-02-29 12:34:55.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[0.5]	2024-02-29 12:34:56.6234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[0.0000001]	2024-02-29 12:34:56.1234568
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-0.0000001]	2024-02-29 12:34:56.1234566
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[0.00000004]	2024-02-29 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[0.00000005]	2024-02-29 12:34:56.1234568
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[0.00000006]	2024-02-29 12:34:56.1234568
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[0.00000015]	2024-02-29 12:34:56.1234569
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[0.00000025]	2024-02-29 12:34:56.1234570
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-0.00000004]	2024-02-29 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-0.00000005]	2024-02-29 12:34:56.1234566
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-0.00000006]	2024-02-29 12:34:56.1234566
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-0.00000015]	2024-02-29 12:34:56.1234565
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[59.9999999]	2024-02-29 12:35:56.1234566
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[60]	2024-02-29 12:35:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[86400]	2024-03-01 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-86400]	2024-02-28 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[86399.9999999]	2024-03-01 12:34:56.1234566
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[31536000]	2025-02-28 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E10]	2341-01-19 06:21:36.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E-8]	2024-02-29 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[123456789.1234567891]	2028-01-28 10:08:05.2469135
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[0]	9999-12-31 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-1]	9999-12-30 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[2]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[7]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[30]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[31]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[365]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-365]	9998-12-31 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[366]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[1000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-1000]	9997-04-05 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[100000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-100000]	9726-03-17 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[577736]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-577736]	8418-03-18 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-3652058]	0001-01-03 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-3652059]	0001-01-02 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-3652060]	0001-01-01 23:59:59.9999999
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[0]	9999-12-31 23:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-1]	9999-12-31 22:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[23]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[24]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[25]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-24]	9999-12-30 23:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[100]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[8766]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-8766]	9998-12-31 17:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-87649416]	0001-01-02 23:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-87649417]	0001-01-02 22:59:59.9999999
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:59.9999999] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[0]	9999-12-31 23:59:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[-1]	9999-12-31 23:58:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[59]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[60]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[61]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[-1440]	9999-12-30 23:59:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[525600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[5259492]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[5259493]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[-5259492]	9989-12-31 13:47:59.9999999
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:59.9999999] n=int8[-2147483649]	5916-12-08 21:50:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[0]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-1]	9999-12-31 23:59:58.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[0.5]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[0.0000001]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-0.0000001]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[0.00000004]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[0.00000005]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[0.00000006]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[0.00000015]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[0.00000025]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-0.00000004]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-0.00000005]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-0.00000006]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-0.00000015]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[59.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[60]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-86400]	9999-12-30 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[86399.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[31536000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-315537897599]	0001-01-03 00:00:00.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-315537897600]	0001-01-02 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[1E10]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[1E-8]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:59.9999999] n=decfloat34[123456789.1234567891]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[0]	9999-12-31 23:59:58.5000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-1]	9999-12-30 23:59:58.5000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[2]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[7]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[30]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[31]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[365]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-365]	9998-12-31 23:59:58.5000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[366]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[1000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-1000]	9997-04-05 23:59:58.5000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[100000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-100000]	9726-03-17 23:59:58.5000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[577736]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-577736]	8418-03-18 23:59:58.5000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-3652058]	0001-01-03 23:59:58.5000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-3652059]	0001-01-02 23:59:58.5000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-3652060]	0001-01-01 23:59:58.5000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[0]	9999-12-31 23:59:58.5000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-1]	9999-12-31 22:59:58.5000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[23]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[24]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[25]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-24]	9999-12-30 23:59:58.5000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[100]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[8766]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-8766]	9998-12-31 17:59:58.5000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-87649416]	0001-01-02 23:59:58.5000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-87649417]	0001-01-02 22:59:58.5000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 23:59:58.5] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[0]	9999-12-31 23:59:58.5000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[-1]	9999-12-31 23:58:58.5000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[59]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[60]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[61]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[-1440]	9999-12-30 23:59:58.5000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[525600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[5259492]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[5259493]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[-5259492]	9989-12-31 13:47:58.5000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 23:59:58.5] n=int8[-2147483649]	5916-12-08 21:50:58.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[0]	9999-12-31 23:59:58.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[1]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-1]	9999-12-31 23:59:57.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[0.5]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[0.0000001]	9999-12-31 23:59:58.5000001
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-0.0000001]	9999-12-31 23:59:58.4999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[0.00000004]	9999-12-31 23:59:58.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[0.00000005]	9999-12-31 23:59:58.5000001
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[0.00000006]	9999-12-31 23:59:58.5000001
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[0.00000015]	9999-12-31 23:59:58.5000002
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[0.00000025]	9999-12-31 23:59:58.5000003
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-0.00000004]	9999-12-31 23:59:58.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-0.00000005]	9999-12-31 23:59:58.4999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-0.00000006]	9999-12-31 23:59:58.4999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-0.00000015]	9999-12-31 23:59:58.4999998
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[59.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[60]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-86400]	9999-12-30 23:59:58.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[86399.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[31536000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-315537897599]	0001-01-02 23:59:59.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-315537897600]	0001-01-02 23:59:58.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[1E10]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[1E-8]	9999-12-31 23:59:58.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 23:59:58.5] n=decfloat34[123456789.1234567891]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[0]	9999-12-31 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[-1]	9999-12-30 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[2]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[7]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[30]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[31]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[365]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[-365]	9998-12-31 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[366]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[1000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[-1000]	9997-04-05 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[100000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[-100000]	9726-03-17 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[577736]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[-577736]	8418-03-18 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[-3652058]	0001-01-03 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[-3652059]	0001-01-02 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[-3652060]	0001-01-01 00:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-31 00:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[0]	9999-12-31 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[1]	9999-12-31 01:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[-1]	9999-12-30 23:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[12]	9999-12-31 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[23]	9999-12-31 23:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[24]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[25]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[-24]	9999-12-30 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[100]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[8766]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[-8766]	9998-12-30 18:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[-87649416]	0001-01-02 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[-87649417]	0001-01-01 23:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-31 00:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[0]	9999-12-31 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[1]	9999-12-31 00:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[-1]	9999-12-30 23:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[59]	9999-12-31 00:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[60]	9999-12-31 01:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[61]	9999-12-31 01:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[-1440]	9999-12-30 00:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[525600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[5259492]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[5259493]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[-5259492]	9989-12-30 13:48:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-31 00:00:00] n=int8[-2147483649]	5916-12-07 21:51:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[0]	9999-12-31 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[1]	9999-12-31 00:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-1]	9999-12-30 23:59:59.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[0.5]	9999-12-31 00:00:00.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[0.0000001]	9999-12-31 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-0.0000001]	9999-12-30 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[0.00000004]	9999-12-31 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[0.00000005]	9999-12-31 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[0.00000006]	9999-12-31 00:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[0.00000015]	9999-12-31 00:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[0.00000025]	9999-12-31 00:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-0.00000004]	9999-12-31 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-0.00000005]	9999-12-30 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-0.00000006]	9999-12-30 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-0.00000015]	9999-12-30 23:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[59.9999999]	9999-12-31 00:00:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[60]	9999-12-31 00:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-86400]	9999-12-30 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[86399.9999999]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[31536000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-315537897599]	0001-01-02 00:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-315537897600]	0001-01-02 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[1E10]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[1E-8]	9999-12-31 00:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-31 00:00:00] n=decfloat34[123456789.1234567891]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[0]	9999-12-30 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[1]	9999-12-31 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[-1]	9999-12-29 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[2]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[7]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[30]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[31]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[365]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[-365]	9998-12-30 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[366]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[1000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[-1000]	9997-04-04 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[100000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[-100000]	9726-03-16 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[577736]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[-577736]	8418-03-17 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[3652058]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[3652059]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[-3652058]	0001-01-02 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[-3652059]	0001-01-01 12:00:00.0000000
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[-3652060]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[9999-12-30 12:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[0]	9999-12-30 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[1]	9999-12-30 13:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[-1]	9999-12-30 11:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[12]	9999-12-31 00:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[23]	9999-12-31 11:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[24]	9999-12-31 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[25]	9999-12-31 13:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[-24]	9999-12-29 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[100]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[8766]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[-8766]	9998-12-30 06:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[87649416]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[87649417]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[-87649416]	0001-01-01 12:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[-87649417]	0001-01-01 11:00:00.0000000
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[2147483647]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[9999-12-30 12:00:00] n=i[-2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[0]	9999-12-30 12:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[1]	9999-12-30 12:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[-1]	9999-12-30 11:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[59]	9999-12-30 12:59:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[60]	9999-12-30 13:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[61]	9999-12-30 13:01:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[1440]	9999-12-31 12:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[-1440]	9999-12-29 12:00:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[525600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[5259492]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[5259493]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[-5259492]	9989-12-30 01:48:00.0000000
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[2147483648]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[9999-12-30 12:00:00] n=int8[-2147483649]	5916-12-07 09:51:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[0]	9999-12-30 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[1]	9999-12-30 12:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-1]	9999-12-30 11:59:59.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[0.5]	9999-12-30 12:00:00.5000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[0.0000001]	9999-12-30 12:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-0.0000001]	9999-12-30 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[0.00000004]	9999-12-30 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[0.00000005]	9999-12-30 12:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[0.00000006]	9999-12-30 12:00:00.0000001
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[0.00000015]	9999-12-30 12:00:00.0000002
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[0.00000025]	9999-12-30 12:00:00.0000003
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-0.00000004]	9999-12-30 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-0.00000005]	9999-12-30 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-0.00000006]	9999-12-30 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-0.00000015]	9999-12-30 11:59:59.9999998
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[59.9999999]	9999-12-30 12:00:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[60]	9999-12-30 12:01:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[86400]	9999-12-31 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-86400]	9999-12-29 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[86399.9999999]	9999-12-31 11:59:59.9999999
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[31536000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[315537897599]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[315537897600]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[315537897599.9999999]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[315537897599.99999994]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[315537897599.99999995]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-315537897599]	0001-01-01 12:00:01.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-315537897600]	0001-01-01 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[1E10]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-1E12]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[-1E33]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[1E-8]	9999-12-30 12:00:00.0000000
+utclong_add( val = u seconds = n )	u=utclong[9999-12-30 12:00:00] n=decfloat34[123456789.1234567891]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[153722867280912930]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[153722867280912930]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[153722867280912931]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[153722867280912931]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[153722867280912929]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[153722867280912929]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-153722867280912930]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-153722867280912930]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-153722867280912931]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-153722867280912931]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-153722867280912929]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-153722867280912929]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[100000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[100000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-100000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-100000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[1000000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[1000000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-1000000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-1000000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[9223372036854775807]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[9223372036854775807]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-9223372036854775807]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-9223372036854775807]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-9223372036854775808]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-9223372036854775808]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[5259492]	2034-02-28 22:46:57.1234567
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[5259493]	2034-02-28 22:47:57.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[6000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[6000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[60000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[60000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[1000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[1000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[500000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n seconds = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[500000000000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[9999-12-31 12:00:00] d=i[1] h=i[-24] m=int8[0]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[0001-01-01 12:00:00] d=i[1] h=i[-24] m=int8[0]	0001-01-01 12:00:00.0000000
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[9999-12-31 12:00:00] d=i[-1] h=i[24] m=int8[0]	9999-12-31 12:00:00.0000000
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[0001-01-01 12:00:00] d=i[-1] h=i[24] m=int8[0]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[9999-12-31 12:00:00] d=i[1] h=i[0] m=int8[-1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[0001-01-01 12:00:00] d=i[1] h=i[0] m=int8[-1440]	0001-01-01 12:00:00.0000000
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[9999-12-31 12:00:00] d=i[0] h=i[24] m=int8[-1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[0001-01-01 12:00:00] d=i[0] h=i[24] m=int8[-1440]	0001-01-01 12:00:00.0000000
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[9999-12-31 12:00:00] d=i[0] h=i[-24] m=int8[1440]	9999-12-31 12:00:00.0000000
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[0001-01-01 12:00:00] d=i[0] h=i[-24] m=int8[1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-3]	2024-02-26 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[2]	2024-03-02 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[1.50]	2024-03-02 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[2.50]	2024-03-03 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[-1.50]	2024-02-27 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[1.49]	2024-03-01 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1.5]	2024-03-02 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[2.5]	2024-03-03 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[-1.5]	2024-02-27 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1E-9]	2024-02-29 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[0.1]	2024-02-29 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c3[2]	2024-03-02 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c12[0.00000005]	2024-02-29 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[]	2024-02-29 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[3-]	2024-02-26 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[ 3 ]	2024-03-03 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[1.5]	2024-03-02 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[2.5]	2024-03-03 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E-8]	2024-02-29 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat16[0.00000005]	2024-02-29 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=n3[002]	2024-03-02 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=x1[02]	2024-03-02 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=b[2]	2024-03-02 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=s[-1]	2024-02-28 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=d[00000002]	2024-02-29 12:34:56.1234567
+utclong_add( val = u days = n )	u=utclong[2024-02-29 12:34:56.1234567] n=t[000002]	2024-03-02 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[2]	2024-02-29 14:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-3]	2024-02-29 09:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[2]	2024-02-29 14:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[1.50]	2024-02-29 14:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[2.50]	2024-02-29 15:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[-1.50]	2024-02-29 10:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[1.49]	2024-02-29 13:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1.5]	2024-02-29 14:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[2.5]	2024-02-29 15:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[-1.5]	2024-02-29 10:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1E-9]	2024-02-29 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[0.1]	2024-02-29 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c3[2]	2024-02-29 14:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c12[0.00000005]	2024-02-29 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[]	2024-02-29 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[3-]	2024-02-29 09:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[ 3 ]	2024-02-29 15:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[1.5]	2024-02-29 14:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[2.5]	2024-02-29 15:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E-8]	2024-02-29 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat16[0.00000005]	2024-02-29 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=n3[002]	2024-02-29 14:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=x1[02]	2024-02-29 14:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=b[2]	2024-02-29 14:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=s[-1]	2024-02-29 11:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=d[00000002]	2024-02-29 12:34:56.1234567
+utclong_add( val = u hours = n )	u=utclong[2024-02-29 12:34:56.1234567] n=t[000002]	2024-02-29 14:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[2]	2024-02-29 12:36:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-3]	2024-02-29 12:31:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[2]	2024-02-29 12:36:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[3000000000]	7728-02-19 20:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-3000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[1.50]	2024-02-29 12:36:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[2.50]	2024-02-29 12:37:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[-1.50]	2024-02-29 12:32:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[1.49]	2024-02-29 12:35:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1.5]	2024-02-29 12:36:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[2.5]	2024-02-29 12:37:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[-1.5]	2024-02-29 12:32:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[@+Inf]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[@NaN]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1E20]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1E-9]	2024-02-29 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[0.1]	2024-02-29 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c3[2]	2024-02-29 12:36:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c12[1E10]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c12[0.00000005]	2024-02-29 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[]	2024-02-29 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[3-]	2024-02-29 12:31:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[ 3 ]	2024-02-29 12:37:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[1.5]	2024-02-29 12:36:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[2.5]	2024-02-29 12:37:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[@NaN]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E40]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E-8]	2024-02-29 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat16[@+Inf]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat16[0.00000005]	2024-02-29 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=n3[002]	2024-02-29 12:36:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=x1[02]	2024-02-29 12:36:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=b[2]	2024-02-29 12:36:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=s[-1]	2024-02-29 12:33:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=d[00000002]	2024-02-29 12:34:56.1234567
+utclong_add( val = u minutes = n )	u=utclong[2024-02-29 12:34:56.1234567] n=t[000002]	2024-02-29 12:36:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[2]	2024-02-29 12:34:58.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=i[-3]	2024-02-29 12:34:53.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[2]	2024-02-29 12:34:58.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[3000000000]	2119-03-25 17:54:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=int8[-3000000000]	1929-02-05 07:14:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[1.50]	2024-02-29 12:34:57.6234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[2.50]	2024-02-29 12:34:58.6234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[-1.50]	2024-02-29 12:34:54.6234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=p8.2[1.49]	2024-02-29 12:34:57.6134567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1.5]	2024-02-29 12:34:57.6234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[2.5]	2024-02-29 12:34:58.6234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[-1.5]	2024-02-29 12:34:54.6234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[@+Inf]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[@NaN]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1E20]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[1E-9]	2024-02-29 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=f[0.1]	2024-02-29 12:34:56.2234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c3[2]	2024-02-29 12:34:58.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c12[1E10]	2341-01-19 06:21:36.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=c12[0.00000005]	2024-02-29 12:34:56.1234568
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[]	2024-02-29 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[3-]	2024-02-29 12:34:53.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[ 3 ]	2024-02-29 12:34:59.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=string[1.5]	2024-02-29 12:34:57.6234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[2.5]	2024-02-29 12:34:58.6234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[@+Inf]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[@NaN]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat34[1E40]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat16[@+Inf]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=decfloat16[0.00000005]	2024-02-29 12:34:56.1234568
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=n3[002]	2024-02-29 12:34:58.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=x1[02]	2024-02-29 12:34:58.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=b[2]	2024-02-29 12:34:58.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=s[-1]	2024-02-29 12:34:55.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=d[00000002]	2024-02-29 12:34:56.1234567
+utclong_add( val = u seconds = n )	u=utclong[2024-02-29 12:34:56.1234567] n=t[000002]	2024-02-29 12:34:58.1234567
+utclong_add( val = u days = 1 hours = 2 minutes = 3 seconds = 4 )	u=utclong[2024-02-29 12:34:56.1234567] n=i[3]	2024-03-01 14:38:00.1234567
+utclong_add( val = u seconds = 1 days = 1 )	u=utclong[2024-02-29 12:34:56.1234567] n=i[3]	2024-03-01 12:34:57.1234567
+utclong_add( val = u seconds = -1 )	u=utclong[2024-02-29 12:34:56.1234567] n=i[3]	2024-02-29 12:34:55.1234567
+utclong_add( val = u days = 1 hours = -24 )	u=utclong[2024-02-29 12:34:56.1234567] n=i[3]	2024-02-29 12:34:56.1234567
+utclong_add( val = u days = d seconds = s )	u=utclong[9999-12-31 23:59:59.9999999] d=i[1] s=decfloat34[-86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d minutes = m )	u=utclong[9999-12-31 23:59:59.9999999] d=i[1] m=int8[-1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = h minutes = m )	u=utclong[9999-12-31 23:59:59.9999999] h=i[24] m=int8[-1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = m seconds = s )	u=utclong[9999-12-31 23:59:59.9999999] m=int8[1440] s=decfloat34[-86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = s )	u=utclong[9999-12-31 23:59:59.9999999] s=decfloat34[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = h seconds = s )	u=utclong[9999-12-31 23:59:59.9999999] h=i[24] s=decfloat34[-86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d seconds = s )	u=utclong[0001-01-01 00:00:00.0000000] d=i[-1] s=decfloat34[86400]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = h minutes = m )	u=utclong[0001-01-01 00:00:00.0000000] h=i[-24] m=int8[1440]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = m seconds = s )	u=utclong[0001-01-01 00:00:00.0000000] m=int8[-1] s=decfloat34[60]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = s )	u=utclong[0001-01-01 00:00:00.0000000] s=decfloat34[-1e-7]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u seconds = s )	u=utclong[0001-01-01 00:00:00.0000000] s=decfloat34[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u days = d hours = h minutes = m seconds = s )	u=utclong[0001-01-01 00:00:00.0000000] d=i[0] h=i[0] m=int8[0] s=decfloat34[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u days = d hours = h minutes = m seconds = s )	u=utclong[] d=i[0] h=i[0] m=int8[0] s=decfloat34[0]	0001-01-01 00:00:00.0000000
+utclong_add( val = u days = d hours = h minutes = m seconds = s )	u=utclong[2024-02-29 12:34:56.1234567] d=i[1] h=i[25] m=int8[61] s=decfloat34[3661.5]	2024-03-02 15:36:57.6234567
+utclong_add( val = u days = d hours = h minutes = m seconds = s )	u=utclong[2024-02-29 12:34:56.1234567] d=i[-1] h=i[-25] m=int8[-61] s=decfloat34[-3661.5]	2024-02-27 09:32:54.6234567
+utclong_add( val = u days = d hours = h minutes = m seconds = s )	u=utclong[2024-02-29 12:34:56.1234567] d=i[1] h=i[-25] m=int8[61] s=decfloat34[-3661.5]	2024-02-29 11:34:54.6234567
+utclong_add( val = u seconds = s )	u=utclong[1582-10-04 23:59:59.9999999] s=decfloat34[0.0000001]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = s )	u=utclong[1582-10-04 23:59:59.9999999] s=decfloat34[0.00000004]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = s )	u=utclong[1582-10-04 23:59:59.9999999] s=decfloat34[0.00000005]	1582-10-15 00:00:00.0000000
+utclong_add( val = u seconds = s )	u=utclong[1582-10-15 00:00:00] s=decfloat34[-0.0000001]	1582-10-04 23:59:59.9999999
+utclong_add( val = u seconds = s )	u=utclong[1582-10-15 00:00:00] s=decfloat34[-0.00000005]	1582-10-04 23:59:59.9999999
+utclong_add( val = u days = d )	u=utclong[1582-10-04 12:00:00] d=i[1]	1582-10-15 12:00:00.0000000
+utclong_add( val = u hours = h )	u=utclong[1582-10-04 12:00:00] h=i[24]	1582-10-15 12:00:00.0000000
+utclong_add( val = u days = d )	u=utclong[1582-10-15 12:00:00] d=i[-1]	1582-10-04 12:00:00.0000000
+utclong_add( val = u days = d )	u=utclong[1582-10-15 12:00:00] d=i[-10]	1582-09-25 12:00:00.0000000
+utclong_add( val = u days = d )	u=utclong[1582-10-15 12:00:00] d=i[-11]	1582-09-24 12:00:00.0000000
+utclong_add( val = u days = d seconds = s )	u=utclong[1582-10-04 12:00:00] d=i[1] s=decfloat34[1E-9]	1582-10-15 12:00:00.0000000
+utclong_add( val = u days = d hours = h )	u=utclong[2024-02-29 12:34:56] d=string[x] h=int8[3000000000]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = d hours = h )	u=utclong[2024-02-29 12:34:56] d=int8[3000000000] h=string[x]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = h days = d )	u=utclong[2024-02-29 12:34:56] d=int8[3000000000] h=string[x]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = h days = d )	u=utclong[2024-02-29 12:34:56] h=string[x] d=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = h days = d )	u=utclong[2024-02-29 12:34:56] h=int8[3000000000] d=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = d hours = h )	u=utclong[2024-02-29 12:34:56] h=int8[3000000000] d=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = d minutes = m )	u=utclong[2024-02-29 12:34:56] d=string[x] m=int8[5000000]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = d minutes = m )	u=utclong[2024-02-29 12:34:56] d=int8[3000000000] m=string[x]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u minutes = m days = d )	u=utclong[2024-02-29 12:34:56] d=int8[3000000000] m=string[x]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u hours = h minutes = m )	u=utclong[2024-02-29 12:34:56] h=string[x] m=int8[5000000]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u hours = h minutes = m )	u=utclong[2024-02-29 12:34:56] h=int8[3000000000] m=string[x]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u minutes = m hours = h )	u=utclong[2024-02-29 12:34:56] h=int8[3000000000] m=string[x]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u days = d hours = h )	u=utclong[9999-12-31 23:59:59.9999999] d=i[1] h=string[x]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d hours = h )	u=utclong[9999-12-31 23:59:59.9999999] d=i[1] h=int8[3000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d minutes = m seconds = s )	u=utclong[9999-12-31 23:59:59.9999999] d=i[1] m=int8[1000000000000] s=decfloat34[1E40]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d hours = h )	u=utclong[2024-02-29 12:34:56] d=i[3652059] h=int8[3000000000]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d hours = h minutes = m )	u=utclong[2024-02-29 12:34:56] d=i[3652059] h=i[1] m=string[x]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d seconds = s )	u=utclong[2024-02-29 12:34:56] d=i[3652059] s=string[x]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u hours = h seconds = s days = d )	u=utclong[2024-02-29 12:34:56] h=i[1] s=decfloat34[@NaN] d=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u seconds = s days = d )	u=utclong[2024-02-29 12:34:56] s=decfloat34[@NaN] d=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u seconds = s days = d )	u=utclong[2024-02-29 12:34:56] s=decfloat34[1E40] d=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u seconds = s days = d )	u=utclong[2024-02-29 12:34:56] s=string[x] d=int8[3000000000]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u days = d seconds = s )	u=utclong[2024-02-29 12:34:56] d=int8[3000000000] s=string[x]	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_add( val = u seconds = s minutes = m )	u=utclong[2024-02-29 12:34:56] s=decfloat34[@NaN] m=string[x]	EXC:CX_SY_CONVERSION_NO_NUMBER
+utclong_add( val = u days = d seconds = s )	u=utclong[9999-12-30 23:59:59.5] d=i[1] s=decfloat34[-1]	9999-12-31 23:59:58.5000000
+utclong_add( val = u days = d seconds = s )	u=utclong[9999-12-30 23:59:59.5] d=i[1] s=decfloat34[-0.5]	9999-12-31 23:59:59.9999999
+utclong_add( val = u days = d seconds = s )	u=utclong[9999-12-30 23:59:59.5] d=i[1] s=decfloat34[0.5]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u minutes = m seconds = s )	u=utclong[9999-12-30 23:59:59.5] m=int8[1440] s=decfloat34[-1]	9999-12-31 23:59:58.5000000
+utclong_add( val = u hours = h minutes = m )	u=utclong[9999-12-30 23:59:59.5] h=i[24] m=int8[-1]	9999-12-31 23:58:59.5000000
+utclong_add( val = u days = d hours = h )	u=utclong[9999-12-30 23:59:59.5] d=i[1] h=i[-1]	9999-12-31 22:59:59.5000000
+utclong_add( val = u days = d hours = h )	u=utclong[9999-12-30 23:59:59.5] d=i[1] h=i[1]	EXC:CX_SY_ARITHMETIC_OVERFLOW
+utclong_add( val = u days = d )	u=utclong[9999-12-30 23:59:59.5] d=i[1]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = s )	u=utclong[9999-12-30 23:59:59.5] s=decfloat34[0.5]	9999-12-31 00:00:00.0000000
+utclong_add( val = u seconds = s )	u=utclong[9999-12-30 23:59:59.5] s=decfloat34[86400]	9999-12-31 23:59:59.9999999
+utclong_add( val = u seconds = s )	u=utclong[9999-12-30 23:59:59.5] s=decfloat34[86399.4999999]	9999-12-31 23:59:58.9999999
+utclong_add( val = u seconds = s )	u=utclong[9999-12-30 23:59:59.5] s=decfloat34[86399.5]	9999-12-31 23:59:59.9999999

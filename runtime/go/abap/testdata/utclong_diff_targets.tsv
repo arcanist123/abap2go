@@ -1,0 +1,87 @@
+# The result of utclong_diff( ) assigned to a data object of another type, see docs/spec/functions.md, "Time stamps".
+# Columns: expression, operands, the type of r, expected: what r holds after `r = <expression>.` in the notation of conversion.tsv, or EXC:<class>.
+# Operands: name=type[value], set as in conversion.tsv.
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	i	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	int8	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	p8.2	1.10
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	p8.0	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	f	3FF199999999999A
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	string	[1.1]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	c20	[                 1.1]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	c3	[1.1]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	decfloat16	1.1E+0000
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	decfloat34	1.1E+0000
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	b	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	s	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	n4	[0001]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:57.5] v=utclong[2024-02-29 12:34:56.4]	x4	00000001
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	i	-1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	int8	-1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	p8.2	-1.10
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	p8.0	-1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	f	BFF199999999999A
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	string	[-1.1]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	c20	[                -1.1]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	c3	[ -1]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	decfloat16	-1.1E+0000
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	decfloat34	-1.1E+0000
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	b	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	s	-1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	n4	[0001]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4] v=utclong[2024-02-29 12:34:57.5]	x4	FFFFFFFF
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	i	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	int8	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	p8.2	0.50
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	p8.0	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	f	3FE0000000000000
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	string	[0.5]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	c20	[                 0.5]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	c3	[0.5]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	decfloat16	5E-0001
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	decfloat34	5E-0001
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	b	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	s	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	n4	[0001]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.0]	x4	00000001
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	i	0
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	int8	0
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	p8.2	0.50
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	p8.0	0
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	f	3FDFFFFF94A03595
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	string	[0.4999999]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	c20	[           0.4999999]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	c3	[0.5]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	decfloat16	4.999999E-0001
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	decfloat34	4.999999E-0001
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	b	0
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	s	0
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	n4	[0000]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.4999999] v=utclong[2024-02-29 12:34:56.0]	x4	00000000
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	i	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	int8	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	p8.2	1.00
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	p8.0	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	f	3FEFFFFFCA501ACB
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	string	[0.9999999]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	c20	[           0.9999999]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	c3	[1.0]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	decfloat16	9.999999E-0001
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	decfloat34	9.999999E-0001
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	b	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	s	1
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	n4	[0001]
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.9999999] v=utclong[2024-02-29 12:34:56.0]	x4	00000001
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	i	172800
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	int8	172800
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	p8.2	172800.00
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	p8.0	172800
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	f	4105180000000000
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	string	[172800]
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	c20	[              172800]
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	c3	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	decfloat16	1.72800E+0005
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	decfloat34	1.72800E+0005
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	b	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	s	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	n4	EXC:CX_SY_CONVERSION_OVERFLOW
+utclong_diff( high = u low = v )	u=utclong[2024-03-02 12:34:56] v=utclong[2024-02-29 12:34:56]	x4	0002A300

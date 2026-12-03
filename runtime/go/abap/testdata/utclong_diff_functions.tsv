@@ -1,0 +1,205 @@
+# The function utclong_diff( ), see docs/spec/functions.md, "Time stamps".
+# Columns: expression, operands, expected: the decfloat34 `r = <expression>.` gives, as coefficient and exponent (1.1E+0000 is 1.1), or EXC:<class>.
+# Operands: name=type[value], set as in conversion.tsv; u=utclong[] is the initial value.
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[0001-01-01 00:00:00.0000000]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[0001-01-01 00:00:00.0000001]	-1E-0007
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[0001-01-01 12:00:00]	-4.3200E+0004
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[1582-10-04 23:59:59.9999999]	-4.99164767999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[1582-10-15 00:00:00]	-4.9916476800E+0010
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[1582-10-15 00:00:00.0000001]	-4.99164768000000001E+0010
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[1500-02-29 06:00:00]	-4.7309896800E+0010
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[1900-03-01 00:00:00]	-5.9931878400E+0010
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[2024-02-29 12:34:56.1234567]	-6.38449796961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[9999-12-31 23:59:59.9999999]	-3.155380703999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[9999-12-31 23:59:58.5]	-3.155380703985E+0011
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[9999-12-31 00:00:00]	-3.15537984000E+0011
+utclong_diff( high = u low = v )	u=utclong[] v=utclong[9999-12-30 12:00:00]	-3.15537940800E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[0001-01-01 00:00:00.0000000]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[0001-01-01 00:00:00.0000001]	-1E-0007
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[0001-01-01 12:00:00]	-4.3200E+0004
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[1582-10-04 23:59:59.9999999]	-4.99164767999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[1582-10-15 00:00:00]	-4.9916476800E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[1582-10-15 00:00:00.0000001]	-4.99164768000000001E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[1500-02-29 06:00:00]	-4.7309896800E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[1900-03-01 00:00:00]	-5.9931878400E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[2024-02-29 12:34:56.1234567]	-6.38449796961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[9999-12-31 23:59:59.9999999]	-3.155380703999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[9999-12-31 23:59:58.5]	-3.155380703985E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[9999-12-31 00:00:00]	-3.15537984000E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000000] v=utclong[9999-12-30 12:00:00]	-3.15537940800E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[]	1E-0007
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[0001-01-01 00:00:00.0000000]	1E-0007
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[0001-01-01 00:00:00.0000001]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[0001-01-01 12:00:00]	-4.31999999999E+0004
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[1582-10-04 23:59:59.9999999]	-4.99164767999999998E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[1582-10-15 00:00:00]	-4.99164767999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[1582-10-15 00:00:00.0000001]	-4.9916476800E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[1500-02-29 06:00:00]	-4.73098967999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[1900-03-01 00:00:00]	-5.99318783999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[2024-02-29 12:34:56.1234567]	-6.38449796961234566E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[9999-12-31 23:59:59.9999999]	-3.155380703999999998E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[9999-12-31 23:59:58.5]	-3.155380703984999999E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[9999-12-31 00:00:00]	-3.155379839999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 00:00:00.0000001] v=utclong[9999-12-30 12:00:00]	-3.155379407999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[]	4.3200E+0004
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[0001-01-01 00:00:00.0000000]	4.3200E+0004
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[0001-01-01 00:00:00.0000001]	4.31999999999E+0004
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[0001-01-01 12:00:00]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[1582-10-04 23:59:59.9999999]	-4.99164335999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[1582-10-15 00:00:00]	-4.9916433600E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[1582-10-15 00:00:00.0000001]	-4.99164336000000001E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[1500-02-29 06:00:00]	-4.7309853600E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[1900-03-01 00:00:00]	-5.9931835200E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[2024-02-29 12:34:56.1234567]	-6.38449364961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[9999-12-31 23:59:59.9999999]	-3.155380271999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[9999-12-31 23:59:58.5]	-3.155380271985E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[9999-12-31 00:00:00]	-3.15537940800E+0011
+utclong_diff( high = u low = v )	u=utclong[0001-01-01 12:00:00] v=utclong[9999-12-30 12:00:00]	-3.15537897600E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[]	4.99164767999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[0001-01-01 00:00:00.0000000]	4.99164767999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[0001-01-01 00:00:00.0000001]	4.99164767999999998E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[0001-01-01 12:00:00]	4.99164335999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[1582-10-04 23:59:59.9999999]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[1582-10-15 00:00:00]	-1E-0007
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[1582-10-15 00:00:00.0000001]	-2E-0007
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[1500-02-29 06:00:00]	2.6065799999999999E+0009
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[1900-03-01 00:00:00]	-1.00154016000000001E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[2024-02-29 12:34:56.1234567]	-1.39285028961234568E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[9999-12-31 23:59:59.9999999]	-2.65621593600E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[9999-12-31 23:59:58.5]	-2.656215935985000001E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[9999-12-31 00:00:00]	-2.656215072000000001E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-04 23:59:59.9999999] v=utclong[9999-12-30 12:00:00]	-2.656214640000000001E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[]	4.9916476800E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[0001-01-01 00:00:00.0000000]	4.9916476800E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[0001-01-01 00:00:00.0000001]	4.99164767999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[0001-01-01 12:00:00]	4.9916433600E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[1582-10-04 23:59:59.9999999]	1E-0007
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[1582-10-15 00:00:00]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[1582-10-15 00:00:00.0000001]	-1E-0007
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[1500-02-29 06:00:00]	2.606580000E+0009
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[1900-03-01 00:00:00]	-1.0015401600E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[2024-02-29 12:34:56.1234567]	-1.39285028961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[9999-12-31 23:59:59.9999999]	-2.656215935999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[9999-12-31 23:59:58.5]	-2.656215935985E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[9999-12-31 00:00:00]	-2.65621507200E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00] v=utclong[9999-12-30 12:00:00]	-2.65621464000E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[]	4.99164768000000001E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[0001-01-01 00:00:00.0000000]	4.99164768000000001E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[0001-01-01 00:00:00.0000001]	4.9916476800E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[0001-01-01 12:00:00]	4.99164336000000001E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[1582-10-04 23:59:59.9999999]	2E-0007
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[1582-10-15 00:00:00]	1E-0007
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[1582-10-15 00:00:00.0000001]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[1500-02-29 06:00:00]	2.6065800000000001E+0009
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[1900-03-01 00:00:00]	-1.00154015999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[2024-02-29 12:34:56.1234567]	-1.39285028961234566E+0010
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[9999-12-31 23:59:59.9999999]	-2.656215935999999998E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[9999-12-31 23:59:58.5]	-2.656215935984999999E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[9999-12-31 00:00:00]	-2.656215071999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[1582-10-15 00:00:00.0000001] v=utclong[9999-12-30 12:00:00]	-2.656214639999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[]	4.7309896800E+0010
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[0001-01-01 00:00:00.0000000]	4.7309896800E+0010
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[0001-01-01 00:00:00.0000001]	4.73098967999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[0001-01-01 12:00:00]	4.7309853600E+0010
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[1582-10-04 23:59:59.9999999]	-2.6065799999999999E+0009
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[1582-10-15 00:00:00]	-2.606580000E+0009
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[1582-10-15 00:00:00.0000001]	-2.6065800000000001E+0009
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[1500-02-29 06:00:00]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[1900-03-01 00:00:00]	-1.2621981600E+0010
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[2024-02-29 12:34:56.1234567]	-1.65350828961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[9999-12-31 23:59:59.9999999]	-2.682281735999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[9999-12-31 23:59:58.5]	-2.682281735985E+0011
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[9999-12-31 00:00:00]	-2.68228087200E+0011
+utclong_diff( high = u low = v )	u=utclong[1500-02-29 06:00:00] v=utclong[9999-12-30 12:00:00]	-2.68228044000E+0011
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[]	5.9931878400E+0010
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[0001-01-01 00:00:00.0000000]	5.9931878400E+0010
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[0001-01-01 00:00:00.0000001]	5.99318783999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[0001-01-01 12:00:00]	5.9931835200E+0010
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[1582-10-04 23:59:59.9999999]	1.00154016000000001E+0010
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[1582-10-15 00:00:00]	1.0015401600E+0010
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[1582-10-15 00:00:00.0000001]	1.00154015999999999E+0010
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[1500-02-29 06:00:00]	1.2621981600E+0010
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[1900-03-01 00:00:00]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[2024-02-29 12:34:56.1234567]	-3.9131012961234567E+0009
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[9999-12-31 23:59:59.9999999]	-2.556061919999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[9999-12-31 23:59:58.5]	-2.556061919985E+0011
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[9999-12-31 00:00:00]	-2.55606105600E+0011
+utclong_diff( high = u low = v )	u=utclong[1900-03-01 00:00:00] v=utclong[9999-12-30 12:00:00]	-2.55606062400E+0011
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[]	6.38449796961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[0001-01-01 00:00:00.0000000]	6.38449796961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[0001-01-01 00:00:00.0000001]	6.38449796961234566E+0010
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[0001-01-01 12:00:00]	6.38449364961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[1582-10-04 23:59:59.9999999]	1.39285028961234568E+0010
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[1582-10-15 00:00:00]	1.39285028961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[1582-10-15 00:00:00.0000001]	1.39285028961234566E+0010
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[1500-02-29 06:00:00]	1.65350828961234567E+0010
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[1900-03-01 00:00:00]	3.9131012961234567E+0009
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[2024-02-29 12:34:56.1234567]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[9999-12-31 23:59:59.9999999]	-2.516930907038765432E+0011
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[9999-12-31 23:59:58.5]	-2.516930907023765433E+0011
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[9999-12-31 00:00:00]	-2.516930043038765433E+0011
+utclong_diff( high = u low = v )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[9999-12-30 12:00:00]	-2.516929611038765433E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[]	3.155380703999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[0001-01-01 00:00:00.0000000]	3.155380703999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[0001-01-01 00:00:00.0000001]	3.155380703999999998E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[0001-01-01 12:00:00]	3.155380271999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[1582-10-04 23:59:59.9999999]	2.65621593600E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[1582-10-15 00:00:00]	2.656215935999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[1582-10-15 00:00:00.0000001]	2.656215935999999998E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[1500-02-29 06:00:00]	2.682281735999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[1900-03-01 00:00:00]	2.556061919999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[2024-02-29 12:34:56.1234567]	2.516930907038765432E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[9999-12-31 23:59:59.9999999]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[9999-12-31 23:59:58.5]	1.4999999E+0000
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[9999-12-31 00:00:00]	8.63999999999E+0004
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[9999-12-30 12:00:00]	1.295999999999E+0005
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[]	3.155380703985E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[0001-01-01 00:00:00.0000000]	3.155380703985E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[0001-01-01 00:00:00.0000001]	3.155380703984999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[0001-01-01 12:00:00]	3.155380271985E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[1582-10-04 23:59:59.9999999]	2.656215935985000001E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[1582-10-15 00:00:00]	2.656215935985E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[1582-10-15 00:00:00.0000001]	2.656215935984999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[1500-02-29 06:00:00]	2.682281735985E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[1900-03-01 00:00:00]	2.556061919985E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[2024-02-29 12:34:56.1234567]	2.516930907023765433E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[9999-12-31 23:59:59.9999999]	-1.4999999E+0000
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[9999-12-31 23:59:58.5]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[9999-12-31 00:00:00]	8.63985E+0004
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 23:59:58.5] v=utclong[9999-12-30 12:00:00]	1.295985E+0005
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[]	3.15537984000E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[0001-01-01 00:00:00.0000000]	3.15537984000E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[0001-01-01 00:00:00.0000001]	3.155379839999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[0001-01-01 12:00:00]	3.15537940800E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[1582-10-04 23:59:59.9999999]	2.656215072000000001E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[1582-10-15 00:00:00]	2.65621507200E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[1582-10-15 00:00:00.0000001]	2.656215071999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[1500-02-29 06:00:00]	2.68228087200E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[1900-03-01 00:00:00]	2.55606105600E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[2024-02-29 12:34:56.1234567]	2.516930043038765433E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[9999-12-31 23:59:59.9999999]	-8.63999999999E+0004
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[9999-12-31 23:59:58.5]	-8.63985E+0004
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[9999-12-31 00:00:00]	0E+0000
+utclong_diff( high = u low = v )	u=utclong[9999-12-31 00:00:00] v=utclong[9999-12-30 12:00:00]	4.3200E+0004
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[]	3.15537940800E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[0001-01-01 00:00:00.0000000]	3.15537940800E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[0001-01-01 00:00:00.0000001]	3.155379407999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[0001-01-01 12:00:00]	3.15537897600E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[1582-10-04 23:59:59.9999999]	2.656214640000000001E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[1582-10-15 00:00:00]	2.65621464000E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[1582-10-15 00:00:00.0000001]	2.656214639999999999E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[1500-02-29 06:00:00]	2.68228044000E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[1900-03-01 00:00:00]	2.55606062400E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[2024-02-29 12:34:56.1234567]	2.516929611038765433E+0011
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[9999-12-31 23:59:59.9999999]	-1.295999999999E+0005
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[9999-12-31 23:59:58.5]	-1.295985E+0005
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[9999-12-31 00:00:00]	-4.3200E+0004
+utclong_diff( high = u low = v )	u=utclong[9999-12-30 12:00:00] v=utclong[9999-12-30 12:00:00]	0E+0000
+utclong_diff( low = v high = u )	u=utclong[2024-02-29 12:34:56.1234567] v=utclong[2024-02-29 12:34:56.1234566]	1E-0007
+utclong_diff( low = v high = u )	u=utclong[2024-02-29 12:34:56.5] v=utclong[2024-02-29 12:34:56.4]	1E-0001
+utclong_diff( low = v high = u )	u=utclong[1582-10-15 00:00:00] v=utclong[1582-10-04 00:00:00]	8.6400E+0004
+utclong_diff( low = v high = u )	u=utclong[1582-10-15 00:00:00] v=utclong[1582-10-04 23:59:59.9999999]	1E-0007
+utclong_diff( low = v high = u )	u=utclong[0001-01-02 00:00:00] v=utclong[0001-01-01 00:00:00]	8.6400E+0004
+utclong_diff( low = v high = u )	u=utclong[9999-12-31 23:59:59.9999999] v=utclong[0001-01-01 00:00:00.0000001]	3.155380703999999998E+0011
