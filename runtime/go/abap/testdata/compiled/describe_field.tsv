@@ -1,0 +1,5 @@
+# The cells of ../describe_field.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
+# line for line, those that differ. Remove a line once its cell passes.
+passes	110
+DESCRIBE FIELD a(8) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	t=[p] l=8
+DESCRIBE FIELD a+0(8) TYPE t LENGTH l IN BYTE MODE.	a=utclong[] t=c1[x] l=i[77]	t=[p] l=8

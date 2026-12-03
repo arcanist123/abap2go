@@ -1,0 +1,119 @@
+package abap
+
+// DESCRIBE FIELD with TYPE, LENGTH ... IN BYTE MODE or IN CHARACTER MODE and DECIMALS, see docs/spec/describe.md.
+// With static types every result is a constant of the build; these functions are the generic path, for a data object
+// whose type is known only when the statement runs.
+
+// TypeID is the ID DESCRIBE FIELD ... TYPE gives for a data object of type t: one character, case-sensitive.
+func TypeID(t Type) string {
+	switch t.Kind {
+	case KindC:
+		return "C"
+	case KindN:
+		return "N"
+	case KindD:
+		return "D"
+	case KindT:
+		return "T"
+	case KindString:
+		return "g"
+	case KindX:
+		return "X"
+	case KindXString:
+		return "y"
+	case KindI:
+		return "I"
+	case KindInt8:
+		return "8"
+	case KindB:
+		return "b"
+	case KindS:
+		return "s"
+	case KindP:
+		return "P"
+	case KindF:
+		return "F"
+	case KindDecfloat16:
+		return "a"
+	case KindDecfloat34:
+		return "e"
+	case KindUtclong:
+		return "p"
+	}
+	panic("no type ID of " + t.String())
+}
+
+var (
+	errNotCharacter      = &RuntimeError{Name: "OBJECTS_NOT_CHAR", Text: "the data object is not character-like"}
+	errNotCharacterBytes = &RuntimeError{Name: "UC_OBJECTS_NOT_CHAR", Text: "the data object is of type x, not character-like"}
+)
+
+// FieldLength is DESCRIBE FIELD ... LENGTH ... IN BYTE MODE (characters false) or IN CHARACTER MODE for a data object
+// of type t: its length in memory, 2 bytes to a character, 8 for a string or an xstring (the reference). A string, a
+// byte-like or a numeric data object has no length in characters: with static types that is a syntax error; the
+// generic path ends the program, with UC_OBJECTS_NOT_CHAR for an x and OBJECTS_NOT_CHAR for the others.
+func FieldLength(t Type, characters bool) (int32, error) {
+	if characters {
+		switch t.Kind {
+		case KindC, KindN:
+			return int32(t.Length), nil
+		case KindD:
+			return 8, nil
+		case KindT:
+			return 6, nil
+		case KindX:
+			return 0, errNotCharacterBytes
+		}
+		return 0, errNotCharacter
+	}
+	switch t.Kind {
+	case KindC, KindN:
+		return int32(2 * t.Length), nil
+	case KindD:
+		return 16, nil
+	case KindT:
+		return 12, nil
+	case KindX, KindP:
+		return int32(t.Length), nil
+	case KindString, KindXString, KindInt8, KindF, KindDecfloat16, KindUtclong:
+		return 8, nil
+	case KindI:
+		return 4, nil
+	case KindS:
+		return 2, nil
+	case KindB:
+		return 1, nil
+	case KindDecfloat34:
+		return 16, nil
+	}
+	panic("no length of " + t.String())
+}
+
+// FieldDecimals is DESCRIBE FIELD ... DECIMALS: the decimals of a p, 0 for every other type.
+func FieldDecimals(t Type) int32 {
+	if t.Kind == KindP {
+		return int32(t.Decimals)
+	}
+	return 0
+}
+
+// StatementStore is the value v of type from, a result of DESCRIBE FIELD, converted into a target of type to as the
+// conversion table says. Where the table raises an exception the statement ends the program: CONVT_OVERFLOW,
+// BCD_FIELD_OVERFLOW for a p that is too short, CONVT_NO_NUMBER.
+func StatementStore(from Type, v any, to Type) (any, error) {
+	r, err := Convert(from, v, to)
+	if err == nil {
+		return r, nil
+	}
+	if exc, ok := err.(*Exception); ok {
+		switch {
+		case exc.Class == CxConversionNoNumber:
+			return nil, &RuntimeError{Name: "CONVT_NO_NUMBER", Text: "not a number"}
+		case exc.Class == CxConversionOverflow && to.Kind == KindP:
+			return nil, &RuntimeError{Name: "BCD_FIELD_OVERFLOW", Text: "a packed number is too short for the value"}
+		case exc.Class == CxConversionOverflow:
+			return nil, &RuntimeError{Name: "CONVT_OVERFLOW", Text: "overflow of a conversion"}
+		}
+	}
+	return nil, err
+}

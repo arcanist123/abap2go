@@ -33,7 +33,7 @@ their fixed length.
 
 *Bytes in ABAP* is the length `DESCRIBE FIELD … LENGTH … IN BYTE MODE` is expected to give; for `string` and `xstring`
 that is the reference, not the content. abap2go keeps no such layout, so a program sees these numbers only there.
-Their test cases come with `DESCRIBE FIELD` (`describe.md`, specified in step 4 of the milestone).
+Their test cases are those of `DESCRIBE FIELD` ([describe.md](describe.md), "LENGTH").
 
 The decimals of a `p` do not depend on its length. More decimals than the 2 × length - 1 digits are expected to give
 only a warning: the field holds as many digits as its length gives, so `p LENGTH 1 DECIMALS 2` takes -0.09 to 0.09.
