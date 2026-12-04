@@ -138,8 +138,9 @@ attributes abap2go does not support (a program without the Unicode flag `UCCHECK
 twice in an object; see [abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)), and code that the keyword
 documentation rules out but that is expected to pass the syntax check, where abap2go follows the documentation (a
 numeric built-in function as the right operand of a string, byte or bit operator, see
-[spec/comparison.md](spec/comparison.md)). A rule goes when its reason
-does. Its checks may look at the whole program, not one statement, so it is a pass over the registry, like layer 2.
+[spec/comparison.md](spec/comparison.md)), and what the compiler, written in the bootstrap subset, cannot see (a text
+literal holding U+0000 or U+FEFF, which the Go source cannot hold in UTF-8, see
+[bootstrap_subset.md](bootstrap_subset.md)). A rule goes when its reason does. Its checks may look at the whole program, not one statement, so it is a pass over the registry, like layer 2.
 An abaplint rule that reports such cases, such as `ambiguous_statement`, is turned on in `src/validation.ts` and its
 findings are moved from layer 1 to the scope pass (`SCOPE_RULES`), so that they do not keep layer 2 from checking the
 object. The lowering assumes what the scope pass guarantees, as it does for the syntax check.
