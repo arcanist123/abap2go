@@ -810,9 +810,13 @@ from the program.
       documentation has the same effect as `DECIMALS`, follows it.
     - An `f` NaN converted to an integer type raises `CX_SY_CONVERSION_OVERFLOW`, as every value outside the value
       range does.
-    - `n` of `DO n TIMES` is a numeric expression position of operand type `i`: a special value is converted to `i`
-      and raises (`CX_SY_CONVERSION_OVERFLOW` from an `f`, `CX_SY_CONVERSION_NO_NUMBER` from a decimal floating
-      point number) instead of making no pass.
+    - `n` of `DO n TIMES` is a numeric expression position of operand type `i`: a data object is converted to `i` by
+      the conversion table, and a value that does not convert ends the program with the runtime error of the
+      conversion, as the places of `SHIFT` do (revised 2026-12-04; until then a special value raised the catchable
+      exception of the conversion). An `f` special value or an `f` or decimal floating point value beyond `i` ends it
+      with `CONVT_OVERFLOW`, a decimal floating point special value with `CONVT_NO_NUMBER`, instead of making no pass
+      or, for a positive decimal floating point value, passes without end. An `n` of 2147483647 makes 2147483647
+      passes, the number the documentation names, and the loop ends there.
     - An offset or length of a subfield expects a data object of type `i`, and an operand of another type is
       converted to it: a special value raises as in a move into an `i` (`CX_SY_CONVERSION_OVERFLOW`,
       `CX_SY_CONVERSION_NO_NUMBER`), before the bounds are checked, instead of `CX_SY_RANGE_OUT_OF_BOUNDS` from an
@@ -841,7 +845,7 @@ from the program.
       pair by pair: the first argument is held, and each other one, from the last to the second, takes its place when
       `held >= other` (`<=`) is false. This decides which of equal values, and so which scale, the result has.
     - `min` of `to_mixed( )` and `from_mixed( )` is a numeric expression position of type `i`: a special value is
-      converted to `i` and raises, as `n` of `DO n TIMES` does (2026-12-01).
+      converted to `i` and raises the exception of the conversion (2026-12-01).
     - `max` of `distance( )` is the same kind of position: it is converted to `i` by the conversion table, so a value
       of any type beyond `i` and an `f` NaN raise `CX_SY_CONVERSION_OVERFLOW` (2026-12-01).
     - `off`, `len` and `occ` of `substring( )` and its variants, `repeat( )` and `insert( )` are such positions too: an
@@ -865,8 +869,8 @@ from the program.
     documentation names no runtime error. The `ipow( )` rule converts the exponent once, so it costs less than the
     earlier one, an `f` NaN into an integer type takes the path of an infinity, which drops branches, the decimals of an
     `f` are a plain limit of 16 instead of one counted from its digits, and none of the others adds work to an
-    operation that does not use the option. `DO n TIMES` and the offset and length of a subfield convert as any move
-    into an `i` does, without a check of their own.
+    operation that does not use the option. The offset and length of a subfield convert as any move
+    into an `i` does, and `DO n TIMES` as the places of `SHIFT`, without a check of their own.
 
 - **Static operands: the cell is chosen at build time, after control flow is compiled (2026-11-25).** This makes
   "one implementation per cell, used twice" (decision *Generic run-time rules*) concrete.

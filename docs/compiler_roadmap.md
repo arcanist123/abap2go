@@ -135,8 +135,8 @@ Exit criteria:
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
   milestone
 - [ ] the transpiler fixtures within the milestone run end to end, the six literal moves as written
-- [ ] the data-dependent items on elementary fields are settled (see "Data-dependent differences"): `**`, `exp`,
-  `log` on `f`, case mapping, `DO n TIMES` and subfield bounds beyond the range of `i`
+- [x] the data-dependent items on elementary fields are settled (see "Data-dependent differences"): `**`, `exp`,
+  `log` on `f`, case mapping, `DO n TIMES` and subfield bounds beyond the range of `i` (2026-12-04)
 - [ ] benchmarks of the static path against hand-written Go for integer, `p`, `f` and text kernels, recorded here
 - [x] CI runs `npm test`
 
@@ -324,9 +324,15 @@ through the dump, and the lowering imports nothing from abaplint.
      every cell is unsupported. Minutes and seconds of `t` are valid from 00, and a `p` into `int8` is not checked for
      rounding. A time stamp text may have more than seven digits of fraction when the further ones are zeros, in the
      move too (4 new cells of `conversion.tsv`)
-   - the open points of the specifications: `ipow( )` with a special exponent for the other bases, `DO n TIMES`
-     with a special result and with a value beyond the range of `i`; and, written down as a refusal at build time
-     with its cells, a numeric function as the right operand of a string, byte or bit operator. A `CP` pattern
+   - the open points of the specifications: `ipow( )` with a special exponent for the other bases; and, written down
+     as a refusal at build time with its cells, a numeric function as the right operand of a string, byte or bit
+     operator. Done 2026-12-04: `DO n TIMES` with a data object of every kind, special values and values beyond the
+     range of `i` included ([spec/special_values.md](spec/special_values.md), "Other statements"): a value that does
+     not convert to `i` ends the program with the runtime error of the conversion, as the places of `SHIFT` do, and
+     an `n` of 2147483647 makes 2147483647 passes; 76 new cells of `comparison_expr.tsv`, every one passing on the
+     generic path and end to end, and the 9 `DO` cells of `special_comparison_expr.tsv` end the program instead of
+     raising an exception. An arithmetic expression of a special value as `n` has 20 new cells there, every one
+     passing on the generic path; end to end the 4 with `trunc( )` wait for it to be compiled. A `CP` pattern
      ending in a `#` that escapes nothing matches nothing since 2026-11-29 ([spec/comparison.md](spec/comparison.md),
      "Patterns"). A sum with an inexact interim result into a `string` is specified since 2026-12-03
      ([spec/calculation.md](spec/calculation.md), "The scale of an interim result"; 23 new cells of
@@ -882,12 +888,11 @@ first of this kind.
   programs that depend on it fail their tests
 - [ ] after the MVP: a build warning for `SORT … BY a` followed by `DELETE ADJACENT DUPLICATES … COMPARING a` when
   fields other than `a` are read afterwards
-- [ ] `DO n TIMES` with a data object beyond the range of `i`: the build converts it as in an assignment, which
-  raises the catchable `CX_SY_CONVERSION_OVERFLOW` (`CX_SY_CONVERSION_NO_NUMBER` for text that is no number). ABAP is
-  expected to differ by type: a runtime error for `int8`, `p` and text, while an `f` or a decimal floating point
-  number raises nothing and the passes do not follow from the value. To be specified, then made a runtime error or
-  matched. Offsets and lengths of subfields are settled (2026-12-01, [spec/substring.md](spec/substring.md), "Offset
-  and length operands")
+- [x] `DO n TIMES` with a data object beyond the range of `i`: ABAP is expected to differ by type, a runtime error
+  for `int8`, `p` and text, while an `f` or a decimal floating point number raises nothing and the passes do not
+  follow from the value. Done 2026-12-04: made a runtime error for every type, as the places of `SHIFT`
+  ([spec/special_values.md](spec/special_values.md), "Other statements"). Offsets and lengths of subfields are
+  settled (2026-12-01, [spec/substring.md](spec/substring.md), "Offset and length operands")
 - [ ] `READ TABLE … BINARY SEARCH` on a table not sorted by the search key: decided by the same rule when it is
   compiled. With duplicates in a correctly sorted table the keyword documentation specifies the first hit (lowest
   line number), so that case is exact, not open

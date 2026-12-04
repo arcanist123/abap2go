@@ -289,8 +289,9 @@ func indexAligned(s, sub string, w int) int {
 	return indexUnits(s, sub)
 }
 
-// StatementInteger is the number of places of SHIFT ... BY num PLACES, converted to i. A value that does not convert ends
-// the program with the runtime error of the conversion: CONVT_OVERFLOW, BCD_OVERFLOW for a packed number, CONVT_NO_NUMBER.
+// StatementInteger is a data object in a numeric expression position of type i of a statement, the number of places of
+// SHIFT ... BY num PLACES and the n of DO n TIMES, converted to i. A value that does not convert ends the program with
+// the runtime error of the conversion: CONVT_OVERFLOW, BCD_OVERFLOW for a packed number, CONVT_NO_NUMBER.
 func StatementInteger(a IntArgument) (int32, error) {
 	n, err := a.value(0)
 	if err == nil {
@@ -307,4 +308,13 @@ func StatementInteger(a IntArgument) (int32, error) {
 		}
 	}
 	return 0, err
+}
+
+// MustStatementInteger is StatementInteger of the data object v of type t; a runtime error ends the program.
+func MustStatementInteger(t Type, v any) int32 {
+	n, err := StatementInteger(IntArg(t, v))
+	if err != nil {
+		panic(err)
+	}
+	return n
 }

@@ -373,10 +373,15 @@ function statementOnly(s: IRStatement): string[] {
       if (s.times === undefined) {
         return loop("pass := int32(1); ; pass++", [], [], s.body);
       }
+      // a numeric expression position of operand type i: an expression is calculated as for an i result field, a data
+      // object that does not convert ends the program (docs/spec/special_values.md, "Other statements")
       const times = s.times.kind === "into_i"
         ? `abap.MustCalculate[int32](${expr(s.times.expression)}, abap.TypeI)`
-        : convert(s.times, { kind: "i" }); // a numeric expression position of operand type i
-      return loop("pass := int32(1); pass <= times; pass++", [`times := ${times}`], [], s.body);
+        : s.times.kind !== "substring" && sameType(s.times.type, { kind: "i" })
+          ? operand(s.times)
+          : `abap.MustStatementInteger(${typeValue(s.times)}, ${operand(s.times)})`;
+      // pass > 0 ends the loop after 2147483647 passes, where pass++ wraps
+      return loop("pass := int32(1); pass > 0 && pass <= times; pass++", [`times := ${times}`], [], s.body);
     }
     case "while":
       return loop("pass := int32(1); ; pass++", [], [`if !${condition(s.condition)} {`, "\tbreak", "}"], s.body);
