@@ -4,11 +4,21 @@ import * as path from "node:path";
 /** One row of a dump file: its values by column name, "" for none. */
 export type Row = Record<string, string>;
 
+// Most values hold none of the characters escaped, and a dump has hundreds of thousands of them: those are taken as
+// they are.
+const ESCAPED = /[\\\t\n\r]/;
+
 function escape(value: string): string {
+  if (!ESCAPED.test(value)) {
+    return value;
+  }
   return value.replace(/\\/g, "\\\\").replace(/\t/g, "\\t").replace(/\n/g, "\\n").replace(/\r/g, "\\r");
 }
 
 function unescape(value: string): string {
+  if (!value.includes("\\")) {
+    return value;
+  }
   return value.replace(/\\(.)/g, (_, c: string) => c === "t" ? "\t" : c === "n" ? "\n" : c === "r" ? "\r" : c);
 }
 

@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { Cell, CellRun, runTable, Table } from "./runner";
+import { Cell, CellRun, Table } from "./runner";
 import { abapType, assign, constructorTypes, declare, operand, rename } from "./values";
 
 // What the cells of each rule table are in ABAP. The header of a table explains its columns.
@@ -648,8 +648,3 @@ export const GROUPS: Record<string, Record<string, Table>> = {
  */
 export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "template_session.tsv", "template_timezone.tsv"];
 
-export function runGroup(group: keyof typeof GROUPS): void {
-  for (const [name, table] of Object.entries(GROUPS[group])) {
-    runTable(name, table);
-  }
-}

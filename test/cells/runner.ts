@@ -2,9 +2,7 @@ import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { execFileSync } from "node:child_process";
-import { BuildError, NotCompiled } from "../../src/errors";
-import { buildCells } from "../harness";
+import { pool } from "./pool";
 import { DDIC } from "./values";
 
 // The runner of a rule table end to end: the cells of runtime/go/abap/testdata/<table> become the processing blocks
@@ -116,7 +114,7 @@ const expandRepeats = (s: string) => s.replace(/([*0])\{(\d+)\}/g, (_, c: string
 
 /** Registers one test per table: its cells, compiled and run. */
 export function runTable(name: string, table: Table): void {
-  test(`compiled cells: ${name}`, t => {
+  test(`compiled cells: ${name}`, async t => {
     const results = new Results();
     const runnable: Runnable[] = [];
     fs.readFileSync(path.join(TESTDATA, name), "utf-8").split(/\r?\n/).forEach((text, i) => {
@@ -136,9 +134,11 @@ export function runTable(name: string, table: Table): void {
         runnable.push({ line: i + 1, text, want, n, code: cell });
       }
     });
+    const programs: Promise<void>[] = [];
     for (let from = 0; from < runnable.length; from += CELLS_PER_PROGRAM) {
-      runProgram(runnable.slice(from, from + CELLS_PER_PROGRAM), results);
+      programs.push(runProgram(runnable.slice(from, from + CELLS_PER_PROGRAM), results));
     }
+    await Promise.all(programs);
     const summary = `${name}: ${results.cells} cells, ${results.passed} pass, ${results.pending.length} pending, `
       + `${results.unsupported.total} unsupported, ${results.notRun.total} not run`;
     const reasons = [...results.unsupported.lines("unsupported"), ...results.notRun.lines("not run")];
@@ -163,10 +163,10 @@ function wrap(line: string): string[] {
 }
 
 /** Builds one program of the cells, without those the compiler refuses, runs it and judges every cell. */
-function runProgram(cells: Runnable[], results: Results): void {
+async function runProgram(cells: Runnable[], results: Results): Promise<void> {
   let left = cells;
-  let exe: string | undefined;
-  for (let round = 1; exe === undefined; round++) {
+  let stdout: string | undefined;
+  for (let round = 1; stdout === undefined; round++) {
     assert.ok(round <= 20, "the compiler still refuses cells after 20 builds");
     const source = ["REPORT zprobe."];
     // per line of the source, from line 1: its cell, and whether it is one of the tested statements
@@ -185,13 +185,11 @@ function runProgram(cells: Runnable[], results: Results): void {
       add(`ready_${cell.n} = 'X'.`, cell, false);
       cell.code.tested.forEach(l => add(l, cell, true));
     }
-    try {
-      exe = buildCells(source.join("\n") + "\n", DDIC);
-    } catch (e) {
-      if (!(e instanceof BuildError)) {
-        throw e;
-      }
-      const refused = refusals(e, owners);
+    const run = await pool.run(source.join("\n") + "\n", DDIC);
+    if ("stdout" in run) {
+      stdout = run.stdout;
+    } else {
+      const refused = refusals(run.refused, run.notCompiled, owners);
       for (const [cell, refusal] of refused) {
         if (refusal.unsupported !== undefined) {
           results.unsupported.add(refusal.unsupported);
@@ -203,7 +201,6 @@ function runProgram(cells: Runnable[], results: Results): void {
     }
   }
 
-  const stdout = execFileSync(exe, [], { encoding: "utf-8", maxBuffer: 1 << 29, timeout: 120_000 });
   const lines = stdout.split("\n").filter(l => l !== "");
   // the first block holds the statements before the first START-OF-SELECTION, here none
   assert.equal(lines.length, left.length + 1, "one line of output per cell");
@@ -234,10 +231,10 @@ function runProgram(cells: Runnable[], results: Results): void {
  * syntax error. Every finding must be about a cell, and a syntax error about its tested statements: elsewhere it is a
  * defect of the runner or of the compiler.
  */
-function refusals(error: BuildError, owners: ({ cell: Runnable; tested: boolean } | undefined)[]) {
+function refusals(message: string, notCompiled: boolean, owners: ({ cell: Runnable; tested: boolean } | undefined)[]) {
   const out = new Map<Runnable, { syntax?: string; unsupported?: string }>();
   let scope = false;
-  for (const text of error.message.split("\n")) {
+  for (const text of message.split("\n")) {
     // the headings of loadPackages: the findings of the syntax check come before those of the scope
     if (text.startsWith("the packages ")) {
       scope = text.includes("does not support");
@@ -250,7 +247,7 @@ function refusals(error: BuildError, owners: ({ cell: Runnable; tested: boolean 
     const owner = owners[Number(finding[1])];
     assert.ok(owner !== undefined, `a finding outside the cells: ${text}`);
     const { cell, tested } = owner;
-    if (error instanceof NotCompiled || scope) {
+    if (notCompiled || scope) {
       // without the statement it quotes and the names and numbers of the cell, so that the reasons can be counted
       const reason = finding[2].replace(/^.*: (?=only |the operator )/, "").replace(/\b\w+_\d+\b/g, "x").replace(/\d+/g, "9");
       out.set(cell, { unsupported: reason.length > 90 ? `${reason.slice(0, 90)}...` : reason });
@@ -261,7 +258,7 @@ function refusals(error: BuildError, owners: ({ cell: Runnable; tested: boolean 
       }
     }
   }
-  assert.ok(out.size > 0, error.message);
+  assert.ok(out.size > 0, message);
   return out;
 }
 

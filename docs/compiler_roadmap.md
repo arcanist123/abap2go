@@ -503,7 +503,10 @@ Done:
   `abap.ReportCell`). A cell passes, is pending (it runs, or is a syntax error, and differs; listed line for line in
   `runtime/go/abap/testdata/compiled/`), is unsupported (the compiler refuses it as not compiled yet) or is not run (`IN`, a static `f` pair with a NaN). The lists also
   record how many cells pass, so that a compiled cell that becomes refused fails the test. `UPDATE_CELLS=1 npm test`
-  rewrites the lists; `CELLS_REPORT=1` shows the differences and the reasons
+  rewrites the lists; `CELLS_REPORT=1` shows the differences and the reasons. Since 2026-12-04 the reports of all
+  tables are built and run at once by a pool of worker threads, `CELLS_JOBS` of them (8 by default), the largest
+  tables first, and against the runtime module where it is instead of a copy (`BuildOptions.linkRuntime`); every build
+  folder is removed after its run
   - where the specifications make a cell a syntax error with static types, the refusal is its expected result. The
     comparisons evaluate three of the six operators per cell, every other cell the other three
   - 60,883 of 72,809 cells pass and 72 are pending (below). Unsupported: the

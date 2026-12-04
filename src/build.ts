@@ -19,6 +19,11 @@ export interface BuildOptions {
   out: string;
   /** For the runner of the rule table cells: see EmitOptions. */
   cells?: boolean;
+  /**
+   * For the tests: build against the runtime module where it is, through a replace directive, instead of a copy of
+   * it in the output folder. The output folder is then not self-contained.
+   */
+  linkRuntime?: boolean;
 }
 
 /**
@@ -43,7 +48,14 @@ export function build(options: BuildOptions): string {
   const root = lowerRoot(Dump.read(dumpDir), options.root);
 
   const name = root.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
-  fs.cpSync(RUNTIME_MODULE, options.out, { recursive: true, filter: src => !src.endsWith("_test.go") });
+  if (options.linkRuntime) {
+    fs.mkdirSync(options.out, { recursive: true });
+    const runtime = JSON.stringify(path.resolve(RUNTIME_MODULE));
+    fs.writeFileSync(path.join(options.out, "go.mod"),
+      `module abap2go_build\n\ngo 1.27\n\nrequire abap2go v0.0.0\n\nreplace abap2go => ${runtime}\n`);
+  } else {
+    fs.cpSync(RUNTIME_MODULE, options.out, { recursive: true, filter: src => !src.endsWith("_test.go") });
+  }
   const cmd = path.join(options.out, "cmd", name);
   fs.mkdirSync(cmd, { recursive: true });
   fs.writeFileSync(path.join(cmd, "main.go"), emitGo(root, { cells: options.cells }));
