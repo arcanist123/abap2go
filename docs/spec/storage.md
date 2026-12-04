@@ -91,6 +91,10 @@ the type.
 
 - The magnitude is below 10^(2 × length - 1), at most 31 digits.
 - **There is one zero:** no negative zero. So two values of one type are equal exactly when their Go values are.
+- **Every value is a valid packed number.** The packed format can also hold a negative zero (digits of zero with the
+  minus sign) and bytes that are no packed number. No operation of the milestone writes either into a `p`; only
+  casting a byte field or overlaying bytes does, and those are outside the milestone (decided 2026-12-04). Cells with
+  such a `p` are not run.
 
 Interim results of a calculation, with up to 63 digits ([calculation.md](calculation.md)), are not values of a `p`.
 

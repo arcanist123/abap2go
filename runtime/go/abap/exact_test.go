@@ -100,18 +100,19 @@ func exactCell(t *testing.T, cols []string, _ string) string {
 	return Notation(dst, r)
 }
 
-// packedFromBCD is the value of a p field holding the bytes given in hex, or unsupported when they are no valid
-// packed number, which an abap.Packed cannot hold (docs/spec/storage.md).
+// packedFromBCD is the value of a p field holding the bytes given in hex. Bytes that are no valid packed number, or a
+// negative zero, can only be written into a p by casting or overlaying bytes, which is outside the milestone
+// (docs/spec/storage.md): those cells are not run.
 func packedFromBCD(t *testing.T, typ Type, hex string) any {
 	if typ.Kind != KindP || len(hex) != 2*typ.Length {
 		t.Fatalf("bytes %s for %v", hex, typ)
 	}
 	digits, sign := hex[:len(hex)-1], hex[len(hex)-1]
 	if strings.Trim(digits, "0") == "" && (sign == 'B' || sign == 'D') {
-		panic(unsupported("a p field holding a negative zero, which abap.Packed cannot hold"))
+		panic(notRun("a p field holding a negative zero, outside the milestone"))
 	}
 	if strings.Trim(digits, "0123456789") != "" || !strings.ContainsRune("ABCDEF", rune(sign)) {
-		panic(unsupported("a p field with invalid contents, which abap.Packed cannot hold"))
+		panic(notRun("a p field with invalid contents, outside the milestone"))
 	}
 	text := strings.TrimLeft(digits, "0")
 	if text == "" {

@@ -21,8 +21,9 @@ there.
 
 The first three run on the generic path (`runtime/go/abap/exact_test.go`, `abap.ConvertExact`) and end to end
 (`test/cells/`); `exact_syntax.tsv` runs end to end. A `p` field holding bytes that are no packed number (`@x1A2B3C`),
-or a negative zero, cannot be held by `abap.Packed` ([storage.md](storage.md)): those cells are unsupported, and an
-`EXACT` of a `p` in abap2go never meets an invalid value.
+or a negative zero, can only be written into a `p` by casting or overlaying bytes, which is outside the milestone
+([storage.md](storage.md)): those 388 cells are not run, and an `EXACT` of a `p` in abap2go never meets an invalid
+value.
 
 ## Pairs EXACT refuses
 
