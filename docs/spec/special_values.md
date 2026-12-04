@@ -234,9 +234,17 @@ or a decimal floating point number are refused at build time.
 
 ## Other statements
 
-- `n` of `DO n TIMES` is a numeric expression position of operand type `i`, per the keyword documentation, so it is
-  converted to `i` by *Conversions* before the first pass: an `f` special value raises `CX_SY_CONVERSION_OVERFLOW`,
-  a decimal floating point special value `CX_SY_CONVERSION_NO_NUMBER`, and the loop makes no pass.
+- `n` of `DO n TIMES` is a numeric expression position of operand type `i`, per the keyword documentation, so a data
+  object `n` is converted to `i` by *Conversions* before the first pass. A value that does not convert ends the
+  program with the runtime error of the conversion, as the places of `SHIFT` do
+  ([functions.md](functions.md), "SHIFT"): `CONVT_OVERFLOW` for an `f` special value and for every `f`, decimal floating
+  point, `int8`, `n` or text value beyond the range of `i`, `BCD_OVERFLOW` for a `p` beyond it, `CONVT_NO_NUMBER`
+  for a decimal floating point special value and a text that is no number. An `n` of 2147483647 makes 2147483647
+  passes. An arithmetic expression `n` is calculated into an `i` result field instead, with the catchable exceptions
+  of that assignment ([calculation.md](calculation.md)): `a + 0` of an `f` infinity raises
+  `CX_SY_ARITHMETIC_OVERFLOW`, `abs( a )` of it `CX_SY_CONVERSION_OVERFLOW`, an `f` NaN `CX_SY_CONVERSION_OVERFLOW`
+  and a decimal floating point special value `CX_SY_CONVERSION_NO_NUMBER`. The cells of a data object of every kind
+  are in `comparison_expr.tsv`, those of a special value here.
 - An offset or length of a subfield expects a data object of type `i`, per the keyword documentation, and an operand
   of another type is converted to it by *Conversions*, before the bounds are checked: an `f` special value raises
   `CX_SY_CONVERSION_OVERFLOW`, a decimal floating point special value `CX_SY_CONVERSION_NO_NUMBER`.
@@ -266,5 +274,3 @@ code is 1. Every operation on special values finishes.
   the numeric functions `factorial` and `binomial`.
 - NaNs with other payloads can only come from casts onto raw bytes, which depend on ABAP's memory layout and are
   refused at build time.
-- `DO n TIMES` with an arithmetic expression whose result is special has no cells: the result is moved into an `i`
-  by *Conversions* as well.

@@ -2,7 +2,8 @@
 # Columns: logical expression, operands, expected result.
 # Operands: name=type[value] separated by blanks, set as in conversion.tsv (types as in calculation.tsv:
 # p16.2 is a p LENGTH 16 DECIMALS 2, p8_2 in a CONV is that type); - for none. Expected: T or F (the expression in
-# IF is true or false), EXC:<class> for an exception, SYNTAX for a statement that is a syntax error.
+# IF is true or false), EXC:<class> for an exception, SYNTAX for a statement that is a syntax error; for DO n TIMES
+# passes:<number of loop passes> or DUMP:<runtime error> where the program ends.
 a / 2 = 4	a=int8[7]	T
 a / 2 = 3	a=int8[7]	F
 a / 2 = + '3.5'	a=int8[7]	T
@@ -1285,3 +1286,80 @@ rescale( val = a dec = 1 ) > b	a=i[1] b=i[1]	F
 rescale( val = a dec = 1 ) = b	a=f[0.1] b=f[0.1]	F
 rescale( val = a dec = 1 ) < b	a=f[0.1] b=f[0.1]	T
 rescale( val = a dec = 1 ) > b	a=f[0.1] b=f[0.1]	F
+# DO n TIMES with a data object n of every kind
+DO a TIMES.	a=i[3]	passes:3
+DO a TIMES.	a=i[0]	passes:0
+DO a TIMES.	a=i[-1]	passes:0
+DO a TIMES.	a=i[-2147483648]	passes:0
+DO a TIMES.	a=i[2147483647]	passes:2147483647
+DO a TIMES.	a=int8[3]	passes:3
+DO a TIMES.	a=int8[-2147483648]	passes:0
+DO a TIMES.	a=int8[2147483648]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=int8[-2147483649]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=int8[9223372036854775807]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=p16.2[2.50]	passes:3
+DO a TIMES.	a=p16.2[2.49]	passes:2
+DO a TIMES.	a=p16.2[-0.50]	passes:0
+DO a TIMES.	a=p16.2[-2147483648]	passes:0
+DO a TIMES.	a=p16.2[2147483648]	DUMP:BCD_OVERFLOW
+DO a TIMES.	a=p16.2[2147483647.50]	DUMP:BCD_OVERFLOW
+DO a TIMES.	a=p16.2[-2147483648.50]	DUMP:BCD_OVERFLOW
+DO a TIMES.	a=p16.2[-4294967293]	DUMP:BCD_OVERFLOW
+DO a TIMES.	a=f[2.5]	passes:3
+DO a TIMES.	a=f[3.5]	passes:4
+DO a TIMES.	a=f[-0.5]	passes:0
+DO a TIMES.	a=f[-1.5]	passes:0
+DO a TIMES.	a=f[1E-300]	passes:0
+DO a TIMES.	a=f[-2147483648]	passes:0
+DO a TIMES.	a=f[2147483647.5]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=f[2147483648]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=f[4294967299]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=f[-2147483648.5]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=f[-2147483649]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=f[1E20]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=f[-1E20]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=f[1E300]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat16[2.5]	passes:3
+DO a TIMES.	a=decfloat16[-0.5]	passes:0
+DO a TIMES.	a=decfloat16[-2147483648]	passes:0
+DO a TIMES.	a=decfloat16[2147483648]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat16[2147483647.5]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat16[1E300]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat16[-2147483649]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat16[-1E20]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat34[2.5]	passes:3
+DO a TIMES.	a=decfloat34[3.5]	passes:4
+DO a TIMES.	a=decfloat34[-0.5]	passes:0
+DO a TIMES.	a=decfloat34[2147483648]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat34[4294967299]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat34[4294967299.5]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat34[1E20]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat34[1E6000]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat34[-4294967293]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=decfloat34[-1E20]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=c12[3]	passes:3
+DO a TIMES.	a=c12[ 2.5]	passes:3
+DO a TIMES.	a=c12[3-]	passes:0
+DO a TIMES.	a=c12[]	passes:0
+DO a TIMES.	a=c12[abc]	DUMP:CONVT_NO_NUMBER
+DO a TIMES.	a=c12[2147483648]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=c12[-2147483649]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=c12[1E10]	DUMP:CONVT_NO_NUMBER
+DO a TIMES.	a=string[3]	passes:3
+DO a TIMES.	a=string[2.5]	passes:3
+DO a TIMES.	a=string[]	passes:0
+DO a TIMES.	a=string[abc]	DUMP:CONVT_NO_NUMBER
+DO a TIMES.	a=string[4294967299]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=string[-4294967293]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=string[1E10]	DUMP:CONVT_NO_NUMBER
+DO a TIMES.	a=string[NAN]	DUMP:CONVT_NO_NUMBER
+DO a TIMES.	a=string[INF]	DUMP:CONVT_NO_NUMBER
+DO a TIMES.	a=n12[000000000003]	passes:3
+DO a TIMES.	a=n12[002147483648]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=n12[004294967299]	DUMP:CONVT_OVERFLOW
+DO a TIMES.	a=x4[00000003]	passes:3
+DO a TIMES.	a=x4[FFFFFFFF]	passes:0
+DO a TIMES.	a=x4[80000000]	passes:0
+DO a TIMES.	a=x8[0000000100000003]	passes:3
+DO a TIMES.	a=xstring[03]	passes:3
+DO a TIMES.	a=xstring[0000000100000003]	passes:3

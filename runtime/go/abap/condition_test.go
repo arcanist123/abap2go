@@ -62,7 +62,9 @@ func conditionCell(t *testing.T, cols []string, want string) string {
 		var err error
 		if n := p.parse(m[1]); n.op == "" {
 			typ, v := n.value()
-			r, err = Convert(typ, v, TypeI) // DO n TIMES: n is a numeric expression position of operand type i
+			// DO n TIMES: n is a numeric expression position of operand type i; a data object that does not convert
+			// ends the program
+			r, err = StatementInteger(IntArg(typ, v))
 		} else {
 			r, err = Calculate(n.expr(), TypeI)
 		}
