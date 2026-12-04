@@ -18,8 +18,8 @@ What is below is what milestone 1 needs.
 
 A dump is a folder with the files below. Each file starts with one header line that names the columns, then one row
 per line. Columns are separated by a tab. Within a value, `\` is written `\\`, a tab `\t`, a line feed `\n` and a
-carriage return `\r`; nothing else is escaped. An empty value means "none". Ids are positive integers, unique within
-their file. A column that refers to another file holds that file's id.
+carriage return `\r`; nothing else is escaped. An empty value means "none". The ids of a file are 1, 2, 3, … in the order of
+its rows, so the row of an id is found by its position. A column that refers to another file holds that file's id.
 
 The rows are flat on purpose: each file reads into an internal table with one line type, the links between them are
 ids, and nothing needs a recursive parser.

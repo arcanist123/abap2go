@@ -1,0 +1,191 @@
+# The bootstrap subset
+
+**Set 2026-12-04**, step 1 of "The self-hosted compiler" in [compiler_roadmap.md](compiler_roadmap.md). This is the
+ABAP that the source of the compiler written in ABAP may use. The compiler is written in this subset, runs on the
+open-abap transpiler until abap2go compiles it, and then compiles itself. abap2go has to compile the subset and
+nothing more before the fixed point, so every item below costs work in the runtime, the dump and the compiler, and
+the list is kept as short as the compiler's code allows.
+
+Rules:
+- The compiler's source uses nothing that is not listed here. Code that would need more is written with what is
+  listed, unless that costs clearly more than the feature; then the feature is added here first, with its cells,
+  and only then used.
+- Each item names the cells it needs: rows of the tables in `runtime/go/abap/testdata` that exist, or cells still
+  to be written. Only those cells are new work before the fixed point (priority 2 of the roadmap).
+- The subset is valid ABAP: the source passes abaplint (the frontend) and runs on the transpiler unchanged.
+- Nothing here changes milestone 1: the subset is compiled on the generic path, as everything is since 2026-12-04.
+
+## The shape of the compiler
+
+**A function of the dump.** The compiler takes the dump's files as text and returns the Go source as text. It reads
+and writes no file, takes no time or date, and keeps no state between calls: the host (a Node script on the
+transpiler, a Go `main` once the compiler is compiled) reads the files, calls the compiler and writes the result.
+Text crosses the boundary as ABAP `string`; the host converts from and to UTF-8.
+
+**Global classes with static methods.** The source is a few global classes (`CLAS`) with `CLASS-METHODS` only, in a
+`PUBLIC SECTION` and a `PRIVATE SECTION`, and one exception class. The entry point is one public static method:
+
+```abap
+CLASS-METHODS compile
+  IMPORTING files       TYPE ty_files      " the dump: name and text of each .tsv file
+            root        TYPE string        " the root to compile, upper case
+            cells       TYPE abap_bool     " the runner of the rule table cells (EmitOptions.cells today)
+  RETURNING VALUE(go)   TYPE string.       " cmd/<root>/main.go
+```
+
+Global classes rather than a report with local classes (the "likely start" of the roadmap): a report has no
+interface a host can call with input, and a static method of a global class is what both hosts can call directly.
+abap2go compiles a class root today (`IF_OO_ADT_CLASSRUN`); a root that is a static method called by a host is part
+of step 3.
+
+**No state.** No `CLASS-DATA`, no instances other than the exception, no `STATICS`. What the TypeScript compiler
+keeps in module variables (the counters of labels and temporaries, the targets of `EXIT`) is a structure passed
+down as a `CHANGING` parameter. Why: per-session state is an open point of the roadmap ("Data-dependent
+differences"), and a compiler without it is a function that the host can call any number of times.
+
+**Trees as flat tables.** The CST of the dump and the compiler's IR are internal tables whose rows link by id, as
+the dump does: no references, no nested tables, no recursive types. The tree is walked by recursive static methods.
+
+**Text literals in the Go source (decided 2026-12-04).** The runtime holds text as UTF-16 code units, big-endian,
+in a Go `string` (`runtime/go/abap/text.go`). The TypeScript emitter writes a text literal directly in that form,
+byte by byte (`goText` in `src/emit_go.ts`), which needs the code unit of each character. The subset has no way to
+get it: ABAP has no function for it, and the ways around (`cl_abap_conv_codepage` and an `xstring`, or a lookup
+table) would bring far more into the subset than this one detail is worth. So the Go source holds text literals in
+UTF-8, and the runtime converts them:
+- Each distinct text literal of a program is a package-level variable, `var litN = abap.FromUTF8("…")`, converted
+  once at start-up; an expression names the variable, so a literal in a loop is not converted on every pass.
+- The literal is a Go string literal in UTF-8 with only `\` (first), `"`, line feed, carriage return and tab escaped,
+  as `\\`, `\"`, `\n`, `\r` and `\t`: five `replace( … occ = 0 )` with the template escapes of the subset. The
+  host writes the Go source as UTF-8, so characters outside the Basic Multilingual Plane come through whole.
+- The length of a `c` literal stays its number of UTF-16 code units: `strlen( )` counts those on the transpiler and
+  in the runtime, as `length` does in TypeScript.
+- Go does not accept U+0000 and U+FEFF in a source file, and the compiler cannot find them without code units. The
+  frontend refuses a text literal that holds either as not compiled.
+- The TypeScript emitter is changed to the same form before step 2, so both compilers write the same Go.
+
+## Types
+
+| Type | Use | Not in the subset |
+|---|---|---|
+| `string` | all text | `c` of any other length, `n`, `x`, `xstring`, `d`, `t` |
+| `i` | ids, counts, positions, offsets | `int8`, `b`, `s`, `p`, `f`, decfloat, `utclong` |
+| `abap_bool` | flags, with `abap_true` and `abap_false` | `c LENGTH 1` declared otherwise, `xsdbool( )`, `boolc( )` |
+| structure | `TYPES BEGIN OF … END OF`, components of the three types above | nested structures, `INCLUDE TYPE`, a table as component |
+| standard table | `TYPE STANDARD TABLE OF … WITH EMPTY KEY`, line `string` or a structure | `WITH DEFAULT KEY`, a key of its own |
+| sorted table | `TYPE SORTED TABLE OF … WITH UNIQUE KEY …` or `WITH NON-UNIQUE KEY …`, components of type `string` or `i` | hashed tables, secondary keys, `table_line` as key |
+
+Every data object has one of these types, declared in the classes' own `TYPES`: no DDIC types (`string_table`
+included) and no generic types (`any`, `data`, `clike`, `csequence`, `STANDARD TABLE`) in parameters. Not in the
+subset: references of any kind, field symbols, data references, enumerations, `LIKE`, ranges tables.
+
+Cells: none of their own; the operations below name theirs. The declarations themselves are those of milestone 1
+step 6 for `string`, `i` and `abap_bool`.
+
+## Declarations
+
+- `TYPES` as in the table above.
+- `DATA name TYPE type` in methods, with `VALUE` of a literal for `string` and `i`, and `VALUE abap_true` or
+  `abap_false` for `abap_bool`. No inline declarations (`DATA(x)`, `INTO DATA(x)`, `FIELD-SYMBOL(<f>)`).
+- `CONSTANTS name TYPE string VALUE `…``, `CONSTANTS name TYPE i VALUE n`, in classes and methods. No constant
+  structures.
+- Literals: string literals in back quotes and integer literals within the range of `i`. **No text field literals**
+  (`'…'`): every literal is a `string` or an `i`, so no `c` of any length meets a `string`.
+
+## Methods
+
+- `CLASS-METHODS` with `IMPORTING` (by reference), `CHANGING` (by reference) and at most one `RETURNING VALUE(r)`.
+  No `EXPORTING`, `OPTIONAL`, `DEFAULT`, `PREFERRED PARAMETER` or `VALUE( )` on `IMPORTING`. No `RAISING`: the
+  exception is a `CX_NO_CHECK`.
+- Calls `cls=>m( … )` and, within the class, `m( … )`, with `p = a` for each parameter or one unnamed actual
+  parameter; as a statement, as the source of `=` and as an operand of a comparison. Recursion is allowed. Actual
+  parameters are data objects or literals of exactly the formal parameter's type, so passing converts nothing; a
+  method call is not an actual parameter, not an operand of a calculation and not in a template.
+- Not in the subset: instance methods (the exception class apart), interfaces, inheritance (the same), events,
+  `CALL METHOD`, dynamic calls, functional calls as statements of other forms, `CALL FUNCTION`, `FORM`/`PERFORM`.
+
+**The exception class.** One global class, `INHERITING FROM cx_no_check`, with a `READ-ONLY` public attribute
+`text TYPE string` and an instance constructor `IMPORTING text TYPE string` that calls `super->constructor( )` and
+sets `me->text`. It is raised with `RAISE EXCEPTION TYPE … EXPORTING text = …` for an internal error and for a
+root the compiler refuses (`BuildError` and `notCompiled` today); the host reads `text`. The compiler catches
+nothing: `TRY` is not in the subset. The runtime has to provide `CX_ROOT`, `CX_NO_CHECK` and the instance of the
+class to that extent.
+
+## Statements
+
+| Statement | Cells it needs |
+|---|---|
+| `a = b` with `a` and `b` of the same type: `string`, `i`, `abap_bool`, a structure, a table | elementary: the diagonal of `conversion.tsv` for `string` and `i`, and `c` to `c` of equal length; structures and tables: to be written (below) |
+| `a = b` with a `string` source and an `i` target (the ids and numbers of the dump) | `conversion.tsv`, `conversion_edges.tsv` and `conversion_random.tsv`: source `string`, target `i` |
+| `CLEAR a` for every type above | to be written for structures and tables; elementary: the initial values of `string`, `i` and `c` |
+| `IF`/`ELSEIF`/`ELSE`, `CASE`/`WHEN … [OR …]`/`WHEN OTHERS` on `string` and `i`, `WHILE`, `DO` without `TIMES`, `EXIT` and `CONTINUE` in loops, `RETURN` | compiled today; `CASE` compares as `=` (below) |
+| `APPEND wa TO itab` (standard table) | to be written |
+| `INSERT wa INTO TABLE itab` (sorted table), with `sy-subrc` after it | to be written: unique key with and without a duplicate, non-unique key with duplicates (the row goes in front of them, [aot_for_abap.md](aot_for_abap.md), decision on unspecified behaviour) |
+| `READ TABLE itab INTO wa INDEX n` and `READ TABLE itab INTO wa WITH TABLE KEY k = v …` (sorted table, full key), with `sy-subrc` after it; `TRANSPORTING NO FIELDS` | to be written: hit, miss, index 0, beyond the last row, the work area after a miss, the first of duplicates under a non-unique key |
+| `MODIFY itab FROM wa INDEX n` (standard table) | to be written |
+| `DELETE itab INDEX n` | to be written |
+| `LOOP AT itab INTO wa [FROM n]` … `ENDLOOP` | to be written: the order of a sorted table by `string` and `i` keys, `FROM` past the end, rows appended to a standard table during the loop |
+| `SPLIT s AT sep INTO TABLE itab` (`string`, `string`, table of `string`) | `split_statement.tsv` has the forms into fields only; the forms into a table are to be written (`functions.md`, "Joining and splitting") |
+| `RAISE EXCEPTION TYPE … EXPORTING text = …` | the exception reaches the host with its text |
+
+`sy-subrc` is read only right after `INSERT … INTO TABLE` and `READ TABLE`, in `IF sy-subrc = 0` or `<> 0`. No other
+system field is read: no `sy-tabix`, `sy-index` or `sy-fdpos`.
+
+Not in the subset: `MOVE`, `CONCATENATE`, `CONDENSE`, `REPLACE`, `FIND`, `SHIFT`, `TRANSLATE`, `SORT`, `COLLECT`,
+`MODIFY` with `WHERE` or `TRANSPORTING`, `DELETE` with `WHERE`, `DELETE ADJACENT DUPLICATES`, `LOOP … WHERE`,
+`LOOP … ASSIGNING`, `READ TABLE … WITH KEY` and `BINARY SEARCH`, `INSERT … INDEX`, `APPEND LINES OF`,
+`INSERT LINES OF`, `AT` groups, `LOOP AT GROUP`, `CHECK`, `ASSERT`, `WRITE`, file and database statements.
+
+Sorted tables stand for the maps and sets of the TypeScript compiler; a sorted table with a unique key also gives
+the sorted, duplicate-free lists it builds with `new Set(…)` and `.sort()`, so `SORT` is not needed.
+
+## Expressions
+
+| Expression | Cells it needs |
+|---|---|
+| comparisons `= <> < > <= >=` of `i` with `i`; `= <> < >` of `string` with `string`; `= <>` of `abap_bool` with `abap_bool` (and `abap_true`/`abap_false`) | `comparison.tsv` and `comparison_random.tsv`: `i` with `i`, `string` with `string`, `c` with `c` of equal length |
+| `IS INITIAL`, `IS NOT INITIAL` of `string` and `i` | `comparison_predicate.tsv`: `IS INITIAL` of `string` and `i` |
+| `AND`, `OR`, `NOT`, parentheses | `comparison_expr.tsv` (evaluation from the left, short-circuit) |
+| `+` and `-` of `i` | `calculation.tsv` and `calculation_contexts.tsv`: operands and target `i`, `+` and `-` only, overflow included |
+| `&&` of `string` | the chains of `template_chain.tsv` with `string` operands |
+| string templates: literal parts with `\n`, `\r`, `\t`, `\\`, `\|`, `\{`, `\}`, and embedded `{ x }` with `x` a variable of type `string` or `i`, no format options | `template_literals.tsv`; `template.tsv`: type `string` and `i`, no options |
+| subfields `s+off(len)`, `s+off`, `s(len)` of a `string` variable as a source, `off` and `len` literals or `i` variables | `substring.tsv`, `substring_target.tsv`: a `string` base, target `string` |
+| `strlen( s )`, `lines( itab )` | `length_functions.tsv`: `strlen` of `string`; `lines( )`: to be written |
+| `to_upper( s )`, `to_lower( s )` | `case_functions.tsv`: `to_upper` and `to_lower` of `string` |
+| `find( val = s sub = t [off = n] )` | `find_functions.tsv`: `val` and `sub` of type `string`, `off`, no `case`, `occ`, `len` or `regex` |
+| `replace( val = s sub = t with = u occ = 0 )`, every occurrence replaced | `replace_functions.tsv`: `val`, `sub`, `with` of type `string`, `occ` 0 |
+| `concat_lines_of( table = itab sep = s )` (table of `string`) | to be written (`functions.md`, "Joining and splitting") |
+
+Not in the subset: `*`, `/`, `DIV`, `MOD`, `**` and every numeric function; `CONV`, `EXACT`, `VALUE`, `NEW`, `REF`,
+`CORRESPONDING`, `COND`, `SWITCH`, `REDUCE`, `FILTER`, `FOR`; table expressions `itab[ … ]` and `line_exists( )`,
+`line_index( )`; format options in templates and embedded expressions other than a variable; the string operators
+(`CS`, `CP`, `CA`, …); regular expressions; every other built-in function (`condense( )`, `substring( )`,
+`segment( )`, `match( )`, `xsdbool( )`, …).
+
+Number literals of the source being compiled that do not fit in an `i` (`integerLiteral` today, which uses
+`BigInt`) are told apart as text: without sign and leading zeros, by the number of digits and, at ten digits, by
+comparing the digits with those of `2147483648` as strings.
+
+## The dump
+
+The compiler indexes the rows of each dump file by id. [dump_format.md](dump_format.md) states that ids are 1, 2, 3,
+… in the order of the rows, as the writer assigns them, so a row is read with `READ TABLE … INDEX id`. The children of
+a node are found by an index the compiler builds while reading `nodes.tsv` (the first child and the next sibling of
+each node, written with `MODIFY … INDEX`), not by searching.
+
+A file's text is split into lines with `SPLIT … AT |\n| INTO TABLE`, a line into its values with
+`SPLIT … AT |\t| INTO TABLE`, and a value is unescaped only when `find( )` finds a `\` in it.
+
+## Cells still to be written
+
+The structures and internal tables are not specified yet ("Critical path", "Next" in the roadmap). Before step 3
+implements them, step 1 writes the specification and the cells of what the subset uses, and nothing else:
+- structure moves and `CLEAR` between structures of the same type, components `string`, `i` and `abap_bool`
+- table moves and `CLEAR` between tables of the same type, standard and sorted, the moved table independent of its
+  source afterwards
+- `APPEND`, `INSERT … INTO TABLE`, `READ TABLE` (both forms), `MODIFY … INDEX`, `DELETE … INDEX`, `LOOP AT … [FROM]`
+  and `lines( )`, with `sy-subrc` where the subset reads it; the order of sorted tables with `string` and `i` keys
+  (the order of `string` with `string` in `comparison.tsv`)
+- `SPLIT … INTO TABLE` and `concat_lines_of( )` with tables of `string`
+
+The other subset items need only existing cells; those of them that fail on the generic path or compiled end to end
+are the work of step 3.

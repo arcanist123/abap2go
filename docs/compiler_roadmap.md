@@ -56,19 +56,27 @@ depends on it, and it goes when the compiler is self-hosted. The TypeScript comp
 `src/emit_go.ts`) is frozen at what it compiles today: fixes only, no new statements or operations.
 
 **The compiler's own source** is written in a small subset of ABAP, so that the runtime and the compiler need little
-before it compiles itself. The subset grows only when the compiler's code needs a feature, never in advance. A likely
-start: a report with local classes and static methods, one exception class for internal errors, structures, standard
-and sorted tables of structures with `LOOP`, `READ TABLE`, `APPEND`, `INSERT` and `lines( )`, `string`, `i` and
-`c`, string templates and `&&`, `SPLIT` and `CONCATENATE`, `IF`, `CASE`, `WHILE` and `DO`. Not in it unless the code
-needs them: inheritance other than that of the exception class, interfaces, field symbols, references, hashed tables.
-The compiler is a function from the dump's files to the Go files: it reads and writes no file itself, its host does
-(a Node script on the transpiler, a Go `main` once it is compiled), so no file statement is in the subset.
+before it compiles itself: [bootstrap_subset.md](bootstrap_subset.md). In short: global classes with static methods
+and one exception class, `string`, `i` and `abap_bool`, flat structures of them, standard and sorted tables with
+`APPEND`, `INSERT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP` and `lines( )`, string templates and `&&`, a few string
+functions, `SPLIT … INTO TABLE` and `concat_lines_of( )`, `IF`, `CASE`, `WHILE` and `DO`. Not in it: references,
+field symbols, inheritance and instances other than those of the exception class, hashed tables, inline
+declarations, `c` other than `abap_bool`. The subset grows only when the compiler's code needs a feature, never in
+advance. The compiler is a function from the dump's files to the Go source: it reads and writes no file and keeps no
+state, its host does the files (a Node script on the transpiler, a Go `main` once it is compiled).
 
 Steps, in this order; each leaves `npm test` passing:
-1. [ ] **The subset written down** (`docs/bootstrap_subset.md`): the types, statements and expressions the compiler's
-   source may use, each with the rule tables or cells it needs. Structures and internal tables are not specified yet
-   (under "Critical path", "Next"): only the cells of what the subset uses are written, the structure moves and the
-   table operations with its kinds of key and table.
+1. [ ] **The subset written down** ([bootstrap_subset.md](bootstrap_subset.md)): the types, statements and
+   expressions the compiler's source may use, each with the rule tables or cells it needs. Structures and internal
+   tables are not specified yet (under "Critical path", "Next"): only the cells of what the subset uses are written,
+   the structure moves and the table operations with its kinds of key and table.
+   - [x] the subset, with the cells each item needs (2026-12-04)
+   - [ ] Go text literals in UTF-8, converted once at start-up, in the TypeScript emitter, and the frontend refusing
+     a text literal with U+0000 or U+FEFF, as the subset has no code units of characters
+     ([bootstrap_subset.md](bootstrap_subset.md), "Text literals in the Go source")
+   - [ ] the specification and the cells of structures and internal tables as far as the subset uses them, and of
+     `SPLIT … INTO TABLE` and `concat_lines_of( )` ([bootstrap_subset.md](bootstrap_subset.md), "Cells still to be
+     written")
 2. [ ] **The ABAP compiler on the transpiler, level with the TypeScript compiler**: the lowering and the emitter in
    ABAP, reading the dump and writing the same Go, behind `abap2go build` (an option or a setting chooses the
    compiler). Done when the example programs and the compiled-cell lists of `test/cells/` pass with it; then it is
