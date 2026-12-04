@@ -169,7 +169,8 @@ infinity, although `0 - a` raises.
 positive exponent and a signed zero for a negative one.
 
 **A special exponent of `ipow( )`** is converted to `i` before the power is calculated, as the keyword documentation
-says for every exponent that is not an `i`, so the base does not matter: an `f` infinity or NaN raises
+says for every exponent that is not an `i`, so the base does not matter, a zero, a one and a negative base included,
+in every calculation type: an `f` infinity or NaN raises
 `CX_SY_CONVERSION_OVERFLOW` as by *Conversions*, a decimal floating point special value
 `CX_SY_CONVERSION_NO_NUMBER`. The exception keeps the result field.
 

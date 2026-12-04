@@ -326,7 +326,11 @@ through the dump, and the lowering imports nothing from abaplint.
      move too (4 new cells of `conversion.tsv`)
    - the open points of the specifications: `ipow( )` with a special exponent for the other bases; and, written down
      as a refusal at build time with its cells, a numeric function as the right operand of a string, byte or bit
-     operator. Done 2026-12-04: `DO n TIMES` with a data object of every kind, special values and values beyond the
+     operator. Done 2026-12-04: `ipow( )` with a special exponent for the bases 2, -2, 0, 1 and -1 of every numeric
+     kind ([spec/special_values.md](spec/special_values.md), "A special exponent of `ipow( )`"): the exponent is
+     converted to `i` before the base is looked at, so every base raises the exception of that conversion and keeps
+     the result field; 237 new cells of `special_calculation.tsv`, every one passing on the generic path. Done
+     2026-12-04: `DO n TIMES` with a data object of every kind, special values and values beyond the
      range of `i` included ([spec/special_values.md](spec/special_values.md), "Other statements"): a value that does
      not convert to `i` ends the program with the runtime error of the conversion, as the places of `SHIFT` do, and
      an `n` of 2147483647 makes 2147483647 passes; 76 new cells of `comparison_expr.tsv`, every one passing on the
