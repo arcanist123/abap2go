@@ -193,6 +193,8 @@ async function runProgram(cells: Runnable[], results: Results): Promise<void> {
       for (const [cell, refusal] of refused) {
         if (refusal.unsupported !== undefined) {
           results.unsupported.add(refusal.unsupported);
+        } else if (refusal.scope !== undefined) {
+          results.judge(cell, "SCOPE", refusal.scope);
         } else {
           results.judge(cell, "SYNTAX", refusal.syntax);
         }
@@ -227,12 +229,12 @@ async function runProgram(cells: Runnable[], results: Results): Promise<void> {
 }
 
 /**
- * The cells a refusal is about, each with its outcome: unsupported when the compiler does not compile it, or the
- * syntax error. Every finding must be about a cell, and a syntax error about its tested statements: elsewhere it is a
- * defect of the runner or of the compiler.
+ * The cells a refusal is about, each with its outcome: unsupported when the compiler does not compile it, out of scope
+ * ("SCOPE") when the scope pass refuses one of its tested statements, or the syntax error. Every finding must be about
+ * a cell, and a syntax error about its tested statements: elsewhere it is a defect of the runner or of the compiler.
  */
 function refusals(message: string, notCompiled: boolean, owners: ({ cell: Runnable; tested: boolean } | undefined)[]) {
-  const out = new Map<Runnable, { syntax?: string; unsupported?: string }>();
+  const out = new Map<Runnable, { syntax?: string; scope?: string; unsupported?: string }>();
   let scope = false;
   for (const text of message.split("\n")) {
     // the headings of loadPackages: the findings of the syntax check come before those of the scope
@@ -247,7 +249,11 @@ function refusals(message: string, notCompiled: boolean, owners: ({ cell: Runnab
     const owner = owners[Number(finding[1])];
     assert.ok(owner !== undefined, `a finding outside the cells: ${text}`);
     const { cell, tested } = owner;
-    if (notCompiled || scope) {
+    if (scope && tested && !notCompiled) {
+      if (!out.has(cell)) {
+        out.set(cell, { scope: finding[2] });
+      }
+    } else if (notCompiled || scope) {
       // without the statement it quotes and the names and numbers of the cell, so that the reasons can be counted
       const reason = finding[2].replace(/^.*: (?=only |the operator )/, "").replace(/\b\w+_\d+\b/g, "x").replace(/\d+/g, "9");
       out.set(cell, { unsupported: reason.length > 90 ? `${reason.slice(0, 90)}...` : reason });

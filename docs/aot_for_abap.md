@@ -134,8 +134,11 @@ support". The user can tell code that is wrong from code that abap2go does not t
 **The scope pass.** A rule is in scope when it has a reason that holds whatever the lowering learns: the
 restrictions of AOT compilation (code named dynamically, `CASTING`, `GENERATE SUBROUTINE POOL`, ...), program
 attributes abap2go does not support (a program without the Unicode flag `UCCHECK`, or without fixed-point arithmetic
-`FIXPT`), and code whose meaning abap2go cannot be sure of (a statement with more than one reading, a macro defined
-twice in an object; see [abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)). A rule goes when its reason
+`FIXPT`), code whose meaning abap2go cannot be sure of (a statement with more than one reading, a macro defined
+twice in an object; see [abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)), and code that the keyword
+documentation rules out but that is expected to pass the syntax check, where abap2go follows the documentation (a
+numeric built-in function as the right operand of a string, byte or bit operator, see
+[spec/comparison.md](spec/comparison.md)). A rule goes when its reason
 does. Its checks may look at the whole program, not one statement, so it is a pass over the registry, like layer 2.
 An abaplint rule that reports such cases, such as `ambiguous_statement`, is turned on in `src/validation.ts` and its
 findings are moved from layer 1 to the scope pass (`SCOPE_RULES`), so that they do not keep layer 2 from checking the

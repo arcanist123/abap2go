@@ -336,7 +336,13 @@ through the dump, and the lowering imports nothing from abaplint.
      an `n` of 2147483647 makes 2147483647 passes; 76 new cells of `comparison_expr.tsv`, every one passing on the
      generic path and end to end, and the 9 `DO` cells of `special_comparison_expr.tsv` end the program instead of
      raising an exception. An arithmetic expression of a special value as `n` has 20 new cells there, every one
-     passing on the generic path; end to end the 4 with `trunc( )` wait for it to be compiled. A `CP` pattern
+     passing on the generic path; end to end the 4 with `trunc( )` wait for it to be compiled. Done 2026-12-04: a
+     numeric built-in function as the right operand of a string, byte or bit operator, `c CS strlen( s )`, is refused
+     at build time as out of scope ([spec/comparison.md](spec/comparison.md), "A numeric function as the right
+     operand"; the scope pass, `src/scope/numeric_operand.ts`), and the forms that are syntax errors are written down
+     beside it; 40 new cells of `comparison_predicate_expr.tsv` with the new expected result `SCOPE` or `SYNTAX`,
+     static only. End to end 38 pass; the 2 in parentheses wait for abaplint, which rejects them
+     (arcanist123/abaplint#82). A `CP` pattern
      ending in a `#` that escapes nothing matches nothing since 2026-11-29 ([spec/comparison.md](spec/comparison.md),
      "Patterns"). A sum with an inexact interim result into a `string` is specified since 2026-12-03
      ([spec/calculation.md](spec/calculation.md), "The scale of an interim result"; 23 new cells of
@@ -837,8 +843,8 @@ whose expected behaviour contradicts a spec is reopened there.
   case mapping and `sy-fdpos`, the byte and bit operators, and `IN` with the order in which the rows of a ranges
   table are evaluated; 1,703 cells (`comparison_predicate.tsv`), 596 of `IN` (`comparison_in.tsv`), 4,779 held-out
   random cells, 114 logical expressions with static types and the case mapping (`case_upper.tsv`). Specified, not
-  implemented; the Go tests read them as unsupported, those of `IN` apart. Open: a numeric built-in function as the right
-  operand of an operator
+  implemented; the Go tests read them as unsupported, those of `IN` apart. A numeric built-in function as the right
+  operand of an operator is refused at build time as out of scope since 2026-12-04
 
 Next:
 - [ ] the rest of the comparison table: `IS ASSIGNED`, `IS BOUND`, `IS SUPPLIED`, `IS INSTANCE OF` and the predicate

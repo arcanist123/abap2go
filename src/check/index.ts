@@ -23,6 +23,12 @@ const CHECKS: readonly Check[] = [numberLiteralLength, substringBounds, argument
  * layer 1 is left out: abaplint stops typing it at its first error, so its tree and types are not to be relied on.
  */
 export function check(registry: abaplint.IRegistry, layer1: readonly abaplint.Issue[]): abaplint.Issue[] {
+  return forEachFile(registry, layer1, CHECKS);
+}
+
+/** The findings of the checks in every source file of the ABAP objects of the registry that passed layer 1. */
+export function forEachFile(registry: abaplint.IRegistry, layer1: readonly abaplint.Issue[],
+    checks: readonly Check[]): abaplint.Issue[] {
   const failed = new Set<abaplint.IObject>();
   for (const issue of layer1) {
     const file = registry.getFileByName(issue.getFilename());
@@ -39,7 +45,7 @@ export function check(registry: abaplint.IRegistry, layer1: readonly abaplint.Is
     // the same syntax run as src/validation.ts and the lowering: abaplint caches its result on the object
     const spaghetti = new abaplint.SyntaxLogic(registry, obj).run().spaghetti;
     for (const file of obj.getABAPFiles()) {
-      for (const run of CHECKS) {
+      for (const run of checks) {
         issues.push(...run({ obj, file, spaghetti }));
       }
     }

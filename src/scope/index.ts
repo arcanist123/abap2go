@@ -6,7 +6,13 @@
 // ambiguous statement, for example, once the compiler resolves it (docs/abaplint_ambiguous_parsing.md).
 
 import * as abaplint from "@abaplint/core";
+import { forEachFile } from "../check";
+import { Check } from "../check/input";
 import { programAttributes } from "./attributes";
+import { numericFunctionOperands } from "./numeric_operand";
+
+/** The checks of the scope on the source files, run on the objects that pass layer 1, as layer 2 is. */
+const CHECKS: readonly Check[] = [numericFunctionOperands];
 
 /**
  * abaplint rules whose findings are out of scope, not syntax errors. Their findings are taken out of layer 1, so
@@ -22,7 +28,11 @@ export function isScopeFinding(issue: abaplint.Issue): boolean {
   return SCOPE_RULES.has(issue.getKey());
 }
 
-/** The out-of-scope findings of the registry: those of the abaplint rules above, then abap2go's own. */
-export function scope(registry: abaplint.IRegistry, findings: readonly abaplint.Issue[]): abaplint.Issue[] {
-  return [...findings, ...programAttributes(registry)];
+/**
+ * The out-of-scope findings of the registry: those of the abaplint rules above, then abap2go's own. The checks of the
+ * source files leave out an object with a finding of layer 1, whose tree and types are not to be relied on.
+ */
+export function scope(registry: abaplint.IRegistry, findings: readonly abaplint.Issue[],
+    layer1: readonly abaplint.Issue[]): abaplint.Issue[] {
+  return [...findings, ...programAttributes(registry), ...forEachFile(registry, layer1, CHECKS)];
 }

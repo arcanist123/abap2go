@@ -34,7 +34,7 @@ export function loadPackages(inputs: string[]): abaplint.IRegistry {
   const abaplintIssues = validate(registry);
   const layer1 = abaplintIssues.filter(i => !isScopeFinding(i));
   const syntax = [...layer1, ...check(registry, layer1)];
-  const unsupported = scope(registry, abaplintIssues.filter(isScopeFinding));
+  const unsupported = scope(registry, abaplintIssues.filter(isScopeFinding), layer1);
   const parts: string[] = [];
   if (syntax.length > 0) {
     parts.push(`the packages do not pass the syntax check:\n${format(syntax)}`);
