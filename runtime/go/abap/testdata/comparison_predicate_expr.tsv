@@ -3,7 +3,8 @@
 # Columns: logical expression, operands, expected result.
 # Operands as in comparison_expr.tsv: name=type[value] separated by blanks; - for none. name=range(type)[rows] is a
 # ranges table with low and high of that type, its rows as in comparison_in.tsv. Expected: T or F (the expression in
-# IF is true or false), EXC:<class> for an exception, SYNTAX for a statement that is a syntax error.
+# IF is true or false), EXC:<class> for an exception, SYNTAX for a statement that is a syntax error, SCOPE for a statement
+# that abap2go refuses at build time as out of scope.
 strlen( a ) IS INITIAL	a=c3[]	T
 abs( a ) IS INITIAL	a=i[0]	T
 a+1(1) IS INITIAL	a=string[ab]	F
@@ -91,6 +92,46 @@ a M '01'	a=x4[00000001]	SYNTAX
 '01' M a	a=x4[00000001]	SYNTAX
 a M 1	a=x4[00000001]	SYNTAX
 xstrlen( a ) M a	a=x4[00000001]	SYNTAX
+a CO strlen( s )	a=c4[3] s=string[abc]	SCOPE
+a CN abs( i )	a=c4[3] i=i[-3]	SCOPE
+a CA sign( i )	a=c4[1] i=i[5]	SCOPE
+a NA ceil( f )	a=c4[3] f=f[2.5]	SCOPE
+a CS floor( p )	a=c4[2] p=p16.2[2.5]	SCOPE
+a NS trunc( d )	a=string[2] d=decfloat34[2.5]	SCOPE
+a CP frac( f )	a=c4[0.5] f=f[2.5]	SCOPE
+a NP sqrt( f )	a=c4[2] f=f[4]	SCOPE
+a CS exp( f )	a=c4[1] f=f[0]	SCOPE
+a CS log( f )	a=c4[0] f=f[1]	SCOPE
+a CS log10( f )	a=c4[1] f=f[10]	SCOPE
+a CS sin( f )	a=c4[0] f=f[0]	SCOPE
+a CS tanh( f )	a=c4[0] f=f[0]	SCOPE
+a CS numofchar( s )	a=c4[3] s=string[abc]	SCOPE
+a CS charlen( s )	a=c4[1] s=string[abc]	SCOPE
+a CS xstrlen( x )	a=c4[4] x=x4[00000001]	SCOPE
+a CS ( strlen( s ) )	a=c4[3] s=string[abc]	SCOPE
+a CS ( ( abs( i ) ) )	a=c4[3] i=i[-3]	SCOPE
+a BYTE-CO xstrlen( a )	a=x4[00000004]	SCOPE
+a BYTE-CN abs( i )	a=x4[00000001] i=i[1]	SCOPE
+a BYTE-CA strlen( s )	a=x4[00000003] s=string[abc]	SCOPE
+a BYTE-NA strlen( s )	a=x4[00000003] s=string[abc]	SCOPE
+a BYTE-CS xstrlen( a )	a=x4[00000004]	SCOPE
+a BYTE-NS abs( i )	a=x4[00000001] i=i[1]	SCOPE
+a O strlen( s )	a=x4[00000003] s=string[abc]	SCOPE
+a Z abs( i )	a=x4[00000001] i=i[1]	SCOPE
+a M xstrlen( a )	a=x4[00000004]	SCOPE
+a CS strlen( val = s )	a=c4[3] s=string[abc]	SYNTAX
+a CS abs( strlen( s ) )	a=c4[3] s=string[abc]	SYNTAX
+a CS abs( i + 1 )	a=c4[3] i=i[2]	SYNTAX
+a CS - strlen( s )	a=c4[3] s=string[abc]	SYNTAX
+a CS ipow( base = i exp = 2 )	a=c4[4] i=i[2]	SYNTAX
+a CS nmax( val1 = i val2 = 2 )	a=c4[3] i=i[3]	SYNTAX
+a CS round( val = f dec = 1 )	a=c4[3] f=f[3]	SYNTAX
+a CS rescale( val = f dec = 1 )	a=c4[3] f=f[3]	SYNTAX
+a CS distance( val1 = s val2 = a )	a=c4[3] s=string[abc]	SYNTAX
+a CS count( val = s sub = `a` )	a=c4[1] s=string[abc]	SYNTAX
+a CS find( val = s sub = `a` )	a=c4[0] s=string[abc]	SYNTAX
+abs( i ) CO a	a=c4[3] i=i[-3]	SYNTAX
+strlen( s ) O a	a=x4[00000003] s=string[abc]	SYNTAX
 a / 2 IN r	a=i[7] r=range(p8.2)[I|EQ|3.5|]	F
 a / 2 IN r	a=i[7] r=range(i)[I|EQ|4|]	T
 a / 2 IN r	a=i[7] r=range(f)[I|EQ|3.5|]	F

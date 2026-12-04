@@ -38,6 +38,9 @@ func conditionCell(t *testing.T, cols []string, want string) string {
 	if want == "SYNTAX" {
 		panic(notRun("a syntax error with static types"))
 	}
+	if want == "SCOPE" {
+		panic(notRun("refused at build time as out of scope"))
+	}
 	if slices.Contains(strings.Fields(text), "IN") {
 		panic(notRun("IN, outside the milestone"))
 	}

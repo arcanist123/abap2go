@@ -451,6 +451,24 @@ otherwise the program ends with `UC_OBJECTS_NOT_CHARLIKE`.
 A comparison that is not possible ends the program as it does between two generic operands (`COMPARE_NOT_SUPPORTED`,
 `CONVT_NO_NUMBER`, …).
 
+### A numeric function as the right operand
+
+A numeric built-in function of a single data object as the right operand of a string, byte or bit operator,
+`c CS strlen( s )`, is expected to pass the syntax check, although the function's result is neither character-like nor
+byte-like. This holds for the functions with one unnamed argument (`abs`, `sign`, `ceil`, `floor`, `trunc`, `frac`,
+`sqrt`, `exp`, `log`, `log10`, the trigonometric and hyperbolic functions, `strlen`, `xstrlen`, `numofchar` and
+`charlen`), also in parentheses, `c CS ( strlen( s ) )`, and for every operator of the three groups. Per the keyword
+documentation the operands of the string operators are character-like and those of the byte and bit operators
+byte-like, which a numeric result is not. abap2go follows the documentation: it refuses such a comparison at build
+time (`numeric_function_operand`) and does not specify what it does (2026-12-04). As no syntax checks are added in
+layer 2, the refusal is the scope pass's.
+
+The other forms are syntax errors: the function as the left operand; a function with named arguments
+(`ipow( base = i exp = 2 )`, `nmax( … )`, `round( … )`, `distance( … )`, `find( … )`, …) or of a calculation
+(`abs( strlen( s ) )`, `abs( i + 1 )`), which counts as an arithmetic expression; and a sign before the function,
+`- strlen( s )`. The cells are in `comparison_predicate_expr.tsv`, with the expected result `SCOPE` for a
+refusal as out of scope.
+
 ### sy-fdpos
 
 The string and byte operators set `sy-fdpos` each time they are evaluated, whatever their result, also under `NOT`;
@@ -491,8 +509,5 @@ program, while the same error in an arithmetic expression is a catchable excepti
   the string operators) and internal tables (also `IS INITIAL` of them), reference variables, and the places that
   compare without an `IF`: `READ TABLE … WITH KEY`, table keys, `SORT` (with `AS TEXT`),
   `DELETE ADJACENT DUPLICATES`, `COLLECT`.
-- **A numeric built-in function as the right operand** of a string, byte or bit operator (`c CS strlen( s )`) is
-  expected to pass the syntax check and then to behave like the numeric comparison `=` (`<>` for `CN`, `NA`, `NS`,
-  `NP`), without setting `sy-fdpos`. Not specified further, no cells; to be refused at build time.
 - **Values the grid has no cells for**: `c` with lengths beyond 40, `p` with more than 3 decimals against text, and
   `d`/`t` against `n` lengths other than 4, 6, 8 and 10 follow the rules above by construction, without cells.
