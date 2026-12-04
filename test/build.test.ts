@@ -30,6 +30,10 @@ const writes: [string, string, string][] = [
   ["an initial string still gets the gap", "DATA s TYPE string.\nWRITE s. WRITE 'b'.", " b\n"],
   ["a string keeps its blanks within a line", "DATA s TYPE string VALUE `a `.\nWRITE s. WRITE 'b'.", "a  b\n"],
   ["a character outside the Basic Multilingual Plane", "DATA s TYPE string VALUE `\u{1F600}`.\nWRITE s. WRITE 'y'.", "\u{1F600} y\n"],
+  // text literals are Go string literals in UTF-8, with the characters Go escapes in them
+  ["double quote, backslash and tab", "DATA s TYPE string VALUE `a\"b\\c\td`.\nWRITE s.", "a\"b\\c\td\n"],
+  ["a control character", "DATA s TYPE string VALUE `a\u0001b`.\nWRITE s.", "a\u0001b\n"],
+  ["the same literal twice", "DATA s TYPE string VALUE `é`.\nWRITE s. WRITE 'é'. WRITE `é`.", "é é é\n"],
 ];
 for (const [name, body, stdout] of writes) {
   test(`report WRITE: ${name}`, () => {

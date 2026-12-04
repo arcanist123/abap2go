@@ -71,9 +71,10 @@ Steps, in this order; each leaves `npm test` passing:
    tables are not specified yet (under "Critical path", "Next"): only the cells of what the subset uses are written,
    the structure moves and the table operations with its kinds of key and table.
    - [x] the subset, with the cells each item needs (2026-12-04)
-   - [ ] Go text literals in UTF-8, converted once at start-up, in the TypeScript emitter, and the frontend refusing
+   - [x] Go text literals in UTF-8, converted once at start-up, in the TypeScript emitter, and the frontend refusing
      a text literal with U+0000 or U+FEFF, as the subset has no code units of characters
-     ([bootstrap_subset.md](bootstrap_subset.md), "Text literals in the Go source")
+     ([bootstrap_subset.md](bootstrap_subset.md), "Text literals in the Go source"; 2026-12-04: `goText` in
+     `src/emit_go.ts`, the scope rule `literal_text` in `src/scope/literal_text.ts`)
    - [ ] the specification and the cells of structures and internal tables as far as the subset uses them, and of
      `SPLIT … INTO TABLE` and `concat_lines_of( )` ([bootstrap_subset.md](bootstrap_subset.md), "Cells still to be
      written")
@@ -488,7 +489,8 @@ Done:
   `string` hold UTF-16 code units, big-endian, in a Go `string` (`runtime/go/abap/text.go`); moves between text
   kinds, text comparisons and the list work on code units, the rules for numbers, dates and times read and write
   UTF-8 at the entry points (with an ASCII fast path), and UTF-8 is used where text leaves the program (console,
-  list). Literals are emitted as code units; test cases outside the Basic Multilingual Plane: lengths, a `c` field
+  list). Literals are emitted in UTF-8 and converted once at start-up (since 2026-12-04,
+  [bootstrap_subset.md](bootstrap_subset.md), "Text literals in the Go source"); test cases outside the Basic Multilingual Plane: lengths, a `c` field
   cut between the two code units of a character, order against U+E000 and U+FFFD, list columns
 - `int8` beyond the range of `i` into `d` and `t` (2026-11-25, reopened cell settled): `d` takes the lower four
   bytes as an `i`, `t` the whole value modulo 86400; 14 more cells in `conversion.tsv`

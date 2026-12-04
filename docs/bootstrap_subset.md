@@ -60,8 +60,10 @@ UTF-8, and the runtime converts them:
 - The length of a `c` literal stays its number of UTF-16 code units: `strlen( )` counts those on the transpiler and
   in the runtime, as `length` does in TypeScript.
 - Go does not accept U+0000 and U+FEFF in a source file, and the compiler cannot find them without code units. The
-  frontend refuses a text literal that holds either as not compiled.
-- The TypeScript emitter is changed to the same form before step 2, so both compilers write the same Go.
+  frontend refuses a text literal, or the literal text of a string template, that holds either: the scope rule
+  `literal_text` (`src/scope/literal_text.ts`), which goes when the subset can name the code unit of a character.
+- The TypeScript emitter writes the same form (since 2026-12-04), so both compilers write the same Go: the
+  variables are `lit1`, `lit2`, ... in the order of first use, declared in one `var ( … )` block after the import.
 
 ## Types
 
