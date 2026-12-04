@@ -66,7 +66,7 @@ advance. The compiler is a function from the dump's files to the Go source: it r
 state, its host does the files (a Node script on the transpiler, a Go `main` once it is compiled).
 
 Steps, in this order; each leaves `npm test` passing:
-1. [ ] **The subset written down** ([bootstrap_subset.md](bootstrap_subset.md)): the types, statements and
+1. [x] **The subset written down** ([bootstrap_subset.md](bootstrap_subset.md)): the types, statements and
    expressions the compiler's source may use, each with the rule tables or cells it needs. Structures and internal
    tables are not specified yet (under "Critical path", "Next"): only the cells of what the subset uses are written,
    the structure moves and the table operations with its kinds of key and table.
@@ -75,9 +75,9 @@ Steps, in this order; each leaves `npm test` passing:
      a text literal with U+0000 or U+FEFF, as the subset has no code units of characters
      ([bootstrap_subset.md](bootstrap_subset.md), "Text literals in the Go source"; 2026-12-04: `goText` in
      `src/emit_go.ts`, the scope rule `literal_text` in `src/scope/literal_text.ts`)
-   - [ ] the specification and the cells of structures and internal tables as far as the subset uses them, and of
-     `SPLIT … INTO TABLE` and `concat_lines_of( )` ([bootstrap_subset.md](bootstrap_subset.md), "Cells still to be
-     written")
+   - [x] the specification and the cells of structures and internal tables as far as the subset uses them, and of
+     `SPLIT … INTO TABLE` and `concat_lines_of( )` (2026-12-04: [spec/tables.md](spec/tables.md), 428 cells in
+     `structure.tsv` and `itab.tsv`, run from step 3 on)
 2. [ ] **The ABAP compiler on the transpiler, level with the TypeScript compiler**: the lowering and the emitter in
    ABAP, reading the dump and writing the same Go, behind `abap2go build` (an option or a setting chooses the
    compiler). Done when the example programs and the compiled-cell lists of `test/cells/` pass with it; then it is
