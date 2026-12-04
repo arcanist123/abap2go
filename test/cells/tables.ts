@@ -58,6 +58,14 @@ const exact: Table = {
   expected: 1,
   cell([source, value, target], want, n): Cell {
     if (value.startsWith("[@x")) {
+      // Bytes that are no valid packed number, or a negative zero, only casting or overlaying bytes writes into a p:
+      // outside the milestone (docs/spec/storage.md).
+      const hex = value.slice(3, -1);
+      const digits = hex.slice(0, -1);
+      const sign = hex.slice(-1);
+      if (!/^[0-9]*$/.test(digits) || !/^[A-F]$/.test(sign) || /^0*$/.test(digits) && (sign === "B" || sign === "D")) {
+        return { notRun: "a p field with invalid contents or a negative zero, outside the milestone" };
+      }
       return { unsupported: "a p field with the bytes given, which a declaration cannot set" };
     }
     const a = `a_${n}`;
