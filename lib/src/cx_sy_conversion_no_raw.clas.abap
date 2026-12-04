@@ -1,0 +1,6 @@
+CLASS cx_sy_conversion_no_raw DEFINITION PUBLIC INHERITING FROM cx_sy_conversion_error CREATE PUBLIC.
+  PUBLIC SECTION.
+ENDCLASS.
+
+CLASS cx_sy_conversion_no_raw IMPLEMENTATION.
+ENDCLASS.

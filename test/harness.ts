@@ -2,8 +2,9 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
+import { isMainThread, workerData } from "node:worker_threads";
 import { build } from "../src/build";
-import { BuildError } from "../src/errors";
+import { BuildError, NotCompiled } from "../src/errors";
 import { loadPackages } from "../src/load";
 
 const MANIFEST = fs.readFileSync(path.join(__dirname, "..", "..", "examples", "hello", ".abapgit.xml"), "utf-8");
@@ -26,8 +27,20 @@ const CLAS_XML = (name: string) => `<?xml version="1.0" encoding="utf-8"?>
 </abapGit>
 `;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "abap2go-test-"));
+/**
+ * The folder of every package of this process, which goes when the process ends. A worker thread (test/cells/pool.ts)
+ * gets that folder as workerData and makes its own inside it, as a worker is ended without its exit handlers. Each
+ * package goes as soon as its test is done with it, so that a long run does not fill the disk.
+ */
+export const tmp = isMainThread
+  ? fs.mkdtempSync(path.join(os.tmpdir(), "abap2go-test-"))
+  : fs.mkdtempSync(path.join((workerData as { tmp: string }).tmp, "worker-"));
 let counter = 0;
+if (isMainThread) {
+  process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
+}
+
+const remove = (dir: string) => fs.rmSync(dir, { recursive: true, force: true });
 
 /** Writes a package of one source file and more files, by file name, and returns its folder and root name. */
 function writePackage(kind: "prog" | "clas", source: string, files: Record<string, string>): { dir: string; name: string } {
@@ -58,16 +71,31 @@ export function syntaxCheck(kind: "prog" | "clas", source: string, files: Record
       throw e;
     }
     return e.message.split("\n").filter(line => /:\d+:\d+: /.test(line)).map(line => line.replace(/^.*?:(?=\d+:\d+: )/, ""));
+  } finally {
+    remove(dir);
   }
 }
 
+/** The outcome of runCells: the output of the program, or the refusal, with whether it is "not compiled yet". */
+export type CellsRun = { stdout: string } | { refused: string; notCompiled: boolean };
+
 /**
- * Builds a report as the cells of a rule table (BuildOptions.cells) and returns the executable; throws BuildError
- * when it is refused. files are more files of the package, by file name (data elements, domains).
+ * Builds a report as the cells of a rule table (BuildOptions.cells) and runs it. files are more files of the
+ * package, by file name (data elements, domains).
  */
-export function buildCells(source: string, files: Record<string, string> = {}): string {
+export function runCells(source: string, files: Record<string, string> = {}): CellsRun {
   const { dir, name } = writePackage("prog", source, files);
-  return build({ inputs: [dir], root: name, out: path.join(dir, "out"), cells: true });
+  try {
+    const exe = build({ inputs: [dir], root: name, out: path.join(dir, "out"), cells: true, linkRuntime: true });
+    return { stdout: execFileSync(exe, [], { encoding: "utf-8", maxBuffer: 1 << 29, timeout: 120_000 }) };
+  } catch (e) {
+    if (!(e instanceof BuildError)) {
+      throw e;
+    }
+    return { refused: e.message, notCompiled: e instanceof NotCompiled };
+  } finally {
+    remove(dir);
+  }
 }
 
 /**
@@ -77,9 +105,17 @@ export function buildCells(source: string, files: Record<string, string> = {}): 
  */
 export function run(kind: "prog" | "clas", source: string, userSetup?: object, files: Record<string, string> = {}): { stdout?: string; refused?: string; failed?: string; rejected?: string } {
   const { dir, name } = writePackage(kind, source, files);
+  try {
+    return buildAndRun(dir, name, userSetup);
+  } finally {
+    remove(dir);
+  }
+}
+
+function buildAndRun(dir: string, name: string, userSetup?: object): { stdout?: string; refused?: string; failed?: string; rejected?: string } {
   let exe: string;
   try {
-    exe = build({ inputs: [dir], root: name, out: path.join(dir, "out") });
+    exe = build({ inputs: [dir], root: name, out: path.join(dir, "out"), linkRuntime: true });
   } catch (e) {
     if (e instanceof BuildError) {
       return { refused: e.message };

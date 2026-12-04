@@ -326,7 +326,11 @@ through the dump, and the lowering imports nothing from abaplint.
      move too (4 new cells of `conversion.tsv`)
    - the open points of the specifications: `ipow( )` with a special exponent for the other bases; and, written down
      as a refusal at build time with its cells, a numeric function as the right operand of a string, byte or bit
-     operator. Done 2026-12-04: `DO n TIMES` with a data object of every kind, special values and values beyond the
+     operator. Done 2026-12-04: `ipow( )` with a special exponent for the bases 2, -2, 0, 1 and -1 of every numeric
+     kind ([spec/special_values.md](spec/special_values.md), "A special exponent of `ipow( )`"): the exponent is
+     converted to `i` before the base is looked at, so every base raises the exception of that conversion and keeps
+     the result field; 237 new cells of `special_calculation.tsv`, every one passing on the generic path. Done
+     2026-12-04: `DO n TIMES` with a data object of every kind, special values and values beyond the
      range of `i` included ([spec/special_values.md](spec/special_values.md), "Other statements"): a value that does
      not convert to `i` ends the program with the runtime error of the conversion, as the places of `SHIFT` do, and
      an `n` of 2147483647 makes 2147483647 passes; 76 new cells of `comparison_expr.tsv`, every one passing on the
@@ -499,7 +503,10 @@ Done:
   `abap.ReportCell`). A cell passes, is pending (it runs, or is a syntax error, and differs; listed line for line in
   `runtime/go/abap/testdata/compiled/`), is unsupported (the compiler refuses it as not compiled yet) or is not run (`IN`, a static `f` pair with a NaN). The lists also
   record how many cells pass, so that a compiled cell that becomes refused fails the test. `UPDATE_CELLS=1 npm test`
-  rewrites the lists; `CELLS_REPORT=1` shows the differences and the reasons
+  rewrites the lists; `CELLS_REPORT=1` shows the differences and the reasons. Since 2026-12-04 the reports of all
+  tables are built and run at once by a pool of worker threads, `CELLS_JOBS` of them (8 by default), the largest
+  tables first, and against the runtime module where it is instead of a copy (`BuildOptions.linkRuntime`); every build
+  folder is removed after its run
   - where the specifications make a cell a syntax error with static types, the refusal is its expected result. The
     comparisons evaluate three of the six operators per cell, every other cell the other three
   - 60,883 of 72,809 cells pass and 72 are pending (below). Unsupported: the
