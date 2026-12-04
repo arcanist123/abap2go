@@ -1,0 +1,102 @@
+# Structures and internal tables
+
+What the bootstrap subset ([bootstrap_subset.md](../bootstrap_subset.md)) uses of structures and internal tables, and
+nothing more: moves and `CLEAR` of a flat structure of `string`, `i` and `abap_bool` components, standard tables with an
+empty key and sorted tables with a unique or non-unique key of such components, the statements `APPEND`, `INSERT … INTO
+TABLE`, `READ TABLE … INDEX` and `… WITH TABLE KEY`, `MODIFY … INDEX`, `DELETE … INDEX`, `LOOP AT … INTO [FROM]`, the
+function `lines( )`, and `SPLIT … INTO TABLE` and `concat_lines_of( )` with tables of `string`. The rest of structures
+and internal tables (nested and deep structures other than through `string`, `MOVE-CORRESPONDING`, hashed tables,
+secondary keys, table expressions, field symbols and references to rows, `SORT`, `COLLECT`, the other additions) is
+specified when the self-hosted compiler is (["Critical path"](../compiler_roadmap.md) and "Next" in the roadmap).
+
+The keyword documentation pages are `abapappend`, `abapinsert_itab_position`, `abapread_table`,
+`abapread_table_index`, `abapread_table_outdesc`, `abapmodify_itab_index`, `abapdelete_itab_index`, `abaploop_at_itab`,
+`abaploop_at_itab_cond`, `abapsplit` and `abenconcatenation_functions`. Where they state a result, the cells hold it;
+the cases they leave open follow from the neighbouring cases.
+
+## Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`structure.tsv`](../../runtime/go/abap/testdata/structure.tsv) | 15 | `a = b`, `a = a` and `CLEAR` of a structure and of its components, with initial values, the extremes of `i` and blanks in `string`, and the copy independent of its source afterwards |
+| [`itab.tsv`](../../runtime/go/abap/testdata/itab.tsv) | 413 | every statement and function above on standard tables of a structure and of `string` and on sorted tables with unique and non-unique keys of `string`, of `i` and of both: the first, a middle and the last row, an empty table, positions 0, -1, one beyond the last row and the extremes of `i`, keys that differ only in case or in a blank, duplicates, the work area after a miss, rows appended inside a loop, nested loops, and `SPLIT` and `concat_lines_of( )` with separators of one and two characters, empty, absent, at the start and the end |
+
+The header of each file gives its notation. Neither runs yet: the runtime holds no structures or internal tables before
+step 3 of the self-hosted compiler ([compiler_roadmap.md](../compiler_roadmap.md)), whose cells these are.
+
+## Structures
+
+- `a = b` with `a` and `b` of the same structured type copies every component; `a = a` changes nothing. A `string`
+  component is copied as a value: changing `a` or `b` afterwards leaves the other as it was.
+- `CLEAR a` gives every component its initial value: an empty `string`, `0`, and a blank for `abap_bool`
+  (`abap_false`). `CLEAR a-k` clears one component and leaves the others.
+
+## Internal tables
+
+**The order of the rows.** A standard table holds its rows in the order they were appended. A sorted table holds them
+in the order of its primary key, ascending, component by component in the order of the key definition: an `i` by its
+value, a `string` by its UTF-16 code units, so `B` comes before `a`, an empty string before every other and `a`
+before `a ` (the order of `string` with `string` in [comparison.md](comparison.md)). Rows with an equal key in a
+non-unique key are in the order of the rules of `INSERT` below. The line number of a row (the index) counts from 1
+in this order, for every statement below.
+
+**Moves and `CLEAR`.** `t = u` with `t` and `u` of the same table type makes `t` a copy of `u`: the rows in the same
+order, whatever `t` held before. The copy is independent: `APPEND`, `INSERT`, `MODIFY`, `DELETE` and `CLEAR` on one
+of them leave the other as it was. `t = t` changes nothing. `CLEAR t` leaves no row.
+
+**`lines( t )`** is the number of rows, 0 for an empty table.
+
+**`APPEND wa TO t`** (standard tables) adds a copy of `wa` as the last row; `wa` is unchanged and a later change of
+`wa` does not reach the row. `wa` may be a row read from `t` before.
+
+**`INSERT wa INTO TABLE t`** (sorted tables) puts a copy of `wa` where its key belongs.
+- Unique key: when a row with the same key exists, nothing is inserted, the existing row keeps its other components
+  and `sy-subrc` is 4; otherwise `sy-subrc` is 0.
+- Non-unique key: the row is always inserted, in front of the rows that have the same key, as the documentation
+  says, and `sy-subrc` is 0. Inserting `x1`, `x2`, `x3` with
+  the same key one after the other gives `x3 x2 x1`.
+- `wa` is unchanged.
+
+**`READ TABLE t INTO wa INDEX n`** copies row `n` into `wa`, `sy-subrc` 0. For `n` of 0 or less, or greater than
+`lines( t )`, no row is read: `wa` keeps its value and `sy-subrc` is 4. With `TRANSPORTING NO FIELDS` instead of
+`INTO wa` only `sy-subrc` is set.
+
+**`READ TABLE t INTO wa WITH TABLE KEY k1 = v1 …`** (sorted tables, every component of the key, operands of the
+components' types) searches by the key. Found: the first row with that key in the order of the table, with a
+non-unique key the first of the duplicates, is copied into `wa`, `sy-subrc` 0. Not found: `wa` keeps its value and
+`sy-subrc` is 4 where a row with a greater key exists, and 8 where every key is smaller or the table is empty (the
+search reached the end of the table). Equal means equal in every code unit: case and blanks count. With `TRANSPORTING
+NO FIELDS` only `sy-subrc` is set.
+
+**`MODIFY t FROM wa INDEX n`** (standard tables) replaces row `n` with a copy of `wa`, `sy-subrc` 0. For `n` greater
+than `lines( t )` nothing changes and `sy-subrc` is 4. For `n` of 0 or less the program ends with the runtime error
+`TABLE_INVALID_INDEX`, which cannot be caught.
+
+**`DELETE t INDEX n`** removes row `n`; the rows behind it move up by one, `sy-subrc` 0. For `n` greater than
+`lines( t )` nothing changes and `sy-subrc` is 4. For `n` of 0 or less the program ends with `TABLE_INVALID_INDEX`.
+
+**`LOOP AT t INTO wa [FROM n]` … `ENDLOOP`** copies the rows into `wa` one by one, in the order of the table, and runs
+the body for each.
+- `FROM n` starts at row `n`; `n` of 0 or less starts at row 1, `n` beyond the last row runs no pass. `n` is read
+  once, when the loop starts: changing it in the body changes nothing.
+- The loop reads row by row up to the current last row, so rows appended to a standard table in the body are
+  reached by the same loop.
+- `wa` is a copy: changing it changes no row. After the loop `wa` holds the last row that was read; without a pass
+  it keeps its value.
+- `EXIT` leaves the loop, `CONTINUE` goes on with the next row. A nested `LOOP` over the same table runs on its own.
+- After `ENDLOOP`, `sy-subrc` is 0 when the body ran at least once and 4 otherwise.
+
+**`SPLIT s AT sep INTO TABLE t`** (`s` and `sep` of type `string`, `t` a standard table of `string`) follows the rules of
+`SPLIT` into fields ([functions.md](functions.md), "Joining and splitting"), with a row per segment instead of a target
+per segment:
+- `t` is cleared first, then each segment is appended as a row, `sy-subrc` 0.
+- The segments are those before the first copy of `sep`, between the copies and behind the last one. A copy at the
+  start or two in direct succession give an empty segment; a copy at the end gives none behind it, so `a,` gives one
+  row and `,` one empty row. Copies do not overlap: `aaa` at `aa` gives an empty row and `a`.
+- An empty `sep`, or one that is not found, gives one row, `s` as it is. An empty `s` gives no row.
+- The blanks of `s`, of its segments and of `sep` count, as everywhere with `string`.
+
+**`concat_lines_of( table = t sep = sep )`** (`t` a standard table of `string`, `sep` a `string`) returns the rows one
+behind the other with `sep` between two of them, as a `string`: an empty table gives an empty string, one row the row
+itself, and empty rows contribute nothing but their separators. The blanks of the rows and of `sep` count. The
+arguments are read before the result is assigned, so the target may be one of them.

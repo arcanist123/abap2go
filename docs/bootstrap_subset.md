@@ -10,8 +10,8 @@ Rules:
 - The compiler's source uses nothing that is not listed here. Code that would need more is written with what is
   listed, unless that costs clearly more than the feature; then the feature is added here first, with its cells,
   and only then used.
-- Each item names the cells it needs: rows of the tables in `runtime/go/abap/testdata` that exist, or cells still
-  to be written. Only those cells are new work before the fixed point (priority 2 of the roadmap).
+- Each item names the cells it needs: rows of the tables in `runtime/go/abap/testdata` that exist, or the cells
+  written for it. Only those cells were new work before the fixed point (priority 2 of the roadmap).
 - The subset is valid ABAP: the source passes abaplint (the frontend) and runs on the transpiler unchanged.
 - Nothing here changes milestone 1: the subset is compiled on the generic path, as everything is since 2026-12-04.
 
@@ -116,17 +116,17 @@ class to that extent.
 
 | Statement | Cells it needs |
 |---|---|
-| `a = b` with `a` and `b` of the same type: `string`, `i`, `abap_bool`, a structure, a table | elementary: the diagonal of `conversion.tsv` for `string` and `i`, and `c` to `c` of equal length; structures and tables: to be written (below) |
+| `a = b` with `a` and `b` of the same type: `string`, `i`, `abap_bool`, a structure, a table | elementary: the diagonal of `conversion.tsv` for `string` and `i`, and `c` to `c` of equal length; structures and tables: `structure.tsv` and the moves of `itab.tsv` ([spec/tables.md](spec/tables.md)) |
 | `a = b` with a `string` source and an `i` target (the ids and numbers of the dump) | `conversion.tsv`, `conversion_edges.tsv` and `conversion_random.tsv`: source `string`, target `i` |
-| `CLEAR a` for every type above | to be written for structures and tables; elementary: the initial values of `string`, `i` and `c` |
+| `CLEAR a` for every type above | `structure.tsv` and `itab.tsv` for structures and tables; elementary: the initial values of `string`, `i` and `c` |
 | `IF`/`ELSEIF`/`ELSE`, `CASE`/`WHEN … [OR …]`/`WHEN OTHERS` on `string` and `i`, `WHILE`, `DO` without `TIMES`, `EXIT` and `CONTINUE` in loops, `RETURN` | compiled today; `CASE` compares as `=` (below) |
-| `APPEND wa TO itab` (standard table) | to be written |
-| `INSERT wa INTO TABLE itab` (sorted table), with `sy-subrc` after it | to be written: unique key with and without a duplicate, non-unique key with duplicates (the row goes in front of them, [aot_for_abap.md](aot_for_abap.md), decision on unspecified behaviour) |
-| `READ TABLE itab INTO wa INDEX n` and `READ TABLE itab INTO wa WITH TABLE KEY k = v …` (sorted table, full key), with `sy-subrc` after it; `TRANSPORTING NO FIELDS` | to be written: hit, miss, index 0, beyond the last row, the work area after a miss, the first of duplicates under a non-unique key |
-| `MODIFY itab FROM wa INDEX n` (standard table) | to be written |
-| `DELETE itab INDEX n` | to be written |
-| `LOOP AT itab INTO wa [FROM n]` … `ENDLOOP` | to be written: the order of a sorted table by `string` and `i` keys, `FROM` past the end, rows appended to a standard table during the loop |
-| `SPLIT s AT sep INTO TABLE itab` (`string`, `string`, table of `string`) | `split_statement.tsv` has the forms into fields only; the forms into a table are to be written (`functions.md`, "Joining and splitting") |
+| `APPEND wa TO itab` (standard table) | `itab.tsv`: `APPEND` |
+| `INSERT wa INTO TABLE itab` (sorted table), with `sy-subrc` after it | `itab.tsv`: `INSERT`, unique key with and without a duplicate, non-unique key with duplicates (the row goes in front of them, [aot_for_abap.md](aot_for_abap.md), decision on unspecified behaviour) |
+| `READ TABLE itab INTO wa INDEX n` and `READ TABLE itab INTO wa WITH TABLE KEY k = v …` (sorted table, full key), with `sy-subrc` after it; `TRANSPORTING NO FIELDS` | `itab.tsv`: `READ TABLE`, hit, miss, index 0, beyond the last row, the work area after a miss, the first of duplicates under a non-unique key |
+| `MODIFY itab FROM wa INDEX n` (standard table) | `itab.tsv`: `MODIFY` |
+| `DELETE itab INDEX n` | `itab.tsv`: `DELETE` |
+| `LOOP AT itab INTO wa [FROM n]` … `ENDLOOP` | `itab.tsv`: `LOOP`, the order of a sorted table by `string` and `i` keys, `FROM` past the end, rows appended to a standard table during the loop |
+| `SPLIT s AT sep INTO TABLE itab` (`string`, `string`, table of `string`) | `itab.tsv`: `SPLIT … INTO TABLE` |
 | `RAISE EXCEPTION TYPE … EXPORTING text = …` | the exception reaches the host with its text |
 
 `sy-subrc` is read only right after `INSERT … INTO TABLE` and `READ TABLE`, in `IF sy-subrc = 0` or `<> 0`. No other
@@ -151,11 +151,11 @@ the sorted, duplicate-free lists it builds with `new Set(…)` and `.sort()`, so
 | `&&` of `string` | the chains of `template_chain.tsv` with `string` operands |
 | string templates: literal parts with `\n`, `\r`, `\t`, `\\`, `\|`, `\{`, `\}`, and embedded `{ x }` with `x` a variable of type `string` or `i`, no format options | `template_literals.tsv`; `template.tsv`: type `string` and `i`, no options |
 | subfields `s+off(len)`, `s+off`, `s(len)` of a `string` variable as a source, `off` and `len` literals or `i` variables | `substring.tsv`, `substring_target.tsv`: a `string` base, target `string` |
-| `strlen( s )`, `lines( itab )` | `length_functions.tsv`: `strlen` of `string`; `lines( )`: to be written |
+| `strlen( s )`, `lines( itab )` | `length_functions.tsv`: `strlen` of `string`; `lines( )`: `itab.tsv` |
 | `to_upper( s )`, `to_lower( s )` | `case_functions.tsv`: `to_upper` and `to_lower` of `string` |
 | `find( val = s sub = t [off = n] )` | `find_functions.tsv`: `val` and `sub` of type `string`, `off`, no `case`, `occ`, `len` or `regex` |
 | `replace( val = s sub = t with = u occ = 0 )`, every occurrence replaced | `replace_functions.tsv`: `val`, `sub`, `with` of type `string`, `occ` 0 |
-| `concat_lines_of( table = itab sep = s )` (table of `string`) | to be written (`functions.md`, "Joining and splitting") |
+| `concat_lines_of( table = itab sep = s )` (table of `string`) | `itab.tsv`: `concat_lines_of( )` |
 
 Not in the subset: `*`, `/`, `DIV`, `MOD`, `**` and every numeric function; `CONV`, `EXACT`, `VALUE`, `NEW`, `REF`,
 `CORRESPONDING`, `COND`, `SWITCH`, `REDUCE`, `FILTER`, `FOR`; table expressions `itab[ … ]` and `line_exists( )`,
@@ -177,17 +177,14 @@ each node, written with `MODIFY … INDEX`), not by searching.
 A file's text is split into lines with `SPLIT … AT |\n| INTO TABLE`, a line into its values with
 `SPLIT … AT |\t| INTO TABLE`, and a value is unescaped only when `find( )` finds a `\` in it.
 
-## Cells still to be written
+## The cells of structures and internal tables
 
-The structures and internal tables are not specified yet ("Critical path", "Next" in the roadmap). Before step 3
-implements them, step 1 writes the specification and the cells of what the subset uses, and nothing else:
-- structure moves and `CLEAR` between structures of the same type, components `string`, `i` and `abap_bool`
-- table moves and `CLEAR` between tables of the same type, standard and sorted, the moved table independent of its
-  source afterwards
-- `APPEND`, `INSERT … INTO TABLE`, `READ TABLE` (both forms), `MODIFY … INDEX`, `DELETE … INDEX`, `LOOP AT … [FROM]`
-  and `lines( )`, with `sy-subrc` where the subset reads it; the order of sorted tables with `string` and `i` keys
-  (the order of `string` with `string` in `comparison.tsv`)
-- `SPLIT … INTO TABLE` and `concat_lines_of( )` with tables of `string`
+Written 2026-12-04 ([spec/tables.md](spec/tables.md)): `structure.tsv` (15 cells) and `itab.tsv` (413 cells) cover
+what the subset uses of structures and internal tables, and nothing else: structure moves and `CLEAR`; table moves and
+`CLEAR` between tables of the same type, standard and sorted, the copy independent of its source; `APPEND`, `INSERT …
+INTO TABLE`, `READ TABLE` (both forms), `MODIFY … INDEX`, `DELETE … INDEX`, `LOOP AT … [FROM]` and `lines( )`, with
+`sy-subrc`; the order of sorted tables with `string` and `i` keys; `SPLIT … INTO TABLE` and `concat_lines_of( )` with
+tables of `string`. They run once the runtime holds structures and tables (step 3).
 
 The other subset items need only existing cells; those of them that fail on the generic path or compiled end to end
 are the work of step 3.

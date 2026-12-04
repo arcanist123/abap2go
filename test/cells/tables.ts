@@ -652,7 +652,11 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 /**
  * The tables that do not run end to end: IN takes an internal table, and the cells of the options that read the session
  * wait for the end-to-end runner to start a program with a user setup; escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts; structures and internal tables
+ * wait for the runtime to hold them (step 3 of the self-hosted compiler, docs/compiler_roadmap.md).
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "template_session.tsv", "template_timezone.tsv"];
+export const NOT_RUN = [
+  "comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab.tsv", "structure.tsv", "template_session.tsv",
+  "template_timezone.tsv",
+];
 

@@ -1,0 +1,424 @@
+# Internal tables: moves, CLEAR, APPEND, INSERT ... INTO TABLE, READ TABLE, MODIFY, DELETE, LOOP AT, lines( ),
+# SPLIT ... INTO TABLE and concat_lines_of( ), see docs/spec/tables.md. Columns: statements, operands, expected.
+# Operands: name=type value. Types: i, string, s (a structure of k TYPE string, n TYPE i, f TYPE abap_bool), std
+# (STANDARD TABLE OF s WITH EMPTY KEY), strs (STANDARD TABLE OF string WITH EMPTY KEY), uk and nk (SORTED TABLE OF s WITH
+# UNIQUE KEY k and WITH NON-UNIQUE KEY k), un and nn (the same WITH ... KEY n), ukn (WITH UNIQUE KEY k n) and nkn (WITH
+# NON-UNIQUE KEY n k). Values: an i as [5], a string as [text], a structure as {[k] n [f]}, a table as <row row ...> with
+# its rows in the order the table holds them, a row of strs as [text]. A table is filled row by row: a standard table
+# with APPEND from the first row, a sorted table with INSERT ... INTO TABLE from the last row, so that rows of equal
+# key keep the order given.
+# Expected: every operand after the statements, name=value in the order of the operands, then " sy-subrc=<n>" where the
+# cell records it (sy-subrc is 99 before the statements); or DUMP:<runtime error> where the program ends.
+t = u.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=std<>	t=<> u=<>
+t = u.	t=std<> u=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>
+t = u.	t=std<{[a] 1 [X]}> u=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>
+t = t.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>
+CLEAR t.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<>
+CLEAR t.	t=std<>	t=<>
+t = u. CLEAR u.	t=std<> u=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<>
+t = u. APPEND w TO u.	t=std<> u=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[d] 4 [ ]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[d] 4 [ ]}> w={[d] 4 [ ]}
+t = u. APPEND w TO t.	t=std<> u=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[d] 4 [ ]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[d] 4 [ ]}> u=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[d] 4 [ ]}
+t = u. DELETE u INDEX 1.	t=std<> u=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[b] 2 [ ]} {[c] 3 [X]}>
+n = lines( t ).	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[-1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=3
+n = lines( t ).	t=std<> n=i[7]	t=<> n=0
+t = u.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=uk<>	t=<> u=<>
+t = u.	t=uk<> u=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>
+t = u.	t=uk<{[a] 1 [X]}> u=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>
+t = t.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>
+CLEAR t.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<>
+CLEAR t.	t=uk<>	t=<>
+t = u. CLEAR u.	t=uk<> u=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<>
+t = u. INSERT w INTO TABLE u.	t=uk<> u=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[d] 4 [ ]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[d] 4 [ ]}> w={[d] 4 [ ]}
+t = u. INSERT w INTO TABLE t.	t=uk<> u=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[d] 4 [ ]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[d] 4 [ ]}> u=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[d] 4 [ ]}
+t = u. DELETE u INDEX 1.	t=uk<> u=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[b] 2 [ ]} {[c] 3 [X]}>
+n = lines( t ).	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[-1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=3
+n = lines( t ).	t=uk<> n=i[7]	t=<> n=0
+t = u.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> u=nk<>	t=<> u=<>
+t = u.	t=nk<> u=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> u=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>
+t = u.	t=nk<{[a] 1 [ ]}> u=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> u=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>
+t = t.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>
+CLEAR t.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>	t=<>
+CLEAR t.	t=nk<>	t=<>
+t = u. CLEAR u.	t=nk<> u=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> u=<>
+t = u. INSERT w INTO TABLE u.	t=nk<> u=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[b] 9 [ ]}	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> u=<{[a] 1 [ ]} {[b] 9 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[b] 9 [ ]}
+t = u. INSERT w INTO TABLE t.	t=nk<> u=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[b] 9 [ ]}	t=<{[a] 1 [ ]} {[b] 9 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> u=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[b] 9 [ ]}
+t = u. DELETE u INDEX 1.	t=nk<> u=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> u=<{[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}>
+n = lines( t ).	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[-1]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=4
+n = lines( t ).	t=nk<> n=i[7]	t=<> n=0
+t = u.	t=strs<[a] [b ] []> u=strs<>	t=<> u=<>
+t = u.	t=strs<> u=strs<[a] [b ] []>	t=<[a] [b ] []> u=<[a] [b ] []>
+t = u.	t=strs<[a]> u=strs<[a] [b ] []>	t=<[a] [b ] []> u=<[a] [b ] []>
+t = t.	t=strs<[a] [b ] []>	t=<[a] [b ] []>
+CLEAR t.	t=strs<[a] [b ] []>	t=<>
+CLEAR t.	t=strs<>	t=<>
+t = u. CLEAR u.	t=strs<> u=strs<[a] [b ] []>	t=<[a] [b ] []> u=<>
+t = u. APPEND w TO u.	t=strs<> u=strs<[a] [b ] []> w=string[d]	t=<[a] [b ] []> u=<[a] [b ] [] [d]> w=[d]
+t = u. APPEND w TO t.	t=strs<> u=strs<[a] [b ] []> w=string[d]	t=<[a] [b ] [] [d]> u=<[a] [b ] []> w=[d]
+t = u. DELETE u INDEX 1.	t=strs<> u=strs<[a] [b ] []>	t=<[a] [b ] []> u=<[b ] []>
+n = lines( t ).	t=strs<[a] [b ] []> n=i[-1]	t=<[a] [b ] []> n=3
+n = lines( t ).	t=strs<> n=i[7]	t=<> n=0
+t = u. MODIFY u FROM w INDEX 1.	t=std<> u=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[w] 9 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]}
+t = u. READ TABLE u INTO w INDEX 1. w-k = `q`. MODIFY t FROM w INDEX 1.	t=std<> u=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]}	t=<{[q] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> u=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[q] 1 [X]}
+APPEND w TO t.	t=std<> w=s{[w] 9 [X]}	t=<{[w] 9 [X]}> w={[w] 9 [X]}
+APPEND w TO t.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[w] 9 [X]}> w={[w] 9 [X]}
+APPEND w TO t. APPEND w TO t.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[w] 9 [X]} {[w] 9 [X]}> w={[w] 9 [X]}
+READ TABLE t INTO w INDEX 2. APPEND w TO t.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[b] 2 [ ]}> w={[b] 2 [ ]}
+APPEND w TO t.	t=strs<> w=string[w]	t=<[w]> w=[w]
+APPEND w TO t.	t=strs<[a] [b ] []> w=string[w]	t=<[a] [b ] [] [w]> w=[w]
+APPEND w TO t. APPEND w TO t.	t=strs<[a] [b ] []> w=string[w]	t=<[a] [b ] [] [w] [w]> w=[w]
+READ TABLE t INTO w INDEX 2. APPEND w TO t.	t=strs<[a] [b ] []> w=string[w]	t=<[a] [b ] [] [b ]> w=[b ]
+APPEND w TO t. w-k = `v`. w-n = 8. APPEND w TO t.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[w] 9 [X]} {[v] 8 [X]}> w={[v] 8 [X]}
+APPEND w TO t. CLEAR w. APPEND w TO t.	t=std<> w=s{[w] 9 [X]}	t=<{[w] 9 [X]} {[] 0 [ ]}> w={[] 0 [ ]}
+APPEND w TO t.	t=strs<> w=string[]	t=<[]> w=[]
+APPEND w TO t.	t=strs<> w=string[ a ]	t=<[ a ]> w=[ a ]
+INSERT w INTO TABLE t.	t=uk<> w=s{[c] 1 [ ]}	t=<{[c] 1 [ ]}> w={[c] 1 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[a] 9 [X]}	t=<{[a] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[a] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[c] 9 [X]}	t=<{[b] 2 [ ]} {[c] 9 [X]} {[d] 4 [X]} {[f] 6 [ ]}> w={[c] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[e] 9 [X]}	t=<{[b] 2 [ ]} {[d] 4 [X]} {[e] 9 [X]} {[f] 6 [ ]}> w={[e] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[g] 9 [X]}	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]} {[g] 9 [X]}> w={[g] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[] 9 [X]}	t=<{[] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[B] 9 [X]}	t=<{[B] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[B] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[b ] 9 [X]}	t=<{[b] 2 [ ]} {[b ] 9 [X]} {[d] 4 [X]} {[f] 6 [ ]}> w={[b ] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[bb] 9 [X]}	t=<{[b] 2 [ ]} {[bb] 9 [X]} {[d] 4 [X]} {[f] 6 [ ]}> w={[bb] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[D] 9 [X]}	t=<{[D] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[D] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[d] 9 [X]}	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[d] 9 [X]} sy-subrc=4
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[ d] 9 [X]}	t=<{[ d] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[ d] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[d] 4 [X]}	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[d] 4 [X]} sy-subrc=4
+INSERT w INTO TABLE t.	t=nk<> w=s{[c] 1 [ ]}	t=<{[c] 1 [ ]}> w={[c] 1 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[a] 9 [X]}	t=<{[a] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[a] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[c] 9 [X]}	t=<{[b] 2 [ ]} {[c] 9 [X]} {[d] 4 [X]} {[f] 6 [ ]}> w={[c] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[e] 9 [X]}	t=<{[b] 2 [ ]} {[d] 4 [X]} {[e] 9 [X]} {[f] 6 [ ]}> w={[e] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[g] 9 [X]}	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]} {[g] 9 [X]}> w={[g] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[] 9 [X]}	t=<{[] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[B] 9 [X]}	t=<{[B] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[B] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[b ] 9 [X]}	t=<{[b] 2 [ ]} {[b ] 9 [X]} {[d] 4 [X]} {[f] 6 [ ]}> w={[b ] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[bb] 9 [X]}	t=<{[b] 2 [ ]} {[bb] 9 [X]} {[d] 4 [X]} {[f] 6 [ ]}> w={[bb] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[D] 9 [X]}	t=<{[D] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[D] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[d] 9 [X]}	t=<{[b] 2 [ ]} {[d] 9 [X]} {[d] 4 [X]} {[f] 6 [ ]}> w={[d] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[ d] 9 [X]}	t=<{[ d] 9 [X]} {[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[ d] 9 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[d] 4 [X]}	t=<{[b] 2 [ ]} {[d] 4 [X]} {[d] 4 [X]} {[f] 6 [ ]}> w={[d] 4 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[d] 1 [ ]} {[d] 2 [ ]} {[e] 3 [ ]}> w=s{[d] 9 [ ]}	t=<{[d] 9 [ ]} {[d] 1 [ ]} {[d] 2 [ ]} {[e] 3 [ ]}> w={[d] 9 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nk<{[c] 1 [ ]} {[d] 1 [ ]} {[d] 2 [ ]}> w=s{[d] 9 [ ]}	t=<{[c] 1 [ ]} {[d] 9 [ ]} {[d] 1 [ ]} {[d] 2 [ ]}> w={[d] 9 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=un<> w=s{[c] 0 [ ]}	t=<{[c] 0 [ ]}> w={[c] 0 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -6 [ ]}	t=<{[q] -6 [ ]} {[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -6 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -5 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -5 [ ]} sy-subrc=4
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -4 [ ]}	t=<{[x] -5 [ ]} {[q] -4 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -4 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -1 [ ]}	t=<{[x] -5 [ ]} {[q] -1 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -1 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 0 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] 0 [ ]} sy-subrc=4
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 1 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[q] 1 [ ]} {[z] 7 [X]}> w={[q] 1 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 7 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] 7 [ ]} sy-subrc=4
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 8 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]} {[q] 8 [ ]}> w={[q] 8 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 2147483647 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]} {[q] 2147483647 [ ]}> w={[q] 2147483647 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -2147483648 [ ]}	t=<{[q] -2147483648 [ ]} {[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -2147483648 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<> w=s{[c] 0 [ ]}	t=<{[c] 0 [ ]}> w={[c] 0 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -6 [ ]}	t=<{[q] -6 [ ]} {[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -6 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -5 [ ]}	t=<{[q] -5 [ ]} {[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -5 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -4 [ ]}	t=<{[x] -5 [ ]} {[q] -4 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -4 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -1 [ ]}	t=<{[x] -5 [ ]} {[q] -1 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -1 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 0 [ ]}	t=<{[x] -5 [ ]} {[q] 0 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] 0 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 1 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[q] 1 [ ]} {[z] 7 [X]}> w={[q] 1 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 7 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[q] 7 [ ]} {[z] 7 [X]}> w={[q] 7 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 8 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]} {[q] 8 [ ]}> w={[q] 8 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] 2147483647 [ ]}	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]} {[q] 2147483647 [ ]}> w={[q] 2147483647 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[q] -2147483648 [ ]}	t=<{[q] -2147483648 [ ]} {[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[q] -2147483648 [ ]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nn<{[a] 7 [ ]} {[b] 7 [ ]}> w=s{[c] 7 [X]}	t=<{[c] 7 [X]} {[a] 7 [ ]} {[b] 7 [ ]}> w={[c] 7 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[b] 2 [X]}	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 2 [X]} {[b] 3 [X]} {[c] 0 [ ]}> w={[b] 2 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[b] 1 [X]}	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[b] 1 [X]} sy-subrc=4
+INSERT w INTO TABLE t.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[b] 4 [X]}	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[b] 4 [X]} {[c] 0 [ ]}> w={[b] 4 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[b] 0 [X]}	t=<{[a] 2 [ ]} {[b] 0 [X]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[b] 0 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[a] 1 [X]}	t=<{[a] 1 [X]} {[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[a] 1 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[d] 0 [X]}	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]} {[d] 0 [X]}> w={[d] 0 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[] 5 [X]}	t=<{[] 5 [X]} {[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[] 5 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nkn<{[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]}> w=s{[b] 2 [X]}	t=<{[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [X]} {[b] 2 [ ]}> w={[b] 2 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nkn<{[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]}> w=s{[c] 2 [X]}	t=<{[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[c] 2 [X]}> w={[c] 2 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nkn<{[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]}> w=s{[a] 1 [X]}	t=<{[c] 0 [ ]} {[a] 1 [X]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]}> w={[a] 1 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nkn<{[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]}> w=s{[z] -1 [X]}	t=<{[z] -1 [X]} {[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]}> w={[z] -1 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nkn<{[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]}> w=s{[a] 3 [X]}	t=<{[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[a] 3 [X]}> w={[a] 3 [X]} sy-subrc=0
+INSERT w INTO TABLE t.	t=nkn<{[c] 0 [ ]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]}> w=s{[b] 1 [X]}	t=<{[c] 0 [ ]} {[b] 1 [X]} {[b] 1 [ ]} {[a] 2 [ ]} {[b] 2 [ ]}> w={[b] 1 [X]} sy-subrc=0
+INSERT w INTO TABLE t. INSERT w INTO TABLE t.	t=uk<> w=s{[a] 1 [ ]}	t=<{[a] 1 [ ]}> w={[a] 1 [ ]} sy-subrc=4
+INSERT w INTO TABLE t. INSERT w INTO TABLE t.	t=nk<> w=s{[a] 1 [ ]}	t=<{[a] 1 [ ]} {[a] 1 [ ]}> w={[a] 1 [ ]} sy-subrc=0
+INSERT w INTO TABLE t. w-n = 2. INSERT w INTO TABLE t.	t=nk<> w=s{[a] 1 [ ]}	t=<{[a] 2 [ ]} {[a] 1 [ ]}> w={[a] 2 [ ]} sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[a] 1 [X]} n=1 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[2]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[b] 2 [ ]} n=2 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[3]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} n=3 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[4]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=4 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[0]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=0 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[-1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=-1 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[2147483647]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=2147483647 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[-2147483648]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=-2147483648 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=std<> w=s{[w] 9 [X]} n=i[1]	t=<> w={[w] 9 [X]} n=1 sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=1 sy-subrc=0
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[4]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=4 sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[0]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=0 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[a] 1 [X]} n=1 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[2]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[b] 2 [ ]} n=2 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[3]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} n=3 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[4]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=4 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[0]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=0 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[-1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=-1 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[2147483647]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=2147483647 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[-2147483648]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=-2147483648 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=uk<> w=s{[w] 9 [X]} n=i[1]	t=<> w={[w] 9 [X]} n=1 sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=1 sy-subrc=0
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[4]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=4 sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[0]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=0 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} n=i[1]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[a] 1 [ ]} n=1 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} n=i[2]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[b] 2 [X]} n=2 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} n=i[4]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[c] 4 [ ]} n=4 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} n=i[5]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[w] 9 [X]} n=5 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} n=i[0]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[w] 9 [X]} n=0 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} n=i[-1]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[w] 9 [X]} n=-1 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} n=i[2147483647]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[w] 9 [X]} n=2147483647 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} n=i[-2147483648]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[w] 9 [X]} n=-2147483648 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=nk<> w=s{[w] 9 [X]} n=i[1]	t=<> w={[w] 9 [X]} n=1 sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[1]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=1 sy-subrc=0
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[5]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=5 sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[0]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=0 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[1]	t=<[a] [b ] []> w=[a] n=1 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[2]	t=<[a] [b ] []> w=[b ] n=2 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[3]	t=<[a] [b ] []> w=[] n=3 sy-subrc=0
+READ TABLE t INTO w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[4]	t=<[a] [b ] []> w=[w] n=4 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[0]	t=<[a] [b ] []> w=[w] n=0 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[-1]	t=<[a] [b ] []> w=[w] n=-1 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[2147483647]	t=<[a] [b ] []> w=[w] n=2147483647 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[-2147483648]	t=<[a] [b ] []> w=[w] n=-2147483648 sy-subrc=4
+READ TABLE t INTO w INDEX n.	t=strs<> w=string[w] n=i[1]	t=<> w=[w] n=1 sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=strs<[a] [b ] []> n=i[1]	t=<[a] [b ] []> n=1 sy-subrc=0
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=strs<[a] [b ] []> n=i[4]	t=<[a] [b ] []> n=4 sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS INDEX n.	t=strs<[a] [b ] []> n=i[0]	t=<[a] [b ] []> n=0 sy-subrc=4
+READ TABLE t INTO w INDEX 2.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[b] 2 [ ]} sy-subrc=0
+READ TABLE t INTO w INDEX n. w-k = `q`.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[q] 1 [X]} n=1 sy-subrc=0
+READ TABLE t INTO w INDEX n. n = 3. READ TABLE t INTO w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[9]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} n=3 sy-subrc=0
+READ TABLE t INTO w INDEX 1. READ TABLE t INTO w INDEX 9.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]}	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[a] 1 [X]} sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[b]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[b] 2 [ ]} vk=[b] sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[d]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[d] 4 [X]} vk=[d] sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[f]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[f] 6 [ ]} vk=[f] sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[a]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[a] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[c]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[c] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[e]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[e] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[g]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[g] sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[B]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[B] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[b ]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[b ] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[ b]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[ b] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[D]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[D] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=uk<> w=s{[w] 9 [X]} vk=string[a]	t=<> w={[w] 9 [X]} vk=[a] sy-subrc=8
+READ TABLE t TRANSPORTING NO FIELDS WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=string[d]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=[d] sy-subrc=0
+READ TABLE t TRANSPORTING NO FIELDS WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=string[c]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=[c] sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS WITH TABLE KEY k = vk.	t=uk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=string[g]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=[g] sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[b]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[b] 2 [ ]} vk=[b] sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[d]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[d] 4 [X]} vk=[d] sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[f]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[f] 6 [ ]} vk=[f] sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[a]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[a] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[c]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[c] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[e]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[e] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[g]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[g] sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[B]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[B] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[b ]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[b ] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[ b]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[ b] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w=s{[w] 9 [X]} vk=string[D]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> w={[w] 9 [X]} vk=[D] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<> w=s{[w] 9 [X]} vk=string[a]	t=<> w={[w] 9 [X]} vk=[a] sy-subrc=8
+READ TABLE t TRANSPORTING NO FIELDS WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=string[d]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=[d] sy-subrc=0
+READ TABLE t TRANSPORTING NO FIELDS WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=string[c]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=[c] sy-subrc=4
+READ TABLE t TRANSPORTING NO FIELDS WITH TABLE KEY k = vk.	t=nk<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=string[g]	t=<{[b] 2 [ ]} {[d] 4 [X]} {[f] 6 [ ]}> vk=[g] sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 1 [ ]} {[d] 2 [ ]} {[d] 3 [X]} {[d] 4 [ ]} {[f] 5 [ ]}> w=s{[w] 9 [X]} vk=string[d]	t=<{[b] 1 [ ]} {[d] 2 [ ]} {[d] 3 [X]} {[d] 4 [ ]} {[f] 5 [ ]}> w={[d] 2 [ ]} vk=[d] sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 1 [ ]} {[d] 2 [ ]} {[d] 3 [X]} {[d] 4 [ ]} {[f] 5 [ ]}> w=s{[w] 9 [X]} vk=string[b]	t=<{[b] 1 [ ]} {[d] 2 [ ]} {[d] 3 [X]} {[d] 4 [ ]} {[f] 5 [ ]}> w={[b] 1 [ ]} vk=[b] sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 1 [ ]} {[d] 2 [ ]} {[d] 3 [X]} {[d] 4 [ ]} {[f] 5 [ ]}> w=s{[w] 9 [X]} vk=string[f]	t=<{[b] 1 [ ]} {[d] 2 [ ]} {[d] 3 [X]} {[d] 4 [ ]} {[f] 5 [ ]}> w={[f] 5 [ ]} vk=[f] sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk.	t=nk<{[b] 1 [ ]} {[d] 2 [ ]} {[d] 3 [X]} {[d] 4 [ ]} {[f] 5 [ ]}> w=s{[w] 9 [X]} vk=string[e]	t=<{[b] 1 [ ]} {[d] 2 [ ]} {[d] 3 [X]} {[d] 4 [ ]} {[f] 5 [ ]}> w={[w] 9 [X]} vk=[e] sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[-5]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[x] -5 [ ]} vn=-5 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[0]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[y] 0 [ ]} vn=0 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[7]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[z] 7 [X]} vn=7 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[-6]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=-6 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[-1]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=-1 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[1]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=1 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[8]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=8 sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[2147483647]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=2147483647 sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=un<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[-2147483648]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=-2147483648 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[-5]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[x] -5 [ ]} vn=-5 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[0]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[y] 0 [ ]} vn=0 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[7]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[z] 7 [X]} vn=7 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[-6]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=-6 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[-1]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=-1 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[1]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=1 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[8]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=8 sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[2147483647]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=2147483647 sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w=s{[w] 9 [X]} vn=i[-2147483648]	t=<{[x] -5 [ ]} {[y] 0 [ ]} {[z] 7 [X]}> w={[w] 9 [X]} vn=-2147483648 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY n = vn.	t=nn<{[a] 7 [ ]} {[b] 7 [X]} {[c] 8 [ ]}> w=s{[w] 9 [X]} vn=i[7]	t=<{[a] 7 [ ]} {[b] 7 [X]} {[c] 8 [ ]}> w={[a] 7 [ ]} vn=7 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[b] vn=i[3]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[b] 3 [X]} vk=[b] vn=3 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[b] vn=i[1]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[b] 1 [ ]} vk=[b] vn=1 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[b] vn=i[2]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[w] 9 [X]} vk=[b] vn=2 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[b] vn=i[4]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[w] 9 [X]} vk=[b] vn=4 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[a] vn=i[2]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[a] 2 [ ]} vk=[a] vn=2 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[a] vn=i[1]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[w] 9 [X]} vk=[a] vn=1 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[c] vn=i[0]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[c] 0 [ ]} vk=[c] vn=0 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[c] vn=i[1]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[w] 9 [X]} vk=[c] vn=1 sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[d] vn=i[0]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[w] 9 [X]} vk=[d] vn=0 sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=ukn<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w=s{[w] 9 [X]} vk=string[] vn=i[0]	t=<{[a] 2 [ ]} {[b] 1 [ ]} {[b] 3 [X]} {[c] 0 [ ]}> w={[w] 9 [X]} vk=[] vn=0 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=nkn<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w=s{[w] 9 [X]} vk=string[b] vn=i[2]	t=<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w={[b] 2 [ ]} vk=[b] vn=2 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=nkn<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w=s{[w] 9 [X]} vk=string[a] vn=i[2]	t=<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w={[a] 2 [ ]} vk=[a] vn=2 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=nkn<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w=s{[w] 9 [X]} vk=string[c] vn=i[2]	t=<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w={[w] 9 [X]} vk=[c] vn=2 sy-subrc=4
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=nkn<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w=s{[w] 9 [X]} vk=string[c] vn=i[0]	t=<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w={[c] 0 [ ]} vk=[c] vn=0 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=nkn<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w=s{[w] 9 [X]} vk=string[a] vn=i[3]	t=<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w={[a] 3 [ ]} vk=[a] vn=3 sy-subrc=0
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=nkn<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w=s{[w] 9 [X]} vk=string[z] vn=i[3]	t=<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w={[w] 9 [X]} vk=[z] vn=3 sy-subrc=8
+READ TABLE t INTO w WITH TABLE KEY k = vk n = vn.	t=nkn<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w=s{[w] 9 [X]} vk=string[a] vn=i[4]	t=<{[c] 0 [ ]} {[a] 2 [ ]} {[b] 2 [ ]} {[b] 2 [X]} {[a] 3 [ ]}> w={[w] 9 [X]} vk=[a] vn=4 sy-subrc=8
+MODIFY t FROM w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[1]	t=<{[w] 9 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=1 sy-subrc=0
+MODIFY t FROM w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[2]	t=<{[a] 1 [X]} {[w] 9 [X]} {[c] 3 [X]}> w={[w] 9 [X]} n=2 sy-subrc=0
+MODIFY t FROM w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[3]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[w] 9 [X]}> w={[w] 9 [X]} n=3 sy-subrc=0
+MODIFY t FROM w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[4]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=4 sy-subrc=4
+MODIFY t FROM w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[2147483647]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} n=2147483647 sy-subrc=4
+MODIFY t FROM w INDEX n.	t=std<> w=s{[w] 9 [X]} n=i[1]	t=<> w={[w] 9 [X]} n=1 sy-subrc=4
+MODIFY t FROM w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[0]	DUMP:TABLE_INVALID_INDEX
+MODIFY t FROM w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[-1]	DUMP:TABLE_INVALID_INDEX
+MODIFY t FROM w INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} n=i[-2147483648]	DUMP:TABLE_INVALID_INDEX
+MODIFY t FROM w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[1]	t=<[w] [b ] []> w=[w] n=1 sy-subrc=0
+MODIFY t FROM w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[2]	t=<[a] [w] []> w=[w] n=2 sy-subrc=0
+MODIFY t FROM w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[3]	t=<[a] [b ] [w]> w=[w] n=3 sy-subrc=0
+MODIFY t FROM w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[4]	t=<[a] [b ] []> w=[w] n=4 sy-subrc=4
+MODIFY t FROM w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[2147483647]	t=<[a] [b ] []> w=[w] n=2147483647 sy-subrc=4
+MODIFY t FROM w INDEX n.	t=strs<> w=string[w] n=i[1]	t=<> w=[w] n=1 sy-subrc=4
+MODIFY t FROM w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[0]	DUMP:TABLE_INVALID_INDEX
+MODIFY t FROM w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[-1]	DUMP:TABLE_INVALID_INDEX
+MODIFY t FROM w INDEX n.	t=strs<[a] [b ] []> w=string[w] n=i[-2147483648]	DUMP:TABLE_INVALID_INDEX
+MODIFY t FROM w INDEX 2. w-n = 0. MODIFY t FROM w INDEX 3.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]}	t=<{[a] 1 [X]} {[w] 9 [X]} {[w] 0 [X]}> w={[w] 0 [X]} sy-subrc=0
+DELETE t INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[1]	t=<{[b] 2 [ ]} {[c] 3 [X]}> n=1 sy-subrc=0
+DELETE t INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[2]	t=<{[a] 1 [X]} {[c] 3 [X]}> n=2 sy-subrc=0
+DELETE t INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[3]	t=<{[a] 1 [X]} {[b] 2 [ ]}> n=3 sy-subrc=0
+DELETE t INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[4]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=4 sy-subrc=4
+DELETE t INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[2147483647]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=2147483647 sy-subrc=4
+DELETE t INDEX n.	t=std<> n=i[1]	t=<> n=1 sy-subrc=4
+DELETE t INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[0]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[-1]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[-2147483648]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[1]	t=<{[b] 2 [ ]} {[c] 3 [X]}> n=1 sy-subrc=0
+DELETE t INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[2]	t=<{[a] 1 [X]} {[c] 3 [X]}> n=2 sy-subrc=0
+DELETE t INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[3]	t=<{[a] 1 [X]} {[b] 2 [ ]}> n=3 sy-subrc=0
+DELETE t INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[4]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=4 sy-subrc=4
+DELETE t INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[2147483647]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=2147483647 sy-subrc=4
+DELETE t INDEX n.	t=uk<> n=i[1]	t=<> n=1 sy-subrc=4
+DELETE t INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[0]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[-1]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=i[-2147483648]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[1]	t=<{[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=1 sy-subrc=0
+DELETE t INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[2]	t=<{[a] 1 [ ]} {[b] 3 [ ]} {[c] 4 [ ]}> n=2 sy-subrc=0
+DELETE t INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[4]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]}> n=4 sy-subrc=0
+DELETE t INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[5]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=5 sy-subrc=4
+DELETE t INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[2147483647]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=2147483647 sy-subrc=4
+DELETE t INDEX n.	t=nk<> n=i[1]	t=<> n=1 sy-subrc=4
+DELETE t INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[0]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[-1]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[-2147483648]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=strs<[a] [b ] []> n=i[1]	t=<[b ] []> n=1 sy-subrc=0
+DELETE t INDEX n.	t=strs<[a] [b ] []> n=i[2]	t=<[a] []> n=2 sy-subrc=0
+DELETE t INDEX n.	t=strs<[a] [b ] []> n=i[3]	t=<[a] [b ]> n=3 sy-subrc=0
+DELETE t INDEX n.	t=strs<[a] [b ] []> n=i[4]	t=<[a] [b ] []> n=4 sy-subrc=4
+DELETE t INDEX n.	t=strs<[a] [b ] []> n=i[2147483647]	t=<[a] [b ] []> n=2147483647 sy-subrc=4
+DELETE t INDEX n.	t=strs<> n=i[1]	t=<> n=1 sy-subrc=4
+DELETE t INDEX n.	t=strs<[a] [b ] []> n=i[0]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=strs<[a] [b ] []> n=i[-1]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX n.	t=strs<[a] [b ] []> n=i[-2147483648]	DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX 1. DELETE t INDEX 1.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}>	t=<{[c] 3 [X]}> sy-subrc=0
+DELETE t INDEX 2. n = lines( t ).	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=i[0]	t=<{[a] 1 [ ]} {[b] 3 [ ]} {[c] 4 [ ]}> n=3 sy-subrc=0
+LOOP AT t INTO w. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> sy-subrc=0
+LOOP AT t INTO w. APPEND w TO r. ENDLOOP.	t=std<> w=s{[w] 9 [X]} r=std<>	t=<> w={[w] 9 [X]} r=<> sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=1 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[2]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[b] 2 [ ]} {[c] 3 [X]}> n=2 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[3]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[c] 3 [X]}> n=3 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[4]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} r=<> n=4 sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[0]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=0 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[-1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=-1 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[2147483647]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} r=<> n=2147483647 sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[-2147483648]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=-2147483648 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=std<> w=s{[w] 9 [X]} r=std<> n=i[1]	t=<> w={[w] 9 [X]} r=<> n=1 sy-subrc=4
+LOOP AT t INTO w. APPEND w TO r. ENDLOOP.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> sy-subrc=0
+LOOP AT t INTO w. APPEND w TO r. ENDLOOP.	t=uk<> w=s{[w] 9 [X]} r=std<>	t=<> w={[w] 9 [X]} r=<> sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=1 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[2]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[b] 2 [ ]} {[c] 3 [X]}> n=2 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[3]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[c] 3 [X]}> n=3 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[4]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} r=<> n=4 sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[0]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=0 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[-1]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=-1 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[2147483647]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[w] 9 [X]} r=<> n=2147483647 sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=uk<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[-2147483648]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> n=-2147483648 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=uk<> w=s{[w] 9 [X]} r=std<> n=i[1]	t=<> w={[w] 9 [X]} r=<> n=1 sy-subrc=4
+LOOP AT t INTO w. APPEND w TO r. ENDLOOP.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[c] 4 [ ]} r=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> sy-subrc=0
+LOOP AT t INTO w. APPEND w TO r. ENDLOOP.	t=nk<> w=s{[w] 9 [X]} r=std<>	t=<> w={[w] 9 [X]} r=<> sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} r=std<> n=i[1]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[c] 4 [ ]} r=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=1 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} r=std<> n=i[2]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[c] 4 [ ]} r=<{[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=2 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} r=std<> n=i[4]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[c] 4 [ ]} r=<{[c] 4 [ ]}> n=4 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} r=std<> n=i[5]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[w] 9 [X]} r=<> n=5 sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} r=std<> n=i[0]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[c] 4 [ ]} r=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=0 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} r=std<> n=i[-1]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[c] 4 [ ]} r=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=-1 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} r=std<> n=i[2147483647]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[w] 9 [X]} r=<> n=2147483647 sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=nk<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w=s{[w] 9 [X]} r=std<> n=i[-2147483648]	t=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> w={[c] 4 [ ]} r=<{[a] 1 [ ]} {[b] 2 [X]} {[b] 3 [ ]} {[c] 4 [ ]}> n=-2147483648 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=nk<> w=s{[w] 9 [X]} r=std<> n=i[1]	t=<> w={[w] 9 [X]} r=<> n=1 sy-subrc=4
+LOOP AT t INTO w. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<>	t=<[a] [b ] []> w=[] r=<[a] [b ] []> sy-subrc=0
+LOOP AT t INTO w. APPEND w TO r. ENDLOOP.	t=strs<> w=string[w] r=strs<>	t=<> w=[w] r=<> sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<> n=i[1]	t=<[a] [b ] []> w=[] r=<[a] [b ] []> n=1 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<> n=i[2]	t=<[a] [b ] []> w=[] r=<[b ] []> n=2 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<> n=i[3]	t=<[a] [b ] []> w=[] r=<[]> n=3 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<> n=i[4]	t=<[a] [b ] []> w=[w] r=<> n=4 sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<> n=i[0]	t=<[a] [b ] []> w=[] r=<[a] [b ] []> n=0 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<> n=i[-1]	t=<[a] [b ] []> w=[] r=<[a] [b ] []> n=-1 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<> n=i[2147483647]	t=<[a] [b ] []> w=[w] r=<> n=2147483647 sy-subrc=4
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<> n=i[-2147483648]	t=<[a] [b ] []> w=[] r=<[a] [b ] []> n=-2147483648 sy-subrc=0
+LOOP AT t INTO w FROM n. APPEND w TO r. ENDLOOP.	t=strs<> w=string[w] r=strs<> n=i[1]	t=<> w=[w] r=<> n=1 sy-subrc=4
+LOOP AT t INTO w. IF w-n < 3. w-n = w-n + 10. APPEND w TO t. ENDIF. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[a] 11 [X]} {[b] 12 [ ]}> w={[b] 12 [ ]} r=<{[a] 11 [X]} {[b] 12 [ ]} {[c] 3 [X]} {[a] 11 [X]} {[b] 12 [ ]}> sy-subrc=0
+LOOP AT t INTO w FROM 3. IF lines( t ) < 6. APPEND w TO t. ENDIF. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]} {[c] 3 [X]} {[c] 3 [X]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[c] 3 [X]} {[c] 3 [X]} {[c] 3 [X]} {[c] 3 [X]}> sy-subrc=0
+LOOP AT t INTO w. IF lines( t ) < 5. APPEND w TO t. ENDIF. APPEND w TO r. ENDLOOP.	t=strs<[a] [b ] []> w=string[w] r=strs<>	t=<[a] [b ] [] [a] [b ]> w=[b ] r=<[a] [b ] [] [a] [b ]> sy-subrc=0
+LOOP AT t INTO w. APPEND w TO t. APPEND w TO r. IF lines( r ) = 5. EXIT. ENDIF. ENDLOOP.	t=std<{[a] 1 [X]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [X]} {[a] 1 [X]} {[a] 1 [X]} {[a] 1 [X]} {[a] 1 [X]} {[a] 1 [X]}> w={[a] 1 [X]} r=<{[a] 1 [X]} {[a] 1 [X]} {[a] 1 [X]} {[a] 1 [X]} {[a] 1 [X]}> sy-subrc=0
+LOOP AT t INTO w FROM n. n = 1. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<> n=i[2]	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[b] 2 [ ]} {[c] 3 [X]}> n=1 sy-subrc=0
+LOOP AT t INTO w. w-k = `q`. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[q] 3 [X]} r=<{[q] 1 [X]} {[q] 2 [ ]} {[q] 3 [X]}> sy-subrc=0
+LOOP AT t INTO w. APPEND w TO r. IF w-n = 2. EXIT. ENDIF. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[b] 2 [ ]} r=<{[a] 1 [X]} {[b] 2 [ ]}> sy-subrc=0
+LOOP AT t INTO w. IF w-n = 2. CONTINUE. ENDIF. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[c] 3 [X]} r=<{[a] 1 [X]} {[c] 3 [X]}> sy-subrc=0
+LOOP AT t INTO w. LOOP AT t INTO x. p = p && w && x && `,`. ENDLOOP. ENDLOOP.	t=strs<[a] [b]> w=string[] x=string[] p=string[]	t=<[a] [b]> w=[b] x=[b] p=[aa,ab,ba,bb,] sy-subrc=0
+LOOP AT t INTO w. LOOP AT t INTO x FROM 2. p = p && w && x && `,`. ENDLOOP. ENDLOOP.	t=strs<[a] [b] [c]> w=string[] x=string[] p=string[]	t=<[a] [b] [c]> w=[c] x=[c] p=[ab,ac,bb,bc,cb,cc,] sy-subrc=0
+LOOP AT t INTO w. LOOP AT t INTO x. ENDLOOP. ENDLOOP.	t=strs<> w=string[w] x=string[x]	t=<> w=[w] x=[x] sy-subrc=4
+LOOP AT t INTO w. READ TABLE t INTO w INDEX 1. APPEND w TO r. ENDLOOP.	t=std<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w=s{[w] 9 [X]} r=std<>	t=<{[a] 1 [X]} {[b] 2 [ ]} {[c] 3 [X]}> w={[a] 1 [X]} r=<{[a] 1 [X]} {[a] 1 [X]} {[a] 1 [X]}> sy-subrc=0
+LOOP AT t INTO w. INSERT w INTO TABLE u. ENDLOOP.	t=std<{[c] 1 [ ]} {[a] 2 [ ]} {[b] 3 [ ]} {[a] 4 [ ]}> w=s{[w] 9 [X]} u=nk<>	t=<{[c] 1 [ ]} {[a] 2 [ ]} {[b] 3 [ ]} {[a] 4 [ ]}> w={[a] 4 [ ]} u=<{[a] 4 [ ]} {[a] 2 [ ]} {[b] 3 [ ]} {[c] 1 [ ]}> sy-subrc=0
+LOOP AT t INTO w. INSERT w INTO TABLE u. ENDLOOP.	t=std<{[c] 1 [ ]} {[a] 2 [ ]} {[b] 3 [ ]} {[a] 4 [ ]}> w=s{[w] 9 [X]} u=uk<>	t=<{[c] 1 [ ]} {[a] 2 [ ]} {[b] 3 [ ]} {[a] 4 [ ]}> w={[a] 4 [ ]} u=<{[a] 2 [ ]} {[b] 3 [ ]} {[c] 1 [ ]}> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a,b,c] s=string[,] r=strs<>	p=[a,b,c] s=[,] r=<[a] [b] [c]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[,a] s=string[,] r=strs<>	p=[,a] s=[,] r=<[] [a]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a,] s=string[,] r=strs<>	p=[a,] s=[,] r=<[a]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[,] s=string[,] r=strs<>	p=[,] s=[,] r=<[]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[,,] s=string[,] r=strs<>	p=[,,] s=[,] r=<[] []> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a,,b] s=string[,] r=strs<>	p=[a,,b] s=[,] r=<[a] [] [b]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[] s=string[,] r=strs<>	p=[] s=[,] r=<> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[abc] s=string[,] r=strs<>	p=[abc] s=[,] r=<[abc]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[ a , b ] s=string[,] r=strs<>	p=[ a , b ] s=[,] r=<[ a ] [ b ]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a, b] s=string[,] r=strs<>	p=[a, b] s=[,] r=<[a] [ b]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a, b, c] s=string[, ] r=strs<>	p=[a, b, c] s=[, ] r=<[a] [b] [c]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a,b, c] s=string[, ] r=strs<>	p=[a,b, c] s=[, ] r=<[a,b] [c]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[, ] s=string[, ] r=strs<>	p=[, ] s=[, ] r=<[]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[ , ] s=string[, ] r=strs<>	p=[ , ] s=[, ] r=<[ ]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a,  b] s=string[, ] r=strs<>	p=[a,  b] s=[, ] r=<[a] [ b]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a,b] s=string[] r=strs<>	p=[a,b] s=[] r=<[a,b]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a b] s=string[ ] r=strs<>	p=[a b] s=[ ] r=<[a] [b]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a  b ] s=string[ ] r=strs<>	p=[a  b ] s=[ ] r=<[a] [] [b]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[aXbxc] s=string[x] r=strs<>	p=[aXbxc] s=[x] r=<[aXb] [c]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[a,b] s=string[,] r=strs<[x] [y] [z]>	p=[a,b] s=[,] r=<[a] [b]> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[] s=string[,] r=strs<[x]>	p=[] s=[,] r=<> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[abab] s=string[ab] r=strs<>	p=[abab] s=[ab] r=<[] []> sy-subrc=0
+SPLIT p AT s INTO TABLE r.	p=string[aaa] s=string[aa] r=strs<>	p=[aaa] s=[aa] r=<[] [a]> sy-subrc=0
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<> s=string[,]	p=[] r=<> s=[,]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a]> s=string[,]	p=[a] r=<[a]> s=[,]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a] [b] [c]> s=string[,]	p=[a,b,c] r=<[a] [b] [c]> s=[,]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[] []> s=string[,]	p=[,] r=<[] []> s=[,]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a ] [ b ] []> s=string[,]	p=[a , b ,] r=<[a ] [ b ] []> s=[,]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<> s=string[]	p=[] r=<> s=[]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a]> s=string[]	p=[a] r=<[a]> s=[]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a] [b] [c]> s=string[]	p=[abc] r=<[a] [b] [c]> s=[]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[] []> s=string[]	p=[] r=<[] []> s=[]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a ] [ b ] []> s=string[]	p=[a  b ] r=<[a ] [ b ] []> s=[]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<> s=string[, ]	p=[] r=<> s=[, ]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a]> s=string[, ]	p=[a] r=<[a]> s=[, ]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a] [b] [c]> s=string[, ]	p=[a, b, c] r=<[a] [b] [c]> s=[, ]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[] []> s=string[, ]	p=[, ] r=<[] []> s=[, ]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a ] [ b ] []> s=string[, ]	p=[a ,  b , ] r=<[a ] [ b ] []> s=[, ]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<> s=string[ ]	p=[] r=<> s=[ ]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a]> s=string[ ]	p=[a] r=<[a]> s=[ ]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a] [b] [c]> s=string[ ]	p=[a b c] r=<[a] [b] [c]> s=[ ]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[] []> s=string[ ]	p=[ ] r=<[] []> s=[ ]
+p = concat_lines_of( table = r sep = s ).	p=string[zz] r=strs<[a ] [ b ] []> s=string[ ]	p=[a   b  ] r=<[a ] [ b ] []> s=[ ]
+p = concat_lines_of( table = r sep = p ).	p=string[-] r=strs<[a] [b]>	p=[a-b] r=<[a] [b]>
+SPLIT p AT s INTO TABLE r. p = concat_lines_of( table = r sep = s ).	p=string[a,,b,] s=string[,] r=strs<>	p=[a,,b] s=[,] r=<[a] [] [b]> sy-subrc=0

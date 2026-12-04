@@ -400,8 +400,9 @@ Not compiled yet (step 9 of the milestone). The cells are run on the generic pat
 ## Joining and splitting
 
 The statements `CONCATENATE` and `SPLIT` and the function `segment` (`abapconcatenate`, `abapsplit`,
-`abensegment_functions`), in character mode and, for the statements, in byte mode. `concat_lines_of( )` and the forms
-with an internal table (`CONCATENATE LINES OF`, `SPLIT ... INTO TABLE`) wait for the internal tables, the inline
+`abensegment_functions`), in character mode and, for the statements, in byte mode. `concat_lines_of( )` and
+`SPLIT ... INTO TABLE` with tables of `string`, as far as the bootstrap subset uses them, are in [tables.md](tables.md);
+`CONCATENATE LINES OF` and the other forms with an internal table wait for the internal tables, the inline
 declarations of the targets (`INTO DATA(r)`) for the declarations of step 6.
 
 ### Test cases
