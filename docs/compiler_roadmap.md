@@ -13,9 +13,11 @@ not a goal: what lasts is the specification, the Go runtime, the tests and the d
 work of their own, each with its rules, priorities and status: [open-abap-roadmap.md](open-abap-roadmap.md) and
 [abaplint_roadmap.md](abaplint_roadmap.md).
 
-Priority, when choosing what to pick up next:
-1. **the specification of ABAP's rule tables** (the critical path, below): runtime-neutral, SAP is the reference
-2. **open-abap-core**: its pure-ABAP classes (RTTI, XML, JSON, HTTP, conversions, ...) are compiled into AOT
+Priority, when choosing what to pick up next (revised 2026-12-04):
+1. **the self-hosted compiler** (below): the compiler written in ABAP, compiling itself
+2. **the specification of ABAP's rule tables** (the critical path, below): runtime-neutral, SAP is the reference;
+   until the compiler is self-hosted, only the cells of what its own source uses are new work
+3. **open-abap-core**: its pure-ABAP classes (RTTI, XML, JSON, HTTP, conversions, ...) are compiled into AOT
    binaries as they are; its kernel and JS parts do not carry over
 
 - ABAP behaviour is the reference. **Classic modern ABAP is the reference**: the current on-premise language with
@@ -39,20 +41,64 @@ Priority, when choosing what to pick up next:
 
 This file is the source of the compiler's status.
 
-## Milestone 1: elementary fields, correct and compiled statically
+## The self-hosted compiler (set 2026-12-04)
 
-Defined 2026-11-28. **Every operation on elementary fields in a report's `START-OF-SELECTION` compiles to typed
-code, chosen at build time, whose results are those of the rule tables, and every cell of the tables is run on both
-the static and the generic path.** The milestone is reached when every exit criterion below holds. Until then, what
-does not affect it is out of scope, abaplint work included, whether it is invalid code that is accepted or valid code
-that is rejected (2026-11-28).
+**The compiler from the dump to Go is written in ABAP and compiles itself.** It comes before the rest of milestone 1
+(below): each feature is written once, in ABAP, instead of in the TypeScript compiler first and again in ABAP. The
+frontend (abaplint, the checks of `src/check/`, the scope pass and the dump writer) stays TypeScript, as decided
+([aot_for_abap.md](aot_for_abap.md), "The frontend and the dump"). Until the compiler is self-hosted, what does not
+bring it closer is out of scope, abaplint work included, other than fixes of valid code that its own source or the
+tests of today need.
+
+**The route.** The ABAP compiler first runs on the open-abap transpiler (`@abaplint/transpiler`, on Node) and is
+built with abap2go once abap2go compiles its source. The transpiler is a bootstrap tool only: no compiled program
+depends on it, and it goes when the compiler is self-hosted. The TypeScript compiler (`src/lower*.ts`, `src/ir.ts`,
+`src/emit_go.ts`) is frozen at what it compiles today: fixes only, no new statements or operations.
+
+**The compiler's own source** is written in a small subset of ABAP, so that the runtime and the compiler need little
+before it compiles itself. The subset grows only when the compiler's code needs a feature, never in advance. A likely
+start: a report with local classes and static methods, one exception class for internal errors, structures, standard
+and sorted tables of structures with `LOOP`, `READ TABLE`, `APPEND`, `INSERT` and `lines( )`, `string`, `i` and
+`c`, string templates and `&&`, `SPLIT` and `CONCATENATE`, `IF`, `CASE`, `WHILE` and `DO`. Not in it unless the code
+needs them: inheritance other than that of the exception class, interfaces, field symbols, references, hashed tables.
+The compiler is a function from the dump's files to the Go files: it reads and writes no file itself, its host does
+(a Node script on the transpiler, a Go `main` once it is compiled), so no file statement is in the subset.
+
+Steps, in this order; each leaves `npm test` passing:
+1. [ ] **The subset written down** (`docs/bootstrap_subset.md`): the types, statements and expressions the compiler's
+   source may use, each with the rule tables or cells it needs. Structures and internal tables are not specified yet
+   (under "Critical path", "Next"): only the cells of what the subset uses are written, the structure moves and the
+   table operations with its kinds of key and table.
+2. [ ] **The ABAP compiler on the transpiler, level with the TypeScript compiler**: the lowering and the emitter in
+   ABAP, reading the dump and writing the same Go, behind `abap2go build` (an option or a setting chooses the
+   compiler). Done when the example programs and the compiled-cell lists of `test/cells/` pass with it; then it is
+   the compiler `npm test` runs, and the TypeScript lowering and emitter are deleted. CI runs the transpiler.
+3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
+   instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
+   step 1 pass on the generic path.
+4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
+   end, until it compiles its own source.
+5. [ ] **The fixed point**: the compiler on the transpiler compiles its source to Go (stage 1), that binary compiles
+   the source again (stage 2), and the binary of stage 2 compiles it a third time (stage 3); stages 2 and 3 write the
+   same Go. CI checks it. From then on the compiler is built by itself, from a binary kept for the purpose, and the
+   transpiler is no longer used.
+
+After the fixed point, milestone 1 goes on with step 6, in ABAP only.
+
+## Milestone 1: elementary fields, correct
+
+Defined 2026-11-28, narrowed 2026-12-04 (the static path is out of scope, below). **Every operation on elementary
+fields in a report's `START-OF-SELECTION` compiles, its results are those of the rule tables, and every cell of the
+tables is run on the generic path and end to end as a compiled program.** The milestone is reached when every exit
+criterion below holds. Steps 1 to 4 are done; steps 6 to 11 wait for the self-hosted compiler (above) and are built
+in ABAP. What does not affect the milestone is out of scope, abaplint work included, whether it is invalid code that
+is accepted or valid code that is rejected (2026-11-28).
 
 **The root.** A report (`PROG`), and of it only `START-OF-SELECTION`: its blocks and the statements before the
 first one. Not part of the milestone: the other reporting events (`INITIALIZATION`, `END-OF-SELECTION`,
 `LOAD-OF-PROGRAM`, …), selection screens, `FORM`, local classes, methods and function modules, and the class root
 (`if_oo_adt_classrun` with `out->write( )`), which stays as it is. Output is `WRITE` of strings and string templates (see "Purpose").
-With no parameters, field symbols or references, every operand has a static type: in compiled code nothing is left
-to the generic path.
+With no parameters, field symbols or references, every operand has a static type.
 
 **The data.** `DATA`, `CONSTANTS` and `TYPES` of the 16 elementary kinds (`c n d t x string xstring i int8 b s p f
 decfloat16 decfloat34 utclong`), typed directly or through a data element or domain of the package, with `VALUE`;
@@ -100,22 +146,20 @@ has its test cases there. The byte layout stays as decided ([aot_for_abap.md](ao
 other operation that shows bytes of a field are refused at build time, and lifting that refusal is not part of
 the milestone.
 
-**The static path** ([aot_for_abap.md](aot_for_abap.md), "Static operands"): each cell of the conversion table is a
-Go function on native values, called directly for a static move; the calculation type of every expression and the
-comparison type of every comparison are fixed at build time, `i`, `int8` and `f` arithmetic is native Go with
-overflow checks, `p` and decfloat are direct calls. `abap.Convert`, `abap.Calculate` and `abap.Compare` dispatch to
-the same functions and stay as the generic path.
+**Out of scope since 2026-12-04: the static path** ([aot_for_abap.md](aot_for_abap.md), "Static operands"): the
+conversion cells as Go functions called directly, the calculation and comparison types fixed at build time, native
+`i`, `int8` and `f` arithmetic, and the benchmarks against hand-written Go. Compiled code calls the generic path
+(`abap.Convert`, `abap.Calculate`, `abap.Compare`), so that the compiler written in ABAP is started as soon as
+possible; the static path waits for it. The design stays as decided.
 
 Exit criteria:
-- [ ] the generated Go of a milestone program contains no call of `abap.Convert`, `abap.Calculate`,
-  `abap.Compare` or `abap.CompareCalculated`, and no `abap.Expr` tree
 - [ ] every cell of every rule table in `runtime/go/abap/testdata` (other than `IN`) is run against
   the generic path, and end to end as a compiled program with static operands; the two agree, also in the exception
   and in the value the target is left with, except where the specifications say they differ by design: what is a
   syntax error with static types (a pair without a comparison type, `COMPARE_NOT_SUPPORTED` on the generic path; a
   conversion that is not supported; an operand type a string, byte or bit operator does not take) and an `f` NaN
   compared with an `f` ([spec/special_values.md](spec/special_values.md)). Those cells have their own expected result
-  on the static path. Today every one of these tables is read by a runner on both paths (step 2); the cells of
+  with static operands. Today every one of these tables is read by a runner on both paths (step 2); the cells of
   operations the runtime or the compiler lacks wait
 - [ ] the memory layout written down per kind, its invariants checked by the tests
 - [ ] the built-in functions and the string and byte processing statements of the milestone specified as a rule
@@ -137,17 +181,15 @@ Exit criteria:
 - [ ] the transpiler fixtures within the milestone run end to end, the six literal moves as written
 - [x] the data-dependent items on elementary fields are settled (see "Data-dependent differences"): `**`, `exp`,
   `log` on `f`, case mapping, `DO n TIMES` and subfield bounds beyond the range of `i` (2026-12-04)
-- [ ] benchmarks of the static path against hand-written Go for integer, `p`, `f` and text kernels, recorded here
 - [x] CI runs `npm test`
 
 ### Steps
 
 In this order. Each step leaves `npm test` passing and records its status under "The compiler". **Every rule of
-the milestone is specified, with its cells, and run on the generic path before any path is made faster** (revised
-2026-11-28): the static path is built on the full rule tables and the final value model, so no rule found later
-changes a cell function it has already fixed. The static path still comes before the compiler is widened, so every
-operation the compiler adds after it is compiled on that path once, instead of on the generic path first and moved
-later; the generic path is the runtime's, and the static path dispatches to the same functions.
+the milestone is specified, with its cells, and run on the generic path before the compiler is widened** (revised
+2026-11-28). Since 2026-12-04 the compiler emits calls of the generic path only; the static path is out of scope
+(above). Steps 6 to 11 wait for the self-hosted compiler and are built in ABAP only; the TypeScript compiler is
+frozen.
 
 **First (set 2026-11-29), before step 4 goes on: the frontend dump** ([dump_format.md](dump_format.md),
 [aot_for_abap.md](aot_for_abap.md), "The frontend and the dump"). `src/dump/write.ts` writes the dump after the frontend
@@ -350,11 +392,10 @@ through the dump, and the lowering imports nothing from abaplint.
      "Patterns"). A sum with an inexact interim result into a `string` is specified since 2026-12-03
      ([spec/calculation.md](spec/calculation.md), "The scale of an interim result"; 23 new cells of
      `calculation.tsv`)
-5. [ ] **The static path for what compiles today** ([aot_for_abap.md](aot_for_abap.md), "Static operands"): the
-   conversion cells as Go functions with `abap.Convert` dispatching to them, direct calls for static moves, the
-   calculation type and the comparison type fixed at build time, native `i`, `int8` and `f` arithmetic with
-   overflow checks, all checked against every cell, the special values included. A test asserts that the Go of every
-   end-to-end program has no call of the generic path. The benchmarks are recorded before and after
+5. ~~**The static path for what compiles today**~~: out of scope since 2026-12-04 (see "The static path" above)
+
+Built in ABAP, after the fixed point of the self-hosted compiler:
+
 6. [ ] **Declarations and moves**: `CONSTANTS`, `TYPES`, every data element and domain of the package, inline
    declarations, `MOVE`, `CLEAR`, `CONV`, `EXACT`, `abap_true` and `abap_false`, `sy-subrc`; the six
    transpiler fixtures that move a literal, run as written. Before them, in abaplint, the types the compiler would take over wrongly: an operand after a
@@ -365,20 +406,19 @@ through the dump, and the lowering imports nothing from abaplint.
    2026-11-29). Since 2026-11-29 the rest is fixed too: an inline declaration from a signed or parenthesised
    calculation (arcanist123/abaplint#36, PR abaplint#4863, in 2.120.126) and the operand after `EXACT` (PR
    abaplint#4896, in the patch)
-7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled on the static path, then
+7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
-8. [ ] **Arithmetic and predicates**, compiled on the static path
+8. [ ] **Arithmetic and predicates**
    - `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and the rest of `calculation_contexts.tsv`
    - the numeric built-in functions
    - `b` and `s` with their ranges and overflow, on the patch, which carries PR abaplint#4631 until a release has it
    - `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
      all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN` (the checks of fork #4 to #6 are not
      ported to layer 2: invalid code is undefined since 2026-11-29)
-9. [ ] **Built-in functions and string statements**, compiled on the static path
-10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i` on the
-    static path, `DESCRIBE FIELD` as constants of the build
-11. [ ] **Close**: every transpiler fixture within the milestone runs, every exit criterion is checked off, and the
-    benchmarks are recorded here
+9. [ ] **Built-in functions and string statements**
+10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i`,
+    `DESCRIBE FIELD`
+11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
 
 ## The compiler (status 2026-11-28)
 
