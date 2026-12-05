@@ -107,8 +107,9 @@ Steps, in this order; each leaves `npm test` passing:
        or, beyond its range, `p` (told apart as text), the variables of the root found through the references of
        the dump, constants, built-in data objects and other types refused, and `WRITE` of a variable declared with
        the built-in type `string`
-     - [ ] the statements of `src/lower_block.ts` (moves first), subfields, the conditions and the arithmetic, until
-       every report test of `test/` compiles alike
+     - [x] the statements of `src/lower_block.ts` (moves first), subfields, the conditions and the arithmetic, until
+       every report test of `test/` compiles alike (2026-12-05: with `ABAP2GO_COMPILER=abap`, the tests of `test/`
+       that fail are those of class roots only)
        - [x] the moves (2026-12-05): `target = source.` with a variable as target and a literal, a variable or
          `sy-index` as source, also in parentheses, as an assignment of Go when both have the same type and as
          `abap.Move` otherwise. Arithmetic, the assignment operators and subfields are refused as not compiled by the
@@ -125,8 +126,13 @@ Steps, in this order; each leaves `npm test` passing:
          lines without indentation, as the TypeScript emitter does, with its loop labels and the jumps out of the
          blocks of a `TRY`. An arithmetic expression or a built-in function in a condition, as the operand of `CASE`
          or after `WHEN`, and as `n` of `DO n TIMES` is refused as not compiled by the ABAP compiler yet
-       - [ ] the arithmetic: moves, the assignment operators, and the conditions and statements above that hold an
-         arithmetic expression or a built-in function
+       - [x] the arithmetic (2026-12-05): moves of an arithmetic expression, the assignment operators (`+= -= *=
+         /=` as `target = target op ( source )`), and arithmetic expressions and `abs( )`, `sqrt( )`, `ipow( )` and
+         `strlen( )` in conditions, in `BETWEEN`, as the operand of `CASE`, after `WHEN` and as `n` of `DO n TIMES`.
+         The IR holds the expressions as a table of their own (`ZABAP2G_IR`), flattened from abaplint's
+         right-recursive parse and grouped again by the priorities of the operators; a function of a data object in
+         a comparison and an arithmetic operand of `CASE` are sources computed ahead of their use
+         (`abap.MustValueOf`, `abap.MustCaseValue`), as in the TypeScript compiler
      - [ ] the class root (`IF_OO_ADT_CLASSRUN`) and the cells
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
