@@ -41,17 +41,18 @@ func initialStruct(t Type) Struct {
 func CopyStruct(v Struct) Struct {
 	c := make(Struct, len(v))
 	for i, x := range v {
-		if s, ok := x.(Struct); ok {
-			x = CopyStruct(s)
-		}
-		c[i] = x
+		c[i] = copyValue(x)
 	}
 	return c
 }
 
-// Compatible reports whether two types are the same technical type: equal elementary types, or structures whose
-// components are compatible one by one. The names of the components do not count.
+// Compatible reports whether two types are the same technical type: equal elementary types, structures whose
+// components are compatible one by one, or tables of the same kind and key with compatible row types. The names of
+// the components do not count.
 func Compatible(a, b Type) bool {
+	if a.Kind == KindTable || b.Kind == KindTable {
+		return a.Kind == b.Kind && compatibleTables(a.Table, b.Table)
+	}
 	if a.Kind != KindStruct || b.Kind != KindStruct {
 		return a.Kind == b.Kind && a.Length == b.Length && a.Decimals == b.Decimals
 	}
@@ -69,13 +70,13 @@ func Compatible(a, b Type) bool {
 	return true
 }
 
-// convertStruct is a move where one of the types is a structure: only between compatible structures, which copies.
-// The other moves of structures are not compiled, so reaching one is a defect of abap2go.
+// convertStruct is a move where one of the types is a structure or a table: only between compatible types, which
+// copies. The other moves of structures and tables are not compiled, so reaching one is a defect of abap2go.
 func convertStruct(src Type, v any, dst Type) (any, error) {
 	if !Compatible(src, dst) {
 		panic(fmt.Sprintf("abap: no conversion from %v to %v", src, dst))
 	}
-	return CopyStruct(v.(Struct)), nil
+	return copyValue(v), nil
 }
 
 // checkStruct: a Struct with a valid value per component.

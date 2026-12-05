@@ -18,7 +18,7 @@ package abap
 //	decfloat34   Decfloat
 //	utclong      Utclong
 //
-// A structure (KindStruct) is a Struct, see structure.go.
+// A structure (KindStruct) is a Struct, see structure.go; an internal table (KindTable) a *Table, see table.go.
 
 import "fmt"
 
@@ -43,13 +43,14 @@ const (
 	KindDecfloat34
 	KindUtclong
 	KindStruct
+	KindTable
 )
 
 var kindNames = map[Kind]string{
 	KindC: "c", KindN: "n", KindD: "d", KindT: "t", KindString: "string", KindX: "x", KindXString: "xstring",
 	KindI: "i", KindInt8: "int8", KindB: "b", KindS: "s", KindP: "p", KindF: "f",
 	KindDecfloat16: "decfloat16", KindDecfloat34: "decfloat34", KindUtclong: "utclong",
-	KindStruct: "structure",
+	KindStruct: "structure", KindTable: "table",
 }
 
 func (k Kind) String() string {
@@ -60,12 +61,13 @@ func (k Kind) String() string {
 }
 
 // Type is a complete type: an elementary kind with its length (characters for c and n, bytes for x and p) and, for
-// p, its decimals; or a structure with its components.
+// p, its decimals; or a structure with its components; or a table with its table type.
 type Type struct {
 	Kind     Kind
 	Length   int
 	Decimals int
 	Struct   *StructType
+	Table    *TableType
 }
 
 func (t Type) String() string {
@@ -137,6 +139,8 @@ func Initial(t Type) any {
 		return Utclong(0)
 	case KindStruct:
 		return initialStruct(t)
+	case KindTable:
+		return &Table{}
 	}
 	panic(fmt.Sprintf("abap: no initial value for %v", t))
 }

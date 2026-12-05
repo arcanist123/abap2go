@@ -119,7 +119,7 @@ func textDigits(t string) string {
 
 // Convert converts v of type src into type dst. The error is an *Exception (catchable) or a *RuntimeError.
 func Convert(src Type, v any, dst Type) (any, error) {
-	if src.Kind == KindStruct || dst.Kind == KindStruct {
+	if src.Kind == KindStruct || dst.Kind == KindStruct || src.Kind == KindTable || dst.Kind == KindTable {
 		return convertStruct(src, v, dst)
 	}
 	if isText(src.Kind) {
