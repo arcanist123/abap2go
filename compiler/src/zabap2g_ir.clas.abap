@@ -33,6 +33,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A statement of a list. next: the next statement of the list, 0 for the last. body, otherwise: lists, 0 for
     "! none; branches: the first row of a chain of branches, 0 for none; condition: a row of the conditions. kind:
     "! - list_write: WRITE [/] of value, a text literal or a string variable, onto the basic list; new_line for /.
+    "! - console_write: out->write( value ) of a class root onto the console, label the source of NAME, 0 when it is
+    "!   not supplied (IRConsoleWrite).
     "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
     "! - move: variable = value, value converted to the type of variable (docs/spec/conversion.md); variable is a
     "!   variable or a substring.
@@ -60,6 +62,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES branches TYPE i.
       TYPES leaves TYPE string.
       TYPES expression TYPE i.
+      TYPES label TYPE i.
     TYPES END OF ty_statement.
     TYPES ty_statements TYPE STANDARD TABLE OF ty_statement WITH EMPTY KEY.
 
@@ -113,9 +116,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_list.
     TYPES ty_lists TYPE STANDARD TABLE OF ty_list WITH EMPTY KEY.
 
-    "! One root. kind: report. name: upper case. line_size: LINE-SIZE of REPORT, 0 when not given. blocks: the lists
-    "! of the START-OF-SELECTION blocks in the order they run, the first one holding the statements before any event
-    "! keyword.
+    "! One root. kind: report or classrun. name: upper case. line_size: LINE-SIZE of REPORT, 0 when not given.
+    "! blocks: of a report, the lists of the START-OF-SELECTION blocks in the order they run, the first one holding the
+    "! statements before any event keyword; of a classrun (a class implementing IF_OO_ADT_CLASSRUN), one list, the
+    "! body of IF_OO_ADT_CLASSRUN~MAIN.
     TYPES BEGIN OF ty_ir.
       TYPES kind TYPE string.
       TYPES name TYPE string.

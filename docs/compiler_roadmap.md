@@ -133,7 +133,15 @@ Steps, in this order; each leaves `npm test` passing:
          right-recursive parse and grouped again by the priorities of the operators; a function of a data object in
          a comparison and an arithmetic operand of `CASE` are sources computed ahead of their use
          (`abap.MustValueOf`, `abap.MustCaseValue`), as in the TypeScript compiler
-     - [ ] the class root (`IF_OO_ADT_CLASSRUN`) and the cells
+     - [x] the class root (`IF_OO_ADT_CLASSRUN`) and the cells (2026-12-05): `ZABAP2G_LOWER=>CLASSRUN` with the
+       checks of the TypeScript compiler (the interface implemented by the class itself, no abstract class, the main
+       source, `IF_OO_ADT_CLASSRUN~MAIN` found), `INHERITING FROM` and constructors refused as not compiled yet, the
+       body of MAIN lowered as a block of a report, `out->write( )` with `data` and `name` as a statement of kind
+       `console_write`, and a method that hides a built-in function refused. The emitter writes the console frame
+       and, for the runner of the cells, one function per cell. With `ABAP2GO_COMPILER=abap`, every test of `test/`
+       passes
+     - [ ] the ABAP compiler as the one `npm test` runs, CI running the transpiler, and the TypeScript lowering and
+       emitter deleted
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
    step 1 pass on the generic path.

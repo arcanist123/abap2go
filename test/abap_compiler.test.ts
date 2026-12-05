@@ -52,16 +52,11 @@ for (const [name, input, root] of [
   });
 }
 
-test("the ABAP compiler finds a class root and does not compile it yet", () => {
-  assert.equal(refusal("abap", example("classrun"), "zcl_hello"),
-    "root ZCL_HELLO: the ABAP compiler does not compile a class root yet");
-});
-
 // The roots the ABAP compiler compiles: it writes the same Go as the TypeScript compiler, or refuses with the same
 // text. Only the Go source is compared, so no Go is built.
 
-/** The Go source of a root, or its refusal, from each compiler. */
-function both(input: string, root: string): { ts: string; abap: string } {
+/** The Go source of a root, or its refusal, from each compiler; cells: built as the cells of a rule table. */
+function both(input: string, root: string, cells = false): { ts: string; abap: string } {
   const dir = out();
   dump([input], dir);
   const result = (compile: () => string) => {
@@ -75,8 +70,8 @@ function both(input: string, root: string): { ts: string; abap: string } {
     }
   };
   return {
-    ts: result(() => emitGo(lowerRoot(Dump.read(dir), root))),
-    abap: result(() => compileWithAbap(dir, root, false)),
+    ts: result(() => emitGo(lowerRoot(Dump.read(dir), root), { cells })),
+    abap: result(() => compileWithAbap(dir, root, cells)),
   };
 }
 
@@ -409,6 +404,106 @@ for (const [name, source, refused] of [
 ] as const) {
   test(`both compilers ${refused ? "refuse" : "compile"} the report alike: ${name}`, () => {
     const { ts, abap } = both(report(source), "zprobe");
+    assert.equal(ts.startsWith("refused: "), refused, ts);
+    assert.equal(abap, ts);
+  });
+}
+
+/** A package of the class ZCL_PROBE with that source, laid out as the example classrun. */
+function klass(source: string): string {
+  const dir = out();
+  const src = path.join(dir, "src");
+  fs.cpSync(example("classrun"), dir, { recursive: true });
+  fs.rmSync(path.join(src, "zcl_hello.clas.abap"));
+  fs.rmSync(path.join(src, "zcl_hello.clas.xml"));
+  fs.writeFileSync(path.join(src, "zcl_probe.clas.abap"), source);
+  fs.writeFileSync(path.join(src, "zcl_probe.clas.xml"),
+    fs.readFileSync(path.join(example("classrun"), "src", "zcl_hello.clas.xml"), "utf-8").replace(/ZCL_HELLO/g, "ZCL_PROBE"));
+  return dir;
+}
+
+/**
+ * A class root running body as IF_OO_ADT_CLASSRUN~MAIN; definition goes into its public section, implementation
+ * after MAIN.
+ */
+const classrun = (body: string, definition = "", implementation = "") => `CLASS zcl_probe DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES if_oo_adt_classrun.
+${definition}
+ENDCLASS.
+CLASS zcl_probe IMPLEMENTATION.
+  METHOD if_oo_adt_classrun~main.
+${body}
+  ENDMETHOD.
+${implementation}
+ENDCLASS.
+`;
+
+test("both compilers write the same Go for the example classrun", () => {
+  const { ts, abap } = both(example("classrun"), "zcl_hello");
+  assert.ok(!ts.startsWith("refused"), ts);
+  assert.equal(abap, ts);
+});
+
+for (const [name, source, refused] of [
+  ["an empty MAIN", classrun(""), false],
+  ["out->write of literals, with and without a name",
+    classrun("out->write( 'Hello' ). out->write( data = `v` name = 'n' ). out->write( data = 'v' name = `` )."), false],
+  ["out->write of variables of every kind but f and decfloat", classrun([
+    "DATA c TYPE c LENGTH 3 VALUE 'ab'.", "DATA n TYPE n LENGTH 4 VALUE '12'.", "DATA p TYPE p LENGTH 8 DECIMALS 2.",
+    "DATA d TYPE d.", "DATA t TYPE t.", "DATA i TYPE i VALUE -7.", "DATA i8 TYPE int8.", "DATA x TYPE x LENGTH 2.",
+    "DATA xs TYPE xstring.", "DATA s TYPE string VALUE `s`.", "DATA u TYPE utclong.",
+    "out->write( c ). out->write( n ). out->write( p ). out->write( d ). out->write( t ). out->write( i ).",
+    "out->write( i8 ). out->write( x ). out->write( xs ). out->write( s ). out->write( u ).",
+    "out->write( data = i name = s ). out->write( data = c name = `` ).",
+  ].join("\n")), false],
+  ["out->write of a subfield and sy-index",
+    classrun("DATA c TYPE c LENGTH 6 VALUE 'abcdef'.\nDATA s TYPE string VALUE `name`.\nout->write( c+1(2) ).\nDO 2 TIMES.\nout->write( data = sy-index name = s ).\nENDDO."), false],
+  ["statements of a report in MAIN", classrun([
+    "DATA i TYPE i.", "DATA r TYPE i.", "i = 3.", "r = i * 2 + abs( i ).",
+    "IF r > 5. out->write( r ). ELSE. RETURN. ENDIF.",
+    "DO 3 TIMES. CHECK sy-index > 1. out->write( sy-index ). ENDDO.",
+    "TRY. r = 1 / 0. CATCH cx_sy_zerodivide. out->write( 'zero' ). ENDTRY.",
+    "CHECK i = 4. out->write( 'not reached' ).",
+  ].join("\n")), false],
+  ["out->write of f", classrun("DATA f TYPE f.\nout->write( f )."), true],
+  ["out->write of decfloat34 with a name", classrun("DATA x TYPE decfloat34.\nout->write( data = x name = `x` )."), true],
+  ["out->write of a constant and of an expression",
+    classrun("DATA s TYPE string.\nout->write( abap_true ). out->write( |a| ). out->write( name = s && s data = 1 )."), true],
+  ["another call",
+    classrun("helper( ). out->write( 'a' )->write( 'b' ).", "    METHODS helper.", "  METHOD helper.\n  ENDMETHOD."), true],
+  ["a method hiding a built-in function", classrun("DATA i TYPE i.\ni = abs( i ) + 1.",
+    "    METHODS abs IMPORTING val TYPE i RETURNING VALUE(r) TYPE i.", "  METHOD abs.\n  ENDMETHOD."), true],
+  ["WRITE in a class", classrun("WRITE 'a'."), true],
+  ["a class not implementing IF_OO_ADT_CLASSRUN",
+    "CLASS zcl_probe DEFINITION PUBLIC FINAL CREATE PUBLIC.\n  PUBLIC SECTION.\n    METHODS run.\nENDCLASS.\nCLASS zcl_probe IMPLEMENTATION.\n  METHOD run.\n  ENDMETHOD.\nENDCLASS.\n", true],
+  ["an abstract class", classrun("").replace("PUBLIC FINAL", "PUBLIC ABSTRACT"), true],
+  ["a subclass with a constructor and findings in MAIN",
+    classrun("WRITE 'a'.", "    METHODS constructor.", "  METHOD constructor.\n    super->constructor( ).\n  ENDMETHOD.")
+      .replace("PUBLIC FINAL", "PUBLIC FINAL INHERITING FROM cx_static_check"), true],
+] as const) {
+  test(`both compilers ${refused ? "refuse" : "compile"} the class root alike: ${name}`, () => {
+    const { ts, abap } = both(klass(source), "zcl_probe");
+    assert.equal(ts.startsWith("refused: "), refused, ts);
+    assert.equal(abap, ts);
+  });
+}
+
+// The cells of the rule tables (test/cells): a report whose blocks are cells, each in a function of its own.
+for (const [name, input, root, refused] of [
+  ["one cell", () => report("REPORT zprobe.\nDATA s TYPE string VALUE `a`.\nWRITE s."), "zprobe", false],
+  ["several cells with data, control flow and CHECK", () => report([
+    "REPORT zprobe.", "DATA a TYPE i VALUE 1.",
+    "START-OF-SELECTION.", "DATA b TYPE p LENGTH 8 DECIMALS 2 VALUE '1.5'.", "DATA c TYPE c LENGTH 3.",
+    "IF b > 1. DATA d TYPE string VALUE `d`. c = d. ENDIF.", "CHECK b > 2.", "c = 'x'.",
+    "START-OF-SELECTION.",
+    "START-OF-SELECTION.", "DATA e TYPE i.", "TRY. e = 1 / 0. CATCH cx_sy_zerodivide. e = -1. ENDTRY.",
+    "DO 3 TIMES. e = e + sy-index. ENDDO.",
+  ].join("\n")), "zprobe", false],
+  ["a class root", () => example("classrun"), "zcl_hello", true],
+] as const) {
+  test(`both compilers ${refused ? "refuse" : "build"} the cells alike: ${name}`, () => {
+    const { ts, abap } = both(input(), root, true);
     assert.equal(ts.startsWith("refused: "), refused, ts);
     assert.equal(abap, ts);
   });

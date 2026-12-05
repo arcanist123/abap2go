@@ -44,10 +44,10 @@ CLASS zabap2g_compiler IMPLEMENTATION.
         EXPORTING text = |root { name }: no program or class of that name in the packages|.
     ENDIF.
     IF clas <> 0.
-      RAISE EXCEPTION TYPE zabap2g_cx_compiler
-        EXPORTING text = |root { name }: the ABAP compiler does not compile a class root yet|.
+      ir = zabap2g_lower=>classrun( dump = dump object = clas ).
+    ELSE.
+      ir = zabap2g_lower=>report( dump = dump object = prog ).
     ENDIF.
-    ir = zabap2g_lower=>report( dump = dump object = prog ).
     go = zabap2g_emit=>go( ir = ir cells = cells ).
   ENDMETHOD.
 
