@@ -143,6 +143,34 @@ for (const [name, source, refused] of [
     "DATA f TYPE p LENGTH 16 VALUE 123456789012345.", "DATA g TYPE i VALUE 007.", "DATA h TYPE i VALUE -0.",
     "DATA k TYPE p LENGTH 8 VALUE 0002147483648.",
   ].join("\n"), false],
+  ["moves of the same type", [
+    "REPORT zprobe.",
+    "DATA a TYPE string.", "DATA b TYPE string VALUE `b`.", "DATA i TYPE i.", "DATA j TYPE i VALUE 3.",
+    "DATA c TYPE c LENGTH 2.", "DATA p TYPE p LENGTH 8.",
+    "a = b.", "a = `x`.", "i = j.", "i = 5.", "i = -5.", "i = sy-index.", "c = 'ab'.", "p = 2147483648.",
+    "WRITE a.",
+  ].join("\n"), false],
+  ["moves that convert", [
+    "REPORT zprobe.",
+    "DATA s TYPE string.", "DATA i TYPE i.", "DATA c TYPE c LENGTH 3.", "DATA n TYPE n LENGTH 4.", "DATA d TYPE d.",
+    "DATA p TYPE p LENGTH 8 DECIMALS 2.", "DATA f TYPE f.", "DATA x TYPE xstring.", "DATA i8 TYPE int8.",
+    "s = 'ab'.", "s = i.", "i = s.", "i = '12'.", "c = 'abcd'.", "c = ''.", "n = i.", "d = s.", "p = i.", "f = p.",
+    "x = 'FF'.", "i8 = 2147483648.", "i8 = i.", "s = sy-index.", "c = `x`.",
+  ].join("\n"), false],
+  ["moves of a parenthesized data object", "REPORT zprobe.\nDATA a TYPE string.\nDATA b TYPE i.\na = ( b ).\nb = ( ( 7 ) ).", false],
+  ["moves in several blocks", "REPORT zprobe.\nDATA a TYPE string.\na = 'x'.\nSTART-OF-SELECTION.\nDATA b TYPE string.\nb = a.\nWRITE b.", false],
+  ["a move from a constant", "REPORT zprobe.\nCONSTANTS c TYPE i VALUE 1.\nDATA i TYPE i.\ni = c.", true],
+  ["a move from a built-in data object", "REPORT zprobe.\nDATA s TYPE c LENGTH 1.\ns = space.", true],
+  ["a move with findings at the target and the source",
+    "REPORT zprobe.\nDATA: BEGIN OF s, a TYPE c LENGTH 1, END OF s.\ns-a = space.", true],
+  ["a move from another system field", "REPORT zprobe.\nDATA i TYPE i.\ni = sy-tabix.", true],
+  ["a move of a structure", "REPORT zprobe.\nTYPES: BEGIN OF ty, a TYPE i, END OF ty.\nDATA x TYPE ty.\nDATA y TYPE ty.\nx = y.", true],
+  ["a move to a component", "REPORT zprobe.\nDATA: BEGIN OF s, a TYPE i, END OF s.\ns-a = 1.", true],
+  ["MOVE TO", "REPORT zprobe.\nDATA a TYPE i.\nDATA b TYPE i.\nMOVE a TO b.", true],
+  ["a casting move", "REPORT zprobe.\nDATA a TYPE REF TO object.\nDATA b TYPE REF TO object.\na ?= b.", true],
+  ["a move to an inline declaration", "REPORT zprobe.\nDATA(a) = 1.", true],
+  ["a chain of moves", "REPORT zprobe.\nDATA a TYPE i.\nDATA b TYPE i.\na = b = 1.", true],
+  ["a move of a method call", "REPORT zprobe.\nDATA s TYPE string.\ns = to_upper( s ).", true],
   ["WRITE of an i", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x.", true],
   ["WRITE of a c", "REPORT zprobe.\nDATA x TYPE c LENGTH 3.\nWRITE x.", true],
   ["WRITE of a d", "REPORT zprobe.\nDATA x TYPE d.\nWRITE x.", true],
@@ -172,6 +200,25 @@ for (const [name, source, refused] of [
     const { ts, abap } = both(report(source), "zprobe");
     assert.equal(ts.startsWith("refused: "), refused, ts);
     assert.equal(abap, ts);
+  });
+}
+
+// What the TypeScript compiler compiles and the ABAP compiler does not yet: arithmetic and subfields, the items of
+// step 2 after the moves.
+for (const [name, source, finding] of [
+  ["arithmetic", "DATA i TYPE i.\ni = i + 1.", "zprobe.prog.abap:3:1: i = i + 1.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["a sign", "DATA i TYPE i.\ni = - i.", "zprobe.prog.abap:3:1: i = - i.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["a built-in function", "DATA i TYPE i.\ni = abs( i ).", "zprobe.prog.abap:3:1: i = abs( i ).: arithmetic is not compiled by the ABAP compiler yet"],
+  ["an assignment operator", "DATA i TYPE i.\ni += 1.", "zprobe.prog.abap:3:1: i += 1.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["a subfield as target", "DATA c TYPE c LENGTH 4.\nc+1(2) = 'ab'.", "zprobe.prog.abap:3:1: c+1(2): subfields are not compiled by the ABAP compiler yet"],
+  ["a subfield as source", "DATA c TYPE c LENGTH 4.\nc = c+1(2).", "zprobe.prog.abap:3:1: assignment of c+1(2): subfields are not compiled by the ABAP compiler yet"],
+] as const) {
+  test(`the ABAP compiler does not compile ${name} in a move yet`, () => {
+    const { ts, abap } = both(report(`REPORT zprobe.\n${source}`), "zprobe");
+    assert.ok(!ts.startsWith("refused"), ts);
+    assert.ok(abap.startsWith("refused: the root uses ABAP that abap2go does not compile yet:\n"), abap);
+    assert.ok(abap.endsWith(`${path.sep}${finding}`), abap);
+    assert.equal(abap.split("\n").length, 2, abap);
   });
 }
 

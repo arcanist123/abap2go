@@ -263,12 +263,31 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA value TYPE string.
     DATA new_line TYPE string.
     DATA line TYPE string.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA name TYPE string.
+    DATA from TYPE string.
+    DATA to TYPE string.
 
     CASE statement-kind.
       WHEN `list_write`.
         value = list_text( EXPORTING ir = ir id = statement-value CHANGING state = state ).
         new_line = go_bool( statement-new_line ).
         line = |{ indent }list.Write({ value }, { new_line })|.
+        APPEND line TO lines.
+      WHEN `move`.
+        READ TABLE ir-sources INTO target INDEX statement-variable.
+        READ TABLE ir-sources INTO source INDEX statement-value.
+        name = go_name( target ).
+        value = operand( EXPORTING source = source CHANGING state = state ).
+        IF same_type( a = source b = target ) = abap_true.
+          line = |{ indent }{ name } = { value }|.
+        ELSE.
+          " the value an exception leaves in the target is stored before it is raised
+          from = go_type_value( source ).
+          to = go_type_value( target ).
+          line = |{ indent }abap.Move(&{ name }, { from }, { value }, { to })|.
+        ENDIF.
         APPEND line TO lines.
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabap2g_cx_compiler

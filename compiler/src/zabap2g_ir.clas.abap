@@ -22,6 +22,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A statement of a list. next: the next statement of the list, 0 for the last. kind:
     "! - list_write: WRITE [/] of value, a text literal or a string variable, onto the basic list; new_line for /.
     "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
+    "! - move: variable = value, value converted to the type of the variable (docs/spec/conversion.md).
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.
