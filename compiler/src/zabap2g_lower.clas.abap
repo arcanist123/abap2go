@@ -43,9 +43,11 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! variables declared with a built-in type, lower case (Variables.declare in src/lower_common.ts). findings: what
     "! is not compiled, each once, in the order found. loops: the number of loops around the statement being lowered.
     "! methods: the methods of the class being lowered, lower case; a method hides a built-in function. structures:
-    "! the structured types of the dump already in the IR. tables: the same of the table types.
+    "! the structured types of the dump already in the IR. tables: the same of the table types. class: the global
+    "! class whose source is being lowered, upper case, "" in a report; m( ) calls a static method of it.
     TYPES BEGIN OF ty_context.
       TYPES file TYPE i.
+      TYPES class TYPE string.
       TYPES structures TYPE ty_structures.
       TYPES tables TYPE ty_known_tables.
       TYPES builtin TYPE ty_names.
@@ -60,6 +62,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES super TYPE string.
     TYPES END OF ty_class.
     TYPES ty_classes TYPE SORTED TABLE OF ty_class WITH UNIQUE KEY name.
+
+    "! An actual parameter of a call: the formal parameter it is passed to (name, upper case, "" for the one unnamed
+    "! actual parameter), its node (a Source, or a Target for CHANGING) and kind, importing or changing.
+    TYPES BEGIN OF ty_actual.
+      TYPES name TYPE string.
+      TYPES node TYPE i.
+      TYPES kind TYPE string.
+    TYPES END OF ty_actual.
+    TYPES ty_actuals TYPE STANDARD TABLE OF ty_actual WITH EMPTY KEY.
 
     "! An item of a flattened arithmetic expression: an operand (an expression), an operator (op) or a sign (negate
     "! for a minus).
@@ -895,6 +906,125 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING text          TYPE string
       RETURNING VALUE(simple) TYPE abap_bool.
 
+    "! A call of a static method, cls=>m( … ), or m( … ) of the class being lowered, of the MethodCallChain chain: a
+    "! source of kind call, 0 when it is not compiled. value: abap_true where the RETURNING value is used.
+    CLASS-METHODS method_call
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                chain     TYPE i
+                value     TYPE abap_bool
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The node of a call of a static method that a Source or a Call statement consists of, 0 for none.
+    CLASS-METHODS call_chain
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                node      TYPE i
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! A call of a static method as a statement.
+    CLASS-METHODS call_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                chain   TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! The actual parameters of the MethodCallParam param; abap_false, with a finding, for a form not compiled yet.
+    CLASS-METHODS actual_parameters
+      IMPORTING dump           TYPE zabap2g_dump=>ty_dump
+                statement      TYPE i
+                param          TYPE i
+      CHANGING  actuals        TYPE ty_actuals
+                context        TYPE ty_context
+      RETURNING VALUE(success) TYPE abap_bool.
+
+    "! The actual parameters of a ParameterListS or a ParameterListT, of that kind.
+    CLASS-METHODS parameter_list
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                list    TYPE i
+                kind    TYPE string
+      CHANGING  actuals TYPE ty_actuals.
+
+    "! The source of an IMPORTING actual parameter: a literal, a constant, a variable or a component; 0 when it is
+    "! not compiled.
+    CLASS-METHODS actual_source
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The row of the static method of a global class (both upper case) in the methods of the IR, its signature
+    "! lowered when it is new; 0 when it is not compiled. Its body is lowered later, by method_bodies.
+    CLASS-METHODS method_of
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                class     TYPE string
+                name      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The row of a global class in objects.tsv, 0 for none.
+    CLASS-METHODS class_object
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                name      TYPE string
+      RETURNING VALUE(id) TYPE i.
+
+    "! The row of the main source of an object in files.tsv, 0 for none.
+    CLASS-METHODS main_file
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                object    TYPE i
+      RETURNING VALUE(id) TYPE i.
+
+    "! The statement MethodDef of that method, upper case, below node however deep; 0 for none.
+    CLASS-METHODS find_definition
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                node      TYPE i
+                name      TYPE string
+      RETURNING VALUE(id) TYPE i.
+
+    "! The parameters of a MethodDef into the method; abap_false, with a finding, when they are not compiled.
+    CLASS-METHODS signature
+      IMPORTING dump           TYPE zabap2g_dump=>ty_dump
+                definition     TYPE i
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+                context        TYPE ty_context
+                method         TYPE zabap2g_ir=>ty_method
+      RETURNING VALUE(success) TYPE abap_bool.
+
+    "! The parameters below a MethodDefImporting or a MethodDefChanging, of that kind, appended to the method's.
+    CLASS-METHODS parameters
+      IMPORTING dump           TYPE zabap2g_dump=>ty_dump
+                definition     TYPE i
+                node           TYPE i
+                kind           TYPE string
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+                context        TYPE ty_context
+                method         TYPE zabap2g_ir=>ty_method
+      RETURNING VALUE(success) TYPE abap_bool.
+
+    "! Lowers the body of every method of the IR not lowered yet, also of those the bodies call.
+    CLASS-METHODS method_bodies
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! The literal of a constant, the definition of a CONSTANTS statement; 0 when it is not compiled.
+    CLASS-METHODS constant_value
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                statement  TYPE i
+                definition TYPE zabap2g_dump=>ty_definition
+                text       TYPE string
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+      RETURNING VALUE(id)  TYPE i.
+
     "! The text without the blanks, tabs and carriage returns at its start and end.
     CLASS-METHODS trim
       IMPORTING text           TYPE string
@@ -967,6 +1097,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     nodes( EXPORTING dump = dump nodes = part list = list CHANGING ir = ir context = context ).
+    method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     refuse( context ).
   ENDMETHOD.
 
@@ -1057,6 +1188,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     ir-kind = `classrun`.
     ir-name = entry-name.
+    context-class = entry-name.
     list = zabap2g_ir=>new_list( CHANGING ir = ir ).
     APPEND list TO ir-blocks.
     " without METHOD and ENDMETHOD
@@ -1070,6 +1202,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     nodes( EXPORTING dump = dump nodes = body list = list CHANGING ir = ir context = context ).
+    method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     refuse( context ).
   ENDMETHOD.
 
@@ -1307,13 +1440,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD statement.
     DATA row TYPE zabap2g_dump=>ty_node.
+    DATA chain TYPE i.
     DATA message TYPE string.
     DATA statement TYPE zabap2g_ir=>ty_statement.
 
     READ TABLE dump-nodes INTO row INDEX node.
     CASE row-kind.
-      WHEN `Comment` OR `Empty` OR `Type`.
-        " TYPES declares a type, which the data objects declared with it carry
+      WHEN `Comment` OR `Empty` OR `Type` OR `Constant`.
+        " TYPES declares a type, which the data objects declared with it carry; a constant is its literal where it
+        " is used
         RETURN.
       WHEN `Clear`.
         clear_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
@@ -1346,7 +1481,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
         zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
       WHEN `Report` OR `Write` OR `Call`.
         " REPORT and WRITE are statements of a report, out->write( ) one of a class root
-        IF ir-kind = `report` AND row-kind = `Report`.
+        chain = 0.
+        IF row-kind = `Call`.
+          chain = call_chain( dump = dump node = node context = context ).
+        ENDIF.
+        IF chain <> 0.
+          call_statement( EXPORTING dump = dump node = node chain = chain list = list CHANGING ir = ir context = context ).
+        ELSEIF ir-kind = `report` AND row-kind = `Report`.
           report_statement( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
         ELSEIF ir-kind = `report` AND row-kind = `Write`.
           write( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
@@ -2972,7 +3113,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
-    IF is_simple_name( text ) = abap_true.
+    chain = call_chain( dump = dump node = inner context = context ).
+    IF chain <> 0.
+      id = method_call( EXPORTING dump = dump statement = statement chain = chain value = abap_true
+                        CHANGING ir = ir context = context ).
+      IF id = 0.
+        RETURN.
+      ENDIF.
+    ELSEIF is_simple_name( text ) = abap_true.
       READ TABLE dump-nodes INTO row INDEX inner.
       id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
                         CHANGING ir = ir context = context ).
@@ -3679,12 +3827,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       id = 0.
     ENDIF.
+    chain = call_chain( dump = dump node = inner context = context ).
+    IF chain <> 0.
+      id = method_call( EXPORTING dump = dump statement = statement chain = chain value = abap_true
+                        CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
     message = |{ what } { text }: only a literal, a variable, a component or a subfield is compiled yet|.
     not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
   ENDMETHOD.
 
   METHOD field_chain.
     DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA first TYPE i.
+    DATA last TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA name_row TYPE zabap2g_dump=>ty_node.
     DATA text TYPE string.
     DATA system_field TYPE zabap2g_ir=>ty_source.
 
@@ -3698,6 +3856,18 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     children = zabap2g_cst=>children( dump = dump node = chain ).
+    " cls=>name: a constant of a class
+    IF lines( children ) = 3.
+      READ TABLE children INTO first INDEX 1.
+      READ TABLE children INTO last INDEX 3.
+      READ TABLE dump-nodes INTO row INDEX first.
+      READ TABLE dump-nodes INTO name_row INDEX last.
+      IF row-kind = `ClassName` AND name_row-kind = `AttributeName`.
+        id = variable( EXPORTING dump = dump statement = statement token = name_row-first
+                       CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
     id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
                                whole = abap_false
                      CHANGING ir = ir context = context ).
@@ -4232,6 +4402,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA metas TYPE ty_strings.
     DATA meta TYPE string.
     DATA read_only TYPE abap_bool.
+    DATA reference TYPE abap_bool.
     DATA message TYPE string.
     DATA where TYPE string.
     DATA source TYPE zabap2g_ir=>ty_source.
@@ -4246,18 +4417,29 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-definitions INTO definition INDEX row-definition.
     SPLIT definition-meta AT `,` INTO TABLE metas.
     read_only = abap_false.
+    reference = abap_false.
     LOOP AT metas INTO meta.
       IF meta = `read_only`.
         read_only = abap_true.
+      ELSEIF meta = `importing` OR meta = `changing`.
+        reference = abap_true.
       ENDIF.
     ENDLOOP.
     CLEAR declared.
     IF definition-token <> 0.
       READ TABLE dump-tokens INTO declared INDEX definition-token.
     ENDIF.
+    " an IMPORTING parameter is read-only; a constant is its literal
+    IF reference = abap_true.
+      read_only = abap_false.
+    ELSEIF read_only = abap_true AND definition-token <> 0.
+      id = constant_value( EXPORTING dump = dump statement = statement definition = definition text = row-text
+                           CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
     " built-in data objects (abap_true, space, sy) and constants are not variables of the root
     IF definition-token = 0 OR declared-file <> context-file OR read_only = abap_true.
-      message = |{ row-text }: only variables declared with DATA in the root are compiled yet, not constants or built-in data objects|.
+      message = |{ row-text }: only variables declared with DATA or as parameters, and constants, are compiled yet, not built-in data objects|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -4293,6 +4475,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     source-kind = `variable`.
     source-name = to_lower( row-text ).
+    source-reference = reference.
     source-type = type-kind.
     source-length = type-length.
     source-decimals = type-decimals.
@@ -4377,6 +4560,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           source-name = |{ base_source-name }-{ name }|.
           source-base = base.
           source-component = position.
+          source-reference = base_source-reference.
           id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
           RETURN.
         ENDIF.
@@ -4693,6 +4877,685 @@ CLASS zabap2g_lower IMPLEMENTATION.
       length = last - first.
       length = length + 1.
       trimmed = text+first(length).
+    ENDIF.
+  ENDMETHOD.
+  METHOD call_chain.
+    DATA chain TYPE i.
+    DATA name_node TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA first TYPE i.
+    DATA second TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA text TYPE string.
+
+    id = 0.
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF row-level = `expression`.
+      children = zabap2g_cst=>children( dump = dump node = node ).
+      IF lines( children ) <> 1.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
+    IF chain = 0.
+      RETURN.
+    ENDIF.
+    children = zabap2g_cst=>children( dump = dump node = chain ).
+    READ TABLE children INTO first INDEX 1.
+    READ TABLE dump-nodes INTO row INDEX first.
+    IF lines( children ) = 1 AND row-kind = `MethodCall`.
+      " m( ) of a method of the class being lowered; anything else is a built-in function
+      name_node = zabap2g_cst=>direct_child( dump = dump node = first level = `expression` kind = `MethodName` ).
+      text = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+      text = to_lower( text ).
+      READ TABLE context-methods WITH TABLE KEY name = text TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0 OR context-class IS INITIAL OR function_name( dump = dump node = node ) IS NOT INITIAL.
+        RETURN.
+      ENDIF.
+      id = chain.
+    ELSEIF lines( children ) = 3 AND row-kind = `ClassName`.
+      READ TABLE children INTO second INDEX 2.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = second ).
+      IF text = `=>`.
+        id = chain.
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD call_statement.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    statement-kind = `call`.
+    statement-value = method_call( EXPORTING dump = dump statement = node chain = chain value = abap_false
+                                   CHANGING ir = ir context = context ).
+    IF statement-value <> 0.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD method_call.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA call TYPE i.
+    DATA class_node TYPE i.
+    DATA name_node TYPE i.
+    DATA param TYPE i.
+    DATA class TYPE string.
+    DATA name TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA method TYPE i.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA actuals TYPE ty_actuals.
+    DATA actual TYPE ty_actual.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA formal_source TYPE zabap2g_ir=>ty_source.
+    DATA actual_id TYPE i.
+    DATA passed TYPE zabap2g_ir=>ty_source.
+    DATA importing TYPE i.
+    DATA next TYPE i.
+    DATA found TYPE abap_bool.
+    DATA failed TYPE abap_bool.
+    DATA arguments TYPE i.
+    DATA changing TYPE ty_names.
+    DATA changed TYPE ty_name.
+    DATA components TYPE zabap2g_ir=>ty_ids.
+    DATA component TYPE i.
+    DATA base TYPE zabap2g_ir=>ty_source.
+    DATA result TYPE zabap2g_ir=>ty_source.
+    DATA returning TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = chain ).
+    children = zabap2g_cst=>children( dump = dump node = chain ).
+    IF lines( children ) = 1.
+      READ TABLE children INTO call INDEX 1.
+      class = context-class.
+    ELSE.
+      READ TABLE children INTO class_node INDEX 1.
+      READ TABLE children INTO call INDEX 3.
+      class = zabap2g_cst=>concat_tokens( dump = dump node = class_node ).
+      class = to_upper( class ).
+    ENDIF.
+    name_node = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `MethodName` ).
+    param = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `MethodCallParam` ).
+    IF name_node = 0 OR param = 0.
+      message = |{ text }: this call is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+    name = to_upper( name ).
+    method = method_of( EXPORTING dump = dump statement = statement class = class name = name
+                        CHANGING ir = ir context = context ).
+    IF actual_parameters( EXPORTING dump = dump statement = statement param = param
+                          CHANGING actuals = actuals context = context ) = abap_false.
+      RETURN.
+    ENDIF.
+    IF method = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-methods INTO entry INDEX method.
+    IF value = abap_true AND entry-returning = 0.
+      message = |{ text }: a method without a RETURNING parameter has no value|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+
+    " the IMPORTING parameters, for the one unnamed actual parameter
+    next = entry-parameters.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO formal INDEX next.
+      IF formal-kind = `importing`.
+        importing = importing + 1.
+      ENDIF.
+      next = formal-next.
+    ENDWHILE.
+
+    " one actual parameter for each formal parameter, in the order of the definition
+    failed = abap_false.
+    next = entry-parameters.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO formal INDEX next.
+      READ TABLE ir-sources INTO formal_source INDEX formal-source.
+      found = abap_false.
+      LOOP AT actuals INTO actual.
+        IF actual-kind = formal-kind.
+          IF actual-name = to_upper( formal_source-name ) OR ( actual-name IS INITIAL AND importing = 1 ).
+            found = abap_true.
+            EXIT.
+          ENDIF.
+        ENDIF.
+      ENDLOOP.
+      actual_id = 0.
+      IF found = abap_false.
+        message = |{ text }: no actual parameter for { formal_source-name }, which is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      ELSEIF formal-kind = `importing`.
+        actual_id = actual_source( EXPORTING dump = dump statement = statement node = actual-node
+                                   CHANGING ir = ir context = context ).
+      ELSE.
+        actual_id = target( EXPORTING dump = dump statement = statement node = actual-node
+                            CHANGING ir = ir context = context ).
+      ENDIF.
+      IF actual_id <> 0.
+        READ TABLE ir-sources INTO passed INDEX actual_id.
+        IF formal-kind = `changing` AND passed-kind <> `variable`.
+          message = |{ text }: only a variable is compiled as the actual parameter of { formal_source-name } yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          actual_id = 0.
+        ELSEIF passed-type <> formal_source-type OR passed-length <> formal_source-length
+            OR passed-decimals <> formal_source-decimals.
+          message = |{ text }: only an actual parameter of the type of { formal_source-name } is compiled yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          actual_id = 0.
+        ELSEIF passed-type = `structure`
+            AND compatible( ir = ir a = passed-structure b = formal_source-structure ) = abap_false.
+          message = |{ text }: only an actual parameter of the type of { formal_source-name } is compiled yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          actual_id = 0.
+        ELSEIF passed-type = `table`
+            AND compatible_tables( ir = ir a = passed-table b = formal_source-table ) = abap_false.
+          message = |{ text }: only an actual parameter of the type of { formal_source-name } is compiled yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          actual_id = 0.
+        ENDIF.
+      ENDIF.
+      IF actual_id = 0.
+        failed = abap_true.
+      ELSE.
+        zabap2g_ir=>append_argument( EXPORTING source = actual_id CHANGING ir = ir first = arguments ).
+        IF formal-kind = `changing`.
+          changed-name = passed-name.
+          INSERT changed INTO TABLE changing.
+        ELSEIF passed-kind = `component`.
+          APPEND actual_id TO components.
+        ENDIF.
+      ENDIF.
+      next = formal-next.
+    ENDWHILE.
+    IF failed = abap_true.
+      RETURN.
+    ENDIF.
+    " a component is passed as a copy; that is passing by reference only while the method changes no part of its
+    " structure, which it could through a CHANGING parameter of the same call
+    LOOP AT components INTO component.
+      READ TABLE ir-sources INTO passed INDEX component.
+      READ TABLE ir-sources INTO base INDEX passed-base.
+      READ TABLE changing WITH TABLE KEY name = base-name TRANSPORTING NO FIELDS.
+      IF sy-subrc = 0.
+        message = |{ text }: a component of a structure that is also a CHANGING actual parameter is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+
+    result-kind = `call`.
+    result-method = method.
+    result-arguments = arguments.
+    IF entry-returning <> 0.
+      READ TABLE ir-sources INTO returning INDEX entry-returning.
+      result-type = returning-type.
+      result-length = returning-length.
+      result-decimals = returning-decimals.
+      result-structure = returning-structure.
+      result-table = returning-table.
+    ENDIF.
+    id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD actual_parameters.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA inner TYPE zabap2g_ir=>ty_ids.
+    DATA keyword TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA actual TYPE ty_actual.
+
+    success = abap_true.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = param ).
+    message = |{ text }: only actual parameters for EXPORTING and CHANGING are compiled yet|.
+    children = zabap2g_cst=>children( dump = dump node = param ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level <> `expression`.
+        CONTINUE.
+      ENDIF.
+      CASE row-kind.
+        WHEN `Source`.
+          actual-name = ``.
+          actual-node = child.
+          actual-kind = `importing`.
+          APPEND actual TO actuals.
+        WHEN `ParameterListS`.
+          parameter_list( EXPORTING dump = dump list = child kind = `importing` CHANGING actuals = actuals ).
+        WHEN `MethodParameters`.
+          inner = zabap2g_cst=>children( dump = dump node = child ).
+          LOOP AT inner INTO child.
+            READ TABLE dump-nodes INTO row INDEX child.
+            IF row-level = `token`.
+              keyword = upper_text( dump = dump node = child ).
+            ELSEIF keyword = `EXPORTING` AND row-kind = `ParameterListS`.
+              parameter_list( EXPORTING dump = dump list = child kind = `importing` CHANGING actuals = actuals ).
+            ELSEIF keyword = `CHANGING` AND row-kind = `ParameterListT`.
+              parameter_list( EXPORTING dump = dump list = child kind = `changing` CHANGING actuals = actuals ).
+            ELSE.
+              success = abap_false.
+            ENDIF.
+          ENDLOOP.
+        WHEN OTHERS.
+          success = abap_false.
+      ENDCASE.
+    ENDLOOP.
+    IF success = abap_false.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD parameter_list.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA name_node TYPE i.
+    DATA actual TYPE ty_actual.
+
+    children = zabap2g_cst=>children( dump = dump node = list ).
+    LOOP AT children INTO child.
+      name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `ParameterName` ).
+      actual-name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+      actual-name = to_upper( actual-name ).
+      IF kind = `importing`.
+        actual-node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Source` ).
+      ELSE.
+        actual-node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Target` ).
+      ENDIF.
+      actual-kind = kind.
+      APPEND actual TO actuals.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD actual_source.
+    DATA inner TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA constant_node TYPE i.
+    DATA chain TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA passed TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    inner = unparenthesized( dump = dump node = node ).
+    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
+    message = |{ text }: only a literal, a constant, a variable or a component is compiled as an actual parameter yet|.
+    children = zabap2g_cst=>children( dump = dump node = inner ).
+    IF lines( children ) = 1.
+      constant_node = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `Constant` ).
+      chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+    ENDIF.
+    IF constant_node <> 0.
+      id = constant( EXPORTING dump = dump statement = statement constant = constant_node
+                     CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    IF is_simple_name( text ) = abap_true.
+      READ TABLE dump-nodes INTO row INDEX inner.
+      id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
+                        CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    IF chain <> 0.
+      children = zabap2g_cst=>children( dump = dump node = chain ).
+      id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
+                                 whole = abap_true
+                       CHANGING ir = ir context = context ).
+      IF id = -1.
+        id = 0.
+      ELSEIF id <> 0.
+        READ TABLE ir-sources INTO passed INDEX id.
+        IF passed-kind = `component` OR passed-kind = `variable` OR passed-kind = `literal`.
+          RETURN.
+        ENDIF.
+        id = 0.
+      ELSE.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+  ENDMETHOD.
+
+  METHOD method_of.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA object TYPE i.
+    DATA file TYPE i.
+    DATA source TYPE zabap2g_dump=>ty_source.
+    DATA definition TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA saved_file TYPE i.
+    DATA saved_class TYPE string.
+    DATA saved_builtin TYPE ty_names.
+    DATA success TYPE abap_bool.
+
+    id = 0.
+    LOOP AT ir-methods INTO entry.
+      id = id + 1.
+      IF entry-class = class AND entry-name = name.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    id = 0.
+    object = class_object( dump = dump name = class ).
+    IF object <> 0.
+      file = main_file( dump = dump object = object ).
+    ENDIF.
+    IF file <> 0.
+      READ TABLE dump-sources INTO source INDEX file.
+    ENDIF.
+    IF source-root <> 0.
+      definition = find_definition( dump = dump node = source-root name = name ).
+    ENDIF.
+    IF definition = 0.
+      message = |{ class }=>{ name }: only methods defined in a global class itself are compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    text = zabap2g_cst=>first_text( dump = dump node = definition ).
+    IF to_upper( text ) <> `CLASS`.
+      message = |{ class }=>{ name }: only static methods are compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+
+    " the parameters are data objects of the class's source
+    saved_file = context-file.
+    saved_class = context-class.
+    saved_builtin = context-builtin.
+    context-file = file.
+    context-class = class.
+    CLEAR context-builtin.
+    CLEAR entry.
+    entry-class = class.
+    entry-name = name.
+    success = signature( EXPORTING dump = dump definition = definition
+                         CHANGING ir = ir context = context method = entry ).
+    context-file = saved_file.
+    context-class = saved_class.
+    context-builtin = saved_builtin.
+    IF success = abap_false.
+      RETURN.
+    ENDIF.
+    APPEND entry TO ir-methods.
+    id = lines( ir-methods ).
+  ENDMETHOD.
+
+  METHOD class_object.
+    DATA object TYPE zabap2g_dump=>ty_object.
+    DATA index TYPE i.
+
+    id = 0.
+    LOOP AT dump-objects INTO object.
+      index = index + 1.
+      IF object-type = `CLAS` AND object-name = name.
+        id = index.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD main_file.
+    DATA source TYPE zabap2g_dump=>ty_source.
+    DATA index TYPE i.
+
+    id = 0.
+    LOOP AT dump-sources INTO source.
+      index = index + 1.
+      IF source-object = object AND source-main = abap_true.
+        id = index.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD find_definition.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA method_name TYPE i.
+    DATA text TYPE string.
+
+    id = 0.
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF row-level = `statement` AND row-kind = `MethodDef`.
+      method_name = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodName` ).
+      IF method_name <> 0.
+        text = zabap2g_cst=>concat_tokens( dump = dump node = method_name ).
+        IF to_upper( text ) = name.
+          id = node.
+        ENDIF.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    " the definition part only, not the implementation
+    IF row-level <> `structure` OR row-kind = `ClassImplementation`.
+      RETURN.
+    ENDIF.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      id = find_definition( dump = dump node = child name = name ).
+      IF id <> 0.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD signature.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA name_node TYPE i.
+    DATA name_row TYPE zabap2g_dump=>ty_node.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    success = abap_true.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = definition ).
+    children = zabap2g_cst=>children( dump = dump node = definition ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level <> `expression`.
+        CONTINUE.
+      ENDIF.
+      CASE row-kind.
+        WHEN `MethodName`.
+        WHEN `MethodDefImporting`.
+          IF parameters( EXPORTING dump = dump definition = definition node = child kind = `importing`
+                         CHANGING ir = ir context = context method = method ) = abap_false.
+            success = abap_false.
+          ENDIF.
+        WHEN `MethodDefChanging`.
+          IF parameters( EXPORTING dump = dump definition = definition node = child kind = `changing`
+                         CHANGING ir = ir context = context method = method ) = abap_false.
+            success = abap_false.
+          ENDIF.
+        WHEN `MethodDefReturning`.
+          name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `MethodParamName` ).
+          READ TABLE dump-nodes INTO name_row INDEX name_node.
+          method-returning = variable_of( EXPORTING dump = dump statement = definition token = name_row-first
+                                                    whole = abap_true
+                                          CHANGING ir = ir context = context ).
+          IF method-returning = 0.
+            success = abap_false.
+          ENDIF.
+        WHEN OTHERS.
+          message = |{ text }: only IMPORTING, CHANGING and RETURNING are compiled yet|.
+          not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
+          success = abap_false.
+      ENDCASE.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD parameters.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA inner TYPE zabap2g_ir=>ty_ids.
+    DATA param TYPE i.
+    DATA name_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA name_row TYPE zabap2g_dump=>ty_node.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA source TYPE i.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA last TYPE i.
+
+    success = abap_true.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        text = upper_text( dump = dump node = child ).
+        IF text = `IMPORTING` OR text = `CHANGING`.
+          CONTINUE.
+        ENDIF.
+      ENDIF.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+      inner = zabap2g_cst=>children( dump = dump node = child ).
+      param = 0.
+      IF row-kind = `MethodParamOptional` AND lines( inner ) = 1.
+        READ TABLE inner INTO param INDEX 1.
+      ENDIF.
+      name_node = 0.
+      IF param <> 0.
+        " by reference: the name first; VALUE( name ) passes by value
+        inner = zabap2g_cst=>children( dump = dump node = param ).
+        READ TABLE inner INTO name_node INDEX 1.
+        READ TABLE dump-nodes INTO name_row INDEX name_node.
+        IF name_row-kind <> `MethodParamName`.
+          name_node = 0.
+        ENDIF.
+      ENDIF.
+      IF name_node = 0.
+        message = |{ text }: only a parameter passed by reference, without OPTIONAL, DEFAULT or PREFERRED PARAMETER, is compiled yet|.
+        not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
+        success = abap_false.
+        CONTINUE.
+      ENDIF.
+      source = variable_of( EXPORTING dump = dump statement = definition token = name_row-first whole = abap_true
+                            CHANGING ir = ir context = context ).
+      IF source = 0.
+        success = abap_false.
+        CONTINUE.
+      ENDIF.
+      zabap2g_ir=>append_argument( EXPORTING source = source CHANGING ir = ir first = method-parameters ).
+      last = lines( ir-arguments ).
+      READ TABLE ir-arguments INTO argument INDEX last.
+      argument-kind = kind.
+      MODIFY ir-arguments FROM argument INDEX last.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD method_bodies.
+    DATA index TYPE i.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA inner TYPE ty_context.
+    DATA attribute TYPE zabap2g_dump=>ty_attribute.
+    DATA method TYPE ty_name.
+    DATA object TYPE i.
+    DATA file TYPE i.
+    DATA source TYPE zabap2g_dump=>ty_source.
+    DATA implementation TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA count TYPE i.
+    DATA position TYPE i.
+    DATA body TYPE zabap2g_ir=>ty_ids.
+
+    " the bodies call more methods, which are appended to the methods and lowered in turn
+    index = 1.
+    WHILE index <= lines( ir-methods ).
+      READ TABLE ir-methods INTO entry INDEX index.
+      object = class_object( dump = dump name = entry-class ).
+      file = main_file( dump = dump object = object ).
+      READ TABLE dump-sources INTO source INDEX file.
+      implementation = find_method( dump = dump node = source-root name = entry-name ).
+      IF implementation = 0.
+        RAISE EXCEPTION TYPE zabap2g_cx_compiler
+          EXPORTING text = |internal error in abap2go: { entry-class }=>{ entry-name }: no implementation|.
+      ENDIF.
+      CLEAR inner.
+      inner-file = file.
+      inner-class = entry-class.
+      inner-structures = context-structures.
+      inner-tables = context-tables.
+      inner-findings = context-findings.
+      LOOP AT dump-attributes INTO attribute.
+        IF attribute-object = object AND attribute-key = `METHOD`.
+          method-name = to_lower( attribute-value ).
+          INSERT method INTO TABLE inner-methods.
+        ENDIF.
+      ENDLOOP.
+      entry-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
+      MODIFY ir-methods FROM entry INDEX index.
+      " without METHOD and ENDMETHOD
+      children = zabap2g_cst=>children( dump = dump node = implementation ).
+      count = lines( children ).
+      position = 0.
+      CLEAR body.
+      LOOP AT children INTO child.
+        position = position + 1.
+        IF position > 1 AND position < count.
+          APPEND child TO body.
+        ENDIF.
+      ENDLOOP.
+      nodes( EXPORTING dump = dump nodes = body list = entry-body CHANGING ir = ir context = inner ).
+      context-structures = inner-structures.
+      context-tables = inner-tables.
+      context-findings = inner-findings.
+      index = index + 1.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD constant_value.
+    DATA node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA value_node TYPE i.
+    DATA constant_node TYPE i.
+    DATA type TYPE zabap2g_dump=>ty_type.
+    DATA literal TYPE zabap2g_ir=>ty_source.
+    DATA message TYPE string.
+
+    id = 0.
+    message = |{ text }: only a constant declared with CONSTANTS and a literal of its own type is compiled yet|.
+    " the CONSTANTS statement: the token, in DefinitionName, in the statement
+    node = zabap2g_cst=>token_node( dump = dump token = definition-token ).
+    IF node <> 0.
+      READ TABLE dump-nodes INTO row INDEX node.
+      node = row-parent.
+      READ TABLE dump-nodes INTO row INDEX node.
+      node = row-parent.
+      READ TABLE dump-nodes INTO row INDEX node.
+    ENDIF.
+    IF node <> 0 AND row-level = `statement` AND row-kind = `Constant`.
+      value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Value` ).
+    ENDIF.
+    IF value_node <> 0.
+      constant_node = zabap2g_cst=>direct_child( dump = dump node = value_node level = `expression` kind = `Constant` ).
+    ENDIF.
+    IF constant_node = 0.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    id = constant( EXPORTING dump = dump statement = statement constant = constant_node
+                   CHANGING ir = ir context = context ).
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO literal INDEX id.
+    READ TABLE dump-types INTO type INDEX definition-type.
+    IF literal-type <> type-kind OR literal-length <> type-length.
+      id = 0.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
   ENDMETHOD.
 ENDCLASS.

@@ -42,6 +42,12 @@ CLASS zabap2g_cst DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node        TYPE i
       RETURNING VALUE(text) TYPE string.
 
+    "! The token node of a token: the node of the file's tree whose only token it is, 0 for none.
+    CLASS-METHODS token_node
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                token     TYPE i
+      RETURNING VALUE(id) TYPE i.
+
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -143,5 +149,42 @@ CLASS zabap2g_cst IMPLEMENTATION.
     READ TABLE dump-tokens INTO token INDEX row-first.
     READ TABLE dump-sources INTO source INDEX token-file.
     text = |{ source-name }:{ token-row }:{ token-col }|.
+  ENDMETHOD.
+  METHOD token_node.
+    DATA row TYPE zabap2g_dump=>ty_token.
+    DATA source TYPE zabap2g_dump=>ty_source.
+    DATA node TYPE zabap2g_dump=>ty_node.
+    DATA child TYPE i.
+    DATA found TYPE abap_bool.
+
+    id = 0.
+    READ TABLE dump-tokens INTO row INDEX token.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-sources INTO source INDEX row-file.
+    IF source-root = 0.
+      RETURN.
+    ENDIF.
+    " down from the root of the file, always into the child whose tokens hold the token
+    id = source-root.
+    READ TABLE dump-nodes INTO node INDEX id.
+    WHILE node-level <> `token`.
+      child = node-first_child.
+      found = abap_false.
+      WHILE child <> 0 AND found = abap_false.
+        READ TABLE dump-nodes INTO node INDEX child.
+        IF node-first <= token AND node-last >= token.
+          found = abap_true.
+        ELSE.
+          child = node-next_sibling.
+        ENDIF.
+      ENDWHILE.
+      IF found = abap_false.
+        id = 0.
+        RETURN.
+      ENDIF.
+      id = child.
+    ENDWHILE.
   ENDMETHOD.
 ENDCLASS.

@@ -141,6 +141,24 @@ step 6 for `string`, `i` and `abap_bool`.
 - Not in the subset: instance methods (the exception class apart), interfaces, inheritance (the same), events,
   `CALL METHOD`, dynamic calls, functional calls as statements of other forms, `CALL FUNCTION`, `FORM`/`PERFORM`.
 
+**How a call runs (compiled since 2026-12-05).** Each static method the root calls, directly or through other
+methods, is one Go function, `m<n>_<class>_<method>`; a class pool is compiled as far as its methods are called. Per
+the ABAP keyword documentation, and as `test/methods.test.ts` expects:
+- An `IMPORTING` or `CHANGING` parameter passed by reference names the actual parameter: the Go function takes a
+  pointer to the caller's variable. A method therefore sees, through an `IMPORTING` parameter, what it writes to the
+  same actual parameter through a `CHANGING` one, and what it wrote through `CHANGING` stays when an exception leaves
+  it.
+- The `RETURNING` parameter is the function's result: initial at the start of every call, recursive ones included,
+  and moved to its target only after the method has ended, so `x = m( x )` reads the old `x` throughout the call, and
+  a target keeps its value when an exception leaves the method.
+- A literal or a constant is passed as a pointer to a copy (`abap.Ref`): nothing can change it. A component of a
+  structure is passed as a copy as well, which is the same as passing it by reference as long as nothing changes the
+  structure during the call; the only way the subset has to do that is a `CHANGING` actual parameter of the same call
+  naming the structure, so that call is refused. A component as a `CHANGING` actual parameter is refused too.
+- A constant is compiled as its literal: `CONSTANTS name TYPE string VALUE `…`` and `TYPE i VALUE n`, of a class
+  (`cls=>name`, or `name` within it) or of a method. `TYPES` of a class used by another need nothing: a data object
+  carries its type in the dump.
+
 **The exception class.** One global class, `INHERITING FROM cx_no_check`, with a `READ-ONLY` public attribute
 `text TYPE string` and an instance constructor `IMPORTING text TYPE string` that calls `super->constructor( )` and
 sets `me->text`. It is raised with `RAISE EXCEPTION TYPE … EXPORTING text = …` for an internal error and for a

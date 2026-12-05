@@ -90,7 +90,6 @@ const reportRefusals: [string, string, RegExp][] = [
   ["WRITE of a subfield of a string", "REPORT zprobe.\nDATA s TYPE string VALUE `abc`.\nWRITE s+1(1).", /WRITE of s\+1\(1\): WRITE takes strings only/],
   ["WRITE of a variable declared with LIKE", "REPORT zprobe.\nDATA a TYPE string.\nDATA b LIKE a.\nWRITE b.", /WRITE of b: WRITE takes strings only/],
   ["WRITE addition", "REPORT zprobe.\nWRITE 'a' COLOR 1.", /no additions/],
-  ["WRITE of a constant", "REPORT zprobe.\nCONSTANTS c TYPE string VALUE `a`.\nWRITE c.", /statement Constant is not compiled yet/],
   ["other events", "REPORT zprobe.\nINITIALIZATION.\nSTART-OF-SELECTION.\nWRITE 'a'.", /statement Initialization is not compiled yet/],
   ["TOP-OF-PAGE", "REPORT zprobe.\nTOP-OF-PAGE.\nWRITE 'h'.\nSTART-OF-SELECTION.\nWRITE 'a'.", /statement TopOfPage is not compiled yet/],
   ["REPORT addition", "REPORT zprobe MESSAGE-ID zz.\nWRITE 'a'.", /REPORT addition MESSAGE-ID/],

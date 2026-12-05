@@ -1,3 +1,2 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:2:1: statement Constant is not compiled yet
 <input>/src/zprobe.prog.abap:3:1: VALUE c: only a literal is compiled as VALUE yet
