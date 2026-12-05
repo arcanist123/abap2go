@@ -86,7 +86,7 @@ format is in [docs/spec/user_setup.md](docs/spec/user_setup.md).
 
 `npm test` runs every test. Each kind also runs on its own: `npm run test:check` (the checks before the compiler),
 `test:programs` (end-to-end builds of small programs), `test:cells` (the rule tables, compiled) and `test:go` (the Go
-runtime).
+runtime). The rule tables of which the compiler compiles no cell yet run only with `CELLS_ALL=1`, as in CI.
 
 abap2go uses an abaplint release plus the fixes it needs that are not released yet: each fix is a PR to abaplint, and
 until a release contains it, `patch-package` applies it from `patches/` on `npm install`
