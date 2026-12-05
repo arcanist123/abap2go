@@ -44,7 +44,9 @@ down as a `CHANGING` parameter. Why: per-session state is an open point of the r
 differences"), and a compiler without it is a function that the host can call any number of times.
 
 **Trees as flat tables.** The CST of the dump and the compiler's IR are internal tables whose rows link by id, as
-the dump does: no references, no nested tables, no recursive types. The tree is walked by recursive static methods.
+the dump does: no references, no tables in the rows of a table, no recursive types. The tree is walked by recursive
+static methods. A structure holds the tables of one tree (the dump, the IR) as its components, so that one parameter
+passes them all.
 
 **Text literals in the Go source (decided 2026-12-04).** The runtime holds text as UTF-16 code units, big-endian,
 in a Go `string` (`runtime/go/abap/text.go`). The TypeScript emitter writes a text literal directly in that form,
@@ -72,20 +74,25 @@ UTF-8, and the runtime converts them:
 | `string` | all text | `c` of any other length, `n`, `x`, `xstring`, `d`, `t` |
 | `i` | ids, counts, positions, offsets | `int8`, `b`, `s`, `p`, `f`, decfloat, `utclong` |
 | `abap_bool` | flags, with `abap_true` and `abap_false` | `c LENGTH 1` declared otherwise, `xsdbool( )`, `boolc( )` |
-| structure | `TYPES BEGIN OF … END OF`, components of the three types above | nested structures, `INCLUDE TYPE`, a table as component |
-| standard table | `TYPE STANDARD TABLE OF … WITH EMPTY KEY`, line `string` or a structure | `WITH DEFAULT KEY`, a key of its own |
-| sorted table | `TYPE SORTED TABLE OF … WITH UNIQUE KEY …` or `WITH NON-UNIQUE KEY …`, components of type `string` or `i` | hashed tables, secondary keys, `table_line` as key |
+| structure | `TYPES BEGIN OF … END OF`, components of the three types above, or of a table type below (added 2026-12-05) | nested structures, `INCLUDE TYPE` |
+| standard table | `TYPE STANDARD TABLE OF … WITH EMPTY KEY`, line `string` or a structure without table components | `WITH DEFAULT KEY`, a key of its own |
+| sorted table | `TYPE SORTED TABLE OF … WITH UNIQUE KEY …` or `WITH NON-UNIQUE KEY …`, line a structure without table components, key components of type `string` or `i` | hashed tables, secondary keys, `table_line` as key |
 
 Every data object has one of these types, declared in the classes' own `TYPES`: no DDIC types (`string_table`
 included) and no generic types (`any`, `data`, `clike`, `csequence`, `STANDARD TABLE`) in parameters. Not in the
 subset: references of any kind, field symbols, data references, enumerations, `LIKE`, ranges tables.
 
-Cells: none of their own; the operations below name theirs. The declarations themselves are those of milestone 1
+A table component is an operand like any table: `APPEND w TO dump-nodes`, `READ TABLE dump-tokens INTO token INDEX n`,
+`lines( dump-files )`. Cells: none of their own; the operations below name theirs, `structure.tsv` those with table
+components. The declarations themselves are those of milestone 1
 step 6 for `string`, `i` and `abap_bool`.
 
 ## Declarations
 
 - `TYPES` as in the table above.
+- No chained statements: no colon, one statement per declaration (`TYPES BEGIN OF x.`, `TYPES c TYPE string.`,
+  `TYPES END OF x.`, one `DATA` per line). An ABAP Doc comment (`"!`) stands right before the statement it
+  documents.
 - `DATA name TYPE type` in methods, with `VALUE` of a literal for `string` and `i`, and `VALUE abap_true` or
   `abap_false` for `abap_bool`. No inline declarations (`DATA(x)`, `INTO DATA(x)`, `FIELD-SYMBOL(<f>)`).
 - `CONSTANTS name TYPE string VALUE `…``, `CONSTANTS name TYPE i VALUE n`, in classes and methods. No constant
@@ -169,6 +176,7 @@ comparing the digits with those of `2147483648` as strings.
 
 ## The dump
 
+The dump, once read, is one structure of the class `ZABAP2G_DUMP`, with a standard table per file as its components.
 The compiler indexes the rows of each dump file by id. [dump_format.md](dump_format.md) states that ids are 1, 2, 3,
 … in the order of the rows, as the writer assigns them, so a row is read with `READ TABLE … INDEX id`. The children of
 a node are found by an index the compiler builds while reading `nodes.tsv` (the first child and the next sibling of
@@ -179,8 +187,9 @@ A file's text is split into lines with `SPLIT … AT |\n| INTO TABLE`, a line in
 
 ## The cells of structures and internal tables
 
-Written 2026-12-04 ([spec/tables.md](spec/tables.md)): `structure.tsv` (15 cells) and `itab.tsv` (413 cells) cover
-what the subset uses of structures and internal tables, and nothing else: structure moves and `CLEAR`; table moves and
+Written 2026-12-04 and 2026-12-05 ([spec/tables.md](spec/tables.md)): `structure.tsv` (43 cells) and `itab.tsv` (413 cells) cover
+what the subset uses of structures and internal tables, and nothing else: structure moves and `CLEAR`, also of
+structures with table components, and the table statements on such components; table moves and
 `CLEAR` between tables of the same type, standard and sorted, the copy independent of its source; `APPEND`, `INSERT …
 INTO TABLE`, `READ TABLE` (both forms), `MODIFY … INDEX`, `DELETE … INDEX`, `LOOP AT … [FROM]` and `lines( )`, with
 `sy-subrc`; the order of sorted tables with `string` and `i` keys; `SPLIT … INTO TABLE` and `concat_lines_of( )` with

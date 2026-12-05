@@ -1,11 +1,12 @@
 # Structures and internal tables
 
 What the bootstrap subset ([bootstrap_subset.md](../bootstrap_subset.md)) uses of structures and internal tables, and
-nothing more: moves and `CLEAR` of a flat structure of `string`, `i` and `abap_bool` components, standard tables with an
+nothing more: moves and `CLEAR` of a structure of `string`, `i` and `abap_bool` components and of tables of the subset
+(2026-12-05), standard tables with an
 empty key and sorted tables with a unique or non-unique key of such components, the statements `APPEND`, `INSERT … INTO
 TABLE`, `READ TABLE … INDEX` and `… WITH TABLE KEY`, `MODIFY … INDEX`, `DELETE … INDEX`, `LOOP AT … INTO [FROM]`, the
 function `lines( )`, and `SPLIT … INTO TABLE` and `concat_lines_of( )` with tables of `string`. The rest of structures
-and internal tables (nested and deep structures other than through `string`, `MOVE-CORRESPONDING`, hashed tables,
+and internal tables (nested structures, tables in the rows of a table, `MOVE-CORRESPONDING`, hashed tables,
 secondary keys, table expressions, field symbols and references to rows, `SORT`, `COLLECT`, the other additions) is
 specified when the self-hosted compiler is (["Critical path"](../compiler_roadmap.md) and "Next" in the roadmap).
 
@@ -18,7 +19,7 @@ the cases they leave open follow from the neighbouring cases.
 
 | File | Cells | Covers |
 |---|---|---|
-| [`structure.tsv`](../../runtime/go/abap/testdata/structure.tsv) | 15 | `a = b`, `a = a` and `CLEAR` of a structure and of its components, with initial values, the extremes of `i` and blanks in `string`, and the copy independent of its source afterwards |
+| [`structure.tsv`](../../runtime/go/abap/testdata/structure.tsv) | 43 | `a = b`, `a = a` and `CLEAR` of a structure and of its components, with initial values, the extremes of `i` and blanks in `string`, and the copy independent of its source afterwards; the same for a structure with a standard table of a structure, a standard table of `string` and a sorted table as components, and every table statement above on such a component |
 | [`itab.tsv`](../../runtime/go/abap/testdata/itab.tsv) | 413 | every statement and function above on standard tables of a structure and of `string` and on sorted tables with unique and non-unique keys of `string`, of `i` and of both: the first, a middle and the last row, an empty table, positions 0, -1, one beyond the last row and the extremes of `i`, keys that differ only in case or in a blank, duplicates, the work area after a miss, rows appended inside a loop, nested loops, and `SPLIT` and `concat_lines_of( )` with separators of one and two characters, empty, absent, at the start and the end |
 
 The header of each file gives its notation. Neither runs yet: the runtime holds no structures or internal tables before
@@ -30,6 +31,9 @@ step 3 of the self-hosted compiler ([compiler_roadmap.md](../compiler_roadmap.md
   component is copied as a value: changing `a` or `b` afterwards leaves the other as it was.
 - `CLEAR a` gives every component its initial value: an empty `string`, `0`, and a blank for `abap_bool`
   (`abap_false`). `CLEAR a-k` clears one component and leaves the others.
+- A component may be an internal table (2026-12-05). `a = b` copies it as `t = u` below does: the copy is
+  independent, so a statement on `a-t` afterwards leaves `b-t` as it was, and the other way round. `CLEAR a` leaves no
+  row in it. A table component is an operand of every statement and function below as a table of its type is.
 
 ## Internal tables
 

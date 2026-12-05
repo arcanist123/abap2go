@@ -78,6 +78,8 @@ Steps, in this order; each leaves `npm test` passing:
    - [x] the specification and the cells of structures and internal tables as far as the subset uses them, and of
      `SPLIT … INTO TABLE` and `concat_lines_of( )` (2026-12-04: [spec/tables.md](spec/tables.md), 428 cells in
      `structure.tsv` and `itab.tsv`, run from step 3 on)
+   - [x] tables as components of a structure, so that one structure holds the tables of the dump (2026-12-05: the
+     subset and [spec/tables.md](spec/tables.md), 28 more cells in `structure.tsv`)
 2. [ ] **The ABAP compiler on the transpiler, level with the TypeScript compiler**: the lowering and the emitter in
    ABAP, reading the dump and writing the same Go, behind `abap2go build` (an option or a setting chooses the
    compiler). Done when the example programs and the compiled-cell lists of `test/cells/` pass with it; then it is
@@ -87,7 +89,11 @@ Steps, in this order; each leaves `npm test` passing:
      library instead of open-abap-core), called by `compiler/host.mjs` with the dump's files, and chosen with
      `--compiler abap` or `ABAP2GO_COMPILER=abap`. It reads `objects.tsv` and refuses a root of no object as the
      TypeScript compiler does, and every other root as not compiled yet (`test/abap_compiler.test.ts`)
-   - [ ] the reading of the dump: every file into its table, the values unescaped, the child index of `nodes.tsv`
+   - [x] the reading of the dump (2026-12-05): `ZABAP2G_DUMP=>READ`, every file into a table of one structure, the
+     values unescaped, the ids checked against the positions, the roots of the files and the index of the children
+     of `nodes.tsv`, the references as a column of the tokens. Checked by writing the dump again
+     (`ZABAP2G_DUMP=>WRITE`, `compiler/roundtrip.mjs`) and comparing it with the files of the frontend, for the
+     example programs, the compiler's own source and a dump with every escape (`test/abap_compiler.test.ts`)
    - [ ] the lowering and the emitter, root kind by root kind, each checked by writing the same Go as the TypeScript
      compiler for the example programs and the tests of `test/`
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,

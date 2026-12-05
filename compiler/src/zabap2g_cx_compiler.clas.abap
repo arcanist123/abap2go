@@ -5,6 +5,8 @@ CLASS zabap2g_cx_compiler DEFINITION PUBLIC INHERITING FROM cx_no_check CREATE P
 
     METHODS constructor
       IMPORTING text TYPE string.
+
+  PRIVATE SECTION.
 ENDCLASS.
 
 CLASS zabap2g_cx_compiler IMPLEMENTATION.
