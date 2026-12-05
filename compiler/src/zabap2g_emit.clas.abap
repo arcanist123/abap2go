@@ -18,10 +18,20 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_literal.
     TYPES ty_literals TYPE SORTED TABLE OF ty_literal WITH UNIQUE KEY text.
 
-    "! What the emitting of one root keeps: the text literals by text and in the order of their first use.
+    "! The Go temporary of an operand, by its id in the sources of the IR.
+    TYPES BEGIN OF ty_temporary.
+      TYPES source TYPE i.
+      TYPES name TYPE string.
+    TYPES END OF ty_temporary.
+    TYPES ty_temporaries TYPE SORTED TABLE OF ty_temporary WITH UNIQUE KEY source.
+
+    "! What the emitting of one root keeps: the text literals by text and in the order of their first use, and the
+    "! temporaries of the subfields, numbered in the order they are computed over the whole root.
     TYPES BEGIN OF ty_state.
       TYPES literals TYPE ty_literals.
       TYPES order TYPE ty_strings.
+      TYPES temporaries TYPE ty_temporaries.
+      TYPES count TYPE i.
     TYPES END OF ty_state.
 
     "! main of a program: the processing blocks of a report write the basic list.
@@ -77,9 +87,55 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! An operand as a Go expression of its Go type.
+    "! An operand as a Go expression of its Go type; not a subfield.
     CLASS-METHODS operand
       IMPORTING source    TYPE zabap2g_ir=>ty_source
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The operand with that id as a Go expression of its Go type: a subfield by its temporary.
+    CLASS-METHODS operand_at
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The abap.Type of an operand: that of a subfield comes from its temporary.
+    CLASS-METHODS type_value
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! An operand converted to type i by the runtime's conversion rules; a plain copy when it is of type i already.
+    CLASS-METHODS to_i
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! Adds the lines that compute the type and the value of a subfield (abap.Substring) to lines, if the operand is
+    "! one and they are not computed yet: since the type can depend on what is known only at run time, a subfield is
+    "! computed before the statement that uses it.
+    CLASS-METHODS hoist
+      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
+                id     TYPE i
+                indent TYPE string
+      CHANGING  state  TYPE ty_state
+                lines  TYPE ty_strings.
+
+    "! The temporary of a subfield.
+    CLASS-METHODS temporary
+      IMPORTING id          TYPE i
+                state       TYPE ty_state
+      RETURNING VALUE(name) TYPE string.
+
+    "! Assigns value, a Go expression of the target's type, to a variable or a subfield of one; a subfield is
+    "! overwritten in its base (abap.Overwrite).
+    CLASS-METHODS assign
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                target    TYPE i
+                value     TYPE string
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
@@ -268,6 +324,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA name TYPE string.
     DATA from TYPE string.
     DATA to TYPE string.
+    DATA set TYPE string.
 
     CASE statement-kind.
       WHEN `list_write`.
@@ -276,17 +333,27 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |{ indent }list.Write({ value }, { new_line })|.
         APPEND line TO lines.
       WHEN `move`.
+        " the subfields first, the target's before the source's
+        hoist( EXPORTING ir = ir id = statement-variable indent = indent CHANGING state = state lines = lines ).
+        hoist( EXPORTING ir = ir id = statement-value indent = indent CHANGING state = state lines = lines ).
         READ TABLE ir-sources INTO target INDEX statement-variable.
         READ TABLE ir-sources INTO source INDEX statement-value.
-        name = go_name( target ).
-        value = operand( EXPORTING source = source CHANGING state = state ).
-        IF same_type( a = source b = target ) = abap_true.
+        value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        IF target-kind = `variable` AND source-kind <> `substring` AND same_type( a = source b = target ) = abap_true.
+          name = go_name( target ).
           line = |{ indent }{ name } = { value }|.
         ELSE.
           " the value an exception leaves in the target is stored before it is raised
-          from = go_type_value( source ).
-          to = go_type_value( target ).
-          line = |{ indent }abap.Move(&{ name }, { from }, { value }, { to })|.
+          from = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+          IF target-kind = `variable`.
+            name = go_name( target ).
+            to = go_type_value( target ).
+            line = |{ indent }abap.Move(&{ name }, { from }, { value }, { to })|.
+          ELSE.
+            set = assign( EXPORTING ir = ir target = statement-variable value = `r` CHANGING state = state ).
+            to = type_value( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+            line = |{ indent }abap.MoveTo(func(r string) \{ { set } \}, { from }, { value }, { to })|.
+          ENDIF.
         ENDIF.
         APPEND line TO lines.
       WHEN OTHERS.
@@ -302,8 +369,128 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF source-kind = `literal`.
       go = go_text( EXPORTING text = source-value CHANGING state = state ).
     ELSE.
+      go = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD operand_at.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    IF source-kind = `substring`.
+      go = temporary( id = id state = state ).
+    ELSE.
       go = operand( EXPORTING source = source CHANGING state = state ).
     ENDIF.
+  ENDMETHOD.
+
+  METHOD type_value.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA name TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    IF source-kind = `substring`.
+      name = temporary( id = id state = state ).
+      go = |{ name }T|.
+    ELSE.
+      go = go_type_value( source ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD to_i.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE string.
+    DATA from TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    value = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+    IF source-kind <> `substring` AND source-type = `i`.
+      go = value.
+      RETURN.
+    ENDIF.
+    from = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
+    go = |abap.MustConvert[int32]({ from }, { value }, abap.TypeI)|.
+  ENDMETHOD.
+
+  METHOD hoist.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA base TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_temporary.
+    DATA off TYPE string.
+    DATA len TYPE string.
+    DATA type_value TYPE string.
+    DATA base_name TYPE string.
+    DATA has_length TYPE string.
+    DATA name TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    IF source-kind <> `substring`.
+      RETURN.
+    ENDIF.
+    READ TABLE state-temporaries WITH TABLE KEY source = id TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      RETURN.
+    ENDIF.
+    state-count = state-count + 1.
+    name = |sub{ state-count }|.
+    entry-source = id.
+    entry-name = name.
+    INSERT entry INTO TABLE state-temporaries.
+    off = `0`.
+    IF source-offset <> 0.
+      off = to_i( EXPORTING ir = ir id = source-offset CHANGING state = state ).
+    ENDIF.
+    len = `0`.
+    IF source-sub_length <> 0.
+      len = to_i( EXPORTING ir = ir id = source-sub_length CHANGING state = state ).
+    ENDIF.
+    READ TABLE ir-sources INTO base INDEX source-base.
+    type_value = go_type_value( base ).
+    base_name = go_name( base ).
+    has_length = `false`.
+    IF source-sub_length <> 0.
+      has_length = `true`.
+    ENDIF.
+    line = |abap.Substring({ type_value }, { base_name }, { off }, { len }, { has_length })|.
+    line = |{ indent }{ name }T, { name } := { line }|.
+    APPEND line TO lines.
+    line = |{ indent }_, _ = { name }T, { name }|.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD temporary.
+    DATA entry TYPE ty_temporary.
+
+    READ TABLE state-temporaries INTO entry WITH TABLE KEY source = id.
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE zabap2g_cx_compiler
+        EXPORTING text = `internal error in abap2go: subfield or function not computed before its use`.
+    ENDIF.
+    name = entry-name.
+  ENDMETHOD.
+
+  METHOD assign.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA base TYPE zabap2g_ir=>ty_source.
+    DATA name TYPE string.
+    DATA off TYPE string.
+    DATA type_value TYPE string.
+
+    READ TABLE ir-sources INTO target_source INDEX target.
+    IF target_source-kind = `variable`.
+      name = go_name( target_source ).
+      go = |{ name } = { value }|.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO base INDEX target_source-base.
+    name = go_name( base ).
+    type_value = go_type_value( base ).
+    off = `0`.
+    IF target_source-offset <> 0.
+      off = to_i( EXPORTING ir = ir id = target_source-offset CHANGING state = state ).
+    ENDIF.
+    go = |{ name } = abap.Overwrite({ type_value }, { name }, { off }, { value })|.
   ENDMETHOD.
 
   METHOD start.

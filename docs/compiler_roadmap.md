@@ -113,6 +113,11 @@ Steps, in this order; each leaves `npm test` passing:
          `sy-index` as source, also in parentheses, as an assignment of Go when both have the same type and as
          `abap.Move` otherwise. Arithmetic, the assignment operators and subfields are refused as not compiled by the
          ABAP compiler yet
+       - [x] subfields (2026-12-05): `base+off(len)` of a variable of type `c`, `n`, `d`, `t`, `x`, `string` or
+         `xstring`, the offset and length an integer or a variable, as the source and as the target of a move and
+         inside parentheses, the whole-field forms taken as the field. Each subfield is computed ahead of its
+         statement (`abap.Substring`), a target overwritten in its base (`abap.MoveTo`, `abap.Overwrite`); the IR
+         keeps it as a source of kind `substring`
      - [ ] the class root (`IF_OO_ADT_CLASSRUN`) and the cells
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of

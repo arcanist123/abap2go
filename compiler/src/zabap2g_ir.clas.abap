@@ -4,10 +4,14 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
     TYPES ty_ids TYPE STANDARD TABLE OF i WITH EMPTY KEY.
 
-    "! An operand. kind: literal, variable or system_field (sy-index). type: the kind of its ABAP type (c, string,
-    "! i, p, ...), as types.tsv names it; length: that of a c, n, x or p, 0 for the others; decimals: those of a p.
-    "! value: the characters of a text literal, the decimal digits of an integer, with its sign. empty: the text
-    "! field literal '', which holds one blank. name: a variable's ABAP name, lower case.
+    "! An operand. kind: literal, variable, system_field (sy-index) or substring. type: the kind of its ABAP type
+    "! (c, string, i, p, ...), as types.tsv names it; length: that of a c, n, x or p, 0 for the others; decimals:
+    "! those of a p. value: the characters of a text literal, the decimal digits of an integer, with its sign.
+    "! empty: the text field literal '', which holds one blank. name: a variable's ABAP name, lower case.
+    "! A substring is the subfield base+offset(sub_length) of a variable of type c, n, d, t, string, x or xstring
+    "! (IRSubstring in src/ir.ts): base the variable, offset and sub_length an i literal or a variable, 0 when not
+    "! given. Its type is that of the subfield, with the length known at build time: the length of base when it is
+    "! not; the runtime gives the real one (abap.Substring), which also checks the bounds.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
@@ -16,13 +20,17 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES value TYPE string.
       TYPES empty TYPE abap_bool.
       TYPES name TYPE string.
+      TYPES base TYPE i.
+      TYPES offset TYPE i.
+      TYPES sub_length TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
     "! A statement of a list. next: the next statement of the list, 0 for the last. kind:
     "! - list_write: WRITE [/] of value, a text literal or a string variable, onto the basic list; new_line for /.
     "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
-    "! - move: variable = value, value converted to the type of the variable (docs/spec/conversion.md).
+    "! - move: variable = value, value converted to the type of variable (docs/spec/conversion.md); variable is a
+    "!   variable or a substring.
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.
