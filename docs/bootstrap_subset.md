@@ -12,18 +12,22 @@ Rules:
   and only then used.
 - Each item names the cells it needs: rows of the tables in `runtime/go/abap/testdata` that exist, or the cells
   written for it. Only those cells were new work before the fixed point (priority 2 of the roadmap).
-- The subset is valid ABAP: the source passes abaplint (the frontend) and runs on the transpiler unchanged.
+- The subset is valid ABAP: the source passes abaplint (the frontend) and the classes run on the transpiler
+  unchanged (the report `ZABAP2G_MAIN` runs from stage 1 on, below).
 - Nothing here changes milestone 1: the subset is compiled on the generic path, as everything is since 2026-12-04.
 
 ## The shape of the compiler
 
 **A function of the dump.** The compiler takes the dump's files as text and returns the Go source as text. It reads
-and writes no file, takes no time or date, and keeps no state between calls: the host (a Node script on the
-transpiler, a Go `main` once the compiler is compiled) reads the files, calls the compiler and writes the result.
-Text crosses the boundary as ABAP `string`; the host converts from and to UTF-8.
+and writes no file, takes no time or date, and keeps no state between calls. Text crosses the boundary as ABAP
+`string`. Who reads the files and calls it:
+- On the transpiler, the Node script `compiler/host.mjs` calls `ZABAP2G_COMPILER=>COMPILE` directly.
+- Once the compiler is compiled, the report `ZABAP2G_MAIN` does (below, "The entry point"): an ordinary ABAP root,
+  compiled like any other, so abap2go needs no kind of root that ABAP does not have.
 
 **Global classes with static methods.** The source is a few global classes (`CLAS`) with `CLASS-METHODS` only, in a
-`PUBLIC SECTION` and a `PRIVATE SECTION`, and one exception class. The entry point is one public static method:
+`PUBLIC SECTION` and a `PRIVATE SECTION`, one exception class and the report `ZABAP2G_MAIN`. The compiler is one
+public static method:
 
 ```abap
 CLASS-METHODS compile
@@ -33,10 +37,35 @@ CLASS-METHODS compile
   RETURNING VALUE(go)   TYPE string.       " cmd/<root>/main.go
 ```
 
-Global classes rather than a report with local classes (the "likely start" of the roadmap): a report has no
-interface a host can call with input, and a static method of a global class is what both hosts can call directly.
-abap2go compiles a class root today (`IF_OO_ADT_CLASSRUN`); a root that is a static method called by a host is part
-of step 3.
+Global classes rather than a report with local classes (the "likely start" of the roadmap): the transpiler's host
+calls a static method of a global class directly, and the report stays a few lines around that call.
+
+**The entry point (decided 2026-12-05).** A static method cannot be called from outside an ABAP system, so the
+compiled compiler is not a static method a host calls but the report `ZABAP2G_MAIN`, which reads its input and
+writes its output as files with the dataset statements (below, "Statements"). In its working directory it:
+1. reads `compile.tsv`, in the form of a dump file with the columns `root` and `cells` and one row: the root to
+   compile, upper case, and `X` or nothing for the runner of the cells;
+2. reads each file of the dump ([dump_format.md](dump_format.md)) under its fixed name, `objects.tsv`,
+   `tokens.tsv` and so on, line by line, and joins the lines with `|\n|` into the text `COMPILE` takes (the reading
+   of the dump gives the same tables with or without a line feed at the end of a file);
+3. calls `ZABAP2G_COMPILER=>COMPILE` and writes the Go source to `main.go`, or, when the compiler refuses the root,
+   the text of the exception to `refused.txt`.
+
+The names are fixed in the report: no `PARAMETERS`, no selection screen, no folders in a name. Whoever runs the
+compiled report (`abap2go build`, the checks of the fixed point) writes `compile.tsv` next to the dump, runs it in
+that folder and takes `main.go` or `refused.txt` from there. `refused.txt` stands for what the exit code 3 of
+`compiler/host.mjs` is today: the compiler raised its exception. Any other exception, and every runtime error, ends
+the program as a runtime error does (the runtime's exit code 1).
+
+Nothing here depends on the platform: every file is opened `IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED`, so the
+end of a line is a line feed alone on Windows as on Unix (per the keyword documentation, only the default, without
+`WITH … LINEFEED`, follows the operating system and a profile parameter), and a relative name without folders means
+the same everywhere. The dump and Go source both use line feeds already.
+
+The report is the only place that catches: `TRY. … CATCH zabap2g_cx_compiler INTO cx. … ENDTRY.` with
+`DATA cx TYPE REF TO zabap2g_cx_compiler` and `cx->text` as a source. That one object reference, to the exception
+class only, is the only reference of the subset. On the transpiler the host keeps calling `COMPILE` itself; the
+report first runs as the Go program stage 1 of the fixed point writes.
 
 **No state.** No `CLASS-DATA`, no instances other than the exception, no `STATICS`. What the TypeScript compiler
 keeps in module variables (the counters of labels and temporaries, the targets of `EXIT`) is a structure passed
@@ -80,7 +109,7 @@ holds text literals in UTF-8, and the runtime converts them:
 
 Every data object has one of these types, declared in the classes' own `TYPES`: no DDIC types (`string_table`
 included) and no generic types (`any`, `data`, `clike`, `csequence`, `STANDARD TABLE`) in parameters. Not in the
-subset: references of any kind, field symbols, data references, enumerations, `LIKE`, ranges tables.
+subset: references other than `cx` of the report (above, "The entry point"), field symbols, data references, enumerations, `LIKE`, ranges tables.
 
 A table component is an operand like any table: `APPEND w TO dump-nodes`, `READ TABLE dump-tokens INTO token INDEX n`,
 `lines( dump-files )`. Cells: none of their own; the operations below name theirs, `structure.tsv` those with table
@@ -115,9 +144,9 @@ step 6 for `string`, `i` and `abap_bool`.
 **The exception class.** One global class, `INHERITING FROM cx_no_check`, with a `READ-ONLY` public attribute
 `text TYPE string` and an instance constructor `IMPORTING text TYPE string` that calls `super->constructor( )` and
 sets `me->text`. It is raised with `RAISE EXCEPTION TYPE … EXPORTING text = …` for an internal error and for a
-root the compiler refuses (`BuildError` and `notCompiled` today); the host reads `text`. The compiler catches
-nothing: `TRY` is not in the subset. The runtime has to provide `CX_ROOT`, `CX_NO_CHECK` and the instance of the
-class to that extent.
+root the compiler refuses (`BuildError` and `notCompiled` today); the host reads `text`. The classes catch nothing;
+only the report does, once (above, "The entry point"). The runtime has to provide `CX_ROOT`, `CX_NO_CHECK` and the
+instance of the class to that extent.
 
 ## Statements
 
@@ -135,14 +164,25 @@ class to that extent.
 | `LOOP AT itab INTO wa [FROM n]` … `ENDLOOP` | `itab.tsv`: `LOOP`, the order of a sorted table by `string` and `i` keys, `FROM` past the end, rows appended to a standard table during the loop |
 | `SPLIT s AT sep INTO TABLE itab` (`string`, `string`, table of `string`) | `itab.tsv`: `SPLIT … INTO TABLE` |
 | `RAISE EXCEPTION TYPE … EXPORTING text = …` | the exception reaches the host with its text |
+| `TRY. … CATCH zabap2g_cx_compiler INTO cx. … ENDTRY.`, in the report only | the exception's object in `cx` and `cx->text` after the catch |
+| `OPEN DATASET name FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED`, the same `FOR OUTPUT`, with `sy-subrc` after it; in the report only, as all four dataset statements | to be written (spec/datasets.md): an existing and a missing file for input (`sy-subrc` 8), a new file and an existing one for output (truncated) |
+| `READ DATASET name INTO s` (`string`), with `sy-subrc` after it | to be written: lines ended by a line feed, a last line without one, an empty file, empty lines, a carriage return before the line feed kept in the line, characters of one to four bytes in UTF-8, `sy-subrc` 4 after the last line |
+| `TRANSFER s TO name [NO END OF LINE]` (`string`) | to be written: the line feed after the text and none with `NO END OF LINE`, trailing blanks kept, a line feed inside the text written as it is |
+| `CLOSE DATASET name` | to be written: the whole text in the file after it |
 
-`sy-subrc` is read only right after `INSERT … INTO TABLE` and `READ TABLE`, in `IF sy-subrc = 0` or `<> 0`. No other
-system field is read: no `sy-tabix`, `sy-index` or `sy-fdpos`.
+The name of a dataset is a `string` constant holding a relative name without folders. A file that is not valid UTF-8
+is not specified: the frontend writes the dump and `compile.tsv` in UTF-8. No `MESSAGE`, `SKIPPING BYTE-ORDER MARK`,
+`AT POSITION`, `MAXIMUM LENGTH`, `LENGTH`, `FOR APPENDING`, `FOR UPDATE`, `BINARY MODE`, `ENCODING DEFAULT`,
+`LEGACY`, `CODE PAGE`, `TYPE`, `FILTER`, `DELETE DATASET`, `GET DATASET`, `SET DATASET` or `TRUNCATE DATASET`.
+
+`sy-subrc` is read only right after `INSERT … INTO TABLE`, `READ TABLE`, `OPEN DATASET` and `READ DATASET`, in
+`IF sy-subrc = 0` or `<> 0`. No other system field is read: no `sy-tabix`, `sy-index` or `sy-fdpos`.
 
 Not in the subset: `MOVE`, `CONCATENATE`, `CONDENSE`, `REPLACE`, `FIND`, `SHIFT`, `TRANSLATE`, `SORT`, `COLLECT`,
 `MODIFY` with `WHERE` or `TRANSPORTING`, `DELETE` with `WHERE`, `DELETE ADJACENT DUPLICATES`, `LOOP … WHERE`,
 `LOOP … ASSIGNING`, `READ TABLE … WITH KEY` and `BINARY SEARCH`, `INSERT … INDEX`, `APPEND LINES OF`,
-`INSERT LINES OF`, `AT` groups, `LOOP AT GROUP`, `CHECK`, `ASSERT`, `WRITE`, file and database statements.
+`INSERT LINES OF`, `AT` groups, `LOOP AT GROUP`, `CHECK`, `ASSERT`, `WRITE`, database statements, and file
+statements other than the four above.
 
 Sorted tables stand for the maps and sets of the TypeScript compiler; a sorted table with a unique key also gives
 the sorted, duplicate-free lists it builds with `new Set(…)` and `.sort()`, so `SORT` is not needed.
