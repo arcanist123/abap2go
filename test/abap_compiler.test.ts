@@ -226,6 +226,22 @@ for (const [name, source, refused] of [
     "TYPES u TYPE srt.", "TYPES END OF ty.", "DATA x TYPE ty.", "DATA y TYPE ty.", "DATA a TYPE tab.", "DATA b TYPE srt.",
     "a = x-t.", "x-t = a.", "y = x.", "b = y-u.", "CLEAR b.", "CLEAR x-u.",
   ].join("\n"), false],
+  ["APPEND, INSERT INTO TABLE and sy-subrc", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.", "TYPES BEGIN OF ty.",
+    "TYPES t TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES END OF ty.", "DATA x TYPE ty.", "DATA u TYPE srt.",
+    "DATA w TYPE ty_row.", "DATA s TYPE string.", "DATA n TYPE i.",
+    "APPEND s TO x-t.", "APPEND s+1(2) TO x-t.", "APPEND `a` TO x-t.", "INSERT w INTO TABLE u.", "n = sy-subrc.",
+    "IF sy-subrc <> 0.", "ENDIF.",
+  ].join("\n"), false],
+  ["APPEND and INSERT not compiled yet", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES END OF ty_row.",
+    "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
+    "DATA t TYPE std.", "DATA u TYPE srt.", "DATA w TYPE ty_row.", "DATA l TYPE STANDARD TABLE OF string WITH EMPTY KEY.",
+    "DATA c TYPE c LENGTH 3.",
+    "APPEND w TO u.", "INSERT w INTO TABLE t.", "APPEND c TO l.", "APPEND w TO t ASSIGNING FIELD-SYMBOL(<f>).",
+    "APPEND LINES OF t TO t.", "INSERT w INTO t INDEX 1.",
+  ].join("\n"), true],
   ["tables as other operands and table types not compiled yet", [
     "REPORT zprobe.", "TYPES tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
     "TYPES k TYPE p LENGTH 8 DECIMALS 2.", "TYPES END OF ty_row.",

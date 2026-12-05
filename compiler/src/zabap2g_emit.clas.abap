@@ -697,6 +697,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         " the subfields first, the target's before the source's
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      WHEN `append` OR `insert`.
+        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `calculate`.
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist_expr( EXPORTING ir = ir id = statement-expression CHANGING state = state lines = lines ).
@@ -741,6 +743,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       WHEN `move`.
         line = move( EXPORTING ir = ir statement = statement CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `append`.
+        go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+        value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        line = |abap.TableAppend({ go }, { value })|.
+        APPEND line TO lines.
+      WHEN `insert`.
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        from = go_type_value( source ).
+        go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+        value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        line = |session.Sy.Subrc = abap.TableInsert({ from }, { go }, { value })|.
         APPEND line TO lines.
       WHEN `clear`.
         READ TABLE ir-sources INTO source INDEX statement-variable.
@@ -1653,7 +1667,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = go_name( source ).
         go = |{ go }.({ type_value })|.
       WHEN `system_field`.
-        go = `session.Sy.Index`.
+        IF source-name = `subrc`.
+          go = `session.Sy.Subrc`.
+        ELSE.
+          go = `session.Sy.Index`.
+        ENDIF.
       WHEN OTHERS.
         IF source-type = `i`.
           go = |int32({ source-value })|.

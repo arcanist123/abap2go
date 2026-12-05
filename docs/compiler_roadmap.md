@@ -183,7 +183,11 @@ Steps, in this order; each leaves `npm test` passing:
          emitter writes them as `abap.StandardTable` and `abap.SortedTable`; a table as another operand, a row type
          with table components and a key component of a type other than `i`, `string` or `c` are refused as not
          compiled yet
-       - [ ] `APPEND`, `INSERT … INTO TABLE` and `sy-subrc`, with the runner of `itab.tsv` end to end
+       - [x] `APPEND`, `INSERT … INTO TABLE` and `sy-subrc`, with the runner of `itab.tsv` end to end (2026-12-05):
+         `APPEND row TO itab` of a standard table and `INSERT row INTO TABLE itab` of a sorted table, the row of the
+         row type, `sy-subrc` as a source (`session.Sy.Subrc`, which `INSERT` sets). `test/cells/tables.ts` runs
+         `structure.tsv` and `itab.tsv` with one runner, the tables filled as the generic path fills them: 113 of
+         the 413 cells of `itab.tsv` and 30 of the 43 of `structure.tsv` pass end to end, none differs
        - [ ] `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` and `lines( )`
        - [ ] `SPLIT … INTO TABLE`, `concat_lines_of( )` and the cells of `structure.tsv` with table components
 4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
