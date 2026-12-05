@@ -71,19 +71,37 @@ function special(variable: string, type: string, value: string): string[] {
 
 /**
  * The statements that give an n any characters: a move from a c keeps the digits only, one from a d copies the
- * characters as they are, so they go through a d into the n, eight at a time.
+ * characters as they are, so they go through a d into the n, eight at a time. A run of equal pieces, such as the
+ * blanks that pad a short value in a long n, is written in a loop, so that the program stays short.
  */
 function characters(variable: string, length: number, value: string): string[] {
   const helper = `h${variable}`;
   const padded = value.padEnd(length);
   const out = [`DATA ${helper} TYPE d.`];
-  for (let from = 0; from < length; from += 8) {
-    const target = length <= 8 ? variable : `${variable}+${from}(${Math.min(8, length - from)})`;
-    out.push(`DATA c${from}${helper} TYPE c LENGTH 8.`, `c${from}${helper} = ${literal(padded.slice(from, from + 8))}.`,
-      `${helper} = c${from}${helper}.`, `${target} = ${helper}.`);
+  for (let from = 0; from < length;) {
+    const piece = padded.slice(from, from + 8);
+    out.push(`DATA c${from}${helper} TYPE c LENGTH 8.`, `c${from}${helper} = ${literal(piece)}.`,
+      `${helper} = c${from}${helper}.`);
+    let run = 1;
+    while (piece.length === 8 && padded.slice(from + 8 * run, from + 8 * run + 8) === piece) {
+      run++;
+    }
+    if (run >= LOOP_RUN) {
+      const offset = `o${from}${helper}`;
+      out.push(`DATA ${offset} TYPE i.`, `${offset} = ${from}.`, `DO ${run} TIMES.`, `  ${variable}+${offset}(8) = ${helper}.`,
+        `  ${offset} = ${offset} + 8.`, "ENDDO.");
+      from += 8 * run;
+    } else {
+      const target = length <= 8 ? variable : `${variable}+${from}(${Math.min(8, length - from)})`;
+      out.push(`${target} = ${helper}.`);
+      from += 8;
+    }
   }
   return out;
 }
+
+/** The pieces of a run that characters( ) writes in a loop rather than one by one. */
+const LOOP_RUN = 4;
 
 /**
  * The statements that give a declared variable the value of a cell, as the header of testdata/conversion.tsv sets it:

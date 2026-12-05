@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:4:1: MOVE a TO b.: only variable = literal, variable or arithmetic expression is compiled yet

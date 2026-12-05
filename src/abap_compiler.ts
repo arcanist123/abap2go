@@ -2,18 +2,6 @@ import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { BuildError, NotCompiled } from "./errors";
 
-/** Which compiler turns the dump into Go: the TypeScript one, or the one written in ABAP (compiler/). */
-export type CompilerChoice = "ts" | "abap";
-
-/** The compiler of a build that names none: ABAP2GO_COMPILER, else the TypeScript one. */
-export function defaultCompiler(): CompilerChoice {
-  const value = process.env.ABAP2GO_COMPILER ?? "ts";
-  if (value !== "ts" && value !== "abap") {
-    throw new Error(`ABAP2GO_COMPILER: expected ts or abap, found ${value}`);
-  }
-  return value;
-}
-
 const HOST = path.join(__dirname, "..", "..", "compiler", "host.mjs");
 
 /** The exit code of the host for a root the compiler refuses (compiler/host.mjs). */

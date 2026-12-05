@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:1:1: REPORT addition MESSAGE-ID is not compiled yet

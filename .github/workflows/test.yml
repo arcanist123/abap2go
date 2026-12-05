@@ -28,12 +28,17 @@ jobs:
             run: npm run test:check
           - name: programs
             run: npm run test:programs
-          # --test-shard splits the files of test/cells, so a new one cannot be left out; CELLS_ALL=1 also runs the
-          # tables of which no cell is compiled yet, so that a change that starts compiling one is not missed
-          - name: cells 1 of 2
-            run: npx tsc && CELLS_ALL=1 node --test --test-shard=1/2 "build/test/cells/*.test.js"
-          - name: cells 2 of 2
-            run: npx tsc && CELLS_ALL=1 node --test --test-shard=2/2 "build/test/cells/*.test.js"
+          # CELLS_SHARD splits the rule tables (test/cells/cells.test.ts); every other file of test/cells runs in each.
+          # CELLS_ALL=1 also runs the tables of which no cell is compiled yet, so that a change that starts compiling
+          # one is not missed
+          - name: cells 1 of 4
+            run: npm run build && CELLS_ALL=1 CELLS_SHARD=1/4 node --test "build/test/cells/*.test.js"
+          - name: cells 2 of 4
+            run: npm run build && CELLS_ALL=1 CELLS_SHARD=2/4 node --test "build/test/cells/*.test.js"
+          - name: cells 3 of 4
+            run: npm run build && CELLS_ALL=1 CELLS_SHARD=3/4 node --test "build/test/cells/*.test.js"
+          - name: cells 4 of 4
+            run: npm run build && CELLS_ALL=1 CELLS_SHARD=4/4 node --test "build/test/cells/*.test.js"
           - name: runtime
             run: npm run test:go
     steps:

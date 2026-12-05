@@ -1,0 +1,5 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:2:1: x: type ```REF TO cx_root``` is not compiled yet, only elementary types
+<input>/src/zprobe.prog.abap:4:1: CATCH BEFORE UNWIND is not compiled yet
+<input>/src/zprobe.prog.abap:4:1: CATCH ... INTO is not compiled yet: object references are not compiled
+<input>/src/zprobe.prog.abap:5:1: statement Resume is not compiled yet

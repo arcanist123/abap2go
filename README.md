@@ -79,8 +79,6 @@ The design follows from this:
    node build/src/cli.js --input <abapGit package> [--input ...] --root <program or class> --out <folder>
    ```
 
-   `--compiler abap` (or `ABAP2GO_COMPILER=abap`) builds with the compiler written in ABAP instead.
-
 Output goes to stdout while the program runs: a list line as soon as it is finished, a console line at each
 `out->write`. A compiled program runs with default user settings (decimal notation `1.234.567,89`, date format
 `DD.MM.YYYY`), or as a user from a user setup file: `out/hello/zhello --user-setup users.json --user alice`. The file
