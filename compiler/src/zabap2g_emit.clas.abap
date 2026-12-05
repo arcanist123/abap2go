@@ -1,5 +1,6 @@
 "! The emitter from the IR to the Go source of package main (src/emit_go.ts in the TypeScript compiler), which it
-"! writes line for line alike. The runtime is imported as abap2go/abap.
+"! writes line for line alike. The runtime is imported as abap2go/abap. Statements are emitted as lines without
+"! indentation; who nests them indents them.
 CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
     "! The Go source of one root. cells: for the runner of the rule table cells (test/cells), not compiled yet.
@@ -25,13 +26,52 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_temporary.
     TYPES ty_temporaries TYPE SORTED TABLE OF ty_temporary WITH UNIQUE KEY source.
 
-    "! What the emitting of one root keeps: the text literals by text and in the order of their first use, and the
-    "! temporaries of the subfields, numbered in the order they are computed over the whole root.
+    "! A loop being emitted: its label loop<number>, whether a jump names the label, and the number of TRY blocks
+    "! (function literals) around it.
+    TYPES BEGIN OF ty_loop.
+      TYPES number TYPE i.
+      TYPES used TYPE abap_bool.
+      TYPES depth TYPE i.
+    TYPES END OF ty_loop.
+    TYPES ty_loops TYPE STANDARD TABLE OF ty_loop WITH EMPTY KEY.
+
+    "! A jump that leaves the TRY blocks being emitted, by the name a block returns for it (see escapes in
+    "! src/emit_go.ts), recorded at the level of the innermost TRY it leaves.
+    TYPES BEGIN OF ty_escape.
+      TYPES level TYPE i.
+      TYPES name TYPE string.
+    TYPES END OF ty_escape.
+    TYPES ty_escapes TYPE SORTED TABLE OF ty_escape WITH UNIQUE KEY level name.
+
+    "! Where the jump of a name goes: the depth of the function literal it goes to and its Go statement there. kind:
+    "! break or continue of the loop at that row of the loops, return, or block, the break out of the processing
+    "! block being emitted.
+    TYPES BEGIN OF ty_target.
+      TYPES name TYPE string.
+      TYPES depth TYPE i.
+      TYPES kind TYPE string.
+      TYPES loop TYPE i.
+    TYPES END OF ty_target.
+    TYPES ty_targets TYPE SORTED TABLE OF ty_target WITH UNIQUE KEY name.
+
+    "! What the emitting of one root keeps: the text literals by text and in the order of their first use; the
+    "! temporaries of the subfields, numbered in the order they are computed over the whole root; the loops around
+    "! the statement being emitted, innermost last, and the number of loop labels so far; the TRY blocks around it
+    "! (escape_depth), the jumps that leave them and where these go; the processing block being emitted, which CHECK
+    "! outside a loop leaves: its number, whether it is the last and whether a jump names its label.
     TYPES BEGIN OF ty_state.
       TYPES literals TYPE ty_literals.
       TYPES order TYPE ty_strings.
       TYPES temporaries TYPE ty_temporaries.
       TYPES count TYPE i.
+      TYPES loops TYPE ty_loops.
+      TYPES labels TYPE i.
+      TYPES escape_depth TYPE i.
+      TYPES escapes TYPE ty_escapes.
+      TYPES targets TYPE ty_targets.
+      TYPES block_number TYPE i.
+      TYPES block_last TYPE abap_bool.
+      TYPES block_used TYPE abap_bool.
     TYPES END OF ty_state.
 
     "! main of a program: the processing blocks of a report write the basic list.
@@ -41,36 +81,145 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 lines TYPE ty_strings.
 
     "! The processing blocks of the root, run one after the other by a function literal, so that return ends all of
-    "! them and what follows the call (the end of the list) still runs.
+    "! them and what follows the call (the end of the list) still runs. CHECK leaves the last block by returning, an
+    "! earlier one by breaking out of a loop that runs it once.
     CLASS-METHODS processing
-      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
-                indent TYPE string
-      CHANGING  state  TYPE ty_state
-                lines  TYPE ty_strings.
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
 
-    "! The statements of a list.
+    "! The DATA statements of a list and of the lists nested in it, in order, which processing puts first: every
+    "! variable exists from the start, with its start value.
+    CLASS-METHODS declarations
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                list  TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
+    "! The statements of a list without its declarations.
     CLASS-METHODS block
-      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
-                list   TYPE i
-                indent TYPE string
-      CHANGING  state  TYPE ty_state
-                lines  TYPE ty_strings.
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                list  TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
 
+    "! The lines of one statement: its subfields first, then the statement. Conditions compute their own subfields.
     CLASS-METHODS statement
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 statement TYPE zabap2g_ir=>ty_statement
-                indent    TYPE string
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
-    "! The DATA statements of a list, which processing puts first: every variable exists from the start, with its
-    "! start value.
-    CLASS-METHODS declarations
+    CLASS-METHODS statement_only
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! target = source, converted unless both have the same type.
+    CLASS-METHODS move
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The statements before the first WHEN, then the branches. The operand has been computed (see hoist), which for
+    "! a subfield of a flat variable is a copy: it is taken again after those statements, at the same offset and
+    "! length.
+    CLASS-METHODS case_statement
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! An if chain over the branches of an if or a case, with the lines of otherwise as its else; without a branch
+    "! just those lines.
+    CLASS-METHODS branches
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! A loop that sets sy-index to the number of each pass and back to its value before the loop when it ends. head
+    "! is the for clause, before the lines ahead of the loop, start the lines at the start of each pass after
+    "! sy-index is set.
+    CLASS-METHODS loop
       IMPORTING ir     TYPE zabap2g_ir=>ty_ir
-                list   TYPE i
-                indent TYPE string
+                head   TYPE string
+                before TYPE ty_strings
+                start  TYPE ty_strings
+                body   TYPE i
       CHANGING  state  TYPE ty_state
                 lines  TYPE ty_strings.
+
+    "! TRY as abap.Session.Try (runtime/go/abap/try.go). Its blocks are function literals, so the jumps that leave
+    "! them come back as names: after the TRY, a jump whose target is in the same literal is made there, any other
+    "! name is returned to the literal around it.
+    CLASS-METHODS try_statement
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! A function literal returning the jump that left it, "" at its end.
+    CLASS-METHODS closure
+      IMPORTING head  TYPE string
+                body  TYPE ty_strings
+      CHANGING  lines TYPE ty_strings.
+
+    "! Adds an argument of a call whose arguments span lines: it starts on the line where the one before it ends,
+    "! after separator.
+    CLASS-METHODS argument
+      IMPORTING arg       TYPE ty_strings
+                separator TYPE string
+      CHANGING  lines     TYPE ty_strings.
+
+    "! The Go statement of a jump to depth: the jump there, or returning name from the TRY literals in between.
+    CLASS-METHODS leave
+      IMPORTING name      TYPE string
+                depth     TYPE i
+                kind      TYPE string
+                loop      TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go statement of a jump made where it goes (see ty_target).
+    CLASS-METHODS jump_here
+      IMPORTING kind      TYPE string
+                loop      TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The statement that breaks out of the innermost loop or goes on with its next pass; kind break or continue.
+    CLASS-METHODS jump
+      IMPORTING kind      TYPE string
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go statement by which CHECK leaves the processing block being emitted.
+    CLASS-METHODS leave_block
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! A Go bool expression of a condition, in parentheses unless it is a call. && and || stop as ABAP's AND and OR
+    "! do; == evaluates both sides, as EQUIV does. Each relational expression computes its subfields when it is
+    "! evaluated, in a function literal.
+    CLASS-METHODS condition
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go operator of a relational operator.
+    CLASS-METHODS go_compare
+      IMPORTING op        TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! Appends the lines to lines, each after prefix.
+    CLASS-METHODS add_lines
+      IMPORTING more   TYPE ty_strings
+                prefix TYPE string
+      CHANGING  lines  TYPE ty_strings.
 
     "! The text WRITE outputs: a text literal or a string, as it is.
     CLASS-METHODS list_text
@@ -118,11 +267,10 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! one and they are not computed yet: since the type can depend on what is known only at run time, a subfield is
     "! computed before the statement that uses it.
     CLASS-METHODS hoist
-      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
-                id     TYPE i
-                indent TYPE string
-      CHANGING  state  TYPE ty_state
-                lines  TYPE ty_strings.
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
 
     "! The temporary of a subfield.
     CLASS-METHODS temporary
@@ -182,6 +330,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS go_bool
       IMPORTING flag      TYPE abap_bool
       RETURNING VALUE(go) TYPE string.
+
+    CLASS-METHODS internal_error
+      IMPORTING message TYPE string.
 ENDCLASS.
 
 CLASS zabap2g_emit IMPLEMENTATION.
@@ -219,6 +370,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD program.
     DATA line TYPE string.
+    DATA run TYPE ty_strings.
 
     line = `func main() {`.
     APPEND line TO lines.
@@ -228,7 +380,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO lines.
     line = |\t\tlist := abap.NewList({ ir-line_size })|.
     APPEND line TO lines.
-    processing( EXPORTING ir = ir indent = |\t\t| CHANGING state = state lines = lines ).
+    processing( EXPORTING ir = ir CHANGING state = state lines = run ).
+    add_lines( EXPORTING more = run prefix = |\t\t| CHANGING lines = lines ).
     line = |\t\tlist.End()|.
     APPEND line TO lines.
     line = |\t\})|.
@@ -239,50 +392,57 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD processing.
     DATA list TYPE i.
-    DATA inner TYPE string.
-    DATA first TYPE abap_bool VALUE abap_true.
+    DATA count TYPE i.
+    DATA run TYPE ty_strings.
+    DATA inner TYPE ty_strings.
     DATA line TYPE string.
 
-    inner = |{ indent }\t|.
     " DATA is not executable: every variable exists from the start, with its start value
     LOOP AT ir-blocks INTO list.
-      declarations( EXPORTING ir = ir list = list indent = indent CHANGING state = state lines = lines ).
+      declarations( EXPORTING ir = ir list = list CHANGING state = state lines = lines ).
     ENDLOOP.
-    line = |{ indent }func() \{|.
-    APPEND line TO lines.
+    count = lines( ir-blocks ).
     LOOP AT ir-blocks INTO list.
+      state-block_number = sy-tabix.
+      state-block_last = abap_false.
+      IF state-block_number = count.
+        state-block_last = abap_true.
+      ENDIF.
+      state-block_used = abap_false.
+      CLEAR inner.
+      block( EXPORTING ir = ir list = list CHANGING state = state lines = inner ).
       " only a report has several blocks
-      IF first = abap_false.
-        line = |{ inner }list.NewBlock()|.
-        APPEND line TO lines.
+      IF state-block_number > 1.
+        line = `list.NewBlock()`.
+        APPEND line TO run.
       ENDIF.
-      first = abap_false.
-      block( EXPORTING ir = ir list = list indent = inner CHANGING state = state lines = lines ).
+      IF state-block_used = abap_true.
+        line = |block{ state-block_number }:|.
+        APPEND line TO run.
+        line = `for {`.
+        APPEND line TO run.
+        line = `break`.
+        APPEND line TO inner.
+        add_lines( EXPORTING more = inner prefix = |\t| CHANGING lines = run ).
+        line = `}`.
+        APPEND line TO run.
+      ELSE.
+        add_lines( EXPORTING more = inner prefix = `` CHANGING lines = run ).
+      ENDIF.
     ENDLOOP.
-    line = |{ indent }\}()|.
+    line = `func() {`.
     APPEND line TO lines.
-  ENDMETHOD.
-
-  METHOD block.
-    DATA entry TYPE zabap2g_ir=>ty_list.
-    DATA row TYPE zabap2g_ir=>ty_statement.
-    DATA next TYPE i.
-
-    READ TABLE ir-lists INTO entry INDEX list.
-    next = entry-first.
-    WHILE next <> 0.
-      READ TABLE ir-statements INTO row INDEX next.
-      IF row-kind <> `data`.
-        statement( EXPORTING ir = ir statement = row indent = indent CHANGING state = state lines = lines ).
-      ENDIF.
-      next = row-next.
-    ENDWHILE.
+    add_lines( EXPORTING more = run prefix = |\t| CHANGING lines = lines ).
+    line = `}()`.
+    APPEND line TO lines.
   ENDMETHOD.
 
   METHOD declarations.
     DATA entry TYPE zabap2g_ir=>ty_list.
     DATA row TYPE zabap2g_ir=>ty_statement.
+    DATA branch TYPE zabap2g_ir=>ty_branch.
     DATA next TYPE i.
+    DATA next_branch TYPE i.
     DATA variable TYPE zabap2g_ir=>ty_source.
     DATA value TYPE zabap2g_ir=>ty_source.
     DATA name TYPE string.
@@ -306,60 +466,649 @@ CLASS zabap2g_emit IMPLEMENTATION.
           READ TABLE ir-sources INTO value INDEX row-value.
           init = start( EXPORTING literal = value to = variable CHANGING state = state ).
         ENDIF.
-        line = |{ indent }{ name } := { init }|.
+        line = |{ name } := { init }|.
         APPEND line TO lines.
-        line = |{ indent }_ = { name }|.
+        line = |_ = { name }|.
         APPEND line TO lines.
+      ELSE.
+        " the lists nested in a statement: the body (of a case, the statements before the first WHEN), the
+        " branches and otherwise
+        IF row-body <> 0.
+          declarations( EXPORTING ir = ir list = row-body CHANGING state = state lines = lines ).
+        ENDIF.
+        next_branch = row-branches.
+        WHILE next_branch <> 0.
+          READ TABLE ir-branches INTO branch INDEX next_branch.
+          declarations( EXPORTING ir = ir list = branch-body CHANGING state = state lines = lines ).
+          next_branch = branch-next.
+        ENDWHILE.
+        IF row-otherwise <> 0.
+          declarations( EXPORTING ir = ir list = row-otherwise CHANGING state = state lines = lines ).
+        ENDIF.
+      ENDIF.
+      next = row-next.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD block.
+    DATA entry TYPE zabap2g_ir=>ty_list.
+    DATA row TYPE zabap2g_ir=>ty_statement.
+    DATA next TYPE i.
+
+    READ TABLE ir-lists INTO entry INDEX list.
+    next = entry-first.
+    WHILE next <> 0.
+      READ TABLE ir-statements INTO row INDEX next.
+      IF row-kind <> `data`.
+        statement( EXPORTING ir = ir statement = row CHANGING state = state lines = lines ).
       ENDIF.
       next = row-next.
     ENDWHILE.
   ENDMETHOD.
 
   METHOD statement.
+    CASE statement-kind.
+      WHEN `list_write`.
+        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      WHEN `move`.
+        " the subfields first, the target's before the source's
+        hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
+        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      WHEN `case` OR `do`.
+        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+    ENDCASE.
+    statement_only( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+  ENDMETHOD.
+
+  METHOD statement_only.
     DATA value TYPE string.
     DATA new_line TYPE string.
     DATA line TYPE string.
-    DATA target TYPE zabap2g_ir=>ty_source.
-    DATA source TYPE zabap2g_ir=>ty_source.
-    DATA name TYPE string.
+    DATA times TYPE string.
     DATA from TYPE string.
-    DATA to TYPE string.
-    DATA set TYPE string.
+    DATA go TYPE string.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA none TYPE ty_strings.
+    DATA before TYPE ty_strings.
+    DATA start TYPE ty_strings.
 
     CASE statement-kind.
       WHEN `list_write`.
         value = list_text( EXPORTING ir = ir id = statement-value CHANGING state = state ).
         new_line = go_bool( statement-new_line ).
-        line = |{ indent }list.Write({ value }, { new_line })|.
+        line = |list.Write({ value }, { new_line })|.
         APPEND line TO lines.
       WHEN `move`.
-        " the subfields first, the target's before the source's
-        hoist( EXPORTING ir = ir id = statement-variable indent = indent CHANGING state = state lines = lines ).
-        hoist( EXPORTING ir = ir id = statement-value indent = indent CHANGING state = state lines = lines ).
-        READ TABLE ir-sources INTO target INDEX statement-variable.
-        READ TABLE ir-sources INTO source INDEX statement-value.
-        value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
-        IF target-kind = `variable` AND source-kind <> `substring` AND same_type( a = source b = target ) = abap_true.
-          name = go_name( target ).
-          line = |{ indent }{ name } = { value }|.
-        ELSE.
-          " the value an exception leaves in the target is stored before it is raised
-          from = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
-          IF target-kind = `variable`.
-            name = go_name( target ).
-            to = go_type_value( target ).
-            line = |{ indent }abap.Move(&{ name }, { from }, { value }, { to })|.
-          ELSE.
-            set = assign( EXPORTING ir = ir target = statement-variable value = `r` CHANGING state = state ).
-            to = type_value( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
-            line = |{ indent }abap.MoveTo(func(r string) \{ { set } \}, { from }, { value }, { to })|.
-          ENDIF.
+        line = move( EXPORTING ir = ir statement = statement CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `assert`.
+        value = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
+        line = |abap.Assert({ value })|.
+        APPEND line TO lines.
+      WHEN `if`.
+        branches( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `case`.
+        case_statement( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `do`.
+        IF statement-value = 0.
+          loop( EXPORTING ir = ir head = `pass := int32(1); ; pass++` before = none start = none body = statement-body
+                CHANGING state = state lines = lines ).
+          RETURN.
         ENDIF.
+        " a numeric expression position of operand type i: a data object that does not convert ends the program
+        " (docs/spec/special_values.md, "Other statements")
+        READ TABLE ir-sources INTO source INDEX statement-value.
+        IF source-kind <> `substring` AND source-type = `i`.
+          times = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        ELSE.
+          from = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+          value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+          times = |abap.MustStatementInteger({ from }, { value })|.
+        ENDIF.
+        line = |times := { times }|.
+        APPEND line TO before.
+        " pass > 0 ends the loop after 2147483647 passes, where pass++ wraps
+        loop( EXPORTING ir = ir head = `pass := int32(1); pass > 0 && pass <= times; pass++` before = before
+                        start = none body = statement-body
+              CHANGING state = state lines = lines ).
+      WHEN `while`.
+        value = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
+        line = |if !{ value } \{|.
+        APPEND line TO start.
+        line = |\tbreak|.
+        APPEND line TO start.
+        line = `}`.
+        APPEND line TO start.
+        loop( EXPORTING ir = ir head = `pass := int32(1); ; pass++` before = none start = start body = statement-body
+              CHANGING state = state lines = lines ).
+      WHEN `exit`.
+        line = jump( EXPORTING kind = `break` CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `continue`.
+        line = jump( EXPORTING kind = `continue` CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `check`.
+        value = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
+        IF statement-leaves = `pass`.
+          go = jump( EXPORTING kind = `continue` CHANGING state = state ).
+        ELSE.
+          go = leave_block( CHANGING state = state ).
+        ENDIF.
+        line = |if !{ value } \{|.
+        APPEND line TO lines.
+        line = |\t{ go }|.
+        APPEND line TO lines.
+        line = `}`.
+        APPEND line TO lines.
+      WHEN `return`.
+        line = leave( EXPORTING name = `r` depth = 0 kind = `return` loop = 0 CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `try`.
+        try_statement( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `retry`.
+        " RETRY is only allowed directly in a CATCH block (loops aside), so it returns from the CATCH literal
+        line = `return abap.Retry`.
         APPEND line TO lines.
       WHEN OTHERS.
-        RAISE EXCEPTION TYPE zabap2g_cx_compiler
-          EXPORTING text = |internal error in abap2go: statement { statement-kind } is not emitted|.
+        internal_error( |statement { statement-kind } is not emitted| ).
     ENDCASE.
+  ENDMETHOD.
+
+  METHOD move.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE string.
+    DATA name TYPE string.
+    DATA from TYPE string.
+    DATA to TYPE string.
+    DATA set TYPE string.
+
+    READ TABLE ir-sources INTO target INDEX statement-variable.
+    READ TABLE ir-sources INTO source INDEX statement-value.
+    value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    IF target-kind = `variable` AND source-kind <> `substring` AND same_type( a = source b = target ) = abap_true.
+      name = go_name( target ).
+      go = |{ name } = { value }|.
+      RETURN.
+    ENDIF.
+    " the value an exception leaves in the target is stored before it is raised
+    from = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    IF target-kind = `variable`.
+      name = go_name( target ).
+      to = go_type_value( target ).
+      go = |abap.Move(&{ name }, { from }, { value }, { to })|.
+    ELSE.
+      set = assign( EXPORTING ir = ir target = statement-variable value = `r` CHANGING state = state ).
+      to = type_value( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+      go = |abap.MoveTo(func(r string) \{ { set } \}, { from }, { value }, { to })|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD case_statement.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA base TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE zabap2g_ir=>ty_list.
+    DATA name TYPE string.
+    DATA off TYPE string.
+    DATA len TYPE string.
+    DATA type_value TYPE string.
+    DATA base_name TYPE string.
+    DATA has_length TYPE string.
+    DATA line TYPE string.
+    DATA after TYPE string.
+
+    READ TABLE ir-sources INTO operand INDEX statement-value.
+    READ TABLE ir-lists INTO entry INDEX statement-body.
+    after = ``.
+    IF entry-first <> 0 AND operand-kind = `substring`.
+      READ TABLE ir-sources INTO base INDEX operand-base.
+      IF base-type <> `string` AND base-type <> `xstring`.
+        name = temporary( id = statement-value state = state ).
+        " a bound not given is the constant 0
+        off = `0`.
+        IF operand-offset <> 0.
+          off = to_i( EXPORTING ir = ir id = operand-offset CHANGING state = state ).
+        ENDIF.
+        len = `0`.
+        IF operand-sub_length <> 0.
+          len = to_i( EXPORTING ir = ir id = operand-sub_length CHANGING state = state ).
+        ENDIF.
+        line = |{ name }Off, { name }Len := int32({ off }), int32({ len })|.
+        APPEND line TO lines.
+        type_value = go_type_value( base ).
+        base_name = go_name( base ).
+        has_length = `false`.
+        IF operand-sub_length <> 0.
+          has_length = `true`.
+        ENDIF.
+        after = |abap.Substring({ type_value }, { base_name }, { name }Off, { name }Len, { has_length })|.
+        after = |{ name }T, { name } = { after }|.
+      ENDIF.
+    ENDIF.
+    block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = lines ).
+    IF after IS NOT INITIAL.
+      APPEND after TO lines.
+    ENDIF.
+    branches( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+  ENDMETHOD.
+
+  METHOD branches.
+    DATA branch TYPE zabap2g_ir=>ty_branch.
+    DATA comparison TYPE zabap2g_ir=>ty_condition.
+    DATA next TYPE i.
+    DATA value TYPE i.
+    DATA go TYPE string.
+    DATA part TYPE string.
+    DATA line TYPE string.
+    DATA body TYPE ty_strings.
+
+    IF statement-branches = 0.
+      IF statement-otherwise <> 0.
+        block( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = lines ).
+      ENDIF.
+      RETURN.
+    ENDIF.
+    next = statement-branches.
+    WHILE next <> 0.
+      READ TABLE ir-branches INTO branch INDEX next.
+      IF statement-kind = `if`.
+        go = condition( EXPORTING ir = ir id = branch-condition CHANGING state = state ).
+      ELSE.
+        " the values of a WHEN, each compared with the operand
+        go = ``.
+        value = branch-condition.
+        WHILE value <> 0.
+          part = condition( EXPORTING ir = ir id = value CHANGING state = state ).
+          IF value = branch-condition.
+            go = part.
+          ELSE.
+            go = |{ go } \|\| { part }|.
+          ENDIF.
+          READ TABLE ir-conditions INTO comparison INDEX value.
+          value = comparison-next.
+        ENDWHILE.
+      ENDIF.
+      IF next = statement-branches.
+        line = |if { go } \{|.
+      ELSE.
+        line = |\} else if { go } \{|.
+      ENDIF.
+      APPEND line TO lines.
+      CLEAR body.
+      block( EXPORTING ir = ir list = branch-body CHANGING state = state lines = body ).
+      add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
+      next = branch-next.
+    ENDWHILE.
+    IF statement-otherwise <> 0.
+      line = `} else {`.
+      APPEND line TO lines.
+      CLEAR body.
+      block( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = body ).
+      add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
+    ENDIF.
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD loop.
+    DATA entry TYPE ty_loop.
+    DATA index TYPE i.
+    DATA inner TYPE ty_strings.
+    DATA pass TYPE ty_strings.
+    DATA line TYPE string.
+
+    state-labels = state-labels + 1.
+    entry-number = state-labels.
+    entry-used = abap_false.
+    entry-depth = state-escape_depth.
+    APPEND entry TO state-loops.
+    index = lines( state-loops ).
+    inner = start.
+    block( EXPORTING ir = ir list = body CHANGING state = state lines = inner ).
+    READ TABLE state-loops INTO entry INDEX index.
+    DELETE state-loops INDEX index.
+
+    line = `{`.
+    APPEND line TO lines.
+    line = |\tsaved := session.Sy.Index|.
+    APPEND line TO lines.
+    add_lines( EXPORTING more = before prefix = |\t| CHANGING lines = lines ).
+    IF entry-used = abap_true.
+      line = |\tloop{ entry-number }:|.
+      APPEND line TO lines.
+    ENDIF.
+    line = |\tfor { head } \{|.
+    APPEND line TO lines.
+    line = `session.Sy.Index = pass`.
+    APPEND line TO pass.
+    LOOP AT inner INTO line.
+      APPEND line TO pass.
+    ENDLOOP.
+    add_lines( EXPORTING more = pass prefix = |\t\t| CHANGING lines = lines ).
+    line = |\t\}|.
+    APPEND line TO lines.
+    line = |\tsession.Sy.Index = saved|.
+    APPEND line TO lines.
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD try_statement.
+    DATA level TYPE i.
+    DATA body TYPE ty_strings.
+    DATA body_closure TYPE ty_strings.
+    DATA handler TYPE ty_strings.
+    DATA handler_body TYPE ty_strings.
+    DATA cleanup TYPE ty_strings.
+    DATA catches TYPE ty_strings.
+    DATA call TYPE ty_strings.
+    DATA cases TYPE ty_strings.
+    DATA names TYPE ty_strings.
+    DATA classes TYPE ty_strings.
+    DATA branch TYPE zabap2g_ir=>ty_branch.
+    DATA escape TYPE ty_escape.
+    DATA target TYPE ty_target.
+    DATA next TYPE i.
+    DATA k TYPE i.
+    DATA count TYPE i.
+    DATA name TYPE string.
+    DATA class TYPE string.
+    DATA text TYPE string.
+    DATA clause TYPE string.
+    DATA line TYPE string.
+    DATA go TYPE string.
+    DATA returns TYPE abap_bool.
+
+    state-escape_depth = state-escape_depth + 1.
+    level = state-escape_depth.
+    block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
+    closure( EXPORTING head = `func() string` body = body CHANGING lines = body_closure ).
+    IF statement-branches = 0.
+      line = `nil`.
+      APPEND line TO handler.
+    ELSE.
+      line = `switch k {`.
+      APPEND line TO handler_body.
+      k = 0.
+      next = statement-branches.
+      WHILE next <> 0.
+        READ TABLE ir-branches INTO branch INDEX next.
+        line = |case { k }:|.
+        APPEND line TO handler_body.
+        CLEAR body.
+        block( EXPORTING ir = ir list = branch-body CHANGING state = state lines = body ).
+        add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = handler_body ).
+        k = k + 1.
+        next = branch-next.
+      ENDWHILE.
+      line = `}`.
+      APPEND line TO handler_body.
+      closure( EXPORTING head = `func(k int) string` body = handler_body CHANGING lines = handler ).
+    ENDIF.
+    IF statement-otherwise = 0.
+      line = `nil`.
+      APPEND line TO cleanup.
+    ELSE.
+      line = `func() {`.
+      APPEND line TO cleanup.
+      CLEAR body.
+      block( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = body ).
+      add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = cleanup ).
+      line = `}`.
+      APPEND line TO cleanup.
+    ENDIF.
+    LOOP AT state-escapes INTO escape WHERE level = level.
+      APPEND escape-name TO names.
+    ENDLOOP.
+    DELETE state-escapes WHERE level = level.
+    state-escape_depth = state-escape_depth - 1.
+
+    IF statement-branches = 0.
+      text = `nil`.
+    ELSE.
+      text = ``.
+      next = statement-branches.
+      WHILE next <> 0.
+        READ TABLE ir-branches INTO branch INDEX next.
+        CLEAR classes.
+        SPLIT branch-classes AT `,` INTO TABLE classes.
+        clause = ``.
+        LOOP AT classes INTO class.
+          IF clause IS INITIAL.
+            clause = |"{ class }"|.
+          ELSE.
+            clause = |{ clause }, "{ class }"|.
+          ENDIF.
+        ENDLOOP.
+        clause = |\{{ clause }\}|.
+        IF text IS INITIAL.
+          text = clause.
+        ELSE.
+          text = |{ text }, { clause }|.
+        ENDIF.
+        next = branch-next.
+      ENDWHILE.
+      text = |[][]string\{{ text }\}|.
+    ENDIF.
+    APPEND text TO catches.
+
+    line = `session.Try(`.
+    APPEND line TO call.
+    argument( EXPORTING arg = body_closure separator = `` CHANGING lines = call ).
+    argument( EXPORTING arg = catches separator = `, ` CHANGING lines = call ).
+    argument( EXPORTING arg = handler separator = `, ` CHANGING lines = call ).
+    argument( EXPORTING arg = cleanup separator = `, ` CHANGING lines = call ).
+    count = lines( call ).
+    READ TABLE call INTO line INDEX count.
+    line = |{ line })|.
+    MODIFY call FROM line INDEX count.
+    IF lines( names ) = 0.
+      add_lines( EXPORTING more = call prefix = `` CHANGING lines = lines ).
+      RETURN.
+    ENDIF.
+
+    returns = abap_false.
+    LOOP AT names INTO name.
+      READ TABLE state-targets INTO target WITH TABLE KEY name = name.
+      IF target-depth = state-escape_depth.
+        line = |case "{ name }":|.
+        APPEND line TO cases.
+        go = jump_here( EXPORTING kind = target-kind loop = target-loop CHANGING state = state ).
+        line = |\t{ go }|.
+        APPEND line TO cases.
+      ELSE.
+        escape-level = state-escape_depth.
+        escape-name = name.
+        INSERT escape INTO TABLE state-escapes.
+        returns = abap_true.
+      ENDIF.
+    ENDLOOP.
+    IF returns = abap_true.
+      line = `default:`.
+      APPEND line TO cases.
+      line = |\treturn j|.
+      APPEND line TO cases.
+    ENDIF.
+    READ TABLE call INTO line INDEX 1.
+    line = |if j := { line }|.
+    MODIFY call FROM line INDEX 1.
+    count = lines( call ).
+    READ TABLE call INTO line INDEX count.
+    line = |{ line }; j != "" \{|.
+    MODIFY call FROM line INDEX count.
+    add_lines( EXPORTING more = call prefix = `` CHANGING lines = lines ).
+    line = |\tswitch j \{|.
+    APPEND line TO lines.
+    add_lines( EXPORTING more = cases prefix = |\t| CHANGING lines = lines ).
+    line = |\t\}|.
+    APPEND line TO lines.
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD closure.
+    DATA line TYPE string.
+
+    line = |{ head } \{|.
+    APPEND line TO lines.
+    add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
+    line = |\treturn ""|.
+    APPEND line TO lines.
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD argument.
+    DATA line TYPE string.
+    DATA first TYPE string.
+    DATA count TYPE i.
+
+    count = lines( lines ).
+    READ TABLE lines INTO line INDEX count.
+    READ TABLE arg INTO first INDEX 1.
+    line = line && separator && first.
+    MODIFY lines FROM line INDEX count.
+    LOOP AT arg INTO line FROM 2.
+      APPEND line TO lines.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD leave.
+    DATA target TYPE ty_target.
+    DATA escape TYPE ty_escape.
+
+    IF depth < state-escape_depth.
+      target-name = name.
+      target-depth = depth.
+      target-kind = kind.
+      target-loop = loop.
+      DELETE state-targets WHERE name = name.
+      INSERT target INTO TABLE state-targets.
+      escape-level = state-escape_depth.
+      escape-name = name.
+      INSERT escape INTO TABLE state-escapes.
+      go = |return "{ name }"|.
+      RETURN.
+    ENDIF.
+    go = jump_here( EXPORTING kind = kind loop = loop CHANGING state = state ).
+  ENDMETHOD.
+
+  METHOD jump_here.
+    DATA entry TYPE ty_loop.
+
+    CASE kind.
+      WHEN `break` OR `continue`.
+        READ TABLE state-loops INTO entry INDEX loop.
+        entry-used = abap_true.
+        MODIFY state-loops FROM entry INDEX loop.
+        go = |{ kind } loop{ entry-number }|.
+      WHEN `return`.
+        go = `return`.
+      WHEN OTHERS.
+        state-block_used = abap_true.
+        go = |break block{ state-block_number }|.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD jump.
+    DATA entry TYPE ty_loop.
+    DATA index TYPE i.
+    DATA name TYPE string.
+
+    index = lines( state-loops ).
+    IF index = 0.
+      internal_error( `EXIT, CONTINUE or CHECK outside a loop` ).
+    ENDIF.
+    READ TABLE state-loops INTO entry INDEX index.
+    name = |{ kind(1) }{ entry-number }|.
+    go = leave( EXPORTING name = name depth = entry-depth kind = kind loop = index CHANGING state = state ).
+  ENDMETHOD.
+
+  METHOD leave_block.
+    DATA name TYPE string.
+
+    IF state-block_last = abap_true.
+      go = leave( EXPORTING name = `r` depth = 0 kind = `return` loop = 0 CHANGING state = state ).
+      RETURN.
+    ENDIF.
+    name = |k{ state-block_number }|.
+    go = leave( EXPORTING name = name depth = 0 kind = `block` loop = 0 CHANGING state = state ).
+  ENDMETHOD.
+
+  METHOD condition.
+    DATA row TYPE zabap2g_ir=>ty_condition.
+    DATA left TYPE zabap2g_ir=>ty_source.
+    DATA right TYPE zabap2g_ir=>ty_source.
+    DATA hoisted TYPE ty_strings.
+    DATA op TYPE string.
+    DATA a TYPE string.
+    DATA b TYPE string.
+    DATA ta TYPE string.
+    DATA tb TYPE string.
+    DATA joined TYPE string.
+
+    READ TABLE ir-conditions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `compare`.
+        op = go_compare( row-op ).
+        READ TABLE ir-sources INTO left INDEX row-left.
+        READ TABLE ir-sources INTO right INDEX row-right.
+        IF left-kind = `variable` AND left-type = `f` AND right-kind = `variable` AND right-type = `f`.
+          " a NaN orders two statically typed f otherwise than other data objects (docs/spec/special_values.md)
+          a = operand( EXPORTING source = left CHANGING state = state ).
+          b = operand( EXPORTING source = right CHANGING state = state ).
+          go = |(abap.CompareFloat({ a }, { b }) { op } 0)|.
+          RETURN.
+        ENDIF.
+        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+        hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        tb = type_value( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        go = |(abap.MustCompare({ ta }, { a }, { tb }, { b }) { op } 0)|.
+        IF lines( hoisted ) > 0.
+          joined = concat_lines_of( table = hoisted sep = `; ` ).
+          go = |func() bool \{ { joined }; return { go } \}()|.
+        ENDIF.
+      WHEN `not`.
+        a = condition( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        go = |!{ a }|.
+      WHEN `and`.
+        a = condition( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        b = condition( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        go = |({ a } && { b })|.
+      WHEN `or`.
+        a = condition( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        b = condition( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        go = |({ a } \|\| { b })|.
+      WHEN `equiv`.
+        a = condition( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        b = condition( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        go = |({ a } == { b })|.
+      WHEN OTHERS.
+        internal_error( |condition { row-kind } is not emitted| ).
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD go_compare.
+    CASE op.
+      WHEN `=`.
+        go = `==`.
+      WHEN `<>`.
+        go = `!=`.
+      WHEN OTHERS.
+        go = op.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD add_lines.
+    DATA line TYPE string.
+
+    LOOP AT more INTO line.
+      line = prefix && line.
+      APPEND line TO lines.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD list_text.
@@ -424,6 +1173,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA name TYPE string.
     DATA line TYPE string.
 
+    IF id = 0.
+      RETURN.
+    ENDIF.
     READ TABLE ir-sources INTO source INDEX id.
     IF source-kind <> `substring`.
       RETURN.
@@ -453,9 +1205,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       has_length = `true`.
     ENDIF.
     line = |abap.Substring({ type_value }, { base_name }, { off }, { len }, { has_length })|.
-    line = |{ indent }{ name }T, { name } := { line }|.
+    line = |{ name }T, { name } := { line }|.
     APPEND line TO lines.
-    line = |{ indent }_, _ = { name }T, { name }|.
+    line = |_, _ = { name }T, { name }|.
     APPEND line TO lines.
   ENDMETHOD.
 
@@ -464,8 +1216,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     READ TABLE state-temporaries INTO entry WITH TABLE KEY source = id.
     IF sy-subrc <> 0.
-      RAISE EXCEPTION TYPE zabap2g_cx_compiler
-        EXPORTING text = `internal error in abap2go: subfield or function not computed before its use`.
+      internal_error( `subfield or function not computed before its use` ).
     ENDIF.
     name = entry-name.
   ENDMETHOD.
@@ -584,8 +1335,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `utclong`.
         go = `abap.Utclong`.
       WHEN OTHERS.
-        RAISE EXCEPTION TYPE zabap2g_cx_compiler
-          EXPORTING text = |internal error in abap2go: type { source-type } has no Go type|.
+        internal_error( |type { source-type } has no Go type| ).
     ENDCASE.
   ENDMETHOD.
 
@@ -624,8 +1374,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `utclong`.
         go = `abap.TypeUtclong`.
       WHEN OTHERS.
-        RAISE EXCEPTION TYPE zabap2g_cx_compiler
-          EXPORTING text = |internal error in abap2go: type { source-type } has no abap.Type|.
+        internal_error( |type { source-type } has no abap.Type| ).
     ENDCASE.
   ENDMETHOD.
 
@@ -685,5 +1434,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       go = `false`.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD internal_error.
+    RAISE EXCEPTION TYPE zabap2g_cx_compiler
+      EXPORTING text = |internal error in abap2go: { message }|.
   ENDMETHOD.
 ENDCLASS.
