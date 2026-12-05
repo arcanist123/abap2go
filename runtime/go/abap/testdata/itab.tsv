@@ -3,8 +3,9 @@
 # Operands: name=type value. Types: i, string, s (a structure of k TYPE string, n TYPE i, f TYPE abap_bool), std
 # (STANDARD TABLE OF s WITH EMPTY KEY), strs (STANDARD TABLE OF string WITH EMPTY KEY), uk and nk (SORTED TABLE OF s WITH
 # UNIQUE KEY k and WITH NON-UNIQUE KEY k), un and nn (the same WITH ... KEY n), ukn (WITH UNIQUE KEY k n) and nkn (WITH
-# NON-UNIQUE KEY n k). Values: an i as [5], a string as [text], a structure as {[k] n [f]}, a table as <row row ...> with
-# its rows in the order the table holds them, a row of strs as [text]. A table is filled row by row: a standard table
+# NON-UNIQUE KEY n k), ds (a structure of k TYPE string, t TYPE std, l TYPE strs, u TYPE uk). Values: an i as [5], a
+# string as [text], a structure as {[k] n [f]}, a ds as {[k] <t> <l> <u>}, a table as <row row ...> with its rows in the
+# order the table holds them, a row of strs as [text]. A table is filled row by row: a standard table
 # with APPEND from the first row, a sorted table with INSERT ... INTO TABLE from the last row, so that rows of equal
 # key keep the order given.
 # Expected: every operand after the statements, name=value in the order of the operands, then " sy-subrc=<n>" where the

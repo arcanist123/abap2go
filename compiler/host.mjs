@@ -6,9 +6,7 @@
 // (npm run build:abap) and writes the Go source to stdout. A root the compiler refuses ends with exit code 3 and the
 // text of the exception on stderr. The Go main that replaces this host once the compiler is compiled keeps the
 // same interface.
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { pathToFileURL } from "node:url";
+import { abapClass, dumpFiles } from "./transpiled.mjs";
 
 const REFUSED = 3;
 
@@ -18,18 +16,8 @@ if (dumpDir === undefined || root === undefined || flags.some(f => f !== "--cell
   process.exit(2);
 }
 
-const transpiled = path.join(import.meta.dirname, "..", "build", "abap");
-await import(pathToFileURL(path.join(transpiled, "init.mjs")).href);
-const { zabap2g_compiler: compiler } =
-  await import(pathToFileURL(path.join(transpiled, "project", "zabap2g_compiler.clas.mjs")).href);
-
-const files = compiler.ty_files.clone();
-for (const name of fs.readdirSync(dumpDir).filter(n => n.endsWith(".tsv")).sort()) {
-  const file = compiler.ty_file.clone();
-  file.get().name.set(name);
-  file.get().text.set(fs.readFileSync(path.join(dumpDir, name), "utf-8"));
-  abap.statements.insertInternal({ data: file, table: files });
-}
+const compiler = await abapClass("zabap2g_compiler");
+const files = dumpFiles(dumpDir);
 
 let go;
 try {
