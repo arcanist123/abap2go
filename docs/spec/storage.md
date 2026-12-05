@@ -146,6 +146,21 @@ between compatible types, the same component types in the same order (`abap.Comp
 There is no byte layout, as for the elementary kinds ([aot_for_abap.md](../aot_for_abap.md), "Storage"): what
 depends on one, moves between structures of other types included, is not compiled.
 
+## Internal tables
+
+A table type (2026-12-05, the internal tables of [tables.md](tables.md)) is an `abap.Type` of kind `KindTable` whose
+`Table` gives the row type, whether the table is sorted and, for a sorted table, its primary key: the positions of
+the key components in the structured row, in the order of the key definition, and whether the key is unique. A
+standard table has the empty key. Length and decimals are 0. A value is an `*abap.Table`, its rows in a Go slice in
+the order the table holds them, each in the representation of the row type; the initial value has no row.
+
+A `Table` is changed in place by the table statements (`runtime/go/abap/table.go`), so, as for a `Struct`, no two
+data objects share one: a move copies it (`abap.CopyTable`), and so do reading a row into a work area and putting a
+work area into the table. A table component of a structure is copied with the structure. Two table types are
+compatible when they are of the same kind with the same key and compatible row types. A sorted table finds a key by
+binary search over its rows; an `i` component compares by its value, a text component by its UTF-16 code units,
+which the big-endian storage orders as Go orders strings.
+
 ## The check
 
 `abap.CheckType` reports a type that no data object can have, `abap.CheckValue` a value that is not in the Go
@@ -162,6 +177,7 @@ representation of its type or breaks an invariant above:
 | `decfloat16`, `decfloat34` | the coefficient and the exponent within the format |
 | `utclong` | 0 to the largest value |
 | structure | components, each with a name of its own and a type of a data object; a value per component, each checked by its type |
+| table | a row type of a data object; a sorted table with a key of distinct components of type `i`, `string` or `c` of its structured row, a standard table with none; each row checked by the row type, a sorted table's rows in the order of the key, no two equal keys for a unique key |
 
 The runners of the rule tables call it **after each cell**, for the operands of the cell and for the value it leaves,
 the one a target is left with after an exception included: the Go test runners on the generic path, and the programs

@@ -30,6 +30,7 @@ var storageTypes = []Type{
 	TypeX(1), TypeX(maxByteLength), TypeXString, TypeI, TypeInt8, TypeB, TypeS,
 	TypeP(1, 0), TypeP(1, 14), TypeP(16, 0), TypeP(16, 14), TypeF, TypeDecfloat16, TypeDecfloat34, TypeUtclong,
 	Structure(Component{Name: "k", Type: TypeString}, Component{Name: "n", Type: TypeI}, Component{Name: "f", Type: TypeC(1)}),
+	StandardTable(TypeString),
 }
 
 func TestInitialValues(t *testing.T) {
@@ -130,6 +131,16 @@ func TestCheckValue(t *testing.T) {
 		{TypeUtclong, maxUtclong, true},
 		{TypeUtclong, maxUtclong + 1, false},
 		{TypeUtclong, Utclong(-1), false},
+		{StandardTable(TypeString), &Table{Rows: []any{text("b"), text("a"), text("a")}}, true},
+		{StandardTable(TypeString), &Table{Rows: []any{"a"}}, false},
+		{StandardTable(TypeString), (*Table)(nil), false},
+		{StandardTable(TypeString), Struct{}, false},
+		{SortedTable(cellS, false, "k"), &Table{Rows: []any{
+			Struct{text("a"), int32(2), text(" ")}, Struct{text("a"), int32(1), text(" ")}}}, true},
+		{SortedTable(cellS, true, "k"), &Table{Rows: []any{
+			Struct{text("a"), int32(2), text(" ")}, Struct{text("a"), int32(1), text(" ")}}}, false},
+		{SortedTable(cellS, false, "n"), &Table{Rows: []any{
+			Struct{text("a"), int32(2), text(" ")}, Struct{text("a"), int32(1), text(" ")}}}, false},
 		// types
 		{TypeC(0), "", false},
 		{TypeC(maxTextLength + 1), "", false},
@@ -138,6 +149,11 @@ func TestCheckValue(t *testing.T) {
 		{TypeP(8, 15), Packed{}, false},
 		{Type{Kind: KindI, Length: 4}, int32(0), false},
 		{Type{Kind: KindD}, text(""), false},
+		{Type{Kind: KindTable}, &Table{}, false},
+		{Type{Kind: KindTable, Table: &TableType{Row: TypeString, Sorted: true}}, &Table{}, false},
+		{Type{Kind: KindTable, Table: &TableType{Row: TypeString, Key: []int{0}}}, &Table{}, false},
+		{Type{Kind: KindTable, Table: &TableType{Row: cellS, Sorted: true, Key: []int{0, 0}}}, &Table{}, false},
+		{Type{Kind: KindTable, Table: &TableType{Row: TypeC(0)}}, &Table{}, false},
 		{Type{}, nil, false},
 	}
 	for _, c := range cases {

@@ -144,6 +144,8 @@ func Notation(t Type, v any) string {
 		return formatUtclong(v.(Utclong))
 	case KindStruct:
 		return structNotation(t, v.(Struct))
+	case KindTable:
+		return tableNotation(t, v.(*Table))
 	}
 	panic(t)
 }

@@ -47,6 +47,11 @@ func CheckType(t Type) error {
 			return fmt.Errorf("a structure with length %d and decimals %d", t.Length, t.Decimals)
 		}
 		return checkStructType(t)
+	case KindTable:
+		if t.Length != 0 || t.Decimals != 0 || t.Struct != nil {
+			return fmt.Errorf("a table with length %d and decimals %d", t.Length, t.Decimals)
+		}
+		return checkTableType(t)
 	default:
 		return fmt.Errorf("%v is not an elementary kind", t.Kind)
 	}
@@ -64,8 +69,11 @@ func CheckValue(t Type, v any) error {
 	if err := CheckType(t); err != nil {
 		return err
 	}
-	if t.Kind == KindStruct {
+	switch t.Kind {
+	case KindStruct:
 		return checkStruct(t, v)
+	case KindTable:
+		return checkTable(t, v)
 	}
 	ok := false
 	switch t.Kind {
