@@ -141,7 +141,10 @@ Steps, in this order; each leaves `npm test` passing:
        and, for the runner of the cells, one function per cell. With `ABAP2GO_COMPILER=abap`, every test of `test/`
        passes
      - [ ] the ABAP compiler as the one `npm test` runs, CI running the transpiler, and the TypeScript lowering and
-       emitter deleted
+       emitter deleted. On the transpiler each ABAP field of the dump is an object of its own: a program of 2,000
+       cells of `describe_field.tsv` (4.1 million nodes) needs about 10 GB of heap, more than Node's default and than
+       a CI runner holds for three builds. The cells runner builds fewer cells per program (about 500) while the
+       compiler runs on the transpiler, and back to 2,000 once it is compiled to Go
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
    step 1 pass on the generic path.
