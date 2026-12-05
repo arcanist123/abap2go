@@ -188,7 +188,11 @@ Steps, in this order; each leaves `npm test` passing:
          row type, `sy-subrc` as a source (`session.Sy.Subrc`, which `INSERT` sets). `test/cells/tables.ts` runs
          `structure.tsv` and `itab.tsv` with one runner, the tables filled as the generic path fills them: 113 of
          the 413 cells of `itab.tsv` and 30 of the 43 of `structure.tsv` pass end to end, none differs
-       - [ ] `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` and `lines( )`
+       - [x] `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` and `lines( )` (2026-12-05): `READ TABLE itab INTO wa` or
+         `TRANSPORTING NO FIELDS` with `INDEX n` or `WITH TABLE KEY` and the full key of a sorted table, `MODIFY itab
+         FROM wa INDEX n` of a standard table, `DELETE itab INDEX n`, `LOOP AT itab INTO wa [FROM n]` and `lines( )`
+         in arithmetic expressions and conditions, each with `sy-subrc` as the generic path sets it. 366 of the 413
+         cells of `itab.tsv` and 39 of the 43 of `structure.tsv` pass end to end, none differs
        - [ ] `SPLIT … INTO TABLE`, `concat_lines_of( )` and the cells of `structure.tsv` with table components
 4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
    end, until it compiles its own source.

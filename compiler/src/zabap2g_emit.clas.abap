@@ -189,15 +189,41 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A loop that sets sy-index to the number of each pass and back to its value before the loop when it ends. head
     "! is the for clause, before the lines ahead of the loop, start the lines at the start of each pass after
-    "! sy-index is set.
+    "! sy-index is set, after the lines behind the loop. Where sets_index is not set (LOOP AT), sy-index is left alone.
     CLASS-METHODS loop
       IMPORTING ir     TYPE zabap2g_ir=>ty_ir
                 head   TYPE string
                 before TYPE ty_strings
                 start  TYPE ty_strings
+                after  TYPE ty_strings
+                sets_index TYPE abap_bool
                 body   TYPE i
       CHANGING  state  TYPE ty_state
                 lines  TYPE ty_strings.
+
+    "! READ TABLE: the row, a copy, into the work area where one is found, and sy-subrc.
+    CLASS-METHODS read_table
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! LOOP AT itab INTO wa [FROM n]: the rows from n on up to the last one there is before each pass, each a copy in
+    "! the work area; sy-subrc 0 after the loop where it made a pass, 4 where it made none.
+    CLASS-METHODS loop_at
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! The assignment of row, a Go expression of type any that holds a value of the row type, to the work area
+    "! target, a row of the sources.
+    CLASS-METHODS row_assignment
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                target    TYPE i
+                row       TYPE string
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
 
     "! TRY as abap.Session.Try (runtime/go/abap/try.go). Its blocks are function literals, so the jumps that leave
     "! them come back as names: after the TRY, a jump whose target is in the same literal is made there, any other
@@ -697,7 +723,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         " the subfields first, the target's before the source's
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
-      WHEN `append` OR `insert`.
+      WHEN `append` OR `insert` OR `modify`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `calculate`.
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
@@ -756,6 +782,35 @@ CLASS zabap2g_emit IMPLEMENTATION.
         value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
         line = |session.Sy.Subrc = abap.TableInsert({ from }, { go }, { value })|.
         APPEND line TO lines.
+      WHEN `read`.
+        read_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `modify` OR `delete`.
+        go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+        from = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
+        IF statement-kind = `modify`.
+          value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+          line = |rc, err := abap.TableModify({ go }, { value }, { from })|.
+        ELSE.
+          line = |rc, err := abap.TableDelete({ go }, { from })|.
+        ENDIF.
+        " a runtime error panics, to be caught by a TRY or end the program, as the Must functions do
+        go = line.
+        line = `{`.
+        APPEND line TO lines.
+        line = |\t{ go }|.
+        APPEND line TO lines.
+        line = |\tif err != nil \{|.
+        APPEND line TO lines.
+        line = |\t\tpanic(err)|.
+        APPEND line TO lines.
+        line = |\t\}|.
+        APPEND line TO lines.
+        line = |\tsession.Sy.Subrc = rc|.
+        APPEND line TO lines.
+        line = `}`.
+        APPEND line TO lines.
+      WHEN `loop`.
+        loop_at( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `clear`.
         READ TABLE ir-sources INTO source INDEX statement-variable.
         go = go_name( source ).
@@ -777,7 +832,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         case_statement( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `do`.
         IF statement-value = 0 AND statement-expression = 0.
-          loop( EXPORTING ir = ir head = `pass := int32(1); ; pass++` before = none start = none body = statement-body
+          loop( EXPORTING ir = ir head = `pass := int32(1); ; pass++` before = none start = none after = none
+                          sets_index = abap_true body = statement-body
                 CHANGING state = state lines = lines ).
           RETURN.
         ENDIF.
@@ -798,7 +854,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO before.
         " pass > 0 ends the loop after 2147483647 passes, where pass++ wraps
         loop( EXPORTING ir = ir head = `pass := int32(1); pass > 0 && pass <= times; pass++` before = before
-                        start = none body = statement-body
+                        start = none after = none sets_index = abap_true body = statement-body
               CHANGING state = state lines = lines ).
       WHEN `while`.
         value = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
@@ -808,7 +864,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO start.
         line = `}`.
         APPEND line TO start.
-        loop( EXPORTING ir = ir head = `pass := int32(1); ; pass++` before = none start = start body = statement-body
+        loop( EXPORTING ir = ir head = `pass := int32(1); ; pass++` before = none start = start after = none
+                        sets_index = abap_true body = statement-body
               CHANGING state = state lines = lines ).
       WHEN `exit`.
         line = jump( EXPORTING kind = `break` CHANGING state = state ).
@@ -907,6 +964,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
         a = type_value( EXPORTING ir = ir id = row-source CHANGING state = state ).
         b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
         go = |abap.Strlen({ a }, { b })|.
+      WHEN `lines`.
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        go = |abap.Operand(abap.TypeI, abap.Lines({ b }))|.
       WHEN `binary`.
         CASE row-op.
           WHEN `+`.
@@ -956,7 +1016,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     READ TABLE ir-expressions INTO row INDEX id.
     CASE row-kind.
-      WHEN `operand` OR `strlen`.
+      WHEN `operand` OR `strlen` OR `lines`.
         hoist( EXPORTING ir = ir id = row-source CHANGING state = state lines = lines ).
       WHEN `binary` OR `ipow`.
         hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
@@ -1102,8 +1162,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     line = `{`.
     APPEND line TO lines.
-    line = |\tsaved := session.Sy.Index|.
-    APPEND line TO lines.
+    IF sets_index = abap_true.
+      line = |\tsaved := session.Sy.Index|.
+      APPEND line TO lines.
+    ENDIF.
     add_lines( EXPORTING more = before prefix = |\t| CHANGING lines = lines ).
     IF entry-used = abap_true.
       line = |\tloop{ entry-number }:|.
@@ -1111,18 +1173,126 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     line = |\tfor { head } \{|.
     APPEND line TO lines.
-    line = `session.Sy.Index = pass`.
-    APPEND line TO pass.
+    IF sets_index = abap_true.
+      line = `session.Sy.Index = pass`.
+      APPEND line TO pass.
+    ENDIF.
     LOOP AT inner INTO line.
       APPEND line TO pass.
     ENDLOOP.
     add_lines( EXPORTING more = pass prefix = |\t\t| CHANGING lines = lines ).
     line = |\t\}|.
     APPEND line TO lines.
-    line = |\tsession.Sy.Index = saved|.
-    APPEND line TO lines.
+    IF sets_index = abap_true.
+      line = |\tsession.Sy.Index = saved|.
+      APPEND line TO lines.
+    ENDIF.
+    add_lines( EXPORTING more = after prefix = |\t| CHANGING lines = lines ).
     line = `}`.
     APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD read_table.
+    DATA table TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
+    DATA go TYPE string.
+    DATA type_value TYPE string.
+    DATA value TYPE string.
+    DATA keys TYPE string.
+    DATA call TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-sources INTO table INDEX statement-variable.
+    go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+    IF statement-index <> 0.
+      value = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
+      call = |abap.TableReadIndex({ go }, { value })|.
+    ELSE.
+      next = statement-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        IF keys IS NOT INITIAL.
+          keys = keys && `, `.
+        ENDIF.
+        keys = keys && value.
+        next = argument-next.
+      ENDWHILE.
+      type_value = go_type_value( table ).
+      call = |abap.TableReadKey({ type_value }, { go }, []any\{{ keys }\})|.
+    ENDIF.
+    line = `{`.
+    APPEND line TO lines.
+    line = |\trow, rc := { call }|.
+    APPEND line TO lines.
+    line = |\tsession.Sy.Subrc = rc|.
+    APPEND line TO lines.
+    IF statement-target = 0.
+      line = |\t_ = row|.
+      APPEND line TO lines.
+    ELSE.
+      line = |\tif rc == 0 \{|.
+      APPEND line TO lines.
+      go = row_assignment( EXPORTING ir = ir target = statement-target row = `row` CHANGING state = state ).
+      line = |\t\t{ go }|.
+      APPEND line TO lines.
+      line = |\t\}|.
+      APPEND line TO lines.
+    ENDIF.
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD loop_at.
+    DATA before TYPE ty_strings.
+    DATA start TYPE ty_strings.
+    DATA after TYPE ty_strings.
+    DATA go TYPE string.
+    DATA from TYPE string.
+    DATA head TYPE string.
+    DATA line TYPE string.
+
+    go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+    IF statement-index = 0.
+      from = `1`.
+    ELSE.
+      from = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
+      from = |abap.TableLoopFrom({ from })|.
+    ENDIF.
+    line = `passed := false`.
+    APPEND line TO before.
+    line = `passed = true`.
+    APPEND line TO start.
+    line = row_assignment( EXPORTING ir = ir target = statement-target row = |abap.TableRow({ go }, pass)|
+                           CHANGING state = state ).
+    APPEND line TO start.
+    line = `if passed {`.
+    APPEND line TO after.
+    line = |\tsession.Sy.Subrc = 0|.
+    APPEND line TO after.
+    line = `} else {`.
+    APPEND line TO after.
+    line = |\tsession.Sy.Subrc = 4|.
+    APPEND line TO after.
+    line = `}`.
+    APPEND line TO after.
+    " the number of rows is looked at before each pass, so that rows appended in the loop are read too
+    head = |pass := { from }; pass <= int(abap.Lines({ go })); pass++|.
+    loop( EXPORTING ir = ir head = head before = before start = start after = after sets_index = abap_false
+                    body = statement-body
+          CHANGING state = state lines = lines ).
+  ENDMETHOD.
+
+  METHOD row_assignment.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA name TYPE string.
+    DATA type TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX target.
+    name = go_name( source ).
+    type = go_type( source ).
+    go = |{ name } = { row }.({ type })|.
   ENDMETHOD.
 
   METHOD try_statement.

@@ -143,9 +143,9 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
     "  FREE i.",
     "ENDFORM.",
   ), [
-    // the declaration of the table
+    // the declaration of the table, and the table of the loop
     [3, /itab: type .* is not compiled yet/],
-    [4, /Loop is not compiled yet/],
+    [4, /itab: type .* is not compiled yet/],
     [7, /statement Free/],
     [10, /Form is not compiled yet/],
     [11, /statement Free/],

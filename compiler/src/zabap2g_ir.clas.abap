@@ -58,6 +58,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - assert: ASSERT condition.
     "! - exit, continue, return, retry: as IRExit, IRContinue, IRReturn and IRRetry.
     "! - try: TRY with the list body, the CATCH clauses as branches and CLEANUP as otherwise (IRTry).
+    "! - append: APPEND value TO variable, a standard table; insert: INSERT value INTO TABLE variable, a sorted table.
+    "! - read: READ TABLE variable INTO target (0 for TRANSPORTING NO FIELDS), INDEX index or, with index 0, WITH
+    "!   TABLE KEY and the values of the key components, in the order of the key, as the chain of arguments.
+    "! - modify: MODIFY variable FROM value INDEX index, a standard table. delete: DELETE variable INDEX index.
+    "! - loop: LOOP AT variable INTO target [FROM index] with the list body; index 0 without FROM.
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.
@@ -71,6 +76,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES leaves TYPE string.
       TYPES expression TYPE i.
       TYPES label TYPE i.
+      TYPES target TYPE i.
+      TYPES index TYPE i.
+      TYPES arguments TYPE i.
     TYPES END OF ty_statement.
     TYPES ty_statements TYPE STANDARD TABLE OF ty_statement WITH EMPTY KEY.
 
@@ -116,6 +124,13 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES source TYPE i.
     TYPES END OF ty_expression.
     TYPES ty_expressions TYPE STANDARD TABLE OF ty_expression WITH EMPTY KEY.
+
+    "! An argument of a statement: source, a row of the sources; next the next argument, 0 for the last.
+    TYPES BEGIN OF ty_argument.
+      TYPES source TYPE i.
+      TYPES next TYPE i.
+    TYPES END OF ty_argument.
+    TYPES ty_arguments TYPE STANDARD TABLE OF ty_argument WITH EMPTY KEY.
 
     "! A component of a structured type: structure its number, name in lower case, and its type as in the sources
     "! (table: of a table component, its row of the tables). The components of a structure are rows one after the
@@ -171,6 +186,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES structures TYPE i.
       TYPES components TYPE ty_components.
       TYPES tables TYPE ty_tables.
+      TYPES arguments TYPE ty_arguments.
     TYPES END OF ty_ir.
 
     "! A new empty list.
@@ -201,6 +217,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING expression TYPE ty_expression
       CHANGING  ir         TYPE ty_ir
       RETURNING VALUE(id)  TYPE i.
+
+    "! Appends an argument to the chain that starts at first, which is set when the chain is empty (0).
+    CLASS-METHODS append_argument
+      IMPORTING source TYPE i
+      CHANGING  ir     TYPE ty_ir
+                first  TYPE i.
 
     "! Appends a branch to the chain that starts at first, which is set when the chain is empty (0).
     CLASS-METHODS append_branch
@@ -253,6 +275,30 @@ CLASS zabap2g_ir IMPLEMENTATION.
   METHOD add_expression.
     APPEND expression TO ir-expressions.
     id = lines( ir-expressions ).
+  ENDMETHOD.
+
+  METHOD append_argument.
+    DATA row TYPE ty_argument.
+    DATA id TYPE i.
+    DATA last TYPE i.
+    DATA before TYPE ty_argument.
+
+    row-source = source.
+    row-next = 0.
+    APPEND row TO ir-arguments.
+    id = lines( ir-arguments ).
+    IF first = 0.
+      first = id.
+      RETURN.
+    ENDIF.
+    last = first.
+    READ TABLE ir-arguments INTO before INDEX last.
+    WHILE before-next <> 0.
+      last = before-next.
+      READ TABLE ir-arguments INTO before INDEX last.
+    ENDWHILE.
+    before-next = id.
+    MODIFY ir-arguments FROM before INDEX last.
   ENDMETHOD.
 
   METHOD append_branch.

@@ -234,6 +234,23 @@ for (const [name, source, refused] of [
     "APPEND s TO x-t.", "APPEND s+1(2) TO x-t.", "APPEND `a` TO x-t.", "INSERT w INTO TABLE u.", "n = sy-subrc.",
     "IF sy-subrc <> 0.", "ENDIF.",
   ].join("\n"), false],
+  ["READ TABLE, MODIFY, DELETE, LOOP AT and lines( )", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k n.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
+    "DATA t TYPE std.", "DATA u TYPE srt.", "DATA w TYPE ty_row.", "DATA n TYPE i.", "DATA s TYPE string.",
+    "READ TABLE t INTO w INDEX n.", "READ TABLE t TRANSPORTING NO FIELDS INDEX 2.",
+    "READ TABLE u INTO w WITH TABLE KEY n = n k = s.", "MODIFY t FROM w INDEX 1.", "DELETE u INDEX n.",
+    "LOOP AT t INTO w FROM n.", "  IF w-n = 1.", "    CONTINUE.", "  ENDIF.", "  LOOP AT u INTO w.", "    EXIT.",
+    "  ENDLOOP.", "ENDLOOP.", "n = lines( t ).", "IF lines( u ) > 1.", "ENDIF.",
+  ].join("\n"), false],
+  ["table statements not compiled yet", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k n.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
+    "DATA t TYPE std.", "DATA u TYPE srt.", "DATA w TYPE ty_row.", "DATA c TYPE c LENGTH 2.", "DATA x TYPE string.",
+    "READ TABLE u INTO w WITH TABLE KEY k = x.", "READ TABLE u INTO w WITH TABLE KEY k = c n = 1.",
+    "READ TABLE t INTO w INDEX c.", "READ TABLE t INTO w WITH KEY k = x.",
+    "MODIFY u FROM w INDEX 1.", "DELETE t WHERE n = 1.", "LOOP AT t INTO w WHERE n = 1.", "ENDLOOP.",
+  ].join("\n"), true],
   ["APPEND and INSERT not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES END OF ty_row.",
     "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
