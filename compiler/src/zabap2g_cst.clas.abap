@@ -16,6 +16,13 @@ CLASS zabap2g_cst DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 kind      TYPE string
       RETURNING VALUE(id) TYPE i.
 
+    "! The first expression of that kind below a node, however deep, in the order of the source; 0 for none.
+    CLASS-METHODS first_expression
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                node      TYPE i
+                kind      TYPE string
+      RETURNING VALUE(id) TYPE i.
+
     "! The tokens of a node joined as abaplint's concatTokens does: a blank between two tokens unless the second
     "! starts on the row and at the column where the first ends.
     CLASS-METHODS concat_tokens
@@ -65,6 +72,28 @@ CLASS zabap2g_cst IMPLEMENTATION.
         id = child.
         RETURN.
       ENDIF.
+      child = row-next_sibling.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD first_expression.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA child TYPE i.
+
+    id = 0.
+    READ TABLE dump-nodes INTO row INDEX node.
+    child = row-first_child.
+    WHILE child <> 0.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `expression` AND row-kind = kind.
+        id = child.
+        RETURN.
+      ENDIF.
+      id = first_expression( dump = dump node = child kind = kind ).
+      IF id <> 0.
+        RETURN.
+      ENDIF.
+      READ TABLE dump-nodes INTO row INDEX child.
       child = row-next_sibling.
     ENDWHILE.
   ENDMETHOD.

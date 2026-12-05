@@ -4,23 +4,30 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
     TYPES ty_ids TYPE STANDARD TABLE OF i WITH EMPTY KEY.
 
-    "! An operand. kind: literal. type: the kind of its ABAP type (c, string, i, ...), length that of a c.
-    "! value: the characters of a text literal, the digits of an integer.
+    "! An operand. kind: literal, variable or system_field (sy-index). type: the kind of its ABAP type (c, string,
+    "! i, p, ...), as types.tsv names it; length: that of a c, n, x or p, 0 for the others; decimals: those of a p.
+    "! value: the characters of a text literal, the decimal digits of an integer, with its sign. empty: the text
+    "! field literal '', which holds one blank. name: a variable's ABAP name, lower case.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
       TYPES length TYPE i.
+      TYPES decimals TYPE i.
       TYPES value TYPE string.
+      TYPES empty TYPE abap_bool.
+      TYPES name TYPE string.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
-    "! A statement of a list. kind: list_write (WRITE [/] onto the basic list: new_line, value). next: the next
-    "! statement of the list, 0 for the last.
+    "! A statement of a list. next: the next statement of the list, 0 for the last. kind:
+    "! - list_write: WRITE [/] of value, a text literal or a string variable, onto the basic list; new_line for /.
+    "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.
       TYPES new_line TYPE abap_bool.
       TYPES value TYPE i.
+      TYPES variable TYPE i.
     TYPES END OF ty_statement.
     TYPES ty_statements TYPE STANDARD TABLE OF ty_statement WITH EMPTY KEY.
 

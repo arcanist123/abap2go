@@ -102,8 +102,13 @@ Steps, in this order; each leaves `npm test` passing:
        findings of what is not compiled, collected over all blocks as the TypeScript compiler does. Both compilers
        write the same Go, or refuse with the same text, for the example hello and the report cases of
        `test/abap_compiler.test.ts`. A class root and the cells are refused
-     - [ ] `DATA`, the variables and `WRITE` of a string variable, then the statements of `src/lower_block.ts`,
-       the conditions and the arithmetic, until every report test of `test/` compiles alike
+     - [x] `DATA` and the variables (2026-12-05): `DATA` of the elementary types with `VALUE` of a literal or
+       `VALUE IS INITIAL`, every variable declared ahead of the blocks with its start value, integer literals as `i`
+       or, beyond its range, `p` (told apart as text), the variables of the root found through the references of
+       the dump, constants, built-in data objects and other types refused, and `WRITE` of a variable declared with
+       the built-in type `string`
+     - [ ] the statements of `src/lower_block.ts` (moves first), subfields, the conditions and the arithmetic, until
+       every report test of `test/` compiles alike
      - [ ] the class root (`IF_OO_ADT_CLASSRUN`) and the cells
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
