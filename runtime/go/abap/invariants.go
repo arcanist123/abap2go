@@ -42,6 +42,11 @@ func CheckType(t Type) error {
 		// the decimals do not depend on the length: more of them than digits leave a value below 1
 		minLength, maxLength, maxDecimals = 1, maxPackedLength, maxPackedDecimals
 	case KindString, KindXString, KindI, KindInt8, KindB, KindS, KindF, KindDecfloat16, KindDecfloat34, KindUtclong:
+	case KindStruct:
+		if t.Length != 0 || t.Decimals != 0 {
+			return fmt.Errorf("a structure with length %d and decimals %d", t.Length, t.Decimals)
+		}
+		return checkStructType(t)
 	default:
 		return fmt.Errorf("%v is not an elementary kind", t.Kind)
 	}
@@ -58,6 +63,9 @@ func CheckType(t Type) error {
 func CheckValue(t Type, v any) error {
 	if err := CheckType(t); err != nil {
 		return err
+	}
+	if t.Kind == KindStruct {
+		return checkStruct(t, v)
 	}
 	ok := false
 	switch t.Kind {

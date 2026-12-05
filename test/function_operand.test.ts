@@ -149,8 +149,8 @@ const refusals: [string, RegExp][] = [
   ["strlen( s ) = u", /syntax check/],
   ["abs( i ) = u", /syntax check/],
   // not compiled yet
-  ["boolc( two = 2 ) = 'X'", /only a literal, a variable or a subfield|syntax check/],
-  ["xsdbool( two = 2 ) = 'X'", /only a literal, a variable or a subfield|syntax check/],
+  ["boolc( two = 2 ) = 'X'", /only a literal, a variable, a component or a subfield|syntax check/],
+  ["xsdbool( two = 2 ) = 'X'", /only a literal, a variable, a component or a subfield|syntax check/],
 ];
 for (const [condition, refused] of refusals) {
   test(`function operands refused: ${condition}`, () => {

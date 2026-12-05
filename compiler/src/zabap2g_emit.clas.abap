@@ -349,7 +349,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(same) TYPE abap_bool.
 
     "! A variable's Go name: a prefix, so no ABAP name collides with a Go keyword or the generated names, and every
-    "! character other than a to z, 0 to 9 and _ as _.
+    "! character other than a to z, 0 to 9 and _ as _. Of a component, its element in the Struct of its variable,
+    "! which Go can assign to and take the address of; as a value it needs the type assertion of operand.
     CLASS-METHODS go_name
       IMPORTING source    TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
@@ -378,6 +379,12 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A Go string literal of text in UTF-8: only backslash, double quote, line feed, carriage return and tab are
     "! escaped.
+    "! The structured types of the IR, each a package-level variable named struct and its number, so that every data
+    "! object of a type shares one abap.Type.
+    CLASS-METHODS structure_variables
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+      CHANGING  lines TYPE ty_strings.
+
     CLASS-METHODS go_utf8
       IMPORTING text      TYPE string
       RETURNING VALUE(go) TYPE string.
@@ -419,6 +426,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     line = ``.
     APPEND line TO lines.
     literal_variables( EXPORTING state = state CHANGING lines = lines ).
+    structure_variables( EXPORTING ir = ir CHANGING lines = lines ).
     LOOP AT body INTO line.
       APPEND line TO lines.
     ENDLOOP.
@@ -734,6 +742,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `move`.
         line = move( EXPORTING ir = ir statement = statement CHANGING state = state ).
         APPEND line TO lines.
+      WHEN `clear`.
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        go = go_name( source ).
+        value = go_type_value( source ).
+        from = go_type( source ).
+        line = |{ go } = abap.Initial({ value }).({ from })|.
+        APPEND line TO lines.
       WHEN `calculate`.
         value = expr( EXPORTING ir = ir id = statement-expression CHANGING state = state ).
         line = store( EXPORTING ir = ir target = statement-variable fn = `Compute` args = value CHANGING state = state ).
@@ -824,8 +839,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-sources INTO target INDEX statement-variable.
     READ TABLE ir-sources INTO source INDEX statement-value.
     value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
-    IF target-kind = `variable` AND source-kind <> `substring` AND same_type( a = source b = target ) = abap_true.
-      name = go_name( target ).
+    name = go_name( target ).
+    IF target-type = `structure`.
+      " the source is of a compatible type: a copy, which shares nothing with it
+      go = |{ name } = abap.CopyStruct({ value })|.
+      RETURN.
+    ENDIF.
+    IF ( target-kind = `variable` OR target-kind = `component` ) AND source-kind <> `substring`
+        AND same_type( a = source b = target ) = abap_true.
       go = |{ name } = { value }|.
       RETURN.
     ENDIF.
@@ -841,7 +862,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA set TYPE string.
 
     READ TABLE ir-sources INTO target_source INDEX target.
-    IF target_source-kind = `variable`.
+    IF target_source-kind = `variable` OR target_source-kind = `component`.
       name = go_name( target_source ).
       to = go_type_value( target_source ).
       go = |abap.{ fn }(&{ name }, { args }, { to })|.
@@ -969,7 +990,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |{ name }Off, { name }Len := int32({ off }), int32({ len })|.
         APPEND line TO lines.
         type_value = go_type_value( base ).
-        base_name = go_name( base ).
+        base_name = operand( EXPORTING source = base CHANGING state = state ).
         has_length = `false`.
         IF operand-sub_length <> 0.
           has_length = `true`.
@@ -1345,7 +1366,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         op = go_compare( row-op ).
         READ TABLE ir-sources INTO left INDEX row-left.
         READ TABLE ir-sources INTO right INDEX row-right.
-        IF left-kind = `variable` AND left-type = `f` AND right-kind = `variable` AND right-type = `f`.
+        IF ( left-kind = `variable` OR left-kind = `component` ) AND left-type = `f`
+            AND ( right-kind = `variable` OR right-kind = `component` ) AND right-type = `f`.
           " a NaN orders two statically typed f otherwise than other data objects (docs/spec/special_values.md)
           a = operand( EXPORTING source = left CHANGING state = state ).
           b = operand( EXPORTING source = right CHANGING state = state ).
@@ -1544,7 +1566,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO base INDEX source-base.
     type_value = go_type_value( base ).
-    base_name = go_name( base ).
+    base_name = operand( EXPORTING source = base CHANGING state = state ).
     has_length = `false`.
     IF source-sub_length <> 0.
       has_length = `true`.
@@ -1570,23 +1592,25 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA target_source TYPE zabap2g_ir=>ty_source.
     DATA base TYPE zabap2g_ir=>ty_source.
     DATA name TYPE string.
+    DATA current TYPE string.
     DATA off TYPE string.
     DATA type_value TYPE string.
 
     READ TABLE ir-sources INTO target_source INDEX target.
-    IF target_source-kind = `variable`.
+    IF target_source-kind = `variable` OR target_source-kind = `component`.
       name = go_name( target_source ).
       go = |{ name } = { value }|.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO base INDEX target_source-base.
     name = go_name( base ).
+    current = operand( EXPORTING source = base CHANGING state = state ).
     type_value = go_type_value( base ).
     off = `0`.
     IF target_source-offset <> 0.
       off = to_i( EXPORTING ir = ir id = target_source-offset CHANGING state = state ).
     ENDIF.
-    go = |{ name } = abap.Overwrite({ type_value }, { name }, { off }, { value })|.
+    go = |{ name } = abap.Overwrite({ type_value }, { current }, { off }, { value })|.
   ENDMETHOD.
 
   METHOD start.
@@ -1620,6 +1644,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     CASE source-kind.
       WHEN `variable`.
         go = go_name( source ).
+      WHEN `component`.
+        type_value = go_type( source ).
+        go = go_name( source ).
+        go = |{ go }.({ type_value })|.
       WHEN `system_field`.
         go = `session.Sy.Index`.
       WHEN OTHERS.
@@ -1646,9 +1674,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA index TYPE i.
     DATA length TYPE i.
     DATA char TYPE string.
+    DATA position TYPE i.
 
     go = `v_`.
     length = strlen( source-name ).
+    " a component: the element of its structure, named before the -
+    IF source-kind = `component`.
+      length = find( val = source-name sub = `-` ).
+      position = source-component - 1.
+    ENDIF.
     WHILE index < length.
       char = source-name+index(1).
       IF ( char < `a` OR char > `z` ) AND ( char < `0` OR char > `9` ) AND char <> `_`.
@@ -1657,6 +1691,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = go && char.
       index = index + 1.
     ENDWHILE.
+    IF source-kind = `component`.
+      go = |{ go }[{ position }]|.
+    ENDIF.
   ENDMETHOD.
 
   METHOD go_type.
@@ -1679,6 +1716,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = `abap.Decfloat`.
       WHEN `utclong`.
         go = `abap.Utclong`.
+      WHEN `structure`.
+        go = `abap.Struct`.
       WHEN OTHERS.
         internal_error( |type { source-type } has no Go type| ).
     ENDCASE.
@@ -1718,6 +1757,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = `abap.TypeDecfloat34`.
       WHEN `utclong`.
         go = `abap.TypeUtclong`.
+      WHEN `structure`.
+        go = |struct{ source-structure }|.
       WHEN OTHERS.
         internal_error( |type { source-type } has no abap.Type| ).
     ENDCASE.
@@ -1758,6 +1799,46 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |\t{ literal-name } = abap.FromUTF8({ go })|.
       APPEND line TO lines.
     ENDLOOP.
+    line = `)`.
+    APPEND line TO lines.
+    line = ``.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD structure_variables.
+    DATA number TYPE i.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA components TYPE string.
+    DATA name TYPE string.
+    DATA type_value TYPE string.
+    DATA line TYPE string.
+
+    IF ir-structures = 0.
+      RETURN.
+    ENDIF.
+    line = `var (`.
+    APPEND line TO lines.
+    WHILE number < ir-structures.
+      number = number + 1.
+      components = ``.
+      LOOP AT ir-components INTO component.
+        IF component-structure = number.
+          CLEAR source.
+          source-type = component-type.
+          source-length = component-length.
+          source-decimals = component-decimals.
+          name = go_utf8( component-name ).
+          type_value = go_type_value( source ).
+          IF components IS NOT INITIAL.
+            components = components && `, `.
+          ENDIF.
+          components = |{ components }abap.Component\{Name: { name }, Type: { type_value }\}|.
+        ENDIF.
+      ENDLOOP.
+      line = |\tstruct{ number } = abap.Structure({ components })|.
+      APPEND line TO lines.
+    ENDWHILE.
     line = `)`.
     APPEND line TO lines.
     line = ``.

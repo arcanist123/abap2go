@@ -155,6 +155,18 @@ Steps, in this order; each leaves `npm test` passing:
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
    step 1 pass on the generic path.
+   - [x] structures (2026-12-05): a structured type is an `abap.Type` of kind `KindStruct` with its components, a
+     value an `abap.Struct`, one value per component, copied on every move (`runtime/go/abap/structure.go`,
+     [spec/storage.md](spec/storage.md), "Structures"). The dump has the kind `structure` and `components.tsv`. The
+     ABAP compiler compiles, ahead of step 4, `TYPES BEGIN OF … END OF` and `TYPES`, `DATA` of a structured type
+     with elementary components, moves between structures of compatible types, components as sources and targets
+     (also with subfields), and `CLEAR` of a variable or a component; structures as other operands, structures of
+     structures and table components are refused as not compiled yet. Of the 43 cells of `structure.tsv`, the 15
+     without tables pass on the generic path (`structure_test.go`) and 13 of them compiled end to end; the other two
+     need `abap_false` and `&&`, which the ABAP compiler does not compile yet (step 4). The 28 with table components
+     wait for internal tables
+   - [ ] internal tables: standard and sorted tables, the table components of structures and the rest of
+     `structure.tsv`, and `itab.tsv`
 4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
    end, until it compiles its own source.
 5. [ ] **The fixed point**: the compiler on the transpiler compiles its source to Go (stage 1), that binary compiles

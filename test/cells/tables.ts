@@ -570,6 +570,52 @@ const caseLower: Table = {
 };
 
 /** The tables, grouped as the test files run them. */
+/** The names of the operands of structure.tsv, renamed for a cell where they stand for a data object, not a component. */
+const STRUCTURE_NAMES = /(?<![-\w])(a|b|w|n|p)\b/g;
+
+// statements, operands name=type value, expected: name=value of every operand, perhaps with sy-subrc
+const structure: Table = {
+  columns: 3,
+  expected: 1,
+  cell([statements, operands], want, n): Cell {
+    const setup: string[] = [];
+    const names: string[] = [];
+    const s = `s_${n}`;
+    for (const op of operands.split(/ (?=\w+=)/)) {
+      const m = /^(\w+)=(\w+)(.*)$/.exec(op);
+      assert.ok(m !== null, `operand ${op}`);
+      const [, name, type, value] = m;
+      const variable = `${name}_${n}`;
+      names.push(name);
+      if (type === "i" || type === "string") {
+        setup.push(declare(variable, type), ...assign(variable, type, unbracket(value)));
+      } else if (type === "s") {
+        if (!setup.includes(`TYPES BEGIN OF ${s}.`)) {
+          setup.push(`TYPES BEGIN OF ${s}.`, "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES f TYPE abap_bool.",
+            `TYPES END OF ${s}.`);
+        }
+        const [k, number, flag] = /^\{\[(.*)\] (-?\d+) \[(.)\]\}$/.exec(value)?.slice(1) ?? [];
+        assert.ok(flag !== undefined, `structure ${value}`);
+        setup.push(`DATA ${variable} TYPE ${s}.`, `${variable}-k = \`${k.replace(/`/g, "``")}\`.`,
+          `${variable}-n = ${number}.`, `${variable}-f = '${flag}'.`);
+      } else {
+        return { unsupported: "internal tables" };
+      }
+    }
+    const renamed = statements.split(/(`[^`]*`)/)
+      .map((part, k) => k % 2 === 1 ? part : part.replace(STRUCTURE_NAMES, `$1_${n}`)).join("");
+    return {
+      setup,
+      tested: renamed.split(/(?<=\.) /),
+      outcome: run => {
+        const values = names.map(name => `${name}=${run.value(`${name}_${n}`)}`);
+        // none of these statements sets sy-subrc, which is 99 before them in the table
+        return run.end !== "" ? run.end : [...values, ...want.includes(" sy-subrc=") ? ["sy-subrc=99"] : []].join(" ");
+      },
+    };
+  },
+};
+
 export const GROUPS: Record<string, Record<string, Table>> = {
   functions: {
     "case_functions.tsv": builtInFunction("string"),
@@ -647,16 +693,19 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "special_template.tsv": template,
     "value_literal.tsv": valueLiteral,
   },
+  structures: {
+    "structure.tsv": structure,
+  },
 };
 
 /**
  * The tables that do not run end to end: IN takes an internal table, and the cells of the options that read the session
  * wait for the end-to-end runner to start a program with a user setup; escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts; structures and internal tables
- * wait for the runtime to hold them (step 3 of the self-hosted compiler, docs/compiler_roadmap.md).
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts; internal tables wait for the
+ * runtime to hold them (step 3 of the self-hosted compiler, docs/compiler_roadmap.md).
  */
 export const NOT_RUN = [
-  "comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab.tsv", "structure.tsv", "template_session.tsv",
+  "comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab.tsv", "template_session.tsv",
   "template_timezone.tsv",
 ];
 

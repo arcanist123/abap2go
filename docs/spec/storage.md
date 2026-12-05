@@ -2,7 +2,7 @@
 
 Part of the rule-table specification ([compiler_roadmap.md](../compiler_roadmap.md), milestone 1, "The memory
 layout"): for each of the 16 elementary kinds the Go representation, its size, the lengths and values it can have, the
-initial value and the invariants every operation keeps. Why values are native values and text is UTF-16 is decided in
+initial value and the invariants every operation keeps; and the same for structures (below, "Structures"). Why values are native values and text is UTF-16 is decided in
 [aot_for_abap.md](../aot_for_abap.md), "Storage".
 
 **Status (2026-11-28): implemented**, the special values included. [`runtime/go/abap/types.go`](../../runtime/go/abap/types.go) holds the types and initial values,
@@ -133,6 +133,19 @@ fits into the padding of the struct, so its size stays 32 bytes. There are no ot
 0001-01-01 00:00:00 on ABAP's calendar ([conversion.md](conversion.md), "d and t"). The largest is
 9999-12-31 23:59:59.9999999.
 
+## Structures
+
+A structured type (2026-12-05, the structures of [tables.md](tables.md)) is an `abap.Type` of kind `KindStruct`
+whose `Struct` lists its components in order, each with its name, lower case, and its type; length and decimals are
+0. A value is an `abap.Struct`, a Go slice with the value of each component at its position, in that component's
+representation. Its initial value has every component initial.
+
+Unlike the elementary values, a `Struct` is changed in place: a move to a component writes its element. So no two
+data objects share one: a move between structures copies the source (`abap.CopyStruct`), and a move is allowed only
+between compatible types, the same component types in the same order (`abap.Compatible`; the names do not count).
+There is no byte layout, as for the elementary kinds ([aot_for_abap.md](../aot_for_abap.md), "Storage"): what
+depends on one, moves between structures of other types included, is not compiled.
+
 ## The check
 
 `abap.CheckType` reports a type that no data object can have, `abap.CheckValue` a value that is not in the Go
@@ -148,6 +161,7 @@ representation of its type or breaks an invariant above:
 | `f` | a NaN is one of the two |
 | `decfloat16`, `decfloat34` | the coefficient and the exponent within the format |
 | `utclong` | 0 to the largest value |
+| structure | components, each with a name of its own and a type of a data object; a value per component, each checked by its type |
 
 The runners of the rule tables call it **after each cell**, for the operands of the cell and for the value it leaves,
 the one a target is left with after an exception included: the Go test runners on the generic path, and the programs

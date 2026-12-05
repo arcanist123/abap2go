@@ -29,6 +29,7 @@ var storageTypes = []Type{
 	TypeC(1), TypeC(maxTextLength), TypeN(1), TypeN(maxTextLength), TypeD, TypeT, TypeString,
 	TypeX(1), TypeX(maxByteLength), TypeXString, TypeI, TypeInt8, TypeB, TypeS,
 	TypeP(1, 0), TypeP(1, 14), TypeP(16, 0), TypeP(16, 14), TypeF, TypeDecfloat16, TypeDecfloat34, TypeUtclong,
+	Structure(Component{Name: "k", Type: TypeString}, Component{Name: "n", Type: TypeI}, Component{Name: "f", Type: TypeC(1)}),
 }
 
 func TestInitialValues(t *testing.T) {
