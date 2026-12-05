@@ -1,0 +1,4 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:2:1: a: type ```REF TO object``` is not compiled yet, only elementary types
+<input>/src/zprobe.prog.abap:3:1: b: type ```REF TO object``` is not compiled yet, only elementary types
+<input>/src/zprobe.prog.abap:4:1: a ?= b.: only variable = literal, variable or arithmetic expression is compiled yet

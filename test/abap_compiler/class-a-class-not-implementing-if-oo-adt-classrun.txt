@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+root ZCL_PROBE: a class root must implement IF_OO_ADT_CLASSRUN itself, other classes are not compiled as roots yet

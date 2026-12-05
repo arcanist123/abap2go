@@ -49,11 +49,11 @@ static methods. A structure holds the tables of one tree (the dump, the IR) as i
 passes them all.
 
 **Text literals in the Go source (decided 2026-12-04).** The runtime holds text as UTF-16 code units, big-endian,
-in a Go `string` (`runtime/go/abap/text.go`). The TypeScript emitter writes a text literal directly in that form,
-byte by byte (`goText` in `src/emit_go.ts`), which needs the code unit of each character. The subset has no way to
-get it: ABAP has no function for it, and the ways around (`cl_abap_conv_codepage` and an `xstring`, or a lookup
-table) would bring far more into the subset than this one detail is worth. So the Go source holds text literals in
-UTF-8, and the runtime converts them:
+in a Go `string` (`runtime/go/abap/text.go`). The TypeScript emitter wrote a text literal directly in that form,
+byte by byte (`goText` in `src/emit_go.ts`, deleted on 2026-12-05), which needs the code unit of each character.
+The subset has no way to get it: ABAP has no function for it, and the ways around (`cl_abap_conv_codepage` and an
+`xstring`, or a lookup table) would bring far more into the subset than this one detail is worth. So the Go source
+holds text literals in UTF-8, and the runtime converts them:
 - Each distinct text literal of a program is a package-level variable, `var litN = abap.FromUTF8("…")`, converted
   once at start-up; an expression names the variable, so a literal in a loop is not converted on every pass.
 - The literal is a Go string literal in UTF-8 with only `\` (first), `"`, line feed, carriage return and tab escaped,

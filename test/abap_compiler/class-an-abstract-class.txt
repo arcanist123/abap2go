@@ -1,0 +1,1 @@
+refused: root ZCL_PROBE: an abstract class cannot be instantiated

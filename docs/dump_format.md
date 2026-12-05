@@ -2,9 +2,9 @@
 
 **Decided 2026-11-29.** The compiler does not call abaplint. A frontend runs abaplint and the checks before the
 lowering, and writes what the compiler needs as a few TSV files: the concrete syntax tree, the names it resolves and
-their types, and the attributes of the objects. The compiler reads only these files. The TypeScript compiler of
-today reads them, and the compiler written in ABAP will read the same files, so the format is the interface between
-the two parts and is kept stable.
+their types, and the attributes of the objects. The compiler reads only these files. The compiler written in ABAP
+reads them (the TypeScript compiler did, until 2026-12-05), so the format is the interface between the two parts and
+is kept stable.
 
 The frontend is everything that comes before the lowering in [aot_for_abap.md](aot_for_abap.md): abaplint with the
 rules of `src/validation.ts`, the checks of `src/check/` that exist, and the scope pass. A world with a finding is

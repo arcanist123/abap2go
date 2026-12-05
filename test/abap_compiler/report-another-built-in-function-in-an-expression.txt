@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:3:1: sign( i ): method calls are not compiled in arithmetic expressions yet

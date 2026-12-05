@@ -5,16 +5,14 @@ import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { compileWithAbap } from "../src/abap_compiler";
 import { build, dump } from "../src/build";
-import { Dump } from "../src/dump/model";
 import { writeTable } from "../src/dump/tsv";
-import { emitGo } from "../src/emit_go";
 import { BuildError } from "../src/errors";
-import { lowerRoot } from "../src/lower";
 import { tmp } from "./harness";
 
 // The compiler written in ABAP (compiler/), run on the transpiler through its host (compiler/host.mjs), step 2 of
-// "The self-hosted compiler" in docs/compiler_roadmap.md. It is to refuse and compile exactly as the TypeScript
-// compiler does, which it replaces.
+// "The self-hosted compiler" in docs/compiler_roadmap.md. What it writes for each root below, the Go source or the
+// refusal, is kept in test/abap_compiler/<case>.txt, as the TypeScript compiler it replaced wrote it. After a change
+// of the compiler, `UPDATE_GOLDEN=1 npm test` rewrites the files; read what it changed.
 
 const ROOT = path.join(__dirname, "..", "..");
 const example = (name: string) => path.join(ROOT, "examples", name);
@@ -23,9 +21,9 @@ let counter = 0;
 const out = () => path.join(tmp, `abap-compiler-${counter++}`);
 
 /** The refusal of a build, or undefined when it builds. */
-function refusal(compiler: "ts" | "abap", input: string, root: string): string | undefined {
+function refusal(input: string, root: string): string | undefined {
   try {
-    build({ inputs: [input], root, out: out(), linkRuntime: true, compiler });
+    build({ inputs: [input], root, out: out(), linkRuntime: true });
     return undefined;
   } catch (e) {
     if (e instanceof BuildError) {
@@ -45,34 +43,47 @@ for (const [name, input, root] of [
   ["a root of no object", example("hello"), "zcl_missing"],
   ["a root of no object, named in upper case", example("hello"), "ZCL_MISSING"],
 ]) {
-  test(`both compilers refuse ${name} alike`, () => {
-    const ts = refusal("ts", input, root);
-    assert.ok(ts !== undefined);
-    assert.equal(refusal("abap", input, root), ts);
+  test(`the compiler refuses ${name}`, () => {
+    assert.equal(refusal(input, root), `root ${root.toUpperCase()}: no program or class of that name in the packages`);
   });
 }
 
-// The roots the ABAP compiler compiles: it writes the same Go as the TypeScript compiler, or refuses with the same
-// text. Only the Go source is compared, so no Go is built.
+// The roots the compiler compiles: the Go source it writes, or its refusal, is the one of the golden file. Only the
+// Go source is compared, so no Go is built.
 
-/** The Go source of a root, or its refusal, from each compiler; cells: built as the cells of a rule table. */
-function both(input: string, root: string, cells = false): { ts: string; abap: string } {
+const GOLDEN = path.join(ROOT, "test", "abap_compiler");
+const UPDATE = process.env.UPDATE_GOLDEN === "1";
+const used = new Set<string>();
+
+/**
+ * Checks the Go source of a root, or its refusal, against the golden file of the case (rewritten with UPDATE_GOLDEN=1)
+ * and whether it was refused; cells: built as the cells of a rule table. The folder of the input is <input> in a
+ * refusal, as it changes from run to run, and the path in it has forward slashes.
+ */
+function assertGolden(name: string, input: string, root: string, refused: boolean, cells = false): void {
   const dir = out();
   dump([input], dir);
-  const result = (compile: () => string) => {
-    try {
-      return compile();
-    } catch (e) {
-      if (e instanceof BuildError) {
-        return `refused: ${e.message}`;
-      }
+  let result: string;
+  try {
+    result = compileWithAbap(dir, root, cells);
+  } catch (e) {
+    if (!(e instanceof BuildError)) {
       throw e;
     }
-  };
-  return {
-    ts: result(() => emitGo(lowerRoot(Dump.read(dir), root), { cells })),
-    abap: result(() => compileWithAbap(dir, root, cells)),
-  };
+    // the folder of the input and the path in it the same on every system
+    const text = e.message.split(input).join("<input>").replace(/<input>[^:\n]*/g, file => file.replace(/\\/g, "/"));
+    result = `refused: ${text}`;
+  }
+  assert.equal(result.startsWith("refused: "), refused, result);
+  const file = path.join(GOLDEN, `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.txt`);
+  assert.ok(!used.has(file), `two cases have the golden file ${file}`);
+  used.add(file);
+  if (UPDATE) {
+    fs.mkdirSync(GOLDEN, { recursive: true });
+    fs.writeFileSync(file, result);
+  }
+  assert.ok(fs.existsSync(file), `no golden file ${file}: run UPDATE_GOLDEN=1 npm test`);
+  assert.equal(result, fs.readFileSync(file, "utf-8"));
 }
 
 /** A package of the report ZPROBE with that source, laid out as the example hello. */
@@ -88,10 +99,8 @@ function report(source: string): string {
   return dir;
 }
 
-test("both compilers write the same Go for the example hello", () => {
-  const { ts, abap } = both(example("hello"), "zhello");
-  assert.ok(!ts.startsWith("refused"), ts);
-  assert.equal(abap, ts);
+test("the compiler compiles the example hello", () => {
+  assertGolden("example hello", example("hello"), "zhello", false);
 });
 
 for (const [name, source, refused] of [
@@ -402,10 +411,8 @@ for (const [name, source, refused] of [
   ["findings in a calculated comparison and in a target",
     "REPORT zprobe.\nCONSTANTS k TYPE i VALUE 1.\nDATA: BEGIN OF b, a TYPE i, END OF b.\nIF k + 1 > b-a.\nENDIF.\nb-a = k * 2.", true],
 ] as const) {
-  test(`both compilers ${refused ? "refuse" : "compile"} the report alike: ${name}`, () => {
-    const { ts, abap } = both(report(source), "zprobe");
-    assert.equal(ts.startsWith("refused: "), refused, ts);
-    assert.equal(abap, ts);
+  test(`the compiler ${refused ? "refuses" : "compiles"} the report: ${name}`, () => {
+    assertGolden(`report ${name}`, report(source), "zprobe", refused);
   });
 }
 
@@ -439,10 +446,8 @@ ${implementation}
 ENDCLASS.
 `;
 
-test("both compilers write the same Go for the example classrun", () => {
-  const { ts, abap } = both(example("classrun"), "zcl_hello");
-  assert.ok(!ts.startsWith("refused"), ts);
-  assert.equal(abap, ts);
+test("the compiler compiles the example classrun", () => {
+  assertGolden("example classrun", example("classrun"), "zcl_hello", false);
 });
 
 for (const [name, source, refused] of [
@@ -482,10 +487,8 @@ for (const [name, source, refused] of [
     classrun("WRITE 'a'.", "    METHODS constructor.", "  METHOD constructor.\n    super->constructor( ).\n  ENDMETHOD.")
       .replace("PUBLIC FINAL", "PUBLIC FINAL INHERITING FROM cx_static_check"), true],
 ] as const) {
-  test(`both compilers ${refused ? "refuse" : "compile"} the class root alike: ${name}`, () => {
-    const { ts, abap } = both(klass(source), "zcl_probe");
-    assert.equal(ts.startsWith("refused: "), refused, ts);
-    assert.equal(abap, ts);
+  test(`the compiler ${refused ? "refuses" : "compiles"} the class root: ${name}`, () => {
+    assertGolden(`class ${name}`, klass(source), "zcl_probe", refused);
   });
 }
 
@@ -502,10 +505,8 @@ for (const [name, input, root, refused] of [
   ].join("\n")), "zprobe", false],
   ["a class root", () => example("classrun"), "zcl_hello", true],
 ] as const) {
-  test(`both compilers ${refused ? "refuse" : "build"} the cells alike: ${name}`, () => {
-    const { ts, abap } = both(input(), root, true);
-    assert.equal(ts.startsWith("refused: "), refused, ts);
-    assert.equal(abap, ts);
+  test(`the compiler ${refused ? "refuses" : "builds"} the cells: ${name}`, () => {
+    assertGolden(`cells ${name}`, input(), root, refused, true);
   });
 }
 

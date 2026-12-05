@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zcl_probe.clas.abap:8:1: statement Write is not compiled yet

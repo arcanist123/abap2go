@@ -1,0 +1,6 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:3:1: comparison of sy-tabix: only a literal, a variable or a subfield is compiled yet
+<input>/src/zprobe.prog.abap:4:1: WRITE of 1: WRITE takes strings only, a text literal or a variable of type string
+<input>/src/zprobe.prog.abap:5:1: space: only variables declared with DATA in the root are compiled yet, not constants or built-in data objects
+<input>/src/zprobe.prog.abap:6:1: WRITE of a: WRITE takes strings only, a text literal or a variable of type string
+<input>/src/zprobe.prog.abap:8:1: WRITE of 2: WRITE takes strings only, a text literal or a variable of type string

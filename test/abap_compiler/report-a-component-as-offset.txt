@@ -1,0 +1,3 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:2:1: Data is not compiled yet
+<input>/src/zprobe.prog.abap:4:1: s+b-o(1): only an integer or a variable is compiled as offset or length yet

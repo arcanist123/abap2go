@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:4:1: WHILE a = 0 VARY a FROM b NEXT b.: VARY is not compiled yet

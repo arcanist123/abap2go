@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zcl_probe.clas.abap:9:1: out->write of decfloat34 is not compiled: it can hold an infinity or a NaN, whose output is not specified

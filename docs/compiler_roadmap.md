@@ -6,8 +6,8 @@ Issue numbers: `abaplint#` = abaplint/abaplint; a bare number belongs to abap2go
 
 **The goal is an AOT compiler for ABAP:** ABAP compiled ahead of time into standalone executables that run at a
 speed comparable to Go, with no ABAP application server and no JS runtime (a database, embedded or external, is
-allowed), **compiled by a compiler written in ABAP** (2026-11-29). The TypeScript compiler of today is the vehicle,
-not a goal: what lasts is the specification, the Go runtime, the tests and the dump format
+allowed), **compiled by a compiler written in ABAP** (2026-11-29; since 2026-12-05 the only compiler from the dump to Go,
+replacing the TypeScript one, which was the vehicle). What lasts is the specification, the Go runtime, the tests and the dump format
 ([dump_format.md](dump_format.md)). The source is assumed valid ABAP (see "Valid input is assumed" in
 [aot_for_abap.md](aot_for_abap.md)). The design is [aot_for_abap.md](aot_for_abap.md). Work on open-abap-core and work on abaplint are lines of
 work of their own, each with its rules, priorities and status: [open-abap-roadmap.md](open-abap-roadmap.md) and
@@ -53,7 +53,7 @@ tests of today need.
 **The route.** The ABAP compiler first runs on the open-abap transpiler (`@abaplint/transpiler`, on Node) and is
 built with abap2go once abap2go compiles its source. The transpiler is a bootstrap tool only: no compiled program
 depends on it, and it goes when the compiler is self-hosted. The TypeScript compiler (`src/lower*.ts`, `src/ir.ts`,
-`src/emit_go.ts`) is frozen at what it compiles today: fixes only, no new statements or operations.
+`src/emit_go.ts`) was frozen from 2026-12-04 and deleted on 2026-12-05, once the ABAP compiler was level with it.
 
 **The compiler's own source** is written in a small subset of ABAP, so that the runtime and the compiler need little
 before it compiles itself: [bootstrap_subset.md](bootstrap_subset.md). In short: global classes with static methods
@@ -80,7 +80,7 @@ Steps, in this order; each leaves `npm test` passing:
      `structure.tsv` and `itab.tsv`, run from step 3 on)
    - [x] tables as components of a structure, so that one structure holds the tables of the dump (2026-12-05: the
      subset and [spec/tables.md](spec/tables.md), 28 more cells in `structure.tsv`)
-2. [ ] **The ABAP compiler on the transpiler, level with the TypeScript compiler**: the lowering and the emitter in
+2. [x] **The ABAP compiler on the transpiler, level with the TypeScript compiler**: the lowering and the emitter in
    ABAP, reading the dump and writing the same Go, behind `abap2go build` (an option or a setting chooses the
    compiler). Done when the example programs and the compiled-cell lists of `test/cells/` pass with it; then it is
    the compiler `npm test` runs, and the TypeScript lowering and emitter are deleted. CI runs the transpiler.
@@ -140,8 +140,12 @@ Steps, in this order; each leaves `npm test` passing:
        `console_write`, and a method that hides a built-in function refused. The emitter writes the console frame
        and, for the runner of the cells, one function per cell. With `ABAP2GO_COMPILER=abap`, every test of `test/`
        passes
-     - [ ] the ABAP compiler as the one `npm test` runs, CI running the transpiler, and the TypeScript lowering and
-       emitter deleted. On the transpiler each ABAP field of the dump is an object of its own, so the heap grows with
+     - [x] the ABAP compiler as the one `npm test` runs, CI running the transpiler, and the TypeScript lowering and
+       emitter deleted (2026-12-05). `abap2go build` has no choice of compiler any more. What the ABAP compiler
+       writes for the roots of `test/abap_compiler.test.ts`, the Go or the refusal, is kept in
+       `test/abap_compiler/<case>.txt` as the TypeScript compiler wrote it (`UPDATE_GOLDEN=1` rewrites them). CI
+       builds the transpiled compiler for the cells and spreads the rule tables over four runners (`CELLS_SHARD`).
+       On the transpiler each ABAP field of the dump is an object of its own, so the heap grows with
        the lines of a program, not with its cells
        - [x] programs of cells short enough for the transpiler (2026-12-05): two cells of `describe_field.tsv` set an
          `n` of length 262143 one piece of eight characters at a time, 131,000 lines each, and their program needed
@@ -264,7 +268,7 @@ In this order. Each step leaves `npm test` passing and records its status under 
 the milestone is specified, with its cells, and run on the generic path before the compiler is widened** (revised
 2026-11-28). Since 2026-12-04 the compiler emits calls of the generic path only; the static path is out of scope
 (above). Steps 6 to 11 wait for the self-hosted compiler and are built in ABAP only; the TypeScript compiler is
-frozen.
+gone.
 
 **First (set 2026-11-29), before step 4 goes on: the frontend dump** ([dump_format.md](dump_format.md),
 [aot_for_abap.md](aot_for_abap.md), "The frontend and the dump"). `src/dump/write.ts` writes the dump after the frontend

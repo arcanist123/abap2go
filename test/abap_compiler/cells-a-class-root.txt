@@ -1,0 +1,1 @@
+refused: root ZCL_HELLO: only a report can be built as cells

@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:4:1: WRITE of b: WRITE takes strings only, a text literal or a variable of type string

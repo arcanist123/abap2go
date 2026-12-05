@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zcl_probe.clas.abap:9:1: abs( ): a method of the same name hides the built-in function; not compiled yet
