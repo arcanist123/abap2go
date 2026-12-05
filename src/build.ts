@@ -6,6 +6,7 @@ import { writeDump } from "./dump/write";
 import { loadPackages } from "./load";
 import { lowerRoot } from "./lower";
 import { emitGo } from "./emit_go";
+import { CompilerChoice, compileWithAbap, defaultCompiler } from "./abap_compiler";
 
 /** The runtime Go module (module path abap2go). */
 export const RUNTIME_MODULE = path.join(__dirname, "..", "..", "runtime", "go");
@@ -24,6 +25,8 @@ export interface BuildOptions {
    * it in the output folder. The output folder is then not self-contained.
    */
   linkRuntime?: boolean;
+  /** The compiler from the dump to Go; defaultCompiler( ) when not given. */
+  compiler?: CompilerChoice;
 }
 
 /**
@@ -45,9 +48,11 @@ export function build(options: BuildOptions): string {
   fs.rmSync(options.out, { recursive: true, force: true });
   const dumpDir = path.join(options.out, "dump");
   writeDump(registry, dumpDir);
-  const root = lowerRoot(Dump.read(dumpDir), options.root);
+  const go = (options.compiler ?? defaultCompiler()) === "abap"
+    ? compileWithAbap(dumpDir, options.root, options.cells === true)
+    : emitGo(lowerRoot(Dump.read(dumpDir), options.root), { cells: options.cells });
 
-  const name = root.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+  const name = options.root.toLowerCase().replace(/[^a-z0-9_]/g, "_");
   if (options.linkRuntime) {
     fs.mkdirSync(options.out, { recursive: true });
     const runtime = JSON.stringify(path.resolve(RUNTIME_MODULE));
@@ -58,7 +63,7 @@ export function build(options: BuildOptions): string {
   }
   const cmd = path.join(options.out, "cmd", name);
   fs.mkdirSync(cmd, { recursive: true });
-  fs.writeFileSync(path.join(cmd, "main.go"), emitGo(root, { cells: options.cells }));
+  fs.writeFileSync(path.join(cmd, "main.go"), go);
 
   const exe = name + (process.platform === "win32" ? ".exe" : "");
   execFileSync("go", ["build", "-trimpath", "-ldflags=-s -w", "-o", exe, "./cmd/" + name], { cwd: options.out, stdio: "inherit" });

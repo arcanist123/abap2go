@@ -82,6 +82,14 @@ Steps, in this order; each leaves `npm test` passing:
    ABAP, reading the dump and writing the same Go, behind `abap2go build` (an option or a setting chooses the
    compiler). Done when the example programs and the compiled-cell lists of `test/cells/` pass with it; then it is
    the compiler `npm test` runs, and the TypeScript lowering and emitter are deleted. CI runs the transpiler.
+   - [x] the host (2026-12-05): `ZABAP2G_COMPILER=>COMPILE` and the exception class `ZABAP2G_CX_COMPILER` in
+     `compiler/src`, transpiled by `npm run build` (`@abaplint/transpiler-cli`, pinned, with `lib/src` as the
+     library instead of open-abap-core), called by `compiler/host.mjs` with the dump's files, and chosen with
+     `--compiler abap` or `ABAP2GO_COMPILER=abap`. It reads `objects.tsv` and refuses a root of no object as the
+     TypeScript compiler does, and every other root as not compiled yet (`test/abap_compiler.test.ts`)
+   - [ ] the reading of the dump: every file into its table, the values unescaped, the child index of `nodes.tsv`
+   - [ ] the lowering and the emitter, root kind by root kind, each checked by writing the same Go as the TypeScript
+     compiler for the example programs and the tests of `test/`
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
    step 1 pass on the generic path.

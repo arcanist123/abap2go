@@ -9,10 +9,11 @@
   },
   "scripts": {
     "postinstall": "patch-package --error-on-fail",
-    "build": "tsc",
-    "test": "tsc && node --test \"build/test/**/*.test.js\" && npm run test:go",
+    "build": "tsc && npm run build:abap",
+    "build:abap": "abap_transpile compiler/abap_transpile.json",
+    "test": "npm run build && node --test \"build/test/**/*.test.js\" && npm run test:go",
     "test:check": "tsc && node --test \"build/test/check/*.test.js\" \"build/test/scope/*.test.js\"",
-    "test:programs": "tsc && node --test \"build/test/*.test.js\"",
+    "test:programs": "npm run build && node --test \"build/test/*.test.js\"",
     "test:cells": "tsc && node --test \"build/test/cells/*.test.js\"",
     "test:go": "cd runtime/go && go vet ./... && go test ./...",
     "hello": "tsc && node build/src/cli.js --input examples/hello --root ZHELLO --out out/hello",
@@ -22,6 +23,8 @@
     "@abaplint/core": "2.120.127"
   },
   "devDependencies": {
+    "@abaplint/runtime": "2.14.42",
+    "@abaplint/transpiler-cli": "2.14.42",
     "@types/node": "^22.20.5",
     "patch-package": "8.0.1",
     "typescript": "^5.9.3"
