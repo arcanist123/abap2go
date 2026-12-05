@@ -63,7 +63,9 @@ functions, `SPLIT … INTO TABLE` and `concat_lines_of( )`, `IF`, `CASE`, `WHILE
 field symbols, inheritance and instances other than those of the exception class, hashed tables, inline
 declarations, `c` other than `abap_bool`. The subset grows only when the compiler's code needs a feature, never in
 advance. The compiler is a function from the dump's files to the Go source: it reads and writes no file and keeps no
-state, its host does the files (a Node script on the transpiler, a Go `main` once it is compiled).
+state. On the transpiler a Node script calls it with the files; once compiled, the report `ZABAP2G_MAIN` does, reading
+the dump and writing the Go source with the dataset statements under fixed names, so that the compiled compiler is an
+ordinary ABAP root ([bootstrap_subset.md](bootstrap_subset.md), "The entry point", decided 2026-12-05).
 
 Steps, in this order; each leaves `npm test` passing:
 1. [x] **The subset written down** ([bootstrap_subset.md](bootstrap_subset.md)): the types, statements and
@@ -152,9 +154,9 @@ Steps, in this order; each leaves `npm test` passing:
          more than Node's default heap. The runner writes a run of equal pieces in a `DO` loop
          (`test/cells/values.ts`), which brings that program from 277,000 lines to 13,700. Every table then passes
          with the ABAP compiler at 2,000 cells per program, the largest build at about 1.8 GB
-3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
-   instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
-   step 1 pass on the generic path.
+3. [x] **The runtime and the dump for structures and tables**: the Go runtime holds structures and the internal
+   tables of the subset; the dump carries what the lowering of these needs; the cells of step 1 pass on the generic
+   path. The classes and the exception, planned here at first, are part of step 4.
    - [x] structures (2026-12-05): a structured type is an `abap.Type` of kind `KindStruct` with its components, a
      value an `abap.Struct`, one value per component, copied on every move (`runtime/go/abap/structure.go`,
      [spec/storage.md](spec/storage.md), "Structures"). The dump has the kind `structure` and `components.tsv`. The
@@ -165,8 +167,8 @@ Steps, in this order; each leaves `npm test` passing:
      without tables pass on the generic path (`structure_test.go`) and 13 of them compiled end to end; the other two
      need `abap_false` and `&&`, which the ABAP compiler does not compile yet (step 4). The 28 with table components
      wait for internal tables
-   - [ ] internal tables: standard and sorted tables, the table components of structures and the rest of
-     `structure.tsv`, and `itab.tsv`
+   - [x] internal tables: standard and sorted tables, the table components of structures and the rest of
+     `structure.tsv`, and `itab.tsv` (the four cells that need `&&` and `abap_false` pass with step 4)
      - [x] the runtime (2026-12-05): a table type is an `abap.Type` of kind `KindTable` with its row type, kind and
        key, a value an `*abap.Table`, its rows in order, copied on every move and on every read and write of a row
        (`runtime/go/abap/table.go`, [spec/storage.md](spec/storage.md), "Internal tables"), with the statements and
@@ -198,7 +200,27 @@ Steps, in this order; each leaves `npm test` passing:
          `string`. 411 of the 413 cells of `itab.tsv` and 41 of the 43 of `structure.tsv` pass end to end, none
          differs; the four left need `&&` and `abap_false`, which come with step 4
 4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
-   end, until it compiles its own source.
+   end, until it compiles its own source. Each item goes through the runtime, the dump where the lowering needs more
+   of it, and the ABAP compiler, as in step 3. In this order, the features most of the source uses first:
+   - [x] the entry point written down (2026-12-05): the report `ZABAP2G_MAIN` instead of a static method called
+     from outside, its files under fixed names, the four dataset statements with `WITH UNIX LINEFEED` so that nothing
+     depends on the platform, and the one `TRY … CATCH … INTO` of the subset ([bootstrap_subset.md](bootstrap_subset.md),
+     "The entry point")
+   - [ ] global classes with static methods: a class pool as a unit of the program, `CLASS-METHODS` with `IMPORTING`
+     and `CHANGING` by reference and `RETURNING VALUE( )`, calls `cls=>m( … )` and `m( … )` as a statement, as the
+     source of `=` and in comparisons, recursion, and `TYPES` and `CONSTANTS` of a class used by others. The dump
+     carries the signatures and the types of the classes as far as the lowering needs them
+   - [ ] the exception class: `CX_ROOT` and `CX_NO_CHECK` in the runtime, the instance with its constructor,
+     `super->constructor( )` and `me->text`, `RAISE EXCEPTION TYPE … EXPORTING`, and `CATCH … INTO` with a reference
+     to the class and `cx->text`
+   - [ ] the rest of the elementary subset: `abap_bool` with `abap_true` and `abap_false`, `&&`, string templates,
+     `to_upper( )`, `to_lower( )`, `find( )` and `replace( )`, each with its cells end to end, and the four cells of
+     `structure.tsv` and `itab.tsv` that wait for `&&` and `abap_false`
+   - [ ] the dataset statements: spec/datasets.md and its cells (the items of the subset's table, each with files
+     as input and as expected output), the runtime on the generic path (relative names in the working directory, text
+     mode with UTF-8 and line feeds), and the ABAP compiler compiling `OPEN`, `READ`, `TRANSFER` and `CLOSE DATASET`
+   - [ ] `ZABAP2G_MAIN` written and the compiler's own source compiled without a finding: what is still refused
+     when the source is compiled is the rest of this step
 5. [ ] **The fixed point**: the compiler on the transpiler compiles its source to Go (stage 1), that binary compiles
    the source again (stage 2), and the binary of stage 2 compiles it a third time (stage 3); stages 2 and 3 write the
    same Go. CI checks it. From then on the compiler is built by itself, from a binary kept for the purpose, and the

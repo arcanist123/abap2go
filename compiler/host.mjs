@@ -4,8 +4,8 @@
 //
 // It reads the .tsv files of the dump, calls ZABAP2G_COMPILER=>COMPILE as transpiled into build/abap
 // (npm run build:abap) and writes the Go source to stdout. A root the compiler refuses ends with exit code 3 and the
-// text of the exception on stderr. The Go main that replaces this host once the compiler is compiled keeps the
-// same interface.
+// text of the exception on stderr. Once the compiler is compiled, the report ZABAP2G_MAIN takes this host's place
+// (docs/bootstrap_subset.md, "The entry point").
 import { abapClass, dumpFiles } from "./transpiled.mjs";
 
 const REFUSED = 3;
