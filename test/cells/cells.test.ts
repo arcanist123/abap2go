@@ -1,12 +1,32 @@
-import { describe } from "node:test";
+import { describe, test } from "node:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { GROUPS } from "./tables";
 import { runTable } from "./runner";
 
 const TESTDATA = path.join(__dirname, "..", "..", "..", "runtime", "go", "abap", "testdata");
+const LISTS = path.join(TESTDATA, "compiled");
 
-// Every table end to end, all at once: their programs share the workers of test/cells/pool.ts. The largest tables come
+/** CELLS_ALL=1 runs every table, also those of which the compiler compiles no cell yet. */
+const ALL = process.env.CELLS_ALL === "1";
+
+/**
+ * Whether the compiler compiles any cell of a table, by its list in testdata/compiled: a cell passes or is pending.
+ * A table without a list is new and runs. A table of which no cell is compiled checks only that its cells are
+ * refused, and that costs the most time (each refusal builds the program again), so it runs with CELLS_ALL=1 only.
+ * When the compiler starts compiling a statement of such a table, run CELLS_ALL=1 UPDATE_CELLS=1 npm test once: the
+ * list then records the cells that pass, and the table runs by default from then on.
+ */
+function compilesAny(name: string): boolean {
+  const file = path.join(LISTS, name);
+  if (!fs.existsSync(file)) {
+    return true;
+  }
+  const content = fs.readFileSync(file, "utf-8").split(/\r?\n/).filter(l => l !== "" && !l.startsWith("#"));
+  return content.some(l => l !== "passes\t0");
+}
+
+// The tables end to end, all at once: their programs share the workers of test/cells/pool.ts. The largest tables come
 // first, so that their programs are not the last ones left.
 const tables = Object.values(GROUPS).flatMap(group => Object.entries(group))
   .map(([name, table]) => ({ name, table, size: fs.statSync(path.join(TESTDATA, name)).size }))
@@ -14,6 +34,10 @@ const tables = Object.values(GROUPS).flatMap(group => Object.entries(group))
 
 describe("rule tables end to end", { concurrency: true }, () => {
   for (const { name, table } of tables) {
-    runTable(name, table);
+    if (ALL || compilesAny(name)) {
+      runTable(name, table);
+    } else {
+      test(`compiled cells: ${name}`, { skip: "no cell of it is compiled yet; CELLS_ALL=1 runs it" }, () => {});
+    }
   }
 });

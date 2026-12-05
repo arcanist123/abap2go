@@ -617,7 +617,10 @@ Done:
   rewrites the lists; `CELLS_REPORT=1` shows the differences and the reasons. Since 2026-12-04 the reports of all
   tables are built and run at once by a pool of worker threads, `CELLS_JOBS` of them (8 by default), the largest
   tables first, and against the runtime module where it is instead of a copy (`BuildOptions.linkRuntime`); every build
-  folder is removed after its run
+  folder is removed after its run. Since 2026-12-05 a table of which no cell is compiled (its list records no passing and no
+  pending cell) runs only with `CELLS_ALL=1`, which CI sets: locally it would only check that its cells are refused,
+  at the highest cost. When the compiler starts compiling one of its statements, `CELLS_ALL=1 UPDATE_CELLS=1 npm test`
+  records its passing cells, and it runs by default from then on
   - where the specifications make a cell a syntax error with static types, the refusal is its expected result. The
     comparisons evaluate three of the six operators per cell, every other cell the other three
   - 60,883 of 72,809 cells pass and 72 are pending (below). Unsupported: the

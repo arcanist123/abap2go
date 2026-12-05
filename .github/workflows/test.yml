@@ -28,11 +28,12 @@ jobs:
             run: npm run test:check
           - name: programs
             run: npm run test:programs
-          # --test-shard splits the files of test/cells, so a new one cannot be left out
+          # --test-shard splits the files of test/cells, so a new one cannot be left out; CELLS_ALL=1 also runs the
+          # tables of which no cell is compiled yet, so that a change that starts compiling one is not missed
           - name: cells 1 of 2
-            run: npx tsc && node --test --test-shard=1/2 "build/test/cells/*.test.js"
+            run: npx tsc && CELLS_ALL=1 node --test --test-shard=1/2 "build/test/cells/*.test.js"
           - name: cells 2 of 2
-            run: npx tsc && node --test --test-shard=2/2 "build/test/cells/*.test.js"
+            run: npx tsc && CELLS_ALL=1 node --test --test-shard=2/2 "build/test/cells/*.test.js"
           - name: runtime
             run: npm run test:go
     steps:
