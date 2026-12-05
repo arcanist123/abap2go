@@ -1,0 +1,147 @@
+"! The concrete syntax tree of the dump (nodes.tsv and tokens.tsv as zabap2g_dump reads them), walked by node id:
+"! what src/dump/model.ts gives the TypeScript compiler.
+CLASS zabap2g_cst DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    "! The children of a node in their order.
+    CLASS-METHODS children
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                node       TYPE i
+      RETURNING VALUE(ids) TYPE zabap2g_ir=>ty_ids.
+
+    "! The first direct child of a node with that level and kind, 0 for none.
+    CLASS-METHODS direct_child
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                node      TYPE i
+                level     TYPE string
+                kind      TYPE string
+      RETURNING VALUE(id) TYPE i.
+
+    "! The first expression of that kind below a node, however deep, in the order of the source; 0 for none.
+    CLASS-METHODS first_expression
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                node      TYPE i
+                kind      TYPE string
+      RETURNING VALUE(id) TYPE i.
+
+    "! The tokens of a node joined as abaplint's concatTokens does: a blank between two tokens unless the second
+    "! starts on the row and at the column where the first ends.
+    CLASS-METHODS concat_tokens
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+      RETURNING VALUE(text) TYPE string.
+
+    "! The text of the first token of a node.
+    CLASS-METHODS first_text
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+      RETURNING VALUE(text) TYPE string.
+
+    "! The position of a node, as a finding starts: file:row:col of its first token.
+    CLASS-METHODS where
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+      RETURNING VALUE(text) TYPE string.
+
+  PRIVATE SECTION.
+ENDCLASS.
+
+CLASS zabap2g_cst IMPLEMENTATION.
+  METHOD children.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA child TYPE i.
+
+    READ TABLE dump-nodes INTO row INDEX node.
+    child = row-first_child.
+    WHILE child <> 0.
+      APPEND child TO ids.
+      READ TABLE dump-nodes INTO row INDEX child.
+      child = row-next_sibling.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD direct_child.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA child TYPE i.
+
+    id = 0.
+    READ TABLE dump-nodes INTO row INDEX node.
+    child = row-first_child.
+    WHILE child <> 0.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = level AND row-kind = kind.
+        id = child.
+        RETURN.
+      ENDIF.
+      child = row-next_sibling.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD first_expression.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA child TYPE i.
+
+    id = 0.
+    READ TABLE dump-nodes INTO row INDEX node.
+    child = row-first_child.
+    WHILE child <> 0.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `expression` AND row-kind = kind.
+        id = child.
+        RETURN.
+      ENDIF.
+      id = first_expression( dump = dump node = child kind = kind ).
+      IF id <> 0.
+        RETURN.
+      ENDIF.
+      READ TABLE dump-nodes INTO row INDEX child.
+      child = row-next_sibling.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD concat_tokens.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA previous TYPE zabap2g_dump=>ty_token.
+    DATA index TYPE i.
+    DATA end TYPE i.
+
+    READ TABLE dump-nodes INTO row INDEX node.
+    index = row-first.
+    WHILE NOT index > row-last.
+      READ TABLE dump-tokens INTO token INDEX index.
+      IF index = row-first.
+        text = token-text.
+      ELSE.
+        end = strlen( previous-text ).
+        end = previous-col + end.
+        IF previous-row = token-row AND end = token-col.
+          text = text && token-text.
+        ELSE.
+          text = |{ text } { token-text }|.
+        ENDIF.
+      ENDIF.
+      previous = token.
+      index = index + 1.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD first_text.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+
+    READ TABLE dump-nodes INTO row INDEX node.
+    READ TABLE dump-tokens INTO token INDEX row-first.
+    text = token-text.
+  ENDMETHOD.
+
+  METHOD where.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA source TYPE zabap2g_dump=>ty_source.
+
+    READ TABLE dump-nodes INTO row INDEX node.
+    READ TABLE dump-tokens INTO token INDEX row-first.
+    READ TABLE dump-sources INTO source INDEX token-file.
+    text = |{ source-name }:{ token-row }:{ token-col }|.
+  ENDMETHOD.
+ENDCLASS.

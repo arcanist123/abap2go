@@ -15,43 +15,51 @@ CLASS zabap2g_compiler DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(go) TYPE string.
 
   PRIVATE SECTION.
+    "! The row of the object in objects.tsv, 0 for none.
     CLASS-METHODS find_object
-      IMPORTING dump         TYPE zabap2g_dump=>ty_dump
-                type         TYPE string
-                name         TYPE string
-      RETURNING VALUE(found) TYPE abap_bool.
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                type      TYPE string
+                name      TYPE string
+      RETURNING VALUE(id) TYPE i.
 ENDCLASS.
 
 CLASS zabap2g_compiler IMPLEMENTATION.
   METHOD compile.
     DATA dump TYPE zabap2g_dump=>ty_dump.
     DATA name TYPE string.
-    DATA prog TYPE abap_bool.
-    DATA clas TYPE abap_bool.
+    DATA prog TYPE i.
+    DATA clas TYPE i.
+    DATA ir TYPE zabap2g_ir=>ty_ir.
 
     dump = zabap2g_dump=>read( files ).
     name = to_upper( root ).
     prog = find_object( dump = dump type = `PROG` name = name ).
     clas = find_object( dump = dump type = `CLAS` name = name ).
-    IF prog = abap_true AND clas = abap_true.
+    IF prog <> 0 AND clas <> 0.
       RAISE EXCEPTION TYPE zabap2g_cx_compiler
         EXPORTING text = |root { name }: both a program and a class have this name|.
     ENDIF.
-    IF prog = abap_false AND clas = abap_false.
+    IF prog = 0 AND clas = 0.
       RAISE EXCEPTION TYPE zabap2g_cx_compiler
         EXPORTING text = |root { name }: no program or class of that name in the packages|.
     ENDIF.
-    RAISE EXCEPTION TYPE zabap2g_cx_compiler
-      EXPORTING text = |root { name }: the ABAP compiler does not compile a root yet|.
+    IF clas <> 0.
+      RAISE EXCEPTION TYPE zabap2g_cx_compiler
+        EXPORTING text = |root { name }: the ABAP compiler does not compile a class root yet|.
+    ENDIF.
+    ir = zabap2g_lower=>report( dump = dump object = prog ).
+    go = zabap2g_emit=>go( ir = ir cells = cells ).
   ENDMETHOD.
 
   METHOD find_object.
     DATA object TYPE zabap2g_dump=>ty_object.
+    DATA index TYPE i.
 
-    found = abap_false.
+    id = 0.
     LOOP AT dump-objects INTO object.
+      index = index + 1.
       IF object-type = type AND object-name = name.
-        found = abap_true.
+        id = index.
         RETURN.
       ENDIF.
     ENDLOOP.

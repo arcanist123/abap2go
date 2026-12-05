@@ -5,8 +5,11 @@ import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { compileWithAbap } from "../src/abap_compiler";
 import { build, dump } from "../src/build";
+import { Dump } from "../src/dump/model";
 import { writeTable } from "../src/dump/tsv";
+import { emitGo } from "../src/emit_go";
 import { BuildError } from "../src/errors";
+import { lowerRoot } from "../src/lower";
 import { tmp } from "./harness";
 
 // The compiler written in ABAP (compiler/), run on the transpiler through its host (compiler/host.mjs), step 2 of
@@ -49,10 +52,126 @@ for (const [name, input, root] of [
   });
 }
 
-for (const [input, root] of [[example("hello"), "ZHELLO"], [example("classrun"), "zcl_hello"]]) {
-  test(`the ABAP compiler finds the root ${root} and does not compile it yet`, () => {
-    assert.equal(refusal("abap", input, root),
-      `root ${root.toUpperCase()}: the ABAP compiler does not compile a root yet`);
+test("the ABAP compiler finds a class root and does not compile it yet", () => {
+  assert.equal(refusal("abap", example("classrun"), "zcl_hello"),
+    "root ZCL_HELLO: the ABAP compiler does not compile a class root yet");
+});
+
+// The roots the ABAP compiler compiles: it writes the same Go as the TypeScript compiler, or refuses with the same
+// text. Only the Go source is compared, so no Go is built.
+
+/** The Go source of a root, or its refusal, from each compiler. */
+function both(input: string, root: string): { ts: string; abap: string } {
+  const dir = out();
+  dump([input], dir);
+  const result = (compile: () => string) => {
+    try {
+      return compile();
+    } catch (e) {
+      if (e instanceof BuildError) {
+        return `refused: ${e.message}`;
+      }
+      throw e;
+    }
+  };
+  return {
+    ts: result(() => emitGo(lowerRoot(Dump.read(dir), root))),
+    abap: result(() => compileWithAbap(dir, root, false)),
+  };
+}
+
+/** A package of the report ZPROBE with that source, laid out as the example hello. */
+function report(source: string): string {
+  const dir = out();
+  const src = path.join(dir, "src");
+  fs.cpSync(example("hello"), dir, { recursive: true });
+  fs.rmSync(path.join(src, "zhello.prog.abap"));
+  fs.rmSync(path.join(src, "zhello.prog.xml"));
+  fs.writeFileSync(path.join(src, "zprobe.prog.abap"), source);
+  fs.writeFileSync(path.join(src, "zprobe.prog.xml"),
+    fs.readFileSync(path.join(example("hello"), "src", "zhello.prog.xml"), "utf-8").replace(/ZHELLO/g, "ZPROBE"));
+  return dir;
+}
+
+test("both compilers write the same Go for the example hello", () => {
+  const { ts, abap } = both(example("hello"), "zhello");
+  assert.ok(!ts.startsWith("refused"), ts);
+  assert.equal(abap, ts);
+});
+
+for (const [name, source, refused] of [
+  ["one WRITE", "REPORT zprobe.\nWRITE 'Hello, World!'.", false],
+  ["no standard page heading", "REPORT zprobe NO STANDARD PAGE HEADING.\nWRITE 'a'.", false],
+  ["LINE-SIZE", "REPORT zprobe LINE-SIZE 10.\nWRITE 'Hello'. WRITE 'World'.", false],
+  ["LINE-SIZE and no standard page heading", "REPORT zprobe LINE-SIZE 80 NO STANDARD PAGE HEADING.\nWRITE 'a'.", false],
+  ["text field and string literals, WRITE /", "REPORT zprobe.\nWRITE 'it''s'. WRITE `str`. WRITE / 'x'. WRITE 'y'.", false],
+  ["the same literal twice", "REPORT zprobe.\nWRITE 'a'. WRITE / `b`. WRITE 'a'. WRITE `a`.", false],
+  ["a back quote in a string literal", "REPORT zprobe.\nWRITE `a``b`.", false],
+  ["escapes in the Go literal", "REPORT zprobe.\nWRITE 'a\"b\\c\td'.", false],
+  ["characters outside ASCII", "REPORT zprobe.\nWRITE 'Grüße'. WRITE `\u{1F600}`.", false],
+  ["'' and ``", "REPORT zprobe.\nWRITE ''. WRITE ``. WRITE / ''.", false],
+  ["an empty program", "REPORT zprobe.", false],
+  ["comments and empty statements", "REPORT zprobe.\n* a comment\nWRITE 'a'. \" another\n.", false],
+  ["explicit START-OF-SELECTION", "REPORT zprobe.\nSTART-OF-SELECTION.\n  WRITE 'a'.", false],
+  ["several START-OF-SELECTION blocks",
+    "REPORT zprobe.\nWRITE 'a'.\nSTART-OF-SELECTION.\nWRITE 'b'.\nSTART-OF-SELECTION.\nSTART-OF-SELECTION.\nWRITE / 'c'.", false],
+  ["a string variable", "REPORT zprobe.\nDATA s TYPE string VALUE `abc`.\nWRITE s. WRITE / s.", false],
+  ["an initial string", "REPORT zprobe.\nDATA s TYPE string.\nWRITE s. WRITE 'b'.", false],
+  ["a literal as VALUE and in WRITE", "REPORT zprobe.\nDATA s TYPE string VALUE `é`.\nWRITE s. WRITE 'é'. WRITE `é`.", false],
+  ["the variables of every block first", "REPORT zprobe.\nWRITE 'a'.\nSTART-OF-SELECTION.\nDATA t TYPE string VALUE `t`.\nWRITE t.", false],
+  ["VALUE IS INITIAL", "REPORT zprobe.\nDATA s TYPE string VALUE IS INITIAL.\nDATA i TYPE i VALUE IS INITIAL.", false],
+  ["a name with a namespace-like character", "REPORT zprobe.\nDATA s_1 TYPE string.\nWRITE s_1.", false],
+  ["elementary types with their initial values", [
+    "REPORT zprobe.",
+    "DATA c TYPE c LENGTH 3.", "DATA c1 TYPE c.", "DATA n TYPE n LENGTH 4.", "DATA x TYPE x LENGTH 2.",
+    "DATA p TYPE p LENGTH 8 DECIMALS 2.", "DATA d TYPE d.", "DATA t TYPE t.", "DATA i TYPE i.", "DATA i8 TYPE int8.",
+    "DATA f TYPE f.", "DATA df16 TYPE decfloat16.", "DATA df34 TYPE decfloat34.", "DATA xs TYPE xstring.",
+    "DATA u TYPE utclong.", "DATA s TYPE string.",
+  ].join("\n"), false],
+  ["start values of every kind of literal", [
+    "REPORT zprobe.",
+    "DATA c TYPE c LENGTH 3 VALUE 'ab'.", "DATA c2 TYPE c LENGTH 2 VALUE 'ab'.", "DATA n TYPE n LENGTH 4 VALUE '12'.",
+    "DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '1.5'.", "DATA d TYPE d VALUE '20240101'.", "DATA t TYPE t VALUE ''.",
+    "DATA t2 TYPE t VALUE ' '.", "DATA i TYPE i VALUE 5.", "DATA i2 TYPE i VALUE -7.", "DATA i3 TYPE i VALUE '42'.",
+    "DATA i8 TYPE int8 VALUE 3.", "DATA f TYPE f VALUE '1.5'.", "DATA s TYPE string VALUE 'a '.",
+    "DATA s2 TYPE string VALUE `x`.", "DATA x TYPE x LENGTH 2 VALUE 'FF01'.",
+  ].join("\n"), false],
+  ["integer literals at the limits of i and beyond", [
+    "REPORT zprobe.",
+    "DATA a TYPE int8 VALUE 2147483647.", "DATA b TYPE int8 VALUE 2147483648.", "DATA c TYPE int8 VALUE -2147483648.",
+    "DATA d TYPE int8 VALUE -2147483649.", "DATA e TYPE p LENGTH 16 VALUE 1234567890123456.",
+    "DATA f TYPE p LENGTH 16 VALUE 123456789012345.", "DATA g TYPE i VALUE 007.", "DATA h TYPE i VALUE -0.",
+    "DATA k TYPE p LENGTH 8 VALUE 0002147483648.",
+  ].join("\n"), false],
+  ["WRITE of an i", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x.", true],
+  ["WRITE of a c", "REPORT zprobe.\nDATA x TYPE c LENGTH 3.\nWRITE x.", true],
+  ["WRITE of a d", "REPORT zprobe.\nDATA x TYPE d.\nWRITE x.", true],
+  ["WRITE of an xstring", "REPORT zprobe.\nDATA x TYPE xstring.\nWRITE x.", true],
+  ["WRITE of sy-index", "REPORT zprobe.\nWRITE sy-index.", true],
+  ["WRITE of a variable declared with LIKE", "REPORT zprobe.\nDATA a TYPE string.\nDATA b LIKE a.\nWRITE b.", true],
+  ["WRITE of a constant", "REPORT zprobe.\nCONSTANTS c TYPE string VALUE `a`.\nWRITE c.", true],
+  ["WRITE of a built-in data object", "REPORT zprobe.\nWRITE space.", true],
+  ["WRITE of an expression", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x + 1.", true],
+  ["DATA of a reference", "REPORT zprobe.\nDATA x TYPE REF TO object.", true],
+  ["DATA of a structure type", "REPORT zprobe.\nTYPES: BEGIN OF ty, a TYPE i, END OF ty.\nDATA x TYPE ty.", true],
+  ["DATA with a constant as VALUE", "REPORT zprobe.\nCONSTANTS c TYPE i VALUE 1.\nDATA x TYPE i VALUE c.", true],
+  ["DATA BEGIN OF", "REPORT zprobe.\nDATA: BEGIN OF s, a TYPE i, END OF s.", true],
+  ["WRITE addition", "REPORT zprobe.\nWRITE 'a' COLOR 1.", true],
+  ["WRITE position", "REPORT zprobe.\nWRITE 10 'a'.", true],
+  ["WRITE of a parenthesized literal", "REPORT zprobe.\nWRITE ('a').", true],
+  ["WRITE of a number literal", "REPORT zprobe.\nWRITE 1000.", true],
+  ["WRITE of a negative number literal", "REPORT zprobe.\nWRITE -1.", true],
+  ["REPORT addition", "REPORT zprobe MESSAGE-ID zz.\nWRITE 'a'.", true],
+  ["other events", "REPORT zprobe.\nINITIALIZATION.\nSTART-OF-SELECTION.\nWRITE 'a'.", true],
+  ["TOP-OF-PAGE", "REPORT zprobe.\nTOP-OF-PAGE.\nWRITE 'h'.\nSTART-OF-SELECTION.\nWRITE 'a'.", true],
+  ["findings of several blocks, each once",
+    "REPORT zprobe.\nWRITE 'a' COLOR 1.\nSTART-OF-SELECTION.\nWRITE 1.\nWRITE 'b' COLOR 2.\nINITIALIZATION.", true],
+  ["a structure not compiled and the blocks inside it", "REPORT zprobe.\nLOOP AT SCREEN.\n  WRITE 'a' COLOR 1.\nENDLOOP.", true],
+] as const) {
+  test(`both compilers ${refused ? "refuse" : "compile"} the report alike: ${name}`, () => {
+    const { ts, abap } = both(report(source), "zprobe");
+    assert.equal(ts.startsWith("refused: "), refused, ts);
+    assert.equal(abap, ts);
   });
 }
 
