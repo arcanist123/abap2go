@@ -78,7 +78,7 @@ const reportRefusals: [string, string, RegExp][] = [
   ["ipow( ) with an unknown argument", "REPORT zprobe.\nDATA x TYPE i.\nx = ipow( base = 2 exp = 2 foo = 1 ).", /syntax check/],
   ["strlen( ) with two arguments", "REPORT zprobe.\nDATA x TYPE i.\nx = strlen( a = `a` b = `b` ).", /syntax check/],
   ["a method call in an expression","REPORT zprobe.\nDATA x TYPE i.\nx = cl_abap_random=>create( )->int( ) + 1.", /not compiled|syntax check/],
-  ["WRITE of an expression", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x + 1.", /WRITE of x \+ 1: only a literal, a variable or a subfield/],
+  ["WRITE of an expression", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x + 1.", /WRITE of x \+ 1: only a literal, a variable, a component or a subfield/],
   ["WRITE of an i", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x.", /WRITE of x: WRITE takes strings only/],
   ["WRITE of a c", "REPORT zprobe.\nDATA x TYPE c LENGTH 3.\nWRITE x.", /WRITE of x: WRITE takes strings only/],
   ["WRITE of a d", "REPORT zprobe.\nDATA x TYPE d.\nWRITE x.", /WRITE of x: WRITE takes strings only/],
@@ -198,8 +198,8 @@ test("report: DATA and moves run before WRITE", () => {
 
 const classrunRefusals: [string, string, RegExp][] = [
   ["chained write", "out->write( 'a' )->write( 'b' ).", /only out->write/],
-  ["other statement", "DATA x TYPE i. CLEAR x.", /statement Clear is not compiled yet/],
-  ["non-literal data", "out->write( sy-uname ).", /only a literal, a variable or a subfield/],
+  ["other statement", "DATA x TYPE i. FREE x.", /statement Free is not compiled yet/],
+  ["non-literal data", "out->write( sy-uname ).", /only a literal, a variable, a component or a subfield/],
 ];
 for (const [name, body, refused] of classrunRefusals) {
   test(`classrun refused: ${name}`, () => {

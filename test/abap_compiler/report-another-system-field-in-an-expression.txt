@@ -1,2 +1,2 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:3:1: sy-tabix: only variables and their subfields are compiled as operands yet
+<input>/src/zprobe.prog.abap:3:1: sy-tabix: only variables, components and their subfields are compiled as operands yet

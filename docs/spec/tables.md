@@ -22,8 +22,10 @@ the cases they leave open follow from the neighbouring cases.
 | [`structure.tsv`](../../runtime/go/abap/testdata/structure.tsv) | 43 | `a = b`, `a = a` and `CLEAR` of a structure and of its components, with initial values, the extremes of `i` and blanks in `string`, and the copy independent of its source afterwards; the same for a structure with a standard table of a structure, a standard table of `string` and a sorted table as components, and every table statement above on such a component |
 | [`itab.tsv`](../../runtime/go/abap/testdata/itab.tsv) | 413 | every statement and function above on standard tables of a structure and of `string` and on sorted tables with unique and non-unique keys of `string`, of `i` and of both: the first, a middle and the last row, an empty table, positions 0, -1, one beyond the last row and the extremes of `i`, keys that differ only in case or in a blank, duplicates, the work area after a miss, rows appended inside a loop, nested loops, and `SPLIT` and `concat_lines_of( )` with separators of one and two characters, empty, absent, at the start and the end |
 
-The header of each file gives its notation. Neither runs yet: the runtime holds no structures or internal tables before
-step 3 of the self-hosted compiler ([compiler_roadmap.md](../compiler_roadmap.md)), whose cells these are.
+The header of each file gives its notation. These are the cells of step 3 of the self-hosted compiler
+([compiler_roadmap.md](../compiler_roadmap.md)). The cells of `structure.tsv` without internal tables run on the
+generic path (`runtime/go/abap/structure_test.go`) and end to end (`test/cells/`); the others, and `itab.tsv`, wait
+for the runtime to hold internal tables.
 
 ## Structures
 

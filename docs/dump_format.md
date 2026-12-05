@@ -127,14 +127,25 @@ The definition is the one that is visible at that token.
 | Column | Value |
 |---|---|
 | `id` | |
-| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, or `other` |
+| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, or `other` |
 | `length` | `c` and `n` in characters, `x` and `p` in bytes; empty otherwise |
 | `decimals` | `p` only |
 | `text` | `other` only: abaplint's description of the type, for the message that refuses it |
 
-`b` and `s` are the internal types of `INT1` and `INT2`. A type that is none of the kinds above, structures and
-tables included, is `other`, and the compiler refuses what uses it as not compiled yet. Equal types may share a
-row; nothing may rely on that.
+`b` and `s` are the internal types of `INT1` and `INT2`. A structured type is `structure`, its components are in
+`components.tsv`. A type that is none of the kinds above, tables included, is `other`, and the compiler refuses what
+uses it as not compiled yet. Equal types may share a row; nothing may rely on that.
+
+### `components.tsv`
+
+| Column | Value |
+|---|---|
+| `structure` | a type id, of kind `structure` |
+| `name` | the name of the component, lower case |
+| `type` | a type id |
+
+The components of a structured type are rows one after the other, in the order of the type. The type of a component
+comes before the structure in `types.tsv`.
 
 ## Writing and reading
 

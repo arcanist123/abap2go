@@ -30,18 +30,18 @@ function expect(actual: string[], expected: [number, RegExp][]): void {
 test("not compiled yet: every statement of every block", () => {
   expect(report(
     "DATA i TYPE i.",
-    "CLEAR i.",
+    "FREE i.",
     "i = 1.",
     "ADD 1 TO i.",
     "START-OF-SELECTION.",
     "WRITE 'a' COLOR 1.",
     "START-OF-SELECTION.",
-    "CLEAR i.",
+    "FREE i.",
   ), [
-    [3, /statement Clear is not compiled yet/],
+    [3, /statement Free is not compiled yet/],
     [5, /statement Add is not compiled yet/],
     [7, /only WRITE/],
-    [9, /statement Clear is not compiled yet/],
+    [9, /statement Free is not compiled yet/],
   ]);
 });
 
@@ -49,18 +49,18 @@ test("not compiled yet: the conditions and blocks of IF", () => {
   expect(report(
     "DATA i TYPE i.",
     "IF i IS INITIAL.",
-    "  CLEAR i.",
+    "  FREE i.",
     "ELSEIF i IS NOT INITIAL.",
-    "  CLEAR i.",
+    "  FREE i.",
     "ELSE.",
-    "  CLEAR i.",
+    "  FREE i.",
     "ENDIF.",
   ), [
     [3, /not IS, IN or other predicates/],
-    [4, /statement Clear/],
+    [4, /statement Free/],
     [5, /not IS, IN or other predicates/],
-    [6, /statement Clear/],
-    [8, /statement Clear/],
+    [6, /statement Free/],
+    [8, /statement Free/],
   ]);
 });
 
@@ -68,19 +68,19 @@ test("not compiled yet: CASE, its operand, the statements before WHEN, the value
   expect(report(
     "DATA i TYPE i.",
     "CASE sign( i ).",
-    "  CLEAR i.",
+    "  FREE i.",
     "  WHEN sign( 1 ) OR sign( 2 ).",
-    "    CLEAR i.",
+    "    FREE i.",
     "  WHEN OTHERS.",
-    "    CLEAR i.",
+    "    FREE i.",
     "ENDCASE.",
   ), [
     [3, /sign\( i \)/],
-    [4, /statement Clear/],
+    [4, /statement Free/],
     [5, /sign\( 1 \)/],
     [5, /sign\( 2 \)/],
-    [6, /statement Clear/],
-    [8, /statement Clear/],
+    [6, /statement Free/],
+    [8, /statement Free/],
   ]);
 });
 
@@ -90,17 +90,17 @@ test("not compiled yet: DO and WHILE", () => {
     "DATA j TYPE i.",
     "DATA k TYPE i.",
     "DO sign( i ) TIMES.",
-    "  CLEAR i.",
+    "  FREE i.",
     "ENDDO.",
     "WHILE i IS INITIAL VARY i FROM j NEXT k.",
-    "  CLEAR i.",
+    "  FREE i.",
     "ENDWHILE.",
   ), [
     [5, /sign\( i \)/],
-    [6, /statement Clear/],
+    [6, /statement Free/],
     [8, /VARY is not compiled yet/],
     [8, /not IS, IN or other predicates/],
-    [9, /statement Clear/],
+    [9, /statement Free/],
   ]);
 });
 
@@ -109,23 +109,23 @@ test("not compiled yet: TRY, CATCH and CLEANUP", () => {
     "DATA i TYPE i.",
     "TRY.",
     "    TRY.",
-    "        CLEAR i.",
+    "        FREE i.",
     "      CATCH BEFORE UNWIND cx_sy_zerodivide INTO DATA(x).",
-    "        CLEAR i.",
+    "        FREE i.",
     "      CLEANUP INTO DATA(y).",
-    "        CLEAR i.",
+    "        FREE i.",
     "    ENDTRY.",
     "  CATCH cx_root.",
-    "    CLEAR i.",
+    "    FREE i.",
     "ENDTRY.",
   ), [
-    [5, /statement Clear/],
+    [5, /statement Free/],
     [6, /BEFORE UNWIND/],
     [6, /CATCH \.\.\. INTO/],
-    [7, /statement Clear/],
+    [7, /statement Free/],
     [8, /CLEANUP INTO/],
-    [9, /statement Clear/],
-    [12, /statement Clear/],
+    [9, /statement Free/],
+    [12, /statement Free/],
   ]);
 });
 
@@ -136,19 +136,19 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
     "LOOP AT itab INTO i.",
     "  i = i + 1.",
     "  IF i = 1.",
-    "    CLEAR i.",
+    "    FREE i.",
     "  ENDIF.",
     "ENDLOOP.",
     "FORM f.",
-    "  CLEAR i.",
+    "  FREE i.",
     "ENDFORM.",
   ), [
     // the declaration of the table
     [3, /itab: type .* is not compiled yet/],
     [4, /Loop is not compiled yet/],
-    [7, /statement Clear/],
+    [7, /statement Free/],
     [10, /Form is not compiled yet/],
-    [11, /statement Clear/],
+    [11, /statement Free/],
   ]);
 });
 
@@ -180,7 +180,7 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
     "c+sy-subrc = c(sy-fdpos).",
   ), [
     [4, /ref: type .* is not compiled yet/],
-    [6, /ref->\*: only a variable or a subfield is compiled as target yet/],
+    [6, /ref->\*: only a variable, a component or a subfield is compiled as target yet/],
     [6, /sign\( i \)/],
     [7, /sign\( 1 \)/],
     [7, /sign\( 2 \)/],
@@ -194,14 +194,14 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
 
 test("not compiled yet: a class root and the statements of its method", () => {
   const source = classrun(`DATA i TYPE i.
-CLEAR i.
+FREE i.
 out->write( data = sign( 1 ) name = sign( 2 ) ).`).replace("INTERFACES if_oo_adt_classrun.",
     "INTERFACES if_oo_adt_classrun.\n    METHODS constructor.").replace("CLASS zcl_probe IMPLEMENTATION.",
     "CLASS zcl_probe IMPLEMENTATION.\n  METHOD constructor.\n  ENDMETHOD.");
   const [root, ...rest] = findings("clas", source);
   assert.equal(root, "root ZCL_PROBE: CONSTRUCTOR is not compiled yet");
   assert.equal(rest.length, 3, rest.join("\n"));
-  assert.match(rest[0], /statement Clear/);
+  assert.match(rest[0], /statement Free/);
   assert.match(rest[1], /sign\( 1 \)/);
   assert.match(rest[2], /sign\( 2 \)/);
 });

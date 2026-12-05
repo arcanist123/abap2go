@@ -27,6 +27,7 @@ export function writeDump(registry: abaplint.IRegistry, dir: string): void {
   writeTable(dir, "definitions", ["id", "name", "token", "meta", "type"], w.definitions);
   writeTable(dir, "references", ["token", "definition"], w.references);
   writeTable(dir, "types", ["id", "kind", "length", "decimals", "text"], w.types);
+  writeTable(dir, "components", ["structure", "name", "type"], w.components);
 }
 
 class Writer {
@@ -38,6 +39,7 @@ class Writer {
   readonly definitions: Row[] = [];
   readonly references: Row[] = [];
   readonly types: Row[] = [];
+  readonly components: Row[] = [];
   /** Token ids by file name, row and column. */
   private readonly tokenAt = new Map<string, string>();
   private readonly definitionIds = new Map<string, string>();
@@ -160,13 +162,27 @@ class Writer {
   }
 
   private type(type: abaplint.AbstractType): string {
-    const row = typeRow(type);
-    const k = [row.kind, row.length, row.decimals, row.text].join("|");
+    if (type instanceof BasicTypes.StructureType) {
+      return this.structure(type);
+    }
+    return this.typeId(typeRow(type), []);
+  }
+
+  /** A structured type: the types of its components first, then its row and the rows of its components. */
+  private structure(type: abaplint.BasicTypes.StructureType): string {
+    const components = type.getComponents().map(c => ({ name: c.name.toLowerCase(), type: this.type(c.type) }));
+    const key = components.map(c => `${c.name} ${c.type}`);
+    return this.typeId({ kind: "structure", length: "", decimals: "", text: "" }, key, components);
+  }
+
+  private typeId(row: Row, key: string[], components: { name: string; type: string }[] = []): string {
+    const k = [row.kind, row.length, row.decimals, row.text, ...key].join("|");
     let id = this.typeIds.get(k);
     if (id === undefined) {
       id = String(this.types.length + 1);
       this.typeIds.set(k, id);
       this.types.push({ id, ...row });
+      components.forEach(c => this.components.push({ structure: id!, ...c }));
     }
     return id;
   }

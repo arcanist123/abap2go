@@ -1,4 +1,4 @@
 refused: the root uses ABAP that abap2go does not compile yet:
 <input>/src/zcl_probe.clas.abap:9:1: abap_true: only variables declared with DATA in the root are compiled yet, not constants or built-in data objects
-<input>/src/zcl_probe.clas.abap:9:26: out->write of |a|: only a literal, a variable or a subfield is compiled yet
-<input>/src/zcl_probe.clas.abap:9:45: out->write name s && s: only a literal, a variable or a subfield is compiled yet
+<input>/src/zcl_probe.clas.abap:9:26: out->write of |a|: only a literal, a variable, a component or a subfield is compiled yet
+<input>/src/zcl_probe.clas.abap:9:45: out->write name s && s: only a literal, a variable, a component or a subfield is compiled yet

@@ -4,14 +4,17 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
     TYPES ty_ids TYPE STANDARD TABLE OF i WITH EMPTY KEY.
 
-    "! An operand. kind: literal, variable, system_field (sy-index) or substring. type: the kind of its ABAP type
-    "! (c, string, i, p, ...), as types.tsv names it; length: that of a c, n, x or p, 0 for the others; decimals:
-    "! those of a p. value: the characters of a text literal, the decimal digits of an integer, with its sign.
+    "! An operand. kind: literal, variable, system_field (sy-index), component or substring. type: the kind of its
+    "! ABAP type (c, string, i, p, ..., structure), as types.tsv names it; length: that of a c, n, x or p, 0 for the
+    "! others; decimals: those of a p; structure: of a structure, its row of the structures, numbered from 1 (the
+    "! components of the IR name it). value: the characters of a text literal, the decimal digits of an integer, with its sign.
     "! empty: the text field literal '', which holds one blank. name: a variable's ABAP name, lower case.
     "! A substring is the subfield base+offset(sub_length) of a variable of type c, n, d, t, string, x or xstring
     "! (IRSubstring in src/ir.ts): base the variable, offset and sub_length an i literal or a variable, 0 when not
     "! given. Its type is that of the subfield, with the length known at build time: the length of base when it is
     "! not; the runtime gives the real one (abap.Substring), which also checks the bounds.
+    "! A component is base-name of the structure variable base: component its position in the structure, from 1, its
+    "! type that of the component, name the whole name base-name.
     "! A function is abs( ), sqrt( ) or strlen( ) of a single data object as an operand of a comparison of data
     "! objects (IRFunction): expression the call, its type that of the result. A result is the operand of CASE that is
     "! an arithmetic expression (IRResult): expression the expression. Both are calculated ahead of their use.
@@ -27,6 +30,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES offset TYPE i.
       TYPES sub_length TYPE i.
       TYPES expression TYPE i.
+      TYPES structure TYPE i.
+      TYPES component TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -36,8 +41,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - console_write: out->write( value ) of a class root onto the console, label the source of NAME, 0 when it is
     "!   not supplied (IRConsoleWrite).
     "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
+    "! - clear: CLEAR variable, a variable or a component: its initial value.
     "! - move: variable = value, value converted to the type of variable (docs/spec/conversion.md); variable is a
-    "!   variable or a substring.
+    "!   variable, a component or a substring. Between structures, both are of compatible types and value is copied.
     "! - calculate: variable = expression, by the calculation type table of docs/spec/calculation.md (IRCalculate);
     "!   variable is a variable or a substring.
     "! - if: the body of the first of the branches whose condition holds, else otherwise (IRIf in src/ir.ts).
@@ -109,6 +115,17 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_expression.
     TYPES ty_expressions TYPE STANDARD TABLE OF ty_expression WITH EMPTY KEY.
 
+    "! A component of a structured type: structure its number, name in lower case, and its type as in the sources.
+    "! The components of a structure are rows one after the other, in its order.
+    TYPES BEGIN OF ty_component.
+      TYPES structure TYPE i.
+      TYPES name TYPE string.
+      TYPES type TYPE string.
+      TYPES length TYPE i.
+      TYPES decimals TYPE i.
+    TYPES END OF ty_component.
+    TYPES ty_components TYPE STANDARD TABLE OF ty_component WITH EMPTY KEY.
+
     "! A list of statements, by its first and last statement, 0 for an empty list.
     TYPES BEGIN OF ty_list.
       TYPES first TYPE i.
@@ -119,7 +136,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! One root. kind: report or classrun. name: upper case. line_size: LINE-SIZE of REPORT, 0 when not given.
     "! blocks: of a report, the lists of the START-OF-SELECTION blocks in the order they run, the first one holding the
     "! statements before any event keyword; of a classrun (a class implementing IF_OO_ADT_CLASSRUN), one list, the
-    "! body of IF_OO_ADT_CLASSRUN~MAIN.
+    "! body of IF_OO_ADT_CLASSRUN~MAIN. structures: the number of structured types, whose components are components.
     TYPES BEGIN OF ty_ir.
       TYPES kind TYPE string.
       TYPES name TYPE string.
@@ -131,6 +148,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES conditions TYPE ty_conditions.
       TYPES sources TYPE ty_sources.
       TYPES expressions TYPE ty_expressions.
+      TYPES structures TYPE i.
+      TYPES components TYPE ty_components.
     TYPES END OF ty_ir.
 
     "! A new empty list.
