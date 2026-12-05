@@ -340,34 +340,77 @@ for (const [name, source, refused] of [
     "TRY.", "CATCH BEFORE UNWIND cx_root INTO x.", "RESUME.", "ENDTRY.",
   ].join("\n"), true],
   ["CLEANUP INTO", "REPORT zprobe.\nDATA x TYPE REF TO cx_root.\nTRY.\nCLEANUP INTO x.\nENDTRY.", true],
+  ["arithmetic in moves, by the priorities of the operators", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.", "DATA j TYPE i VALUE 3.", "DATA p TYPE p LENGTH 8 DECIMALS 2.", "DATA f TYPE f.",
+    "DATA s TYPE string VALUE `12`.", "DATA c TYPE c LENGTH 4 VALUE '1234'.", "DATA i8 TYPE int8.",
+    "i = i + 1.", "i = j - 2 * 3.", "i = ( j - 2 ) * 3.", "p = j / 4.", "i = j DIV 2 + j MOD 2.", "f = j ** 2 ** 3.",
+    "i = - j.", "i = + j.", "i = - - j.", "i = -7 + j.", "i = - 7 + j.", "i = j - -7.", "f = - j ** 2.",
+    "f = j ** - j ** 2.", "i = s + c.", "i = 'ab' + 1.", "i = c+1(2) * c(1).", "i8 = 2147483648 * j.",
+    "i = ( ( j ) ) + ( 1 ).", "p = ( j + 1 ) / ( j - 1 ) * 2.", "i = sy-index + 1.",
+  ].join("\n"), false],
+  ["the assignment operators", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.", "DATA p TYPE p LENGTH 8 DECIMALS 2.", "DATA c TYPE c LENGTH 4.",
+    "i += 1.", "i -= 2 * i.", "p *= i + 1.", "p /= 3.", "c+1(2) += 5.",
+  ].join("\n"), false],
+  ["built-in functions in moves", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.", "DATA f TYPE f.", "DATA s TYPE string VALUE `abc`.", "DATA c TYPE c LENGTH 4 VALUE 'ab'.",
+    "i = abs( i ).", "i = abs( i - 1 ).", "f = sqrt( f + 1 ).", "i = ipow( base = i exp = 2 ).",
+    "i = strlen( s ) + strlen( c ).", "i = strlen( c+1(2) ).", "i = strlen( 'ab ' ).",
+    "f = - sqrt( abs( i ) ) ** 2.", "i = abs( c ).",
+  ].join("\n"), false],
+  ["arithmetic in comparisons", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.", "DATA p TYPE p LENGTH 8 DECIMALS 2.", "DATA c TYPE c LENGTH 4 VALUE '12'.",
+    "IF i + 1 > 2 OR 2 * i = p OR i <> - i.", "ENDIF.", "IF abs( i ) = 2 AND sqrt( p ) < 1 AND strlen( c ) >= i.", "ENDIF.",
+    "IF abs( i ) = i + 1.", "ENDIF.", "IF ipow( base = 2 exp = i ) > 4.", "ENDIF.", "IF abs( i + 1 ) > 0.", "ENDIF.",
+    "IF c+1(1) * 2 > i AND abs( c(1) ) = 1.", "ENDIF.", "WHILE i * 2 < 10.", "i += 1.", "ENDWHILE.",
+    "CHECK i - 1 > 0.", "ASSERT i * i >= 0.",
+  ].join("\n"), false],
+  ["arithmetic in BETWEEN", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.", "DATA c TYPE c LENGTH 4 VALUE '12'.",
+    "IF i BETWEEN 1 AND i * 2.", "ENDIF.", "IF i + 1 NOT BETWEEN + c(1) AND 3.", "ENDIF.",
+    "IF NOT abs( i ) BETWEEN 1 AND c+1(1).", "ENDIF.", "IF i BETWEEN abs( i ) AND - i.", "ENDIF.",
+  ].join("\n"), false],
+  ["arithmetic and functions in CASE", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.", "DATA c TYPE c LENGTH 4 VALUE '12'.", "DATA s TYPE string VALUE `abc`.",
+    "CASE i + 1.", "WHEN 1.", "WHEN c(1) OR strlen( s ).", "WHEN abs( i ).", "ENDCASE.",
+    "CASE abs( i ).", "WHEN 1.", "ENDCASE.", "CASE strlen( c+1(2) ).", "WHEN sqrt( i ).", "ENDCASE.",
+    "CASE c+1(1) * 2.", "i = 3.", "WHEN i.", "ENDCASE.",
+  ].join("\n"), false],
+  ["arithmetic in DO n TIMES", [
+    "REPORT zprobe.",
+    "DATA i TYPE i VALUE 2.", "DATA c TYPE c LENGTH 2 VALUE '3'.",
+    "DO i + 1 TIMES.", "ENDDO.", "DO abs( i ) TIMES.", "ENDDO.", "DO c(1) * i TIMES.", "DO strlen( c ) TIMES.", "ENDDO.", "ENDDO.",
+  ].join("\n"), false],
+  ["arithmetic in TRY and in several blocks", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.", "DATA c TYPE c LENGTH 4.",
+    "TRY.", "i = 1 / i.", "CATCH cx_sy_zerodivide.", "c+1(1) = i + c+2(1).", "ENDTRY.",
+    "START-OF-SELECTION.", "IF strlen( c+i(1) ) = i * 2.", "ENDIF.", "i = c+1(2) + c+1(2).",
+  ].join("\n"), false],
+  ["a constant in an expression", "REPORT zprobe.\nCONSTANTS k TYPE i VALUE 1.\nDATA i TYPE i.\ni = i + k.", true],
+  ["a component in an expression", "REPORT zprobe.\nDATA: BEGIN OF b, a TYPE i, END OF b.\nDATA i TYPE i.\ni = b-a + 1.", true],
+  ["another system field in an expression", "REPORT zprobe.\nDATA i TYPE i.\ni = sy-tabix * 2.", true],
+  ["another built-in function in an expression", "REPORT zprobe.\nDATA i TYPE i.\ni = sign( i ) + 1.", true],
+  ["a string function in an expression", "REPORT zprobe.\nDATA i TYPE i.\nDATA s TYPE string.\ni = numofchar( s ) + 1.", true],
+  ["a bit operator", "REPORT zprobe.\nDATA x TYPE x LENGTH 1.\nx = x BIT-AND x.", true],
+  ["strlen( ) of an expression", "REPORT zprobe.\nDATA i TYPE i.\nDATA s TYPE string.\ni = strlen( s && s ).", true],
+  ["findings in both sides of an expression",
+    "REPORT zprobe.\nCONSTANTS k TYPE i VALUE 1.\nDATA i TYPE i.\ni = sy-tabix + k * abs( space ) + ipow( base = k exp = sy-tabix ).", true],
+  ["a utclong value against an arithmetic CASE operand",
+    "REPORT zprobe.\nDATA i TYPE i.\nDATA u TYPE utclong.\nCASE i + 1.\nWHEN u.\nENDCASE.", true],
+  ["findings in a calculated comparison and in a target",
+    "REPORT zprobe.\nCONSTANTS k TYPE i VALUE 1.\nDATA: BEGIN OF b, a TYPE i, END OF b.\nIF k + 1 > b-a.\nENDIF.\nb-a = k * 2.", true],
 ] as const) {
   test(`both compilers ${refused ? "refuse" : "compile"} the report alike: ${name}`, () => {
     const { ts, abap } = both(report(source), "zprobe");
     assert.equal(ts.startsWith("refused: "), refused, ts);
     assert.equal(abap, ts);
-  });
-}
-
-// What the TypeScript compiler compiles and the ABAP compiler does not yet: arithmetic, the last item of step 2 among
-// the statements of src/lower_block.ts.
-for (const [name, source, finding] of [
-  ["arithmetic in a move", "DATA i TYPE i.\ni = i + 1.", "zprobe.prog.abap:3:1: i = i + 1.: arithmetic is not compiled by the ABAP compiler yet"],
-  ["a sign in a move", "DATA i TYPE i.\ni = - i.", "zprobe.prog.abap:3:1: i = - i.: arithmetic is not compiled by the ABAP compiler yet"],
-  ["a built-in function in a move", "DATA i TYPE i.\ni = abs( i ).", "zprobe.prog.abap:3:1: i = abs( i ).: arithmetic is not compiled by the ABAP compiler yet"],
-  ["an assignment operator in a move", "DATA i TYPE i.\ni += 1.", "zprobe.prog.abap:3:1: i += 1.: arithmetic is not compiled by the ABAP compiler yet"],
-  ["arithmetic in a comparison", "DATA i TYPE i.\nIF i + 1 > 2.\nENDIF.", "zprobe.prog.abap:3:1: IF i + 1 > 2.: arithmetic is not compiled by the ABAP compiler yet"],
-  ["a built-in function in a comparison", "DATA i TYPE i.\nIF 2 = abs( i ).\nENDIF.", "zprobe.prog.abap:3:1: IF 2 = abs( i ).: arithmetic is not compiled by the ABAP compiler yet"],
-  ["arithmetic in BETWEEN", "DATA i TYPE i.\nIF i BETWEEN 1 AND i * 2.\nENDIF.", "zprobe.prog.abap:3:1: IF i BETWEEN 1 AND i * 2.: arithmetic is not compiled by the ABAP compiler yet"],
-  ["arithmetic as the operand of CASE", "DATA i TYPE i.\nCASE i + 1.\nENDCASE.", "zprobe.prog.abap:3:1: CASE i + 1.: arithmetic is not compiled by the ABAP compiler yet"],
-  ["a built-in function after WHEN", "DATA i TYPE i.\nCASE i.\nWHEN strlen( `a` ).\nENDCASE.", "zprobe.prog.abap:4:1: WHEN strlen( `a` ).: arithmetic is not compiled by the ABAP compiler yet"],
-  ["arithmetic in DO n TIMES", "DATA i TYPE i.\nDO i + 1 TIMES.\nENDDO.", "zprobe.prog.abap:3:1: DO i + 1 TIMES.: arithmetic is not compiled by the ABAP compiler yet"],
-] as const) {
-  test(`the ABAP compiler does not compile ${name} yet`, () => {
-    const { ts, abap } = both(report(`REPORT zprobe.\n${source}`), "zprobe");
-    assert.ok(!ts.startsWith("refused"), ts);
-    assert.ok(abap.startsWith("refused: the root uses ABAP that abap2go does not compile yet:\n"), abap);
-    assert.ok(abap.endsWith(`${path.sep}${finding}`), abap);
-    assert.equal(abap.split("\n").length, 2, abap);
   });
 }
 

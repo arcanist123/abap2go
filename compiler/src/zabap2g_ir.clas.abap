@@ -12,6 +12,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! (IRSubstring in src/ir.ts): base the variable, offset and sub_length an i literal or a variable, 0 when not
     "! given. Its type is that of the subfield, with the length known at build time: the length of base when it is
     "! not; the runtime gives the real one (abap.Substring), which also checks the bounds.
+    "! A function is abs( ), sqrt( ) or strlen( ) of a single data object as an operand of a comparison of data
+    "! objects (IRFunction): expression the call, its type that of the result. A result is the operand of CASE that is
+    "! an arithmetic expression (IRResult): expression the expression. Both are calculated ahead of their use.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
@@ -23,6 +26,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES base TYPE i.
       TYPES offset TYPE i.
       TYPES sub_length TYPE i.
+      TYPES expression TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -32,10 +36,13 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
     "! - move: variable = value, value converted to the type of variable (docs/spec/conversion.md); variable is a
     "!   variable or a substring.
+    "! - calculate: variable = expression, by the calculation type table of docs/spec/calculation.md (IRCalculate);
+    "!   variable is a variable or a substring.
     "! - if: the body of the first of the branches whose condition holds, else otherwise (IRIf in src/ir.ts).
     "! - case: value is the operand, evaluated first; then the list body, the statements before the first WHEN;
     "!   then the body of the first of the branches with a value equal to the operand, else otherwise (IRCase).
-    "! - do: DO [value TIMES] with the list body; value 0 without TIMES (IRDo).
+    "! - do: DO [value TIMES] with the list body; value 0 without TIMES (IRDo). An arithmetic expression as the
+    "!   number of passes is expression instead of value, calculated as for an i result field.
     "! - while: WHILE condition with the list body (IRWhile).
     "! - check: CHECK condition; leaves is pass in a loop, block outside one (IRCheck).
     "! - assert: ASSERT condition.
@@ -52,6 +59,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES otherwise TYPE i.
       TYPES branches TYPE i.
       TYPES leaves TYPE string.
+      TYPES expression TYPE i.
     TYPES END OF ty_statement.
     TYPES ty_statements TYPE STANDARD TABLE OF ty_statement WITH EMPTY KEY.
 
@@ -68,6 +76,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A logical expression (IRCondition in src/ir.ts). kind:
     "! - compare: left op right, both rows of the sources; op in its symbolic form (=, <>, <, >, <=, >=).
+    "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
+    "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
     "! - not: NOT left, a condition.
     "! - and, or, equiv: left and right, both conditions.
     "! next: the next comparison of the values of one WHEN, 0 for the last.
@@ -77,8 +87,24 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES left TYPE i.
       TYPES right TYPE i.
       TYPES next TYPE i.
+      TYPES high TYPE i.
     TYPES END OF ty_condition.
     TYPES ty_conditions TYPE STANDARD TABLE OF ty_condition WITH EMPTY KEY.
+
+    "! An arithmetic expression (IRExpr in src/ir.ts). kind:
+    "! - operand: source, a row of the sources.
+    "! - strlen: strlen( ) of source, a row of the sources.
+    "! - binary: left op right, both expressions; op one of + - * / DIV MOD **.
+    "! - unary: op of left, an expression; op one of -, abs, sqrt.
+    "! - ipow: ipow( base = left exp = right ), both expressions.
+    TYPES BEGIN OF ty_expression.
+      TYPES kind TYPE string.
+      TYPES op TYPE string.
+      TYPES left TYPE i.
+      TYPES right TYPE i.
+      TYPES source TYPE i.
+    TYPES END OF ty_expression.
+    TYPES ty_expressions TYPE STANDARD TABLE OF ty_expression WITH EMPTY KEY.
 
     "! A list of statements, by its first and last statement, 0 for an empty list.
     TYPES BEGIN OF ty_list.
@@ -100,6 +126,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES branches TYPE ty_branches.
       TYPES conditions TYPE ty_conditions.
       TYPES sources TYPE ty_sources.
+      TYPES expressions TYPE ty_expressions.
     TYPES END OF ty_ir.
 
     "! A new empty list.
@@ -124,6 +151,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING condition TYPE ty_condition
       CHANGING  ir        TYPE ty_ir
       RETURNING VALUE(id) TYPE i.
+
+    "! Adds a row to the expressions.
+    CLASS-METHODS add_expression
+      IMPORTING expression TYPE ty_expression
+      CHANGING  ir         TYPE ty_ir
+      RETURNING VALUE(id)  TYPE i.
 
     "! Appends a branch to the chain that starts at first, which is set when the chain is empty (0).
     CLASS-METHODS append_branch
@@ -171,6 +204,11 @@ CLASS zabap2g_ir IMPLEMENTATION.
   METHOD add_condition.
     APPEND condition TO ir-conditions.
     id = lines( ir-conditions ).
+  ENDMETHOD.
+
+  METHOD add_expression.
+    APPEND expression TO ir-expressions.
+    id = lines( ir-expressions ).
   ENDMETHOD.
 
   METHOD append_branch.
