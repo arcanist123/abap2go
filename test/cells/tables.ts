@@ -569,19 +569,104 @@ const caseLower: Table = {
   },
 };
 
-/** The tables, grouped as the test files run them. */
-/** The names of the operands of structure.tsv, renamed for a cell where they stand for a data object, not a component. */
-const STRUCTURE_NAMES = /(?<![-\w])(a|b|w|n|p)\b/g;
+/**
+ * The items of a column or of a value of structure.tsv and itab.tsv: separated by blanks outside brackets, the text
+ * in square brackets taken as it is (splitOperands in runtime/go/abap/structure_test.go).
+ */
+function splitItems(column: string): string[] {
+  if (column === "") {
+    return [];
+  }
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < column.length; i++) {
+    const c = column[i];
+    if (c === "[") {
+      i = column.indexOf("]", i);
+    } else if (c === "{" || c === "<") {
+      depth++;
+    } else if (c === "}" || c === ">") {
+      depth--;
+    } else if (c === " " && depth === 0) {
+      out.push(column.slice(start, i));
+      start = i + 1;
+    }
+  }
+  out.push(column.slice(start));
+  return out;
+}
 
-// statements, operands name=type value, expected: name=value of every operand, perhaps with sy-subrc
-const structure: Table = {
+/** text without its opening and closing bracket. */
+function unwrap(text: string, open: string, close: string): string {
+  assert.ok(text.startsWith(open) && text.endsWith(close), `${text} is not in ${open}${close}`);
+  return text.slice(open.length, text.length - close.length);
+}
+
+/** The table types of structure.tsv and itab.tsv: kind, row type (s or string) and key. */
+const CELL_TABLES: Record<string, { sorted: boolean; row: "s" | "string"; key: string }> = {
+  std: { sorted: false, row: "s", key: "WITH EMPTY KEY" },
+  strs: { sorted: false, row: "string", key: "WITH EMPTY KEY" },
+  uk: { sorted: true, row: "s", key: "WITH UNIQUE KEY k" },
+  nk: { sorted: true, row: "s", key: "WITH NON-UNIQUE KEY k" },
+  un: { sorted: true, row: "s", key: "WITH UNIQUE KEY n" },
+  nn: { sorted: true, row: "s", key: "WITH NON-UNIQUE KEY n" },
+  ukn: { sorted: true, row: "s", key: "WITH UNIQUE KEY k n" },
+  nkn: { sorted: true, row: "s", key: "WITH NON-UNIQUE KEY n k" },
+};
+
+/** The statements that set the variable or component target of type s to a value {[k] n [f]}. */
+function structureValue(target: string, value: string): string[] {
+  const [k, number, flag] = /^\{\[(.*)\] (-?\d+) \[(.)\]\}$/.exec(value)?.slice(1) ?? [];
+  assert.ok(flag !== undefined, `structure ${value}`);
+  return [`${target}-k = \`${k.replace(/`/g, "``")}\`.`, `${target}-n = ${number}.`, `${target}-f = '${flag}'.`];
+}
+
+/**
+ * The cells of structure.tsv and itab.tsv: statements, operands name=type value, expected name=value of every
+ * operand, perhaps with sy-subrc. A table is filled as the generic path fills it: a standard table with APPEND from
+ * the first row, a sorted table with INSERT ... INTO TABLE from the last row, through a work area of the row type.
+ */
+const tableStatements: Table = {
   columns: 3,
   expected: 1,
   cell([statements, operands], want, n): Cell {
+    const types = new Set<string>();
     const setup: string[] = [];
     const names: string[] = [];
-    const s = `s_${n}`;
-    for (const op of operands.split(/ (?=\w+=)/)) {
+    const typeName = (type: string) => `${type}_${n}`;
+    const rowArea = { s: `fs_${n}`, string: `fl_${n}` };
+    const need = (type: string) => {
+      if (types.has(type)) {
+        return;
+      }
+      types.add(type);
+      if (type === "s") {
+        setup.push(`TYPES BEGIN OF ${typeName("s")}.`, "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES f TYPE abap_bool.",
+          `TYPES END OF ${typeName("s")}.`, `DATA ${rowArea.s} TYPE ${typeName("s")}.`);
+      } else if (type === "string") {
+        setup.push(`DATA ${rowArea.string} TYPE string.`);
+      } else if (type === "ds") {
+        ["s", "std", "strs", "uk"].forEach(need);
+        setup.push(`TYPES BEGIN OF ${typeName("ds")}.`, "TYPES k TYPE string.", `TYPES t TYPE ${typeName("std")}.`,
+          `TYPES l TYPE ${typeName("strs")}.`, `TYPES u TYPE ${typeName("uk")}.`, `TYPES END OF ${typeName("ds")}.`);
+      } else {
+        const table = CELL_TABLES[type];
+        need(table.row);
+        const row = table.row === "s" ? typeName("s") : "string";
+        setup.push(`TYPES ${typeName(type)} TYPE ${table.sorted ? "SORTED" : "STANDARD"} TABLE OF ${row} ${table.key}.`);
+      }
+    };
+    const fill = (target: string, type: string, value: string) => {
+      const table = CELL_TABLES[type];
+      const rows = splitItems(unwrap(value, "<", ">"));
+      const area = rowArea[table.row];
+      for (const row of table.sorted ? [...rows].reverse() : rows) {
+        setup.push(...table.row === "s" ? structureValue(area, row) : [`${area} = \`${unbracket(row).replace(/`/g, "``")}\`.`],
+          table.sorted ? `INSERT ${area} INTO TABLE ${target}.` : `APPEND ${area} TO ${target}.`);
+      }
+    };
+    for (const op of splitItems(operands)) {
       const m = /^(\w+)=(\w+)(.*)$/.exec(op);
       assert.ok(m !== null, `operand ${op}`);
       const [, name, type, value] = m;
@@ -589,33 +674,56 @@ const structure: Table = {
       names.push(name);
       if (type === "i" || type === "string") {
         setup.push(declare(variable, type), ...assign(variable, type, unbracket(value)));
-      } else if (type === "s") {
-        if (!setup.includes(`TYPES BEGIN OF ${s}.`)) {
-          setup.push(`TYPES BEGIN OF ${s}.`, "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES f TYPE abap_bool.",
-            `TYPES END OF ${s}.`);
-        }
-        const [k, number, flag] = /^\{\[(.*)\] (-?\d+) \[(.)\]\}$/.exec(value)?.slice(1) ?? [];
-        assert.ok(flag !== undefined, `structure ${value}`);
-        setup.push(`DATA ${variable} TYPE ${s}.`, `${variable}-k = \`${k.replace(/`/g, "``")}\`.`,
-          `${variable}-n = ${number}.`, `${variable}-f = '${flag}'.`);
+        continue;
+      }
+      need(type);
+      setup.push(`DATA ${variable} TYPE ${typeName(type)}.`);
+      if (type === "s") {
+        setup.push(...structureValue(variable, value));
+      } else if (type === "ds") {
+        const [k, t, l, u] = splitItems(unwrap(value, "{", "}"));
+        setup.push(`${variable}-k = \`${unbracket(k).replace(/`/g, "``")}\`.`);
+        fill(`${variable}-t`, "std", t);
+        fill(`${variable}-l`, "strs", l);
+        fill(`${variable}-u`, "uk", u);
       } else {
-        return { unsupported: "internal tables" };
+        assert.ok(CELL_TABLES[type] !== undefined, `operand ${op}: type ${type}`);
+        fill(variable, type, value);
       }
     }
-    const renamed = statements.split(/(`[^`]*`)/)
-      .map((part, k) => k % 2 === 1 ? part : part.replace(STRUCTURE_NAMES, `$1_${n}`)).join("");
+    // the operands get the number of the cell, not the components (w-n) nor the key components of WITH TABLE KEY
+    const operand = new RegExp(`(?<![-\\w])(${names.join("|")})\\b`, "g");
+    const keyComponent = new RegExp(`\\b(\\w+)_${n} = `, "g");
+    const renamed = statements.split(/(`[^`]*`)/).map((part, k) => k % 2 === 1 ? part
+      : part.replace(operand, `$1_${n}`).replace(/WITH TABLE KEY [^.]*/g, key => key.replace(keyComponent, "$1 = ")))
+      .join("");
+    const tested = renamed.split(/(?<=\.) /);
+    // sy-subrc is 99 before the statements on the generic path; the cells that show it run a statement that sets it
+    const showsSubrc = want.includes(" sy-subrc=");
+    const setsSubrc = /\b(INSERT|READ TABLE|MODIFY|DELETE|LOOP AT|SPLIT)\b/.test(statements);
+    const rc = `rc_${n}`;
+    if (showsSubrc && setsSubrc) {
+      setup.push(`DATA ${rc} TYPE i.`);
+      tested.push(`${rc} = sy-subrc.`);
+    }
     return {
       setup,
-      tested: renamed.split(/(?<=\.) /),
+      tested,
       outcome: run => {
+        if (run.end !== "") {
+          return run.end;
+        }
         const values = names.map(name => `${name}=${run.value(`${name}_${n}`)}`);
-        // none of these statements sets sy-subrc, which is 99 before them in the table
-        return run.end !== "" ? run.end : [...values, ...want.includes(" sy-subrc=") ? ["sy-subrc=99"] : []].join(" ");
+        if (showsSubrc) {
+          values.push(`sy-subrc=${setsSubrc ? unbracket(run.value(rc)) : "99"}`);
+        }
+        return values.join(" ");
       },
     };
   },
 };
 
+/** The tables, grouped as the test files run them. */
 export const GROUPS: Record<string, Record<string, Table>> = {
   functions: {
     "case_functions.tsv": builtInFunction("string"),
@@ -694,18 +802,18 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "value_literal.tsv": valueLiteral,
   },
   structures: {
-    "structure.tsv": structure,
+    "structure.tsv": tableStatements,
+    "itab.tsv": tableStatements,
   },
 };
 
 /**
  * The tables that do not run end to end: IN takes an internal table, and the cells of the options that read the session
  * wait for the end-to-end runner to start a program with a user setup; escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts; internal tables wait for the
- * runtime to hold them (step 3 of the self-hosted compiler, docs/compiler_roadmap.md).
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
 export const NOT_RUN = [
-  "comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab.tsv", "template_session.tsv",
+  "comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "template_session.tsv",
   "template_timezone.tsv",
 ];
 

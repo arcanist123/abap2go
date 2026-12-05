@@ -127,14 +127,23 @@ The definition is the one that is visible at that token.
 | Column | Value |
 |---|---|
 | `id` | |
-| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, or `other` |
+| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, `table`, or `other` |
 | `length` | `c` and `n` in characters, `x` and `p` in bytes; empty otherwise |
 | `decimals` | `p` only |
-| `text` | `other` only: abaplint's description of the type, for the message that refuses it |
+| `text` | `table` and `other` only: abaplint's description of the type, for the message that refuses it |
+| `row` | `table` only: the type id of the row type |
+| `access` | `table` only: `standard` or `sorted` |
+| `unique` | `table` only: `X` for a unique primary key, empty otherwise |
 
 `b` and `s` are the internal types of `INT1` and `INT2`. A structured type is `structure`, its components are in
-`components.tsv`. A type that is none of the kinds above, tables included, is `other`, and the compiler refuses what
-uses it as not compiled yet. Equal types may share a row; nothing may rely on that.
+`components.tsv`. A table type is `table` in two forms only, those of the subset of the compiler's own source
+([bootstrap_subset.md](bootstrap_subset.md)): `STANDARD TABLE OF … WITH EMPTY KEY`, and `SORTED TABLE OF … WITH
+[NON-]UNIQUE KEY` with components of the row as the key (`table_line` excluded), each without secondary keys or a
+header line. Its key is in `keys.tsv`, none for a standard table. Every other table type is `other`: hashed tables,
+the default key (also a table type without a key addition), a key of its own on a standard table, `table_line` as the
+key, secondary keys. A type that is none of the kinds above is `other`, and the compiler refuses what uses it as not
+compiled yet. The row type of a table comes before the table in `types.tsv`. Equal types may share a row; nothing may
+rely on that.
 
 ### `components.tsv`
 
@@ -146,6 +155,16 @@ uses it as not compiled yet. Equal types may share a row; nothing may rely on th
 
 The components of a structured type are rows one after the other, in the order of the type. The type of a component
 comes before the structure in `types.tsv`.
+
+### `keys.tsv`
+
+| Column | Value |
+|---|---|
+| `table` | a type id, of kind `table` |
+| `component` | the name of a component of the row type, lower case |
+
+The components of the primary key of a sorted table are rows one after the other, in the order of the key
+definition. A standard table (with the empty key) has no rows.
 
 ## Writing and reading
 

@@ -172,9 +172,31 @@ Steps, in this order; each leaves `npm test` passing:
        (`runtime/go/abap/table.go`, [spec/storage.md](spec/storage.md), "Internal tables"), with the statements and
        functions of the subset. All 43 cells of `structure.tsv` and all 413 of `itab.tsv` pass on the generic path
        (`structure_test.go`)
-     - [ ] the dump: table types and their keys
-     - [ ] the ABAP compiler: `TYPES … TABLE OF`, `DATA` of a table type, the table statements and functions, and
+     - [x] the dump: table types and their keys (2026-12-05): the kind `table` in `types.tsv` with its row type,
+       `standard` or `sorted` and whether the key is unique, and the components of the key in `keys.tsv`
+       ([dump_format.md](dump_format.md)), for the two forms of the subset; other table types stay `other`. The
+       ABAP compiler reads them and still refuses a table as not compiled yet
+     - [x] the ABAP compiler: `TYPES … TABLE OF`, `DATA` of a table type, the table statements and functions, and
        the cells end to end
+       - [x] table types, `DATA` of a table type, tables as components of structures, moves between compatible
+         tables and `CLEAR` (2026-12-05): the IR holds the table types as rows of their own (`ZABAP2G_IR`), the
+         emitter writes them as `abap.StandardTable` and `abap.SortedTable`; a table as another operand, a row type
+         with table components and a key component of a type other than `i`, `string` or `c` are refused as not
+         compiled yet
+       - [x] `APPEND`, `INSERT … INTO TABLE` and `sy-subrc`, with the runner of `itab.tsv` end to end (2026-12-05):
+         `APPEND row TO itab` of a standard table and `INSERT row INTO TABLE itab` of a sorted table, the row of the
+         row type, `sy-subrc` as a source (`session.Sy.Subrc`, which `INSERT` sets). `test/cells/tables.ts` runs
+         `structure.tsv` and `itab.tsv` with one runner, the tables filled as the generic path fills them: 113 of
+         the 413 cells of `itab.tsv` and 30 of the 43 of `structure.tsv` pass end to end, none differs
+       - [x] `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` and `lines( )` (2026-12-05): `READ TABLE itab INTO wa` or
+         `TRANSPORTING NO FIELDS` with `INDEX n` or `WITH TABLE KEY` and the full key of a sorted table, `MODIFY itab
+         FROM wa INDEX n` of a standard table, `DELETE itab INDEX n`, `LOOP AT itab INTO wa [FROM n]` and `lines( )`
+         in arithmetic expressions and conditions, each with `sy-subrc` as the generic path sets it. 366 of the 413
+         cells of `itab.tsv` and 39 of the 43 of `structure.tsv` pass end to end, none differs
+       - [x] `SPLIT … INTO TABLE` and `concat_lines_of( )` (2026-12-05): `SPLIT s AT sep INTO TABLE itab` and
+         `target = concat_lines_of( table = itab sep = sep )`, with operands of type `string` and a standard table of
+         `string`. 411 of the 413 cells of `itab.tsv` and 41 of the 43 of `structure.tsv` pass end to end, none
+         differs; the four left need `&&` and `abap_false`, which come with step 4
 4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
    end, until it compiles its own source.
 5. [ ] **The fixed point**: the compiler on the transpiler compiles its source to Go (stage 1), that binary compiles

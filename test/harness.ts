@@ -43,7 +43,7 @@ if (isMainThread) {
 const remove = (dir: string) => fs.rmSync(dir, { recursive: true, force: true });
 
 /** Writes a package of one source file and more files, by file name, and returns its folder and root name. */
-function writePackage(kind: "prog" | "clas", source: string, files: Record<string, string>): { dir: string; name: string } {
+export function writePackage(kind: "prog" | "clas", source: string, files: Record<string, string>): { dir: string; name: string } {
   const dir = path.join(tmp, String(counter++));
   const name = kind === "prog" ? "ZPROBE" : "ZCL_PROBE";
   fs.mkdirSync(path.join(dir, "src"), { recursive: true });

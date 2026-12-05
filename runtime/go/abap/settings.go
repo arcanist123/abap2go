@@ -95,6 +95,9 @@ type Sy struct {
 	Index int32
 	// Fdpos is sy-fdpos: the offset the last string or byte operator set (see Operate). 0 at the start.
 	Fdpos int32
+	// Subrc is sy-subrc: the return code the last statement that sets it gave, such as INSERT ... INTO TABLE and
+	// READ TABLE. 0 at the start.
+	Subrc int32
 }
 
 // userRecord is one user in the user setup file. Fields left out take the value of DefaultSettings.

@@ -67,13 +67,17 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_definition.
     TYPES ty_definitions TYPE STANDARD TABLE OF ty_definition WITH EMPTY KEY.
 
-    "! A row of types.tsv. kind: an elementary kind, structure or other. length and decimals: 0 where the file has
-    "! none.
+    "! A row of types.tsv. kind: an elementary kind, structure, table or other. length and decimals: 0 where the file
+    "! has none. row, access and unique: a table type's row type (a row of the types), standard or sorted, and
+    "! whether its key is unique; 0, "" and abap_false for other kinds.
     TYPES BEGIN OF ty_type.
       TYPES kind TYPE string.
       TYPES length TYPE i.
       TYPES decimals TYPE i.
       TYPES text TYPE string.
+      TYPES row TYPE i.
+      TYPES access TYPE string.
+      TYPES unique TYPE abap_bool.
     TYPES END OF ty_type.
     TYPES ty_types TYPE STANDARD TABLE OF ty_type WITH EMPTY KEY.
 
@@ -86,6 +90,14 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_component.
     TYPES ty_components TYPE STANDARD TABLE OF ty_component WITH EMPTY KEY.
 
+    "! A row of keys.tsv: a component of the primary key of the table type table, a row of the types; component in
+    "! lower case. The components of a key are rows one after the other, in the order of the key.
+    TYPES BEGIN OF ty_key.
+      TYPES table TYPE i.
+      TYPES component TYPE string.
+    TYPES END OF ty_key.
+    TYPES ty_keys TYPE STANDARD TABLE OF ty_key WITH EMPTY KEY.
+
     "! The dump. references.tsv has no table of its own: it is the column definition of the tokens.
     TYPES BEGIN OF ty_dump.
       TYPES objects TYPE ty_objects.
@@ -96,6 +108,7 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES definitions TYPE ty_definitions.
       TYPES types TYPE ty_types.
       TYPES components TYPE ty_components.
+      TYPES keys TYPE ty_keys.
     TYPES END OF ty_dump.
 
     "! Reads the files of a dump. Raises zabap2g_cx_compiler for a missing file or column, and for a row whose id is
@@ -149,6 +162,10 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  dump  TYPE ty_dump.
 
     CLASS-METHODS read_components
+      IMPORTING files TYPE ty_files
+      CHANGING  dump  TYPE ty_dump.
+
+    CLASS-METHODS read_keys
       IMPORTING files TYPE ty_files
       CHANGING  dump  TYPE ty_dump.
 
@@ -245,6 +262,10 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS write_components
       IMPORTING dump        TYPE ty_dump
       RETURNING VALUE(text) TYPE string.
+
+    CLASS-METHODS write_keys
+      IMPORTING dump        TYPE ty_dump
+      RETURNING VALUE(text) TYPE string.
 ENDCLASS.
 
 CLASS zabap2g_dump IMPLEMENTATION.
@@ -258,6 +279,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
     read_references( EXPORTING files = files CHANGING dump = dump ).
     read_types( EXPORTING files = files CHANGING dump = dump ).
     read_components( EXPORTING files = files CHANGING dump = dump ).
+    read_keys( EXPORTING files = files CHANGING dump = dump ).
   ENDMETHOD.
 
   METHOD read_objects.
@@ -517,6 +539,9 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA length TYPE i.
     DATA decimals TYPE i.
     DATA text TYPE i.
+    DATA row TYPE i.
+    DATA access TYPE i.
+    DATA unique TYPE i.
     DATA type TYPE ty_type.
 
     lines = file_lines( files = files name = file ).
@@ -527,6 +552,9 @@ CLASS zabap2g_dump IMPLEMENTATION.
     length = column( columns = columns file = file name = `length` ).
     decimals = column( columns = columns file = file name = `decimals` ).
     text = column( columns = columns file = file name = `text` ).
+    row = column( columns = columns file = file name = `row` ).
+    access = column( columns = columns file = file name = `access` ).
+    unique = column( columns = columns file = file name = `unique` ).
     LOOP AT lines INTO line.
       SPLIT line AT |\t| INTO TABLE values.
       expected = expected + 1.
@@ -535,6 +563,9 @@ CLASS zabap2g_dump IMPLEMENTATION.
       type-length = field( values = values position = length ).
       type-decimals = field( values = values position = decimals ).
       type-text = field( values = values position = text ).
+      type-row = field( values = values position = row ).
+      type-access = field( values = values position = access ).
+      type-unique = field( values = values position = unique ).
       APPEND type TO dump-types.
     ENDLOOP.
   ENDMETHOD.
@@ -562,6 +593,29 @@ CLASS zabap2g_dump IMPLEMENTATION.
       component-name = field( values = values position = name ).
       component-type = field( values = values position = type ).
       APPEND component TO dump-components.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD read_keys.
+    CONSTANTS file TYPE string VALUE `keys.tsv`.
+    DATA lines TYPE ty_strings.
+    DATA columns TYPE ty_strings.
+    DATA line TYPE string.
+    DATA values TYPE ty_strings.
+    DATA table TYPE i.
+    DATA component TYPE i.
+    DATA key TYPE ty_key.
+
+    lines = file_lines( files = files name = file ).
+    columns = header( lines ).
+    DELETE lines INDEX 1.
+    table = column( columns = columns file = file name = `table` ).
+    component = column( columns = columns file = file name = `component` ).
+    LOOP AT lines INTO line.
+      SPLIT line AT |\t| INTO TABLE values.
+      key-table = field( values = values position = table ).
+      key-component = field( values = values position = component ).
+      APPEND key TO dump-keys.
     ENDLOOP.
   ENDMETHOD.
 
@@ -707,6 +761,9 @@ CLASS zabap2g_dump IMPLEMENTATION.
     INSERT file INTO TABLE files.
     file-name = `components.tsv`.
     file-text = write_components( dump ).
+    INSERT file INTO TABLE files.
+    file-name = `keys.tsv`.
+    file-text = write_keys( dump ).
     INSERT file INTO TABLE files.
   ENDMETHOD.
 
@@ -893,8 +950,10 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA length TYPE string.
     DATA decimals TYPE string.
     DATA value TYPE string.
+    DATA row TYPE string.
+    DATA access TYPE string.
 
-    line = |id\tkind\tlength\tdecimals\ttext|.
+    line = |id\tkind\tlength\tdecimals\ttext\trow\taccess\tunique|.
     APPEND line TO lines.
     LOOP AT dump-types INTO type.
       id = id + 1.
@@ -908,7 +967,9 @@ CLASS zabap2g_dump IMPLEMENTATION.
         decimals = |{ type-decimals }|.
       ENDIF.
       value = escape( type-text ).
-      line = |{ id }\t{ kind }\t{ length }\t{ decimals }\t{ value }|.
+      row = link( type-row ).
+      access = escape( type-access ).
+      line = |{ id }\t{ kind }\t{ length }\t{ decimals }\t{ value }\t{ row }\t{ access }\t{ type-unique }|.
       APPEND line TO lines.
     ENDLOOP.
     text = join( lines ).
@@ -925,6 +986,22 @@ CLASS zabap2g_dump IMPLEMENTATION.
     LOOP AT dump-components INTO component.
       name = escape( component-name ).
       line = |{ component-structure }	{ name }	{ component-type }|.
+      APPEND line TO lines.
+    ENDLOOP.
+    text = join( lines ).
+  ENDMETHOD.
+
+  METHOD write_keys.
+    DATA lines TYPE ty_strings.
+    DATA line TYPE string.
+    DATA key TYPE ty_key.
+    DATA component TYPE string.
+
+    line = |table\tcomponent|.
+    APPEND line TO lines.
+    LOOP AT dump-keys INTO key.
+      component = escape( key-component ).
+      line = |{ key-table }\t{ component }|.
       APPEND line TO lines.
     ENDLOOP.
     text = join( lines ).
