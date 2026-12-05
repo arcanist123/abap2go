@@ -3472,7 +3472,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.
-    ELSEIF type-kind = `other`.
+    ELSEIF type-kind = `table` OR type-kind = `other`.
       message = |{ row-text }: type { type-text } is not compiled yet, only elementary types|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -3501,7 +3501,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT dump-components INTO row.
       IF row-structure = type.
         READ TABLE dump-types INTO component_type INDEX row-type.
-        IF component_type-kind = `structure` OR component_type-kind = `other`.
+        IF component_type-kind = `structure` OR component_type-kind = `table` OR component_type-kind = `other`.
           RETURN.
         ENDIF.
         component-name = row-name.

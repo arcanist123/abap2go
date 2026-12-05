@@ -172,7 +172,10 @@ Steps, in this order; each leaves `npm test` passing:
        (`runtime/go/abap/table.go`, [spec/storage.md](spec/storage.md), "Internal tables"), with the statements and
        functions of the subset. All 43 cells of `structure.tsv` and all 413 of `itab.tsv` pass on the generic path
        (`structure_test.go`)
-     - [ ] the dump: table types and their keys
+     - [x] the dump: table types and their keys (2026-12-05): the kind `table` in `types.tsv` with its row type,
+       `standard` or `sorted` and whether the key is unique, and the components of the key in `keys.tsv`
+       ([dump_format.md](dump_format.md)), for the two forms of the subset; other table types stay `other`. The
+       ABAP compiler reads them and still refuses a table as not compiled yet
      - [ ] the ABAP compiler: `TYPES … TABLE OF`, `DATA` of a table type, the table statements and functions, and
        the cells end to end
 4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to

@@ -598,16 +598,22 @@ function handDump(change: (tables: Tables) => void = () => {}): string {
       { id: "2", name: "sy", token: "", meta: "built-in", type: "4" },
     ]],
     references: [["token", "definition"], [{ token: "2", definition: "1" }]],
-    types: [["id", "kind", "length", "decimals", "text"], [
+    types: [["id", "kind", "length", "decimals", "text", "row", "access", "unique"], [
       { id: "1", kind: "c", length: "10", decimals: "", text: "" },
       { id: "2", kind: "p", length: "8", decimals: "0", text: "" },
       { id: "3", kind: "string", length: "", decimals: "", text: "" },
       { id: "4", kind: "other", length: "", decimals: "", text: "Structure:\n  a\tb \ \r" },
       { id: "5", kind: "structure", length: "", decimals: "", text: "" },
+      { id: "6", kind: "table", length: "", decimals: "", text: "Table:\n\tsorted", row: "5", access: "sorted", unique: "X" },
+      { id: "7", kind: "table", length: "", decimals: "", text: "Table", row: "3", access: "standard" },
     ]],
     components: [["structure", "name", "type"], [
       { structure: "5", name: "a\tb", type: "1" },
       { structure: "5", name: "c", type: "3" },
+    ]],
+    keys: [["table", "component"], [
+      { table: "6", component: "c" },
+      { table: "6", component: "a\tb" },
     ]],
   };
   change(tables);

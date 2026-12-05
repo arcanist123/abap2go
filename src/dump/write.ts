@@ -26,8 +26,9 @@ export function writeDump(registry: abaplint.IRegistry, dir: string): void {
   writeTable(dir, "nodes", ["id", "parent", "level", "kind", "first", "last"], w.nodes);
   writeTable(dir, "definitions", ["id", "name", "token", "meta", "type"], w.definitions);
   writeTable(dir, "references", ["token", "definition"], w.references);
-  writeTable(dir, "types", ["id", "kind", "length", "decimals", "text"], w.types);
+  writeTable(dir, "types", ["id", "kind", "length", "decimals", "text", "row", "access", "unique"], w.types);
   writeTable(dir, "components", ["structure", "name", "type"], w.components);
+  writeTable(dir, "keys", ["table", "component"], w.keys);
 }
 
 class Writer {
@@ -40,6 +41,7 @@ class Writer {
   readonly references: Row[] = [];
   readonly types: Row[] = [];
   readonly components: Row[] = [];
+  readonly keys: Row[] = [];
   /** Token ids by file name, row and column. */
   private readonly tokenAt = new Map<string, string>();
   private readonly definitionIds = new Map<string, string>();
@@ -165,24 +167,65 @@ class Writer {
     if (type instanceof BasicTypes.StructureType) {
       return this.structure(type);
     }
+    if (type instanceof BasicTypes.TableType) {
+      const table = this.table(type);
+      if (table !== undefined) {
+        return table;
+      }
+    }
     return this.typeId(typeRow(type), []);
+  }
+
+  /**
+   * A table type of the kinds the dump has (docs/dump_format.md, "types.tsv"): its row type first, then its row and
+   * the rows of its key. undefined for any other table type, which is written as other.
+   */
+  private table(type: abaplint.BasicTypes.TableType): string | undefined {
+    const options = type.getOptions();
+    const primary = options.primaryKey;
+    if (options.withHeader || (options.secondary ?? []).length > 0 || primary === undefined) {
+      return undefined;
+    }
+    let access: string;
+    if (type.getAccessType() === BasicTypes.TableAccessType.standard
+        && options.keyType === BasicTypes.TableKeyType.empty) {
+      access = "standard";
+    } else if (type.getAccessType() === BasicTypes.TableAccessType.sorted
+        && options.keyType === BasicTypes.TableKeyType.user && primary.keyFields.length > 0
+        && !primary.keyFields.some(f => f.toUpperCase() === "TABLE_LINE")) {
+      access = "sorted";
+    } else {
+      // with abaplint, a table without a key addition has the key type USER and no key fields: the default key
+      return undefined;
+    }
+    const keys = access === "sorted" ? primary.keyFields.map(f => f.toLowerCase()) : [];
+    const unique = access === "sorted" && primary.isUnique ? "X" : "";
+    const row = this.type(type.getRowType());
+    return this.typeId({ kind: "table", length: "", decimals: "", text: type.toText(0), row, access, unique }, keys,
+      id => keys.forEach(component => this.keys.push({ table: id, component })));
   }
 
   /** A structured type: the types of its components first, then its row and the rows of its components. */
   private structure(type: abaplint.BasicTypes.StructureType): string {
     const components = type.getComponents().map(c => ({ name: c.name.toLowerCase(), type: this.type(c.type) }));
     const key = components.map(c => `${c.name} ${c.type}`);
-    return this.typeId({ kind: "structure", length: "", decimals: "", text: "" }, key, components);
+    return this.typeId({ kind: "structure", length: "", decimals: "", text: "" }, key,
+      id => components.forEach(c => this.components.push({ structure: id, ...c })));
   }
 
-  private typeId(row: Row, key: string[], components: { name: string; type: string }[] = []): string {
-    const k = [row.kind, row.length, row.decimals, row.text, ...key].join("|");
+  /**
+   * The id of a type: a new row for a type not written yet, then its children (the rows of its components or its
+   * key), otherwise the row of the equal type.
+   */
+  private typeId(row: Row, key: string[], children: (id: string) => void = () => {}): string {
+    const k = [row.kind, row.length, row.decimals, row.text, row.row ?? "", row.access ?? "", row.unique ?? "", ...key]
+      .join("|");
     let id = this.typeIds.get(k);
     if (id === undefined) {
       id = String(this.types.length + 1);
       this.typeIds.set(k, id);
       this.types.push({ id, ...row });
-      components.forEach(c => this.components.push({ structure: id!, ...c }));
+      children(id);
     }
     return id;
   }
