@@ -37,6 +37,8 @@ The design follows from this:
 ## What is in the repository
 
 - `src/` - the compiler
+- `compiler/` - the compiler written in ABAP that is to replace the lowering and the emitter of `src/`, and its host
+  on the open-abap transpiler (`node compiler/host.mjs <dump folder> <root>`); it compiles nothing yet
 - `runtime/go/` - the Go runtime of compiled programs: ABAP's types, conversion, calculation and comparison rules and
   output formatting
 - `lib/` - the abapGit package that is part of every build: the interfaces a root implements and the exception classes
@@ -76,6 +78,8 @@ The design follows from this:
    npm run build
    node build/src/cli.js --input <abapGit package> [--input ...] --root <program or class> --out <folder>
    ```
+
+   `--compiler abap` (or `ABAP2GO_COMPILER=abap`) builds with the compiler written in ABAP instead.
 
 Output goes to stdout while the program runs: a list line as soon as it is finished, a console line at each
 `out->write`. A compiled program runs with default user settings (decimal notation `1.234.567,89`, date format
