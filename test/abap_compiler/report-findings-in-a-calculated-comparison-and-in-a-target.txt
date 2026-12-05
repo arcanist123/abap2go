@@ -1,5 +1,2 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:2:1: statement Constant is not compiled yet
 <input>/src/zprobe.prog.abap:3:1: Data is not compiled yet
-<input>/src/zprobe.prog.abap:4:1: k: only variables declared with DATA in the root are compiled yet, not constants or built-in data objects
-<input>/src/zprobe.prog.abap:6:1: k: only variables declared with DATA in the root are compiled yet, not constants or built-in data objects

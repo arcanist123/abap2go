@@ -206,10 +206,15 @@ Steps, in this order; each leaves `npm test` passing:
      from outside, its files under fixed names, the four dataset statements with `WITH UNIX LINEFEED` so that nothing
      depends on the platform, and the one `TRY … CATCH … INTO` of the subset ([bootstrap_subset.md](bootstrap_subset.md),
      "The entry point")
-   - [ ] global classes with static methods: a class pool as a unit of the program, `CLASS-METHODS` with `IMPORTING`
-     and `CHANGING` by reference and `RETURNING VALUE( )`, calls `cls=>m( … )` and `m( … )` as a statement, as the
-     source of `=` and in comparisons, recursion, and `TYPES` and `CONSTANTS` of a class used by others. The dump
-     carries the signatures and the types of the classes as far as the lowering needs them
+   - [x] global classes with static methods (2026-12-05): a class pool as a unit of the program, `CLASS-METHODS`
+     with `IMPORTING` and `CHANGING` by reference and `RETURNING VALUE( )`, calls `cls=>m( … )` and `m( … )` as a
+     statement, as the source of `=` and in comparisons, recursion, and `TYPES` and `CONSTANTS` of a class used by
+     others. Each method the root calls is a Go function taking its parameters as pointers
+     ([bootstrap_subset.md](bootstrap_subset.md), "How a call runs"); `test/methods.test.ts` runs the calls end to
+     end, with structures and tables as parameters, from a class root and from a report. The dump needed nothing new:
+     the parameters are in `definitions.tsv` with their kind in `meta`, the signatures in the syntax tree. Methods
+     without a static call stay refused: instance methods, `EXPORTING`, `OPTIONAL`, `DEFAULT`, `PREFERRED PARAMETER`,
+     `VALUE( )` and `RAISING`, and calls in calculations, templates and actual parameters
    - [ ] the exception class: `CX_ROOT` and `CX_NO_CHECK` in the runtime, the instance with its constructor,
      `super->constructor( )` and `me->text`, `RAISE EXCEPTION TYPE … EXPORTING`, and `CATCH … INTO` with a reference
      to the class and `cx->text`

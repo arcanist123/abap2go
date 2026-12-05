@@ -16,6 +16,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A component is base-name of the structure variable base: component its position in the structure, from 1, its
     "! type that of the component, name the whole name base-name.
     "! table: of a table, its row of the tables.
+    "! reference: a variable that is an IMPORTING or CHANGING parameter of the method being lowered, passed by
+    "! reference; it names the actual parameter of the caller. Of a component, its base is such a parameter.
+    "! A call is the functional call of a static method (kind call): method its row of the methods, arguments the
+    "! first of the actual parameters, one for each parameter of the method in the order of its IMPORTING and CHANGING
+    "! parameters; its type is that of the RETURNING parameter.
     "! A function is abs( ), sqrt( ) or strlen( ) of a single data object as an operand of a comparison of data
     "! objects (IRFunction): expression the call, its type that of the result. A result is the operand of CASE that is
     "! an arithmetic expression (IRResult): expression the expression. Both are calculated ahead of their use.
@@ -34,6 +39,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES structure TYPE i.
       TYPES component TYPE i.
       TYPES table TYPE i.
+      TYPES reference TYPE abap_bool.
+      TYPES method TYPE i.
+      TYPES arguments TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -63,6 +71,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   TABLE KEY and the values of the key components, in the order of the key, as the chain of arguments.
     "! - modify: MODIFY variable FROM value INDEX index, a standard table. delete: DELETE variable INDEX index.
     "! - loop: LOOP AT variable INTO target [FROM index] with the list body; index 0 without FROM.
+    "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
+    "!   dropped.
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.
@@ -125,10 +135,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_expression.
     TYPES ty_expressions TYPE STANDARD TABLE OF ty_expression WITH EMPTY KEY.
 
-    "! An argument of a statement: source, a row of the sources; next the next argument, 0 for the last.
+    "! An argument of a statement: source, a row of the sources; next the next argument, 0 for the last. kind: of a
+    "! parameter of a method, importing or changing; empty otherwise.
     TYPES BEGIN OF ty_argument.
       TYPES source TYPE i.
       TYPES next TYPE i.
+      TYPES kind TYPE string.
     TYPES END OF ty_argument.
     TYPES ty_arguments TYPE STANDARD TABLE OF ty_argument WITH EMPTY KEY.
 
@@ -167,11 +179,24 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_list.
     TYPES ty_lists TYPE STANDARD TABLE OF ty_list WITH EMPTY KEY.
 
+    "! A static method of a global class, compiled because the root calls it, directly or through other methods.
+    "! class and name: upper case. parameters: the first of the chain of its IMPORTING and CHANGING parameters, in
+    "! the order of the definition, each a variable of the sources passed by reference; returning: the variable of its
+    "! RETURNING parameter, 0 for none. body: the list of its statements.
+    TYPES BEGIN OF ty_method.
+      TYPES class TYPE string.
+      TYPES name TYPE string.
+      TYPES parameters TYPE i.
+      TYPES returning TYPE i.
+      TYPES body TYPE i.
+    TYPES END OF ty_method.
+    TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
+
     "! One root. kind: report or classrun. name: upper case. line_size: LINE-SIZE of REPORT, 0 when not given.
     "! blocks: of a report, the lists of the START-OF-SELECTION blocks in the order they run, the first one holding the
     "! statements before any event keyword; of a classrun (a class implementing IF_OO_ADT_CLASSRUN), one list, the
     "! body of IF_OO_ADT_CLASSRUN~MAIN. structures: the number of structured types, whose components are components.
-    "! tables: the table types.
+    "! tables: the table types. methods: the static methods the root calls.
     TYPES BEGIN OF ty_ir.
       TYPES kind TYPE string.
       TYPES name TYPE string.
@@ -187,6 +212,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES components TYPE ty_components.
       TYPES tables TYPE ty_tables.
       TYPES arguments TYPE ty_arguments.
+      TYPES methods TYPE ty_methods.
     TYPES END OF ty_ir.
 
     "! A new empty list.
