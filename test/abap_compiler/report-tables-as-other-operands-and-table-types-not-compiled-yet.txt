@@ -1,0 +1,7 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:12:1: b: type Table of Structure * k TYPE ```p LENGTH 8 DECIMALS 2``` is not compiled yet
+<input>/src/zprobe.prog.abap:13:1: c: type Table of Structure * t TYPE Table of ```string``` is not compiled yet
+<input>/src/zprobe.prog.abap:14:1: a: a table is compiled only as a whole in moves and CLEAR yet
+<input>/src/zprobe.prog.abap:14:1: x-t: a table is compiled only as a whole in moves and CLEAR yet
+<input>/src/zprobe.prog.abap:16:1: x-t: a table is compiled only as a whole in moves and CLEAR yet
+<input>/src/zprobe.prog.abap:16:1: a: a table is compiled only as a whole in moves and CLEAR yet

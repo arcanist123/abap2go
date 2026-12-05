@@ -178,6 +178,14 @@ Steps, in this order; each leaves `npm test` passing:
        ABAP compiler reads them and still refuses a table as not compiled yet
      - [ ] the ABAP compiler: `TYPES … TABLE OF`, `DATA` of a table type, the table statements and functions, and
        the cells end to end
+       - [x] table types, `DATA` of a table type, tables as components of structures, moves between compatible
+         tables and `CLEAR` (2026-12-05): the IR holds the table types as rows of their own (`ZABAP2G_IR`), the
+         emitter writes them as `abap.StandardTable` and `abap.SortedTable`; a table as another operand, a row type
+         with table components and a key component of a type other than `i`, `string` or `c` are refused as not
+         compiled yet
+       - [ ] `APPEND`, `INSERT … INTO TABLE` and `sy-subrc`, with the runner of `itab.tsv` end to end
+       - [ ] `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` and `lines( )`
+       - [ ] `SPLIT … INTO TABLE`, `concat_lines_of( )` and the cells of `structure.tsv` with table components
 4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
    end, until it compiles its own source.
 5. [ ] **The fixed point**: the compiler on the transpiler compiles its source to Go (stage 1), that binary compiles

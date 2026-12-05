@@ -845,6 +845,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = |{ name } = abap.CopyStruct({ value })|.
       RETURN.
     ENDIF.
+    IF target-type = `table`.
+      go = |{ name } = abap.CopyTable({ value })|.
+      RETURN.
+    ENDIF.
     IF ( target-kind = `variable` OR target-kind = `component` ) AND source-kind <> `substring`
         AND same_type( a = source b = target ) = abap_true.
       go = |{ name } = { value }|.
@@ -1718,6 +1722,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = `abap.Utclong`.
       WHEN `structure`.
         go = `abap.Struct`.
+      WHEN `table`.
+        go = `*abap.Table`.
       WHEN OTHERS.
         internal_error( |type { source-type } has no Go type| ).
     ENDCASE.
@@ -1759,6 +1765,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = `abap.TypeUtclong`.
       WHEN `structure`.
         go = |struct{ source-structure }|.
+      WHEN `table`.
+        go = |table{ source-table }|.
       WHEN OTHERS.
         internal_error( |type { source-type } has no abap.Type| ).
     ENDCASE.
@@ -1813,8 +1821,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA name TYPE string.
     DATA type_value TYPE string.
     DATA line TYPE string.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA keys TYPE ty_strings.
+    DATA key TYPE string.
+    DATA unique TYPE string.
 
-    IF ir-structures = 0.
+    IF ir-structures = 0 AND lines( ir-tables ) = 0.
       RETURN.
     ENDIF.
     line = `var (`.
@@ -1828,6 +1840,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           source-type = component-type.
           source-length = component-length.
           source-decimals = component-decimals.
+          source-table = component-table.
           name = go_utf8( component-name ).
           type_value = go_type_value( source ).
           IF components IS NOT INITIAL.
@@ -1839,6 +1852,30 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |\tstruct{ number } = abap.Structure({ components })|.
       APPEND line TO lines.
     ENDWHILE.
+    " Go orders the initialization of these variables by their dependencies
+    number = 0.
+    LOOP AT ir-tables INTO table.
+      number = number + 1.
+      CLEAR source.
+      source-type = table-row_type.
+      source-length = table-row_length.
+      source-decimals = table-row_decimals.
+      source-structure = table-row_structure.
+      type_value = go_type_value( source ).
+      IF table-sorted = abap_false.
+        line = |\ttable{ number } = abap.StandardTable({ type_value })|.
+      ELSE.
+        unique = go_bool( table-unique ).
+        components = ``.
+        SPLIT table-keys AT ` ` INTO TABLE keys.
+        LOOP AT keys INTO key.
+          name = go_utf8( key ).
+          components = |{ components }, { name }|.
+        ENDLOOP.
+        line = |\ttable{ number } = abap.SortedTable({ type_value }, { unique }{ components })|.
+      ENDIF.
+      APPEND line TO lines.
+    ENDLOOP.
     line = `)`.
     APPEND line TO lines.
     line = ``.

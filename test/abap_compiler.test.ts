@@ -219,8 +219,20 @@ for (const [name, source, refused] of [
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE c LENGTH 2, END OF t1.\nTYPES: BEGIN OF t2, a TYPE c LENGTH 4, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", true],
   ["a structure of structures",
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE i, END OF t1.\nTYPES: BEGIN OF t2, s TYPE t1, END OF t2.\nDATA x TYPE t2.", true],
-  ["a structure with a table component",
-    "REPORT zprobe.\nTYPES tab TYPE STANDARD TABLE OF i WITH EMPTY KEY.\nTYPES: BEGIN OF ty, t TYPE tab, END OF ty.\nDATA x TYPE ty.", true],
+  ["tables, moves between them and CLEAR, also as components", [
+    "REPORT zprobe.", "TYPES tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
+    "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES srt TYPE SORTED TABLE OF ty_row WITH NON-UNIQUE KEY n k.", "TYPES BEGIN OF ty.", "TYPES t TYPE tab.",
+    "TYPES u TYPE srt.", "TYPES END OF ty.", "DATA x TYPE ty.", "DATA y TYPE ty.", "DATA a TYPE tab.", "DATA b TYPE srt.",
+    "a = x-t.", "x-t = a.", "y = x.", "b = y-u.", "CLEAR b.", "CLEAR x-u.",
+  ].join("\n"), false],
+  ["tables as other operands and table types not compiled yet", [
+    "REPORT zprobe.", "TYPES tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
+    "TYPES k TYPE p LENGTH 8 DECIMALS 2.", "TYPES END OF ty_row.",
+    "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.", "TYPES BEGIN OF ty.", "TYPES t TYPE tab.",
+    "TYPES END OF ty.", "DATA x TYPE ty.", "DATA a TYPE tab.", "DATA b TYPE srt.",
+    "DATA c TYPE STANDARD TABLE OF ty WITH EMPTY KEY.", "IF a = x-t.", "ENDIF.", "IF x-t = a.", "ENDIF.",
+  ].join("\n"), true],
   ["a structure as an elementary operand", [
     "REPORT zprobe.", "TYPES: BEGIN OF ty, a TYPE c LENGTH 2, END OF ty.", "DATA x TYPE ty.", "DATA c TYPE c LENGTH 2.",
     "c = x.", "x = c.", "IF x = c.", "ENDIF.",
