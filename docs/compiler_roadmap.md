@@ -109,6 +109,10 @@ Steps, in this order; each leaves `npm test` passing:
        the built-in type `string`
      - [ ] the statements of `src/lower_block.ts` (moves first), subfields, the conditions and the arithmetic, until
        every report test of `test/` compiles alike
+       - [x] the moves (2026-12-05): `target = source.` with a variable as target and a literal, a variable or
+         `sy-index` as source, also in parentheses, as an assignment of Go when both have the same type and as
+         `abap.Move` otherwise. Arithmetic, the assignment operators and subfields are refused as not compiled by the
+         ABAP compiler yet
      - [ ] the class root (`IF_OO_ADT_CLASSRUN`) and the cells
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
