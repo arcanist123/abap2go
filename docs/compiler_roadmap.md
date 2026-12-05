@@ -96,6 +96,15 @@ Steps, in this order; each leaves `npm test` passing:
      example programs, the compiler's own source and a dump with every escape (`test/abap_compiler.test.ts`)
    - [ ] the lowering and the emitter, root kind by root kind, each checked by writing the same Go as the TypeScript
      compiler for the example programs and the tests of `test/`
+     - [x] the frame of a report (2026-12-05): `ZABAP2G_LOWER=>REPORT` and `ZABAP2G_EMIT=>GO`, with the IR as
+       flat tables (`ZABAP2G_IR`) and the walk of the syntax tree (`ZABAP2G_CST`). `REPORT` with `LINE-SIZE` and
+       `NO STANDARD PAGE HEADING`, the `START-OF-SELECTION` blocks and `WRITE [/]` of a text literal, and the
+       findings of what is not compiled, collected over all blocks as the TypeScript compiler does. Both compilers
+       write the same Go, or refuse with the same text, for the example hello and the report cases of
+       `test/abap_compiler.test.ts`. A class root and the cells are refused
+     - [ ] `DATA`, the variables and `WRITE` of a string variable, then the statements of `src/lower_block.ts`,
+       the conditions and the arithmetic, until every report test of `test/` compiles alike
+     - [ ] the class root (`IF_OO_ADT_CLASSRUN`) and the cells
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of
    step 1 pass on the generic path.

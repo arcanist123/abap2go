@@ -5,8 +5,11 @@ import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { compileWithAbap } from "../src/abap_compiler";
 import { build, dump } from "../src/build";
+import { Dump } from "../src/dump/model";
 import { writeTable } from "../src/dump/tsv";
+import { emitGo } from "../src/emit_go";
 import { BuildError } from "../src/errors";
+import { lowerRoot } from "../src/lower";
 import { tmp } from "./harness";
 
 // The compiler written in ABAP (compiler/), run on the transpiler through its host (compiler/host.mjs), step 2 of
@@ -49,10 +52,85 @@ for (const [name, input, root] of [
   });
 }
 
-for (const [input, root] of [[example("hello"), "ZHELLO"], [example("classrun"), "zcl_hello"]]) {
-  test(`the ABAP compiler finds the root ${root} and does not compile it yet`, () => {
-    assert.equal(refusal("abap", input, root),
-      `root ${root.toUpperCase()}: the ABAP compiler does not compile a root yet`);
+test("the ABAP compiler finds a class root and does not compile it yet", () => {
+  assert.equal(refusal("abap", example("classrun"), "zcl_hello"),
+    "root ZCL_HELLO: the ABAP compiler does not compile a class root yet");
+});
+
+// The roots the ABAP compiler compiles: it writes the same Go as the TypeScript compiler, or refuses with the same
+// text. Only the Go source is compared, so no Go is built.
+
+/** The Go source of a root, or its refusal, from each compiler. */
+function both(input: string, root: string): { ts: string; abap: string } {
+  const dir = out();
+  dump([input], dir);
+  const result = (compile: () => string) => {
+    try {
+      return compile();
+    } catch (e) {
+      if (e instanceof BuildError) {
+        return `refused: ${e.message}`;
+      }
+      throw e;
+    }
+  };
+  return {
+    ts: result(() => emitGo(lowerRoot(Dump.read(dir), root))),
+    abap: result(() => compileWithAbap(dir, root, false)),
+  };
+}
+
+/** A package of the report ZPROBE with that source, laid out as the example hello. */
+function report(source: string): string {
+  const dir = out();
+  const src = path.join(dir, "src");
+  fs.cpSync(example("hello"), dir, { recursive: true });
+  fs.rmSync(path.join(src, "zhello.prog.abap"));
+  fs.rmSync(path.join(src, "zhello.prog.xml"));
+  fs.writeFileSync(path.join(src, "zprobe.prog.abap"), source);
+  fs.writeFileSync(path.join(src, "zprobe.prog.xml"),
+    fs.readFileSync(path.join(example("hello"), "src", "zhello.prog.xml"), "utf-8").replace(/ZHELLO/g, "ZPROBE"));
+  return dir;
+}
+
+test("both compilers write the same Go for the example hello", () => {
+  const { ts, abap } = both(example("hello"), "zhello");
+  assert.ok(!ts.startsWith("refused"), ts);
+  assert.equal(abap, ts);
+});
+
+for (const [name, source, refused] of [
+  ["one WRITE", "REPORT zprobe.\nWRITE 'Hello, World!'.", false],
+  ["no standard page heading", "REPORT zprobe NO STANDARD PAGE HEADING.\nWRITE 'a'.", false],
+  ["LINE-SIZE", "REPORT zprobe LINE-SIZE 10.\nWRITE 'Hello'. WRITE 'World'.", false],
+  ["LINE-SIZE and no standard page heading", "REPORT zprobe LINE-SIZE 80 NO STANDARD PAGE HEADING.\nWRITE 'a'.", false],
+  ["text field and string literals, WRITE /", "REPORT zprobe.\nWRITE 'it''s'. WRITE `str`. WRITE / 'x'. WRITE 'y'.", false],
+  ["the same literal twice", "REPORT zprobe.\nWRITE 'a'. WRITE / `b`. WRITE 'a'. WRITE `a`.", false],
+  ["a back quote in a string literal", "REPORT zprobe.\nWRITE `a``b`.", false],
+  ["escapes in the Go literal", "REPORT zprobe.\nWRITE 'a\"b\\c\td'.", false],
+  ["characters outside ASCII", "REPORT zprobe.\nWRITE 'Grüße'. WRITE `\u{1F600}`.", false],
+  ["'' and ``", "REPORT zprobe.\nWRITE ''. WRITE ``. WRITE / ''.", false],
+  ["an empty program", "REPORT zprobe.", false],
+  ["comments and empty statements", "REPORT zprobe.\n* a comment\nWRITE 'a'. \" another\n.", false],
+  ["explicit START-OF-SELECTION", "REPORT zprobe.\nSTART-OF-SELECTION.\n  WRITE 'a'.", false],
+  ["several START-OF-SELECTION blocks",
+    "REPORT zprobe.\nWRITE 'a'.\nSTART-OF-SELECTION.\nWRITE 'b'.\nSTART-OF-SELECTION.\nSTART-OF-SELECTION.\nWRITE / 'c'.", false],
+  ["WRITE addition", "REPORT zprobe.\nWRITE 'a' COLOR 1.", true],
+  ["WRITE position", "REPORT zprobe.\nWRITE 10 'a'.", true],
+  ["WRITE of a parenthesized literal", "REPORT zprobe.\nWRITE ('a').", true],
+  ["WRITE of a number literal", "REPORT zprobe.\nWRITE 1000.", true],
+  ["WRITE of a negative number literal", "REPORT zprobe.\nWRITE -1.", true],
+  ["REPORT addition", "REPORT zprobe MESSAGE-ID zz.\nWRITE 'a'.", true],
+  ["other events", "REPORT zprobe.\nINITIALIZATION.\nSTART-OF-SELECTION.\nWRITE 'a'.", true],
+  ["TOP-OF-PAGE", "REPORT zprobe.\nTOP-OF-PAGE.\nWRITE 'h'.\nSTART-OF-SELECTION.\nWRITE 'a'.", true],
+  ["findings of several blocks, each once",
+    "REPORT zprobe.\nWRITE 'a' COLOR 1.\nSTART-OF-SELECTION.\nWRITE 1.\nWRITE 'b' COLOR 2.\nINITIALIZATION.", true],
+  ["a structure not compiled and the blocks inside it", "REPORT zprobe.\nLOOP AT SCREEN.\n  WRITE 'a' COLOR 1.\nENDLOOP.", true],
+] as const) {
+  test(`both compilers ${refused ? "refuse" : "compile"} the report alike: ${name}`, () => {
+    const { ts, abap } = both(report(source), "zprobe");
+    assert.equal(ts.startsWith("refused: "), refused, ts);
+    assert.equal(abap, ts);
   });
 }
 
