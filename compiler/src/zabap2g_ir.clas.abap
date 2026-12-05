@@ -26,19 +26,59 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
-    "! A statement of a list. next: the next statement of the list, 0 for the last. kind:
+    "! A statement of a list. next: the next statement of the list, 0 for the last. body, otherwise: lists, 0 for
+    "! none; branches: the first row of a chain of branches, 0 for none; condition: a row of the conditions. kind:
     "! - list_write: WRITE [/] of value, a text literal or a string variable, onto the basic list; new_line for /.
     "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
     "! - move: variable = value, value converted to the type of variable (docs/spec/conversion.md); variable is a
     "!   variable or a substring.
+    "! - if: the body of the first of the branches whose condition holds, else otherwise (IRIf in src/ir.ts).
+    "! - case: value is the operand, evaluated first; then the list body, the statements before the first WHEN;
+    "!   then the body of the first of the branches with a value equal to the operand, else otherwise (IRCase).
+    "! - do: DO [value TIMES] with the list body; value 0 without TIMES (IRDo).
+    "! - while: WHILE condition with the list body (IRWhile).
+    "! - check: CHECK condition; leaves is pass in a loop, block outside one (IRCheck).
+    "! - assert: ASSERT condition.
+    "! - exit, continue, return, retry: as IRExit, IRContinue, IRReturn and IRRetry.
+    "! - try: TRY with the list body, the CATCH clauses as branches and CLEANUP as otherwise (IRTry).
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.
       TYPES new_line TYPE abap_bool.
       TYPES value TYPE i.
       TYPES variable TYPE i.
+      TYPES condition TYPE i.
+      TYPES body TYPE i.
+      TYPES otherwise TYPE i.
+      TYPES branches TYPE i.
+      TYPES leaves TYPE string.
     TYPES END OF ty_statement.
     TYPES ty_statements TYPE STANDARD TABLE OF ty_statement WITH EMPTY KEY.
+
+    "! A branch of an if, a case or a try, with its list body. next: the next branch, 0 for the last. condition: that
+    "! of an IF or ELSEIF; of a WHEN, the first of the comparisons operand = value of its values, chained by their
+    "! next. classes: the exception classes a CATCH clause catches, upper case, sorted and separated by commas.
+    TYPES BEGIN OF ty_branch.
+      TYPES next TYPE i.
+      TYPES condition TYPE i.
+      TYPES body TYPE i.
+      TYPES classes TYPE string.
+    TYPES END OF ty_branch.
+    TYPES ty_branches TYPE STANDARD TABLE OF ty_branch WITH EMPTY KEY.
+
+    "! A logical expression (IRCondition in src/ir.ts). kind:
+    "! - compare: left op right, both rows of the sources; op in its symbolic form (=, <>, <, >, <=, >=).
+    "! - not: NOT left, a condition.
+    "! - and, or, equiv: left and right, both conditions.
+    "! next: the next comparison of the values of one WHEN, 0 for the last.
+    TYPES BEGIN OF ty_condition.
+      TYPES kind TYPE string.
+      TYPES op TYPE string.
+      TYPES left TYPE i.
+      TYPES right TYPE i.
+      TYPES next TYPE i.
+    TYPES END OF ty_condition.
+    TYPES ty_conditions TYPE STANDARD TABLE OF ty_condition WITH EMPTY KEY.
 
     "! A list of statements, by its first and last statement, 0 for an empty list.
     TYPES BEGIN OF ty_list.
@@ -57,6 +97,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES blocks TYPE ty_ids.
       TYPES lists TYPE ty_lists.
       TYPES statements TYPE ty_statements.
+      TYPES branches TYPE ty_branches.
+      TYPES conditions TYPE ty_conditions.
       TYPES sources TYPE ty_sources.
     TYPES END OF ty_ir.
 
@@ -76,6 +118,18 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING source    TYPE ty_source
       CHANGING  ir        TYPE ty_ir
       RETURNING VALUE(id) TYPE i.
+
+    "! Adds a row to the conditions.
+    CLASS-METHODS add_condition
+      IMPORTING condition TYPE ty_condition
+      CHANGING  ir        TYPE ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! Appends a branch to the chain that starts at first, which is set when the chain is empty (0).
+    CLASS-METHODS append_branch
+      IMPORTING branch TYPE ty_branch
+      CHANGING  ir     TYPE ty_ir
+                first  TYPE i.
 
   PRIVATE SECTION.
 ENDCLASS.
@@ -112,5 +166,34 @@ CLASS zabap2g_ir IMPLEMENTATION.
   METHOD add_source.
     APPEND source TO ir-sources.
     id = lines( ir-sources ).
+  ENDMETHOD.
+
+  METHOD add_condition.
+    APPEND condition TO ir-conditions.
+    id = lines( ir-conditions ).
+  ENDMETHOD.
+
+  METHOD append_branch.
+    DATA row TYPE ty_branch.
+    DATA id TYPE i.
+    DATA last TYPE i.
+    DATA before TYPE ty_branch.
+
+    row = branch.
+    row-next = 0.
+    APPEND row TO ir-branches.
+    id = lines( ir-branches ).
+    IF first = 0.
+      first = id.
+      RETURN.
+    ENDIF.
+    last = first.
+    READ TABLE ir-branches INTO before INDEX last.
+    WHILE before-next <> 0.
+      last = before-next.
+      READ TABLE ir-branches INTO before INDEX last.
+    ENDWHILE.
+    before-next = id.
+    MODIFY ir-branches FROM before INDEX last.
   ENDMETHOD.
 ENDCLASS.

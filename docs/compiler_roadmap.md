@@ -118,6 +118,15 @@ Steps, in this order; each leaves `npm test` passing:
          inside parentheses, the whole-field forms taken as the field. Each subfield is computed ahead of its
          statement (`abap.Substring`), a target overwritten in its base (`abap.MoveTo`, `abap.Overwrite`); the IR
          keeps it as a source of kind `substring`
+       - [x] the conditions and the control flow (2026-12-05): `IF`, `CASE`, `DO [n TIMES]`, `WHILE`, `TRY` with
+         `CATCH`, `CLEANUP` and `RETRY`, `CHECK`, `EXIT`, `CONTINUE`, `RETURN` and `ASSERT`, with conditions of data
+         objects (= <> < > <= >= in every spelling, `[NOT] BETWEEN`, `NOT`, `AND`, `OR`, `EQUIV` and parentheses).
+         The IR holds the branches and the conditions as tables of their own (`ZABAP2G_IR`); the emitter writes
+         lines without indentation, as the TypeScript emitter does, with its loop labels and the jumps out of the
+         blocks of a `TRY`. An arithmetic expression or a built-in function in a condition, as the operand of `CASE`
+         or after `WHEN`, and as `n` of `DO n TIMES` is refused as not compiled by the ABAP compiler yet
+       - [ ] the arithmetic: moves, the assignment operators, and the conditions and statements above that hold an
+         arithmetic expression or a built-in function
      - [ ] the class root (`IF_OO_ADT_CLASSRUN`) and the cells
 3. [ ] **The runtime and the dump for the subset**: the Go runtime holds structures, internal tables of the subset,
    instances of local classes and the exceptions; the dump carries what the lowering of these needs; the cells of

@@ -225,6 +225,121 @@ for (const [name, source, refused] of [
   ["findings of several blocks, each once",
     "REPORT zprobe.\nWRITE 'a' COLOR 1.\nSTART-OF-SELECTION.\nWRITE 1.\nWRITE 'b' COLOR 2.\nINITIALIZATION.", true],
   ["a structure not compiled and the blocks inside it", "REPORT zprobe.\nLOOP AT SCREEN.\n  WRITE 'a' COLOR 1.\nENDLOOP.", true],
+  ["IF, ELSEIF and ELSE, nested, with empty branches", [
+    "REPORT zprobe.",
+    "DATA a TYPE i VALUE 2.", "DATA b TYPE c LENGTH 1 VALUE 'x'.",
+    "IF a = 1.", "WRITE 'one'.", "ELSEIF a = 2.", "WRITE 'two'.", "ELSEIF a >= 2.", "ELSE.", "WRITE 'else'.", "ENDIF.",
+    "IF a = 1.", "IF b = 'y'.", "ELSE.", "WRITE / 'inner'.", "ENDIF.", "ELSE.", "ENDIF.",
+    "IF a = 2.", "ENDIF.",
+  ].join("\n"), false],
+  ["the relational operators in every spelling", [
+    "REPORT zprobe.",
+    "DATA a TYPE i.", "DATA s TYPE string.",
+    "IF a = 1 OR a EQ 1 OR a <> 1 OR a NE 1 OR a >< 1 OR a < 1 OR a LT 1 OR a > 1 OR a GT 1.", "ENDIF.",
+    "IF a <= 1 OR a LE 1 OR a =< 1 OR a >= 1 OR a GE 1 OR a => 1.", "ENDIF.",
+    "IF s = 'x' AND s < `y` AND a = s AND 1 = a AND sy-index > 0.", "ENDIF.",
+  ].join("\n"), false],
+  ["NOT, AND, OR, EQUIV and parentheses", [
+    "REPORT zprobe.",
+    "DATA a TYPE i.", "DATA b TYPE i.",
+    "IF a = 1 OR b = 2 AND a = 3 EQUIV b = 4 OR NOT a = 5.", "ENDIF.",
+    "IF NOT ( a = 1 OR b = 2 ) AND NOT NOT a = 3 AND NOT NOT NOT ( b = 4 ).", "ENDIF.",
+    "IF ( ( a = 1 ) ) EQUIV ( b = 2 EQUIV a = b ).", "ENDIF.",
+  ].join("\n"), false],
+  ["BETWEEN and NOT BETWEEN", [
+    "REPORT zprobe.",
+    "DATA a TYPE i.", "DATA c TYPE c LENGTH 4.",
+    "IF a BETWEEN 1 AND 3.", "ENDIF.", "IF a NOT BETWEEN 1 AND c.", "ENDIF.", "IF NOT a BETWEEN c(1) AND c+1(2).", "ENDIF.",
+  ].join("\n"), false],
+  ["subfields and f in conditions", [
+    "REPORT zprobe.",
+    "DATA c TYPE c LENGTH 4.", "DATA s TYPE string.", "DATA f TYPE f.", "DATA g TYPE f.", "DATA i TYPE i.",
+    "IF c+1(2) = 'ab' AND s+i(1) <> c(1).", "ENDIF.", "IF f < g OR f = 1 OR c(2) = s+1.", "ENDIF.",
+    "WHILE c+i(1) = ' '.", "i = 3.", "ENDWHILE.",
+  ].join("\n"), false],
+  ["CASE with values, OR and WHEN OTHERS", [
+    "REPORT zprobe.",
+    "DATA a TYPE i.", "DATA t TYPE c LENGTH 3 VALUE '3'.",
+    "DO 5 TIMES.", "a = sy-index.", "CASE a.", "WHEN 1 OR '2'.", "WRITE 'one or two'.", "WHEN t.", "WHEN 3 OR 4 OR t(1).",
+    "WRITE 'four'.", "WHEN OTHERS.", "WRITE 'other'.", "ENDCASE.", "ENDDO.",
+    "CASE t.", "WHEN '3  '.", "WRITE 'blanks'.", "ENDCASE.",
+    "CASE a.", "WHEN OTHERS.", "WRITE 'only others'.", "ENDCASE.",
+    "CASE a.", "ENDCASE.",
+  ].join("\n"), false],
+  ["CASE with statements before the first WHEN and a subfield as operand", [
+    "REPORT zprobe.",
+    "DATA c TYPE c LENGTH 3 VALUE 'abc'.", "DATA s TYPE string VALUE `abc`.", "DATA i TYPE i VALUE 1.",
+    "CASE c+i(1).", "c = 'xyz'.", "WHEN 'b'.", "WRITE 'b'.", "WHEN c+1(1).", "WRITE 'y'.", "ENDCASE.",
+    "CASE c(2).", "DATA d TYPE string.", "d = c.", "WHEN `xy`.", "ENDCASE.",
+    "CASE s+1(1).", "s = `xyz`.", "WHEN 'b'.", "ENDCASE.",
+    "CASE c+1.", "WHEN 'yz'.", "ENDCASE.",
+  ].join("\n"), false],
+  ["DO, DO n TIMES and sy-index", [
+    "REPORT zprobe.",
+    "DATA n TYPE i VALUE 3.", "DATA c TYPE c LENGTH 2 VALUE '2'.", "DATA s TYPE string.", "DATA i TYPE i.",
+    "DO.", "IF sy-index > 2.", "EXIT.", "ENDIF.", "ENDDO.",
+    "DO 3 TIMES.", "i = sy-index.", "ENDDO.", "DO n TIMES.", "DO c TIMES.", "s = sy-index.", "ENDDO.", "ENDDO.",
+    "DO c(1) TIMES.", "ENDDO.", "DO -1 TIMES.", "ENDDO.", "DO 2147483648 TIMES.", "EXIT.", "ENDDO.",
+  ].join("\n"), false],
+  ["WHILE, EXIT, CONTINUE and CHECK in loops", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.",
+    "WHILE i < 10.", "i = sy-index.", "CHECK i <> 2.", "IF i = 3.", "CONTINUE.", "ENDIF.", "DO 2 TIMES.", "CHECK i > 4.",
+    "IF i = 5.", "EXIT.", "ENDIF.", "CONTINUE.", "ENDDO.", "IF i > 6.", "EXIT.", "ENDIF.", "ENDWHILE.",
+  ].join("\n"), false],
+  ["CHECK, EXIT and RETURN outside loops in several blocks", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.",
+    "CHECK i = 1.", "WRITE 'a'.",
+    "START-OF-SELECTION.", "CHECK i = 0.", "IF i = 0.", "EXIT.", "ENDIF.",
+    "START-OF-SELECTION.", "IF i = 1.", "RETURN.", "ENDIF.", "CHECK i = 2.", "WRITE 'c'.",
+  ].join("\n"), false],
+  ["ASSERT", "REPORT zprobe.\nDATA i TYPE i.\nASSERT i = 0.\nASSERT i = 0 AND NOT i = 1.", false],
+  ["TRY with CATCH clauses, CLEANUP and RETRY", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.", "DATA s TYPE string VALUE `x`.",
+    "TRY.", "i = s.", "CATCH cx_sy_conversion_error cx_sy_arithmetic_error.", "WRITE 'caught'.",
+    "IF s = `x`.", "s = `1`.", "RETRY.", "ENDIF.", "CATCH cx_root.", "CLEANUP.", "WRITE 'cleanup'.", "ENDTRY.",
+    "TRY.", "ENDTRY.", "TRY.", "i = 1.", "CLEANUP.", "ENDTRY.",
+    "TRY.", "CATCH cx_sy_conversion_no_number.", "ENDTRY.",
+  ].join("\n"), false],
+  ["jumps out of TRY blocks", [
+    "REPORT zprobe.",
+    "DATA i TYPE i.",
+    "DO 3 TIMES.", "TRY.", "IF sy-index = 1.", "CONTINUE.", "ENDIF.", "TRY.", "EXIT.", "CATCH cx_root.", "CHECK i = 1.",
+    "ENDTRY.", "CATCH cx_root.", "RETURN.", "ENDTRY.", "ENDDO.",
+    "TRY.", "CHECK i = 1.", "DO.", "TRY.", "EXIT.", "CLEANUP.", "ENDTRY.", "ENDDO.", "ENDTRY.",
+    "START-OF-SELECTION.",
+    "TRY.", "CHECK i = 1.", "ENDTRY.",
+    "WHILE i = 0.", "TRY.", "TRY.", "EXIT.", "ENDTRY.", "CATCH cx_root.", "ENDTRY.", "ENDWHILE.",
+  ].join("\n"), false],
+  ["variables declared in nested blocks", [
+    "REPORT zprobe.",
+    "DATA a TYPE i.",
+    "IF a = 0.", "DATA b TYPE string VALUE `b`.", "ELSE.", "DATA c TYPE i VALUE 3.", "ENDIF.",
+    "DO 1 TIMES.", "DATA d TYPE string.", "ENDDO.", "WHILE a = 1.", "DATA e TYPE i.", "ENDWHILE.",
+    "CASE a.", "DATA f TYPE i.", "WHEN 1.", "DATA g TYPE i.", "WHEN OTHERS.", "DATA h TYPE i.", "ENDCASE.",
+    "TRY.", "DATA k TYPE i.", "CATCH cx_root.", "DATA l TYPE i.", "CLEANUP.", "DATA m TYPE i.", "ENDTRY.",
+    "WRITE b.",
+  ].join("\n"), false],
+  ["predicates", "REPORT zprobe.\nDATA a TYPE i.\nIF a IS INITIAL.\nENDIF.\nIF a IN a.\nENDIF.", true],
+  ["a comparison operator not compiled", "REPORT zprobe.\nDATA s TYPE string.\nIF s CO 'ab' OR s CS 'a'.\nENDIF.", true],
+  ["a constant in a condition", "REPORT zprobe.\nDATA a TYPE i.\nIF a = abap_true.\nENDIF.", true],
+  ["findings in every part of an IF",
+    "REPORT zprobe.\nDATA a TYPE i.\nIF a IS INITIAL.\nWRITE 1.\nELSEIF a CO 'x'.\nWRITE 'a' COLOR 1.\nELSE.\nWRITE a.\nENDIF.", true],
+  ["findings in every part of a CASE", [
+    "REPORT zprobe.", "DATA a TYPE i.",
+    "CASE sy-tabix.", "WRITE 1.", "WHEN space OR 1.", "WRITE a.", "WHEN OTHERS.", "WRITE 2.", "ENDCASE.",
+  ].join("\n"), true],
+  ["DO VARYING", "REPORT zprobe.\nDATA a TYPE i.\nDATA b TYPE i.\nDO 2 TIMES VARYING a FROM b NEXT b.\nENDDO.", true],
+  ["WHILE VARY", "REPORT zprobe.\nDATA a TYPE i.\nDATA b TYPE i.\nWHILE a = 0 VARY a FROM b NEXT b.\nENDWHILE.", true],
+  ["CHECK of a field", "REPORT zprobe.\nDATA a TYPE c LENGTH 1.\nCHECK a.", true],
+  ["ASSERT with additions", "REPORT zprobe.\nDATA a TYPE i.\nASSERT FIELDS a CONDITION a = 1.", true],
+  ["CATCH INTO and BEFORE UNWIND", [
+    "REPORT zprobe.", "DATA x TYPE REF TO cx_root.",
+    "TRY.", "CATCH BEFORE UNWIND cx_root INTO x.", "RESUME.", "ENDTRY.",
+  ].join("\n"), true],
+  ["CLEANUP INTO", "REPORT zprobe.\nDATA x TYPE REF TO cx_root.\nTRY.\nCLEANUP INTO x.\nENDTRY.", true],
 ] as const) {
   test(`both compilers ${refused ? "refuse" : "compile"} the report alike: ${name}`, () => {
     const { ts, abap } = both(report(source), "zprobe");
@@ -233,15 +348,21 @@ for (const [name, source, refused] of [
   });
 }
 
-// What the TypeScript compiler compiles and the ABAP compiler does not yet: arithmetic, an item of step 2 after the
-// moves.
+// What the TypeScript compiler compiles and the ABAP compiler does not yet: arithmetic, the last item of step 2 among
+// the statements of src/lower_block.ts.
 for (const [name, source, finding] of [
-  ["arithmetic", "DATA i TYPE i.\ni = i + 1.", "zprobe.prog.abap:3:1: i = i + 1.: arithmetic is not compiled by the ABAP compiler yet"],
-  ["a sign", "DATA i TYPE i.\ni = - i.", "zprobe.prog.abap:3:1: i = - i.: arithmetic is not compiled by the ABAP compiler yet"],
-  ["a built-in function", "DATA i TYPE i.\ni = abs( i ).", "zprobe.prog.abap:3:1: i = abs( i ).: arithmetic is not compiled by the ABAP compiler yet"],
-  ["an assignment operator", "DATA i TYPE i.\ni += 1.", "zprobe.prog.abap:3:1: i += 1.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["arithmetic in a move", "DATA i TYPE i.\ni = i + 1.", "zprobe.prog.abap:3:1: i = i + 1.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["a sign in a move", "DATA i TYPE i.\ni = - i.", "zprobe.prog.abap:3:1: i = - i.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["a built-in function in a move", "DATA i TYPE i.\ni = abs( i ).", "zprobe.prog.abap:3:1: i = abs( i ).: arithmetic is not compiled by the ABAP compiler yet"],
+  ["an assignment operator in a move", "DATA i TYPE i.\ni += 1.", "zprobe.prog.abap:3:1: i += 1.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["arithmetic in a comparison", "DATA i TYPE i.\nIF i + 1 > 2.\nENDIF.", "zprobe.prog.abap:3:1: IF i + 1 > 2.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["a built-in function in a comparison", "DATA i TYPE i.\nIF 2 = abs( i ).\nENDIF.", "zprobe.prog.abap:3:1: IF 2 = abs( i ).: arithmetic is not compiled by the ABAP compiler yet"],
+  ["arithmetic in BETWEEN", "DATA i TYPE i.\nIF i BETWEEN 1 AND i * 2.\nENDIF.", "zprobe.prog.abap:3:1: IF i BETWEEN 1 AND i * 2.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["arithmetic as the operand of CASE", "DATA i TYPE i.\nCASE i + 1.\nENDCASE.", "zprobe.prog.abap:3:1: CASE i + 1.: arithmetic is not compiled by the ABAP compiler yet"],
+  ["a built-in function after WHEN", "DATA i TYPE i.\nCASE i.\nWHEN strlen( `a` ).\nENDCASE.", "zprobe.prog.abap:4:1: WHEN strlen( `a` ).: arithmetic is not compiled by the ABAP compiler yet"],
+  ["arithmetic in DO n TIMES", "DATA i TYPE i.\nDO i + 1 TIMES.\nENDDO.", "zprobe.prog.abap:3:1: DO i + 1 TIMES.: arithmetic is not compiled by the ABAP compiler yet"],
 ] as const) {
-  test(`the ABAP compiler does not compile ${name} in a move yet`, () => {
+  test(`the ABAP compiler does not compile ${name} yet`, () => {
     const { ts, abap } = both(report(`REPORT zprobe.\n${source}`), "zprobe");
     assert.ok(!ts.startsWith("refused"), ts);
     assert.ok(abap.startsWith("refused: the root uses ABAP that abap2go does not compile yet:\n"), abap);
