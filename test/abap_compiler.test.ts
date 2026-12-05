@@ -243,6 +243,19 @@ for (const [name, source, refused] of [
     "LOOP AT t INTO w FROM n.", "  IF w-n = 1.", "    CONTINUE.", "  ENDIF.", "  LOOP AT u INTO w.", "    EXIT.",
     "  ENDLOOP.", "ENDLOOP.", "n = lines( t ).", "IF lines( u ) > 1.", "ENDIF.",
   ].join("\n"), false],
+  ["SPLIT INTO TABLE and concat_lines_of( )", [
+    "REPORT zprobe.", "TYPES strs TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES BEGIN OF ty.",
+    "TYPES l TYPE strs.", "TYPES k TYPE string.", "TYPES END OF ty.", "DATA r TYPE strs.", "DATA x TYPE ty.",
+    "DATA p TYPE string.", "SPLIT p AT `,` INTO TABLE r.", "SPLIT p+1 AT p(1) INTO TABLE x-l.",
+    "p = concat_lines_of( table = r sep = `;` ).", "x-k = concat_lines_of( table = x-l sep = p ).",
+  ].join("\n"), false],
+  ["SPLIT INTO TABLE and concat_lines_of( ) not compiled yet", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES END OF ty_row.",
+    "DATA t TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.", "DATA r TYPE STANDARD TABLE OF string WITH EMPTY KEY.",
+    "DATA c TYPE c LENGTH 4.", "DATA p TYPE string.", "DATA a TYPE string.", "DATA b TYPE string.",
+    "SPLIT c AT `,` INTO TABLE r.", "SPLIT p AT `,` INTO a b.", "c = concat_lines_of( table = r sep = p ).",
+    "p = concat_lines_of( r ).",
+  ].join("\n"), true],
   ["table statements not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
     "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k n.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",

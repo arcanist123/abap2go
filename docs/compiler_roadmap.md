@@ -176,7 +176,7 @@ Steps, in this order; each leaves `npm test` passing:
        `standard` or `sorted` and whether the key is unique, and the components of the key in `keys.tsv`
        ([dump_format.md](dump_format.md)), for the two forms of the subset; other table types stay `other`. The
        ABAP compiler reads them and still refuses a table as not compiled yet
-     - [ ] the ABAP compiler: `TYPES … TABLE OF`, `DATA` of a table type, the table statements and functions, and
+     - [x] the ABAP compiler: `TYPES … TABLE OF`, `DATA` of a table type, the table statements and functions, and
        the cells end to end
        - [x] table types, `DATA` of a table type, tables as components of structures, moves between compatible
          tables and `CLEAR` (2026-12-05): the IR holds the table types as rows of their own (`ZABAP2G_IR`), the
@@ -193,7 +193,10 @@ Steps, in this order; each leaves `npm test` passing:
          FROM wa INDEX n` of a standard table, `DELETE itab INDEX n`, `LOOP AT itab INTO wa [FROM n]` and `lines( )`
          in arithmetic expressions and conditions, each with `sy-subrc` as the generic path sets it. 366 of the 413
          cells of `itab.tsv` and 39 of the 43 of `structure.tsv` pass end to end, none differs
-       - [ ] `SPLIT … INTO TABLE`, `concat_lines_of( )` and the cells of `structure.tsv` with table components
+       - [x] `SPLIT … INTO TABLE` and `concat_lines_of( )` (2026-12-05): `SPLIT s AT sep INTO TABLE itab` and
+         `target = concat_lines_of( table = itab sep = sep )`, with operands of type `string` and a standard table of
+         `string`. 411 of the 413 cells of `itab.tsv` and 41 of the 43 of `structure.tsv` pass end to end, none
+         differs; the four left need `&&` and `abap_false`, which come with step 4
 4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
    end, until it compiles its own source.
 5. [ ] **The fixed point**: the compiler on the transpiler compiles its source to Go (stage 1), that binary compiles

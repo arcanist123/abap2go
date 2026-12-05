@@ -713,6 +713,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD statement.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
+
     CASE statement-kind.
       WHEN `list_write`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
@@ -725,6 +728,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `append` OR `insert` OR `modify`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      WHEN `split_table` OR `concat_lines`.
+        next = statement-arguments.
+        WHILE next <> 0.
+          READ TABLE ir-arguments INTO argument INDEX next.
+          hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = lines ).
+          next = argument-next.
+        ENDWHILE.
       WHEN `calculate`.
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist_expr( EXPORTING ir = ir id = statement-expression CHANGING state = state lines = lines ).
@@ -741,6 +751,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD statement_only.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA value TYPE string.
     DATA new_line TYPE string.
     DATA line TYPE string.
@@ -811,6 +822,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       WHEN `loop`.
         loop_at( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `split_table` OR `concat_lines`.
+        " two arguments: the text and the separator of SPLIT, the table and the separator of concat_lines_of( )
+        READ TABLE ir-arguments INTO argument INDEX statement-arguments.
+        from = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        READ TABLE ir-arguments INTO argument INDEX argument-next.
+        value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        IF statement-kind = `split_table`.
+          go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+          line = |session.Sy.Subrc = abap.SplitIntoTable({ from }, { value }, { go })|.
+        ELSE.
+          READ TABLE ir-sources INTO source INDEX statement-variable.
+          go = go_name( source ).
+          line = |{ go } = abap.ConcatLinesOf({ from }, { value })|.
+        ENDIF.
+        APPEND line TO lines.
       WHEN `clear`.
         READ TABLE ir-sources INTO source INDEX statement-variable.
         go = go_name( source ).
