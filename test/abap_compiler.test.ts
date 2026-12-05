@@ -159,6 +159,36 @@ for (const [name, source, refused] of [
   ].join("\n"), false],
   ["moves of a parenthesized data object", "REPORT zprobe.\nDATA a TYPE string.\nDATA b TYPE i.\na = ( b ).\nb = ( ( 7 ) ).", false],
   ["moves in several blocks", "REPORT zprobe.\nDATA a TYPE string.\na = 'x'.\nSTART-OF-SELECTION.\nDATA b TYPE string.\nb = a.\nWRITE b.", false],
+  ["subfields as source", [
+    "REPORT zprobe.",
+    "DATA c TYPE c LENGTH 6 VALUE 'abcdef'.", "DATA s TYPE string VALUE `abcdef`.", "DATA n TYPE n LENGTH 4.",
+    "DATA d TYPE d.", "DATA t TYPE t.", "DATA x TYPE x LENGTH 4.", "DATA xs TYPE xstring.", "DATA i TYPE i VALUE 1.",
+    "DATA r TYPE string.", "DATA rc TYPE c LENGTH 2.",
+    "r = c+1(2).", "r = c+2.", "r = c(3).", "rc = c+1(2).", "rc = c+4.", "r = s+1(2).", "r = s+i.", "r = s(i).",
+    "r = c+i(2).", "r = c+1(i).", "r = n+1(2).", "r = d+4(2).", "r = t(2).", "r = x+1(2).", "r = xs+1.",
+    "r = c+1(*).", "r = s+01(02).", "r = ( c+1(2) ).", "WRITE r.",
+  ].join("\n"), false],
+  ["subfields as target", [
+    "REPORT zprobe.",
+    "DATA c TYPE c LENGTH 6.", "DATA s TYPE string.", "DATA n TYPE n LENGTH 4.", "DATA x TYPE x LENGTH 4.",
+    "DATA i TYPE i VALUE 2.", "DATA j TYPE i.",
+    "c+1(2) = 'ab'.", "c+2 = `xy`.", "c(3) = i.", "c+i(2) = 'ab'.", "c+1(i) = 'ab'.", "n+1(2) = i.",
+    "x+1(2) = 'FF'.", "c+1(2) = c+3(2).", "j = c+1(1).",
+  ].join("\n"), false],
+  ["subfields that are the whole field", [
+    "REPORT zprobe.",
+    "DATA c TYPE c LENGTH 4.", "DATA s TYPE string.", "DATA d TYPE d.", "DATA i TYPE i.",
+    "c = c+0.", "c = c(4).", "c = c+0(4).", "c = c+00(*).", "s = s+0.", "s = s(*).", "s = d(8).", "c+0(4) = s.",
+    "i = i+0.", "i = i(4).",
+  ].join("\n"), false],
+  ["the temporaries of subfields in several blocks",
+    "REPORT zprobe.\nDATA c TYPE c LENGTH 4.\nc = c+1(2).\nSTART-OF-SELECTION.\nc+1(1) = c+2(1).", false],
+  ["a constant as offset", "REPORT zprobe.\nCONSTANTS o TYPE i VALUE 1.\nDATA s TYPE string.\ns = s+o(1).", true],
+  ["a constant as offset and length", "REPORT zprobe.\nCONSTANTS o TYPE i VALUE 1.\nDATA s TYPE string.\ns = s+o(o).", true],
+  ["a component as offset", "REPORT zprobe.\nDATA: BEGIN OF b, o TYPE i, END OF b.\nDATA s TYPE string.\ns = s+b-o(1).", true],
+  ["a subfield of a constant", "REPORT zprobe.\nCONSTANTS k TYPE c LENGTH 4 VALUE 'abcd'.\nDATA s TYPE string.\ns = k+1(2).", true],
+  ["WRITE of a subfield", "REPORT zprobe.\nDATA s TYPE string.\nWRITE s+1(2).", true],
+  ["a subfield of a component", "REPORT zprobe.\nDATA: BEGIN OF b, c TYPE c LENGTH 4, END OF b.\nb-c+1(2) = 'ab'.", true],
   ["a move from a constant", "REPORT zprobe.\nCONSTANTS c TYPE i VALUE 1.\nDATA i TYPE i.\ni = c.", true],
   ["a move from a built-in data object", "REPORT zprobe.\nDATA s TYPE c LENGTH 1.\ns = space.", true],
   ["a move with findings at the target and the source",
@@ -203,15 +233,13 @@ for (const [name, source, refused] of [
   });
 }
 
-// What the TypeScript compiler compiles and the ABAP compiler does not yet: arithmetic and subfields, the items of
-// step 2 after the moves.
+// What the TypeScript compiler compiles and the ABAP compiler does not yet: arithmetic, an item of step 2 after the
+// moves.
 for (const [name, source, finding] of [
   ["arithmetic", "DATA i TYPE i.\ni = i + 1.", "zprobe.prog.abap:3:1: i = i + 1.: arithmetic is not compiled by the ABAP compiler yet"],
   ["a sign", "DATA i TYPE i.\ni = - i.", "zprobe.prog.abap:3:1: i = - i.: arithmetic is not compiled by the ABAP compiler yet"],
   ["a built-in function", "DATA i TYPE i.\ni = abs( i ).", "zprobe.prog.abap:3:1: i = abs( i ).: arithmetic is not compiled by the ABAP compiler yet"],
   ["an assignment operator", "DATA i TYPE i.\ni += 1.", "zprobe.prog.abap:3:1: i += 1.: arithmetic is not compiled by the ABAP compiler yet"],
-  ["a subfield as target", "DATA c TYPE c LENGTH 4.\nc+1(2) = 'ab'.", "zprobe.prog.abap:3:1: c+1(2): subfields are not compiled by the ABAP compiler yet"],
-  ["a subfield as source", "DATA c TYPE c LENGTH 4.\nc = c+1(2).", "zprobe.prog.abap:3:1: assignment of c+1(2): subfields are not compiled by the ABAP compiler yet"],
 ] as const) {
   test(`the ABAP compiler does not compile ${name} in a move yet`, () => {
     const { ts, abap } = both(report(`REPORT zprobe.\n${source}`), "zprobe");
