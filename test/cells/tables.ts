@@ -723,6 +723,122 @@ const tableStatements: Table = {
   },
 };
 
+/** The bytes of the notation of datasets.tsv: \n, \r, \t, \\ and \xHH escaped, everything else UTF-8. */
+function unescapeBytes(text: string): Buffer {
+  const out: Buffer[] = [];
+  let plain = "";
+  const flush = () => {
+    out.push(Buffer.from(plain, "utf-8"));
+    plain = "";
+  };
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== "\\") {
+      plain += text[i];
+      continue;
+    }
+    const c = text[++i];
+    if (c === "x") {
+      flush();
+      out.push(Buffer.from(text.slice(i + 1, i + 3), "hex"));
+      i += 2;
+    } else {
+      const escaped: Record<string, string> = { n: "\n", r: "\r", t: "\t", "\\": "\\" };
+      assert.ok(escaped[c] !== undefined, `escape \\${c} in ${text}`);
+      plain += escaped[c];
+    }
+  }
+  flush();
+  return Buffer.concat(out);
+}
+
+/** bytes in the notation of datasets.tsv (escapeBytes in runtime/go/abap/dataset_test.go). */
+function escapeBytes(bytes: Buffer): string {
+  const escaped: Record<string, string> = { "\n": "\\n", "\r": "\\r", "\t": "\\t", "\\": "\\\\" };
+  let out = "";
+  let i = 0;
+  while (i < bytes.length) {
+    const b = bytes[i];
+    const size = b < 0x80 ? 1 : b >= 0xf0 ? 4 : b >= 0xe0 ? 3 : b >= 0xc0 ? 2 : 1;
+    const part = bytes.subarray(i, i + size);
+    const char = part.toString("utf-8");
+    // a valid sequence decodes to one character and encodes back to its bytes
+    const valid = part.length === size && [...char].length === 1 && Buffer.from(char, "utf-8").equals(part);
+    if (valid && escaped[char] !== undefined) {
+      out += escaped[char];
+    } else if (valid && char !== "]" && /^[\p{L}\p{M}\p{N}\p{P}\p{S}\p{Zs}]$/u.test(char)) {
+      out += char;
+    } else {
+      // a character that is not graphic, or a byte that starts no valid sequence: byte by byte
+      const n = valid ? size : 1;
+      for (const c of bytes.subarray(i, i + n)) {
+        out += `\\x${c.toString(16).toUpperCase().padStart(2, "0")}`;
+      }
+      i += n;
+      continue;
+    }
+    i += size;
+  }
+  return out;
+}
+
+/** text as the body of a string template: its line feeds, carriage returns and tabs escaped. */
+const templateBody = (text: string) =>
+  text.replace(/[\\|{}]/g, c => `\\${c}`).replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
+
+/**
+ * The cells of datasets.tsv: statements, operands name=string[text], files f and g, expected. f and g are constants
+ * of the cell holding the file names f_<n>.txt and g_<n>.txt of the working folder of the program.
+ */
+const datasetStatements: Table = {
+  columns: 4,
+  expected: 1,
+  cell([statements, operands, files], want, n): Cell {
+    const setup: string[] = [];
+    const names: string[] = [];
+    for (const op of splitItems(operands)) {
+      const m = /^(\w+)=string\[(.*)\]$/.exec(op);
+      assert.ok(m !== null, `operand ${op}`);
+      const text = unescapeBytes(m[2]).toString("utf-8");
+      if (text.includes("﻿")) {
+        return { unsupported: "a text with U+FEFF, which no literal of a program holds" };
+      }
+      names.push(m[1]);
+      setup.push(`DATA ${m[1]}_${n} TYPE string.`, `${m[1]}_${n} = |${templateBody(text)}|.`);
+    }
+    const datasets: string[] = [];
+    const work: Record<string, string> = {};
+    for (const file of splitItems(files)) {
+      const m = /^(\w+)=(-|\[(.*)\])$/.exec(file);
+      assert.ok(m !== null, `file ${file}`);
+      datasets.push(m[1]);
+      setup.push(`CONSTANTS ${m[1]}_${n} TYPE string VALUE \`${m[1]}_${n}.txt\`.`);
+      if (m[3] !== undefined) {
+        work[`${m[1]}_${n}.txt`] = unescapeBytes(m[3]).toString("hex");
+      }
+    }
+    const operand = new RegExp(`(?<![-\\w])(${[...names, ...datasets].join("|")})\\b`, "g");
+    const tested = statements.split(/(`[^`]*`)/).map((part, k) => k % 2 === 1 ? part : part.replace(operand, `$1_${n}`))
+      .join("").split(/(?<=\.) /);
+    const rc = `rc_${n}`;
+    setup.push(`DATA ${rc} TYPE i.`);
+    tested.push(`${rc} = sy-subrc.`);
+    return {
+      setup,
+      tested,
+      files: work,
+      outcome: run => {
+        const values = names.map(name =>
+          `${name}=[${escapeBytes(Buffer.from(unbracket(run.value(`${name}_${n}`)), "utf-8"))}]`);
+        for (const name of datasets) {
+          const hex = run.file(`${name}_${n}.txt`);
+          values.push(hex === undefined ? `${name}=-` : `${name}=[${escapeBytes(Buffer.from(hex, "hex"))}]`);
+        }
+        return run.end !== "" ? `${run.end} ${values.join(" ")}` : `${values.join(" ")} sy-subrc=${unbracket(run.value(rc))}`;
+      },
+    };
+  },
+};
+
 /** The tables, grouped as the test files run them. */
 export const GROUPS: Record<string, Record<string, Table>> = {
   functions: {
@@ -804,6 +920,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
   structures: {
     "structure.tsv": tableStatements,
     "itab.tsv": tableStatements,
+  },
+  datasets: {
+    "datasets.tsv": datasetStatements,
   },
 };
 

@@ -27,6 +27,8 @@ func Run(root func(session *Session)) {
 }
 
 func run(root func(session *Session), session *Session) (err error) {
+	// the files left open are closed when the program ends, also by a runtime error
+	defer session.closeDatasets()
 	defer func() {
 		if r := recover(); r != nil {
 			var exc *Exception

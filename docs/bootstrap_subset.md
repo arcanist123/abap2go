@@ -216,10 +216,10 @@ keyword documentation, and as `test/exceptions.test.ts` expects:
 | `SPLIT s AT sep INTO TABLE itab` (`string`, `string`, table of `string`) | `itab.tsv`: `SPLIT … INTO TABLE` |
 | `RAISE EXCEPTION TYPE … EXPORTING text = …` | the exception reaches the host with its text |
 | `TRY. … CATCH zabap2g_cx_compiler INTO cx. … ENDTRY.`, in the report only | the exception's object in `cx` and `cx->text` after the catch |
-| `OPEN DATASET name FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED`, the same `FOR OUTPUT`, with `sy-subrc` after it; in the report only, as all four dataset statements | to be written (spec/datasets.md): an existing and a missing file for input (`sy-subrc` 8), a new file and an existing one for output (truncated) |
-| `READ DATASET name INTO s` (`string`), with `sy-subrc` after it | to be written: lines ended by a line feed, a last line without one, an empty file, empty lines, a carriage return before the line feed kept in the line, characters of one to four bytes in UTF-8, `sy-subrc` 4 after the last line |
-| `TRANSFER s TO name [NO END OF LINE]` (`string`) | to be written: the line feed after the text and none with `NO END OF LINE`, trailing blanks kept, a line feed inside the text written as it is |
-| `CLOSE DATASET name` | to be written: the whole text in the file after it |
+| `OPEN DATASET name FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED`, the same `FOR OUTPUT`, with `sy-subrc` after it; in the report only, as all four dataset statements | `datasets.tsv` ([spec/datasets.md](spec/datasets.md)): an existing and a missing file for input (`sy-subrc` 8), a new file and an existing one for output (emptied), a file opened twice |
+| `READ DATASET name INTO s` (`string`), with `sy-subrc` after it | `datasets.tsv`: lines ended by a line feed, a last line without one, an empty file, empty lines, a carriage return before the line feed kept in the line, characters of one to four bytes in UTF-8, `sy-subrc` 4 and an empty target after the last line, a file not open |
+| `TRANSFER s TO name [NO END OF LINE]` (`string`) | `datasets.tsv`: the line feed after the text and none with `NO END OF LINE`, trailing blanks kept, a line feed inside the text written as it is, a file not open or open for input |
+| `CLOSE DATASET name` | `datasets.tsv`: the whole text in the file after it, a file not open left alone |
 
 The name of a dataset is a `string` constant holding a relative name without folders. A file that is not valid UTF-8
 is not specified: the frontend writes the dump and `compile.tsv` in UTF-8. No `MESSAGE`, `SKIPPING BYTE-ORDER MARK`,

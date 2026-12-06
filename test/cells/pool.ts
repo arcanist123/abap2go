@@ -13,6 +13,7 @@ export const JOBS = Number(process.env.CELLS_JOBS) || Math.min(8, Math.max(1, os
 interface Job {
   source: string;
   files: Record<string, string>;
+  work: Record<string, string>;
   resolve(run: CellsRun): void;
   reject(error: Error): void;
 }
@@ -24,9 +25,10 @@ class Pool {
   private readonly busy = new Map<Worker, Job>();
   private workers = 0;
 
-  run(source: string, files: Record<string, string>): Promise<CellsRun> {
+  /** Builds and runs a program of cells: files are more files of its package, work those of its working folder. */
+  run(source: string, files: Record<string, string>, work: Record<string, string> = {}): Promise<CellsRun> {
     return new Promise((resolve, reject) => {
-      this.queue.push({ source, files, resolve, reject });
+      this.queue.push({ source, files, work, resolve, reject });
       this.next();
     });
   }
@@ -41,7 +43,7 @@ class Pool {
       this.busy.set(worker, job);
       // an idle worker does not keep the process alive, a busy one does
       worker.ref();
-      worker.postMessage({ source: job.source, files: job.files });
+      worker.postMessage({ source: job.source, files: job.files, work: job.work });
     }
   }
 

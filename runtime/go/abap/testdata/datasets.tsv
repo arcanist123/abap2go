@@ -1,0 +1,71 @@
+# The dataset statements of the bootstrap subset, see docs/spec/datasets.md. Columns: statements, operands, files,
+# expected. Every OPEN DATASET is IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED, written out.
+# Operands: name=type value, the type string, its value in [] in the notation of files below. Files: f and g are
+# dataset names, each a string constant holding a relative name without folders that no other cell uses; f=- is no
+# file of that name in the working directory, f=[bytes] one with these bytes before the statements.
+# Bytes and text in []: the UTF-8 bytes, a graphic character (letter, mark, number, punctuation, symbol, blank) as it
+# is, except \n (line feed), \r (carriage return), \t (tab), \\ (backslash) and \xHH (each byte of another character,
+# such as U+FEFF, of ] and of bytes that are no valid UTF-8). In a text, a surrogate without its partner shows as
+# U+FFFD.
+# Expected: every operand after the statements, then every file (f=- when there is none), then sy-subrc=<n>; or
+# EXC:<exception class> when an exception ends the statements, then the operands and the files as they are then. The
+# files are read after the program ends, so a file left open has what was written to it.
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED.	s=string[zz]	f=-	s=[zz] f=- sy-subrc=8
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. CLOSE DATASET f.	s=string[zz]	f=[a\n]	s=[zz] f=[a\n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. CLOSE DATASET f.	s=string[zz]	f=-	s=[zz] f=[] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. CLOSE DATASET f.	s=string[zz]	f=[a\nb\n]	s=[zz] f=[] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED.	s=string[zz]	f=[a\n]	s=[zz] f=[] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED.	s=string[zz]	f=[a\n]	EXC:CX_SY_FILE_OPEN s=[zz] f=[a\n]
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED.	s=string[zz]	f=[a\n]	EXC:CX_SY_FILE_OPEN s=[zz] f=[a\n]
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED.	s=string[x]	f=[a\n]	EXC:CX_SY_FILE_OPEN s=[x] f=[x\n]
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=-	EXC:CX_SY_FILE_OPEN_MODE s=[zz] f=-
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. CLOSE DATASET f. OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. CLOSE DATASET f.	s=string[zz]	f=[a\nb\n]	s=[a] f=[a\nb\n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. CLOSE DATASET f. OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. CLOSE DATASET f.	s=string[ab ]	f=-	s=[ab ] f=[ab \n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. CLOSE DATASET f. OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. CLOSE DATASET f.	s=string[ab]	f=-	s=[ab] f=[] sy-subrc=0
+OPEN DATASET g FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. CLOSE DATASET f.	s=string[zz]	f=- g=-	s=[zz] f=[] g=- sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[a\nb\n]	s=[a] f=[a\nb\n] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[a\nb\n]	s=[b] f=[a\nb\n] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[a\nb\n]	s=[] f=[a\nb\n] sy-subrc=4
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[a\nb\n]	s=[] f=[a\nb\n] sy-subrc=4
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s. s = `zz`. READ DATASET f INTO s.	s=string[zz]	f=[a\nb\n]	s=[] f=[a\nb\n] sy-subrc=4
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[a\nb]	s=[b] f=[a\nb] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[a\nb]	s=[] f=[a\nb] sy-subrc=4
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[]	s=[] f=[] sy-subrc=4
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[\n]	s=[] f=[\n] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[\n]	s=[] f=[\n] sy-subrc=4
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[\n\n]	s=[] f=[\n\n] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[\n\nc]	s=[c] f=[\n\nc] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[a\r\nb\r\n]	s=[a\r] f=[a\r\nb\r\n] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[a\r\nb]	s=[b] f=[a\r\nb] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[\r]	s=[\r] f=[\r] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[a\rb\n]	s=[a\rb] f=[a\rb\n] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[a\tb  \n]	s=[a\tb  ] f=[a\tb  \n] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[ \n]	s=[ ] f=[ \n] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[aä€😀 \n]	s=[aä€😀 ] f=[aä€😀 \n] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. READ DATASET f INTO s.	s=string[zz]	f=[ä\n😀]	s=[😀] f=[ä\n😀] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[\xEF\xBB\xBFa\n]	s=[\xEF\xBB\xBFa] f=[\xEF\xBB\xBFa\n] sy-subrc=0
+READ DATASET f INTO s.	s=string[zz]	f=[a\n]	EXC:CX_SY_FILE_OPEN_MODE s=[zz] f=[a\n]
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. CLOSE DATASET f. READ DATASET f INTO s.	s=string[zz]	f=[a\n]	EXC:CX_SY_FILE_OPEN_MODE s=[zz] f=[a\n]
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s.	s=string[zz]	f=[a\n]	s=[] f=[] sy-subrc=4
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. READ DATASET f INTO s.	s=string[ab]	f=-	s=[] f=[ab\n] sy-subrc=4
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. CLOSE DATASET f.	s=string[ab ]	f=-	s=[ab ] f=[ab \n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. CLOSE DATASET f.	s=string[]	f=-	s=[] f=[\n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. CLOSE DATASET f.	s=string[c\nd]	f=-	s=[c\nd] f=[c\nd\n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. CLOSE DATASET f.	s=string[a\r]	f=-	s=[a\r] f=[a\r\n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f NO END OF LINE. CLOSE DATASET f.	s=string[e]	f=-	s=[e] f=[e] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f NO END OF LINE. TRANSFER s TO f NO END OF LINE. CLOSE DATASET f.	s=string[f ]	f=-	s=[f ] f=[f f ] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f NO END OF LINE. TRANSFER s TO f. TRANSFER s TO f NO END OF LINE. CLOSE DATASET f.	s=string[x]	f=-	s=[x] f=[xx\nx] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. CLOSE DATASET f.	s=string[ä😀]	f=-	s=[ä😀] f=[ä😀\n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. TRANSFER s TO f. TRANSFER s TO f. CLOSE DATASET f.	s=string[ab]	f=-	s=[ab] f=[ab\nab\nab\n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f. CLOSE DATASET f.	s=string[\xEF\xBB\xBFa]	f=-	s=[\xEF\xBB\xBFa] f=[\xEF\xBB\xBFa\n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. TRANSFER s TO f. CLOSE DATASET f.	s=string[zz]	f=-	s=[] f=[\n] sy-subrc=0
+TRANSFER s TO f.	s=string[z]	f=[y\n]	EXC:CX_SY_FILE_OPEN_MODE s=[z] f=[y\n]
+TRANSFER s TO f.	s=string[z]	f=-	EXC:CX_SY_FILE_OPEN_MODE s=[z] f=-
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. CLOSE DATASET f. TRANSFER s TO f.	s=string[z]	f=-	EXC:CX_SY_FILE_OPEN_MODE s=[z] f=[]
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f.	s=string[z]	f=[y\n]	EXC:CX_SY_FILE_OPEN_MODE s=[z] f=[y\n]
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. s = s(1). TRANSFER s TO f. CLOSE DATASET f.	s=string[😀]	f=-	EXC:CX_SY_CONVERSION_CODEPAGE s=[�] f=[]
+OPEN DATASET g FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. CLOSE DATASET f.	s=string[zz]	f=- g=-	s=[zz] f=- g=- sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. CLOSE DATASET f. CLOSE DATASET f.	s=string[zz]	f=-	s=[zz] f=[] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO f NO END OF LINE. CLOSE DATASET f.	s=string[x]	f=[abc\n]	s=[x] f=[x] sy-subrc=0
+OPEN DATASET f FOR INPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. OPEN DATASET g FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. READ DATASET f INTO s. TRANSFER s TO g. READ DATASET f INTO s. TRANSFER s TO g. CLOSE DATASET g. CLOSE DATASET f.	s=string[zz]	f=[a\nb] g=-	s=[b] f=[a\nb] g=[a\nb\n] sy-subrc=0
+OPEN DATASET f FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. OPEN DATASET g FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED. TRANSFER s TO g. TRANSFER s TO f. CLOSE DATASET g. CLOSE DATASET f.	s=string[x]	f=- g=-	s=[x] f=[x\n] g=[x\n] sy-subrc=0

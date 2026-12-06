@@ -188,6 +188,16 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! The dataset statements of the subset: OPEN DATASET name FOR INPUT or FOR OUTPUT IN TEXT MODE ENCODING UTF-8
+    "! WITH UNIX LINEFEED, READ DATASET name INTO s, TRANSFER s TO name [NO END OF LINE] and CLOSE DATASET name, with
+    "! name and s of type string and s of READ DATASET a variable (docs/spec/datasets.md).
+    CLASS-METHODS dataset_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
     "! SPLIT s AT sep INTO TABLE itab, s and sep of type string, itab a standard table of string.
     CLASS-METHODS split_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
@@ -1658,6 +1668,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         read_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Split`.
         split_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `OpenDataset` OR `ReadDataset` OR `Transfer` OR `CloseDataset`.
+        dataset_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `ModifyInternal`.
         index_statement( EXPORTING dump = dump node = node list = list kind = `modify`
                          CHANGING ir = ir context = context ).
@@ -3472,6 +3484,80 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     statement-value = row_operand( EXPORTING dump = dump statement = node node = row_node table = table_source-table
                                    CHANGING ir = ir context = context ).
+    IF statement-value = 0.
+      RETURN.
+    ENDIF.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD dataset_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA form TYPE string.
+    DATA name TYPE i.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    form = shape( dump = dump node = node ).
+    " the position of the name among the children, and that of the text or the target
+    CASE form.
+      WHEN `OPEN DATASET _ FOR INPUT IN TEXT MODE ENCODING UTF - 8 WITH UNIX LINEFEED .`.
+        statement-kind = `open_dataset`.
+        name = 3.
+      WHEN `OPEN DATASET _ FOR OUTPUT IN TEXT MODE ENCODING UTF - 8 WITH UNIX LINEFEED .`.
+        statement-kind = `open_dataset`.
+        statement-new_line = abap_true.
+        name = 3.
+      WHEN `READ DATASET _ INTO _ .`.
+        statement-kind = `read_dataset`.
+        name = 3.
+      WHEN `TRANSFER _ TO _ .`.
+        statement-kind = `transfer`.
+        statement-new_line = abap_true.
+        name = 4.
+      WHEN `TRANSFER _ TO _ NO END OF LINE .`.
+        statement-kind = `transfer`.
+        name = 4.
+      WHEN `CLOSE DATASET _ .`.
+        statement-kind = `close_dataset`.
+        name = 3.
+      WHEN OTHERS.
+        message = |{ text }: only OPEN DATASET name FOR INPUT or FOR OUTPUT IN TEXT MODE ENCODING UTF-8 WITH UNIX |
+          && |LINEFEED, READ DATASET name INTO s, TRANSFER s TO name [NO END OF LINE] and CLOSE DATASET name are |
+          && |compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+    ENDCASE.
+    READ TABLE children INTO child INDEX name.
+    statement-value = string_operand( EXPORTING dump = dump statement = node node = child
+                                      CHANGING ir = ir context = context ).
+    IF statement-kind = `transfer`.
+      READ TABLE children INTO child INDEX 2.
+      statement-target = string_operand( EXPORTING dump = dump statement = node node = child
+                                         CHANGING ir = ir context = context ).
+      IF statement-target = 0.
+        RETURN.
+      ENDIF.
+    ELSEIF statement-kind = `read_dataset`.
+      READ TABLE children INTO child INDEX 5.
+      statement-variable = target( EXPORTING dump = dump statement = node node = child
+                                   CHANGING ir = ir context = context ).
+      IF statement-variable = 0.
+        RETURN.
+      ENDIF.
+      READ TABLE ir-sources INTO value INDEX statement-variable.
+      IF value-kind <> `variable` OR value-type <> `string`.
+        statement-variable = 0.
+        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        message = |{ text }: only a variable of type string is compiled as the target of READ DATASET yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
     IF statement-value = 0.
       RETURN.
     ENDIF.

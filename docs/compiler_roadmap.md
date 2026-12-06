@@ -256,9 +256,16 @@ Steps, in this order; each leaves `npm test` passing:
        still record no passing cell and wait for a full run of each. Refused for now: other parameters (`case`, `occ`
        of `find( )`, `len`, `off` of `replace( )`, `regex`, `pcre`), operands of other types, and these functions in
        templates, arithmetic expressions and actual parameters
-   - [ ] the dataset statements: spec/datasets.md and its cells (the items of the subset's table, each with files
-     as input and as expected output), the runtime on the generic path (relative names in the working directory, text
-     mode with UTF-8 and line feeds), and the ABAP compiler compiling `OPEN`, `READ`, `TRANSFER` and `CLOSE DATASET`
+   - [x] the dataset statements (2026-12-06): [spec/datasets.md](spec/datasets.md) and its 59 cells in
+     `datasets.tsv`, each with the files of the working directory before and after; the runtime keeps the open files
+     of the session (`abap.OpenDataset`, `ReadDataset`, `TransferDataset`, `CloseDataset` in
+     `runtime/go/abap/dataset.go`) and closes those left open when the program ends; the library has the exception
+     classes of the file interface. The ABAP compiler compiles `OPEN DATASET … FOR INPUT` and `FOR OUTPUT IN TEXT MODE
+     ENCODING UTF-8 WITH UNIX LINEFEED`, `READ DATASET … INTO` a string variable, `TRANSFER` of a string with and
+     without `NO END OF LINE` and `CLOSE DATASET`, the name any operand of type string. Every cell passes on the
+     generic path, and end to end all but the one that needs a literal holding U+FEFF; the cells run in a working
+     folder of their own (`test/cells/`), and `test/datasets.test.ts` runs the statements as `ZABAP2G_MAIN` will.
+     Refused for now: every other addition and form
    - [ ] `ZABAP2G_MAIN` written and the compiler's own source compiled without a finding: what is still refused
      when the source is compiled is the rest of this step
 5. [ ] **The fixed point**: the compiler on the transpiler compiles its source to Go (stage 1), that binary compiles
