@@ -703,8 +703,8 @@ Done:
   `patches/@abaplint+core+<version>.patch` on `npm install`. The patch holds the abap2go PRs to abaplint that the
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
-  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.127 since 2026-11-30; the patch holds #4874, #4882,
-  #4892, #4895, #4896, #4897 and #4900 (#4633 and #4635 left it when they were closed on
+  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.136 since 2026-12-06; the patch holds #4882, #4967,
+  #4968 and #4970 (#4633 and #4635 left it when they were closed on
   2026-11-29). The PRs that only add
   checks leave the patch as layer 2 takes them over, and #4684 (EXEC SQL and AMDP, which the compiler does not
   compile) is dropped. The fixes the compiler's
