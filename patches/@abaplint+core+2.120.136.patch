@@ -1,5 +1,5 @@
 diff --git a/node_modules/@abaplint/core/build/abaplint.d.ts b/node_modules/@abaplint/core/build/abaplint.d.ts
-index f8b5d22..bdf4cbe 100644
+index f8b5d22..3e7a344 100644
 --- a/node_modules/@abaplint/core/build/abaplint.d.ts
 +++ b/node_modules/@abaplint/core/build/abaplint.d.ts
 @@ -640,6 +640,10 @@ export declare class BuiltIn {
@@ -22,7 +22,23 @@ index f8b5d22..bdf4cbe 100644
      private buildSY;
      private buildConstant;
  }
-@@ -4386,7 +4392,7 @@ export declare interface IRenameSettings {
+@@ -4382,11 +4388,23 @@ export declare interface IRenameSettings {
+     /** also rename the URLs of renamed ICF nodes (SICF) in the pages of the BSP applications (WAPA),
+      * eg. a data source in a manifest.json, a URL is matched as a whole path, disabled by default */
+     urls?: boolean;
++    /** Explicit new names, checked before the patterns: a listed object is renamed to exactly this name,
++     * eg. a shorter one where a pattern would exceed the length limit of the object type
++     * @uniqueItems true
++     */
++    names?: {
++        /** Object type, example "CLAS", case insensitive */
++        type: string;
++        /** Object name, case insensitive */
++        oldName: string;
++        /** New name */
++        newName: string;
++    }[];
+     /** List of rename patterns
       * @uniqueItems true
       */
      patterns: {
@@ -714,6 +730,25 @@ index af22936..97658a5 100644
          for (const d of node.findDirectExpressions(Expressions.Destination)) {
              const source = d.findFirstExpression(Expressions.Source);
              if (source) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
+index dcba677..2979465 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
+@@ -49,7 +49,13 @@ class InsertInternal {
+         var _a, _b, _c;
+         let targetType;
+         const t = node.findDirectExpression(Expressions.Target);
+-        if (t) {
++        if ((t === null || t === void 0 ? void 0 : t.findDirectExpression(Expressions.TableExpression)) !== undefined) {
++            // a system refuses itab[ 1 ]-comp as the table of INSERT, as it does for APPEND
++            const message = "INSERT, table expression not allowed in target";
++            input.issues.push((0, _syntax_input_1.syntaxIssue)(input, t.getFirstToken(), message));
++            return;
++        }
++        else if (t) {
+             targetType = target_1.Target.runSyntax(t, input);
+         }
+         // a generically typed dref->* is checked at runtime, except where an index table is expected
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/constants.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/constants.js
 index 9e2215b..4bb6dbc 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/constants.js
@@ -760,10 +795,18 @@ index 9e2215b..4bb6dbc 100644
  //# sourceMappingURL=constants.js.map
 \ No newline at end of file
 diff --git a/node_modules/@abaplint/core/build/src/abap/types/basic/_clone_type.js b/node_modules/@abaplint/core/build/src/abap/types/basic/_clone_type.js
-index 55c6ae7..a504ee6 100644
+index 55c6ae7..ecb0086 100644
 --- a/node_modules/@abaplint/core/build/src/abap/types/basic/_clone_type.js
 +++ b/node_modules/@abaplint/core/build/src/abap/types/basic/_clone_type.js
-@@ -17,15 +17,15 @@ const table_type_1 = require("./table_type");
+@@ -6,6 +6,7 @@ const date_type_1 = require("./date_type");
+ const decfloat16_type_1 = require("./decfloat16_type");
+ const decfloat34_type_1 = require("./decfloat34_type");
+ const floating_point_type_1 = require("./floating_point_type");
++const float_type_1 = require("./float_type");
+ const hex_type_1 = require("./hex_type");
+ const integer8_type_1 = require("./integer8_type");
+ const integer_type_1 = require("./integer_type");
+@@ -17,15 +18,15 @@ const table_type_1 = require("./table_type");
  const time_type_1 = require("./time_type");
  const utc_long_type_1 = require("./utc_long_type");
  const xstring_type_1 = require("./xstring_type");
@@ -781,6 +824,16 @@ index 55c6ae7..a504ee6 100644
 +    const data = Object.assign(Object.assign({}, type.getAbstractTypeData()), { qualifiedName, ddicName });
      if (type instanceof character_type_1.CharacterType) {
          type = new character_type_1.CharacterType(type.getLength(), data);
+     }
+@@ -50,6 +51,9 @@ function cloneType(type, qualifiedName) {
+     else if (type instanceof floating_point_type_1.FloatingPointType) {
+         type = new floating_point_type_1.FloatingPointType(type.getLength(), data);
+     }
++    else if (type instanceof float_type_1.FloatType) {
++        type = new float_type_1.FloatType(data);
++    }
+     else if (type instanceof date_type_1.DateType) {
+         type = new date_type_1.DateType(data);
      }
 diff --git a/node_modules/@abaplint/core/build/src/abap/types/class_definition.js b/node_modules/@abaplint/core/build/src/abap/types/class_definition.js
 index 6bef936..41a8e78 100644
@@ -822,10 +875,22 @@ index 6bef936..41a8e78 100644
                  input.issues.push((0, _syntax_input_1.syntaxIssue)(input, m.getToken(), `${m.getName().toUpperCase()} already declared in superclass`));
              }
 diff --git a/node_modules/@abaplint/core/build/src/ddic.js b/node_modules/@abaplint/core/build/src/ddic.js
-index 4850357..eb370c9 100644
+index 4850357..bd93e11 100644
 --- a/node_modules/@abaplint/core/build/src/ddic.js
 +++ b/node_modules/@abaplint/core/build/src/ddic.js
-@@ -395,7 +395,7 @@ class DDIC {
+@@ -380,11 +380,7 @@ class DDIC {
+         switch (input.text) {
+             case "DEC": // 1 <= len <= 31
+             case "D16F": // 1 <= len <= 31
+-            case "D16D":
+-            case "D34D":
+             case "D34F": // 1 <= len <= 31
+-            case "DF16_DEC": // 1 <= len <= 31
+-            case "DF34_DEC": // 1 <= len <= 31
+             case "CURR": // 1 <= len <= 31
+             case "QUAN": { // 1 <= len <= 31
+                 if (input.length === undefined) {
+@@ -395,7 +391,7 @@ class DDIC {
                  return new Types.PackedType(packedLength, decimals, extra);
              }
              case "ACCP":
@@ -834,15 +899,34 @@ index 4850357..eb370c9 100644
              case "LANG":
                  return new Types.CharacterType(1, extra);
              case "CLNT":
-@@ -432,6 +432,8 @@ class DDIC {
+@@ -431,16 +427,21 @@ class DDIC {
+             case "TIMS":
                  return new Types.TimeType(extra); //HHMMSS
              case "DECFLOAT16": // len = 16
-             case "DECFLOAT34": // len = 34
+-            case "DECFLOAT34": // len = 34
 +            case "D16N": // len = 16
-+            case "D34N": // len = 34
              case "D16R": // len = 16
-             case "D34R": // len = 34
+-            case "D34R": // len = 34
              case "DF16_RAW": // len = 16
++            case "D16D": // 1 <= len <= 31
++            case "DF16_DEC": // 1 <= len <= 31
++                return new Types.DecFloat16Type(extra);
++            case "DECFLOAT34": // len = 34
++            case "D34N": // len = 34
++            case "D34R": // len = 34
+             case "DF34_RAW": // len = 34
++            case "D34D": // 1 <= len <= 31
++            case "DF34_DEC": // 1 <= len <= 31
++                return new Types.DecFloat34Type(extra);
+             case "FLTP": // len = 16
+-                if (input.length === undefined) {
+-                    return new Types.UnknownType(input.text + " unknown length", input.infoText);
+-                }
+-                return new Types.FloatingPointType(parseInt(input.length, 10), extra);
++                return new Types.FloatType(extra);
+             case "DATN": // Native HANA
+             case "DATS":
+                 return new Types.DateType(extra); //YYYYMMDD
 diff --git a/node_modules/@abaplint/core/build/src/objects/rename/rename_authorization.js b/node_modules/@abaplint/core/build/src/objects/rename/rename_authorization.js
 new file mode 100644
 index 0000000..b976eeb
