@@ -61,6 +61,16 @@ func MustEmbedWith(session *Session, t Type, v any, list ...TemplateSetting) str
 	return text
 }
 
+// MustEmbedCalculated is the text of |{ e options }| for an arithmetic expression, for generated code: ABAP text, as
+// EmbedCalculated gives it. An error panics, to be caught by a TRY or end the program.
+func MustEmbedCalculated(session *Session, e Expr, list ...TemplateSetting) string {
+	text, err := EmbedCalculated(session, e, list...)
+	if err != nil {
+		panic(err)
+	}
+	return text
+}
+
 // MustJoin is the text of a string template or of a chain of &&, for generated code: the texts of its parts, each the
 // ABAP text of a literal part or of an operand, one after the other. A text longer than a string can hold raises
 // CX_SY_STRING_SIZE_TOO_LARGE, which panics, to be caught by a TRY or end the program.

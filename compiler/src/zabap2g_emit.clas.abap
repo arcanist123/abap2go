@@ -350,9 +350,11 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! The Go value of a source of kind embedded: abap.MustEmbedWith of its operand with its options, a keyword or
-    "! an i literal as abap.Setting, any other value as an abap.TemplateSetting of its type, and the length of the
-    "! target as abap.OptionTargetLength.
+    "! The Go value of a source of kind embedded: abap.MustEmbedWith of its operand with its options, or
+    "! abap.MustEmbedCalculated of its expression; a keyword or an i literal as abap.Setting, a calculated value as an
+    "! abap.TemplateSetting of type i, any other value as an abap.TemplateSetting of its type, and the length of the
+    "! target as abap.OptionTargetLength. The subfields and functions of its expressions are computed in a closure
+    "! ahead of the call, so that the template keeps the order of its parts.
     CLASS-METHODS embedded
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 source    TYPE zabap2g_ir=>ty_source
@@ -1922,11 +1924,19 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA type_value TYPE string.
     DATA option TYPE string.
     DATA settings TYPE string.
+    DATA hoisted TYPE ty_strings.
+    DATA joined TYPE string.
 
-    READ TABLE ir-sources INTO operand INDEX source-base.
-    value = operand_at( EXPORTING ir = ir id = source-base CHANGING state = state ).
-    type_value = go_type_value( operand ).
-    go = |abap.MustEmbedWith(session, { type_value }, { value }|.
+    IF source-base = 0.
+      hoist_expr( EXPORTING ir = ir id = source-expression CHANGING state = state lines = hoisted ).
+      value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
+      go = |abap.MustEmbedCalculated(session, { value }|.
+    ELSE.
+      READ TABLE ir-sources INTO operand INDEX source-base.
+      value = operand_at( EXPORTING ir = ir id = source-base CHANGING state = state ).
+      type_value = go_type_value( operand ).
+      go = |abap.MustEmbedWith(session, { type_value }, { value }|.
+    ENDIF.
     next = source-arguments.
     WHILE next <> 0.
       READ TABLE ir-arguments INTO argument INDEX next.
@@ -1934,6 +1944,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
       option = go_option( argument-kind ).
       IF setting-kind = `literal` AND setting-type = `i`.
         settings = |{ settings }, abap.Setting({ option }, { setting-value })|.
+      ELSEIF setting-kind = `calculation`.
+        hoist_expr( EXPORTING ir = ir id = setting-expression CHANGING state = state lines = hoisted ).
+        value = expr( EXPORTING ir = ir id = setting-expression CHANGING state = state ).
+        value = |abap.MustCalculate[int32]({ value }, abap.TypeI)|.
+        settings = |{ settings }, abap.TemplateSetting\{Option: { option }, Type: abap.TypeI, Value: { value }\}|.
       ELSE.
         value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
         type_value = go_type_value( setting ).
@@ -1945,6 +1960,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       settings = |{ settings }, abap.Setting(abap.OptionTargetLength, { source-length })|.
     ENDIF.
     go = |{ go }{ settings })|.
+    IF lines( hoisted ) > 0.
+      joined = concat_lines_of( table = hoisted sep = `; ` ).
+      go = |func() string \{ { joined }; return { go } \}()|.
+    ENDIF.
   ENDMETHOD.
 
   METHOD go_option.
