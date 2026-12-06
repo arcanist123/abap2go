@@ -229,14 +229,24 @@ Steps, in this order; each leaves `npm test` passing:
      other than the constructor
    - [ ] the rest of the elementary subset: `abap_bool` with `abap_true` and `abap_false`, `&&`, string templates,
      `to_upper( )`, `to_lower( )`, `find( )` and `replace( )`, each with its cells end to end, and the four cells of
-     `structure.tsv` and `itab.tsv` that wait for `&&` and `abap_false`
+     `structure.tsv` and `itab.tsv` that wait for `&&` and `abap_false` (they pass with `&&`)
      - [x] `abap_bool` (2026-12-06): every report and every class declares `abap_bool`, `abap_true` and
        `abap_false` itself, hiding those of the type pool ([bootstrap_subset.md](bootstrap_subset.md), "Types"); the
        compiler's classes and the cell programs do. A string literal that fits a `c` constant becomes a text field
        literal of the constant's length, filled up with blanks, and `VALUE name` and `VALUE class=>name` of a
        constant start a variable with its value (`test/abap_bool.test.ts`). 42 of the 43 cells of `structure.tsv`
        pass end to end; the one left and the two of `itab.tsv` wait for `&&`
-     - [ ] `&&`, string templates, `to_upper( )`, `to_lower( )`, `find( )` and `replace( )`
+     - [x] `&&` and string templates (2026-12-06): a template is a source of type string whose parts are joined at
+       run time (`abap.MustJoin`), its literal parts decoded when the program is built, an embedded data object
+       without format options and an operand of `&&` giving the text of `|{ x }|` (`abap.MustEmbed`). A template of
+       literal parts only becomes a text literal, a template inside a template or a chain gives its parts in its
+       place, and a c literal its text without trailing blanks. Templates and chains are sources wherever a data
+       object is: moves, comparisons, `APPEND`, `out->write( )` and the operands of functions such as `strlen( )`.
+       Every cell of `template.tsv`, `template_chain.tsv` and `template_literals.tsv` passes end to end
+       (`test/templates.test.ts`), and with them the last cells of `structure.tsv` and `itab.tsv`: all 43 and all
+       413 pass end to end. Refused for now: format options, calculations, subfields and calls in an
+       embedded expression or as an operand of `&&`, and `&&=`
+     - [ ] `to_upper( )`, `to_lower( )`, `find( )` and `replace( )`
    - [ ] the dataset statements: spec/datasets.md and its cells (the items of the subset's table, each with files
      as input and as expected output), the runtime on the generic path (relative names in the working directory, text
      mode with UTF-8 and line feeds), and the ABAP compiler compiling `OPEN`, `READ`, `TRANSFER` and `CLOSE DATASET`
@@ -248,6 +258,13 @@ Steps, in this order; each leaves `npm test` passing:
    transpiler is no longer used.
 
 After the fixed point, milestone 1 goes on with step 6, in ABAP only.
+
+**The run time of the tests waits for the fixed point too** (decided 2026-12-06). Since the exception class, the CI
+jobs of the cells no longer end within their 30 minutes, and a full `npm test` takes about an hour. Until the compiler
+is self-hosted, a change runs the tests of what it touches: its own `test/*.test.ts` and the cell tables that hold
+statements it compiles (`CELLS_TABLES`). After the fixed point the compiler runs as a Go binary instead of on the
+transpiler, and the run time of the tests is investigated then, starting from what the transpiled compiler costs per
+program of cells.
 
 ## Milestone 1: elementary fields, correct
 
