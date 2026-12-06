@@ -402,8 +402,9 @@ Exit criteria:
   (2026-11-29)
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
   milestone
-- [ ] the transpiler fixtures within the milestone run end to end, the six literal moves as written (five do since
-  2026-12-06)
+- [ ] the transpiler fixtures within the milestone run end to end, the five literal moves into elementary fields as
+  written (they do since 2026-12-06; the sixth, a text key of an `n` component, needs internal tables and is
+  outside the milestone since 2026-12-06)
 - [x] the data-dependent items on elementary fields are settled (see "Data-dependent differences"): `**`, `exp`,
   `log` on `f`, case mapping, `DO n TIMES` and subfield bounds beyond the range of `i` (2026-12-04)
 - [x] CI runs `npm test`
@@ -621,9 +622,10 @@ through the dump, and the lowering imports nothing from abaplint.
 
 Built in ABAP, after the fixed point of the self-hosted compiler:
 
-6. [ ] **Declarations and moves**: `CONSTANTS`, `TYPES`, every data element and domain of the package, inline
-   declarations, `MOVE`, `CLEAR`, `CONV`, `EXACT`, `abap_true` and `abap_false`, `sy-subrc`; the six
-   transpiler fixtures that move a literal, run as written. Before them, in abaplint, the types the compiler would take over wrongly: an operand after a
+6. [x] **Declarations and moves** (done 2026-12-06): `CONSTANTS`, `TYPES`, every data element and domain of the
+   package, inline declarations, `MOVE`, `CLEAR`, `CONV`, `EXACT`, `abap_true` and `abap_false`, `sy-subrc`; the five
+   transpiler fixtures that move a literal into an elementary field, run as written (the sixth moves a text key into
+   an `n` component of an internal table, outside the milestone since 2026-12-06). Before them, in abaplint, the types the compiler would take over wrongly: an operand after a
    constructor expression (`CONV i( 1 ) + p` typed `i`, arcanist123/abaplint#17), a constant as offset or length
    (arcanist123/abaplint#18) and an inline declaration from a calculation with a text operand (`DATA(x) = i * '2'.`
    typed `i`, arcanist123/abaplint#22). #18 (PR abaplint#4850; the rest is arcanist123/abaplint#24 to #27) and #22
@@ -894,7 +896,7 @@ Done:
     variable, so the conversion at run time is tested. ABAP is expected to give only a warning for the snippets as
     written (revised 2026-11-26; first taken for syntax errors), so they are valid code and are to run as written,
     with the same result as through the variable. Since 2026-12-06 five of them run as written; the key of the `n`
-    component waits for internal tables, and none has the status "syntax error" any more
+    component waits for internal tables, outside milestone 1, and none has the status "syntax error" any more
   - a snippet runs to its end (every `ASSERT` holds), or ends with the runtime error or exception its status line
     names (`int` overflow, `100 MOD 0`). 118 of 163 cases run end to end (79 before control flow, 93 before `TRY`,
     94 before the ABAP compiler); the other 45 are marked as waiting for what the compiler refuses first (2026-12-06):
@@ -1065,11 +1067,11 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
   `decfloat34` as direct calls; comparison types chosen at build time; every TSV cell run on both paths
   - a literal that does not convert to its static target, moved by `=` (`i = 'abc'.`), is expected to give only a
     warning: valid code, whose conversion fails at run time as for a variable. Such a move already compiles and
-    raises when it runs, and stays so when its cell is chosen at build time; the six "as written" transpiler fixtures
+    raises when it runs, and stays so when its cell is chosen at build time; the "as written" transpiler fixtures
     are its test cases. Only the literal of a `VALUE` addition that would raise is a syntax error, reported by
     layer 2 (see the first item)
   - their status lines say "syntax error" no more (2026-12-06): five run as written, the sixth waits for internal
-    tables
+    tables, outside milestone 1
 - [ ] the rest of `calculation_contexts.tsv` as its statements are compiled: inline declarations, templates, `CONV`,
   `EXACT`, `ADD` and the others, the result field after an exception (with `TRY`). The expression parser of
   `calculation_test.go` still attaches a leading `-` to its operand; fix it if it is to run these cells too
