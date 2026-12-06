@@ -406,8 +406,9 @@ data element of every built-in dictionary type):
   compiled with the wrong type and nothing reports it. `ACCP` resolves to `c` instead of `n`. `D16N` and `D34N`, the
   codes of `DECFLOAT16` and `DECFLOAT34`, are unknown. `FloatingPointType` was built on upstream by #4871 and #4891,
   which map it to `f`, or to `decfloat34` at length 34, inside calculations, so `DF16_RAW` calculates in `f`. The open
-  question goes upstream before the PR: whether `FloatingPointType` is to stay a type of its own. If it is,
-  `DF*_DEC`, `ACCP` and `D16N`/`D34N` go as a PR of their own. Blocks the data elements of compiler step 6 for these
+  question goes upstream before the PR: whether `FloatingPointType` is to stay a type of its own. `ACCP` and
+  `D16N`/`D34N` went as a PR of their own, [PR #4970](https://github.com/abaplint/abaplint/pull/4970), in the patch;
+  `DF*_DEC` waits for the answer. Blocks the data elements of compiler step 6 for these
   types; the obsolete `DF16_SCL`, `DF34_SCL` and `PREC` may stay refused
 
 ### Invalid syntax to fix, without a check in the compiler
@@ -707,21 +708,19 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-The patch holds the PRs that the pinned release, 2.120.127 (2026-11-30), does not contain, and the waiting PRs on the
+The patch holds the PRs that the pinned release, 2.120.136 (2026-12-06), does not contain, and the waiting PRs on the
 fork (none at present); `patches/abaplint-prs.txt` is the list, `patches/abaplint-skipped.txt` what is left out. It also
 holds the other upstream commits on `main` up to the last of these.
 
 | PR | What |
 |---|---|
-| [#4874](https://github.com/abaplint/abaplint/pull/4874) | the result type of numeric functions in the calculation type |
 | [#4882](https://github.com/abaplint/abaplint/pull/4882) | `sy` components typed with data elements (open) |
-| [#4892](https://github.com/abaplint/abaplint/pull/4892) | `sqrt( )`, `exp( )` and `log( )` of a decimal floating point number |
-| [#4895](https://github.com/abaplint/abaplint/pull/4895) | an arithmetic expression after `WHEN` is an error (its layer 2 check is gone) |
-| [#4896](https://github.com/abaplint/abaplint/pull/4896) | the operand after `EXACT` in a calculation |
-| [#4897](https://github.com/abaplint/abaplint/pull/4897) | `dec`, `prec` and `mode` of `round( )` and `rescale( )` are converted to `i` |
-| [#4900](https://github.com/abaplint/abaplint/pull/4900) | arguments of type `i` of built-in functions are converted to `i` |
+| [#4967](https://github.com/abaplint/abaplint/pull/4967) | an inline declaration from a calculation with `b`, `s`, `x` or `xstring` operands, and `**` with a decimal floating point operand (open) |
+| [#4968](https://github.com/abaplint/abaplint/pull/4968) | an inline declaration from a whole-field subfield of `d` or `t` (open) |
+| [#4970](https://github.com/abaplint/abaplint/pull/4970) | a data element of type `ACCP` is `n LENGTH 6`, `D16N` and `D34N` are `DECFLOAT16` and `DECFLOAT34`, part of arcanist123/abaplint#101 (open) |
 
 Released and out of the patch:
+- in 2.120.128: #4874, #4892, #4895, #4896, #4897, #4900, #4903 and #4908
 - in 2.120.127: #4879 and #4880, and [#4653](https://github.com/abaplint/abaplint/pull/4653) of another author
   (`CONTINUE` outside a loop, its layer 2 check is gone)
 - in 2.120.126: #4631, #4741 (its layer 2 check is gone since 2026-11-29), #4849 to #4851, #4853, #4854, #4857,
@@ -770,14 +769,14 @@ abaplint (main `af7440a`, default config, `v757`).
 - [ ] [arcanist123/abaplint#96](https://github.com/arcanist123/abaplint/issues/96) `val8` and `val9` of `cmax( )` and
   `cmin( )`, `max` of `distance( )` and a constructor expression with a non-character result as an argument of
   `cmax( )` and `cmin( )` are reported ([spec/functions.md](spec/functions.md), "Operands and results").
-  [PR #4908](https://github.com/abaplint/abaplint/pull/4908), merged, in the patch until released
+  [PR #4908](https://github.com/abaplint/abaplint/pull/4908), in 2.120.128
 - [ ] [arcanist123/abaplint#95](https://github.com/arcanist123/abaplint/issues/95) `case` of `to_mixed( )` and
   `from_mixed( )` that is not a `c` of length 1 is reported as not compatible
   ([spec/functions.md](spec/functions.md), "Operands")
 - [ ] [arcanist123/abaplint#93](https://github.com/arcanist123/abaplint/issues/93) `u(8)` and `u+0(8)` of a `utclong`,
   the whole field, are reported as a substring the type does not permit
   ([spec/substring.md](spec/substring.md), "The whole field").
-  [PR #4903](https://github.com/abaplint/abaplint/pull/4903), merged, in the patch until released
+  [PR #4903](https://github.com/abaplint/abaplint/pull/4903), in 2.120.128
 - [ ] **[#1809](https://github.com/abaplint/abaplint/issues/1809)** a macro of the same name in two methods: the
   second call expands the first definition, `"foo" not found`; macros need scoping by position (keyword
   documentation: a macro is valid from its DEFINE onward). Valid code is expanded wrongly

@@ -21,7 +21,7 @@
     "classrun": "npm run build && node build/src/cli.js --input examples/classrun --root ZCL_HELLO --out out/classrun"
   },
   "dependencies": {
-    "@abaplint/core": "2.120.127"
+    "@abaplint/core": "2.120.136"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
