@@ -152,9 +152,12 @@ step 6 for `string`, `i` and `abap_bool`.
   No `EXPORTING`, `OPTIONAL`, `DEFAULT`, `PREFERRED PARAMETER` or `VALUE( )` on `IMPORTING`. No `RAISING`: the
   exception is a `CX_NO_CHECK`.
 - Calls `cls=>m( … )` and, within the class, `m( … )`, with `p = a` for each parameter or one unnamed actual
-  parameter; as a statement, as the source of `=` and as an operand of a comparison. Recursion is allowed. Actual
-  parameters are data objects or literals of exactly the formal parameter's type, so passing converts nothing; a
-  method call is not an actual parameter, not an operand of a calculation and not in a template.
+  parameter; as a statement, as the source of `=` and as an operand of a comparison, `IS INITIAL` included.
+  Recursion is allowed. Actual parameters are data objects or literals of exactly the formal parameter's type, so
+  passing converts nothing, and, for an `IMPORTING` parameter of type `string`, string templates and chains of `&&`
+  (added 2026-12-06, as the source raises with a template in many places). A method call is not an actual
+  parameter, not an operand of a calculation and not in a template; a component is not a `CHANGING` actual
+  parameter (below, "How a call runs").
 - Not in the subset: instance methods (the exception class apart), interfaces, inheritance (the same), events,
   `CALL METHOD`, dynamic calls, functional calls as statements of other forms, `CALL FUNCTION`, `FORM`/`PERFORM`.
 
@@ -209,7 +212,7 @@ keyword documentation, and as `test/exceptions.test.ts` expects:
 | `IF`/`ELSEIF`/`ELSE`, `CASE`/`WHEN … [OR …]`/`WHEN OTHERS` on `string` and `i`, `WHILE`, `DO` without `TIMES`, `EXIT` and `CONTINUE` in loops, `RETURN` | compiled today; `CASE` compares as `=` (below) |
 | `APPEND wa TO itab` (standard table) | `itab.tsv`: `APPEND` |
 | `INSERT wa INTO TABLE itab` (sorted table), with `sy-subrc` after it | `itab.tsv`: `INSERT`, unique key with and without a duplicate, non-unique key with duplicates (the row goes in front of them, [aot_for_abap.md](aot_for_abap.md), decision on unspecified behaviour) |
-| `READ TABLE itab INTO wa INDEX n` and `READ TABLE itab INTO wa WITH TABLE KEY k = v …` (sorted table, full key), with `sy-subrc` after it; `TRANSPORTING NO FIELDS` | `itab.tsv`: `READ TABLE`, hit, miss, index 0, beyond the last row, the work area after a miss, the first of duplicates under a non-unique key |
+| `READ TABLE itab INTO wa INDEX n` and `READ TABLE itab INTO wa WITH TABLE KEY k = v …` (sorted table, full key), with `sy-subrc` after it; `TRANSPORTING NO FIELDS`; the result before or after the key | `itab.tsv`: `READ TABLE`, hit, miss, index 0, beyond the last row, the work area after a miss, the first of duplicates under a non-unique key |
 | `MODIFY itab FROM wa INDEX n` (standard table) | `itab.tsv`: `MODIFY` |
 | `DELETE itab INDEX n` | `itab.tsv`: `DELETE` |
 | `LOOP AT itab INTO wa [FROM n]` … `ENDLOOP` | `itab.tsv`: `LOOP`, the order of a sorted table by `string` and `i` keys, `FROM` past the end, rows appended to a standard table during the loop |

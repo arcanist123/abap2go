@@ -603,7 +603,7 @@ const refusals: [string, string, RegExp][] = [
   ["d compared with t", "DATA d TYPE d.\nDATA t TYPE t.\nIF d = t.\nENDIF.", /syntax check/],
   ["utclong compared with i", "DATA u TYPE utclong.\nIF u = 1.\nENDIF.", /syntax check/],
   ["a text operand against an arithmetic expression", "DATA a TYPE i.\nDATA c TYPE c LENGTH 3.\nIF a + 0 = c.\nENDIF.", /syntax check/],
-  ["IS INITIAL", "DATA a TYPE i.\nIF a IS INITIAL.\nENDIF.", /not IS, IN or other predicates/],
+  ["IN", "DATA a TYPE i.\nIF a IN a.\nENDIF.", /not IN or other predicates/],
   ["a write to sy-index", "DO 2 TIMES.\nsy-index = 1.\nENDDO.", /only a variable, a component or a subfield is compiled as target/],
 ];
 for (const [name, body, refused] of refusals) {

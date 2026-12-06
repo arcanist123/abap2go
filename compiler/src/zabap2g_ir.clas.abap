@@ -133,6 +133,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - compare: left op right, both rows of the sources; op in its symbolic form (=, <>, <, >, <=, >=).
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
+    "! - initial: left IS INITIAL, left a row of the sources of an elementary type.
     "! - not: NOT left, a condition.
     "! - and, or, equiv: left and right, both conditions.
     "! next: the next comparison of the values of one WHEN, 0 for the last.
