@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { doma, dtel, run, syntaxCheck } from "../harness";
+import { doma, dtel, syntaxCheck } from "../harness";
 
 // XSD of a data object whose data element has a domain with an XML form of its own (docs/spec/templates.md,
-// "Dictionary types") is refused as out of scope; through any other domain XSD is compiled.
+// "Dictionary types") is refused as out of scope; through any other domain it is accepted, and test/templates.test.ts
+// runs it. These tests run in the check job, which builds no compiler, so they only check.
 
 const technical = "<DATATYPE>CHAR</DATATYPE><LENG>000001</LENG><DECIMALS>000000</DECIMALS>";
 const files = (domain: string) => ({
@@ -28,6 +29,6 @@ test("XSD with a dynamic value is refused too, other options are not", () => {
   assert.deepEqual(syntaxCheck("prog", program("{ flag WIDTH = 3 }"), files("XSDBOOLEAN")), []);
 });
 
-test("XSD of a data element of another domain: compiled", () => {
-  assert.deepEqual(run("prog", program("{ flag XSD = YES }"), undefined, files("ZFLAGS")), { stdout: "X\n" });
+test("XSD of a data element of another domain: accepted", () => {
+  assert.deepEqual(syntaxCheck("prog", program("{ flag XSD = YES }"), files("ZFLAGS")), []);
 });

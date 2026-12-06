@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { classrun, run } from "./harness";
+import { classrun, doma, dtel, run } from "./harness";
 
 // String templates and the chaining operator && (docs/spec/templates.md): literal parts with their escapes, embedded
 // data objects with and without format options, and chains of operands. The cells of the template tables of
@@ -132,4 +132,19 @@ START-OF-SELECTION.
   assert.match(refused, /:10:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
   assert.match(refused, /:11:\d+: .*ALPHA assigned to a subfield is not compiled yet/);
   assert.match(refused, /:12:\d+: value of ALIGN \( CONV i\( 2 \) \): only a keyword, a literal, a variable or a/);
+});
+
+test("XSD of a data element whose domain has no XML form of its own", () => {
+  const files = {
+    ...doma("ZFLAGS", "<DATATYPE>CHAR</DATATYPE><LENG>000001</LENG><DECIMALS>000000</DECIMALS>"),
+    ...dtel("ZFLAG", "<DOMNAME>ZFLAGS</DOMNAME><REFKIND>D</REFKIND>"),
+  };
+  const result = run("prog", `REPORT zprobe.
+DATA flag TYPE zflag VALUE 'X'.
+DATA s TYPE string.
+
+START-OF-SELECTION.
+  s = |{ flag XSD = YES }|.
+  WRITE s.`, undefined, files);
+  assert.deepEqual(result, { stdout: "X\n" });
 });
