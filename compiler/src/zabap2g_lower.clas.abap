@@ -856,12 +856,30 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node              TYPE i
       RETURNING VALUE(arithmetic) TYPE abap_bool.
 
-    "! The built-in function (abs, sqrt, ipow, strlen) a node calls and nothing else, lower case; "" for none
-    "! (functionName in src/lower_arith.ts).
+    "! The built-in function (abs, sqrt, ipow, strlen, lines) a node calls and nothing else, lower case; "" for
+    "! none (functionName in src/lower_arith.ts).
     CLASS-METHODS function_name
       IMPORTING dump        TYPE zabap2g_dump=>ty_dump
                 node        TYPE i
       RETURNING VALUE(name) TYPE string.
+
+    "! The name of the function or method a node calls and nothing else, f( ... ) alone, lower case; "" for none.
+    CLASS-METHODS call_name
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+      RETURNING VALUE(name) TYPE string.
+
+    "! to_upper( val ), to_lower( val ), find( val sub [off] ) or replace( val sub with [occ] ), the call of the
+    "! built-in function name at node, as a source of kind string_function: the text operands of type string, off
+    "! and occ of type i. 0 with a finding at the statement for other parameters or operands of other types.
+    CLASS-METHODS string_function
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                name      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
 
     "! An integer literal: type i within its range, else p of length 8 for up to 15 digits and of length 16 for up
     "! to 31, leading zeros and the sign not counted. The digits are compared as text, as the subset has no wider
@@ -4296,6 +4314,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD source.
     DATA inner TYPE i.
+    DATA name TYPE string.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA constant_node TYPE i.
     DATA template_node TYPE i.
@@ -4356,6 +4375,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
                         CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
+    name = call_name( dump = dump node = inner ).
+    CASE name.
+      WHEN `to_upper` OR `to_lower` OR `find` OR `replace`.
+        id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
+                              CHANGING ir = ir context = context ).
+        RETURN.
+    ENDCASE.
     message = |{ what } { text }: only a literal, a variable, a component or a subfield is compiled yet|.
     not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
   ENDMETHOD.
@@ -4832,6 +4858,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD function_name.
+    name = call_name( dump = dump node = node ).
+    CASE name.
+      WHEN `abs` OR `sqrt` OR `ipow` OR `strlen` OR `lines`.
+      WHEN OTHERS.
+        name = ``.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD call_name.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA chain TYPE i.
     DATA call TYPE i.
@@ -4870,11 +4905,116 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     name = zabap2g_cst=>concat_tokens( dump = dump node = method_name ).
     name = to_lower( name ).
+  ENDMETHOD.
+
+  METHOD string_function.
+    DATA names TYPE ty_strings.
+    DATA parameter_name TYPE string.
+    DATA allowed TYPE string.
+    DATA param TYPE i.
+    DATA list TYPE i.
+    DATA parameters TYPE zabap2g_ir=>ty_ids.
+    DATA parameter TYPE i.
+    DATA name_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA argument TYPE i.
+    DATA value TYPE i.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA values TYPE zabap2g_ir=>ty_ids.
+    DATA failed TYPE abap_bool.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA result TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    READ TABLE context-methods WITH TABLE KEY name = name TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      message = |{ name }( ): a method of the same name hides the built-in function; not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    " the parameters in the order their operands are passed; all but off and occ are required
     CASE name.
-      WHEN `abs` OR `sqrt` OR `ipow` OR `strlen` OR `lines`.
+      WHEN `find`.
+        allowed = `val sub off`.
+      WHEN `replace`.
+        allowed = `val sub with occ`.
       WHEN OTHERS.
-        name = ``.
+        allowed = `val`.
     ENDCASE.
+    SPLIT allowed AT ` ` INTO TABLE names.
+    message = |{ text }: only to_upper( val ), to_lower( val ), find( val sub [off] ) and replace( val sub with [occ] )|
+      && ` are compiled yet`.
+    param = zabap2g_cst=>first_expression( dump = dump node = node kind = `MethodCallParam` ).
+    IF param = 0.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    list = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `ParameterListS` ).
+    IF list <> 0.
+      parameters = zabap2g_cst=>children( dump = dump node = list ).
+      LOOP AT parameters INTO parameter.
+        READ TABLE dump-nodes INTO row INDEX parameter.
+        IF row-level <> `expression` OR row-kind <> `ParameterS`.
+          CONTINUE.
+        ENDIF.
+        name_node = zabap2g_cst=>direct_child( dump = dump node = parameter level = `expression`
+                                               kind = `ParameterName` ).
+        parameter_name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+        parameter_name = to_lower( parameter_name ).
+        IF find( val = | { allowed } | sub = | { parameter_name } | ) = -1.
+          failed = abap_true.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+    IF failed = abap_true.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    LOOP AT names INTO parameter_name.
+      argument = function_argument( dump = dump param = param name = parameter_name ).
+      IF argument = 0 AND parameter_name <> `off` AND parameter_name <> `occ`.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      IF argument = 0.
+        CONTINUE.
+      ENDIF.
+      IF parameter_name = `off` OR parameter_name = `occ`.
+        value = source( EXPORTING dump = dump statement = statement node = argument what = `operand`
+                        CHANGING ir = ir context = context ).
+        IF value <> 0.
+          READ TABLE ir-sources INTO operand INDEX value.
+          IF operand-type <> `i`.
+            value = 0.
+            text = zabap2g_cst=>concat_tokens( dump = dump node = argument ).
+            message = |{ text }: an operand of another type than i is not compiled here yet|.
+            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          ENDIF.
+        ENDIF.
+      ELSE.
+        value = string_operand( EXPORTING dump = dump statement = statement node = argument
+                                CHANGING ir = ir context = context ).
+      ENDIF.
+      IF value = 0.
+        failed = abap_true.
+      ENDIF.
+      APPEND value TO values.
+    ENDLOOP.
+    IF failed = abap_true.
+      RETURN.
+    ENDIF.
+    result-kind = `string_function`.
+    result-name = name.
+    result-type = `string`.
+    IF name = `find`.
+      result-type = `i`.
+    ENDIF.
+    LOOP AT values INTO value.
+      zabap2g_ir=>append_argument( EXPORTING source = value CHANGING ir = ir first = result-arguments ).
+    ENDLOOP.
+    id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD integer_literal.

@@ -151,6 +151,34 @@ func Find(kind FindKind, val, sub string, a SearchArgs) (int32, error) {
 	return p, nil
 }
 
+// MustFind is find( val sub [off] ) of string operands, for generated code: off is the offset, given only with
+// hasOff. An error panics, to be caught by a TRY or end the program.
+func MustFind(val, sub string, off int32, hasOff bool) int32 {
+	a := SearchArgs{}
+	if hasOff {
+		a.Off = IntArg(TypeI, off)
+	}
+	r, err := Find(FindOffset, val, sub, a)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustReplace is replace( val sub with [occ] ) of string operands, for generated code: occ is the occurrence, given
+// only with hasOcc (1 otherwise). An error panics, to be caught by a TRY or end the program.
+func MustReplace(val, sub, with string, occ int32, hasOcc bool) string {
+	n := IntArgument{}
+	if hasOcc {
+		n = IntArg(TypeI, occ)
+	}
+	r, err := ReplaceSub(val, sub, with, n, false)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
 // findSet is the offset of the n-th character in the area that is in sub, or with not that is not in it; -1 where
 // there is none, and for an empty sub.
 func findSet(not bool, val, sub string, start, end, n int32) int32 {
