@@ -168,9 +168,12 @@ async function runProgram(cells: Runnable[], results: Results): Promise<void> {
   let stdout: string | undefined;
   for (let round = 1; stdout === undefined; round++) {
     assert.ok(round <= 20, "the compiler still refuses cells after 20 builds");
-    const source = ["REPORT zprobe."];
+    // a program declares abap_bool, abap_true and abap_false itself (docs/bootstrap_subset.md, "Types")
+    const source = ["REPORT zprobe.", "TYPES abap_bool TYPE c LENGTH 1.", "CONSTANTS abap_true TYPE abap_bool VALUE `X`.",
+      "CONSTANTS abap_false TYPE abap_bool VALUE ` `."];
     // per line of the source, from line 1: its cell, and whether it is one of the tested statements
-    const owners: ({ cell: Runnable; tested: boolean } | undefined)[] = [undefined, undefined];
+    const owners: ({ cell: Runnable; tested: boolean } | undefined)[] = source.map(() => undefined);
+    owners.unshift(undefined);
     const add = (line: string, cell: Runnable, tested: boolean) => {
       for (const l of wrap(line)) {
         source.push(l);

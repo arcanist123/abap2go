@@ -302,7 +302,7 @@ for (const [name, source, refused] of [
   ["WRITE of an expression", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x + 1.", true],
   ["DATA of a reference", "REPORT zprobe.\nDATA x TYPE REF TO object.", true],
   ["DATA of a structure type", "REPORT zprobe.\nTYPES: BEGIN OF ty, a TYPE i, END OF ty.\nDATA x TYPE ty.", false],
-  ["DATA with a constant as VALUE", "REPORT zprobe.\nCONSTANTS c TYPE i VALUE 1.\nDATA x TYPE i VALUE c.", true],
+  ["DATA with a constant as VALUE", "REPORT zprobe.\nCONSTANTS c TYPE i VALUE 1.\nDATA x TYPE i VALUE c.", false],
   ["DATA BEGIN OF", "REPORT zprobe.\nDATA: BEGIN OF s, a TYPE i, END OF s.", true],
   ["WRITE addition", "REPORT zprobe.\nWRITE 'a' COLOR 1.", true],
   ["WRITE position", "REPORT zprobe.\nWRITE 10 'a'.", true],

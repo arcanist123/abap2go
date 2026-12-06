@@ -2,6 +2,11 @@
 "! id, the id of a row being its index (docs/bootstrap_subset.md, "Trees as flat tables"). A link to no row is 0.
 CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
+    "! The flag type of the subset, declared by each class itself instead of taken from the type pool ABAP.
+    TYPES abap_bool TYPE c LENGTH 1.
+    CONSTANTS abap_true TYPE abap_bool VALUE `X`.
+    CONSTANTS abap_false TYPE abap_bool VALUE ` `.
+
     TYPES ty_ids TYPE STANDARD TABLE OF i WITH EMPTY KEY.
 
     "! An operand. kind: literal, variable, system_field (sy-index), component or substring. type: the kind of its

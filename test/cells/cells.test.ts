@@ -39,8 +39,17 @@ if (shard === null || Number(shard[1]) < 1 || Number(shard[1]) > Number(shard[2]
 }
 const [k, n] = [Number(shard[1]), Number(shard[2])];
 
+// CELLS_TABLES=structure.tsv,itab.tsv runs only these tables, to check a change of what they cover
+const only = process.env.CELLS_TABLES?.split(",").map(t => t.trim()).filter(t => t !== "");
+if (only !== undefined) {
+  const unknown = only.filter(t => !tables.some(table => table.name === t));
+  if (unknown.length > 0) {
+    throw new Error(`CELLS_TABLES: no such table: ${unknown.join(", ")}`);
+  }
+}
+
 describe("rule tables end to end", { concurrency: true }, () => {
-  for (const { name, table } of tables.filter((_, i) => i % n === k - 1)) {
+  for (const { name, table } of tables.filter((t, i) => i % n === k - 1 && (only === undefined || only.includes(t.name)))) {
     if (ALL || compilesAny(name)) {
       runTable(name, table);
     } else {

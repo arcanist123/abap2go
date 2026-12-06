@@ -3,6 +3,11 @@
 "! indentation; who nests them indents them.
 CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
+    "! The flag type of the subset, declared by each class itself instead of taken from the type pool ABAP.
+    TYPES abap_bool TYPE c LENGTH 1.
+    CONSTANTS abap_true TYPE abap_bool VALUE `X`.
+    CONSTANTS abap_false TYPE abap_bool VALUE ` `.
+
     "! The Go source of one root. cells: for the runner of the rule table cells (test/cells), the root is a report
     "! whose processing blocks are cells that do not read each other's data objects. Each runs on its own, however it
     "! ends, and then the data objects it declares are checked against their invariants and written (abap.RunCell and

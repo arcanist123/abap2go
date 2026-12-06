@@ -230,6 +230,13 @@ Steps, in this order; each leaves `npm test` passing:
    - [ ] the rest of the elementary subset: `abap_bool` with `abap_true` and `abap_false`, `&&`, string templates,
      `to_upper( )`, `to_lower( )`, `find( )` and `replace( )`, each with its cells end to end, and the four cells of
      `structure.tsv` and `itab.tsv` that wait for `&&` and `abap_false`
+     - [x] `abap_bool` (2026-12-06): every report and every class declares `abap_bool`, `abap_true` and
+       `abap_false` itself, hiding those of the type pool ([bootstrap_subset.md](bootstrap_subset.md), "Types"); the
+       compiler's classes and the cell programs do. A string literal that fits a `c` constant becomes a text field
+       literal of the constant's length, filled up with blanks, and `VALUE name` and `VALUE class=>name` of a
+       constant start a variable with its value (`test/abap_bool.test.ts`). 42 of the 43 cells of `structure.tsv`
+       pass end to end; the one left and the two of `itab.tsv` wait for `&&`
+     - [ ] `&&`, string templates, `to_upper( )`, `to_lower( )`, `find( )` and `replace( )`
    - [ ] the dataset statements: spec/datasets.md and its cells (the items of the subset's table, each with files
      as input and as expected output), the runtime on the generic path (relative names in the working directory, text
      mode with UTF-8 and line feeds), and the ABAP compiler compiling `OPEN`, `READ`, `TRANSFER` and `CLOSE DATASET`

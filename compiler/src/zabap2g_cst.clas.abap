@@ -2,6 +2,11 @@
 "! what src/dump/model.ts gives the TypeScript compiler.
 CLASS zabap2g_cst DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
+    "! The flag type of the subset, declared by each class itself instead of taken from the type pool ABAP.
+    TYPES abap_bool TYPE c LENGTH 1.
+    CONSTANTS abap_true TYPE abap_bool VALUE `X`.
+    CONSTANTS abap_false TYPE abap_bool VALUE ` `.
+
     "! The children of a node in their order.
     CLASS-METHODS children
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
