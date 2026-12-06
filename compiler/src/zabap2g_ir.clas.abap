@@ -92,6 +92,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   dropped.
     "! - raise: RAISE EXCEPTION TYPE of the exception class at row class of the classes: a new instance, its
     "!   constructor value called with the arguments (value 0 for none), raised.
+    "! - open_dataset: OPEN DATASET value FOR INPUT, or FOR OUTPUT with new_line set, IN TEXT MODE ENCODING UTF-8
+    "!   WITH UNIX LINEFEED; read_dataset: READ DATASET value INTO variable, a string variable; transfer: TRANSFER
+    "!   target TO value, with new_line unless NO END OF LINE; close_dataset: CLOSE DATASET value. value is the name of
+    "!   the file and target the text, both of type string (docs/spec/datasets.md).
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.

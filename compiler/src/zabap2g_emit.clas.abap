@@ -786,7 +786,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
         " the subfields first, the target's before the source's
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
-      WHEN `append` OR `insert` OR `modify`.
+      WHEN `append` OR `insert` OR `modify` OR `open_dataset` OR `read_dataset` OR `close_dataset`.
+        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      WHEN `transfer`.
+        hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `split_table` OR `concat_lines`.
         next = statement-arguments.
@@ -896,6 +899,37 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = go_name( source ).
           line = |{ go } = abap.ConcatLinesOf({ from }, { value })|.
         ENDIF.
+        APPEND line TO lines.
+      WHEN `open_dataset`.
+        go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        IF statement-new_line = abap_true.
+          line = |session.Sy.Subrc = abap.OpenDataset(session, { go }, true)|.
+        ELSE.
+          line = |session.Sy.Subrc = abap.OpenDataset(session, { go }, false)|.
+        ENDIF.
+        APPEND line TO lines.
+      WHEN `read_dataset`.
+        go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        value = go_name( source ).
+        line = |session.Sy.Subrc = abap.ReadDataset(session, { go }, &{ value })|.
+        APPEND line TO lines.
+      WHEN `transfer`.
+        go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        value = operand_at( EXPORTING ir = ir id = statement-target CHANGING state = state ).
+        IF statement-new_line = abap_true.
+          line = |abap.TransferDataset(session, { go }, { value }, false)|.
+        ELSE.
+          line = |abap.TransferDataset(session, { go }, { value }, true)|.
+        ENDIF.
+        APPEND line TO lines.
+        line = `session.Sy.Subrc = 0`.
+        APPEND line TO lines.
+      WHEN `close_dataset`.
+        go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        line = |abap.CloseDataset(session, { go })|.
+        APPEND line TO lines.
+        line = `session.Sy.Subrc = 0`.
         APPEND line TO lines.
       WHEN `clear`.
         READ TABLE ir-sources INTO source INDEX statement-variable.

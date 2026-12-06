@@ -86,6 +86,8 @@ type Session struct {
 	Sy      Sy
 	// handlers has a frame per running TRY, innermost last: the classes of its CATCH clauses (see Try).
 	handlers [][][]string
+	// datasets are the files the session has open, by physical name (see OpenDataset).
+	datasets map[string]*dataset
 }
 
 // Sy holds the system fields of a session that compiled code sets and reads.

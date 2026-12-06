@@ -76,18 +76,38 @@ export function syntaxCheck(kind: "prog" | "clas", source: string, files: Record
   }
 }
 
-/** The outcome of runCells: the output of the program, or the refusal, with whether it is "not compiled yet". */
-export type CellsRun = { stdout: string } | { refused: string; notCompiled: boolean };
+/**
+ * The outcome of runCells: the output of the program and the files of its working folder afterwards, or the refusal,
+ * with whether it is "not compiled yet".
+ */
+export type CellsRun = { stdout: string; work: Record<string, string> } | { refused: string; notCompiled: boolean };
+
+/** Writes the files of a working folder, by file name, their bytes in hexadecimal. */
+function writeWork(work: string, files: Record<string, string>): void {
+  fs.mkdirSync(work, { recursive: true });
+  for (const [file, hex] of Object.entries(files)) {
+    fs.writeFileSync(path.join(work, file), Buffer.from(hex, "hex"));
+  }
+}
+
+/** The files of a working folder, by file name, their bytes in hexadecimal. */
+function readWork(work: string): Record<string, string> {
+  return Object.fromEntries(fs.readdirSync(work).map(file => [file, fs.readFileSync(path.join(work, file)).toString("hex")]));
+}
 
 /**
- * Builds a report as the cells of a rule table (BuildOptions.cells) and runs it. files are more files of the
- * package, by file name (data elements, domains).
+ * Builds a report as the cells of a rule table (BuildOptions.cells) and runs it in a working folder of its own, with
+ * the files of work in it (by file name, their bytes in hexadecimal). files are more files of the package, by file
+ * name (data elements, domains).
  */
-export function runCells(source: string, files: Record<string, string> = {}): CellsRun {
+export function runCells(source: string, files: Record<string, string> = {}, work: Record<string, string> = {}): CellsRun {
   const { dir, name } = writePackage("prog", source, files);
   try {
     const exe = build({ inputs: [dir], root: name, out: path.join(dir, "out"), cells: true, linkRuntime: true });
-    return { stdout: execFileSync(exe, [], { encoding: "utf-8", maxBuffer: 1 << 29, timeout: 120_000 }) };
+    const cwd = path.join(dir, "work");
+    writeWork(cwd, work);
+    const stdout = execFileSync(exe, [], { encoding: "utf-8", maxBuffer: 1 << 29, timeout: 120_000, cwd });
+    return { stdout, work: readWork(cwd) };
   } catch (e) {
     if (!(e instanceof BuildError)) {
       throw e;
@@ -112,7 +132,23 @@ export function run(kind: "prog" | "clas", source: string, userSetup?: object, f
   }
 }
 
-function buildAndRun(dir: string, name: string, userSetup?: object): { stdout?: string; refused?: string; failed?: string; rejected?: string } {
+/**
+ * Builds the root from one source file and runs it in a working folder of its own, with the files of work in it (by
+ * file name, their bytes in hexadecimal), as run does; work is then what the folder holds afterwards.
+ */
+export function runInFolder(kind: "prog" | "clas", source: string, work: Record<string, string>): { stdout?: string; refused?: string; failed?: string; work?: Record<string, string> } {
+  const { dir, name } = writePackage(kind, source, {});
+  try {
+    const cwd = path.join(dir, "work");
+    writeWork(cwd, work);
+    const result = buildAndRun(dir, name, undefined, cwd);
+    return result.refused !== undefined ? result : { ...result, work: readWork(cwd) };
+  } finally {
+    remove(dir);
+  }
+}
+
+function buildAndRun(dir: string, name: string, userSetup?: object, cwd?: string): { stdout?: string; refused?: string; failed?: string; rejected?: string } {
   let exe: string;
   try {
     exe = build({ inputs: [dir], root: name, out: path.join(dir, "out"), linkRuntime: true });
@@ -129,7 +165,7 @@ function buildAndRun(dir: string, name: string, userSetup?: object): { stdout?: 
     args.push("--user-setup", file);
   }
   try {
-    return { stdout: execFileSync(exe, args, { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] }) };
+    return { stdout: execFileSync(exe, args, { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"], cwd }) };
   } catch (e) {
     const err = e as { status?: number; stdout?: string; stderr?: string };
     if (err.status === 1) {

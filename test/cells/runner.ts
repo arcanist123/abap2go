@@ -42,6 +42,8 @@ export interface CellRun {
   /** The type and the value of a data object of the cell, by name, as abap.TypeName and abap.Notation write them. */
   type(name: string): string;
   value(name: string): string;
+  /** The bytes of a file of the working folder after the program, in hexadecimal; undefined when there is none. */
+  file(name: string): string | undefined;
 }
 
 /** The ABAP of a cell. Its data objects carry the cell's number, so cells of one program share none. */
@@ -54,6 +56,8 @@ export interface CellCode {
   outcome(run: CellRun): string;
   /** The expected outcome with statically typed operands, where it is not the table's. */
   want?: string;
+  /** The files in the working folder of the program before it runs, by file name, their bytes in hexadecimal. */
+  files?: Record<string, string>;
 }
 
 export type Cell = CellCode | { unsupported: string } | { notRun: string };
@@ -172,6 +176,7 @@ function wrap(line: string): string[] {
 async function runProgram(cells: Runnable[], results: Results): Promise<void> {
   let left = cells;
   let stdout: string | undefined;
+  let after: Record<string, string> = {};
   for (let round = 1; stdout === undefined; round++) {
     assert.ok(round <= 20, "the compiler still refuses cells after 20 builds");
     // a program declares abap_bool, abap_true and abap_false itself (docs/bootstrap_subset.md, "Types")
@@ -194,9 +199,11 @@ async function runProgram(cells: Runnable[], results: Results): Promise<void> {
       add(`ready_${cell.n} = 'X'.`, cell, false);
       cell.code.tested.forEach(l => add(l, cell, true));
     }
-    const run = await pool.run(source.join("\n") + "\n", DDIC);
+    const work = Object.assign({}, ...left.map(cell => cell.code.files ?? {})) as Record<string, string>;
+    const run = await pool.run(source.join("\n") + "\n", DDIC, work);
     if ("stdout" in run) {
       stdout = run.stdout;
+      after = run.work;
     } else {
       const refused = refusals(run.refused, run.notCompiled, owners);
       for (const [cell, refusal] of refused) {
@@ -232,7 +239,7 @@ async function runProgram(cells: Runnable[], results: Results): Promise<void> {
     if (cell.code.setup.length > 0 && data(`ready_${cell.n}`)[1] !== "[X]") {
       results.judge(cell, `SET:${end}`);
     } else {
-      results.judge(cell, cell.code.outcome({ end, type: n => data(n)[0], value: n => data(n)[1] }));
+      results.judge(cell, cell.code.outcome({ end, type: n => data(n)[0], value: n => data(n)[1], file: n => after[n] }));
     }
   });
 }
