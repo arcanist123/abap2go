@@ -393,7 +393,8 @@ Exit criteria:
   documentation says they do; each cell run on both paths as above
 - [ ] `DESCRIBE FIELD` specified per kind (`spec/describe.md` and its test cases): the type code, the length in
   both modes and the decimals, for every kind and length, also for fields typed through a data element
-  (2026-12-03: specified and run on the generic path for every kind and length; the data elements wait for step 6)
+  (2026-12-03: specified and run on the generic path for every kind and length; the cells with data elements come
+  with the statement, step 10, as a data element is only its type since step 6)
 - [ ] the checks of layer 2 that exist keep passing (no new ones since 2026-11-29: invalid code is undefined); the
   scope pass refuses a program without the Unicode
   flag or without fixed-point arithmetic; `COMPUTE` is typed by abaplint (PR abaplint#4844, in 2.120.125)
@@ -573,7 +574,7 @@ through the dump, and the lowering imports nothing from abaplint.
      (`describe_field.tsv`, `describe_targets.tsv`), every one passing on the generic path. Not compiled yet; end to end 110
      cells pass, all of them syntax errors, two with the whole field of a `utclong` are refused by abaplint
      (arcanist123/abaplint#93) and every other cell is unsupported. The cells of fields typed through a data element come
-     with the data elements (step 6)
+     with the statement (step 10)
    - what was specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
      and the 72 pending cells (7 conversions, 65 `VALUE` start values). Done 2026-12-03: all of them run on the
      generic path and in the end-to-end runner of `value_literal.tsv`, and no cell of `testdata/pending/` is left.
@@ -672,6 +673,17 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `test/constants.test.ts` runs them; 24 waiting transpiler fixtures run end to end now, five of them literal moves
      as written. Refused for now: `CONSTANTS BEGIN OF`, as `DATA BEGIN OF` is, and an attribute constant of a class
      that is not a literal of its own type (it needs a variable of the package)
+   - [x] data elements and domains of the package (2026-12-06): per the keyword documentation a data object typed
+     through a data element has the built-in ABAP type its dictionary type is mapped to, whether the data element
+     names the dictionary type or a domain does, so the dump gives it that type and nothing more is compiled for it.
+     With PR abaplint#4970 and PR abaplint#4978 in the patch, every dictionary type of the documentation's table maps
+     to its ABAP type (before them `FLTP`, the decimal floating point types and `ACCP` did not, see
+     arcanist123/abaplint#101). `test/ddic.test.ts` runs `TYPES`, `CONSTANTS` and `DATA` with `VALUE`, `LIKE`,
+     `CONV`, `EXACT`, `MOVE`, an inline declaration and `CLEAR` with a data element of each of the 33 types, through
+     its domain and with the ABAP type spelled out, and the three give the same text. Refused: the obsolete
+     `DF16_SCL`, `DF34_SCL`, `PREC` and `VARC`. A conversion exit of a domain is never called implicitly
+     ([aot_for_abap.md](aot_for_abap.md), "Conversion exits"); `XSD` on the domains with a form of their own is to be
+     refused with the format options (step 7)
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
 8. [ ] **Arithmetic and predicates**
@@ -722,7 +734,7 @@ Done:
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
   `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.136 since 2026-12-06; the patch holds #4882, #4967,
-  #4968 and #4970 (#4633 and #4635 left it when they were closed on
+  #4968, #4970 and #4978 (#4633 and #4635 left it when they were closed on
   2026-11-29). The PRs that only add
   checks leave the patch as layer 2 takes them over, and #4684 (EXEC SQL and AMDP, which the compiler does not
   compile) is dropped. The fixes the compiler's
