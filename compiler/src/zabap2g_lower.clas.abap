@@ -304,8 +304,21 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! An operand of && before the operator, a Constant, a FieldChain or a StringTemplate node; 0 with a finding at
-    "! the statement for any other.
+    "! The source of target &&= source, the template target && source, of the row target of the sources and the
+    "! Source node source_node; 0 with a finding at the statement where an operand is not compiled. target_node: the
+    "! Target node, for the findings.
+    CLASS-METHODS append_text
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                statement   TYPE i
+                target_node TYPE i
+                target      TYPE i
+                source_node TYPE i
+      CHANGING  ir          TYPE zabap2g_ir=>ty_ir
+                context     TYPE ty_context
+      RETURNING VALUE(id)   TYPE i.
+
+    "! An operand of && before the operator, a Constant, a FieldChain, a StringTemplate or a MethodCallChain node, the
+    "! last a string function or a call of a static method; 0 with a finding at the statement for any other.
     CLASS-METHODS chain_operand
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -315,8 +328,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(id) TYPE i.
 
     "! Whether the row part of the sources may be a part of a template: an elementary literal, variable, component,
-    "! attribute or system field, or a template; with a finding at the statement where it is not. node: the operand,
-    "! for the finding.
+    "! attribute, system field, subfield, string function or call of a method with an elementary RETURNING value, or a
+    "! template; with a finding at the statement where it is not. node: the operand, for the finding.
     CLASS-METHODS is_template_part
       IMPORTING dump        TYPE zabap2g_dump=>ty_dump
                 statement   TYPE i
@@ -1120,7 +1133,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! The node of a call of a static method that a Source or a Call statement consists of, 0 for none.
+    "! The node of a call of a static method that a Source or a Call statement consists of, or that node itself,
+    "! 0 for none.
     CLASS-METHODS call_chain
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 node      TYPE i
@@ -3691,7 +3705,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     inline_node = zabap2g_cst=>direct_child( dump = dump node = target_node level = `expression` kind = `InlineData` ).
     CASE operator.
-      WHEN `=` OR `+=` OR `-=` OR `*=` OR `/=`.
+      WHEN `=` OR `+=` OR `-=` OR `*=` OR `/=` OR `&&=`.
       WHEN OTHERS.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
@@ -3705,6 +3719,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSE.
       statement-variable = target( EXPORTING dump = dump statement = node node = target_node
                                    CHANGING ir = ir context = context ).
+    ENDIF.
+    IF operator = `&&=`.
+      " target &&= source is target = target && source (docs/spec/templates.md, "Chaining with &&")
+      statement-value = append_text( EXPORTING dump = dump statement = node target_node = target_node
+                                               target = statement-variable source_node = source_node
+                                     CHANGING ir = ir context = context ).
+      IF statement-variable <> 0 AND statement-value <> 0.
+        zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      ENDIF.
+      RETURN.
     ENDIF.
     IF operator = `=` AND concat_lines( EXPORTING dump = dump statement = node node = source_node
                                                   target = statement-variable list = list
@@ -4383,9 +4407,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       READ TABLE ir-sources INTO setting INDEX value.
       CASE setting-kind.
-        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `calculation`.
+        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `calculation`
+            OR `substring` OR `call`.
         WHEN OTHERS.
-          message = |{ what } { text }: only a keyword, a literal, a variable or a component is compiled yet|.
+          message = |{ what } { text }: only a keyword, a literal, a data object or a call is compiled yet|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
           failed = abap_true.
           CONTINUE.
@@ -4646,8 +4671,34 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = finish_template( EXPORTING parts = parts pending = pending CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD append_text.
+    DATA value TYPE i.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA pending TYPE string.
+
+    id = 0.
+    value = source( EXPORTING dump = dump statement = statement node = source_node what = `operand of &&=`
+                    CHANGING ir = ir context = context ).
+    IF target = 0 OR value = 0.
+      RETURN.
+    ENDIF.
+    IF is_template_part( EXPORTING dump = dump statement = statement node = target_node part = target ir = ir
+                         CHANGING context = context ) = abap_false.
+      RETURN.
+    ENDIF.
+    IF is_template_part( EXPORTING dump = dump statement = statement node = source_node part = value ir = ir
+                         CHANGING context = context ) = abap_false.
+      RETURN.
+    ENDIF.
+    add_part( EXPORTING part = target CHANGING ir = ir parts = parts pending = pending ).
+    add_part( EXPORTING part = value CHANGING ir = ir parts = parts pending = pending ).
+    id = finish_template( EXPORTING parts = parts pending = pending CHANGING ir = ir ).
+  ENDMETHOD.
+
   METHOD chain_operand.
     DATA row TYPE zabap2g_dump=>ty_node.
+    DATA name TYPE string.
+    DATA chain TYPE i.
     DATA text TYPE string.
     DATA message TYPE string.
 
@@ -4668,8 +4719,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       id = 0.
     ENDIF.
+    IF row-level = `expression` AND row-kind = `MethodCallChain`.
+      name = call_name( dump = dump node = node ).
+      CASE name.
+        WHEN `to_upper` OR `to_lower` OR `find` OR `replace`.
+          id = string_function( EXPORTING dump = dump statement = statement node = node name = name
+                                CHANGING ir = ir context = context ).
+          RETURN.
+      ENDCASE.
+      chain = call_chain( dump = dump node = node context = context ).
+      IF chain <> 0.
+        id = method_call( EXPORTING dump = dump statement = statement chain = chain value = abap_true
+                          CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    message = |operand of && { text }: only a literal, a variable, a component or a template is compiled yet|.
+    message = |operand of && { text }: only a literal, a data object, a function, a call or a template is compiled yet|.
     not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
   ENDMETHOD.
 
@@ -4681,7 +4747,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     fits = abap_true.
     READ TABLE ir-sources INTO value INDEX part.
     CASE value-kind.
-      WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `template` OR `embedded`.
+      WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `template` OR `embedded`
+          OR `substring` OR `string_function` OR `call`.
       WHEN OTHERS.
         fits = abap_false.
     ENDCASE.
@@ -4691,7 +4758,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDCASE.
     IF fits = abap_false.
       text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-      message = |{ text }: only a literal, an elementary variable, a component or a template is compiled as a part yet|.
+      message = |{ text }: only a literal, an elementary data object, a function, a call or a template is compiled as a part yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
   ENDMETHOD.
@@ -6572,13 +6639,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     READ TABLE dump-nodes INTO row INDEX node.
-    IF row-level = `expression`.
-      children = zabap2g_cst=>children( dump = dump node = node ).
-      IF lines( children ) <> 1.
-        RETURN.
+    IF row-level = `expression` AND row-kind = `MethodCallChain`.
+      chain = node.
+    ELSE.
+      IF row-level = `expression`.
+        children = zabap2g_cst=>children( dump = dump node = node ).
+        IF lines( children ) <> 1.
+          RETURN.
+        ENDIF.
       ENDIF.
+      chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
     ENDIF.
-    chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
     IF chain = 0.
       RETURN.
     ENDIF.

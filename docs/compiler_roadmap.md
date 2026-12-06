@@ -721,7 +721,15 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
        `special_calculation.tsv` from 3,129 to 3,138. The template cells still refused are those of the numeric
        functions not compiled anywhere yet (`sign( )`, `ceil( )`, `floor( )`, `trunc( )`, `frac( )`, `round( )`,
        `rescale( )`, `nmin( )`, `nmax( )`, step 8)
-     - [ ] subfields, string functions and method calls as embedded expressions and operands of `&&`, and `&&=`
+     - [x] subfields, string functions and method calls as embedded expressions and operands of `&&`, and `&&=`
+       (2026-12-06): a subfield, a string function the compiler compiles elsewhere (`to_upper( )`, `to_lower( )`,
+       `find( )`, `replace( )`) and the call of a static method with an elementary `RETURNING` value are parts of a
+       template and operands of `&&`; a subfield and a call are also values of an option. `a &&= b` is the template
+       `a && b` moved into `a`. The parts are evaluated in turn, from left to right, so that a call changes only the
+       parts after it, and the values of an option after its operand ([spec/templates.md](spec/templates.md), "Order
+       of evaluation"): a template with such a part is a closure that computes the text of each part in turn
+       (`ZABAP2G_EMIT`). `test/templates.test.ts` runs them. End to end, none differs: `template_alpha_target.tsv`
+       passes all of its 782 cells (686 before); no other table changed
    - [ ] `ALPHA` assigned to a subfield or passed as an actual parameter, with the length of the target
    - [x] `SET COUNTRY` (2026-12-06): the statement as `abap.SetCountry`, with `sy-subrc`; the key is the first three
      characters, a blank first character sets back the user's formats, a key that is not in the setup fixed formats

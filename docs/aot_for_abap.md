@@ -869,6 +869,9 @@ from the program.
       `count_any_not_of`, `contains`, `contains_any_of`, `contains_any_not_of` and `replace` too, with the same
       exceptions; the `OFFSET` and `LENGTH` of `SECTION` in `FIND` and `REPLACE` end the program with the runtime error of
       the conversion, as the places of `SHIFT` do (2026-12-03).
+    - `lhs &&= rhs` has the effect of `lhs = lhs && rhs`: `lhs` is read before `rhs` is evaluated, also where `rhs`
+      calls a method that changes `lhs` (2026-12-06, [spec/templates.md](spec/templates.md), "Order of evaluation";
+      implemented).
   - *Status (2026-11-30):* implemented, with the specs and their cells, apart from `INSERT LINES OF` (internal tables
     are not compiled yet). How the rules of `EXPONENT` on an
     `f` are read is in [spec/templates.md](spec/templates.md). `DECIMALS` above 14 ends the program with `RUNT_INTERNAL_ERROR`, as the
