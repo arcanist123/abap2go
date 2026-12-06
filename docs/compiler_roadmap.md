@@ -215,9 +215,18 @@ Steps, in this order; each leaves `npm test` passing:
      the parameters are in `definitions.tsv` with their kind in `meta`, the signatures in the syntax tree. Methods
      without a static call stay refused: instance methods, `EXPORTING`, `OPTIONAL`, `DEFAULT`, `PREFERRED PARAMETER`,
      `VALUE( )` and `RAISING`, and calls in calculations, templates and actual parameters
-   - [ ] the exception class: `CX_ROOT` and `CX_NO_CHECK` in the runtime, the instance with its constructor,
-     `super->constructor( )` and `me->text`, `RAISE EXCEPTION TYPE … EXPORTING`, and `CATCH … INTO` with a reference
-     to the class and `cx->text`
+   - [x] the exception class (2026-12-06): `RAISE EXCEPTION TYPE … [EXPORTING]` creates an instance of the class,
+     runs its instance constructor with `me` and raises it; `super->constructor( )` is nothing while no superclass has
+     an instance constructor, as `CX_ROOT` and `CX_NO_CHECK` of the built-in library have none. `CATCH … INTO` a
+     reference to the class caught, and `ref->attr` and `me->attr` as sources and targets, an attribute read through
+     the initial reference ending the program (`OBJECTS_OBJREF_NOT_ASSIGNED`). Each class is a Go struct of its
+     instance attributes and those it inherits; the exception carries its object, and one the runtime raises gets a
+     new instance when it is caught into a reference (`runtime/go/abap/object.go`). The dump writes `REF TO` a class
+     as the kind `ref`, and `me` and `super` of each class as definitions of their own ([dump_format.md](dump_format.md)).
+     `test/exceptions.test.ts` runs it end to end, from a class root and from a report. Refused for now: `CATCH …
+     INTO` a reference to a class with subclasses, references as other operands or parameters, attributes of other
+     than elementary types, `CLASS-DATA`, an instance constructor inherited from a superclass, and instance methods
+     other than the constructor
    - [ ] the rest of the elementary subset: `abap_bool` with `abap_true` and `abap_false`, `&&`, string templates,
      `to_upper( )`, `to_lower( )`, `find( )` and `replace( )`, each with its cells end to end, and the four cells of
      `structure.tsv` and `itab.tsv` that wait for `&&` and `abap_false`

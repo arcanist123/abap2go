@@ -110,7 +110,8 @@ abaplint's, so they can change with an abaplint release, and the compiler is che
 | `type` | a type id |
 
 Every data object the world declares is listed, constants and parameters included, and every built-in data object
-that a reference names.
+that a reference names. The built-in `me` and `super` of each class are definitions of their own, of a reference to
+that class and to its superclass.
 
 ### `references.tsv`
 
@@ -127,10 +128,10 @@ The definition is the one that is visible at that token.
 | Column | Value |
 |---|---|
 | `id` | |
-| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, `table`, or `other` |
+| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, `table`, `ref`, or `other` |
 | `length` | `c` and `n` in characters, `x` and `p` in bytes; empty otherwise |
 | `decimals` | `p` only |
-| `text` | `table` and `other` only: abaplint's description of the type, for the message that refuses it |
+| `text` | `table` and `other` only: abaplint's description of the type, for the message that refuses it; `ref`: the class or interface, upper case |
 | `row` | `table` only: the type id of the row type |
 | `access` | `table` only: `standard` or `sorted` |
 | `unique` | `table` only: `X` for a unique primary key, empty otherwise |
@@ -144,6 +145,7 @@ the default key (also a table type without a key addition), a key of its own on 
 key, secondary keys. A type that is none of the kinds above is `other`, and the compiler refuses what uses it as not
 compiled yet. The row type of a table comes before the table in `types.tsv`. Equal types may share a row; nothing may
 rely on that.
+An object reference, `REF TO` a class or an interface, is `ref` (added 2026-12-06, for `CATCH … INTO` and `me`).
 
 ### `components.tsv`
 

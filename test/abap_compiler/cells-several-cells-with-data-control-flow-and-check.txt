@@ -62,7 +62,7 @@ func cell3(session *abap.Session) {
 		session.Try(func() string {
 			abap.Compute(&v_e, abap.Binary(abap.OpDivide, abap.Operand(abap.TypeI, int32(1)), abap.Operand(abap.TypeI, int32(0))), abap.TypeI)
 			return ""
-		}, [][]string{{"CX_SY_ZERODIVIDE"}}, func(k int) string {
+		}, [][]string{{"CX_SY_ZERODIVIDE"}}, func(k int, x *abap.Exception) string {
 			switch k {
 			case 0:
 				v_e = int32(-1)
