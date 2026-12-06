@@ -452,6 +452,19 @@ setup file ([user_setup.md](user_setup.md)):
 - *environment*: those of the country `SET COUNTRY` chose for the session, and without one those of the user;
 - *a country*: those of its entry in the setup (`COUNTRY`).
 
+**`SET COUNTRY`.** `SET COUNTRY cntry` sets the formats of the environment for the rest of the session; `cntry` is a
+character-like data object (`c`, `n`, `d`, `t` or `string`), not an expression. Per the keyword documentation and as
+far as we know:
+- the key is the first three characters without trailing blanks, compared as written (`'US X'` names `US`, `'us'` and
+  `'USXY'` name no country); an entry of the setup gives its formats, with `sy-subrc` 0;
+- an empty value or one whose first character is a blank sets back the formats of the user, with `sy-subrc` 0;
+- a key that is not in the setup gives fixed formats, with `sy-subrc` 4: a decimal point with a comma between the
+  thousands (`X`), mm/dd/yyyy (`2`) and the 24-hour format (`0`).
+
+`USER` and `COUNTRY` are not changed by it. The cells of `ENVIRONMENT` in
+[`template_session.tsv`](../../runtime/go/abap/testdata/template_session.tsv) name the country of the session (`ZZ9`
+is not in the setup); `TestSetCountry` in `runtime/go/abap/template_test.go` holds the cases of the key.
+
 The Japanese, Islamic and Iranian date formats (`7` to `9`, `A` to `C`) are not supported yet.
 
 **The time formats.** `0` is the 24-hour format. In a 12-hour format a time is followed by a blank and a suffix:

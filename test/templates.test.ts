@@ -47,6 +47,48 @@ START-OF-SELECTION.
   });
 });
 
+test("SET COUNTRY: the first three characters as the key, a blank first character for the user, an unknown key", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA d TYPE d VALUE '20241231'.
+DATA n TYPE p LENGTH 8 DECIMALS 2 VALUE '1234567.89'.
+DATA c4 TYPE c LENGTH 4 VALUE 'Z4 X'.
+DATA s TYPE string VALUE \`Z5 X\`.
+DATA r TYPE string.
+
+START-OF-SELECTION.
+  SET COUNTRY 'Z4'.
+  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT } { d DATE = USER }|.
+  WRITE / r.
+  SET COUNTRY c4.
+  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
+  WRITE / r.
+  SET COUNTRY s.
+  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
+  WRITE / r.
+  SET COUNTRY 'z4'.
+  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
+  WRITE / r.
+  SET COUNTRY ' Z4'.
+  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
+  WRITE / r.
+  SET COUNTRY 'Z5'.
+  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
+  WRITE / r.
+  SET COUNTRY ''.
+  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
+  WRITE / r.`, {
+    users: [{ user: "u", decimalNotation: " ", dateFormat: "1", timeFormat: "0" }],
+    countries: {
+      Z4: { decimalNotation: " ", dateFormat: "4", timeFormat: "0" },
+      Z5: { decimalNotation: "X", dateFormat: "5", timeFormat: "0" },
+    },
+  });
+  assert.deepEqual(result, {
+    stdout: "0 1.234.567,89 2024.12.31 31.12.2024\n0 1.234.567,89 2024.12.31\n0 1,234,567.89 2024/12/31\n"
+      + "4 1,234,567.89 12/31/2024\n0 1.234.567,89 31.12.2024\n0 1,234,567.89 2024/12/31\n0 1.234.567,89 31.12.2024\n",
+  });
+});
+
 test("the escapes of literal parts: a line feed, a carriage return and a tab", () => {
   const result = run("clas", classrun(`DATA r TYPE string.
 r = |a\\nb\\rc\\td|.

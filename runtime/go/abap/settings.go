@@ -81,7 +81,7 @@ func (c Customizing) CurrencyDecimals(currency string) int {
 type Session struct {
 	Settings    Settings
 	Customizing Customizing
-	// Country is the country SET COUNTRY chose for the formats of the session, "" for those of the user.
+	// Country is the key SET COUNTRY chose for the formats of the session, "" for those of the user (see SetCountry).
 	Country string
 	Sy      Sy
 	// handlers has a frame per running TRY, innermost last: the classes of its CATCH clauses (see Try).

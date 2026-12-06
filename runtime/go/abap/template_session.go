@@ -139,14 +139,36 @@ func (s *settings) userFormats() Country {
 	return Country{DecimalNotation: u.DecimalNotation, DateFormat: u.DateFormat, TimeFormat: u.TimeFormat}
 }
 
-// environmentFormats are the formats of the country SET COUNTRY chose, or else those of the user.
+// environmentFormats are the formats of the country SET COUNTRY chose, unknownCountry for a key that is not in the
+// customizing, and without one those of the user.
 func (s *settings) environmentFormats() Country {
 	if s.session != nil && s.session.Country != "" {
 		if c, ok := s.session.Customizing.Countries[s.session.Country]; ok {
 			return c
 		}
+		return unknownCountry
 	}
 	return s.userFormats()
+}
+
+// unknownCountry are the formats SET COUNTRY sets for a key that is not in the customizing: a decimal point with a
+// comma between the thousands, mm/dd/yyyy and the 24-hour format.
+var unknownCountry = Country{DecimalNotation: 'X', DateFormat: '2', TimeFormat: '0'}
+
+// SetCountry is SET COUNTRY with the character-like value of its operand: the formats of the environment become those
+// of the country its first three code units name without trailing blanks, compared as written, and sy-subrc 0; for a
+// key that is not in the customizing, those of unknownCountry and 4. An empty value or one whose first character is a
+// blank sets back the formats of the user, with 0.
+func SetCountry(session *Session, value string) int32 {
+	if value == "" || value[0] == 0 && value[1] == ' ' {
+		session.Country = ""
+		return 0
+	}
+	session.Country = customizingKey(value, countryKeyLength)
+	if _, ok := session.Customizing.Countries[session.Country]; !ok {
+		return 4
+	}
+	return 0
 }
 
 // countryFormats are the formats of the country of COUNTRY, those of the user for an initial one.

@@ -106,6 +106,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   WITH UNIX LINEFEED; read_dataset: READ DATASET value INTO variable, a string variable; transfer: TRANSFER
     "!   target TO value, with new_line unless NO END OF LINE; close_dataset: CLOSE DATASET value. value is the name of
     "!   the file and target the text, both of type string (docs/spec/datasets.md).
+    "! - set_country: SET COUNTRY value, a character-like source; sets sy-subrc.
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.

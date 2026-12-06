@@ -707,6 +707,14 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `SET COUNTRY` (4,514 cells of `template_session.tsv`)
    - [ ] calculations, subfields and calls in an embedded expression, as the value of an option and as an operand of
      `&&`, and `&&=`
+   - [ ] `ALPHA` assigned to a subfield or passed as an actual parameter, with the length of the target
+   - [x] `SET COUNTRY` (2026-12-06): the statement as `abap.SetCountry`, with `sy-subrc`; the key is the first three
+     characters, a blank first character sets back the user's formats, a key that is not in the setup fixed formats
+     with `sy-subrc` 4 ([spec/templates.md](spec/templates.md), "SET COUNTRY"). The cell runner puts the statement
+     ahead of the cells of a country, one program per session; `template_session.tsv` passes 14,428 of 15,046 cells
+     end to end (48 new cells of a key not in the setup), the rest calculations in an embedded expression and syntax
+     errors. abaplint had no syntax handler for the statement, so a variable as its operand had no reference in the
+     dump; the patch carries the handler (abaplint#4984)
    - [ ] `WRITE` of a template, and the tests that `WRITE` other types rewritten to `WRITE |{ x }|`
 8. [ ] **Arithmetic and predicates**
    - `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and the rest of `calculation_contexts.tsv`
