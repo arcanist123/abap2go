@@ -565,6 +565,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! The source of MOVE EXACT node TO target, as EXACT #( node ) with the type of target: a source of kind
+    "! conversion; 0 with the findings at the statement when it is not compiled. node is a data object.
+    CLASS-METHODS exact_move
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                target    TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! An operand of an arithmetic expression as an item.
     CLASS-METHODS add_operand
       IMPORTING expression TYPE i
@@ -3004,6 +3015,55 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD exact_move.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA result TYPE zabap2g_ir=>ty_source.
+    DATA source_id TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA what TYPE string VALUE `MOVE EXACT of`.
+
+    id = 0.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+    message = |{ text }: only MOVE EXACT of a data object into an elementary type is compiled yet|.
+    IF target = 0.
+      " the target is not compiled: its findings are reported, the source is lowered for its own
+      source_id = source( EXPORTING dump = dump statement = statement node = node what = what
+                          CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO target_source INDEX target.
+    CASE target_source-type.
+      WHEN `c` OR `n` OR `x` OR `p` OR `d` OR `t` OR `i` OR `int8` OR `b` OR `s` OR `f` OR `decfloat16`
+          OR `decfloat34` OR `string` OR `xstring` OR `utclong`.
+      WHEN OTHERS.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+    ENDCASE.
+    IF is_arithmetic( dump = dump node = node ) = abap_true OR function_name( dump = dump node = node ) IS NOT INITIAL.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    source_id = source( EXPORTING dump = dump statement = statement node = node what = what
+                        CHANGING ir = ir context = context ).
+    IF source_id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO value INDEX source_id.
+    IF value-type = `structure` OR value-type = `table` OR value-type = `ref`.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    result-kind = `conversion`.
+    result-value = `EXACT`.
+    result-type = target_source-type.
+    result-length = target_source-length.
+    result-decimals = target_source-decimals.
+    result-expression = operand_expression( EXPORTING source = source_id CHANGING ir = ir ).
+    id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+  ENDMETHOD.
+
   METHOD add_operand.
     DATA item TYPE ty_item.
 
@@ -3472,9 +3532,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA left TYPE i.
     DATA target_source TYPE zabap2g_ir=>ty_source.
     DATA function TYPE string.
+    DATA first TYPE zabap2g_dump=>ty_token.
+    DATA words TYPE string.
+    DATA exact TYPE abap_bool.
 
     children = zabap2g_cst=>children( dump = dump node = node ).
     count = lines( children ).
+    READ TABLE dump-nodes INTO row INDEX node.
+    READ TABLE dump-tokens INTO first INDEX row-first.
     LOOP AT children INTO child.
       index = index + 1.
       READ TABLE dump-nodes INTO row INDEX child.
@@ -3484,6 +3549,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSEIF row-level = `expression` AND row-kind = `Source`.
         sources = sources + 1.
         source_node = child.
+      ELSE.
+        " the words of MOVE [EXACT] source TO target
+        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = to_upper( text ).
+        IF text <> `.`.
+          words = |{ words } { text }|.
+        ENDIF.
       ENDIF.
       " the operator: what stands between the first child and the last two
       IF index > 1 AND index < count - 1.
@@ -3492,6 +3564,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    " MOVE source TO target is target = source, MOVE EXACT source TO target is target = EXACT #( source )
+    IF to_upper( first-text ) = `MOVE`.
+      CASE words.
+        WHEN ` MOVE TO`.
+          operator = `=`.
+        WHEN ` MOVE EXACT TO`.
+          operator = `=`.
+          exact = abap_true.
+        WHEN OTHERS.
+          message = |{ text }: only MOVE [EXACT] source TO target is compiled yet|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+      ENDCASE.
+    ENDIF.
     message = |{ text }: only variable = literal, variable or arithmetic expression is compiled yet|.
     IF targets <> 1 OR sources <> 1.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
@@ -3530,6 +3616,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         RETURN.
       ENDIF.
+    ENDIF.
+    IF exact = abap_true.
+      statement-value = exact_move( EXPORTING dump = dump statement = node node = source_node
+                                              target = statement-variable
+                                    CHANGING ir = ir context = context ).
+      IF statement-variable = 0 OR statement-value = 0.
+        RETURN.
+      ENDIF.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      RETURN.
     ENDIF.
     function = function_name( dump = dump node = source_node ).
     IF operator <> `=` OR is_arithmetic( dump = dump node = source_node ) = abap_true OR function IS NOT INITIAL.
