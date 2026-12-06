@@ -684,10 +684,30 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `CONV`, `EXACT`, `MOVE`, an inline declaration and `CLEAR` with a data element of each of the 33 types, through
      its domain and with the ABAP type spelled out, and the three give the same text. Refused: the obsolete
      `DF16_SCL`, `DF34_SCL`, `PREC` and `VARC`. A conversion exit of a domain is never called implicitly
-     ([aot_for_abap.md](aot_for_abap.md), "Conversion exits"); `XSD` on the domains with a form of their own is to be
-     refused with the format options (step 7)
+     ([aot_for_abap.md](aot_for_abap.md), "Conversion exits"); `XSD` on the domains with a form of their own is
+     refused as out of scope since step 7
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
+   - [x] the format options of an embedded data object (2026-12-06): every option, `WIDTH`, `ALIGN`, `PAD`, `CASE`,
+     `SIGN`, `ZERO`, `DECIMALS`, `STYLE`, `EXPONENT`, `XSD`, `ALPHA`, `CURRENCY`, `NUMBER`, `DATE`, `TIME`,
+     `TIMESTAMP`, `COUNTRY` and `TIMEZONE`, the ones that replace the `WRITE` formats among them, as one source of kind
+     `embedded` (`ZABAP2G_IR`) written as `abap.MustEmbedWith`: a keyword as the number it stands for, a value a
+     literal, a constant, a variable or a component, a dynamic value a data object or a negative integer in
+     parentheses, in the order in which they are written. A template of one data object assigned to a `c`, `n`, `d` or
+     `t` field passes the field's length for `ALPHA` (`abap.OptionTargetLength`). `XSD` on a data element of a domain
+     with an XML form of its own is out of scope (`xsd_domain`, [spec/templates.md](spec/templates.md), "Dictionary
+     types"). The end-to-end runner starts a program as a user of `template_setup.json`, so `template_session.tsv` and
+     `template_timezone.tsv` run end to end too. A cell that is a syntax error with the static type is not run there
+     (invalid ABAP, undefined). End to end, none differs: `template_options.tsv` 3,533 of 3,819 cells pass,
+     `template_numbers.tsv` 19,716 of 20,648, `template_xsd_alpha.tsv` 4,908 of 5,979, `template_alpha_target.tsv`
+     686 of 782, `template_session.tsv` 9,932 of 14,998, `template_timezone.tsv` 7,142 of 7,171 and every cell of
+     `special_template.tsv`; `calculation_contexts.tsv` went from 589 to 626. `test/templates.test.ts` runs the
+     options in each position. Refused for now: calculations, calls and subfields in an embedded expression or as the
+     value of an option (the next item), `ALPHA` assigned to a subfield or passed as an actual parameter, and
+     `SET COUNTRY` (4,514 cells of `template_session.tsv`)
+   - [ ] calculations, subfields and calls in an embedded expression, as the value of an option and as an operand of
+     `&&`, and `&&=`
+   - [ ] `WRITE` of a template, and the tests that `WRITE` other types rewritten to `WRITE |{ x }|`
 8. [ ] **Arithmetic and predicates**
    - `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and the rest of `calculation_contexts.tsv`
    - the numeric built-in functions
@@ -871,7 +891,7 @@ Done:
   `abap/template_session.go`), which take the user settings, the customizing and the country of `SET COUNTRY` from the
   session. The generic path now has 5,982 unsupported cells and 7 pending ones. End to end the template cells wait for
   step 7, those with `EXPONENT` too since PR abaplint#4857 (arcanist123/abaplint#43); `template_session.tsv` also needs
-  the end-to-end runner to start a program with a user setup
+  the end-to-end runner to start a program with a user setup (it does since 2026-12-06)
 - special values (2026-11-28, [spec/special_values.md](spec/special_values.md), `runtime/go/abap/special.go`): a
   decimal floating point value holds the infinities and NaN (`form`), the runtime sets the sign of an `f` NaN, and
   conversions, arithmetic, comparisons, `DO` and subfields follow the specification; the compiler compares two
@@ -1080,7 +1100,8 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
   embedded in string templates
 - [ ] string templates (`|…{ x }…|`) as a source of moves, `WRITE` and `out->write( )`, with the rules of the
   output formatting table (under "Critical path"): the format options first that replace the `WRITE` formats
-  (`NUMBER`, `DATE`, `TIME` with `USER` and `ENVIRONMENT`, `ALPHA`, `DECIMALS`, `CURRENCY`, `WIDTH`, `ALIGN`)
+  (`NUMBER`, `DATE`, `TIME` with `USER` and `ENVIRONMENT`, `ALPHA`, `DECIMALS`, `CURRENCY`, `WIDTH`, `ALIGN`). The
+  format options of embedded data objects are compiled since 2026-12-06, all of them (step 7)
 - [x] `WRITE` of strings only (decided 2026-11-27, see "Purpose"). Done 2026-11-29, ahead of string templates:
   `WRITE` of anything but a text literal or a variable of type `string` is refused at build time
   (`src/lower_report.ts`), and `abap.Format`, its rule table and its specification are gone. Until templates are

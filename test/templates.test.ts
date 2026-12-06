@@ -2,10 +2,10 @@ import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { classrun, run } from "./harness";
 
-// String templates and the chaining operator && (docs/spec/templates.md), as far as the subset uses them
-// (docs/bootstrap_subset.md, "Expressions"): literal parts with their escapes, embedded data objects without format
-// options, and chains of operands. The cells of template.tsv, template_chain.tsv and template_literals.tsv run them
-// for every kind; these tests run them in the positions the compiler's own source uses.
+// String templates and the chaining operator && (docs/spec/templates.md): literal parts with their escapes, embedded
+// data objects with and without format options, and chains of operands. The cells of the template tables of
+// runtime/go/abap/testdata run them for every kind and option; these tests run them in the positions a program uses
+// them: the compiler's own source, values of options that are data objects, and ALPHA with the length of the target.
 
 test("templates and chains in moves, comparisons and APPEND", () => {
   const result = run("prog", `REPORT zprobe.
@@ -56,20 +56,80 @@ ENDIF.`));
   assert.deepEqual(result, { stdout: "escapes\n" });
 });
 
-test("format options, calculations and subfields in a template, and operands of && the compiler does not compile yet", () => {
+test("format options: keywords, literals, variables, constants and dynamic values, in the order written", () => {
+  const result = run("prog", `REPORT zprobe.
+CONSTANTS pad TYPE c LENGTH 1 VALUE '_'.
+DATA a TYPE i VALUE 5.
+DATA w TYPE i VALUE 3.
+DATA align TYPE i VALUE 2.
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '-1234.5'.
+DATA d TYPE d VALUE '20240131'.
+DATA t TYPE t VALUE '123456'.
+DATA x TYPE c LENGTH 1 VALUE 'x'.
+DATA r TYPE string.
+
+START-OF-SELECTION.
+  r = |{ a WIDTH = w ALIGN = RIGHT PAD = pad }|.
+  WRITE / r.
+  r = |[{ a WIDTH = 6 ALIGN = CENTER }]{ p SIGN = RIGHT }/{ p DECIMALS = 1 }/{ p ZERO = NO }|.
+  WRITE / r.
+  r = |{ a WIDTH = '4' ALIGN = (align) }{ a ALIGN = ('1') WIDTH = -1 }|.
+  WRITE / r.
+  r = |{ d DATE = ISO } { t TIME = ISO } { p NUMBER = USER } { 3 STYLE = SCIENTIFIC } { x CASE = UPPER }|.
+  WRITE / r.
+  r = |<{ |{ a WIDTH = 3 ALIGN = RIGHT }| WIDTH = 5 ALIGN = LEFT }>|.
+  WRITE / r.
+  TRY.
+      r = |{ a WIDTH = x }|.
+    CATCH cx_sy_conversion_no_number.
+      WRITE / \`no number\`.
+  ENDTRY.
+  TRY.
+      r = |{ a ALIGN = (9) }|.
+    CATCH cx_sy_strg_format.
+      WRITE / \`no format\`.
+  ENDTRY.`);
+  assert.deepEqual(result, {
+    stdout: "__5\n[  5   ]1234.50-/-1234.5/-1234.50\n   55\n2024-01-31 12:34:56 -1.234,50 3E+00 X\n<  5  >\n"
+      + "no number\nno format\n",
+  });
+});
+
+test("ALPHA: a template of one data object takes the length of a c or n target", () => {
+  const result = run("clas", classrun(`DATA m TYPE c LENGTH 10 VALUE '42'.
+DATA k TYPE c LENGTH 6.
+DATA n TYPE n LENGTH 8.
+DATA s TYPE string.
+s = |{ m ALPHA = IN }|.
+out->write( s ).
+k = |{ m ALPHA = IN }|.
+out->write( k ).
+k = |{ m ALPHA = IN }-|.
+out->write( k ).
+n = |{ m ALPHA = OUT }|.
+out->write( n ).`));
+  assert.deepEqual(result, { stdout: "0000000042\n000042\n000000\n00000042\n" });
+});
+
+test("calculations, subfields and ALPHA where the length of the target is not known, not compiled yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
+DATA c TYPE c LENGTH 5.
 DATA n TYPE i.
 
 START-OF-SELECTION.
-  s = |{ n WIDTH = 5 }|.
+  s = |{ n WIDTH = n + 1 }|.
   s = |{ n + 1 }|.
   s = |{ s+1(1) }|.
-  s = s+1(1) && s.`);
+  s = s+1(1) && s.
+  c+1(3) = |{ c ALPHA = IN }|.
+  s = |{ n ALIGN = ( CONV i( 2 ) ) }|.`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
-  assert.match(refused, /:6:\d+: n WIDTH = 5: an embedded expression with format options is not compiled yet/);
-  assert.match(refused, /:7:\d+: embedded expression n \+ 1: only a literal, a variable, a component or a subfield/);
-  assert.match(refused, /:8:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
+  assert.match(refused, /:7:\d+: value of WIDTH n \+ 1: only a literal, a variable, a component or a subfield/);
+  assert.match(refused, /:8:\d+: embedded expression n \+ 1: only a literal, a variable, a component or a subfield/);
   assert.match(refused, /:9:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
+  assert.match(refused, /:10:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
+  assert.match(refused, /:11:\d+: .*ALPHA assigned to a subfield is not compiled yet/);
+  assert.match(refused, /:12:\d+: value of ALIGN \( CONV i\( 2 \) \): only a keyword, a literal, a variable or a/);
 });

@@ -46,7 +46,7 @@ export function forEachFile(registry: abaplint.IRegistry, layer1: readonly abapl
     const spaghetti = new abaplint.SyntaxLogic(registry, obj).run().spaghetti;
     for (const file of obj.getABAPFiles()) {
       for (const run of checks) {
-        issues.push(...run({ obj, file, spaghetti }));
+        issues.push(...run({ registry, obj, file, spaghetti }));
       }
     }
   }

@@ -95,18 +95,23 @@ function readWork(work: string): Record<string, string> {
   return Object.fromEntries(fs.readdirSync(work).map(file => [file, fs.readFileSync(path.join(work, file)).toString("hex")]));
 }
 
+/** The user setup file of the cells that read the session (runtime/go/abap/testdata/template_setup.json). */
+const CELL_SETUP = path.join(__dirname, "..", "..", "runtime", "go", "abap", "testdata", "template_setup.json");
+
 /**
  * Builds a report as the cells of a rule table (BuildOptions.cells) and runs it in a working folder of its own, with
  * the files of work in it (by file name, their bytes in hexadecimal). files are more files of the package, by file
- * name (data elements, domains).
+ * name (data elements, domains). With a user, the program runs as that user of the setup file of the cells.
  */
-export function runCells(source: string, files: Record<string, string> = {}, work: Record<string, string> = {}): CellsRun {
+export function runCells(source: string, files: Record<string, string> = {}, work: Record<string, string> = {},
+    user?: string): CellsRun {
   const { dir, name } = writePackage("prog", source, files);
   try {
     const exe = build({ inputs: [dir], root: name, out: path.join(dir, "out"), cells: true, linkRuntime: true });
     const cwd = path.join(dir, "work");
     writeWork(cwd, work);
-    const stdout = execFileSync(exe, [], { encoding: "utf-8", maxBuffer: 1 << 29, timeout: 120_000, cwd });
+    const args = user === undefined ? [] : ["--user-setup", CELL_SETUP, "--user", user];
+    const stdout = execFileSync(exe, args, { encoding: "utf-8", maxBuffer: 1 << 29, timeout: 120_000, cwd });
     return { stdout, work: readWork(cwd) };
   } catch (e) {
     if (!(e instanceof BuildError)) {

@@ -324,6 +324,22 @@ func TestMustEmbedFastPaths(t *testing.T) {
 	}
 }
 
+// MustEmbedWith gives the text Embed gives and raises its exception.
+func TestMustEmbedWith(t *testing.T) {
+	got := MustEmbedWith(nil, TypeI, int32(5), Setting(OptionWidth, 3), Setting(OptionAlign, AlignRight),
+		TemplateSetting{Option: OptionPad, Type: TypeC(1), Value: FromUTF8("_")})
+	if ToUTF8(got) != "__5" {
+		t.Errorf("MustEmbedWith = %q", ToUTF8(got))
+	}
+	_, err := attempt(func() (any, error) {
+		return MustEmbedWith(nil, TypeI, int32(5), TemplateSetting{Option: OptionWidth, Type: TypeC(1),
+			Value: FromUTF8("x")}), nil
+	})
+	if describe(err) != "EXC:"+CxConversionNoNumber {
+		t.Errorf("MustEmbedWith with WIDTH = 'x': %v", err)
+	}
+}
+
 // MustJoin joins the texts of the parts and raises CX_SY_STRING_SIZE_TOO_LARGE beyond the longest string.
 func TestMustJoin(t *testing.T) {
 	if got := ToUTF8(MustJoin(FromUTF8("a "), "", FromUTF8("😀"))); got != "a 😀" {

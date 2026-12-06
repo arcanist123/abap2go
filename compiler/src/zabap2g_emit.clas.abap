@@ -350,6 +350,20 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
+    "! The Go value of a source of kind embedded: abap.MustEmbedWith of its operand with its options, a keyword or
+    "! an i literal as abap.Setting, any other value as an abap.TemplateSetting of its type, and the length of the
+    "! target as abap.OptionTargetLength.
+    CLASS-METHODS embedded
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                source    TYPE zabap2g_ir=>ty_source
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go name of a format option, given in lower case: abap.OptionWidth, abap.OptionXSD, ...
+    CLASS-METHODS go_option
+      IMPORTING option    TYPE string
+      RETURNING VALUE(go) TYPE string.
+
     "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustFind or
     "! abap.MustReplace of its operands, converted to string and i.
     CLASS-METHODS string_function
@@ -1853,6 +1867,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = call( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSEIF source-kind = `template`.
       go = template( EXPORTING ir = ir source = source CHANGING state = state ).
+    ELSEIF source-kind = `embedded`.
+      go = embedded( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSEIF source-kind = `string_function`.
       go = string_function( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSE.
@@ -1891,6 +1907,58 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       go = |abap.MustJoin({ parts })|.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD embedded.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA setting TYPE zabap2g_ir=>ty_source.
+    DATA next TYPE i.
+    DATA value TYPE string.
+    DATA type_value TYPE string.
+    DATA option TYPE string.
+    DATA settings TYPE string.
+
+    READ TABLE ir-sources INTO operand INDEX source-base.
+    value = operand_at( EXPORTING ir = ir id = source-base CHANGING state = state ).
+    type_value = go_type_value( operand ).
+    go = |abap.MustEmbedWith(session, { type_value }, { value }|.
+    next = source-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      READ TABLE ir-sources INTO setting INDEX argument-source.
+      option = go_option( argument-kind ).
+      IF setting-kind = `literal` AND setting-type = `i`.
+        settings = |{ settings }, abap.Setting({ option }, { setting-value })|.
+      ELSE.
+        value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        type_value = go_type_value( setting ).
+        settings = |{ settings }, abap.TemplateSetting\{Option: { option }, Type: { type_value }, Value: { value }\}|.
+      ENDIF.
+      next = argument-next.
+    ENDWHILE.
+    IF source-length > 0.
+      settings = |{ settings }, abap.Setting(abap.OptionTargetLength, { source-length })|.
+    ENDIF.
+    go = |{ go }{ settings })|.
+  ENDMETHOD.
+
+  METHOD go_option.
+    DATA first TYPE string.
+    DATA rest TYPE string.
+
+    CASE option.
+      WHEN `xsd`.
+        go = `abap.OptionXSD`.
+      WHEN `width` OR `align` OR `pad` OR `case` OR `sign` OR `zero` OR `decimals` OR `style` OR `exponent`
+          OR `alpha` OR `currency` OR `number` OR `date` OR `time` OR `timestamp` OR `country` OR `timezone`.
+        first = option(1).
+        rest = option+1.
+        first = to_upper( first ).
+        go = |abap.Option{ first }{ rest }|.
+      WHEN OTHERS.
+        internal_error( |format option { option } is not emitted| ).
+    ENDCASE.
   ENDMETHOD.
 
   METHOD string_function.

@@ -58,6 +58,11 @@ export interface CellCode {
   want?: string;
   /** The files in the working folder of the program before it runs, by file name, their bytes in hexadecimal. */
   files?: Record<string, string>;
+  /**
+   * The user of runtime/go/abap/testdata/template_setup.json the program runs as, for the cells that read the session;
+   * without one it runs without a setup. Cells of different users are in different programs.
+   */
+  user?: string;
 }
 
 export type Cell = CellCode | { unsupported: string } | { notRun: string };
@@ -145,8 +150,16 @@ export function runTable(name: string, table: Table): void {
       }
     });
     const programs: Promise<void>[] = [];
-    for (let from = 0; from < runnable.length; from += CELLS_PER_PROGRAM) {
-      programs.push(runProgram(runnable.slice(from, from + CELLS_PER_PROGRAM), results));
+    const users = new Map<string | undefined, Runnable[]>();
+    for (const cell of runnable) {
+      const cells = users.get(cell.code.user) ?? [];
+      cells.push(cell);
+      users.set(cell.code.user, cells);
+    }
+    for (const [user, cells] of users) {
+      for (let from = 0; from < cells.length; from += CELLS_PER_PROGRAM) {
+        programs.push(runProgram(cells.slice(from, from + CELLS_PER_PROGRAM), results, user));
+      }
     }
     await Promise.all(programs);
     const summary = `${name}: ${results.cells} cells, ${results.passed} pass, ${results.pending.length} pending, `
@@ -173,7 +186,7 @@ function wrap(line: string): string[] {
 }
 
 /** Builds one program of the cells, without those the compiler refuses, runs it and judges every cell. */
-async function runProgram(cells: Runnable[], results: Results): Promise<void> {
+async function runProgram(cells: Runnable[], results: Results, user?: string): Promise<void> {
   let left = cells;
   let stdout: string | undefined;
   let after: Record<string, string> = {};
@@ -200,7 +213,7 @@ async function runProgram(cells: Runnable[], results: Results): Promise<void> {
       cell.code.tested.forEach(l => add(l, cell, true));
     }
     const work = Object.assign({}, ...left.map(cell => cell.code.files ?? {})) as Record<string, string>;
-    const run = await pool.run(source.join("\n") + "\n", DDIC, work);
+    const run = await pool.run(source.join("\n") + "\n", DDIC, work, user);
     if ("stdout" in run) {
       stdout = run.stdout;
       after = run.work;
