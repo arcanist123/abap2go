@@ -123,6 +123,44 @@ func runSessionTable(t *testing.T, name string) {
 	})
 }
 
+// SET COUNTRY: the key is the first three code units without trailing blanks, compared as written; a blank first
+// character or an empty value sets back the user's formats, and a key that is not in the setup the formats of
+// unknownCountry, with sy-subrc 4. Z4 has the formats blank/4, Z5 X/5 and the user u1 blank/1.
+func TestSetCountry(t *testing.T) {
+	session, err := LoadUserSetup("testdata/template_setup.json", "u1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := Country{DecimalNotation: ' ', DateFormat: '1', TimeFormat: '0'}
+	z4 := session.Customizing.Countries["Z4"]
+	for _, c := range []struct {
+		before, value string
+		subrc         int32
+		formats       Country
+	}{
+		{"", "Z4", 0, z4},
+		{"", "Z4 ", 0, z4},
+		{"", "Z4        ", 0, z4},
+		{"", "Z4 X", 0, z4},
+		{"", "Z4XY", 4, unknownCountry},
+		{"Z5", "z4", 4, unknownCountry},
+		{"Z5", "XX", 4, unknownCountry},
+		{"Z5", "12", 4, unknownCountry},
+		{"Z5", " Z4", 0, user},
+		{"Z4", "", 0, user},
+		{"Z4", " ", 0, user},
+		{"XX", "Z4", 0, z4},
+	} {
+		session.Country = c.before
+		subrc := SetCountry(session, FromUTF8(c.value))
+		formats := (&settings{session: session}).environmentFormats()
+		if subrc != c.subrc || formats != c.formats {
+			t.Errorf("%q then %q: sy-subrc %d, formats %q, want %d, %q", c.before, c.value, subrc, formats, c.subrc,
+				c.formats)
+		}
+	}
+}
+
 func TestTemplateChainTable(t *testing.T) {
 	runTable(t, "template_chain.tsv", 5, 1, func(t *testing.T, cols []string, _ string) string {
 		var operands []ChainOperand

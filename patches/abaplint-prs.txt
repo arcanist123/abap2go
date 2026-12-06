@@ -3,3 +3,4 @@ abaplint#4967
 abaplint#4968
 abaplint#4970
 abaplint#4978
+abaplint#4984

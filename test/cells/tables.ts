@@ -338,9 +338,6 @@ const templateSession: Table = {
   expected: 1,
   cell([session, type, value, expression, options], want, n): Cell {
     const [user, country] = session.split("/");
-    if (country !== undefined) {
-      return { unsupported: "SET COUNTRY, not compiled yet" };
-    }
     if (want === "SYNTAX") {
       return { notRun: INVALID_TEMPLATE };
     }
@@ -353,6 +350,7 @@ const templateSession: Table = {
       tested: [`${r} = |{ ${embedded}${options === "-" ? "" : ` ${options}`} }|.`],
       outcome: run => run.end || run.value(r),
       user,
+      country,
     };
   },
 };

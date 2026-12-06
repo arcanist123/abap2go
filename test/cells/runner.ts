@@ -63,6 +63,11 @@ export interface CellCode {
    * without one it runs without a setup. Cells of different users are in different programs.
    */
   user?: string;
+  /**
+   * The country key of SET COUNTRY, which the runner puts ahead of the cell's setup. Cells of different countries are in
+   * different programs, as the country lasts for the session.
+   */
+  country?: string;
 }
 
 export type Cell = CellCode | { unsupported: string } | { notRun: string };
@@ -150,15 +155,17 @@ export function runTable(name: string, table: Table): void {
       }
     });
     const programs: Promise<void>[] = [];
-    const users = new Map<string | undefined, Runnable[]>();
+    // a program per session: a user and the country of SET COUNTRY
+    const sessions = new Map<string, Runnable[]>();
     for (const cell of runnable) {
-      const cells = users.get(cell.code.user) ?? [];
+      const key = `${cell.code.user ?? ""}/${cell.code.country ?? ""}`;
+      const cells = sessions.get(key) ?? [];
       cells.push(cell);
-      users.set(cell.code.user, cells);
+      sessions.set(key, cells);
     }
-    for (const [user, cells] of users) {
+    for (const cells of sessions.values()) {
       for (let from = 0; from < cells.length; from += CELLS_PER_PROGRAM) {
-        programs.push(runProgram(cells.slice(from, from + CELLS_PER_PROGRAM), results, user));
+        programs.push(runProgram(cells.slice(from, from + CELLS_PER_PROGRAM), results, cells[0].code.user));
       }
     }
     await Promise.all(programs);
@@ -206,6 +213,9 @@ async function runProgram(cells: Runnable[], results: Results, user?: string): P
     };
     for (const cell of left) {
       add("START-OF-SELECTION.", cell, false);
+      if (cell.code.country !== undefined) {
+        add(`SET COUNTRY '${cell.code.country}'.`, cell, false);
+      }
       cell.code.setup.forEach(l => add(l, cell, false));
       // set when the operands have their values, so that an exception of the setup is not taken for one of the cell
       add(`DATA ready_${cell.n} TYPE c LENGTH 1.`, cell, false);

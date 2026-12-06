@@ -810,7 +810,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         " the subfields first, the target's before the source's
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
-      WHEN `append` OR `insert` OR `modify` OR `open_dataset` OR `read_dataset` OR `close_dataset`.
+      WHEN `append` OR `insert` OR `modify` OR `open_dataset` OR `read_dataset` OR `close_dataset` OR `set_country`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `transfer`.
         hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
@@ -923,6 +923,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = go_name( source ).
           line = |{ go } = abap.ConcatLinesOf({ from }, { value })|.
         ENDIF.
+        APPEND line TO lines.
+      WHEN `set_country`.
+        go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        line = |session.Sy.Subrc = abap.SetCountry(session, { go })|.
         APPEND line TO lines.
       WHEN `open_dataset`.
         go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
