@@ -397,6 +397,19 @@ Valid code mistyped, found 2026-12-06 when inline declarations were compiled (10
   `d+0(8)`, `d(8)`, `t+0(6)` or `t(6)` is typed `n` instead of the type of the field.
   [PR #4968](https://github.com/abaplint/abaplint/pull/4968), in the patch
 
+Valid code mistyped and rejected, found 2026-12-06 with the data elements of compiler step 6 (fields typed through a
+data element of every built-in dictionary type):
+- [ ] [arcanist123/abaplint#101](https://github.com/arcanist123/abaplint/issues/101) the built-in dictionary types
+  that are not mapped to the ABAP type the keyword documentation gives them. `FLTP`, `DECFLOAT16`, `DECFLOAT34` and
+  the `DF16_RAW`/`DF34_RAW` forms resolve to abaplint's own `FloatingPointType` (```f LENGTH n```), which the dump
+  writes as `other`, so the compiler refuses such a field. `DF16_DEC`/`DF34_DEC` resolve to `p`, so a field is
+  compiled with the wrong type and nothing reports it. `ACCP` resolves to `c` instead of `n`. `D16N` and `D34N`, the
+  codes of `DECFLOAT16` and `DECFLOAT34`, are unknown. `FloatingPointType` was built on upstream by #4871 and #4891,
+  which map it to `f`, or to `decfloat34` at length 34, inside calculations, so `DF16_RAW` calculates in `f`. The open
+  question goes upstream before the PR: whether `FloatingPointType` is to stay a type of its own. If it is,
+  `DF*_DEC`, `ACCP` and `D16N`/`D34N` go as a PR of their own. Blocks the data elements of compiler step 6 for these
+  types; the obsolete `DF16_SCL`, `DF34_SCL` and `PREC` may stay refused
+
 ### Invalid syntax to fix, without a check in the compiler
 
 Found 2026-11-26, with 2.120.120 and the patch. Since 2026-11-27 these belong to layer 2 (see "Two layers"): each
