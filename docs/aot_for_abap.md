@@ -162,8 +162,8 @@ error has its own error class, so that it reads as a bug in abap2go, not as a li
   gets there, not a goal of its own: its logic will be rewritten in ABAP, so it is kept thin, and what is meant to
   last goes where both compilers use it: the specification ([spec/](spec/)), the Go runtime, the tests and the
   dump format ([dump_format.md](dump_format.md)). abaplint stays the frontend; its syntax tree reaches the compiler
-  through the dump. **Bootstrap (2026-12-04):** the compiler written in ABAP runs on the open-abap transpiler until
-  abap2go compiles its source, then compiles itself; the TypeScript compiler was frozen meanwhile, so that every
+  through the dump. **Bootstrap (2026-12-04):** the compiler written in ABAP ran on the open-abap transpiler until
+  abap2go compiled its source, and compiles itself since 2026-12-06, built from its seed; the TypeScript compiler was frozen meanwhile, so that every
   feature is written once, in ABAP, and deleted once the ABAP compiler was level with it (2026-12-05) ([compiler_roadmap.md](compiler_roadmap.md), "The self-hosted compiler").
 - **Semantics:** classic modern ABAP is the reference: the current on-premise language with its modern syntax
   (7.40 and later). ABAP Cloud is not a reference, a model or a target.

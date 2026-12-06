@@ -1,8 +1,8 @@
 # The bootstrap subset
 
 **Set 2026-12-04**, step 1 of "The self-hosted compiler" in [compiler_roadmap.md](compiler_roadmap.md). This is the
-ABAP that the source of the compiler written in ABAP may use. The compiler is written in this subset, runs on the
-open-abap transpiler until abap2go compiles it, and then compiles itself. abap2go has to compile the subset and
+ABAP that the source of the compiler written in ABAP may use. The compiler is written in this subset, ran on the
+open-abap transpiler until abap2go compiled it, and compiles itself since 2026-12-06 (below, "The seed"). abap2go has to compile the subset and
 nothing more before the fixed point, so every item below costs work in the runtime, the dump and the compiler, and
 the list is kept as short as the compiler's code allows.
 
@@ -12,8 +12,8 @@ Rules:
   and only then used.
 - Each item names the cells it needs: rows of the tables in `runtime/go/abap/testdata` that exist, or the cells
   written for it. Only those cells were new work before the fixed point (priority 2 of the roadmap).
-- The subset is valid ABAP: the source passes abaplint (the frontend) and the classes run on the transpiler
-  unchanged (the report `ZABAP2G_MAIN` runs from stage 1 on, below).
+- The subset is valid ABAP: the source passes abaplint (the frontend). The seed compiles nothing beyond the subset,
+  so a feature is added here, and to the compiler, before the source uses it (below, "The seed").
 - Nothing here changes milestone 1: the subset is compiled on the generic path, as everything is since 2026-12-04.
 
 ## The shape of the compiler
@@ -21,9 +21,9 @@ Rules:
 **A function of the dump.** The compiler takes the dump's files as text and returns the Go source as text. It reads
 and writes no file, takes no time or date, and keeps no state between calls. Text crosses the boundary as ABAP
 `string`. Who reads the files and calls it:
-- On the transpiler, the Node script `compiler/host.mjs` calls `ZABAP2G_COMPILER=>COMPILE` directly.
-- Once the compiler is compiled, the report `ZABAP2G_MAIN` does (below, "The entry point"): an ordinary ABAP root,
-  compiled like any other, so abap2go needs no kind of root that ABAP does not have.
+- The report `ZABAP2G_MAIN` (below, "The entry point"): an ordinary ABAP root, compiled like any other, so abap2go
+  needs no kind of root that ABAP does not have.
+- Until 2026-12-06, on the transpiler, a Node script that called `ZABAP2G_COMPILER=>COMPILE` directly.
 
 **Global classes with static methods.** The source is a few global classes (`CLAS`) with `CLASS-METHODS` only, in a
 `PUBLIC SECTION` and a `PRIVATE SECTION`, one exception class and the report `ZABAP2G_MAIN`. The compiler is one
@@ -38,7 +38,7 @@ CLASS-METHODS compile
 ```
 
 Global classes rather than a report with local classes (the "likely start" of the roadmap): the transpiler's host
-calls a static method of a global class directly, and the report stays a few lines around that call.
+called a static method of a global class directly, and the report stays a few lines around that call.
 
 **The entry point (decided 2026-12-05).** A static method cannot be called from outside an ABAP system, so the
 compiled compiler is not a static method a host calls but the report `ZABAP2G_MAIN`, which reads its input and
@@ -53,9 +53,9 @@ writes its output as files with the dataset statements (below, "Statements"). In
 
 The names are fixed in the report: no `PARAMETERS`, no selection screen, no folders in a name. Whoever runs the
 compiled report (`abap2go build`, the checks of the fixed point) writes `compile.tsv` next to the dump, runs it in
-that folder and takes `main.go` or `refused.txt` from there. `refused.txt` stands for what the exit code 3 of
-`compiler/host.mjs` is today: the compiler raised its exception. Any other exception, and every runtime error, ends
-the program as a runtime error does (the runtime's exit code 1).
+that folder and takes `main.go` or `refused.txt` from there (`src/abap_compiler.ts`). `refused.txt` means that the
+compiler raised its exception. Any other exception, and every runtime error, ends the program as a runtime error
+does (the runtime's exit code 1).
 
 Nothing here depends on the platform: every file is opened `IN TEXT MODE ENCODING UTF-8 WITH UNIX LINEFEED`, so the
 end of a line is a line feed alone on Windows as on Unix (per the keyword documentation, only the default, without
@@ -64,8 +64,21 @@ the same everywhere. The dump and Go source both use line feeds already.
 
 The report is the only place that catches: `TRY. … CATCH zabap2g_cx_compiler INTO cx. … ENDTRY.` with
 `DATA cx TYPE REF TO zabap2g_cx_compiler` and `cx->text` as a source. That one object reference, to the exception
-class only, is the only reference of the subset. On the transpiler the host keeps calling `COMPILE` itself; the
-report first runs as the Go program stage 1 of the fixed point writes.
+class only, is the only reference of the subset.
+
+**The seed (decided 2026-12-06).** The compiler is built from the Go source it writes for itself, kept in
+`compiler/seed/main.go`: a module of its own (`compiler/seed/go.mod`) that uses the runtime in `runtime/go`. Building
+the compiler takes the Go toolchain only: `npm run build:seed`, part of `npm run build`, builds the seed into
+`build/seed`, and `abap2go build` runs that binary. No binary is kept, and the transpiler is gone. Generated Go
+rather than a binary: it is the same on every platform, and a change of it is a diff that can be read.
+- **The fixed point** is the check of `test/self_hosting.test.ts`: the seed binary compiles the compiler's source
+  into the seed, byte for byte. The binary of that Go is then the seed binary itself, so every later stage writes the
+  seed again.
+- **A change of the compiler's source** comes with the seed it gives: `npm run seed` compiles the source with the
+  seed binary, writes the seed, builds it again and repeats until the seed writes itself. A change of how the
+  compiler writes Go takes two rounds, as the first still writes the Go of the old compiler.
+- **A feature the source is to use** first goes into the compiler, written without it, with a new seed; only a
+  later change of the source uses it, as the seed refuses what it does not compile yet.
 
 **No state.** No `CLASS-DATA`, no instances other than the exception, no `STATICS`. What the TypeScript compiler
 keeps in module variables (the counters of labels and temporaries, the targets of `EXIT`) is a structure passed

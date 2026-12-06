@@ -1,3 +1,4 @@
 patches/*.patch eol=lf
 *.sh eol=lf
 test/abap_compiler/*.txt eol=lf
+compiler/seed/main.go eol=lf

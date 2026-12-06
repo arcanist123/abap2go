@@ -9,8 +9,8 @@ import { writeTable } from "../src/dump/tsv";
 import { BuildError } from "../src/errors";
 import { tmp } from "./harness";
 
-// The compiler written in ABAP (compiler/), run on the transpiler through its host (compiler/host.mjs), step 2 of
-// "The self-hosted compiler" in docs/compiler_roadmap.md. What it writes for each root below, the Go source or the
+// The compiler written in ABAP (compiler/), built from its seed (compiler/seed), "The self-hosted compiler" in
+// docs/compiler_roadmap.md. What it writes for each root below, the Go source or the
 // refusal, is kept in test/abap_compiler/<case>.txt, as the TypeScript compiler it replaced wrote it. After a change
 // of the compiler, `UPDATE_GOLDEN=1 npm test` rewrites the files; read what it changed.
 
@@ -600,11 +600,19 @@ for (const [name, input, root, refused] of [
 // the frontend wrote it. The nodes are written by walking the index of the children from the roots of the files, so
 // the index is checked too, and references.tsv from the definitions of the tokens, in their order.
 
+// The round trip runs in the report ZABAP2G_ROUNDTRIP (test/abap_roundtrip), compiled by abap2go with the compiler's
+// classes, once for all tests.
+let roundTripExe: string | undefined;
+
 /** Checks that the round trip of the dump in dir gives its files back. */
 function assertRoundTrip(dir: string): void {
-  const back = out();
-  const result = spawnSync(process.execPath, [path.join(ROOT, "compiler", "roundtrip.mjs"), dir, back], { encoding: "utf-8" });
-  assert.equal(result.status, 0, result.stderr);
+  roundTripExe ??= build({ inputs: [path.join(ROOT, "compiler"), path.join(ROOT, "test", "abap_roundtrip")],
+    root: "ZABAP2G_ROUNDTRIP", out: out(), linkRuntime: true });
+  const back = path.join(dir, "back");
+  fs.mkdirSync(back);
+  const result = spawnSync(roundTripExe, [], { cwd: dir, encoding: "utf-8" });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.ok(!fs.existsSync(path.join(dir, "refused.txt")), "the reader refuses the dump");
   const names = fs.readdirSync(dir).filter(n => n.endsWith(".tsv")).sort();
   assert.deepEqual(fs.readdirSync(back).sort(), names);
   const sorted = (text: string) => {
