@@ -391,9 +391,11 @@ Valid code mistyped, found 2026-12-06 when inline declarations were compiled (10
 `substring.tsv` differ by them):
 - [ ] [arcanist123/abaplint#99](https://github.com/arcanist123/abaplint/issues/99) an inline declaration from a
   calculation with `b`, `s`, `x` or `xstring` operands is typed with the operand's type instead of `i`, and `**` with
-  a decimal floating point operand is typed `f`
+  a decimal floating point operand is typed `f`. [PR #4967](https://github.com/abaplint/abaplint/pull/4967), in the
+  patch
 - [ ] [arcanist123/abaplint#100](https://github.com/arcanist123/abaplint/issues/100) an inline declaration from
-  `d+0(8)`, `d(8)`, `t+0(6)` or `t(6)` is typed `n` instead of the type of the field
+  `d+0(8)`, `d(8)`, `t+0(6)` or `t(6)` is typed `n` instead of the type of the field.
+  [PR #4968](https://github.com/abaplint/abaplint/pull/4968), in the patch
 
 ### Invalid syntax to fix, without a check in the compiler
 
@@ -754,13 +756,15 @@ abaplint (main `af7440a`, default config, `v757`).
 
 - [ ] [arcanist123/abaplint#96](https://github.com/arcanist123/abaplint/issues/96) `val8` and `val9` of `cmax( )` and
   `cmin( )`, `max` of `distance( )` and a constructor expression with a non-character result as an argument of
-  `cmax( )` and `cmin( )` are reported ([spec/functions.md](spec/functions.md), "Operands and results")
+  `cmax( )` and `cmin( )` are reported ([spec/functions.md](spec/functions.md), "Operands and results").
+  [PR #4908](https://github.com/abaplint/abaplint/pull/4908), merged, in the patch until released
 - [ ] [arcanist123/abaplint#95](https://github.com/arcanist123/abaplint/issues/95) `case` of `to_mixed( )` and
   `from_mixed( )` that is not a `c` of length 1 is reported as not compatible
   ([spec/functions.md](spec/functions.md), "Operands")
 - [ ] [arcanist123/abaplint#93](https://github.com/arcanist123/abaplint/issues/93) `u(8)` and `u+0(8)` of a `utclong`,
   the whole field, are reported as a substring the type does not permit
-  ([spec/substring.md](spec/substring.md), "The whole field")
+  ([spec/substring.md](spec/substring.md), "The whole field").
+  [PR #4903](https://github.com/abaplint/abaplint/pull/4903), merged, in the patch until released
 - [ ] **[#1809](https://github.com/abaplint/abaplint/issues/1809)** a macro of the same name in two methods: the
   second call expands the first definition, `"foo" not found`; macros need scoping by position (keyword
   documentation: a macro is valid from its DEFINE onward). Valid code is expanded wrongly

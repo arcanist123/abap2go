@@ -645,11 +645,13 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      with the type the dump gives its definition, and moves the source into it; whatever a move compiles as its source
      compiles here too. `test/inline.test.ts` runs each kind of source. `calculation.tsv` went from 6,834 to 6,902
      passing cells, `calculation_contexts.tsv` from 524 to 589, `special_calculation.tsv` from 3,084 to 3,129 and
-     `substring.tsv` from 922 to 938; most of the other `DATA` cells of `calculation.tsv` have a numeric function as
-     their source (step 8). 10 cells differ, each by the type abaplint gives the declaration: a calculation with `b`,
-     `s`, `x` or `xstring` operands is typed with the operand's type instead of `i`, `decfloat16 ** i` is typed `f`
-     instead of `decfloat16` (arcanist123/abaplint#99), and `d+0(8)` and `t+0(6)` are typed `n` instead of
-     `d` and `t` (arcanist123/abaplint#100). Refused for now: `FINAL( )`, a declaration in any other statement
+     `substring.tsv` from 922 to 942; most of the other `DATA` cells of `calculation.tsv` have a numeric function as
+     their source (step 8). 10 cells differed by the type abaplint gave the declaration: a calculation with `b`, `s`,
+     `x` or `xstring` operands was typed with the operand's type instead of `i`, `decfloat16 ** i` was typed `f`
+     instead of `decfloat16` (arcanist123/abaplint#99, PR abaplint#4967), and `d+0(8)` and `t+0(6)` were typed `n`
+     instead of `d` and `t` (arcanist123/abaplint#100, PR abaplint#4968); with both PRs in the patch every one passes,
+     `calculation.tsv` with 6,910. The patch now carries PR abaplint#4903 too, so the 4 whole-field forms of a
+     `utclong` in `substring.tsv` and 2 in `substring_target.tsv` pass (arcanist123/abaplint#93). Refused for now: `FINAL( )`, a declaration in any other statement
      than a move (`INTO DATA( )`, `CATCH … INTO DATA( )`, …), and `WRITE` of an inline variable, which may have the
      type of a data element
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
