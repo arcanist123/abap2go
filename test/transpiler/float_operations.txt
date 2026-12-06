@@ -37,7 +37,7 @@ lv_r = tanh( lv_a ).
 ASSERT lv_r = '0.7615941559557649'.
 
 *** sqrt, log, log10, acos outside their domain, log( 0 ), #2190
-* waits: the operator &&
+* waits: the built-in function log( )
 DATA lv_r TYPE f.
 DATA lv_result TYPE string.
 TRY.
@@ -184,7 +184,6 @@ lv_a = '-0.01'.
 ASSERT lv_a < 0.
 
 *** to c, decimal point and right-aligned, #2186
-* waits: string templates
 DATA lv_f TYPE f.
 DATA lv_c TYPE c LENGTH 24.
 DATA lv_s TYPE string.
@@ -219,7 +218,6 @@ lv_r /= 8.
 ASSERT lv_r = '2.6875'.
 
 *** division by zero is CX_SY_ZERODIVIDE and keeps the target, 0 / 0 is 0, text that is no number
-* waits: abap_true and abap_false
 DATA lv_text TYPE string.
 DATA lv_a TYPE f.
 DATA lv_b TYPE f.
@@ -247,8 +245,6 @@ ENDTRY.
 ASSERT lv_caught = abap_true.
 
 *** division by zero is CX_SY_ZERODIVIDE and keeps the target, 0 / 0 is 0, text that is no number, with the literal as written
-* syntax error
-* waits: literals checked against the target type at build time
 DATA lv_a TYPE f.
 DATA lv_b TYPE f.
 DATA lv_r TYPE f.
@@ -274,7 +270,7 @@ ENDTRY.
 ASSERT lv_caught = abap_true.
 
 *** string templates: DECIMALS, STYLE = SCIENTIFIC and whole numbers
-* waits: string templates
+* waits: format options of string templates
 DATA lv_a TYPE f.
 lv_a = '-1234.5'.
 ASSERT |{ lv_a DECIMALS = 2 }| = `-1234.50`.
@@ -285,7 +281,7 @@ lv_a = '1E20'.
 ASSERT |{ lv_a }| = `100000000000000000000`.
 
 *** string templates: 17 significant digits without trailing zeros, #2185
-* waits: string templates
+* waits: format options of string templates
 DATA lv_f TYPE f.
 lv_f = '0.25'.
 ASSERT |{ lv_f }| = `0.25`.
@@ -301,7 +297,7 @@ lv_f = '1E-10'.
 ASSERT |{ lv_f }| = `0.0000000001`.
 
 *** string templates: STYLE = ENGINEERING, #2185
-* waits: string templates
+* waits: format options of string templates
 DATA lv_f TYPE f.
 lv_f = '-1234.5'.
 ASSERT |{ lv_f STYLE = ENGINEERING }| = `-1.2345E+03`.
@@ -323,7 +319,7 @@ lv_f = '1.5E-200'.
 ASSERT |{ lv_f STYLE = ENGINEERING }| = `15E-201`.
 
 *** string templates: EXPONENT, #2185
-* waits: string templates
+* waits: format options of string templates
 DATA lv_f TYPE f.
 DATA lv_e TYPE i VALUE 3.
 lv_f = '-1234.5'.
@@ -356,7 +352,7 @@ lv_f = '-0.001'.
 ASSERT |{ lv_f EXPONENT = 2 DECIMALS = 2 }| = `-0.00E+02`.
 
 *** string templates: STYLE = SCIENTIFIC with 17 significant digits, #2185
-* waits: string templates
+* waits: format options of string templates
 DATA lv_f TYPE f.
 lv_f = '0.1'.
 ASSERT |{ lv_f STYLE = SCIENTIFIC }| = `1.0000000000000001E-01`.
@@ -370,7 +366,7 @@ lv_f = '1.5E-200'.
 ASSERT |{ lv_f STYLE = SCIENTIFIC }| = `1.5E-200`.
 
 *** string templates: DECIMALS, an f has at most 17 digits
-* waits: string templates
+* waits: format options of string templates
 DATA lv_f TYPE f.
 lv_f = '1E15'.
 ASSERT |{ lv_f DECIMALS = 2 }| = `1000000000000000.0`.
@@ -387,7 +383,7 @@ lv_f = '1E100'.
 ASSERT |{ lv_f }| = `10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000`.
 
 *** string templates: STYLE = ENGINEERING for i and p
-* waits: string templates
+* waits: format options of string templates
 DATA lv_i TYPE i VALUE -1234.
 DATA lv_p TYPE p LENGTH 8 DECIMALS 2 VALUE '-1234.5'.
 ASSERT |{ lv_i STYLE = ENGINEERING }| = `-1.234E+03`.

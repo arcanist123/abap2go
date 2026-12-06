@@ -401,7 +401,8 @@ Exit criteria:
   (2026-11-29)
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
   milestone
-- [ ] the transpiler fixtures within the milestone run end to end, the six literal moves as written
+- [ ] the transpiler fixtures within the milestone run end to end, the six literal moves as written (five do since
+  2026-12-06)
 - [x] the data-dependent items on elementary fields are settled (see "Data-dependent differences"): `**`, `exp`,
   `log` on `f`, case mapping, `DO n TIMES` and subfield bounds beyond the range of `i` (2026-12-04)
 - [x] CI runs `npm test`
@@ -659,6 +660,18 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      second as a source of kind `conversion` with the type of the target, the target left as it was when `EXACT`
      raises. `test/move.test.ts` runs both forms. No cell table holds `MOVE`. Refused for now: `?TO`, `PERCENTAGE`,
      and `MOVE EXACT` into a structure or a table or of a function or a method call
+   - [x] `CONSTANTS` and `TYPES` of the elementary types (2026-12-06): a constant whose literal has its own type and
+     length (or a string literal that fits a `c` constant) is that literal where it is used, as before; any other
+     constant, of every elementary kind, with `VALUE` of a literal, of another constant or `IS INITIAL`, typed
+     directly, through `TYPES` or with `LIKE`, is a variable of its procedure that starts with its value, as `DATA`
+     with `VALUE` does, and is never written to. Per the keyword documentation of `DATA`, a constant after `VALUE`
+     works as the literal after `VALUE` of its own declaration, not as its value. The built-in constants `space`,
+     `abap_true`, `abap_false`, `abap_undefined`, `abap_on` and `abap_off` are text field literals of length 1.
+     `WRITE` takes a variable declared with a `TYPES` type of the program that is `string`, as it takes one declared
+     `TYPE string`. `TYPES` of the elementary types needed nothing more: the dump gives each data object its type.
+     `test/constants.test.ts` runs them; 24 waiting transpiler fixtures run end to end now, five of them literal moves
+     as written. Refused for now: `CONSTANTS BEGIN OF`, as `DATA BEGIN OF` is, and an attribute constant of a class
+     that is not a literal of its own type (it needs a variable of the package)
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
 8. [ ] **Arithmetic and predicates**
@@ -868,13 +881,14 @@ Done:
     into `i`, `int8` and `f`, `'x10'` as a key of an `n` component. Their fixtures move the literal through a text
     variable, so the conversion at run time is tested. ABAP is expected to give only a warning for the snippets as
     written (revised 2026-11-26; first taken for syntax errors), so they are valid code and are to run as written,
-    with the same result as through the variable
+    with the same result as through the variable. Since 2026-12-06 five of them run as written; the key of the `n`
+    component waits for internal tables, and none has the status "syntax error" any more
   - a snippet runs to its end (every `ASSERT` holds), or ends with the runtime error or exception its status line
-    names (`int` overflow, `100 MOD 0`). 94 of 163 cases run end to end (79 before control flow, 93 before `TRY`);
-    the other 69 are marked as waiting for what the compiler refuses first: string templates 22, structures and
-    internal tables 11, `ADD`/`SUBTRACT`/`MULTIPLY`/`DIVIDE` 6, `sign( )` and `exp( )` 6, the literal moves as
-    written 6 (their status line still says "syntax error"; to be changed to the result of the run, see above), `abap_true` and `abap_false` 5, `IS INITIAL` 4, `CONSTANTS` 3, `CLEAR` 2, field symbols 2, `CO` 1,
-    `&&` 1. A waiting case runs as a todo, so it shows once it passes
+    names (`int` overflow, `100 MOD 0`). 118 of 163 cases run end to end (79 before control flow, 93 before `TRY`,
+    94 before the ABAP compiler); the other 45 are marked as waiting for what the compiler refuses first (2026-12-06):
+    format options of string templates 14, structures and internal tables 12, `ADD`/`SUBTRACT`/`MULTIPLY`/`DIVIDE`
+    6, the numeric functions `sign( )`, `exp( )`, `log( )` and `cos( )` 9, field symbols 2, a calculation embedded
+    in a string template 1, `CO` 1. A waiting case runs as a todo, so it shows once it passes
   - no compiled snippet gave a value other than the expected one
 - leaving the processing block (2026-11-26, `src/lower_block.ts`, `test/control_flow.test.ts`): `RETURN` anywhere,
   and outside a loop `EXIT` and `CHECK <condition>`. In a method the method ends; in a report the list is still
@@ -1042,8 +1056,8 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
     raises when it runs, and stays so when its cell is chosen at build time; the six "as written" transpiler fixtures
     are its test cases. Only the literal of a `VALUE` addition that would raise is a syntax error, reported by
     layer 2 (see the first item)
-  - their status lines still say "syntax error": change them to the result of the run. Two of the six build today
-    (`arithmetics`, `integer_operations` "from text"), four wait for `abap_true`, `CLEAR` and `TYPES`
+  - their status lines say "syntax error" no more (2026-12-06): five run as written, the sixth waits for internal
+    tables
 - [ ] the rest of `calculation_contexts.tsv` as its statements are compiled: inline declarations, templates, `CONV`,
   `EXACT`, `ADD` and the others, the result field after an exception (with `TRY`). The expression parser of
   `calculation_test.go` still attaches a leading `-` to its operand; fix it if it is to run these cells too

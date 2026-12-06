@@ -130,7 +130,6 @@ lv_r = nmin( val1 = lv_a val2 = lv_b ).
 ASSERT lv_r = -3.
 
 *** decfloat16: to i and p rounded half away from zero, from text and from p
-* waits: string templates
 DATA lv_a TYPE decfloat16.
 DATA lv_i TYPE i.
 DATA lv_p TYPE p LENGTH 8 DECIMALS 2.
@@ -157,7 +156,6 @@ lv_a = lv_p.
 ASSERT |{ lv_a }| = `-3.1`.
 
 *** decfloat34: to i and p rounded half away from zero, from text and from p
-* waits: string templates
 DATA lv_a TYPE decfloat34.
 DATA lv_i TYPE i.
 DATA lv_p TYPE p LENGTH 8 DECIMALS 2.
@@ -280,7 +278,6 @@ lv_r /= 4.
 ASSERT lv_r = '1.953125'.
 
 *** decfloat16: division by zero is CX_SY_ZERODIVIDE and keeps the target, 0 / 0 is 0
-* waits: abap_true and abap_false
 DATA lv_a TYPE decfloat16.
 DATA lv_b TYPE decfloat16.
 DATA lv_r TYPE decfloat16.
@@ -299,7 +296,6 @@ lv_r = lv_a / lv_b.
 ASSERT lv_r = 0.
 
 *** decfloat34: division by zero is CX_SY_ZERODIVIDE and keeps the target, 0 / 0 is 0
-* waits: abap_true and abap_false
 DATA lv_a TYPE decfloat34.
 DATA lv_b TYPE decfloat34.
 DATA lv_r TYPE decfloat34.
@@ -318,7 +314,7 @@ lv_r = lv_a / lv_b.
 ASSERT lv_r = 0.
 
 *** decfloat16: string templates: DECIMALS, STYLE = SIMPLE, NUMBER = RAW, trailing zeros, large and small values
-* waits: string templates
+* waits: format options of string templates
 DATA lv_a TYPE decfloat16.
 lv_a = '-1234.5'.
 ASSERT |{ lv_a DECIMALS = 2 }| = `-1234.50`.
@@ -332,7 +328,7 @@ lv_a = '1E-10'.
 ASSERT |{ lv_a }| = `0.0000000001`.
 
 *** decfloat34: string templates: DECIMALS, STYLE = SIMPLE, NUMBER = RAW, trailing zeros, large and small values
-* waits: string templates
+* waits: format options of string templates
 DATA lv_a TYPE decfloat34.
 lv_a = '-1234.5'.
 ASSERT |{ lv_a DECIMALS = 2 }| = `-1234.50`.

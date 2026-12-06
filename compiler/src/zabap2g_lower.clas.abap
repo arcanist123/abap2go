@@ -1010,7 +1010,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(same) TYPE abap_bool.
 
     "! Records from its DATA statement whether a variable is declared with a built-in type: with TYPE of a
-    "! built-in type or without TYPE, and without LIKE. A name is declared once in a program, so it is only added.
+    "! built-in type or of a type so declared, or without TYPE, and without LIKE. A name is declared once in a
+    "! program, so it is only added. A TYPES statement records its type the same way, as "type " and the name, which
+    "! no variable has.
     CLASS-METHODS declare
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -1263,15 +1265,37 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  context         TYPE ty_context
       RETURNING VALUE(is_super) TYPE abap_bool.
 
-    "! The literal of a constant, the definition of a CONSTANTS statement; 0 when it is not compiled.
+    "! The literal of a constant, the definition of a CONSTANTS statement, where the constant is its literal: a
+    "! literal of the constant's own type and length, or a string literal that fits a c constant. 0, without a
+    "! finding, for any other constant (VALUE IS INITIAL, VALUE of a constant, a literal of another type), which is
+    "! a variable with its start value instead.
     CLASS-METHODS constant_value
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
                 statement  TYPE i
                 definition TYPE zabap2g_dump=>ty_definition
-                text       TYPE string
       CHANGING  ir         TYPE zabap2g_ir=>ty_ir
                 context    TYPE ty_context
       RETURNING VALUE(id)  TYPE i.
+
+    "! The literal after VALUE of the CONSTANTS statement that declares a constant, as it is written; for VALUE of
+    "! another constant, that constant's. 0, without a finding, for VALUE IS INITIAL and what CONSTANTS does not
+    "! declare.
+    CLASS-METHODS constant_literal
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                statement  TYPE i
+                definition TYPE zabap2g_dump=>ty_definition
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+      RETURNING VALUE(id)  TYPE i.
+
+    "! The CONSTANTS statement node of an elementary constant: a variable declared with its start value as DATA
+    "! is, unless the constant is its literal where it is used (constant_value).
+    CLASS-METHODS constant_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
 
     "! The text without the blanks, tabs and carriage returns at its start and end.
     CLASS-METHODS trim
@@ -1691,13 +1715,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA chain TYPE i.
     DATA message TYPE string.
     DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA name_node TYPE i.
+    DATA name TYPE string.
 
     READ TABLE dump-nodes INTO row INDEX node.
     CASE row-kind.
-      WHEN `Comment` OR `Empty` OR `Type` OR `Constant`.
-        " TYPES declares a type, which the data objects declared with it carry; a constant is its literal where it
-        " is used
+      WHEN `Comment` OR `Empty`.
         RETURN.
+      WHEN `Type`.
+        " TYPES declares a type, which the data objects declared with it carry; WRITE needs to know whether it is
+        " a built-in type
+        name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `NamespaceSimpleName` ).
+        IF name_node <> 0.
+          name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+          name = |type { name }|.
+          declare( EXPORTING dump = dump node = node name = name CHANGING context = context ).
+        ENDIF.
+      WHEN `Constant`.
+        constant_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Clear`.
         clear_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Append`.
@@ -3438,6 +3473,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA value_row TYPE zabap2g_dump=>ty_node.
     DATA value_token TYPE zabap2g_dump=>ty_token.
     DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA value_definition TYPE zabap2g_dump=>ty_definition.
     DATA value_tokens TYPE i.
     DATA arrow TYPE i.
     DATA name TYPE string.
@@ -3482,7 +3518,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
             RETURN.
           ENDIF.
         ELSE.
-          " VALUE name or VALUE class=>name of a constant (VALUE abap_true): the constant's literal
+          " VALUE name or VALUE class=>name of a constant (VALUE abap_true) works as the literal after VALUE of the
+          " constant (the keyword documentation of DATA, "VALUE"); the constant's value where it has none (VALUE IS
+          " INITIAL, a built-in constant)
           READ TABLE dump-nodes INTO value_row INDEX value_node.
           value_tokens = value_row-last - value_row-first.
           IF value_tokens = 3.
@@ -3494,14 +3532,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
           READ TABLE dump-tokens INTO value_token INDEX value_row-last.
           IF value_tokens = 1 AND value_token-definition <> 0.
-            statement-value = variable( EXPORTING dump = dump statement = node token = value_row-last
-                                        CHANGING ir = ir context = context ).
+            READ TABLE dump-definitions INTO value_definition INDEX value_token-definition.
+            statement-value = constant_value( EXPORTING dump = dump statement = node definition = value_definition
+                                              CHANGING ir = ir context = context ).
+            IF statement-value = 0.
+              statement-value = constant_literal( EXPORTING dump = dump statement = node definition = value_definition
+                                                  CHANGING ir = ir context = context ).
+            ENDIF.
+            IF statement-value = 0.
+              statement-value = variable( EXPORTING dump = dump statement = node token = value_row-last
+                                          CHANGING ir = ir context = context ).
+            ENDIF.
             IF statement-value = 0.
               RETURN.
             ENDIF.
             READ TABLE ir-sources INTO value_source INDEX statement-value.
           ENDIF.
-          IF value_tokens <> 1 OR value_token-definition = 0 OR value_source-kind <> `literal`.
+          IF value_tokens <> 1 OR value_token-definition = 0
+              OR ( value_source-kind <> `literal` AND value_source-kind <> `variable` ).
             text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
             message = |{ text }: only a literal or a constant is compiled as VALUE yet|.
             not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
@@ -5536,6 +5584,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
     DATA where TYPE string.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA lower TYPE string.
 
     id = 0.
     READ TABLE dump-tokens INTO row INDEX token.
@@ -5559,13 +5608,44 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF definition-token <> 0.
       READ TABLE dump-tokens INTO declared INDEX definition-token.
     ENDIF.
-    " an IMPORTING parameter is read-only; a constant is its literal
+    " the built-in constants of type c LENGTH 1: space and the flags of the type pool ABAP
+    IF definition-token = 0.
+      source-kind = `literal`.
+      source-type = `c`.
+      source-length = 1.
+      lower = to_lower( row-text ).
+      CASE lower.
+        WHEN `abap_true` OR `abap_on`.
+          source-value = `X`.
+        WHEN `abap_false` OR `abap_off` OR `space`.
+          source-value = ` `.
+        WHEN `abap_undefined`.
+          source-value = `-`.
+        WHEN OTHERS.
+          source-kind = ``.
+      ENDCASE.
+      IF source-kind = `literal`.
+        id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
+        RETURN.
+      ENDIF.
+      CLEAR source.
+    ENDIF.
+    " an IMPORTING parameter is read-only; a constant is its literal, or else a variable of the procedure that
+    " declares it
     IF reference = abap_true.
       read_only = abap_false.
     ELSEIF read_only = abap_true AND definition-token <> 0.
-      id = constant_value( EXPORTING dump = dump statement = statement definition = definition text = row-text
+      id = constant_value( EXPORTING dump = dump statement = statement definition = definition
                            CHANGING ir = ir context = context ).
-      RETURN.
+      IF id <> 0.
+        RETURN.
+      ENDIF.
+      IF declared-file <> context-file OR is_attribute( dump = dump definition = definition ) = abap_true.
+        message = |{ row-text }: only a constant of the procedure, or one that is a literal of its own type, is compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      read_only = abap_false.
     ENDIF.
     IF definition-token <> 0 AND is_attribute( dump = dump definition = definition ) = abap_true.
       message = |{ row-text }: an attribute is compiled only as an instance attribute through a reference, ref->attr, yet|.
@@ -5868,7 +5948,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
             OR `STRING` OR `XSTRING` OR `UTCLONG`.
           like = abap_false.
         WHEN OTHERS.
-          RETURN.
+          " a type of the program declared with a built-in type
+          type_name = to_lower( type_name ).
+          type_name = |type { type_name }|.
+          IF is_builtin_type( name = type_name context = context ) = abap_false.
+            RETURN.
+          ENDIF.
       ENDCASE.
     ENDIF.
     entry-name = to_lower( name ).
@@ -7086,17 +7171,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
-  METHOD constant_value.
+  METHOD constant_literal.
     DATA node TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA value_node TYPE i.
     DATA constant_node TYPE i.
-    DATA type TYPE zabap2g_dump=>ty_type.
-    DATA literal TYPE zabap2g_ir=>ty_source.
-    DATA message TYPE string.
+    DATA value_row TYPE zabap2g_dump=>ty_node.
+    DATA value_token TYPE zabap2g_dump=>ty_token.
+    DATA value_definition TYPE zabap2g_dump=>ty_definition.
+    DATA value_tokens TYPE i.
+    DATA arrow TYPE i.
 
     id = 0.
-    message = |{ text }: only a constant declared with CONSTANTS and a literal of its own type is compiled yet|.
+    IF definition-token = 0.
+      RETURN.
+    ENDIF.
     " the CONSTANTS statement: the token, in DefinitionName, in the statement
     node = zabap2g_cst=>token_node( dump = dump token = definition-token ).
     IF node <> 0.
@@ -7109,15 +7198,39 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF node <> 0 AND row-level = `statement` AND row-kind = `Constant`.
       value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Value` ).
     ENDIF.
-    IF value_node <> 0.
-      constant_node = zabap2g_cst=>direct_child( dump = dump node = value_node level = `expression` kind = `Constant` ).
-    ENDIF.
-    IF constant_node = 0.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    IF value_node = 0.
       RETURN.
     ENDIF.
-    id = constant( EXPORTING dump = dump statement = statement constant = constant_node
-                   CHANGING ir = ir context = context ).
+    constant_node = zabap2g_cst=>direct_child( dump = dump node = value_node level = `expression` kind = `Constant` ).
+    IF constant_node <> 0.
+      id = constant( EXPORTING dump = dump statement = statement constant = constant_node
+                     CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    " VALUE name or VALUE class=>name of another constant: its literal
+    READ TABLE dump-nodes INTO value_row INDEX value_node.
+    value_tokens = value_row-last - value_row-first.
+    IF value_tokens = 3.
+      arrow = value_row-last - 1.
+      READ TABLE dump-tokens INTO value_token INDEX arrow.
+      IF value_token-text = `=>`.
+        value_tokens = 1.
+      ENDIF.
+    ENDIF.
+    READ TABLE dump-tokens INTO value_token INDEX value_row-last.
+    IF value_tokens = 1 AND value_token-definition <> 0.
+      READ TABLE dump-definitions INTO value_definition INDEX value_token-definition.
+      id = constant_literal( EXPORTING dump = dump statement = statement definition = value_definition
+                             CHANGING ir = ir context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD constant_value.
+    DATA type TYPE zabap2g_dump=>ty_type.
+    DATA literal TYPE zabap2g_ir=>ty_source.
+
+    id = constant_literal( EXPORTING dump = dump statement = statement definition = definition
+                           CHANGING ir = ir context = context ).
     IF id = 0.
       RETURN.
     ENDIF.
@@ -7135,7 +7248,34 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF literal-type <> type-kind OR literal-length <> type-length.
       id = 0.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
+  ENDMETHOD.
+
+  METHOD constant_statement.
+    DATA name_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA type TYPE zabap2g_dump=>ty_type.
+
+    name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `DefinitionName` ).
+    IF name_node <> 0.
+      READ TABLE dump-nodes INTO row INDEX name_node.
+      READ TABLE dump-tokens INTO token INDEX row-first.
+    ENDIF.
+    IF name_node = 0 OR token-definition = 0.
+      data( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    READ TABLE dump-definitions INTO definition INDEX token-definition.
+    READ TABLE dump-types INTO type INDEX definition-type.
+    " a constant of a structured type is a structure of the statements CONSTANTS BEGIN OF, refused there
+    IF type-kind <> `structure` AND type-kind <> `table` AND type-kind <> `ref`.
+      IF constant_value( EXPORTING dump = dump statement = node definition = definition
+                         CHANGING ir = ir context = context ) <> 0.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    data( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
   ENDMETHOD.
 ENDCLASS.

@@ -42,7 +42,6 @@ lv_b = lv_f.
 ASSERT lv_b = 0.
 
 *** to c with the sign last, to x and back, string template
-* waits: string templates
 DATA lv_b TYPE int1 VALUE 200.
 DATA lv_s TYPE int2 VALUE -300.
 DATA lv_c TYPE c LENGTH 8.

@@ -54,7 +54,6 @@ f = f ** 2.
 ASSERT f = '0.04000000000000001'.
 
 *** degrees to radians
-* waits: CONSTANTS
 CONSTANTS pi TYPE f VALUE '3.14159265359'.
 DATA degrees TYPE f.
 DATA radians TYPE f.
@@ -63,21 +62,21 @@ radians = ( degrees * pi ) / 180.
 ASSERT radians = '1.5707963267950003'.
 
 *** more cos, 1
-* waits: CONSTANTS
+* waits: the built-in function cos( )
 CONSTANTS pi TYPE f VALUE '3.14159265359'.
 DATA new_x TYPE f.
 new_x = cos( pi ).
 ASSERT new_x = -1.
 
 *** more cos, 2
-* waits: CONSTANTS
+* waits: the built-in function cos( )
 CONSTANTS pi TYPE f VALUE '3.14159265'.
 DATA new_x TYPE f.
 new_x = cos( pi ).
 ASSERT new_x = -1.
 
 *** strlen plussed in string template
-* waits: string templates
+* waits: calculations embedded in string templates
 DATA result TYPE string.
 DATA duplicates TYPE string.
 duplicates = |sdf|.
@@ -261,8 +260,6 @@ crc = crc DIV 2.
 ASSERT crc = '7F'.
 
 *** DIV, short hex, length 1, with the literal as written
-* syntax error
-* waits: literals checked against the target type at build time
 DATA crc TYPE x LENGTH 1.
 crc = -1.
 crc = crc DIV 2.
