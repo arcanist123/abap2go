@@ -1,5 +1,5 @@
 diff --git a/node_modules/@abaplint/core/build/abaplint.d.ts b/node_modules/@abaplint/core/build/abaplint.d.ts
-index f8b5d22..3e7a344 100644
+index f8b5d22..9dc7ac5 100644
 --- a/node_modules/@abaplint/core/build/abaplint.d.ts
 +++ b/node_modules/@abaplint/core/build/abaplint.d.ts
 @@ -640,6 +640,10 @@ export declare class BuiltIn {
@@ -13,7 +13,14 @@ index f8b5d22..3e7a344 100644
      private static buildDefinition;
      static searchBuiltin(name: string | undefined): IMethodDefinition | undefined;
      private static readonly unnamedArgument;
-@@ -653,6 +657,8 @@ export declare class BuiltIn {
+@@ -648,15 +652,24 @@ export declare class BuiltIn {
+     static getCalculationArguments(name: string | undefined): readonly string[] | undefined;
+     /** the result is a decimal floating point number if the argument is one, else of type f */
+     static isDecimalFloatingFunction(name: string | undefined): boolean;
++    /** binary for the floating point functions like "sin", decimal for the rounding functions, else undefined */
++    static floatingPoint(name: string | undefined): BuiltinFloatingPoint | undefined;
+     static isPredicate(name: string | undefined): boolean | undefined;
+     static numericKind(name: string | undefined, release: ABAPRelease): BuiltinNumericKind | undefined;
      getTypes(): TypedIdentifier[];
      get(extras: string[]): TypedIdentifier[];
      private buildVariable;
@@ -22,7 +29,35 @@ index f8b5d22..3e7a344 100644
      private buildSY;
      private buildConstant;
  }
-@@ -4382,11 +4388,23 @@ export declare interface IRenameSettings {
+ 
++declare enum BuiltinFloatingPoint {
++    Binary = "binary",
++    Decimal = "decimal"
++}
++
+ declare class BuiltInMethod extends Identifier implements IMethodDefinition, IMethodParameters {
+     private readonly method;
+     private readonly row;
+@@ -3536,6 +3549,7 @@ declare interface IBuiltinMethod {
+     numeric?: BuiltinNumericKind;
+     calculationArguments?: string[];
+     decimalFloating?: boolean;
++    floatingPoint?: BuiltinFloatingPoint;
+     return: AbstractType;
+     cache?: BuiltInMethod | undefined;
+ }
+@@ -3677,7 +3691,9 @@ export declare const enum IdentifierMeta {
+     DDIC = "ddic",
+     Static = "static",
+     Enum = "enum",
+-    SelectionScreenTab = "selection_screen_tab"
++    SelectionScreenTab = "selection_screen_tab",
++    /** a field symbol typed c, n, x or p without a length, the length is taken from what it points to */
++    GenericLength = "generic_length"
+ }
+ 
+ export declare interface IDependency {
+@@ -4382,11 +4398,23 @@ export declare interface IRenameSettings {
      /** also rename the URLs of renamed ICF nodes (SICF) in the pages of the BSP applications (WAPA),
       * eg. a data source in a manifest.json, a URL is matched as a whole path, disabled by default */
      urls?: boolean;
@@ -47,11 +82,48 @@ index f8b5d22..3e7a344 100644
          type: string;
          /** Matches object name, regex, case insensitive */
          oldName: string;
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expand_macros.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expand_macros.js
+index 2c2a387..3e293a9 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expand_macros.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expand_macros.js
+@@ -258,7 +258,10 @@ class ExpandMacros {
+         let previous = undefined;
+         let length = 0;
+         for (const i of tokens) {
+-            if (previous && (previous === null || previous === void 0 ? void 0 : previous.getEnd().getCol()) !== i.getStart().getCol()) {
++            // the name tokens must touch, a token on the next line is never part of the name,
++            // even if it starts at the column where the previous line ends, "clear_it:\n        a,"
++            if (previous && (previous.getEnd().getRow() !== i.getStart().getRow()
++                || previous.getEnd().getCol() !== i.getStart().getCol())) {
+                 break;
+             }
+             else if (i instanceof Tokens.Identifier || i.getStr() === "-") {
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/sql_source.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/sql_source.js
+index 26a5ecb..42b812c 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/sql_source.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/sql_source.js
+@@ -10,7 +10,10 @@ class SQLSource extends combi_1.Expression {
+         // rule ParserMissingSpace makes sure the whitespace is correct
+         const paren = (0, combi_1.seq)((0, combi_1.altPrio)((0, combi_1.tok)(tokens_1.ParenLeftW), (0, combi_1.tok)(tokens_1.ParenLeft)), _1.Source, (0, combi_1.tok)(tokens_1.WParenRightW));
+         const at = (0, combi_1.ver)(version_1.Release.v740sp05, (0, combi_1.seq)((0, combi_1.tok)(tokens_1.WAt), (0, combi_1.altPrio)(_1.SimpleSource3, paren)), { also: combi_1.AlsoIn.OpenABAP });
+-        return (0, combi_1.altPrio)(_1.SQLTypedLiteral, _1.SQLAliasField, _1.SimpleSource3, at);
++        // "intf~attr->comp" is an old syntax host variable dereferenced via an interface attribute, not a table alias,
++        // the alias is dropped so SimpleSource3 reads the whole chain
++        const alias = (0, combi_1.seq)(_1.SQLAliasField, (0, combi_1.stopBefore1)("->"));
++        return (0, combi_1.altPrio)(_1.SQLTypedLiteral, alias, _1.SimpleSource3, at);
+     }
+ }
+ exports.SQLSource = SQLSource;
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js
-index 27570f5..e52dba6 100644
+index 27570f5..7b698a1 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js
-@@ -5,6 +5,7 @@ const _typed_identifier_1 = require("../types/_typed_identifier");
+@@ -1,15 +1,21 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+-exports.BuiltIn = exports.BuiltInMethod = exports.BuiltinNumericKind = void 0;
++exports.BuiltIn = exports.BuiltInMethod = exports.BuiltinNumericKind = exports.BuiltinFloatingPoint = void 0;
+ const _typed_identifier_1 = require("../types/_typed_identifier");
  const basic_1 = require("../types/basic");
  const tokens_1 = require("../1_lexer/tokens");
  const position_1 = require("../../position");
@@ -59,7 +131,17 @@ index 27570f5..e52dba6 100644
  const visibility_1 = require("../4_file_information/visibility");
  const _identifier_1 = require("../4_file_information/_identifier");
  const version_1 = require("../../version");
-@@ -113,8 +114,10 @@ class BuiltInMethod extends _identifier_1.Identifier {
+ // numeric functions of one argument like "abs", those with further parameters like "ipow", and the
+ // length functions like "strlen"
++var BuiltinFloatingPoint;
++(function (BuiltinFloatingPoint) {
++    BuiltinFloatingPoint["Binary"] = "binary";
++    BuiltinFloatingPoint["Decimal"] = "decimal";
++})(BuiltinFloatingPoint || (exports.BuiltinFloatingPoint = BuiltinFloatingPoint = {}));
+ var BuiltinNumericKind;
+ (function (BuiltinNumericKind) {
+     BuiltinNumericKind["Unary"] = "unary";
+@@ -113,8 +119,10 @@ class BuiltInMethod extends _identifier_1.Identifier {
  }
  exports.BuiltInMethod = BuiltInMethod;
  class BuiltIn {
@@ -71,7 +153,19 @@ index 27570f5..e52dba6 100644
      }
      static buildDefinition(method, name) {
          if (method.cache) {
-@@ -177,8 +180,9 @@ class BuiltIn {
+@@ -154,6 +162,11 @@ class BuiltIn {
+         var _a;
+         return name !== undefined && ((_a = BuiltIn.methods[name.toUpperCase()]) === null || _a === void 0 ? void 0 : _a.decimalFloating) === true;
+     }
++    /** binary for the floating point functions like "sin", decimal for the rounding functions, else undefined */
++    static floatingPoint(name) {
++        var _a;
++        return name === undefined ? undefined : (_a = BuiltIn.methods[name.toUpperCase()]) === null || _a === void 0 ? void 0 : _a.floatingPoint;
++    }
+     static isPredicate(name) {
+         if (name === undefined) {
+             return undefined;
+@@ -177,8 +190,9 @@ class BuiltIn {
      }
      getTypes() {
          // the identifiers are identical for every object, share them to reduce memory usage
@@ -82,7 +176,7 @@ index 27570f5..e52dba6 100644
              {
                  const id = new tokens_1.Identifier(new position_1.Position(1, 1), "abap_bool");
                  ret.push(new _typed_identifier_1.TypedIdentifier(id, BuiltIn.filename, new basic_1.CharacterType(1, { qualifiedName: "ABAP_BOOL", ddicName: "ABAP_BOOL" })));
-@@ -189,12 +193,11 @@ class BuiltIn {
+@@ -189,12 +203,11 @@ class BuiltIn {
              }
              BuiltIn.typesCache = ret;
          }
@@ -97,7 +191,7 @@ index 27570f5..e52dba6 100644
              BuiltIn.getCache.push(this.buildVariable("screen"));
              BuiltIn.getCache.push(this.buildConstant("%_ENDIAN"));
              BuiltIn.getCache.push(this.buildConstant("%_CHARSIZE"));
-@@ -240,180 +243,198 @@ class BuiltIn {
+@@ -240,180 +253,198 @@ class BuiltIn {
          const id = new tokens_1.Identifier(new position_1.Position(this.row++, 1), name);
          return new _typed_identifier_1.TypedIdentifier(id, BuiltIn.filename, basic_1.VoidType.get(name), ["built-in" /* IdentifierMeta.BuiltIn */]);
      }
@@ -467,7 +561,127 @@ index 27570f5..e52dba6 100644
          const type = new basic_1.StructureType(components);
          const id1 = new tokens_1.Identifier(new position_1.Position(this.row++, 1), "sy");
          const sy = new _typed_identifier_1.TypedIdentifier(id1, BuiltIn.filename, type, ["read_only" /* IdentifierMeta.ReadOnly */, "built-in" /* IdentifierMeta.BuiltIn */]);
-@@ -1313,6 +1334,7 @@ BuiltIn.methods = {
+@@ -458,6 +489,7 @@ BuiltIn.methods = {
+     },
+     "ACOS": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -466,6 +498,7 @@ BuiltIn.methods = {
+     },
+     "ASIN": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -474,6 +507,7 @@ BuiltIn.methods = {
+     },
+     "ATAN": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -650,6 +684,7 @@ BuiltIn.methods = {
+     },
+     "COS": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -658,6 +693,7 @@ BuiltIn.methods = {
+     },
+     "COSH": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -742,6 +778,7 @@ BuiltIn.methods = {
+     },
+     "EXP": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         decimalFloating: true,
+         mandatory: {
+@@ -891,6 +928,7 @@ BuiltIn.methods = {
+     },
+     "LOG": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         decimalFloating: true,
+         mandatory: {
+@@ -900,6 +938,7 @@ BuiltIn.methods = {
+     },
+     "LOG10": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         decimalFloating: true,
+         mandatory: {
+@@ -1013,6 +1052,7 @@ BuiltIn.methods = {
+     },
+     "RESCALE": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Decimal,
+         numeric: BuiltinNumericKind.Calculation,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -1036,6 +1076,7 @@ BuiltIn.methods = {
+     },
+     "ROUND": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Decimal,
+         numeric: BuiltinNumericKind.Calculation,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -1099,6 +1140,7 @@ BuiltIn.methods = {
+     },
+     "SIN": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -1107,6 +1149,7 @@ BuiltIn.methods = {
+     },
+     "SINH": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -1115,6 +1158,7 @@ BuiltIn.methods = {
+     },
+     "SQRT": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         decimalFloating: true,
+         mandatory: {
+@@ -1208,6 +1252,7 @@ BuiltIn.methods = {
+     },
+     "TAN": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -1216,6 +1261,7 @@ BuiltIn.methods = {
+     },
+     "TANH": {
+         counter: BuiltIn.counter++,
++        floatingPoint: BuiltinFloatingPoint.Binary,
+         numeric: BuiltinNumericKind.Unary,
+         mandatory: {
+             "val": new basic_1.NumericGenericType(),
+@@ -1313,6 +1359,7 @@ BuiltIn.methods = {
          return: basic_1.IntegerType.get(),
      },
  };
@@ -488,6 +702,197 @@ index 04f31c9..78d00f1 100644
          const builtin = b.get(extras);
          s.addList(builtin);
          for (const t of b.getTypes()) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js
+index 8622289..bbdbb17 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js
+@@ -566,6 +566,15 @@ class TypeUtils {
+         if (target instanceof basic_1.CLikeType) {
+             return this.isCharLikeStrict(source);
+         }
++        // csequence is text-like, c and string only: d, t, n and a flat structure are character-like (clike),
++        // but a system refuses them for a csequence formal
++        if (target instanceof basic_1.CSequenceType
++            && (source instanceof basic_1.DateType
++                || source instanceof basic_1.TimeType
++                || source instanceof basic_1.NumericType
++                || (source instanceof basic_1.StructureType && source.containsVoid() === false))) {
++            return false;
++        }
+         if (target instanceof basic_1.PGenericType) {
+             return source instanceof basic_1.PackedType
+                 || source instanceof basic_1.PGenericType
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
+index 0487632..f5636de 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
+@@ -134,6 +134,22 @@ class BasicTypes {
+         }
+         return undefined;
+     }
++    /** the generic type of a field symbol typed c, n, x or p without a length */
++    static genericLength(type) {
++        if (type instanceof Types.CharacterType) {
++            return Types.CGenericType.get();
++        }
++        else if (type instanceof Types.NumericType) {
++            return Types.NGenericType.get();
++        }
++        else if (type instanceof Types.HexType) {
++            return Types.XGenericType.get();
++        }
++        else if (type instanceof Types.PackedType) {
++            return Types.PGenericType.get();
++        }
++        return type;
++    }
+     resolveLikeName(node, headerLogic = true) {
+         if (node === undefined) {
+             return undefined;
+@@ -172,6 +188,10 @@ class BasicTypes {
+                 found = full;
+             }
+             type = found === null || found === void 0 ? void 0 : found.getType();
++            if (children.length === 0 && (found === null || found === void 0 ? void 0 : found.getMeta().includes("generic_length" /* IdentifierMeta.GenericLength */))) {
++                // a field symbol TYPE c, n, x or p without a length is generic, LIKE it gives no complete type
++                type = BasicTypes.genericLength(type);
++            }
+             if (found === undefined) {
+                 found = this.input.scope.findExtraLikeType(name);
+                 type = found === null || found === void 0 ? void 0 : found.getType();
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_check_math_functions.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_check_math_functions.js
+new file mode 100644
+index 0000000..7baa34e
+--- /dev/null
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_check_math_functions.js
+@@ -0,0 +1,126 @@
++"use strict";
++var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
++    if (k2 === undefined) k2 = k;
++    var desc = Object.getOwnPropertyDescriptor(m, k);
++    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
++      desc = { enumerable: true, get: function() { return m[k]; } };
++    }
++    Object.defineProperty(o, k2, desc);
++}) : (function(o, m, k, k2) {
++    if (k2 === undefined) k2 = k;
++    o[k2] = m[k];
++}));
++var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
++    Object.defineProperty(o, "default", { enumerable: true, value: v });
++}) : function(o, v) {
++    o["default"] = v;
++});
++var __importStar = (this && this.__importStar) || (function () {
++    var ownKeys = function(o) {
++        ownKeys = Object.getOwnPropertyNames || function (o) {
++            var ar = [];
++            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
++            return ar;
++        };
++        return ownKeys(o);
++    };
++    return function (mod) {
++        if (mod && mod.__esModule) return mod;
++        var result = {};
++        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
++        __setModuleDefault(result, mod);
++        return result;
++    };
++})();
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.checkMathFunctions = checkMathFunctions;
++const Expressions = __importStar(require("../../2_statements/expressions"));
++const nodes_1 = require("../../nodes");
++const basic_1 = require("../../types/basic");
++const _builtin_1 = require("../_builtin");
++const _object_oriented_1 = require("../_object_oriented");
++const _syntax_input_1 = require("../_syntax_input");
++// the expressions between a call and its arguments, "round( val = x dec = 0 )"
++const ARGUMENT_EXPRESSIONS = [Expressions.MethodCallParam, Expressions.MethodParameters,
++    Expressions.ParameterListS, Expressions.ParameterS];
++// sources already looked at as part of an enclosing arithmetic expression
++const checked = new WeakSet();
++/** An arithmetic expression has one calculation type, a floating point function, "sin( )", and a rounding
++ * function, "round( )", cannot both be part of it, at any nesting depth:
++ * "x = i + round( val = r * sin( a ) dec = 0 )" is "Illegal combination of mathematical functions" */
++function checkMathFunctions(source, input) {
++    if (checked.has(source)) {
++        return;
++    }
++    checked.add(source);
++    const found = {};
++    collect(source, input, found);
++    if (found.float !== undefined && found.decfloat !== undefined) {
++        const later = found.float.getFirstToken().getStart().isAfter(found.decfloat.getFirstToken().getStart())
++            ? found.float : found.decfloat;
++        const message = "Illegal combination of mathematical functions, " + name(found.float).toLowerCase()
++            + "( ) and " + name(found.decfloat).toLowerCase() + "( ) in one arithmetic expression";
++        input.issues.push((0, _syntax_input_1.syntaxIssue)(input, later.getFirstToken(), message));
++    }
++}
++function collect(node, input, found) {
++    var _a, _b;
++    for (const child of node.getChildren()) {
++        if (!(child instanceof nodes_1.ExpressionNode)) {
++            continue;
++        }
++        const get = child.get();
++        if (get instanceof Expressions.Source) {
++            checked.add(child);
++            collect(child, input, found);
++        }
++        else if (get instanceof Expressions.MethodCallChain) {
++            // a call of a built-in function only, not a method, "lo->round( )", nor a chain, "sin( )->foo( )"
++            const call = child.getChildren()[0];
++            if (child.getChildren().length !== 1
++                || !(call instanceof nodes_1.ExpressionNode)
++                || !(call.get() instanceof Expressions.MethodCall)) {
++                continue;
++            }
++            const upper = name(call);
++            if (isBuiltin(upper, input) === false) {
++                continue;
++            }
++            const floatingPoint = _builtin_1.BuiltIn.floatingPoint(upper);
++            const kind = _builtin_1.BuiltIn.numericKind(upper, input.scope.getRelease());
++            if (floatingPoint === _builtin_1.BuiltinFloatingPoint.Binary) {
++                found.float = (_a = found.float) !== null && _a !== void 0 ? _a : call;
++            }
++            else if (floatingPoint === _builtin_1.BuiltinFloatingPoint.Decimal) {
++                found.decfloat = (_b = found.decfloat) !== null && _b !== void 0 ? _b : call;
++            }
++            else if (kind !== _builtin_1.BuiltinNumericKind.Unary && kind !== _builtin_1.BuiltinNumericKind.Calculation) {
++                // the other numeric functions, "abs( )" or "nmax( )", take the calculation type of their argument and are
++                // part of the same expression, any other built-in function, "strlen( )", is an expression of its own
++                continue;
++            }
++            collect(call, input, found);
++        }
++        else if (ARGUMENT_EXPRESSIONS.some(e => get instanceof e)) {
++            collect(child, input, found);
++        }
++    }
++}
++function name(call) {
++    var _a;
++    var _b;
++    return (_b = (_a = call.findDirectExpression(Expressions.MethodName)) === null || _a === void 0 ? void 0 : _a.concatTokens().toUpperCase()) !== null && _b !== void 0 ? _b : "";
++}
++// a method of the class itself comes before a built-in function of the same name
++function isBuiltin(upper, input) {
++    var _a;
++    const meType = (_a = input.scope.findVariable("me")) === null || _a === void 0 ? void 0 : _a.getType();
++    if (meType instanceof basic_1.ObjectReferenceType) {
++        const def = input.scope.findObjectDefinition(meType.getIdentifierName());
++        if (new _object_oriented_1.ObjectOriented(input.scope).searchMethodName(def, upper).method !== undefined) {
++            return false;
++        }
++    }
++    return _builtin_1.BuiltIn.searchBuiltin(upper) !== undefined;
++}
++//# sourceMappingURL=_check_math_functions.js.map
+\ No newline at end of file
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_substring.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_substring.js
 index c8df2aa..9d8d6e7 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/_substring.js
@@ -511,6 +916,57 @@ index c8df2aa..9d8d6e7 100644
          return context;
      }
      return new basic_1.NumericType(remaining);
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/function_parameters.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/function_parameters.js
+index fb293cc..8a898a0 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/function_parameters.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/function_parameters.js
+@@ -41,6 +41,7 @@ const target_1 = require("./target");
+ const field_chain_1 = require("./field_chain");
+ const _reference_1 = require("../_reference");
+ const _syntax_input_1 = require("../_syntax_input");
++const basic_1 = require("../../types/basic");
+ class FunctionParameters {
+     static runSyntax(node, input) {
+         this.checkDuplicates(node, input);
+@@ -58,11 +59,15 @@ class FunctionParameters {
+         // IMPORTING / CHANGING / TABLES: process targets in each ParameterT,
+         // only CHANGING is checked for read-only actual parameters, eg. an importing parameter passed to TABLES is allowed
+         const changingList = node.findExpressionAfterToken("CHANGING");
++        const tablesList = node.findExpressionAfterToken("TABLES");
+         for (const paramList of node.findDirectExpressions(Expressions.ParameterListT)) {
+             for (const param of paramList.findDirectExpressions(Expressions.ParameterT)) {
+                 const t = param.findDirectExpression(Expressions.Target);
+                 if (t) {
+-                    target_1.Target.runSyntax(t, input, paramList !== changingList);
++                    const type = target_1.Target.runSyntax(t, input, paramList !== changingList);
++                    if (paramList === tablesList) {
++                        this.checkStandardTable(t, type, input);
++                    }
+                 }
+             }
+         }
+@@ -77,6 +82,21 @@ class FunctionParameters {
+             }
+         }
+     }
++    /** a TABLES parameter takes a standard table only, also in a dynamic call: a sorted or hashed
++     *  table, or one typed generically as INDEX TABLE or ANY TABLE, is refused */
++    static checkStandardTable(target, type, input) {
++        if (!(type instanceof basic_1.TableType)) {
++            return;
++        }
++        const access = type.getAccessType();
++        if (access === basic_1.TableAccessType.sorted
++            || access === basic_1.TableAccessType.hashed
++            || access === basic_1.TableAccessType.index
++            || access === basic_1.TableAccessType.any) {
++            const message = "\"" + target.concatTokens() + "\" is not a standard table, TABLES parameters take standard tables only";
++            input.issues.push((0, _syntax_input_1.syntaxIssue)(input, target.getFirstToken(), message));
++        }
++    }
+     /** a parameter or exception name given twice within the same section, EXPORTING, IMPORTING, TABLES, CHANGING or EXCEPTIONS */
+     static checkDuplicates(node, input) {
+         var _a;
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_call_body.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_call_body.js
 index 8881708..5a8b374 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_call_body.js
@@ -565,10 +1021,78 @@ index 8881708..5a8b374 100644
  }
  exports.MethodCallBody = MethodCallBody;
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/select.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/select.js
-index 0b3412b..d8d2ed9 100644
+index 0b3412b..abb02b3 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/select.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/select.js
-@@ -341,6 +341,30 @@ class Select {
+@@ -53,6 +53,7 @@ const _check_database_fields_1 = require("./_check_database_fields");
+ const field_chain_1 = require("./field_chain");
+ const tokens_1 = require("../../1_lexer/tokens");
+ const table_1 = require("../../../objects/table");
++const _type_utils_1 = require("../_type_utils");
+ const isSimple = /^\w+$/;
+ // SQL functions where the result has the same type as the first argument
+ const sameTypeAsFirstArgument = new Set(["UPPER", "LOWER", "LTRIM", "RTRIM"]);
+@@ -88,9 +89,11 @@ class Select {
+             input.scope.push(_scope_type_1.ScopeType.OpenSQL, "SELECT", token.getStart(), input.filename);
+             sql_for_all_entries_1.SQLForAllEntries.runSyntax(fae, input);
+         }
++        const targetTypes = new Map();
+         for (const t of node.findAllExpressions(Expressions.Target)) {
+-            target_1.Target.runSyntax(t, input);
++            targetTypes.set(t, target_1.Target.runSyntax(t, input));
+         }
++        this.checkStarIntoDeep(node, input, fields, dbSources, targetTypes);
+         // check implicit into, the target field is implict equal to the table name
+         if (skipImplicitInto === false
+             && node.findDirectExpression(Expressions.SQLIntoTable) === undefined
+@@ -183,6 +186,46 @@ class Select {
+             input.scope.pop(node.getLastToken().getEnd());
+         }
+     }
++    /** SELECT * FROM dbtab INTO TABLE @itab, or INTO @wa: without CORRESPONDING FIELDS OF the row of a database table
++     *  with a deep column, a string, is not assigned fragment by fragment, the target line must have its columns.
++     *  Reported in strict mode, for one database table, when the target line has more or fewer columns. A column of a
++   *  void type, the client, still counts as one, an .INCLUDE that cannot be resolved leaves the table unknown */
++    static checkStarIntoDeep(node, input, fields, dbSources, targetTypes) {
++        var _a;
++        if (fields.length !== 1
++            || fields[0].code !== "*"
++            || dbSources.length !== 1
++            || dbSources[0] === undefined
++            || this.isStrictMode(node, input) === false) {
++            return;
++        }
++        const into = (_a = node.findDirectExpression(Expressions.SQLIntoTable)) !== null && _a !== void 0 ? _a : node.findDirectExpression(Expressions.SQLIntoStructure);
++        if (into === undefined || into.findDirectTokenByText("CORRESPONDING") !== undefined) {
++            return;
++        }
++        const targets = into.findDirectExpressions(Expressions.SQLTarget);
++        const target = targets.length === 1 ? targets[0].findDirectExpression(Expressions.Target) : undefined;
++        if (target === undefined || target.findFirstExpression(Expressions.InlineData) !== undefined) {
++            return;
++        }
++        let type = targetTypes.get(target);
++        if (into.get() instanceof Expressions.SQLIntoTable) {
++            type = type instanceof basic_1.TableType ? type.getRowType() : undefined;
++        }
++        const dbType = dbSources[0].parseType(input.scope.getRegistry());
++        if (!(type instanceof basic_1.StructureType)
++            || !(dbType instanceof basic_1.StructureType)
++            || _type_utils_1.TypeUtils.isDeep(dbType) === false) {
++            return;
++        }
++        // a group name, "INCLUDE TYPE ... AS name", is no column of its own
++        const count = (s) => s.getComponents().filter(c => c.asInclude !== true).length;
++        if (count(type) !== count(dbType)) {
++            const message = "The types for the database table and work area (or internal table) \""
++                + target.concatTokens() + "\" are not compatible";
++            input.issues.push((0, _syntax_input_1.syntaxIssue)(input, target.getFirstToken(), message));
++        }
++    }
+     /** with FOR ALL ENTRIES only ORDER BY PRIMARY KEY is allowed, and only when the field list holds the primary key */
+     static checkForAllEntriesOrderBy(orderBy, fields, dbSources, input) {
+         if (orderBy.concatTokens().toUpperCase().replace(/\s+/g, " ") !== "ORDER BY PRIMARY KEY") {
+@@ -341,6 +384,30 @@ class Select {
                  input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
              }
          }
@@ -600,10 +1124,18 @@ index 0b3412b..d8d2ed9 100644
      /** "@target", "@DATA(target)" and "NEW @target" */
      static isEscapedTarget(target) {
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
-index 5ef9b11..1adb9ee 100644
+index 5ef9b11..b832971 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
-@@ -81,6 +81,7 @@ class Source {
+@@ -56,6 +56,7 @@ const corresponding_body_1 = require("./corresponding_body");
+ const _builtin_1 = require("../_builtin");
+ const _builtin_call_1 = require("../_builtin_call");
+ const _parenthesized_operand_1 = require("../_parenthesized_operand");
++const _check_math_functions_1 = require("./_check_math_functions");
+ const attribute_chain_1 = require("./attribute_chain");
+ const dereference_1 = require("./dereference");
+ const cast_1 = require("./cast");
+@@ -81,10 +82,12 @@ class Source {
      }
      static runSyntax(node, input, targetType, writeReference = false, allowGenericDeference = false, readReference = true) {
          var _a, _b, _c, _d;
@@ -611,7 +1143,12 @@ index 5ef9b11..1adb9ee 100644
          if (node === undefined) {
              return undefined;
          }
-@@ -315,6 +316,8 @@ class Source {
+         (0, _parenthesized_operand_1.checkConcatenationParentheses)(node, input);
++        (0, _check_math_functions_1.checkMathFunctions)(node, input);
+         const children = node.getChildren().slice();
+         let first = children.shift();
+         // a leading sign makes the operand part of a calculation, "- foo"
+@@ -315,6 +318,8 @@ class Source {
          // an arithmetic operator has been seen, so the operands that follow
          // determine a calculation type rather than simply replacing the context
          let arithmetic = false;
@@ -620,7 +1157,7 @@ index 5ef9b11..1adb9ee 100644
          // the expressions of the operand in front of the next arithmetic operator
          let operand = [];
          while (children.length >= 0) {
-@@ -333,7 +336,7 @@ class Source {
+@@ -333,7 +338,7 @@ class Source {
                          return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
                      }
                      const found = method_call_chain_1.MethodCallChain.runSyntax(first, input, targetType);
@@ -629,7 +1166,7 @@ index 5ef9b11..1adb9ee 100644
                      if (context === undefined) {
                          const message = "Method has no RETURNING value";
                          input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
-@@ -342,22 +345,22 @@ class Source {
+@@ -342,22 +347,22 @@ class Source {
                  }
                  else if (get instanceof Expressions.Cast) {
                      const found = cast_1.Cast.runSyntax(first, input, targetType);
@@ -656,7 +1193,7 @@ index 5ef9b11..1adb9ee 100644
                  }
                  else if (get instanceof Expressions.Constant) {
                      const concatenated = first.findDirectExpression(Expressions.ConcatenatedConstant);
-@@ -365,7 +368,7 @@ class Source {
+@@ -365,7 +370,7 @@ class Source {
                          constant_1.Constant.checkConcatenatedLength(concatenated, input);
                      }
                      const found = constant_1.Constant.runSyntax(first);
@@ -665,7 +1202,7 @@ index 5ef9b11..1adb9ee 100644
                  }
                  else if (get instanceof Expressions.Dereference) {
                      if (this.isNewObjectDereference(node, first)) {
-@@ -385,8 +388,12 @@ class Source {
+@@ -385,8 +390,12 @@ class Source {
                      }
                      operand = [];
                      arithmetic = true;
@@ -679,7 +1216,7 @@ index 5ef9b11..1adb9ee 100644
                      }
                      if (operator === "BIT-OR" || operator === "BIT-AND" || operator === "BIT-XOR") {
                          hexExpected = true;
-@@ -513,12 +520,8 @@ class Source {
+@@ -513,12 +522,8 @@ class Source {
          else if (right instanceof basic_1.VoidType || right instanceof unknown_type_1.UnknownType) {
              return right;
          }
@@ -694,7 +1231,7 @@ index 5ef9b11..1adb9ee 100644
          left = this.builtinFloat(left);
          right = this.builtinFloat(right);
          const leftRank = this.numericRank(left);
-@@ -544,6 +547,15 @@ class Source {
+@@ -544,6 +549,15 @@ class Source {
          }
          return leftRank >= rightRank ? left : right;
      }
@@ -710,6 +1247,128 @@ index 5ef9b11..1adb9ee 100644
      /** the calculation type of the arguments of a numeric function, "nmax( val1 = i val2 = p )",
       * undefined if it cannot be derived from one of them */
      static functionCalculationType(types) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js
+index a227a31..919b0d1 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/string_template.js
+@@ -91,6 +91,11 @@ class StringTemplate {
+                     input.issues.push((0, _syntax_input_1.syntaxIssue)(input, format.getFirstToken(), message));
+                     return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
+                 }
++                if (format && this.hasOption(format, "NUMBER") && this.isGenericNotNumeric(type)) {
++                    const message = "Format directive \"NUMBER\" cannot be applied to the embedded expression, its static type is generic";
++                    input.issues.push((0, _syntax_input_1.syntaxIssue)(input, format.getFirstToken(), message));
++                    return basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
++                }
+                 if (format) {
+                     const message = this.checkStyleExponent(format, type, this.isCalculated(s, input));
+                     if (message) {
+@@ -115,6 +120,27 @@ class StringTemplate {
+         }
+         return ret;
+     }
++    static hasOption(format, name) {
++        const children = format.getChildren();
++        for (let i = 0; i < children.length - 1; i++) {
++            const c = children[i];
++            if (c instanceof nodes_1.TokenNode
++                && c.concatTokens().toUpperCase() === name
++                && children[i + 1].concatTokens() === "=") {
++                return true;
++            }
++        }
++        return false;
++    }
++    // NUMBER takes an operand whose static type is numeric, a system refuses a generic one like
++    // any, data, simple, clike or csequence, even when the data object at runtime is numeric
++    static isGenericNotNumeric(type) {
++        return type instanceof basic_1.AnyType
++            || type instanceof basic_1.DataType
++            || type instanceof basic_1.SimpleType
++            || type instanceof basic_1.CLikeType
++            || type instanceof basic_1.CSequenceType;
++    }
+     static checkStyleExponent(format, type, calculated) {
+         // option name -> the node following "=", only keyword options are direct tokens
+         const children = format.getChildren();
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/value_body.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/value_body.js
+index 5b557bc..9adbbe2 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/value_body.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/value_body.js
+@@ -159,6 +159,14 @@ class ValueBody {
+                     const message = `VALUE, source type ${sourceKind} not compatible with row type ${this.numericKind(rowType)}`;
+                     input.issues.push((0, _syntax_input_1.syntaxIssue)(input, s.getFirstToken(), message));
+                 }
++                else if (rowType instanceof basic_1.PackedType
++                    && rowType.getDecimals() > 0
++                    && sourceType instanceof basic_1.IntegerType
++                    && this.isConstant(s)) {
++                    // an integer literal given as a row is not converted to a packed row type with decimals
++                    const message = `VALUE, source type i not compatible with row type ${rowType.toABAP()}`;
++                    input.issues.push((0, _syntax_input_1.syntaxIssue)(input, s.getFirstToken(), message));
++                }
+                 else if (rowType instanceof basic_1.NumericType
+                     && sourceType instanceof basic_1.CharacterType
+                     && this.isConstant(s)) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
+index 47db879..51748e0 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
+@@ -69,24 +69,26 @@ class Append {
+             input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
+             return;
+         }
++        // short form "APPEND itab ASSIGNING <fs>." appends the header line to the body of itab
++        const tableType = target === undefined ? this.shortFormTable(node, input) : targetType;
+         const fsTarget = node.findExpressionAfterToken("ASSIGNING");
+         if (fsTarget && fsTarget.get() instanceof Expressions.FSTarget) {
+-            if (!(targetType instanceof basic_1.TableType) && !(targetType instanceof basic_1.VoidType) && !(targetType instanceof basic_1.UnknownType)) {
+-                const message = "APPEND to non table type, " + (targetType === null || targetType === void 0 ? void 0 : targetType.constructor.name);
++            if (!(tableType instanceof basic_1.TableType) && !(tableType instanceof basic_1.VoidType) && !(tableType instanceof basic_1.UnknownType)) {
++                const message = "APPEND to non table type, " + (tableType === null || tableType === void 0 ? void 0 : tableType.constructor.name);
+                 input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
+                 return;
+             }
+-            const rowType = targetType instanceof basic_1.TableType ? targetType.getRowType() : targetType;
++            const rowType = tableType instanceof basic_1.TableType ? tableType.getRowType() : tableType;
+             fstarget_1.FSTarget.runSyntax(fsTarget, input, inline_fs_1.InlineFS.typeForTableRow(rowType));
+         }
+         const dataTarget = node.findExpressionAfterToken("INTO");
+         if (dataTarget && node.concatTokens().toUpperCase().includes(" REFERENCE INTO DATA(")) {
+-            if (!(targetType instanceof basic_1.TableType) && !(targetType instanceof basic_1.VoidType) && !(targetType instanceof basic_1.UnknownType)) {
+-                const message = "APPEND to non table type, " + (targetType === null || targetType === void 0 ? void 0 : targetType.constructor.name);
++            if (!(tableType instanceof basic_1.TableType) && !(tableType instanceof basic_1.VoidType) && !(tableType instanceof basic_1.UnknownType)) {
++                const message = "APPEND to non table type, " + (tableType === null || tableType === void 0 ? void 0 : tableType.constructor.name);
+                 input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
+                 return;
+             }
+-            const rowType = targetType instanceof basic_1.TableType ? targetType.getRowType() : targetType;
++            const rowType = tableType instanceof basic_1.TableType ? tableType.getRowType() : tableType;
+             inline_data_1.InlineData.runSyntax(dataTarget, input, new basic_1.DataReference(rowType));
+         }
+         let source = node.findDirectExpression(Expressions.SimpleSource4);
+@@ -165,6 +167,20 @@ class Append {
+             source_1.Source.runSyntax(to, input);
+         }
+     }
++    /** the table of the short form without TO, "APPEND itab ASSIGNING <fs>.", the source is a table with header line */
++    shortFormTable(node, input) {
++        var _a;
++        var _b;
++        const source = (_b = node.findDirectExpression(Expressions.SimpleSource4)) !== null && _b !== void 0 ? _b : node.findDirectExpression(Expressions.Source);
++        if (source === undefined) {
++            return undefined;
++        }
++        const type = (_a = input.scope.findVariable(source.concatTokens())) === null || _a === void 0 ? void 0 : _a.getType();
++        if (type instanceof basic_1.TableType && type.isWithHeader() === false) {
++            return undefined;
++        }
++        return type;
++    }
+ }
+ exports.Append = Append;
+ //# sourceMappingURL=append.js.map
+\ No newline at end of file
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/call_function.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/call_function.js
 index af22936..97658a5 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/call_function.js
@@ -730,6 +1389,38 @@ index af22936..97658a5 100644
          for (const d of node.findDirectExpressions(Expressions.Destination)) {
              const source = d.findFirstExpression(Expressions.Source);
              if (source) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/fieldsymbol.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/fieldsymbol.js
+index fb40003..b5de500 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/fieldsymbol.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/fieldsymbol.js
+@@ -71,11 +71,25 @@ class FieldSymbol {
+             const like = ((_a = node.findDirectExpression(Expressions.Type)) === null || _a === void 0 ? void 0 : _a.getFirstToken().getStr().toUpperCase()) === "LIKE";
+             const message = "FIELD-SYMBOLS cannot be LIKE a generic type, " + fs.concatTokens();
+             const generic = like ? (0, _generic_definition_1.voidIfGeneric)(fsname, bfound, message, node, input) : undefined;
+-            input.scope.addIdentifier(generic !== null && generic !== void 0 ? generic : new _typed_identifier_1.TypedIdentifier(fsname, input.filename, bfound));
++            const meta = FieldSymbol.isGenericLength(node) ? ["generic_length" /* IdentifierMeta.GenericLength */] : [];
++            input.scope.addIdentifier(generic !== null && generic !== void 0 ? generic : new _typed_identifier_1.TypedIdentifier(fsname, input.filename, bfound, meta));
+             return;
+         }
+         input.scope.addIdentifier(new _typed_identifier_1.TypedIdentifier(fsname, input.filename, new unknown_type_1.UnknownType("Fieldsymbol, fallback")));
+     }
++    /** TYPE c, n, x or p without a length: the field symbol keeps the length of what it points to */
++    static isGenericLength(node) {
++        var _a;
++        const type = node.findDirectExpression(Expressions.Type);
++        if (type === undefined
++            || type.getFirstToken().getStr().toUpperCase() !== "TYPE"
++            || type.findFirstExpression(Expressions.Length) !== undefined
++            || type.findFirstExpression(Expressions.ConstantFieldLength) !== undefined) {
++            return false;
++        }
++        const name = (_a = type.findDirectExpression(Expressions.TypeName)) === null || _a === void 0 ? void 0 : _a.concatTokens().toUpperCase();
++        return name === "C" || name === "N" || name === "X" || name === "P";
++    }
+ }
+ exports.FieldSymbol = FieldSymbol;
+ //# sourceMappingURL=fieldsymbol.js.map
+\ No newline at end of file
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
 index dcba677..2979465 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
@@ -749,6 +1440,111 @@ index dcba677..2979465 100644
              targetType = target_1.Target.runSyntax(t, input);
          }
          // a generically typed dref->* is checked at runtime, except where an index table is expected
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/loop.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/loop.js
+index bdf5f47..cb53d2c 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/loop.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/loop.js
+@@ -129,6 +129,9 @@ class Loop {
+         const cond = node.findDirectExpression(Expressions.ComponentCond);
+         if (cond !== undefined) {
+             component_cond_1.ComponentCond.runSyntax(cond, input, rowType);
++            if (Loop.checkStringOffset(cond, rowType, input) === true) {
++                return;
++            }
+         }
+         if (targetConcat
+             && targetConcat.startsWith("TRANSPORTING ")
+@@ -209,6 +212,35 @@ class Loop {
+             loop_group_by_1.LoopGroupBy.runSyntax(group, input, rowType, loop_group_by_1.LoopGroupBy.findRepresentative(node));
+         }
+     }
++    /** a system refuses an offset or a length on a component of type string or xstring in the WHERE */
++    static checkStringOffset(cond, rowType, input) {
++        for (const compare of cond.findAllExpressions(Expressions.ComponentCompare)) {
++            const chain = compare.findDirectExpression(Expressions.ComponentChainSimple);
++            if (chain === undefined
++                || (chain.findDirectExpression(Expressions.FieldOffset) === undefined
++                    && chain.findDirectExpression(Expressions.FieldLength) === undefined)) {
++                continue;
++            }
++            let type = rowType;
++            for (const child of chain.getChildren()) {
++                if (child.get() instanceof Expressions.ComponentName) {
++                    const name = child.concatTokens();
++                    if (name.toUpperCase() !== "TABLE_LINE") {
++                        type = type instanceof basic_1.StructureType ? type.getComponentByName(name) : undefined;
++                    }
++                }
++                else if (child.get() instanceof Expressions.Dereference || child.concatTokens() === "->") {
++                    type = undefined;
++                }
++            }
++            if (type instanceof basic_1.StringType || type instanceof basic_1.XStringType) {
++                const message = "Offsets or lengths cannot be specified for fields of type \"STRING\" or \"XSTRING\" in the current statement";
++                input.issues.push((0, _syntax_input_1.syntaxIssue)(input, chain.getFirstToken(), message));
++                return true;
++            }
++        }
++        return false;
++    }
+ }
+ exports.Loop = Loop;
+ //# sourceMappingURL=loop.js.map
+\ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/set_country.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/set_country.js
+new file mode 100644
+index 0000000..c85dc2c
+--- /dev/null
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/set_country.js
+@@ -0,0 +1,47 @@
++"use strict";
++var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
++    if (k2 === undefined) k2 = k;
++    var desc = Object.getOwnPropertyDescriptor(m, k);
++    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
++      desc = { enumerable: true, get: function() { return m[k]; } };
++    }
++    Object.defineProperty(o, k2, desc);
++}) : (function(o, m, k, k2) {
++    if (k2 === undefined) k2 = k;
++    o[k2] = m[k];
++}));
++var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
++    Object.defineProperty(o, "default", { enumerable: true, value: v });
++}) : function(o, v) {
++    o["default"] = v;
++});
++var __importStar = (this && this.__importStar) || (function () {
++    var ownKeys = function(o) {
++        ownKeys = Object.getOwnPropertyNames || function (o) {
++            var ar = [];
++            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
++            return ar;
++        };
++        return ownKeys(o);
++    };
++    return function (mod) {
++        if (mod && mod.__esModule) return mod;
++        var result = {};
++        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
++        __setModuleDefault(result, mod);
++        return result;
++    };
++})();
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.SetCountry = void 0;
++const Expressions = __importStar(require("../../2_statements/expressions"));
++const source_1 = require("../expressions/source");
++class SetCountry {
++    runSyntax(node, input) {
++        for (const s of node.findDirectExpressions(Expressions.Source)) {
++            source_1.Source.runSyntax(s, input);
++        }
++    }
++}
++exports.SetCountry = SetCountry;
++//# sourceMappingURL=set_country.js.map
+\ No newline at end of file
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/constants.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/constants.js
 index 9e2215b..4bb6dbc 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/constants.js
@@ -794,6 +1590,26 @@ index 9e2215b..4bb6dbc 100644
  exports.Constants = Constants;
  //# sourceMappingURL=constants.js.map
 \ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/syntax.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/syntax.js
+index 08be1e0..4d04b6c 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/syntax.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/syntax.js
+@@ -122,6 +122,7 @@ const create_data_1 = require("./statements/create_data");
+ const call_transformation_1 = require("./statements/call_transformation");
+ const get_locale_1 = require("./statements/get_locale");
+ const set_locale_1 = require("./statements/set_locale");
++const set_country_1 = require("./statements/set_country");
+ const sort_1 = require("./statements/sort");
+ const read_report_1 = require("./statements/read_report");
+ const authority_check_1 = require("./statements/authority_check");
+@@ -261,6 +262,7 @@ if (Object.keys(map).length === 0) {
+     addToMap(new unpack_1.Unpack());
+     addToMap(new assign_1.Assign());
+     addToMap(new set_locale_1.SetLocale());
++    addToMap(new set_country_1.SetCountry());
+     addToMap(new set_parameter_1.SetParameter());
+     addToMap(new convert_1.Convert());
+     addToMap(new controls_1.Controls());
 diff --git a/node_modules/@abaplint/core/build/src/abap/types/basic/_clone_type.js b/node_modules/@abaplint/core/build/src/abap/types/basic/_clone_type.js
 index 55c6ae7..ecb0086 100644
 --- a/node_modules/@abaplint/core/build/src/abap/types/basic/_clone_type.js
@@ -1646,3 +2462,20 @@ index e82281f..79e8209 100644
  exports.RenamerHelper = RenamerHelper;
  //# sourceMappingURL=renamer_helper.js.map
 \ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/rules/downport.js b/node_modules/@abaplint/core/build/src/rules/downport.js
+index df9e17a..a5ac7ef 100644
+--- a/node_modules/@abaplint/core/build/src/rules/downport.js
++++ b/node_modules/@abaplint/core/build/src/rules/downport.js
+@@ -1804,9 +1804,10 @@ ${indentation}CATCH ${className} INTO ${targetName}.`;
+     /** the type of a reference to the source: LIKE REF TO it, or REF TO data when its type is generic,
+      *  as LIKE REF TO a generically typed field symbol or parameter does not activate */
+     refTypeOf(sourceName, node, lowFile, highSyntax) {
+-        var _a;
+         const spag = highSyntax.spaghetti.lookupPosition(node.getFirstToken().getStart(), lowFile.getFilename());
+-        if (((_a = spag === null || spag === void 0 ? void 0 : spag.findVariable(sourceName)) === null || _a === void 0 ? void 0 : _a.getType().isGeneric()) === true) {
++        const variable = spag === null || spag === void 0 ? void 0 : spag.findVariable(sourceName);
++        // a field symbol TYPE c, n, x or p without a length is generic as well
++        if ((variable === null || variable === void 0 ? void 0 : variable.getType().isGeneric()) === true || (variable === null || variable === void 0 ? void 0 : variable.getMeta().includes("generic_length" /* IdentifierMeta.GenericLength */))) {
+             return "TYPE REF TO data";
+         }
+         return "LIKE REF TO " + sourceName;
