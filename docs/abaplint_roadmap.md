@@ -409,7 +409,7 @@ data element of every built-in dictionary type):
   question, whether `FloatingPointType` is to stay a type of its own, is upstream as
   [#4972](https://github.com/abaplint/abaplint/issues/4972), with the two ways to fix it. `ACCP` and
   `D16N`/`D34N` went as a PR of their own, [PR #4970](https://github.com/abaplint/abaplint/pull/4970), in the patch;
-  `DF*_DEC` waits for the answer. Blocks the data elements of compiler step 6 for these
+  the rest is option A of #4972, [PR #4978](https://github.com/abaplint/abaplint/pull/4978), in the patch. Blocks the data elements of compiler step 6 for these
   types; the obsolete `DF16_SCL`, `DF34_SCL` and `PREC` may stay refused
 
 ### Invalid syntax to fix, without a check in the compiler
@@ -719,6 +719,7 @@ holds the other upstream commits on `main` up to the last of these.
 | [#4967](https://github.com/abaplint/abaplint/pull/4967) | an inline declaration from a calculation with `b`, `s`, `x` or `xstring` operands, and `**` with a decimal floating point operand (open) |
 | [#4968](https://github.com/abaplint/abaplint/pull/4968) | an inline declaration from a whole-field subfield of `d` or `t` (open) |
 | [#4970](https://github.com/abaplint/abaplint/pull/4970) | a data element of type `ACCP` is `n LENGTH 6`, `D16N` and `D34N` are `DECFLOAT16` and `DECFLOAT34`, part of arcanist123/abaplint#101 (open) |
+| [#4978](https://github.com/abaplint/abaplint/pull/4978) | a data element of type `FLTP` is `f`, `DECFLOAT16`, `DF16_RAW` and `DF16_DEC` are `decfloat16`, `DECFLOAT34`, `DF34_RAW` and `DF34_DEC` are `decfloat34` (option A of #4972), the rest of arcanist123/abaplint#101 (open) |
 
 Released and out of the patch:
 - in 2.120.128: #4874, #4892, #4895, #4896, #4897, #4900, #4903 and #4908

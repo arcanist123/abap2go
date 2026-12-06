@@ -393,7 +393,8 @@ Exit criteria:
   documentation says they do; each cell run on both paths as above
 - [ ] `DESCRIBE FIELD` specified per kind (`spec/describe.md` and its test cases): the type code, the length in
   both modes and the decimals, for every kind and length, also for fields typed through a data element
-  (2026-12-03: specified and run on the generic path for every kind and length; the data elements wait for step 6)
+  (2026-12-03: specified and run on the generic path for every kind and length; the cells with data elements come
+  with the statement, step 10, as a data element is only its type since step 6)
 - [ ] the checks of layer 2 that exist keep passing (no new ones since 2026-11-29: invalid code is undefined); the
   scope pass refuses a program without the Unicode
   flag or without fixed-point arithmetic; `COMPUTE` is typed by abaplint (PR abaplint#4844, in 2.120.125)
@@ -401,8 +402,9 @@ Exit criteria:
   (2026-11-29)
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
   milestone
-- [ ] the transpiler fixtures within the milestone run end to end, the six literal moves as written (five do since
-  2026-12-06)
+- [ ] the transpiler fixtures within the milestone run end to end, the five literal moves into elementary fields as
+  written (they do since 2026-12-06; the sixth, a text key of an `n` component, needs internal tables and is
+  outside the milestone since 2026-12-06)
 - [x] the data-dependent items on elementary fields are settled (see "Data-dependent differences"): `**`, `exp`,
   `log` on `f`, case mapping, `DO n TIMES` and subfield bounds beyond the range of `i` (2026-12-04)
 - [x] CI runs `npm test`
@@ -573,7 +575,7 @@ through the dump, and the lowering imports nothing from abaplint.
      (`describe_field.tsv`, `describe_targets.tsv`), every one passing on the generic path. Not compiled yet; end to end 110
      cells pass, all of them syntax errors, two with the whole field of a `utclong` are refused by abaplint
      (arcanist123/abaplint#93) and every other cell is unsupported. The cells of fields typed through a data element come
-     with the data elements (step 6)
+     with the statement (step 10)
    - what was specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
      and the 72 pending cells (7 conversions, 65 `VALUE` start values). Done 2026-12-03: all of them run on the
      generic path and in the end-to-end runner of `value_literal.tsv`, and no cell of `testdata/pending/` is left.
@@ -620,9 +622,10 @@ through the dump, and the lowering imports nothing from abaplint.
 
 Built in ABAP, after the fixed point of the self-hosted compiler:
 
-6. [ ] **Declarations and moves**: `CONSTANTS`, `TYPES`, every data element and domain of the package, inline
-   declarations, `MOVE`, `CLEAR`, `CONV`, `EXACT`, `abap_true` and `abap_false`, `sy-subrc`; the six
-   transpiler fixtures that move a literal, run as written. Before them, in abaplint, the types the compiler would take over wrongly: an operand after a
+6. [x] **Declarations and moves** (done 2026-12-06): `CONSTANTS`, `TYPES`, every data element and domain of the
+   package, inline declarations, `MOVE`, `CLEAR`, `CONV`, `EXACT`, `abap_true` and `abap_false`, `sy-subrc`; the five
+   transpiler fixtures that move a literal into an elementary field, run as written (the sixth moves a text key into
+   an `n` component of an internal table, outside the milestone since 2026-12-06). Before them, in abaplint, the types the compiler would take over wrongly: an operand after a
    constructor expression (`CONV i( 1 ) + p` typed `i`, arcanist123/abaplint#17), a constant as offset or length
    (arcanist123/abaplint#18) and an inline declaration from a calculation with a text operand (`DATA(x) = i * '2'.`
    typed `i`, arcanist123/abaplint#22). #18 (PR abaplint#4850; the rest is arcanist123/abaplint#24 to #27) and #22
@@ -672,6 +675,17 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `test/constants.test.ts` runs them; 24 waiting transpiler fixtures run end to end now, five of them literal moves
      as written. Refused for now: `CONSTANTS BEGIN OF`, as `DATA BEGIN OF` is, and an attribute constant of a class
      that is not a literal of its own type (it needs a variable of the package)
+   - [x] data elements and domains of the package (2026-12-06): per the keyword documentation a data object typed
+     through a data element has the built-in ABAP type its dictionary type is mapped to, whether the data element
+     names the dictionary type or a domain does, so the dump gives it that type and nothing more is compiled for it.
+     With PR abaplint#4970 and PR abaplint#4978 in the patch, every dictionary type of the documentation's table maps
+     to its ABAP type (before them `FLTP`, the decimal floating point types and `ACCP` did not, see
+     arcanist123/abaplint#101). `test/ddic.test.ts` runs `TYPES`, `CONSTANTS` and `DATA` with `VALUE`, `LIKE`,
+     `CONV`, `EXACT`, `MOVE`, an inline declaration and `CLEAR` with a data element of each of the 33 types, through
+     its domain and with the ABAP type spelled out, and the three give the same text. Refused: the obsolete
+     `DF16_SCL`, `DF34_SCL`, `PREC` and `VARC`. A conversion exit of a domain is never called implicitly
+     ([aot_for_abap.md](aot_for_abap.md), "Conversion exits"); `XSD` on the domains with a form of their own is to be
+     refused with the format options (step 7)
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
 8. [ ] **Arithmetic and predicates**
@@ -722,7 +736,7 @@ Done:
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
   `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.136 since 2026-12-06; the patch holds #4882, #4967,
-  #4968 and #4970 (#4633 and #4635 left it when they were closed on
+  #4968, #4970 and #4978 (#4633 and #4635 left it when they were closed on
   2026-11-29). The PRs that only add
   checks leave the patch as layer 2 takes them over, and #4684 (EXEC SQL and AMDP, which the compiler does not
   compile) is dropped. The fixes the compiler's
@@ -882,7 +896,7 @@ Done:
     variable, so the conversion at run time is tested. ABAP is expected to give only a warning for the snippets as
     written (revised 2026-11-26; first taken for syntax errors), so they are valid code and are to run as written,
     with the same result as through the variable. Since 2026-12-06 five of them run as written; the key of the `n`
-    component waits for internal tables, and none has the status "syntax error" any more
+    component waits for internal tables, outside milestone 1, and none has the status "syntax error" any more
   - a snippet runs to its end (every `ASSERT` holds), or ends with the runtime error or exception its status line
     names (`int` overflow, `100 MOD 0`). 118 of 163 cases run end to end (79 before control flow, 93 before `TRY`,
     94 before the ABAP compiler); the other 45 are marked as waiting for what the compiler refuses first (2026-12-06):
@@ -1053,11 +1067,11 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
   `decfloat34` as direct calls; comparison types chosen at build time; every TSV cell run on both paths
   - a literal that does not convert to its static target, moved by `=` (`i = 'abc'.`), is expected to give only a
     warning: valid code, whose conversion fails at run time as for a variable. Such a move already compiles and
-    raises when it runs, and stays so when its cell is chosen at build time; the six "as written" transpiler fixtures
+    raises when it runs, and stays so when its cell is chosen at build time; the "as written" transpiler fixtures
     are its test cases. Only the literal of a `VALUE` addition that would raise is a syntax error, reported by
     layer 2 (see the first item)
   - their status lines say "syntax error" no more (2026-12-06): five run as written, the sixth waits for internal
-    tables
+    tables, outside milestone 1
 - [ ] the rest of `calculation_contexts.tsv` as its statements are compiled: inline declarations, templates, `CONV`,
   `EXACT`, `ADD` and the others, the result field after an exception (with `TRY`). The expression parser of
   `calculation_test.go` still attaches a leading `-` to its operand; fix it if it is to run these cells too

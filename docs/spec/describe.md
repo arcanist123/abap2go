@@ -29,9 +29,9 @@ expression (`i + 1`) and a function call are not data objects and are syntax err
 
 A data object typed through a data element has the type the data element resolves to, and every result below is that of
 the type: `DESCRIBE` sees `sy-datum` as a `d` and a data element of type `CHAR` and length 20 as a `c` of length 20.
-The cells with data elements come with the data elements (step 6 of the
-milestone), as `HELP-ID` and `EDIT MASK`, which are what tell a data element from its type, are not part of the
-milestone.
+The cells with data elements come with the compiled statement (step 10 of the milestone): to the compiler a data
+element is only its type (step 6), and `HELP-ID` and `EDIT MASK`, which are what tell a data element from its type, are
+not part of the milestone.
 
 The value of the data object makes no difference to any result, neither does the length of a `string` or an `xstring`.
 
@@ -155,7 +155,7 @@ it builds the program and the statement is a constant move.
 - Inline declarations, `DESCRIBE FIELD a TYPE FINAL(t)`, `LENGTH DATA(l) IN BYTE MODE`, `DECIMALS FINAL(d)`: they
   declare a `c` of length 1 for `TYPE` and an `i` for the others. They come with the declarations (step 6 of the
   milestone) and are not part of the cells.
-- The types of data elements (see "The data object"): the cells come with the data elements.
+- The types of data elements (see "The data object"): the cells come with the compiled statement.
 
 ## Compiler status
 
