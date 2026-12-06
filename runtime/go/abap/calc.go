@@ -189,6 +189,15 @@ func MustCalculate[T any](e Expr, dst Type) T {
 	return r.(T)
 }
 
+// MustCalculateExact is CalculateExact for generated code: an error panics.
+func MustCalculateExact[T any](e Expr, dst Type) T {
+	r, err := CalculateExact(e, dst)
+	if err != nil {
+		panic(err)
+	}
+	return r.(T)
+}
+
 // CalculationType is the calculation type of e with a result field of type dst.
 func CalculationType(e Expr, dst Type) CalcType {
 	var s scanState

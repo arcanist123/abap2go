@@ -113,6 +113,10 @@ Every data object the world declares is listed, constants and parameters include
 that a reference names. The built-in `me` and `super` of each class are definitions of their own, of a reference to
 that class and to its superclass.
 
+The type of each constructor expression `CONV` and `EXACT` is a definition too (added 2026-12-06, for the lowering of
+`CONV` and `EXACT`): its token is the token of the type, `#` or the type's name, its name that token, its meta
+`type` and its type the one abaplint gives the expression, the type of the target for `#`.
+
 ### `references.tsv`
 
 | Column | Value |
@@ -121,7 +125,8 @@ that class and to its superclass.
 | `definition` | a definition id |
 
 Every token that names a data object, read or written, has one row, the name in its own declaration included.
-The definition is the one that is visible at that token.
+The definition is the one that is visible at that token. The token of the type of a constructor expression refers to
+the definition of that type (`definitions.tsv`).
 
 ### `types.tsv`
 
