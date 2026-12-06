@@ -115,7 +115,7 @@ index 26a5ecb..42b812c 100644
  }
  exports.SQLSource = SQLSource;
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js
-index 27570f5..7b698a1 100644
+index 27570f5..aeba45c 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/_builtin.js
 @@ -1,15 +1,21 @@
@@ -601,31 +601,7 @@ index 27570f5..7b698a1 100644
          numeric: BuiltinNumericKind.Unary,
          mandatory: {
              "val": new basic_1.NumericGenericType(),
-@@ -742,6 +778,7 @@ BuiltIn.methods = {
-     },
-     "EXP": {
-         counter: BuiltIn.counter++,
-+        floatingPoint: BuiltinFloatingPoint.Binary,
-         numeric: BuiltinNumericKind.Unary,
-         decimalFloating: true,
-         mandatory: {
-@@ -891,6 +928,7 @@ BuiltIn.methods = {
-     },
-     "LOG": {
-         counter: BuiltIn.counter++,
-+        floatingPoint: BuiltinFloatingPoint.Binary,
-         numeric: BuiltinNumericKind.Unary,
-         decimalFloating: true,
-         mandatory: {
-@@ -900,6 +938,7 @@ BuiltIn.methods = {
-     },
-     "LOG10": {
-         counter: BuiltIn.counter++,
-+        floatingPoint: BuiltinFloatingPoint.Binary,
-         numeric: BuiltinNumericKind.Unary,
-         decimalFloating: true,
-         mandatory: {
-@@ -1013,6 +1052,7 @@ BuiltIn.methods = {
+@@ -1013,6 +1049,7 @@ BuiltIn.methods = {
      },
      "RESCALE": {
          counter: BuiltIn.counter++,
@@ -633,7 +609,7 @@ index 27570f5..7b698a1 100644
          numeric: BuiltinNumericKind.Calculation,
          mandatory: {
              "val": new basic_1.NumericGenericType(),
-@@ -1036,6 +1076,7 @@ BuiltIn.methods = {
+@@ -1036,6 +1073,7 @@ BuiltIn.methods = {
      },
      "ROUND": {
          counter: BuiltIn.counter++,
@@ -641,7 +617,7 @@ index 27570f5..7b698a1 100644
          numeric: BuiltinNumericKind.Calculation,
          mandatory: {
              "val": new basic_1.NumericGenericType(),
-@@ -1099,6 +1140,7 @@ BuiltIn.methods = {
+@@ -1099,6 +1137,7 @@ BuiltIn.methods = {
      },
      "SIN": {
          counter: BuiltIn.counter++,
@@ -649,7 +625,7 @@ index 27570f5..7b698a1 100644
          numeric: BuiltinNumericKind.Unary,
          mandatory: {
              "val": new basic_1.NumericGenericType(),
-@@ -1107,6 +1149,7 @@ BuiltIn.methods = {
+@@ -1107,6 +1146,7 @@ BuiltIn.methods = {
      },
      "SINH": {
          counter: BuiltIn.counter++,
@@ -657,15 +633,7 @@ index 27570f5..7b698a1 100644
          numeric: BuiltinNumericKind.Unary,
          mandatory: {
              "val": new basic_1.NumericGenericType(),
-@@ -1115,6 +1158,7 @@ BuiltIn.methods = {
-     },
-     "SQRT": {
-         counter: BuiltIn.counter++,
-+        floatingPoint: BuiltinFloatingPoint.Binary,
-         numeric: BuiltinNumericKind.Unary,
-         decimalFloating: true,
-         mandatory: {
-@@ -1208,6 +1252,7 @@ BuiltIn.methods = {
+@@ -1208,6 +1248,7 @@ BuiltIn.methods = {
      },
      "TAN": {
          counter: BuiltIn.counter++,
@@ -673,7 +641,7 @@ index 27570f5..7b698a1 100644
          numeric: BuiltinNumericKind.Unary,
          mandatory: {
              "val": new basic_1.NumericGenericType(),
-@@ -1216,6 +1261,7 @@ BuiltIn.methods = {
+@@ -1216,6 +1257,7 @@ BuiltIn.methods = {
      },
      "TANH": {
          counter: BuiltIn.counter++,
@@ -681,7 +649,7 @@ index 27570f5..7b698a1 100644
          numeric: BuiltinNumericKind.Unary,
          mandatory: {
              "val": new basic_1.NumericGenericType(),
-@@ -1313,6 +1359,7 @@ BuiltIn.methods = {
+@@ -1313,6 +1355,7 @@ BuiltIn.methods = {
          return: basic_1.IntegerType.get(),
      },
  };

@@ -247,6 +247,18 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! An arithmetic expression or a numeric function as an embedded expression, |{ a + 1 }|: a source of kind
+    "! embedded without options, its expression calculated in the calculation type of its operands
+    "! (docs/spec/templates.md, "Calculated expressions"). 0 with the findings at the statement when a part is not
+    "! compiled.
+    CLASS-METHODS calculated_part
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The embedded expression of the StringTemplateFormatting node formatting with the operand part, a row of the
     "! sources: a source of kind embedded with the options in the order in which they are written. 0 with a finding
     "! at the statement where a value is not compiled.
@@ -4189,6 +4201,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA inner TYPE zabap2g_ir=>ty_ids.
     DATA embedded TYPE i.
     DATA formatting TYPE i.
+    DATA calculation TYPE i.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA with_options TYPE zabap2g_ir=>ty_source.
     DATA part TYPE i.
     DATA parts TYPE zabap2g_ir=>ty_ids.
     DATA pending TYPE string.
@@ -4204,25 +4219,46 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-level = `expression` AND row-kind = `StringTemplateSource`.
         inner = zabap2g_cst=>children( dump = dump node = child ).
         READ TABLE inner INTO embedded INDEX 1.
-        part = source( EXPORTING dump = dump statement = statement node = embedded what = `embedded expression`
-                       CHANGING ir = ir context = context ).
-        IF part = 0.
-          failed = abap_true.
-          CONTINUE.
-        ENDIF.
-        IF is_template_part( EXPORTING dump = dump statement = statement node = embedded part = part ir = ir
-                             CHANGING context = context ) = abap_false.
-          failed = abap_true.
-          CONTINUE.
+        IF is_arithmetic( dump = dump node = embedded ) = abap_true.
+          part = calculated_part( EXPORTING dump = dump statement = statement node = embedded
+                                  CHANGING ir = ir context = context ).
+          IF part = 0.
+            failed = abap_true.
+            CONTINUE.
+          ENDIF.
+        ELSE.
+          part = source( EXPORTING dump = dump statement = statement node = embedded what = `embedded expression`
+                         CHANGING ir = ir context = context ).
+          IF part = 0.
+            failed = abap_true.
+            CONTINUE.
+          ENDIF.
+          IF is_template_part( EXPORTING dump = dump statement = statement node = embedded part = part ir = ir
+                               CHANGING context = context ) = abap_false.
+            failed = abap_true.
+            CONTINUE.
+          ENDIF.
         ENDIF.
         formatting = zabap2g_cst=>direct_child( dump = dump node = child level = `expression`
                                                 kind = `StringTemplateFormatting` ).
         IF formatting <> 0.
+          calculation = 0.
+          IF is_arithmetic( dump = dump node = embedded ) = abap_true.
+            calculation = part.
+          ENDIF.
           part = formatted( EXPORTING dump = dump statement = statement formatting = formatting part = part
                             CHANGING ir = ir context = context ).
           IF part = 0.
             failed = abap_true.
             CONTINUE.
+          ENDIF.
+          IF calculation <> 0.
+            " the calculation itself takes the options, not the text of its value
+            READ TABLE ir-sources INTO value INDEX calculation.
+            READ TABLE ir-sources INTO with_options INDEX part.
+            with_options-base = 0.
+            with_options-expression = value-expression.
+            MODIFY ir-sources FROM with_options INDEX part.
           ENDIF.
         ENDIF.
         add_part( EXPORTING part = part CHANGING ir = ir parts = parts pending = pending ).
@@ -4236,6 +4272,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     id = finish_template( EXPORTING parts = parts pending = pending CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD calculated_part.
+    DATA embedded TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    embedded-expression = arithmetic( EXPORTING dump = dump statement = statement node = node
+                                      CHANGING ir = ir context = context ).
+    IF embedded-expression = 0.
+      RETURN.
+    ENDIF.
+    embedded-kind = `embedded`.
+    embedded-type = `string`.
+    id = zabap2g_ir=>add_source( EXPORTING source = embedded CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD formatted.
@@ -4312,6 +4362,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
           message = |{ what } { text }: only a data object in parentheses is compiled yet|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         ENDIF.
+      ELSEIF ( option = `width` OR option = `decimals` OR option = `exponent` )
+          AND is_arithmetic( dump = dump node = value_node ) = abap_true.
+        " a numeric expression position: calculated with the i the value is converted to
+        CLEAR setting.
+        setting-expression = arithmetic( EXPORTING dump = dump statement = statement node = value_node
+                                         CHANGING ir = ir context = context ).
+        IF setting-expression <> 0.
+          setting-kind = `calculation`.
+          setting-type = `i`.
+          value = zabap2g_ir=>add_source( EXPORTING source = setting CHANGING ir = ir ).
+        ENDIF.
       ELSE.
         value = source( EXPORTING dump = dump statement = statement node = value_node what = what
                         CHANGING ir = ir context = context ).
@@ -4322,7 +4383,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       READ TABLE ir-sources INTO setting INDEX value.
       CASE setting-kind.
-        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field`.
+        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `calculation`.
         WHEN OTHERS.
           message = |{ what } { text }: only a keyword, a literal, a variable or a component is compiled yet|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).

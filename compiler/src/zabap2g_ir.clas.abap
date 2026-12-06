@@ -41,10 +41,13 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! variable, a component, an attribute, a system field, a template or an embedded expression, none calculated ahead
     "! of its use.
     "! An embedded expression with format options, |{ x options }| (kind embedded), is of type string: base the
-    "! operand x, a part as above; arguments its options in the order in which they are written, each with the
-    "! option in lower case as its kind (width, align, ...) and its value as its source: the i literal of the number
-    "! a keyword stands for (docs/spec/templates.md) or of a negative integer in parentheses, or a literal, a
-    "! variable, a component, an attribute or a system field. length: the length of the c, n, d or t field a
+    "! operand x, a part as above, or 0 for an arithmetic expression or a numeric function x, which is expression
+    "! then, calculated in the calculation type of its operands (also without options); arguments its options in the
+    "! order in which they are written, each with the option in lower case as its kind (width, align, ...) and its
+    "! value as its source: the i literal of the number a keyword stands for (docs/spec/templates.md) or of a
+    "! negative integer in parentheses, or a literal, a variable, a component, an attribute or a system field, or for
+    "! width, decimals and exponent an arithmetic expression (kind calculation, type i: expression calculated with
+    "! the i it is converted to). length: the length of the c, n, d or t field a
     "! template of this one expression is assigned to, which ALPHA takes without WIDTH; 0 otherwise.
     "! A string function is a call of the built-in function name (kind string_function): to_upper( val ),
     "! to_lower( val ), find( val sub [off] ) or replace( val sub with [occ] ), of type string, find of type i.

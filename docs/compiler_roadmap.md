@@ -707,6 +707,21 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `SET COUNTRY` (4,514 cells of `template_session.tsv`)
    - [ ] calculations, subfields and calls in an embedded expression, as the value of an option and as an operand of
      `&&`, and `&&=`
+     - [x] calculations (2026-12-06): an arithmetic expression or a numeric function the compiler compiles elsewhere
+       (`abs( )`, `sqrt( )`, `ipow( )`, `strlen( )`, `lines( )`) as an embedded expression, with and without format
+       options, as a source of kind `embedded` with its expression instead of a base (`ZABAP2G_IR`), written as
+       `abap.MustEmbedCalculated`: calculated in the calculation type of its operands, a `p` with the decimals it has
+       in a string ([spec/templates.md](spec/templates.md), "Calculated expressions"). An arithmetic expression as the
+       value of `WIDTH`, `DECIMALS` and `EXPONENT`, the numeric expression positions among the options, is calculated
+       with the `i` it is converted to. Subfields and functions of data objects in these expressions are computed in
+       a closure ahead of the call, so that the parts of a template keep their order. A template inside a template
+       gives the text of its calculation to the options of the outer one. End to end, none differs:
+       `calculation_contexts.tsv` went from 626 to 1,044 cells, `template_options.tsv` from 3,533 to 3,711,
+       `template_session.tsv` from 14,428 to 14,594, `template_numbers.tsv` from 19,716 to 19,730 and
+       `special_calculation.tsv` from 3,129 to 3,138. The template cells still refused are those of the numeric
+       functions not compiled anywhere yet (`sign( )`, `ceil( )`, `floor( )`, `trunc( )`, `frac( )`, `round( )`,
+       `rescale( )`, `nmin( )`, `nmax( )`, step 8)
+     - [ ] subfields, string functions and method calls as embedded expressions and operands of `&&`, and `&&=`
    - [ ] `ALPHA` assigned to a subfield or passed as an actual parameter, with the length of the target
    - [x] `SET COUNTRY` (2026-12-06): the statement as `abap.SetCountry`, with `sy-subrc`; the key is the first three
      characters, a blank first character sets back the user's formats, a key that is not in the setup fixed formats

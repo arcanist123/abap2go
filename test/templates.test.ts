@@ -153,27 +153,56 @@ out->write( n ).`));
   assert.deepEqual(result, { stdout: "0000000042\n000042\n000000\n00000042\n" });
 });
 
-test("calculations, subfields and ALPHA where the length of the target is not known, not compiled yet", () => {
+test("calculations in an embedded expression and as the value of WIDTH, DECIMALS and EXPONENT", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA n TYPE i VALUE 7.
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '7.00'.
+DATA d TYPE decfloat34 VALUE '1.50'.
+DATA e TYPE decfloat34 VALUE '1234.5600'.
+DATA s TYPE string VALUE \`abcd\`.
+DATA t TYPE c LENGTH 4 VALUE '12'.
+DATA r TYPE string.
+
+START-OF-SELECTION.
+  r = |[{ n + 1 }][{ p * 1 }][{ p / 1 }][{ p - p }][{ d * 1 }][{ - n }][{ ( n + 1 ) * 2 }]|.
+  WRITE / r.
+  r = |[{ abs( - n ) }][{ strlen( s ) }][{ sqrt( 16 ) }][{ ipow( base = 2 exp = 10 ) }][{ n / 2 }][{ n DIV 2 }]|.
+  WRITE / r.
+  r = |[{ n + 1 WIDTH = n - 2 ALIGN = RIGHT }][{ p * -1 SIGN = RIGHT }][{ n * 0 ZERO = NO }]|.
+  WRITE / r.
+  r = |[{ n DECIMALS = 7 / 2 }][{ e EXPONENT = 1 + 1 }][{ s WIDTH = strlen( s ) * 2 }]|.
+  WRITE / r.
+  r = |[{ t+0(2) + 1 }][{ strlen( s+1(2) ) }][{ s WIDTH = t+0(1) + 5 }]|.
+  WRITE / r.
+  r = |[{ |{ p * -1 }| WIDTH = 8 ALIGN = RIGHT }][{ |{ p * -1 SIGN = RIGHT }| CASE = UPPER }]|.
+  WRITE / r.`);
+  assert.deepEqual(result, {
+    stdout: "[8][7.000][7][0][1.5][-7][16]\n" +
+      "[7][4][4][1024][4][3]\n" +
+      "[    8][7.000-][]\n" +
+      "[7.0000][12.3456E+02][abcd    ]\n" +
+      "[13][2][abcd  ]\n" +
+      "[  -7.000][7.000-]\n",
+  });
+});
+
+test("subfields and ALPHA where the length of the target is not known, not compiled yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
 DATA c TYPE c LENGTH 5.
 DATA n TYPE i.
 
 START-OF-SELECTION.
-  s = |{ n WIDTH = n + 1 }|.
-  s = |{ n + 1 }|.
   s = |{ s+1(1) }|.
   s = s+1(1) && s.
   c+1(3) = |{ c ALPHA = IN }|.
   s = |{ n ALIGN = ( CONV i( 2 ) ) }|.`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
-  assert.match(refused, /:7:\d+: value of WIDTH n \+ 1: only a literal, a variable, a component or a subfield/);
-  assert.match(refused, /:8:\d+: embedded expression n \+ 1: only a literal, a variable, a component or a subfield/);
-  assert.match(refused, /:9:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
-  assert.match(refused, /:10:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
-  assert.match(refused, /:11:\d+: .*ALPHA assigned to a subfield is not compiled yet/);
-  assert.match(refused, /:12:\d+: value of ALIGN \( CONV i\( 2 \) \): only a keyword, a literal, a variable or a/);
+  assert.match(refused, /:7:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
+  assert.match(refused, /:8:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
+  assert.match(refused, /:9:\d+: .*ALPHA assigned to a subfield is not compiled yet/);
+  assert.match(refused, /:10:\d+: value of ALIGN \( CONV i\( 2 \) \): only a keyword, a literal, a variable or a/);
 });
 
 test("XSD of a data element whose domain has no XML form of its own", () => {
