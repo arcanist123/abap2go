@@ -40,7 +40,7 @@ where a program formats a value. The user settings that the options follow are g
 
 - Embedded expressions whose result is elementary: data objects of the 16 kinds, arithmetic expressions, built-in
   functions of the milestone, `CONV` and `EXACT`. Not part of milestone 1: structures, internal tables, references,
-  method calls and the other constructor expressions.
+  method calls (but for their order of evaluation, below) and the other constructor expressions.
 - Every format option. The options that read customizing are specified in full (decided 2026-11-28): what they read
   (the decimals of a currency, the formats of a country, the rules of a time zone) is a static input of the session,
   taken from the user setup file as the user settings are. The cells name the setup they run with.
@@ -689,6 +689,28 @@ embedded expression, but not an operand after `WHEN`, and it takes no part in an
 -71). `b` is an operand as above, or a chain.
 
 A result longer than a string can hold raises `CX_SY_STRING_SIZE_TOO_LARGE`.
+
+## Order of evaluation
+
+Specified 2026-12-06. The parts of a template and the operands of a chain are evaluated one after the other, from left
+to right, each when its turn comes. Per the keyword documentation, embedded functional methods are not executed before
+the whole expression is evaluated, so a method that changes a data object changes the text of the parts after it only.
+A subfield is taken, and its bounds are checked, when its part is evaluated. The value of a format option is read after
+the embedded expression it formats, and the values one after the other, as they are written.
+
+With `m( CHANGING c )`, which sets `c` to `` `new` `` and returns `` `M` ``, and `n( CHANGING c )`, which sets `c` to 9
+and returns 5, and `s` `` `old` `` and `k` 1 before each line:
+
+| Expression | Text |
+|---|---|
+| `\|{ s }{ m( CHANGING c = s ) }{ s }\|` | `oldMnew` |
+| `s && m( CHANGING c = s ) && s` | `oldMnew` |
+| `\|{ k }{ n( CHANGING c = k ) }{ k }\|` | `159` |
+| `\|{ k WIDTH = 3 }{ n( CHANGING c = k ) WIDTH = k }{ k }\|` | `1  5        9` |
+| `\|{ s+1(2) }{ m( CHANGING c = s ) }{ s+1(2) }\|`, `s` `` `abcdef` `` | `bcMew` |
+
+`a &&= b` is `a = a && b` here as well: `a` is read before `b` is evaluated, so `s &&= m( CHANGING c = s )` makes `s`
+`` `oldM` ``.
 
 ## The static input
 

@@ -186,23 +186,118 @@ START-OF-SELECTION.
   });
 });
 
-test("subfields and ALPHA where the length of the target is not known, not compiled yet", () => {
+test("subfields, string functions and calls as embedded expressions, operands of && and values of options", () => {
+  const result = run("clas", classrun(`DATA s TYPE string VALUE \`abcdef\`.
+DATA c TYPE c LENGTH 6 VALUE 'xyz'.
+DATA n TYPE i VALUE 21.
+DATA r TYPE string.
+r = |[{ s+1(2) }][{ c+1 }][{ s+2(3) WIDTH = 5 ALIGN = RIGHT }]|.
+out->write( r ).
+r = |[{ to_upper( s ) }][{ find( val = s sub = \`d\` ) }][{ to_lower( s+0(2) ) CASE = UPPER }]|.
+out->write( r ).
+r = |[{ zcl_probe=>echo( s ) }][{ zcl_probe=>twice( n ) }][{ zcl_probe=>twice( n ) WIDTH = 4 ALIGN = RIGHT }]|.
+out->write( r ).
+r = s+1(1) && c+2 && to_upper( s ) && zcl_probe=>twice( n ) && zcl_probe=>echo( \`!\` ).
+out->write( r ).
+s = \`ab\`.
+c = '62x'.
+n = 7.
+r = |[{ s WIDTH = zcl_probe=>twice( 2 ) }][{ n WIDTH = c+0(1) ALIGN = (c+1(1)) }][{ s+1 WIDTH = c+0(1) ALIGN = RIGHT }]|.
+out->write( r ).
+r = |[{ zcl_probe=>twice( n ) WIDTH = zcl_probe=>twice( 2 ) ALIGN = CENTER }]|.
+out->write( r ).`).replace(`    INTERFACES if_oo_adt_classrun.`, `    INTERFACES if_oo_adt_classrun.
+    CLASS-METHODS echo IMPORTING text TYPE string RETURNING VALUE(r) TYPE string.
+    CLASS-METHODS twice IMPORTING k TYPE i RETURNING VALUE(r) TYPE i.`).replace(`  METHOD if_oo_adt_classrun~main.`, `  METHOD echo.
+    r = text.
+  ENDMETHOD.
+  METHOD twice.
+    r = k + k.
+  ENDMETHOD.
+  METHOD if_oo_adt_classrun~main.`));
+  assert.deepEqual(result, {
+    stdout: "[bc][yz][  cde]\n" +
+      "[ABCDEF][3][AB]\n" +
+      "[abcdef][42][  42]\n" +
+      "bzABCDEF42!\n" +
+      "[ab  ][     7][     b]\n" +
+      "[ 14 ]\n",
+  });
+});
+
+test("the parts of a template or a chain in the order written: a call changes only the parts after it", () => {
+  const result = run("clas", classrun(`DATA s TYPE string VALUE \`old\`.
+DATA r TYPE string.
+DATA k TYPE i VALUE 1.
+r = |{ s }{ zcl_probe=>m( CHANGING c = s ) }{ s }|.
+out->write( r ).
+s = \`old\`.
+r = s && zcl_probe=>m( CHANGING c = s ) && s.
+out->write( r ).
+s = \`old\`.
+s = s && zcl_probe=>m( CHANGING c = s ).
+out->write( s ).
+s = \`abcdef\`.
+r = |{ s+1(2) }{ zcl_probe=>m( CHANGING c = s ) }{ s+1(2) }|.
+out->write( r ).
+r = |{ k }{ zcl_probe=>n( CHANGING c = k ) }{ k }|.
+out->write( r ).
+k = 1.
+r = |{ k WIDTH = 3 }{ zcl_probe=>n( CHANGING c = k ) WIDTH = k }{ k }|.
+out->write( r ).
+s = \`abc\`.
+r = |{ to_upper( s ) }{ zcl_probe=>m( CHANGING c = s ) }{ to_upper( s ) }|.
+out->write( r ).`).replace(`    INTERFACES if_oo_adt_classrun.`, `    INTERFACES if_oo_adt_classrun.
+    CLASS-METHODS m CHANGING c TYPE string RETURNING VALUE(r) TYPE string.
+    CLASS-METHODS n CHANGING c TYPE i RETURNING VALUE(r) TYPE i.`).replace(`  METHOD if_oo_adt_classrun~main.`, `  METHOD m.
+    c = \`new\`.
+    r = \`M\`.
+  ENDMETHOD.
+  METHOD n.
+    c = 9.
+    r = 5.
+  ENDMETHOD.
+  METHOD if_oo_adt_classrun~main.`));
+  assert.deepEqual(result, { stdout: "oldMnew\noldMnew\noldM\nbcMew\n159\n1  5        9\nABCMNEW\n" });
+});
+
+test("&&= of a subfield, a number, a function and a template, into a string, an i and a c", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA s TYPE string VALUE \`ab\`.
+DATA c TYPE c LENGTH 4 VALUE '62x'.
+DATA n TYPE i VALUE 7.
+DATA r TYPE string.
+
+START-OF-SELECTION.
+  r = \`<\`.
+  r &&= c+2(1).
+  r &&= n.
+  r &&= to_upper( s ).
+  r &&= |{ s+0(1) }>|.
+  WRITE / r.
+  n = -7.
+  n &&= \`1\`.
+  r = |{ n }|.
+  WRITE / r.
+  c = 'ab'.
+  c &&= n.
+  r = c.
+  WRITE / r.`);
+  assert.deepEqual(result, { stdout: "<x7ABa>\n-71\nab-7\n" });
+});
+
+test("ALPHA where the length of the target is not known and a value in parentheses that is not a data object, not compiled yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
 DATA c TYPE c LENGTH 5.
 DATA n TYPE i.
 
 START-OF-SELECTION.
-  s = |{ s+1(1) }|.
-  s = s+1(1) && s.
   c+1(3) = |{ c ALPHA = IN }|.
   s = |{ n ALIGN = ( CONV i( 2 ) ) }|.`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
-  assert.match(refused, /:7:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
-  assert.match(refused, /:8:\d+: s\+1\(1\): only a literal, an elementary variable, a component or a template/);
-  assert.match(refused, /:9:\d+: .*ALPHA assigned to a subfield is not compiled yet/);
-  assert.match(refused, /:10:\d+: value of ALIGN \( CONV i\( 2 \) \): only a keyword, a literal, a variable or a/);
+  assert.match(refused, /:7:\d+: .*ALPHA assigned to a subfield is not compiled yet/);
+  assert.match(refused, /:8:\d+: value of ALIGN \( CONV i\( 2 \) \): only a keyword, a literal, a data object or a call/);
 });
 
 test("XSD of a data element whose domain has no XML form of its own", () => {

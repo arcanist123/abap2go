@@ -343,7 +343,10 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The Go value of a source of kind template: its parts joined (abap.MustJoin), a literal part as its text, a
     "! part of type string as its value and any other as the text of |{ x }| (abap.MustEmbed); a single part, which
-    "! is not of type string, as its text alone. No part is calculated ahead of its use.
+    "! is not of type string, as its text alone. No part is calculated ahead of its use. Where a part is a call, a
+    "! subfield or a string function, or an embedded expression of a call, the template is a closure that computes the
+    "! text of each part in turn, the subfields of a part just before it, so that a call changes only the parts after
+    "! it (docs/spec/templates.md, "Order of evaluation").
     CLASS-METHODS template
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 source    TYPE zabap2g_ir=>ty_source
@@ -353,13 +356,20 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The Go value of a source of kind embedded: abap.MustEmbedWith of its operand with its options, or
     "! abap.MustEmbedCalculated of its expression; a keyword or an i literal as abap.Setting, a calculated value as an
     "! abap.TemplateSetting of type i, any other value as an abap.TemplateSetting of its type, and the length of the
-    "! target as abap.OptionTargetLength. The subfields and functions of its expressions are computed in a closure
-    "! ahead of the call, so that the template keeps the order of its parts.
+    "! target as abap.OptionTargetLength. The subfields and functions of its operand, its values and its expressions
+    "! are computed in a closure ahead of the call, so that the template keeps the order of its parts; where the
+    "! operand or a value is a call, the operand and the values are computed there too, one after the other.
     CLASS-METHODS embedded
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 source    TYPE zabap2g_ir=>ty_source
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
+
+    "! Whether the row id of the sources is a call, or an embedded expression whose operand or a value is one.
+    CLASS-METHODS has_call
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                id         TYPE i
+      RETURNING VALUE(yes) TYPE abap_bool.
 
     "! The Go name of a format option, given in lower case: abap.OptionWidth, abap.OptionXSD, ...
     CLASS-METHODS go_option
@@ -1890,15 +1900,42 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA type_value TYPE string.
     DATA parts TYPE string.
     DATA count TYPE i.
+    DATA ordered TYPE abap_bool.
+    DATA body TYPE ty_strings.
+    DATA name TYPE string.
+    DATA line TYPE string.
+    DATA joined TYPE string.
 
+    ordered = abap_false.
     next = source-arguments.
     WHILE next <> 0.
       READ TABLE ir-arguments INTO argument INDEX next.
       READ TABLE ir-sources INTO part INDEX argument-source.
+      IF part-kind = `substring` OR part-kind = `string_function`
+          OR has_call( ir = ir id = argument-source ) = abap_true.
+        ordered = abap_true.
+      ENDIF.
+      next = argument-next.
+    ENDWHILE.
+    next = source-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      READ TABLE ir-sources INTO part INDEX argument-source.
+      IF ordered = abap_true.
+        hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = body ).
+      ENDIF.
       value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-      IF part-type <> `string`.
-        type_value = go_type_value( part ).
+      IF part-type <> `string` OR part-kind = `substring`.
+        type_value = type_value( EXPORTING ir = ir id = argument-source CHANGING state = state ).
         value = |abap.MustEmbed({ type_value }, { value })|.
+      ENDIF.
+      IF ordered = abap_true AND part-kind <> `literal`.
+        " the text of the part now, before the parts after it
+        state-count = state-count + 1.
+        name = |tp{ state-count }|.
+        line = |{ name } := { value }|.
+        APPEND line TO body.
+        value = name.
       ENDIF.
       IF parts IS INITIAL.
         parts = value.
@@ -1913,11 +1950,45 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       go = |abap.MustJoin({ parts })|.
     ENDIF.
+    IF lines( body ) > 0.
+      joined = concat_lines_of( table = body sep = `; ` ).
+      go = |func() string \{ { joined }; return { go } \}()|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD has_call.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
+
+    yes = abap_false.
+    READ TABLE ir-sources INTO source INDEX id.
+    IF source-kind = `call`.
+      yes = abap_true.
+      RETURN.
+    ENDIF.
+    IF source-kind <> `embedded`.
+      RETURN.
+    ENDIF.
+    IF source-base <> 0.
+      yes = has_call( ir = ir id = source-base ).
+      IF yes = abap_true.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    next = source-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      yes = has_call( ir = ir id = argument-source ).
+      IF yes = abap_true.
+        RETURN.
+      ENDIF.
+      next = argument-next.
+    ENDWHILE.
   ENDMETHOD.
 
   METHOD embedded.
     DATA argument TYPE zabap2g_ir=>ty_argument.
-    DATA operand TYPE zabap2g_ir=>ty_source.
     DATA setting TYPE zabap2g_ir=>ty_source.
     DATA next TYPE i.
     DATA value TYPE string.
@@ -1926,15 +1997,36 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA settings TYPE string.
     DATA hoisted TYPE ty_strings.
     DATA joined TYPE string.
+    DATA ordered TYPE abap_bool.
+    DATA line TYPE string.
 
+    " a call as the operand or a value: each computed in turn, the operand first
+    ordered = abap_false.
+    IF source-base <> 0.
+      ordered = has_call( ir = ir id = source-base ).
+    ENDIF.
+    next = source-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      IF has_call( ir = ir id = argument-source ) = abap_true.
+        ordered = abap_true.
+      ENDIF.
+      next = argument-next.
+    ENDWHILE.
     IF source-base = 0.
       hoist_expr( EXPORTING ir = ir id = source-expression CHANGING state = state lines = hoisted ).
       value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
       go = |abap.MustEmbedCalculated(session, { value }|.
     ELSE.
-      READ TABLE ir-sources INTO operand INDEX source-base.
+      hoist( EXPORTING ir = ir id = source-base CHANGING state = state lines = hoisted ).
       value = operand_at( EXPORTING ir = ir id = source-base CHANGING state = state ).
-      type_value = go_type_value( operand ).
+      type_value = type_value( EXPORTING ir = ir id = source-base CHANGING state = state ).
+      IF ordered = abap_true.
+        state-count = state-count + 1.
+        line = |ev{ state-count } := { value }|.
+        APPEND line TO hoisted.
+        value = |ev{ state-count }|.
+      ENDIF.
       go = |abap.MustEmbedWith(session, { type_value }, { value }|.
     ENDIF.
     next = source-arguments.
@@ -1944,14 +2036,23 @@ CLASS zabap2g_emit IMPLEMENTATION.
       option = go_option( argument-kind ).
       IF setting-kind = `literal` AND setting-type = `i`.
         settings = |{ settings }, abap.Setting({ option }, { setting-value })|.
-      ELSEIF setting-kind = `calculation`.
-        hoist_expr( EXPORTING ir = ir id = setting-expression CHANGING state = state lines = hoisted ).
-        value = expr( EXPORTING ir = ir id = setting-expression CHANGING state = state ).
-        value = |abap.MustCalculate[int32]({ value }, abap.TypeI)|.
-        settings = |{ settings }, abap.TemplateSetting\{Option: { option }, Type: abap.TypeI, Value: { value }\}|.
       ELSE.
-        value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-        type_value = go_type_value( setting ).
+        IF setting-kind = `calculation`.
+          hoist_expr( EXPORTING ir = ir id = setting-expression CHANGING state = state lines = hoisted ).
+          value = expr( EXPORTING ir = ir id = setting-expression CHANGING state = state ).
+          value = |abap.MustCalculate[int32]({ value }, abap.TypeI)|.
+          type_value = `abap.TypeI`.
+        ELSE.
+          hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = hoisted ).
+          value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+          type_value = type_value( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        ENDIF.
+        IF ordered = abap_true.
+          state-count = state-count + 1.
+          line = |ev{ state-count } := { value }|.
+          APPEND line TO hoisted.
+          value = |ev{ state-count }|.
+        ENDIF.
         settings = |{ settings }, abap.TemplateSetting\{Option: { option }, Type: { type_value }, Value: { value }\}|.
       ENDIF.
       next = argument-next.
