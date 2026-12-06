@@ -1,3 +1,11 @@
 # The cells of ../calculation.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
 # line for line, those that differ. Remove a line once its cell passes.
-passes	6834
+passes	6902
+DATA	a + b	b[200]	b[100]	-	i:300
+DATA	a / b	b[1]	i[3]	-	i:0
+DATA	a + a	b[1]	-	-	i:2
+DATA	a / b	s[1]	i[3]	-	i:0
+DATA	a + a	s[1]	-	-	i:2
+DATA	a + a	x4[00000001]	-	-	i:2
+DATA	a + a	xstring[01]	-	-	i:2
+DATA	a ** b	decfloat16[2]	i[10]	-	decfloat16:1.024E+0003

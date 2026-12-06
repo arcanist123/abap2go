@@ -641,6 +641,17 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      from 2,814 to 3,084 passing cells, `calculation_contexts.tsv` from 449 to 524 and `comparison_expr.tsv` from 417
      to 472. Refused for now: a structured or table type, `LET`, and `CONV` and `EXACT` in templates and as actual
      parameters
+   - [x] inline declarations (2026-12-06): `DATA(x) = source.` declares `x` for the whole procedure, as `DATA` does,
+     with the type the dump gives its definition, and moves the source into it; whatever a move compiles as its source
+     compiles here too. `test/inline.test.ts` runs each kind of source. `calculation.tsv` went from 6,834 to 6,902
+     passing cells, `calculation_contexts.tsv` from 524 to 589, `special_calculation.tsv` from 3,084 to 3,129 and
+     `substring.tsv` from 922 to 938; most of the other `DATA` cells of `calculation.tsv` have a numeric function as
+     their source (step 8). 10 cells differ, each by the type abaplint gives the declaration: a calculation with `b`,
+     `s`, `x` or `xstring` operands is typed with the operand's type instead of `i`, `decfloat16 ** i` is typed `f`
+     instead of `decfloat16` (arcanist123/abaplint#99), and `d+0(8)` and `t+0(6)` are typed `n` instead of
+     `d` and `t` (arcanist123/abaplint#100). Refused for now: `FINAL( )`, a declaration in any other statement
+     than a move (`INTO DATA( )`, `CATCH … INTO DATA( )`, …), and `WRITE` of an inline variable, which may have the
+     type of a data element
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
 8. [ ] **Arithmetic and predicates**

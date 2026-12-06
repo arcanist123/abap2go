@@ -1,5 +1,7 @@
 # The cells of ../substring.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
 # line for line, those that differ. Remove a line once its cell passes.
-passes	922
+passes	938
+DATA	a+0(8)	a=d[20240229]	d:[20240229]
+DATA	a+0(6)	a=t[123456]	t:[123456]
 utclong	a(8)	a=utclong[2024-02-29 12:34:56.1234567]	2024-02-29 12:34:56.1234567
 utclong	a+0(8)	a=utclong[2024-02-29 12:34:56.1234567]	2024-02-29 12:34:56.1234567

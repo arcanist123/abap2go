@@ -387,6 +387,14 @@ Valid code mistyped, both merged 2026-11-29: an inline declaration from a signed
 decimals, of length 8 for up to 15 digits (leading zeros not counted) and length 16 above. The compiler types number
 literals itself, with the same lengths.
 
+Valid code mistyped, found 2026-12-06 when inline declarations were compiled (10 cells of `calculation.tsv` and
+`substring.tsv` differ by them):
+- [ ] [arcanist123/abaplint#99](https://github.com/arcanist123/abaplint/issues/99) an inline declaration from a
+  calculation with `b`, `s`, `x` or `xstring` operands is typed with the operand's type instead of `i`, and `**` with
+  a decimal floating point operand is typed `f`
+- [ ] [arcanist123/abaplint#100](https://github.com/arcanist123/abaplint/issues/100) an inline declaration from
+  `d+0(8)`, `d(8)`, `t+0(6)` or `t(6)` is typed `n` instead of the type of the field
+
 ### Invalid syntax to fix, without a check in the compiler
 
 Found 2026-11-26, with 2.120.120 and the patch. Since 2026-11-27 these belong to layer 2 (see "Two layers"): each
