@@ -2,13 +2,14 @@ import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { execFileSync } from "node:child_process";
-import { build, dump } from "../src/build";
+import { compileWithAbap } from "../src/abap_compiler";
+import { dump } from "../src/build";
+import { BuildError } from "../src/errors";
 import { classrun, run, tmp } from "./harness";
 
-// The compiler compiling its own source (docs/compiler_roadmap.md, "The self-hosted compiler", step 4): the report
-// ZABAP2G_MAIN and the classes of compiler/src compiled into one executable, which compiles a root of a dump in its
-// working directory (docs/bootstrap_subset.md, "The entry point"). The first tests run the features its source needed
+// The compiler compiling its own source (docs/compiler_roadmap.md, "The self-hosted compiler", steps 4 and 5): the
+// report ZABAP2G_MAIN and the classes of compiler/src compiled into one executable, which compiles a root of a dump in
+// its working directory (docs/bootstrap_subset.md, "The entry point"). The first tests run the features its source needed
 // last: IS INITIAL, the result of READ TABLE after the key, and templates and chains as actual parameters.
 
 const COMPILER = path.join(__dirname, "..", "..", "compiler");
@@ -80,30 +81,20 @@ ENDIF.`).replace(`    INTERFACES if_oo_adt_classrun.`, `    INTERFACES if_oo_adt
   assert.deepEqual(result, { stdout: "n = 7\nx-7\ntab\n" });
 });
 
-/** Runs the compiled compiler in dir on root and returns main.go, or the text of refused.txt. */
-function compileIn(exe: string, dir: string, root: string): { go?: string; refused?: string } {
-  fs.writeFileSync(path.join(dir, "compile.tsv"), `root\tcells\n${root}\t\n`);
-  for (const file of ["main.go", "refused.txt"]) {
-    fs.rmSync(path.join(dir, file), { force: true });
-  }
-  execFileSync(exe, [], { cwd: dir, timeout: 300_000 });
-  const read = (file: string) => fs.existsSync(path.join(dir, file)) ? fs.readFileSync(path.join(dir, file), "utf-8") : undefined;
-  return { go: read("main.go"), refused: read("refused.txt") };
-}
+// The fixed point (docs/bootstrap_subset.md, "The seed"): the seed binary, built from compiler/seed/main.go, compiles
+// the compiler's source into that same Go. The binary of what it writes is then the seed binary itself, so each later
+// stage writes it again. When this fails after a change of compiler/src, `npm run seed` writes the seed again.
 
-test("the compiled compiler compiles its own source into the same Go", () => {
-  const out = fs.mkdtempSync(path.join(tmp, "self-"));
+test("the seed compiles the compiler's source into the seed", () => {
+  const work = fs.mkdtempSync(path.join(tmp, "self-"));
   try {
-    const exe = build({ inputs: [COMPILER], root: "ZABAP2G_MAIN", out: path.join(out, "stage1"), linkRuntime: true });
-    const stage1 = fs.readFileSync(path.join(out, "stage1", "cmd", "zabap2g_main", "main.go"), "utf-8");
-    const work = path.join(out, "work");
     dump([COMPILER], work);
-    const stage2 = compileIn(exe, work, "ZABAP2G_MAIN");
-    assert.equal(stage2.refused, undefined);
-    assert.ok(stage2.go === stage1, "the compiled compiler writes other Go for its own source");
-    assert.deepEqual(compileIn(exe, work, "ZNOPE"),
-      { go: undefined, refused: "root ZNOPE: no program or class of that name in the packages\n" });
+    const go = compileWithAbap(work, "ZABAP2G_MAIN", false);
+    assert.ok(go === fs.readFileSync(path.join(COMPILER, "seed", "main.go"), "utf-8"),
+      "the seed is not what the compiler writes for its own source: run npm run seed");
+    assert.throws(() => compileWithAbap(work, "ZNOPE", false),
+      (e: unknown) => e instanceof BuildError && e.message === "root ZNOPE: no program or class of that name in the packages");
   } finally {
-    fs.rmSync(out, { recursive: true, force: true });
+    fs.rmSync(work, { recursive: true, force: true });
   }
 });

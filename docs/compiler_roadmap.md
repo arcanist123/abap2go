@@ -50,9 +50,9 @@ frontend (abaplint, the checks of `src/check/`, the scope pass and the dump writ
 bring it closer is out of scope, abaplint work included, other than fixes of valid code that its own source or the
 tests of today need.
 
-**The route.** The ABAP compiler first runs on the open-abap transpiler (`@abaplint/transpiler`, on Node) and is
-built with abap2go once abap2go compiles its source. The transpiler is a bootstrap tool only: no compiled program
-depends on it, and it goes when the compiler is self-hosted. The TypeScript compiler (`src/lower*.ts`, `src/ir.ts`,
+**The route.** The ABAP compiler first ran on the open-abap transpiler (`@abaplint/transpiler`, on Node) and is
+built with abap2go since abap2go compiles its source. The transpiler was a bootstrap tool only: no compiled program
+depended on it, and it went when the compiler was self-hosted (2026-12-06). The TypeScript compiler (`src/lower*.ts`, `src/ir.ts`,
 `src/emit_go.ts`) was frozen from 2026-12-04 and deleted on 2026-12-05, once the ABAP compiler was level with it.
 
 **The compiler's own source** is written in a small subset of ABAP, so that the runtime and the compiler need little
@@ -63,7 +63,7 @@ functions, `SPLIT … INTO TABLE` and `concat_lines_of( )`, `IF`, `CASE`, `WHILE
 field symbols, inheritance and instances other than those of the exception class, hashed tables, inline
 declarations, `c` other than `abap_bool`. The subset grows only when the compiler's code needs a feature, never in
 advance. The compiler is a function from the dump's files to the Go source: it reads and writes no file and keeps no
-state. On the transpiler a Node script calls it with the files; once compiled, the report `ZABAP2G_MAIN` does, reading
+state. On the transpiler a Node script called it with the files; compiled, the report `ZABAP2G_MAIN` does, reading
 the dump and writing the Go source with the dataset statements under fixed names, so that the compiled compiler is an
 ordinary ABAP root ([bootstrap_subset.md](bootstrap_subset.md), "The entry point", decided 2026-12-05).
 
@@ -199,7 +199,7 @@ Steps, in this order; each leaves `npm test` passing:
          `target = concat_lines_of( table = itab sep = sep )`, with operands of type `string` and a standard table of
          `string`. 411 of the 413 cells of `itab.tsv` and 41 of the 43 of `structure.tsv` pass end to end, none
          differs; the four left need `&&` and `abap_false`, which come with step 4
-4. [ ] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
+4. [x] **The subset compiled**: the ABAP compiler compiles every feature of the subset, each with its cells end to
    end, until it compiles its own source. Each item goes through the runtime, the dump where the lowering needs more
    of it, and the ABAP compiler, as in step 3. In this order, the features most of the source uses first:
    - [x] the entry point written down (2026-12-05): the report `ZABAP2G_MAIN` instead of a static method called
@@ -227,7 +227,7 @@ Steps, in this order; each leaves `npm test` passing:
      INTO` a reference to a class with subclasses, references as other operands or parameters, attributes of other
      than elementary types, `CLASS-DATA`, an instance constructor inherited from a superclass, and instance methods
      other than the constructor
-   - [ ] the rest of the elementary subset: `abap_bool` with `abap_true` and `abap_false`, `&&`, string templates,
+   - [x] the rest of the elementary subset: `abap_bool` with `abap_true` and `abap_false`, `&&`, string templates,
      `to_upper( )`, `to_lower( )`, `find( )` and `replace( )`, each with its cells end to end, and the four cells of
      `structure.tsv` and `itab.tsv` that wait for `&&` and `abap_false` (they pass with `&&`)
      - [x] `abap_bool` (2026-12-06): every report and every class declares `abap_bool`, `abap_true` and
@@ -276,15 +276,21 @@ Steps, in this order; each leaves `npm test` passing:
      source was rewritten where it went beyond the subset: no `sy-tabix`, `LOOP … WHERE` or `DELETE … WHERE`, no
      component as a `CHANGING` actual parameter, no call as an actual parameter or in a template, no subfield in a
      template. `test/self_hosting.test.ts` runs the new features and the compiler compiled by itself
-5. [ ] **The fixed point**: the compiler on the transpiler compiles its source to Go (stage 1), that binary compiles
-   the source again (stage 2), and the binary of stage 2 compiles it a third time (stage 3); stages 2 and 3 write the
-   same Go. CI checks it. From then on the compiler is built by itself, from a binary kept for the purpose, and the
-   transpiler is no longer used.
+5. [x] **The fixed point** (done 2026-12-06): the compiler on the transpiler compiles its source to Go (stage 1),
+   that binary compiles the source again (stage 2), and the binary of stage 2 compiles it a third time (stage 3);
+   stages 2 and 3 write the same Go. CI checks it. From then on the compiler is built by itself, from its seed, and
+   the transpiler is no longer used.
    - [x] stage 2 writes the same Go as stage 1 (2026-12-06), byte for byte, so stage 3 does too: the compiled
      compiler is level with the transpiled one on its own source. `test/self_hosting.test.ts` checks it (stage 1 on
      the transpiler, stage 2 on its binary, about 40 seconds); the binary compiles its own dump in about 9 seconds
-   - [ ] the compiler built by itself: a binary kept for the purpose, `abap2go build` calling it instead of the
-     transpiled compiler, and the transpiler removed
+   - [x] the compiler built by itself (2026-12-06): from its seed, the Go source it writes for itself, kept in
+     `compiler/seed` and built by `npm run build` ([bootstrap_subset.md](bootstrap_subset.md), "The seed"), rather
+     than a binary. `abap2go build` and the tests run the seed binary in the dump folder (`src/abap_compiler.ts`),
+     `npm run seed` writes the seed again after a change of the compiler, and `test/self_hosting.test.ts` checks that
+     the seed binary compiles the source into the seed. The transpiler, its host and `@abaplint/transpiler-cli` and
+     `@abaplint/runtime` are removed; the test of the dump's reader runs the report `ZABAP2G_ROUNDTRIP`
+     (`test/abap_roundtrip`), compiled by abap2go. The tests of the ABAP compiler and of the self-hosting take about
+     30 seconds, those of the programs about 2.5 minutes
 
 After the fixed point, milestone 1 goes on with step 6, in ABAP only.
 
