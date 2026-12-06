@@ -406,7 +406,8 @@ data element of every built-in dictionary type):
   compiled with the wrong type and nothing reports it. `ACCP` resolves to `c` instead of `n`. `D16N` and `D34N`, the
   codes of `DECFLOAT16` and `DECFLOAT34`, are unknown. `FloatingPointType` was built on upstream by #4871 and #4891,
   which map it to `f`, or to `decfloat34` at length 34, inside calculations, so `DF16_RAW` calculates in `f`. The open
-  question goes upstream before the PR: whether `FloatingPointType` is to stay a type of its own. `ACCP` and
+  question, whether `FloatingPointType` is to stay a type of its own, is upstream as
+  [#4972](https://github.com/abaplint/abaplint/issues/4972), with the two ways to fix it. `ACCP` and
   `D16N`/`D34N` went as a PR of their own, [PR #4970](https://github.com/abaplint/abaplint/pull/4970), in the patch;
   `DF*_DEC` waits for the answer. Blocks the data elements of compiler step 6 for these
   types; the obsolete `DF16_SCL`, `DF34_SCL` and `PREC` may stay refused
