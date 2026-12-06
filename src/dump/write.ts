@@ -150,14 +150,17 @@ class Writer {
   }
 
   private definition(variable: abaplint.TypedIdentifier): string {
-    const k = key(variable);
+    // the name and the type too: abaplint declares the built-in data objects at one position, me and super again for
+    // each class, with the class's type
+    const type = this.type(variable.getType());
+    const k = `${key(variable)}|${variable.getName().toLowerCase()}|${type}`;
     let id = this.definitionIds.get(k);
     if (id === undefined) {
       id = String(this.definitions.length + 1);
       this.definitionIds.set(k, id);
       this.definitions.push({
-        id, name: variable.getName().toLowerCase(), token: this.tokenAt.get(k) ?? "",
-        meta: variable.getMeta().join(","), type: this.type(variable.getType()),
+        id, name: variable.getName().toLowerCase(), token: this.tokenAt.get(key(variable)) ?? "",
+        meta: variable.getMeta().join(","), type,
       });
     }
     return id;
@@ -287,6 +290,8 @@ function typeRow(type: abaplint.AbstractType): Row {
     return row("decfloat34");
   } else if (type instanceof BasicTypes.UTCLongType) {
     return row("utclong");
+  } else if (type instanceof BasicTypes.ObjectReferenceType) {
+    return { kind: "ref", length: "", decimals: "", text: type.getIdentifierName().toUpperCase() };
   }
   return { kind: "other", length: "", decimals: "", text: type.toText(0) };
 }

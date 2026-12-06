@@ -402,7 +402,7 @@ ${body}`)).refused ?? "";
   assert.match(refused(`TRY.
     n = 1.
   CATCH cx_root INTO DATA(o).
-ENDTRY.`), /CATCH \.\.\. INTO is not compiled yet/);
+ENDTRY.`), /CATCH \.\.\. INTO DATA\(o\): only a reference variable is compiled as the target yet/);
   assert.match(refused(`TRY.
     n = 1.
   CATCH BEFORE UNWIND cx_root.

@@ -42,7 +42,7 @@ func main() {
 			session.Try(func() string {
 				abap.Compute(&v_r, abap.Binary(abap.OpDivide, abap.Operand(abap.TypeI, int32(1)), abap.Operand(abap.TypeI, int32(0))), abap.TypeI)
 				return ""
-			}, [][]string{{"CX_SY_ZERODIVIDE"}}, func(k int) string {
+			}, [][]string{{"CX_SY_ZERODIVIDE"}}, func(k int, x *abap.Exception) string {
 				switch k {
 				case 0:
 					out.Write(abap.MustConvert[string](abap.TypeC(4), lit1, abap.TypeString), "")

@@ -15,7 +15,7 @@ const Retry = "retry"
 // Try runs one TRY control structure and returns the jump that left it ("" when it ended normally).
 //
 // body is the TRY block. catches holds, per CATCH clause in order, the exception classes it catches: the classes
-// named and all their subclasses, upper case. handler runs CATCH clause k with the exception; cleanup is the
+// named and all their subclasses, upper case. handler runs CATCH clause k with the exception x; cleanup is the
 // CLEANUP block, nil without one. body and handler return "" to go on after ENDTRY, Retry (handler only) to run the
 // TRY block again, or a jump of the generated code (EXIT, CONTINUE or CHECK of a loop outside the TRY), which Try
 // returns.
@@ -23,22 +23,22 @@ const Retry = "retry"
 // sy-index is set back to its value at the start of the TRY block before a CATCH or CLEANUP block runs, and when
 // RETRY runs it again: an exception or a RETRY that leaves a loop sets it back as the end of the loop does, and only
 // loops change it.
-func (s *Session) Try(body func() string, catches [][]string, handler func(k int) string, cleanup func()) string {
+func (s *Session) Try(body func() string, catches [][]string, handler func(k int, x *Exception) string, cleanup func()) string {
 	index := s.Sy.Index
 	for {
-		k, jump := s.tryBlock(body, catches, cleanup)
+		k, x, jump := s.tryBlock(body, catches, cleanup)
 		if k < 0 {
 			return jump
 		}
-		if jump = handler(k); jump != Retry {
+		if jump = handler(k, x); jump != Retry {
 			return jump
 		}
 		s.Sy.Index = index
 	}
 }
 
-// tryBlock runs the TRY block: k is the CATCH clause that caught an exception, -1 if none was raised.
-func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func()) (k int, jump string) {
+// tryBlock runs the TRY block: k is the CATCH clause that caught the exception x, -1 if none was raised.
+func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func()) (k int, x *Exception, jump string) {
 	index := s.Sy.Index
 	depth := len(s.handlers)
 	s.handlers = append(s.handlers, catches)
@@ -52,7 +52,7 @@ func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func(
 		if !ok || e.uncaught {
 			panic(r)
 		}
-		k = catching(catches, e.Class)
+		k, x = catching(catches, e.Class), e
 		if k < 0 && !s.handled(e.Class) {
 			panic(e) // nobody catches it: the program ends, no CLEANUP runs
 		}
@@ -62,7 +62,7 @@ func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func(
 			panic(e)
 		}
 	}()
-	return -1, body()
+	return -1, nil, body()
 }
 
 // cleanup runs a CLEANUP block. The handlers of the TRYs around it do not apply inside it: an exception it does
@@ -77,7 +77,7 @@ func (s *Session) cleanup(cleanup func()) {
 		s.handlers = saved
 		if r := recover(); r != nil {
 			if e, ok := r.(*Exception); ok {
-				panic(&Exception{Class: e.Class, uncaught: true})
+				panic(&Exception{Class: e.Class, Object: e.Object, uncaught: true})
 			}
 			panic(r)
 		}

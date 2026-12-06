@@ -1,11 +1,14 @@
 package abap
 
-// Exception is a class-based exception raised by a statement, such as CX_SY_CONVERSION_OVERFLOW. Generated code
-// panics with it; a TRY that catches the class recovers it (Session.Try), otherwise the program ends with a runtime
-// error.
+// Exception is a class-based exception raised by a statement, such as CX_SY_CONVERSION_OVERFLOW, or by RAISE
+// EXCEPTION (Raise). Generated code panics with it; a TRY that catches the class recovers it (Session.Try), otherwise
+// the program ends with a runtime error.
 type Exception struct {
 	// Class is the exception class name, upper case.
 	Class string
+	// Object is the instance of the exception class, a pointer to the struct generated code declares for the class;
+	// nil for an exception the runtime raises, whose instance CATCH ... INTO creates (Caught).
+	Object any
 	// uncaught is set when the exception left a CLEANUP block: nothing catches it any more.
 	uncaught bool
 }

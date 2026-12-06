@@ -21,6 +21,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A call is the functional call of a static method (kind call): method its row of the methods, arguments the
     "! first of the actual parameters, one for each parameter of the method in the order of its IMPORTING and CHANGING
     "! parameters; its type is that of the RETURNING parameter.
+    "! A reference is a variable of type ref, REF TO an exception class: class its row of the classes. me is the
+    "! variable me of an instance method. An attribute is the instance attribute base->name of the reference base
+    "! (kind attribute): base a row of the sources, name the whole name, its type that of the attribute.
     "! A function is abs( ), sqrt( ) or strlen( ) of a single data object as an operand of a comparison of data
     "! objects (IRFunction): expression the call, its type that of the result. A result is the operand of CASE that is
     "! an arithmetic expression (IRResult): expression the expression. Both are calculated ahead of their use.
@@ -42,6 +45,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES reference TYPE abap_bool.
       TYPES method TYPE i.
       TYPES arguments TYPE i.
+      TYPES class TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -73,6 +77,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - loop: LOOP AT variable INTO target [FROM index] with the list body; index 0 without FROM.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
     "!   dropped.
+    "! - raise: RAISE EXCEPTION TYPE of the exception class at row class of the classes: a new instance, its
+    "!   constructor value called with the arguments (value 0 for none), raised.
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.
@@ -89,17 +95,20 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES target TYPE i.
       TYPES index TYPE i.
       TYPES arguments TYPE i.
+      TYPES class TYPE i.
     TYPES END OF ty_statement.
     TYPES ty_statements TYPE STANDARD TABLE OF ty_statement WITH EMPTY KEY.
 
     "! A branch of an if, a case or a try, with its list body. next: the next branch, 0 for the last. condition: that
     "! of an IF or ELSEIF; of a WHEN, the first of the comparisons operand = value of its values, chained by their
     "! next. classes: the exception classes a CATCH clause catches, upper case, sorted and separated by commas.
+    "! target: the reference of CATCH ... INTO, a row of the sources, 0 without INTO.
     TYPES BEGIN OF ty_branch.
       TYPES next TYPE i.
       TYPES condition TYPE i.
       TYPES body TYPE i.
       TYPES classes TYPE string.
+      TYPES target TYPE i.
     TYPES END OF ty_branch.
     TYPES ty_branches TYPE STANDARD TABLE OF ty_branch WITH EMPTY KEY.
 
@@ -182,21 +191,31 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A static method of a global class, compiled because the root calls it, directly or through other methods.
     "! class and name: upper case. parameters: the first of the chain of its IMPORTING and CHANGING parameters, in
     "! the order of the definition, each a variable of the sources passed by reference; returning: the variable of its
-    "! RETURNING parameter, 0 for none. body: the list of its statements.
+    "! RETURNING parameter, 0 for none. body: the list of its statements. instance: of the instance constructor of
+    "! an exception class, its row of the classes, whose instance the method gets as me; 0 for a static method.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
+      TYPES instance TYPE i.
       TYPES parameters TYPE i.
       TYPES returning TYPE i.
       TYPES body TYPE i.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
 
+    "! An exception class whose instances the root creates or catches into a reference: name upper case, attributes
+    "! the first of the chain of its instance attributes and those it inherits, each a variable of the sources.
+    TYPES BEGIN OF ty_class.
+      TYPES name TYPE string.
+      TYPES attributes TYPE i.
+    TYPES END OF ty_class.
+    TYPES ty_classes TYPE STANDARD TABLE OF ty_class WITH EMPTY KEY.
+
     "! One root. kind: report or classrun. name: upper case. line_size: LINE-SIZE of REPORT, 0 when not given.
     "! blocks: of a report, the lists of the START-OF-SELECTION blocks in the order they run, the first one holding the
     "! statements before any event keyword; of a classrun (a class implementing IF_OO_ADT_CLASSRUN), one list, the
     "! body of IF_OO_ADT_CLASSRUN~MAIN. structures: the number of structured types, whose components are components.
-    "! tables: the table types. methods: the static methods the root calls.
+    "! tables: the table types. methods: the methods the root calls. classes: the exception classes.
     TYPES BEGIN OF ty_ir.
       TYPES kind TYPE string.
       TYPES name TYPE string.
@@ -213,6 +232,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES tables TYPE ty_tables.
       TYPES arguments TYPE ty_arguments.
       TYPES methods TYPE ty_methods.
+      TYPES classes TYPE ty_classes.
     TYPES END OF ty_ir.
 
     "! A new empty list.

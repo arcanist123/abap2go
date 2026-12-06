@@ -16,7 +16,7 @@ func main() {
 			session.Try(func() string {
 				abap.Compute(&v_i, abap.Binary(abap.OpDivide, abap.Operand(abap.TypeI, int32(1)), abap.Operand(abap.TypeI, v_i)), abap.TypeI)
 				return ""
-			}, [][]string{{"CX_SY_ZERODIVIDE"}}, func(k int) string {
+			}, [][]string{{"CX_SY_ZERODIVIDE"}}, func(k int, x *abap.Exception) string {
 				switch k {
 				case 0:
 					sub1T, sub1 := abap.Substring(abap.TypeC(4), v_c, int32(1), int32(1), true)

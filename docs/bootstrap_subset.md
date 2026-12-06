@@ -166,6 +166,22 @@ root the compiler refuses (`BuildError` and `notCompiled` today); the host reads
 only the report does, once (above, "The entry point"). The runtime has to provide `CX_ROOT`, `CX_NO_CHECK` and the
 instance of the class to that extent.
 
+**How an exception runs (compiled since 2026-12-06).** Each exception class the root raises or catches into a
+reference is a Go struct of its instance attributes, those of its superclasses first, with a function that creates an
+instance with every attribute initial; a reference is a pointer to it, `nil` for the initial reference. Per the ABAP
+keyword documentation, and as `test/exceptions.test.ts` expects:
+- `RAISE EXCEPTION TYPE cx EXPORTING …` creates the instance, calls the instance constructor as a method with `me` as
+  its first parameter and the actual parameters bound as those of a static method, and raises the instance. A class
+  without an instance constructor is created and raised as it is. `super->constructor( )` does nothing, as the
+  classes of the built-in library have no instance constructor; one inherited from a user class is refused.
+- The exception carries its object through the TRY blocks it leaves, their CLEANUP blocks included. `CATCH … INTO
+  ref` sets `ref` only when that clause catches; another clause leaves it as it was. The reference is of the class
+  caught, which has no subclasses, so the object is always of the reference's class. An exception the runtime raises
+  has no object until it is caught into a reference, which then gets a new instance.
+- `ref->attr` is the attribute of the object; through the initial reference it ends the program with the
+  uncatchable `OBJECTS_OBJREF_NOT_ASSIGNED`, which no `CATCH` handles. `me->attr` in the instance constructor is the
+  attribute of the object being created. An attribute named without `me->` is refused.
+
 ## Statements
 
 | Statement | Cells it needs |
