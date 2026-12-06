@@ -300,6 +300,13 @@ is self-hosted, a change runs the tests of what it touches: its own `test/*.test
 statements it compiles (`CELLS_TABLES`). After the fixed point the compiler runs as a Go binary instead of on the
 transpiler, and the run time of the tests is investigated then, starting from what the transpiled compiler costs per
 program of cells.
+- [x] investigated (2026-12-06): the compiled compiler took 100 to 275 seconds for a program of 2,000 cells, nearly
+  all of it in `ZABAP2G_CST=>TOKEN_NODE`, which found the node of a token by a walk down from the root of its file
+  through the children one by one, once for every variable a statement names: quadratic in the length of the program.
+  The dump's reader now keeps the node of each token (`ZABAP2G_DUMP`, the column `node` of the tokens), and a program
+  of cells takes about 5 seconds to compile; every cell table runs in about 4 minutes with six programs at a time,
+  instead of about an hour. The ABAP compiler is still the largest part (about half of the time of the cells), then
+  the frontend and `go build`
 
 ## Milestone 1: elementary fields, correct
 

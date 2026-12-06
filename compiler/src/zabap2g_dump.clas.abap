@@ -39,13 +39,16 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
-    "! A row of tokens.tsv. definition: the data object the token names (references.tsv), 0 for none.
+    "! A row of tokens.tsv. definition: the data object the token names (references.tsv), 0 for none. node: the node of
+    "! level token that holds it (nodes.tsv), 0 for none, so that a token's place in the syntax tree is found without a
+    "! walk from the root of its file.
     TYPES BEGIN OF ty_token.
       TYPES file TYPE i.
       TYPES row TYPE i.
       TYPES col TYPE i.
       TYPES text TYPE string.
       TYPES definition TYPE i.
+      TYPES node TYPE i.
     TYPES END OF ty_token.
     TYPES ty_tokens TYPE STANDARD TABLE OF ty_token WITH EMPTY KEY.
 
@@ -458,7 +461,16 @@ CLASS zabap2g_dump IMPLEMENTATION.
         READ TABLE dump-sources INTO source INDEX token-file.
         source-root = expected.
         MODIFY dump-sources FROM source INDEX token-file.
-      ELSE.
+      ENDIF.
+      " the nodes come depth first, so the first leaf of a token is the one a walk down from the root finds
+      IF node-level = `token`.
+        READ TABLE dump-tokens INTO token INDEX node-first.
+        IF sy-subrc = 0 AND token-node = 0.
+          token-node = expected.
+          MODIFY dump-tokens FROM token INDEX node-first.
+        ENDIF.
+      ENDIF.
+      IF node-parent <> 0.
         READ TABLE dump-nodes INTO above INDEX node-parent.
         IF above-last_child = 0.
           above-first_child = expected.

@@ -157,39 +157,13 @@ CLASS zabap2g_cst IMPLEMENTATION.
   ENDMETHOD.
   METHOD token_node.
     DATA row TYPE zabap2g_dump=>ty_token.
-    DATA source TYPE zabap2g_dump=>ty_source.
-    DATA node TYPE zabap2g_dump=>ty_node.
-    DATA child TYPE i.
-    DATA found TYPE abap_bool.
 
+    " the dump's reader keeps the node of each token, a walk down from the root of the file costs as much as the file
     id = 0.
     READ TABLE dump-tokens INTO row INDEX token.
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
-    READ TABLE dump-sources INTO source INDEX row-file.
-    IF source-root = 0.
-      RETURN.
-    ENDIF.
-    " down from the root of the file, always into the child whose tokens hold the token
-    id = source-root.
-    READ TABLE dump-nodes INTO node INDEX id.
-    WHILE node-level <> `token`.
-      child = node-first_child.
-      found = abap_false.
-      WHILE child <> 0 AND found = abap_false.
-        READ TABLE dump-nodes INTO node INDEX child.
-        IF node-first <= token AND node-last >= token.
-          found = abap_true.
-        ELSE.
-          child = node-next_sibling.
-        ENDIF.
-      ENDWHILE.
-      IF found = abap_false.
-        id = 0.
-        RETURN.
-      ENDIF.
-      id = child.
-    ENDWHILE.
+    id = row-node.
   ENDMETHOD.
 ENDCLASS.
