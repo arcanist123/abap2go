@@ -135,6 +135,13 @@ class Writer {
           if (token !== undefined) {
             this.reference(token, this.definition(ref.resolved));
           }
+        } else if (ref.referenceType === abaplint.ReferenceType.InferredType
+            && ref.resolved instanceof abaplint.TypedIdentifier) {
+          // the type of a constructor expression, CONV or EXACT, at the token of its type: # or the type's name
+          const token = this.tokenAt.get(key(ref.position));
+          if (token !== undefined) {
+            this.reference(token, this.definition(ref.resolved, "type"));
+          }
         }
       }
       scope.getChildren().forEach(walk);
@@ -149,18 +156,18 @@ class Writer {
     }
   }
 
-  private definition(variable: abaplint.TypedIdentifier): string {
+  private definition(variable: abaplint.TypedIdentifier, meta?: string): string {
     // the name and the type too: abaplint declares the built-in data objects at one position, me and super again for
     // each class, with the class's type
     const type = this.type(variable.getType());
-    const k = `${key(variable)}|${variable.getName().toLowerCase()}|${type}`;
+    const k = `${key(variable)}|${variable.getName().toLowerCase()}|${type}|${meta ?? ""}`;
     let id = this.definitionIds.get(k);
     if (id === undefined) {
       id = String(this.definitions.length + 1);
       this.definitionIds.set(k, id);
       this.definitions.push({
         id, name: variable.getName().toLowerCase(), token: this.tokenAt.get(key(variable)) ?? "",
-        meta: variable.getMeta().join(","), type,
+        meta: meta ?? variable.getMeta().join(","), type,
       });
     }
     return id;

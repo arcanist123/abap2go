@@ -42,10 +42,14 @@ const conversion: Table = {
   },
 };
 
+/** Why a cell of EXACT that is a syntax error with static types is not run. */
+const INVALID_EXACT = "EXACT between these static types is a syntax error: invalid ABAP, undefined (docs/aot_for_abap.md)";
+
 /**
  * Whether `EXACT` between operands of these types is a syntax error with static types: the pairs that raise
  * CX_SY_CONVERSION_EXACT_NOT_SUP with a generic operand, and a utclong into a c too short for any time stamp, which
- * raises CX_SY_CONVERSION_DATA_LOSS then (docs/spec/exact.md).
+ * raises CX_SY_CONVERSION_DATA_LOSS then (docs/spec/exact.md). With the static types of the cells that is invalid
+ * ABAP, which abap2go does not check: its result is undefined (docs/aot_for_abap.md, "Valid input is assumed").
  */
 function exactRefused(source: string, target: string, want: string): boolean {
   const c = /^c(\d+)$/.exec(target);
@@ -71,6 +75,9 @@ const exact: Table = {
     const a = `a_${n}`;
     const r = `r_${n}`;
     const { type, value: start } = typed(target);
+    if (exactRefused(source, type, want)) {
+      return { notRun: INVALID_EXACT };
+    }
     const setup = operand(a, source, unbracket(value));
     setup.push(declare(r, type));
     if (start !== undefined) {
@@ -79,24 +86,28 @@ const exact: Table = {
     return {
       setup,
       tested: [`${r} = EXACT #( ${a} ).`],
-      want: exactRefused(source, type, want) ? "SYNTAX" : undefined,
       outcome: run => run.end === "" ? run.value(r) : start !== undefined ? `${run.end},${run.value(r)}` : run.end,
     };
   },
 };
 
-// source type, target type, OK or the syntax check's verdict on `EXACT` between them
+// source type, target type, OK or the syntax check's verdict on `EXACT` between them: a statement the syntax check
+// accepts compiles, and runs to its end or raises an exception of EXACT, which the initial value of the source may
+// well do (an initial c is no hexadecimal number)
 const exactSyntax: Table = {
   columns: 3,
   expected: 1,
   cell([source, target], want, n): Cell {
+    if (want === "SYNTAX:NOT_COMPATIBLE") {
+      return { notRun: INVALID_EXACT };
+    }
     const a = `a_${n}`;
     const r = `r_${n}`;
     return {
       setup: [declare(a, source), declare(r, target)],
       tested: [`${r} = EXACT #( ${a} ).`],
-      want: want === "SYNTAX:NOT_COMPATIBLE" ? "SYNTAX" : "OK",
-      outcome: run => run.end === "" ? "OK" : run.end,
+      want: "OK",
+      outcome: run => run.end === "" || run.end.startsWith("EXC:") ? "OK" : run.end,
     };
   },
 };
@@ -111,6 +122,10 @@ const calculation: Table = {
   expected: 1,
   cell(cols, want, n): Cell {
     const [target, expression] = cols;
+    if (want === "SYNTAX" && expression.startsWith("EXACT ")) {
+      // an f in the expression or as the type (docs/spec/calculation.md, "EXACT"), which abap2go does not check
+      return { notRun: "EXACT of a calculation with an f is a syntax error: invalid ABAP, undefined (docs/aot_for_abap.md)" };
+    }
     const r = `r_${n}`;
     const setup: string[] = [];
     const names: string[] = [];

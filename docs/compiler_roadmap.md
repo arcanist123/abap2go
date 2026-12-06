@@ -629,6 +629,18 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
    2026-11-29). Since 2026-11-29 the rest is fixed too: an inline declaration from a signed or parenthesised
    calculation (arcanist123/abaplint#36, PR abaplint#4863, in 2.120.126) and the operand after `EXACT` (PR
    abaplint#4896, in the patch)
+   - [x] `CONV` and `EXACT` (2026-12-06): `CONV type( x )` and `EXACT type( x )` of an elementary type, `#` included,
+     wherever a data object or an operand of an arithmetic expression stands: a source of kind `conversion`, computed
+     ahead of its statement into a Go variable of its type, by `abap.MustConvert` and `abap.MustConvertExact` for a
+     data object `x` and by `abap.MustCalculate` and `abap.MustCalculateExact` for an arithmetic expression, with the
+     type as its result. The dump gives the type at the token of the type ([dump_format.md](dump_format.md)).
+     `CONV f( )` is a statically typed `f` for the order of a NaN. `test/constructors.test.ts` runs them in each
+     position. End to end, 5,866 cells of `exact_conversion.tsv`, 3,154 of `exact_extra.tsv`, 6,686 of
+     `exact_target.tsv` and 539 of `exact_syntax.tsv` pass, and none differs; the cells of a pair that `EXACT` refuses
+     with static types are invalid ABAP and not run ([spec/exact.md](spec/exact.md)). `special_calculation.tsv` went
+     from 2,814 to 3,084 passing cells, `calculation_contexts.tsv` from 449 to 524 and `comparison_expr.tsv` from 417
+     to 472. Refused for now: a structured or table type, `LET`, and `CONV` and `EXACT` in templates and as actual
+     parameters
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
 8. [ ] **Arithmetic and predicates**

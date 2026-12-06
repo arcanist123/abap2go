@@ -408,7 +408,16 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state TYPE ty_state
                 lines TYPE ty_strings.
 
-    "! The temporary of a subfield, a function or a result.
+    "! CONV or EXACT, a source of kind conversion, computed ahead of its use into a temporary of its Go type: the
+    "! move of a data object (abap.MustConvert, abap.MustConvertExact) or the calculation of an arithmetic
+    "! expression with its type as the result (abap.MustCalculate, abap.MustCalculateExact).
+    CLASS-METHODS conversion
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
+    "! The temporary of a subfield, a function, a result or a conversion.
     CLASS-METHODS temporary
       IMPORTING id          TYPE i
                 state       TYPE ty_state
@@ -1738,16 +1747,19 @@ CLASS zabap2g_emit IMPLEMENTATION.
         op = go_compare( row-op ).
         READ TABLE ir-sources INTO left INDEX row-left.
         READ TABLE ir-sources INTO right INDEX row-right.
-        IF ( left-kind = `variable` OR left-kind = `component` ) AND left-type = `f`
-            AND ( right-kind = `variable` OR right-kind = `component` ) AND right-type = `f`.
-          " a NaN orders two statically typed f otherwise than other data objects (docs/spec/special_values.md)
-          a = operand( EXPORTING source = left CHANGING state = state ).
-          b = operand( EXPORTING source = right CHANGING state = state ).
-          go = |(abap.CompareFloat({ a }, { b }) { op } 0)|.
-          RETURN.
-        ENDIF.
         hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        IF ( left-kind = `variable` OR left-kind = `component` OR left-kind = `conversion` ) AND left-type = `f`
+            AND ( right-kind = `variable` OR right-kind = `component` OR right-kind = `conversion` )
+            AND right-type = `f`.
+          " a NaN orders two statically typed f, CONV f( ) included, otherwise than other data objects
+          " (docs/spec/special_values.md)
+          a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+          b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
+          go = |(abap.CompareFloat({ a }, { b }) { op } 0)|.
+          go = relational( hoisted = hoisted go = go ).
+          RETURN.
+        ENDIF.
         ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
         a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
         tb = type_value( EXPORTING ir = ir id = row-right CHANGING state = state ).
@@ -1834,7 +1846,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA source TYPE zabap2g_ir=>ty_source.
 
     READ TABLE ir-sources INTO source INDEX id.
-    IF source-kind = `substring` OR source-kind = `function` OR source-kind = `result`.
+    IF source-kind = `substring` OR source-kind = `function` OR source-kind = `result`
+        OR source-kind = `conversion`.
       go = temporary( id = id state = state ).
     ELSEIF source-kind = `call`.
       go = call( EXPORTING ir = ir source = source CHANGING state = state ).
@@ -2158,11 +2171,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDWHILE.
       RETURN.
     ENDIF.
-    IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
+    IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`
+        AND source-kind <> `conversion`.
       RETURN.
     ENDIF.
     READ TABLE state-temporaries WITH TABLE KEY source = id TRANSPORTING NO FIELDS.
     IF sy-subrc = 0.
+      RETURN.
+    ENDIF.
+    IF source-kind = `conversion`.
+      conversion( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
       RETURN.
     ENDIF.
     IF source-kind <> `substring`.
@@ -2210,6 +2228,44 @@ CLASS zabap2g_emit IMPLEMENTATION.
     line = |{ name }T, { name } := { line }|.
     APPEND line TO lines.
     line = |_, _ = { name }T, { name }|.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD conversion.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA entry TYPE ty_temporary.
+    DATA name TYPE string.
+    DATA type TYPE string.
+    DATA to TYPE string.
+    DATA from TYPE string.
+    DATA value TYPE string.
+    DATA exact TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    " the subfields and conversions of the argument first
+    hoist_expr( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
+    type = go_type( source ).
+    to = go_type_value( source ).
+    IF source-value = `EXACT`.
+      exact = `Exact`.
+    ENDIF.
+    READ TABLE ir-expressions INTO row INDEX source-expression.
+    IF row-kind = `operand`.
+      from = type_value( EXPORTING ir = ir id = row-source CHANGING state = state ).
+      value = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+      line = |abap.MustConvert{ exact }[{ type }]({ from }, { value }, { to })|.
+    ELSE.
+      value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
+      line = |abap.MustCalculate{ exact }[{ type }]({ value }, { to })|.
+    ENDIF.
+    state-count = state-count + 1.
+    name = |cv{ state-count }|.
+    entry-source = id.
+    entry-name = name.
+    INSERT entry INTO TABLE state-temporaries.
+    line = |{ name } := { line }|.
     APPEND line TO lines.
   ENDMETHOD.
 

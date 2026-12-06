@@ -20,7 +20,9 @@ there.
 | [`exact_syntax.tsv`](../../runtime/go/abap/testdata/exact_syntax.tsv) | 756 | every pair of 27 source and 28 target types with static types: accepted, refused, or a warning |
 
 The first three run on the generic path (`runtime/go/abap/exact_test.go`, `abap.ConvertExact`) and end to end
-(`test/cells/`); `exact_syntax.tsv` runs end to end. A `p` field holding bytes that are no packed number (`@x1A2B3C`),
+(`test/cells/`); `exact_syntax.tsv` runs end to end. End to end the operands have static types, so a cell of a pair
+that `EXACT` refuses (below) is a syntax error: invalid ABAP, which abap2go does not check and whose result is
+undefined ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"), and it is not run. A `p` field holding bytes that are no packed number (`@x1A2B3C`),
 or a negative zero, can only be written into a `p` by casting or overlaying bytes, which is outside the milestone
 ([storage.md](storage.md)): those 388 cells are not run, and an `EXACT` of a `p` in abap2go never meets an invalid
 value.

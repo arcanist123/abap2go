@@ -29,6 +29,15 @@ var (
 	errInexactFltp = &Exception{Class: CxConversionInexactFltp}
 )
 
+// MustConvertExact is ConvertExact for generated code, EXACT dst( v ) calculated ahead of its use: an error panics.
+func MustConvertExact[T any](src Type, v any, dst Type) T {
+	r, err := ConvertExact(src, v, dst)
+	if err != nil {
+		panic(err)
+	}
+	return r.(T)
+}
+
 // ConvertExact is EXACT dst( v ) for v of type src. A pair of the same type is the move, unchecked. A pair whose
 // values are always lost raises CX_SY_CONVERSION_EXACT_NOT_SUP; otherwise the source must hold a valid value, one
 // that suits the target, and the move must keep it. On an exception the value is nil: the target keeps its value.
