@@ -36,7 +36,6 @@ lv_n20 = lv_t.
 ASSERT lv_n20 = '56789012345678901234'.
 
 *** from text: every digit kept, also after blanks, signs and punctuation
-* waits: string templates
 DATA lv_t TYPE c LENGTH 30.
 DATA lv_n TYPE n LENGTH 5.
 DATA lv_s TYPE string.
@@ -165,7 +164,6 @@ ADD 5 TO lv_n3.
 ASSERT lv_n3 = '015'.
 
 *** division by zero and a p target too short
-* waits: abap_true and abap_false
 DATA lv_n TYPE n LENGTH 5 VALUE '12345'.
 DATA lv_zero TYPE n LENGTH 3.
 DATA lv_i TYPE i VALUE 7.
@@ -242,8 +240,7 @@ ls = VALUE #( lt[ k = lv_text ] OPTIONAL ).
 ASSERT ls-k = '00010'.
 
 *** READ TABLE and table expression: a text key is converted to the n component, with the literal as written
-* syntax error
-* waits: literals checked against the target type at build time
+* waits: structures and internal tables
 TYPES: BEGIN OF ty, k TYPE n LENGTH 5, END OF ty.
 DATA lt TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
 DATA lt_s TYPE SORTED TABLE OF ty WITH UNIQUE KEY k.
@@ -279,7 +276,7 @@ LOOP AT lt INTO ls WHERE k = 'x10'.
 ENDLOOP.
 
 *** string templates
-* waits: string templates
+* waits: format options of string templates
 DATA lv_n TYPE n LENGTH 5 VALUE '00123'.
 DATA lv_n3 TYPE n LENGTH 3 VALUE '012'.
 ASSERT |[{ lv_n }]| = `[00123]`.

@@ -4,7 +4,6 @@
 * again for ABAP, and some differ from the source test. Format: test/transpiler.test.ts.
 
 *** +, -, *, /, DIV and MOD exact above 2^53, / rounds half away from zero
-* waits: string templates
 DATA lv_a TYPE int8.
 DATA lv_b TYPE int8 VALUE 2.
 DATA lv_r TYPE int8.
@@ -77,7 +76,6 @@ lv_r /= 3.
 ASSERT |{ lv_r }| = `3002399751580329`.
 
 *** division by zero is CX_SY_ZERODIVIDE and keeps the target, 0 / 0 is 0, text that is no number, also 1E3
-* waits: CLEAR
 DATA lv_text TYPE string.
 DATA lv_a TYPE int8 VALUE 7.
 DATA lv_b TYPE int8.
@@ -118,8 +116,6 @@ ENDTRY.
 ASSERT lv_count = 5.
 
 *** division by zero is CX_SY_ZERODIVIDE and keeps the target, 0 / 0 is 0, text that is no number, also 1E3, with the literal as written
-* syntax error
-* waits: literals checked against the target type at build time
 DATA lv_a TYPE int8 VALUE 7.
 DATA lv_b TYPE int8.
 DATA lv_r TYPE int8 VALUE 5.
@@ -157,7 +153,6 @@ ENDTRY.
 ASSERT lv_count = 5.
 
 *** from text: sign last and blanks above 2^53, plus sign, empty
-* waits: string templates
 DATA lv_r TYPE int8.
 lv_r = '9007199254740993-'.
 ASSERT |{ lv_r }| = `-9007199254740993`.
@@ -169,7 +164,7 @@ lv_r = ''.
 ASSERT lv_r = 0.
 
 *** to c with the sign last, string, p, decfloat34 and f above 2^53
-* waits: string templates
+* waits: format options of string templates
 DATA lv_a TYPE int8.
 DATA lv_c TYPE c LENGTH 24.
 DATA lv_s TYPE string.
@@ -189,7 +184,7 @@ lv_f = lv_a.
 ASSERT |{ lv_f STYLE = SCIENTIFIC }| = `-9.007199254740992E+15`.
 
 *** string templates: WIDTH, NUMBER = RAW, above 2^53
-* waits: string templates
+* waits: format options of string templates
 DATA lv_a TYPE int8 VALUE -1234.
 ASSERT |{ lv_a }| = `-1234`.
 ASSERT |[{ lv_a WIDTH = 8 }]| = `[-1234   ]`.

@@ -91,13 +91,16 @@ START-OF-SELECTION.
   assert.deepEqual(result, { stdout: "ok\n" });
 });
 
-test("a string literal longer than its c constant is refused", () => {
+test("a string literal longer than its c constant is converted to it", () => {
+  // per the ABAP keyword documentation the literal after VALUE is converted by the conversion rules
   const result = run("prog", `REPORT zprobe.
 CONSTANTS two TYPE c LENGTH 1 VALUE \`XY\`.
 DATA flag TYPE c LENGTH 1.
+DATA s TYPE string.
 
 START-OF-SELECTION.
-  flag = two.`);
-  assert.ok(result.refused?.includes("only a constant declared with CONSTANTS and a literal of its own type is compiled yet"),
-    JSON.stringify(result));
+  flag = two.
+  s = flag.
+  WRITE / s.`);
+  assert.deepEqual(result, { stdout: "X\n" });
 });

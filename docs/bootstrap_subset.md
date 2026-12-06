@@ -139,7 +139,8 @@ So the compiler needs nothing of its own for flags: the type is a `c LENGTH 1` o
 filled up with blanks as the conversion from `string` to `c` does, and `VALUE abap_true` starts a variable with
 the constant's value. The flags of two objects are of two types of equal technical properties, so a flag is passed
 to a parameter typed with the `abap_bool` of another class. The cell programs of the rule tables start with the
-same lines. The built-in data objects `abap_true` and `abap_false` stay refused.
+same lines. The compiler's own source does not use the built-in constants `abap_true` and `abap_false`; the
+compiler compiles them for other programs since 2026-12-06.
 
 A table component is an operand like any table: `APPEND w TO dump-nodes`, `READ TABLE dump-tokens INTO token INDEX n`,
 `lines( dump-files )`. Cells: none of their own; the operations below name theirs, `structure.tsv` those with table
