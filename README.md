@@ -1,17 +1,24 @@
 # abap2go
 
-An ahead-of-time (AOT) compiler for ABAP, written in TypeScript and emitting Go. It compiles ABAP from abapGit
-packages into standalone native executables, with no ABAP application
-server and no JavaScript runtime. A database, embedded or external, is allowed.
+An ahead-of-time (AOT) compiler for ABAP, written in ABAP and emitting Go. It compiles ABAP from abapGit packages
+into standalone native executables, with no ABAP application server and no JavaScript runtime. A database, embedded
+or external, is allowed.
 
-The ABAP is parsed and syntax-checked by [abaplint](https://github.com/abaplint/abaplint). For hosting (list
+The compiler is self-hosted: it compiles its own source, and it is built from the Go source it writes for itself.
+The ABAP is parsed and syntax-checked by [abaplint](https://github.com/abaplint/abaplint), in a TypeScript frontend
+that writes the program as a dump of plain files ([docs/dump_format.md](docs/dump_format.md)); the compiler reads the
+dump and writes Go. For hosting (list
 processing, the console, the build layout, later the database, LUW and locks) the design follows
 [open-steamgate](https://github.com/oisee/open-steamgate).
 
-Status: first steps. Small programs compile, as a report or as an `if_oo_adt_classrun` console class: elementary
-`DATA`, moves, arithmetic, `strlen( )` and offset/length access, `IF`, `CASE`, `DO` and `WHILE`, `TRY`, `ASSERT`,
-`WRITE` and `out->write( )`, each in the forms listed in [docs/compiler_roadmap.md](docs/compiler_roadmap.md). Every
-other construct is refused at build time.
+Status: early. Programs compile as a report or as an `if_oo_adt_classrun` console class, with global classes with
+static methods and class-based exceptions (`RAISE EXCEPTION`, `TRY`, `CATCH`). Compiled are: `DATA`, `CONSTANTS` and
+`TYPES` of elementary types, flat structures and standard and sorted tables; moves, inline declarations `DATA( )`,
+`CONV` and `EXACT`, arithmetic, offset/length access; `IF`, `CASE`, `DO`, `WHILE`, `ASSERT`; the table statements
+`APPEND`, `INSERT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP` and `lines( )`; string templates, `&&`, `SPLIT … INTO TABLE`,
+`concat_lines_of( )` and a few string functions; the dataset statements; `WRITE` of strings and `out->write( )`. Each
+in the forms listed in [docs/compiler_roadmap.md](docs/compiler_roadmap.md); every other construct is refused at build
+time. The next step is milestone 1: every operation on elementary fields, with the results of ABAP's rule tables.
 
 ## Motivation
 
@@ -36,8 +43,9 @@ The design follows from this:
 
 ## What is in the repository
 
-- `src/` - the compiler
-- `compiler/` - the compiler written in ABAP, from the dump to Go (`src/`), and its seed (`seed/`): the Go source it
+- `src/` - the frontend and the build driver, in TypeScript: loading the packages, abaplint's syntax check and the
+  checks that go beyond it (`check/`, `scope/`), the dump writer (`dump/`), and the command line
+- `compiler/` - the compiler, written in ABAP, from the dump to Go (`src/`), and its seed (`seed/`): the Go source it
   writes for itself, from which it is built (`npm run seed` writes it again after a change of `src/`)
 - `runtime/go/` - the Go runtime of compiled programs: ABAP's types, conversion, calculation and comparison rules and
   output formatting
@@ -45,15 +53,18 @@ The design follows from this:
   the runtime raises
 - `examples/` - a report and a console class
 - `test/` - tests: the checks before the compiler (`check/`, `scope/`), end-to-end tests that build and run small
-  programs, and the cells of the rule tables compiled and run (`cells/`)
+  programs, the self-hosting (the seed compiles the compiler's source into the seed), and the cells of the rule
+  tables compiled and run (`cells/`)
 - `patches/`, `scripts/` - the abaplint fixes that are not released yet, and the script that collects them
 - `docs/` - design, specification and status:
   - [aot_for_abap.md](docs/aot_for_abap.md): the design, its guiding principle and its decisions
   - [compiler_roadmap.md](docs/compiler_roadmap.md): the critical path (the specification of ABAP's conversion,
     comparison and calculation rules) and the compiler's status
+  - [bootstrap_subset.md](docs/bootstrap_subset.md): the subset of ABAP the compiler's own source is written in
+  - [dump_format.md](docs/dump_format.md): the files between the frontend and the compiler
   - [spec/](docs/spec/): the rules for [conversion](docs/spec/conversion.md),
-    [calculation](docs/spec/calculation.md), [comparison](docs/spec/comparison.md) and
-    [string templates](docs/spec/templates.md)
+    [calculation](docs/spec/calculation.md), [comparison](docs/spec/comparison.md),
+    [string templates](docs/spec/templates.md), [structures and internal tables](docs/spec/tables.md) and more
   - [abaplint_roadmap.md](docs/abaplint_roadmap.md): the work in abaplint, a line of its own
   - [open-abap-roadmap.md](docs/open-abap-roadmap.md): the work items in open-abap-core
   - [open-steamgate-notes.md](docs/open-steamgate-notes.md): measurements of open-steamgate's Go backend, the closest
