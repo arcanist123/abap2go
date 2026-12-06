@@ -102,7 +102,7 @@ holds text literals in UTF-8, and the runtime converts them:
 |---|---|---|
 | `string` | all text | `c` of any other length, `n`, `x`, `xstring`, `d`, `t` |
 | `i` | ids, counts, positions, offsets | `int8`, `b`, `s`, `p`, `f`, decfloat, `utclong` |
-| `abap_bool` | flags, with `abap_true` and `abap_false` | `c LENGTH 1` declared otherwise, `xsdbool( )`, `boolc( )` |
+| `abap_bool` | flags, with `abap_true` and `abap_false`, declared by each object itself (below) | `c LENGTH 1` declared otherwise, `xsdbool( )`, `boolc( )`, those of the type pool `ABAP` |
 | structure | `TYPES BEGIN OF … END OF`, components of the three types above, or of a table type below (added 2026-12-05) | nested structures, `INCLUDE TYPE` |
 | standard table | `TYPE STANDARD TABLE OF … WITH EMPTY KEY`, line `string` or a structure without table components | `WITH DEFAULT KEY`, a key of its own |
 | sorted table | `TYPE SORTED TABLE OF … WITH UNIQUE KEY …` or `WITH NON-UNIQUE KEY …`, line a structure without table components, key components of type `string` or `i` | hashed tables, secondary keys, `table_line` as key |
@@ -110,6 +110,23 @@ holds text literals in UTF-8, and the runtime converts them:
 Every data object has one of these types, declared in the classes' own `TYPES`: no DDIC types (`string_table`
 included) and no generic types (`any`, `data`, `clike`, `csequence`, `STANDARD TABLE`) in parameters. Not in the
 subset: references other than `cx` of the report (above, "The entry point"), field symbols, data references, enumerations, `LIKE`, ranges tables.
+
+**`abap_bool` is declared, not taken from the type pool (decided 2026-12-06).** Every report starts, right after
+`REPORT`, and every class's `PUBLIC SECTION` starts with the same three declarations, which hide those of the type
+pool `ABAP`:
+
+```abap
+TYPES abap_bool TYPE c LENGTH 1.
+CONSTANTS abap_true TYPE abap_bool VALUE `X`.
+CONSTANTS abap_false TYPE abap_bool VALUE ` `.
+```
+
+So the compiler needs nothing of its own for flags: the type is a `c LENGTH 1` of `TYPES`, the constants are
+`CONSTANTS` with a string literal, which the compiler turns into a text field literal of the constant's length,
+filled up with blanks as the conversion from `string` to `c` does, and `VALUE abap_true` starts a variable with
+the constant's value. The flags of two objects are of two types of equal technical properties, so a flag is passed
+to a parameter typed with the `abap_bool` of another class. The cell programs of the rule tables start with the
+same lines. The built-in data objects `abap_true` and `abap_false` stay refused.
 
 A table component is an operand like any table: `APPEND w TO dump-nodes`, `READ TABLE dump-tokens INTO token INDEX n`,
 `lines( dump-files )`. Cells: none of their own; the operations below name theirs, `structure.tsv` those with table

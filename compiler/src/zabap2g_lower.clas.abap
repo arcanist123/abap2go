@@ -3,6 +3,11 @@
 "! all the findings together, as the TypeScript compiler does.
 CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
+    "! The flag type of the subset, declared by each class itself instead of taken from the type pool ABAP.
+    TYPES abap_bool TYPE c LENGTH 1.
+    CONSTANTS abap_true TYPE abap_bool VALUE `X`.
+    CONSTANTS abap_false TYPE abap_bool VALUE ` `.
+
     "! Lowers an executable program, the object at that row of objects.tsv. Only START-OF-SELECTION is compiled,
     "! explicit or implicit, in one or more blocks.
     CLASS-METHODS report
@@ -3068,6 +3073,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA value_node TYPE i.
     DATA constant_node TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
+    DATA value_row TYPE zabap2g_dump=>ty_node.
+    DATA value_token TYPE zabap2g_dump=>ty_token.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA value_tokens TYPE i.
+    DATA arrow TYPE i.
     DATA name TYPE string.
     DATA text TYPE string.
     DATA message TYPE string.
@@ -3103,16 +3113,38 @@ CLASS zabap2g_lower IMPLEMENTATION.
       text = to_upper( text ).
       IF text <> `VALUE IS INITIAL`.
         constant_node = zabap2g_cst=>direct_child( dump = dump node = value_node level = `expression` kind = `Constant` ).
-        IF constant_node = 0.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
-          message = |{ text }: only a literal is compiled as VALUE yet|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-          RETURN.
-        ENDIF.
-        statement-value = constant( EXPORTING dump = dump statement = node constant = constant_node
-                                    CHANGING ir = ir context = context ).
-        IF statement-value = 0.
-          RETURN.
+        IF constant_node <> 0.
+          statement-value = constant( EXPORTING dump = dump statement = node constant = constant_node
+                                      CHANGING ir = ir context = context ).
+          IF statement-value = 0.
+            RETURN.
+          ENDIF.
+        ELSE.
+          " VALUE name or VALUE class=>name of a constant (VALUE abap_true): the constant's literal
+          READ TABLE dump-nodes INTO value_row INDEX value_node.
+          value_tokens = value_row-last - value_row-first.
+          IF value_tokens = 3.
+            arrow = value_row-last - 1.
+            READ TABLE dump-tokens INTO value_token INDEX arrow.
+            IF value_token-text = `=>`.
+              value_tokens = 1.
+            ENDIF.
+          ENDIF.
+          READ TABLE dump-tokens INTO value_token INDEX value_row-last.
+          IF value_tokens = 1 AND value_token-definition <> 0.
+            statement-value = variable( EXPORTING dump = dump statement = node token = value_row-last
+                                        CHANGING ir = ir context = context ).
+            IF statement-value = 0.
+              RETURN.
+            ENDIF.
+            READ TABLE ir-sources INTO value_source INDEX statement-value.
+          ENDIF.
+          IF value_tokens <> 1 OR value_token-definition = 0 OR value_source-kind <> `literal`.
+            text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+            message = |{ text }: only a literal or a constant is compiled as VALUE yet|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+          ENDIF.
         ENDIF.
       ENDIF.
     ENDIF.
@@ -6115,6 +6147,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO literal INDEX id.
     READ TABLE dump-types INTO type INDEX definition-type.
+    " a string literal that fits a c constant becomes a text field literal of the constant's length, filled up with
+    " blanks as the conversion from string to c does (CONSTANTS abap_true TYPE abap_bool VALUE `X`)
+    IF literal-type = `string` AND type-kind = `c` AND strlen( literal-value ) <= type-length.
+      WHILE strlen( literal-value ) < type-length.
+        literal-value = literal-value && ` `.
+      ENDWHILE.
+      literal-type = `c`.
+      literal-length = type-length.
+      MODIFY ir-sources FROM literal INDEX id.
+    ENDIF.
     IF literal-type <> type-kind OR literal-length <> type-length.
       id = 0.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).

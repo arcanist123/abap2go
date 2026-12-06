@@ -3,6 +3,11 @@
 "! row is 0, an empty value "". The values are unescaped.
 CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
+    "! The flag type of the subset, declared by each class itself instead of taken from the type pool ABAP.
+    TYPES abap_bool TYPE c LENGTH 1.
+    CONSTANTS abap_true TYPE abap_bool VALUE `X`.
+    CONSTANTS abap_false TYPE abap_bool VALUE ` `.
+
     "! One file of the dump: its name (objects.tsv, ...) and its text.
     TYPES BEGIN OF ty_file.
       TYPES name TYPE string.
