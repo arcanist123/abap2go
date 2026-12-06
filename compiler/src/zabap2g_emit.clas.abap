@@ -350,6 +350,14 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
+    "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustFind or
+    "! abap.MustReplace of its operands, converted to string and i.
+    CLASS-METHODS string_function
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                source    TYPE zabap2g_ir=>ty_source
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
     "! The Go call of a static method, a source of kind call: a variable is passed by reference, as a pointer,
     "! anything else as a pointer to a copy.
     CLASS-METHODS call
@@ -1771,6 +1779,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = call( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSEIF source-kind = `template`.
       go = template( EXPORTING ir = ir source = source CHANGING state = state ).
+    ELSEIF source-kind = `string_function`.
+      go = string_function( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSE.
       go = operand( EXPORTING source = source CHANGING state = state ).
     ENDIF.
@@ -1807,6 +1817,52 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       go = |abap.MustJoin({ parts })|.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD string_function.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
+    DATA count TYPE i.
+    DATA value TYPE string.
+    DATA args TYPE string.
+    DATA required TYPE i.
+    DATA optional TYPE string VALUE `0, false`.
+
+    CASE source-name.
+      WHEN `find`.
+        required = 2.
+      WHEN `replace`.
+        required = 3.
+      WHEN OTHERS.
+        required = 1.
+    ENDCASE.
+    next = source-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      count = count + 1.
+      IF count > required.
+        value = to_i( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        optional = |{ value }, true|.
+      ELSE.
+        value = to_string( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        IF args IS INITIAL.
+          args = value.
+        ELSE.
+          args = |{ args }, { value }|.
+        ENDIF.
+      ENDIF.
+      next = argument-next.
+    ENDWHILE.
+    CASE source-name.
+      WHEN `to_upper`.
+        go = |abap.ToUpper({ args })|.
+      WHEN `to_lower`.
+        go = |abap.ToLower({ args })|.
+      WHEN `find`.
+        go = |abap.MustFind({ args }, { optional })|.
+      WHEN OTHERS.
+        go = |abap.MustReplace({ args }, { optional })|.
+    ENDCASE.
   ENDMETHOD.
 
   METHOD call.
@@ -2013,6 +2069,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD hoist.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
     DATA base TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE ty_temporary.
     DATA off TYPE string.
@@ -2028,6 +2086,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO source INDEX id.
+    IF source-kind = `string_function`.
+      " the subfields of its operands
+      next = source-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = lines ).
+        next = argument-next.
+      ENDWHILE.
+      RETURN.
+    ENDIF.
     IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
       RETURN.
     ENDIF.

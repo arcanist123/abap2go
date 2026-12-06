@@ -276,3 +276,28 @@ func replaceStatementCell(t *testing.T, cols []string, want string) string {
 	}
 	return statementOutcome(ops, want, nil, r.Subrc)
 }
+
+// MustFind and MustReplace give what Find and ReplaceSub give and panic with their exception.
+func TestMustFindReplace(t *testing.T) {
+	val, sub := FromUTF8("abcabc"), FromUTF8("bc")
+	if got := MustFind(val, sub, 0, false); got != 1 {
+		t.Errorf("MustFind = %d", got)
+	}
+	if got := MustFind(val, sub, 2, true); got != 4 {
+		t.Errorf("MustFind off 2 = %d", got)
+	}
+	if got := ToUTF8(MustReplace(val, sub, FromUTF8("X"), 0, false)); got != "aXabc" {
+		t.Errorf("MustReplace = %q", got)
+	}
+	if got := ToUTF8(MustReplace(val, sub, FromUTF8("X"), 0, true)); got != "aXaX" {
+		t.Errorf("MustReplace occ 0 = %q", got)
+	}
+	_, err := attempt(func() (any, error) { return MustFind(val, "", 0, false), nil })
+	if describe(err) != "EXC:"+CxStrgParVal {
+		t.Errorf("MustFind of an empty sub: %v", err)
+	}
+	_, err = attempt(func() (any, error) { return MustFind(val, sub, 7, true), nil })
+	if describe(err) != "EXC:"+CxRangeOutOfBounds {
+		t.Errorf("MustFind beyond the text: %v", err)
+	}
+}

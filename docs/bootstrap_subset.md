@@ -252,7 +252,7 @@ the sorted, duplicate-free lists it builds with `new Set(…)` and `.sort()`, so
 | `strlen( s )`, `lines( itab )` | `length_functions.tsv`: `strlen` of `string`; `lines( )`: `itab.tsv` |
 | `to_upper( s )`, `to_lower( s )` | `case_functions.tsv`: `to_upper` and `to_lower` of `string` |
 | `find( val = s sub = t [off = n] )` | `find_functions.tsv`: `val` and `sub` of type `string`, `off`, no `case`, `occ`, `len` or `regex` |
-| `replace( val = s sub = t with = u occ = 0 )`, every occurrence replaced | `replace_functions.tsv`: `val`, `sub`, `with` of type `string`, `occ` 0 |
+| `replace( val = s sub = t with = u [occ = n] )`: every occurrence replaced with `occ = 0`, the first without `occ` | `replace_functions.tsv`: `val`, `sub`, `with` of type `string`, `occ` of type `i` or none |
 | `concat_lines_of( table = itab sep = s )` (table of `string`) | `itab.tsv`: `concat_lines_of( )` |
 
 Not in the subset: `*`, `/`, `DIV`, `MOD`, `**` and every numeric function; `CONV`, `EXACT`, `VALUE`, `NEW`, `REF`,

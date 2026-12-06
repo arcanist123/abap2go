@@ -25,6 +25,12 @@ const TESTDATA = path.join(__dirname, "..", "..", "..", "runtime", "go", "abap",
 const LISTS = path.join(TESTDATA, "compiled");
 const UPDATE = process.env.UPDATE_CELLS === "1";
 const REPORT = process.env.CELLS_REPORT === "1";
+// CELLS_MATCH=<regex> runs only the lines of a table that match it, to check a change quickly. The list is then compared
+// for these lines only, without the number of passing cells, which is that of the whole table; UPDATE_CELLS is refused.
+const MATCH = process.env.CELLS_MATCH === undefined ? undefined : new RegExp(process.env.CELLS_MATCH);
+if (MATCH !== undefined && UPDATE) {
+  throw new Error("CELLS_MATCH runs part of a table, UPDATE_CELLS needs all of it");
+}
 
 /** The cells of one program: enough to keep builds short, few enough that a defect is found in good time. */
 const CELLS_PER_PROGRAM = 2000;
@@ -118,7 +124,7 @@ export function runTable(name: string, table: Table): void {
     const results = new Results();
     const runnable: Runnable[] = [];
     fs.readFileSync(path.join(TESTDATA, name), "utf-8").split(/\r?\n/).forEach((text, i) => {
-      if (text === "" || text.startsWith("#")) {
+      if (text === "" || text.startsWith("#") || (MATCH !== undefined && !MATCH.test(text))) {
         return;
       }
       const cols = text.split("\t");
@@ -301,11 +307,11 @@ function check(name: string, results: Results): void {
     }
     const still = new Set(pending.map(p => p.text));
     for (const text of listed) {
-      if (!still.has(text)) {
+      if (!still.has(text) && (MATCH === undefined || MATCH.test(text))) {
         findings.push(`${file} lists a line that is no pending cell: ${text}`);
       }
     }
-    if (passes !== String(results.passed)) {
+    if (MATCH === undefined && passes !== String(results.passed)) {
       findings.push(`${results.passed} cells pass, ${file} records ${passes ?? "none"}`);
     }
   }

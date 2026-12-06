@@ -1,6 +1,6 @@
 # The cells of ../case_functions.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
 # line for line, those that differ. Remove a line once its cell passes.
-passes	0
+passes	10
 to_mixed( val = a case = k )	a=string[ab_cD] k=c3[aB]	[abCd]
 to_mixed( val = a case = k )	a=string[Ab_cd] k=c3[aB]	[abCd]
 to_mixed( val = a case = k )	a=string[ ab] k=c3[aB]	[ ab]

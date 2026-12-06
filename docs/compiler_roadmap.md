@@ -246,7 +246,16 @@ Steps, in this order; each leaves `npm test` passing:
        (`test/templates.test.ts`), and with them the last cells of `structure.tsv` and `itab.tsv`: all 43 and all
        413 pass end to end. Refused for now: format options, calculations, subfields and calls in an
        embedded expression or as an operand of `&&`, and `&&=`
-     - [ ] `to_upper( )`, `to_lower( )`, `find( )` and `replace( )`
+     - [x] `to_upper( )`, `to_lower( )`, `find( )` and `replace( )` (2026-12-06): `to_upper( val )`, `to_lower( val )`,
+       `find( val sub [off] )` and `replace( val sub with [occ] )` of operands of type `string`, `off` and `occ` of
+       type `i`, are sources of kind `string_function` wherever a data object is, written as one call of the runtime
+       (`abap.ToUpper`, `abap.ToLower`, `abap.MustFind`, `abap.MustReplace`); subfields among their operands are
+       computed ahead of the statement. `test/string_functions.test.ts` runs them end to end. 10 cells of
+       `case_functions.tsv` pass end to end, and of the cells of `find_functions.tsv` and `replace_functions.tsv` with
+       operands of type `string` and `i` only (`CELLS_MATCH`), 67 and 434, none differs. The lists of these two tables
+       still record no passing cell and wait for a full run of each. Refused for now: other parameters (`case`, `occ`
+       of `find( )`, `len`, `off` of `replace( )`, `regex`, `pcre`), operands of other types, and these functions in
+       templates, arithmetic expressions and actual parameters
    - [ ] the dataset statements: spec/datasets.md and its cells (the items of the subset's table, each with files
      as input and as expected output), the runtime on the generic path (relative names in the working directory, text
      mode with UTF-8 and line feeds), and the ABAP compiler compiling `OPEN`, `READ`, `TRANSFER` and `CLOSE DATASET`

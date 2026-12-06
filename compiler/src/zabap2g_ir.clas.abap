@@ -36,6 +36,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! the first of its parts, at least two, whose texts it joins. A literal of type string, a literal part, stands for
     "! its characters; any other part gives the text of |{ x }| (docs/spec/templates.md). Each part is a literal, a
     "! variable, a component, an attribute, a system field or a template, none calculated ahead of its use.
+    "! A string function is a call of the built-in function name (kind string_function): to_upper( val ),
+    "! to_lower( val ), find( val sub [off] ) or replace( val sub with [occ] ), of type string, find of type i.
+    "! arguments: the first of its operands in this order, those of the text parameters of type string, off and
+    "! occ of type i; an optional one is the last, and given when there is one more than the required ones.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
