@@ -1,7 +1,10 @@
 import * as abaplint from "@abaplint/core";
 
-/** What a check sees of one source file: its object, the file and the scopes of the object's syntax run. */
+/**
+ * What a check sees of one source file: the registry, its object, the file and the scopes of the object's syntax run.
+ */
 export interface CheckInput {
+  readonly registry: abaplint.IRegistry;
   readonly obj: abaplint.ABAPObject;
   readonly file: abaplint.ABAPFile;
   readonly spaghetti: abaplint.ISpaghettiScope;

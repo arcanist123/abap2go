@@ -299,11 +299,26 @@ const caseMapping: Table = {
   },
 };
 
+/**
+ * A template that is a syntax error with the static type of its operand. abaplint does not report every one of them
+ * (arcanist123/abaplint#38 to #42 and #102), and invalid ABAP is undefined (docs/aot_for_abap.md, "Valid input is assumed").
+ */
+const INVALID_TEMPLATE = "a syntax error with the static type: invalid ABAP, undefined (docs/aot_for_abap.md)";
+
+/**
+ * The user the template cells run as: u1 of template_setup.json has the settings of a session without a setup, and the
+ * setup has the countries that COUNTRY names, Z2 among them.
+ */
+const TEMPLATE_USER = "u1";
+
 // type, value, format options, expected
 const template: Table = {
   columns: 4,
   expected: 1,
-  cell([type, value, options], _, n): Cell {
+  cell([type, value, options], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: INVALID_TEMPLATE };
+    }
     const setup = operand(`a_${n}`, type, unbracket(value));
     const r = `r_${n}`;
     setup.push(declare(r, "string"));
@@ -311,6 +326,33 @@ const template: Table = {
       setup,
       tested: [`${r} = |{ a_${n}${options === "-" ? "" : ` ${options}`} }|.`],
       outcome: run => run.end || run.value(r),
+      user: TEMPLATE_USER,
+    };
+  },
+};
+
+// the session (a user of template_setup.json, and after a / the country of SET COUNTRY), type, value, the embedded
+// expression of the value a, format options, expected
+const templateSession: Table = {
+  columns: 6,
+  expected: 1,
+  cell([session, type, value, expression, options], want, n): Cell {
+    const [user, country] = session.split("/");
+    if (country !== undefined) {
+      return { unsupported: "SET COUNTRY, not compiled yet" };
+    }
+    if (want === "SYNTAX") {
+      return { notRun: INVALID_TEMPLATE };
+    }
+    const setup = operand(`a_${n}`, type, unbracket(value));
+    const r = `r_${n}`;
+    setup.push(declare(r, "string"));
+    const embedded = expression.replace(/\ba\b/g, `a_${n}`);
+    return {
+      setup,
+      tested: [`${r} = |{ ${embedded}${options === "-" ? "" : ` ${options}`} }|.`],
+      outcome: run => run.end || run.value(r),
+      user,
     };
   },
 };
@@ -930,6 +972,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "template_chain.tsv": chain,
     "template_literals.tsv": templateLiteral,
     "special_template.tsv": template,
+    "template_session.tsv": templateSession,
+    "template_timezone.tsv": templateSession,
     "value_literal.tsv": valueLiteral,
   },
   structures: {
@@ -942,12 +986,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: IN takes an internal table, and the cells of the options that read the session
- * wait for the end-to-end runner to start a program with a user setup; escape_units.tsv lists the result for one code
+ * The tables that do not run end to end: IN takes an internal table, and escape_units.tsv lists the result for one code
  * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = [
-  "comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "template_session.tsv",
-  "template_timezone.tsv",
-];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
 

@@ -51,6 +51,16 @@ func MustEmbed(t Type, v any) string {
 	return text
 }
 
+// MustEmbedWith is the text of |{ x options }| for generated code: ABAP text, as Embed gives it. An error panics, to
+// be caught by a TRY or end the program.
+func MustEmbedWith(session *Session, t Type, v any, list ...TemplateSetting) string {
+	text, err := Embed(session, t, v, list...)
+	if err != nil {
+		panic(err)
+	}
+	return text
+}
+
 // MustJoin is the text of a string template or of a chain of &&, for generated code: the texts of its parts, each the
 // ABAP text of a literal part or of an operand, one after the other. A text longer than a string can hold raises
 // CX_SY_STRING_SIZE_TOO_LARGE, which panics, to be caught by a TRY or end the program.

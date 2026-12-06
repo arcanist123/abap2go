@@ -38,7 +38,14 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A template is a string template or a chain of operands joined by && (kind template), of type string: arguments
     "! the first of its parts, at least two, whose texts it joins. A literal of type string, a literal part, stands for
     "! its characters; any other part gives the text of |{ x }| (docs/spec/templates.md). Each part is a literal, a
-    "! variable, a component, an attribute, a system field or a template, none calculated ahead of its use.
+    "! variable, a component, an attribute, a system field, a template or an embedded expression, none calculated ahead
+    "! of its use.
+    "! An embedded expression with format options, |{ x options }| (kind embedded), is of type string: base the
+    "! operand x, a part as above; arguments its options in the order in which they are written, each with the
+    "! option in lower case as its kind (width, align, ...) and its value as its source: the i literal of the number
+    "! a keyword stands for (docs/spec/templates.md) or of a negative integer in parentheses, or a literal, a
+    "! variable, a component, an attribute or a system field. length: the length of the c, n, d or t field a
+    "! template of this one expression is assigned to, which ALPHA takes without WIDTH; 0 otherwise.
     "! A string function is a call of the built-in function name (kind string_function): to_upper( val ),
     "! to_lower( val ), find( val sub [off] ) or replace( val sub with [occ] ), of type string, find of type i.
     "! arguments: the first of its operands in this order, those of the text parameters of type string, off and

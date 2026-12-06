@@ -384,8 +384,10 @@ is `7.0`, `p / 1` is `7`).
 
 **Dictionary types.** Some data elements of the dictionary have a form of their own, given by their domain (a date
 type for XML whose initial value is empty, a truth value written `true` or `false`, a time stamp in `p` written as a
-date and time). They are not specified: no package type of milestone 1 has such a domain, and a build is to refuse
-`XSD` on one.
+date and time). They are not specified: no package type of milestone 1 has such a domain, and a build refuses `XSD`
+on one as out of scope (`xsd_domain`, `src/scope/xsd_domain.ts`): an operand typed with a data element whose domain is
+one of those of the keyword documentation's mapping of further XML schema data types, `XSDQNAME` excepted, which
+`XSD = YES` writes as any other data object.
 
 ### `ALPHA`
 

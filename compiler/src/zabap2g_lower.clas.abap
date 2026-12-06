@@ -228,9 +228,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! A StringTemplate node as a source of type string: its literal parts decoded and its embedded expressions,
-    "! without format options, as parts (docs/spec/templates.md). 0 with a finding at the statement where a part is
-    "! not compiled.
+    "! A StringTemplate node as a source of type string: its literal parts decoded and its embedded expressions as
+    "! parts, those with format options as sources of kind embedded (docs/spec/templates.md). 0 with a finding at the
+    "! statement where a part is not compiled.
     CLASS-METHODS template
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -238,6 +238,40 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
+
+    "! The embedded expression of the StringTemplateFormatting node formatting with the operand part, a row of the
+    "! sources: a source of kind embedded with the options in the order in which they are written. 0 with a finding
+    "! at the statement where a value is not compiled.
+    CLASS-METHODS formatted
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                statement  TYPE i
+                formatting TYPE i
+                part       TYPE i
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+      RETURNING VALUE(id)  TYPE i.
+
+    "! The number a keyword of a format option stands for, as the constants of CL_ABAP_FORMAT number them
+    "! (docs/spec/templates.md); empty for a keyword the option does not take. option in lower case, keyword upper.
+    CLASS-METHODS keyword_number
+      IMPORTING option        TYPE string
+                keyword       TYPE string
+      RETURNING VALUE(number) TYPE string.
+
+    "! Whether the row id of the sources is an embedded expression with the option, in lower case.
+    CLASS-METHODS has_option
+      IMPORTING id         TYPE i
+                option     TYPE string
+                ir         TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(has) TYPE abap_bool.
+
+    "! Whether the Source node is a string template of one embedded data object and nothing else: no literal part, no
+    "! second expression, the expression a field, a literal, a constant, a system field or a component. Its result
+    "! takes the length of the c, n, d or t field it is assigned to (ALPHA, docs/spec/templates.md).
+    CLASS-METHODS is_single_data_object
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                node       TYPE i
+      RETURNING VALUE(yes) TYPE abap_bool.
 
     "! A Source node of operands joined by &&, a && b && ..., as a source of type string; abaplint nests the chain to
     "! the right, each Source holding an operand, && and the Source of the rest. 0 with a finding at the statement
@@ -3579,6 +3613,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA left TYPE i.
     DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA length TYPE i.
     DATA function TYPE string.
     DATA first TYPE zabap2g_dump=>ty_token.
     DATA words TYPE string.
@@ -3697,6 +3733,28 @@ CLASS zabap2g_lower IMPLEMENTATION.
                               CHANGING ir = ir context = context ).
     IF statement-variable = 0 OR statement-value = 0.
       RETURN.
+    ENDIF.
+    " the template of one data object takes the length of a c, n, d or t target (ALPHA)
+    READ TABLE ir-sources INTO value_source INDEX statement-value.
+    IF value_source-kind = `embedded` AND is_single_data_object( dump = dump node = source_node ) = abap_true.
+      READ TABLE ir-sources INTO target_source INDEX statement-variable.
+      length = 0.
+      CASE target_source-type.
+        WHEN `c` OR `n`.
+          length = target_source-length.
+        WHEN `d`.
+          length = 8.
+        WHEN `t`.
+          length = 6.
+      ENDCASE.
+      IF length > 0 AND target_source-kind = `substring`
+          AND has_option( id = statement-value option = `alpha` ir = ir ) = abap_true.
+        message = |{ text }: ALPHA assigned to a subfield is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      value_source-length = length.
+      MODIFY ir-sources FROM value_source INDEX statement-value.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
@@ -4092,12 +4150,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA inner TYPE zabap2g_ir=>ty_ids.
     DATA embedded TYPE i.
+    DATA formatting TYPE i.
     DATA part TYPE i.
     DATA parts TYPE zabap2g_ir=>ty_ids.
     DATA pending TYPE string.
     DATA raw TYPE string.
     DATA text TYPE string.
-    DATA message TYPE string.
     DATA failed TYPE abap_bool.
 
     id = 0.
@@ -4107,13 +4165,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `expression` AND row-kind = `StringTemplateSource`.
         inner = zabap2g_cst=>children( dump = dump node = child ).
-        IF lines( inner ) <> 1.
-          failed = abap_true.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
-          message = |{ text }: an embedded expression with format options is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-          CONTINUE.
-        ENDIF.
         READ TABLE inner INTO embedded INDEX 1.
         part = source( EXPORTING dump = dump statement = statement node = embedded what = `embedded expression`
                        CHANGING ir = ir context = context ).
@@ -4126,6 +4177,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
           failed = abap_true.
           CONTINUE.
         ENDIF.
+        formatting = zabap2g_cst=>direct_child( dump = dump node = child level = `expression`
+                                                kind = `StringTemplateFormatting` ).
+        IF formatting <> 0.
+          part = formatted( EXPORTING dump = dump statement = statement formatting = formatting part = part
+                            CHANGING ir = ir context = context ).
+          IF part = 0.
+            failed = abap_true.
+            CONTINUE.
+          ENDIF.
+        ENDIF.
         add_part( EXPORTING part = part CHANGING ir = ir parts = parts pending = pending ).
       ELSE.
         raw = zabap2g_cst=>concat_tokens( dump = dump node = child ).
@@ -4137,6 +4198,304 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     id = finish_template( EXPORTING parts = parts pending = pending CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD formatted.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA inner TYPE zabap2g_ir=>ty_ids.
+    DATA count TYPE i.
+    DATA index TYPE i.
+    DATA child TYPE i.
+    DATA value_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA option TYPE string.
+    DATA upper TYPE string.
+    DATA keyword TYPE string.
+    DATA number TYPE string.
+    DATA value TYPE i.
+    DATA setting TYPE zabap2g_ir=>ty_source.
+    DATA embedded TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA link TYPE i.
+    DATA last TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA what TYPE string.
+    DATA failed TYPE abap_bool.
+
+    id = 0.
+    failed = abap_false.
+    children = zabap2g_cst=>children( dump = dump node = formatting ).
+    count = lines( children ).
+    " option = value, one after the other
+    index = 1.
+    WHILE index + 2 <= count.
+      READ TABLE children INTO child INDEX index.
+      option = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+      option = to_lower( option ).
+      upper = to_upper( option ).
+      index = index + 2.
+      READ TABLE children INTO value_node INDEX index.
+      index = index + 1.
+      READ TABLE dump-nodes INTO row INDEX value_node.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+      what = |value of { upper }|.
+      value = 0.
+      IF row-level = `token`.
+        keyword = to_upper( text ).
+        number = keyword_number( option = option keyword = keyword ).
+        IF number IS INITIAL.
+          message = |{ upper } = { keyword }: the keyword is not compiled|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          failed = abap_true.
+          CONTINUE.
+        ENDIF.
+        CLEAR setting.
+        setting-kind = `literal`.
+        setting-type = `i`.
+        setting-value = number.
+        value = zabap2g_ir=>add_source( EXPORTING source = setting CHANGING ir = ir ).
+      ELSEIF row-level = `expression` AND row-kind = `Dynamic`.
+        " ( dobj ): the data object between the parentheses
+        inner = zabap2g_cst=>children( dump = dump node = value_node ).
+        READ TABLE inner INTO child INDEX 2.
+        READ TABLE dump-nodes INTO row INDEX child.
+        IF lines( inner ) = 3.
+          value = chain_operand( EXPORTING dump = dump statement = statement node = child
+                                 CHANGING ir = ir context = context ).
+        ELSEIF lines( inner ) = 4 AND row-kind = `Dash`.
+          " (-n): a negative integer literal
+          READ TABLE inner INTO child INDEX 3.
+          number = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          number = `-` && number.
+          setting = integer_literal( number ).
+          value = zabap2g_ir=>add_source( EXPORTING source = setting CHANGING ir = ir ).
+        ELSE.
+          message = |{ what } { text }: only a data object in parentheses is compiled yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        ENDIF.
+      ELSE.
+        value = source( EXPORTING dump = dump statement = statement node = value_node what = what
+                        CHANGING ir = ir context = context ).
+      ENDIF.
+      IF value = 0.
+        failed = abap_true.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO setting INDEX value.
+      CASE setting-kind.
+        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field`.
+        WHEN OTHERS.
+          message = |{ what } { text }: only a keyword, a literal, a variable or a component is compiled yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          failed = abap_true.
+          CONTINUE.
+      ENDCASE.
+      zabap2g_ir=>append_argument( EXPORTING source = value CHANGING ir = ir first = link ).
+      last = lines( ir-arguments ).
+      READ TABLE ir-arguments INTO argument INDEX last.
+      argument-kind = option.
+      MODIFY ir-arguments FROM argument INDEX last.
+    ENDWHILE.
+    IF failed = abap_true.
+      RETURN.
+    ENDIF.
+    embedded-kind = `embedded`.
+    embedded-type = `string`.
+    embedded-base = part.
+    embedded-arguments = link.
+    id = zabap2g_ir=>add_source( EXPORTING source = embedded CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD keyword_number.
+    number = ``.
+    CASE option.
+      WHEN `align`.
+        CASE keyword.
+          WHEN `LEFT`.
+            number = `1`.
+          WHEN `RIGHT`.
+            number = `2`.
+          WHEN `CENTER`.
+            number = `3`.
+        ENDCASE.
+      WHEN `case`.
+        CASE keyword.
+          WHEN `RAW`.
+            number = `0`.
+          WHEN `UPPER`.
+            number = `1`.
+          WHEN `LOWER`.
+            number = `2`.
+        ENDCASE.
+      WHEN `sign`.
+        CASE keyword.
+          WHEN `LEFT`.
+            number = `1`.
+          WHEN `LEFTPLUS`.
+            number = `2`.
+          WHEN `LEFTSPACE`.
+            number = `3`.
+          WHEN `RIGHT`.
+            number = `4`.
+          WHEN `RIGHTPLUS`.
+            number = `5`.
+          WHEN `RIGHTSPACE`.
+            number = `6`.
+        ENDCASE.
+      WHEN `zero` OR `xsd`.
+        CASE keyword.
+          WHEN `YES`.
+            IF option = `zero`.
+              number = `0`.
+            ELSE.
+              number = `1`.
+            ENDIF.
+          WHEN `NO`.
+            IF option = `zero`.
+              number = `1`.
+            ELSE.
+              number = `0`.
+            ENDIF.
+        ENDCASE.
+      WHEN `style`.
+        CASE keyword.
+          WHEN `SIMPLE`.
+            number = `0`.
+          WHEN `SIGN_AS_POSTFIX`.
+            number = `1`.
+          WHEN `SCALE_PRESERVING`.
+            number = `2`.
+          WHEN `SCIENTIFIC`.
+            number = `3`.
+          WHEN `SCIENTIFIC_WITH_LEADING_ZERO`.
+            number = `4`.
+          WHEN `SCALE_PRESERVING_SCIENTIFIC`.
+            number = `5`.
+          WHEN `ENGINEERING`.
+            number = `6`.
+        ENDCASE.
+      WHEN `alpha`.
+        CASE keyword.
+          WHEN `RAW`.
+            number = `0`.
+          WHEN `OUT`.
+            number = `1`.
+          WHEN `IN`.
+            number = `2`.
+        ENDCASE.
+      WHEN `number`.
+        CASE keyword.
+          WHEN `RAW`.
+            number = `0`.
+          WHEN `USER`.
+            number = `1`.
+          WHEN `ENVIRONMENT`.
+            number = `2`.
+        ENDCASE.
+      WHEN `date`.
+        CASE keyword.
+          WHEN `RAW`.
+            number = `0`.
+          WHEN `USER`.
+            number = `1`.
+          WHEN `ISO`.
+            number = `2`.
+          WHEN `ENVIRONMENT`.
+            number = `3`.
+        ENDCASE.
+      WHEN `time`.
+        CASE keyword.
+          WHEN `RAW`.
+            number = `0`.
+          WHEN `ISO`.
+            number = `1`.
+          WHEN `USER`.
+            number = `2`.
+          WHEN `ENVIRONMENT`.
+            number = `3`.
+        ENDCASE.
+      WHEN `timestamp`.
+        CASE keyword.
+          WHEN `SPACE`.
+            number = `1`.
+          WHEN `USER`.
+            number = `2`.
+          WHEN `ISO`.
+            number = `3`.
+          WHEN `ENVIRONMENT`.
+            number = `4`.
+        ENDCASE.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD has_option.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
+
+    has = abap_false.
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO value INDEX id.
+    IF value-kind <> `embedded`.
+      RETURN.
+    ENDIF.
+    next = value-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      IF argument-kind = option.
+        has = abap_true.
+        RETURN.
+      ENDIF.
+      next = argument-next.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD is_single_data_object.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA inner TYPE i.
+    DATA text TYPE string.
+
+    yes = abap_false.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    IF lines( children ) <> 1.
+      RETURN.
+    ENDIF.
+    READ TABLE children INTO child INDEX 1.
+    READ TABLE dump-nodes INTO row INDEX child.
+    IF row-level <> `expression` OR row-kind <> `StringTemplate`.
+      RETURN.
+    ENDIF.
+    " |{ x }|: the begin and end tokens without text, one expression between them
+    children = zabap2g_cst=>children( dump = dump node = child ).
+    IF lines( children ) <> 3.
+      RETURN.
+    ENDIF.
+    READ TABLE children INTO child INDEX 1.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+    IF text <> `|{`.
+      RETURN.
+    ENDIF.
+    READ TABLE children INTO child INDEX 3.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+    IF text <> `}|`.
+      RETURN.
+    ENDIF.
+    READ TABLE children INTO child INDEX 2.
+    inner = zabap2g_cst=>first_expression( dump = dump node = child kind = `Source` ).
+    children = zabap2g_cst=>children( dump = dump node = inner ).
+    IF lines( children ) <> 1.
+      RETURN.
+    ENDIF.
+    READ TABLE children INTO child INDEX 1.
+    READ TABLE dump-nodes INTO row INDEX child.
+    IF row-level = `expression` AND ( row-kind = `FieldChain` OR row-kind = `Constant` ).
+      yes = abap_true.
+    ENDIF.
   ENDMETHOD.
 
   METHOD string_chain.
@@ -4223,7 +4582,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     fits = abap_true.
     READ TABLE ir-sources INTO value INDEX part.
     CASE value-kind.
-      WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `template`.
+      WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `template` OR `embedded`.
       WHEN OTHERS.
         fits = abap_false.
     ENDCASE.
@@ -6439,6 +6798,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF template_node <> 0.
       id = template( EXPORTING dump = dump statement = statement node = template_node
                      CHANGING ir = ir context = context ).
+      " the result of ALPHA would take the length of a parameter of type c, n, d or t
+      IF has_option( id = id option = `alpha` ir = ir ) = abap_true.
+        id = 0.
+        message = |{ text }: ALPHA in an actual parameter is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      ENDIF.
       RETURN.
     ENDIF.
     IF lines( children ) = 3.
