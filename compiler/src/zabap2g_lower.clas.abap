@@ -751,6 +751,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! The variable an inline declaration DATA(x), the InlineData node, declares, with the type the dump gives it,
+    "! and its DATA statement appended to list; 0 with a finding at the statement for FINAL(x).
+    CLASS-METHODS inline_variable
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The source of a move to a structure or a table, the target: a structure variable of a compatible type, or a
     "! table variable or component of a compatible type, after the operator =; 0 with a finding at the statement for
     "! any other.
@@ -3452,6 +3463,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA sources TYPE i.
     DATA target_node TYPE i.
     DATA source_node TYPE i.
+    DATA inline_node TYPE i.
     DATA operator TYPE string.
     DATA text TYPE string.
     DATA message TYPE string.
@@ -3485,10 +3497,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
-    IF zabap2g_cst=>direct_child( dump = dump node = target_node level = `expression` kind = `InlineData` ) <> 0.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-      RETURN.
-    ENDIF.
+    inline_node = zabap2g_cst=>direct_child( dump = dump node = target_node level = `expression` kind = `InlineData` ).
     CASE operator.
       WHEN `=` OR `+=` OR `-=` OR `*=` OR `/=`.
       WHEN OTHERS.
@@ -3498,8 +3507,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     " the target and the source are both lowered, so that the findings of both are reported
     statement-kind = `move`.
-    statement-variable = target( EXPORTING dump = dump statement = node node = target_node
-                                 CHANGING ir = ir context = context ).
+    IF inline_node <> 0.
+      statement-variable = inline_variable( EXPORTING dump = dump statement = node node = inline_node list = list
+                                            CHANGING ir = ir context = context ).
+    ELSE.
+      statement-variable = target( EXPORTING dump = dump statement = node node = target_node
+                                   CHANGING ir = ir context = context ).
+    ENDIF.
     IF operator = `=` AND concat_lines( EXPORTING dump = dump statement = node node = source_node
                                                   target = statement-variable list = list
                                         CHANGING ir = ir context = context ) = abap_true.
@@ -3558,6 +3572,38 @@ CLASS zabap2g_lower IMPLEMENTATION.
       message = |{ text }: only a variable, a component or a subfield is compiled as target yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
+  ENDMETHOD.
+
+  METHOD inline_variable.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA keyword TYPE zabap2g_dump=>ty_token.
+    DATA field_node TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA declaration TYPE zabap2g_ir=>ty_statement.
+
+    id = 0.
+    READ TABLE dump-nodes INTO row INDEX node.
+    READ TABLE dump-tokens INTO keyword INDEX row-first.
+    text = to_upper( keyword-text ).
+    field_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `TargetField` ).
+    IF text <> `DATA` OR field_node = 0.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |{ text }: only DATA( ) is compiled as an inline declaration yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX field_node.
+    id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
+                      CHANGING ir = ir context = context ).
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    " the variable belongs to the whole procedure: the emitter declares it with the variables of DATA
+    declaration-kind = `data`.
+    declaration-variable = id.
+    declaration-value = 0.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD whole_source.

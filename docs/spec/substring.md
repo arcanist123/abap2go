@@ -124,7 +124,9 @@ is a `d`). A subfield of a `string` or `xstring` declares a `string` or `xstring
 
 ## Compiler status
 
-Compiled: literals and variables as offset and length, `*`, and the whole-field forms with literals. Not compiled yet:
-constants as offset or length and inline declarations from a subfield.
+Compiled: literals and variables as offset and length, `*`, the whole-field forms with literals and inline
+declarations from a subfield. Not compiled yet: constants as offset or length.
 
-Open in abaplint: `u(8)` and `u+0(8)` of a `utclong` are reported although they are the field itself.
+In the patch, not released yet: an inline declaration from `d+0(8)`, `d(8)` or `t+0(6)` typed `n` instead of the type
+of the field (arcanist123/abaplint#100, PR abaplint#4968), and `u(8)` and `u+0(8)` of a `utclong` reported although
+they are the field itself (PR abaplint#4903).
