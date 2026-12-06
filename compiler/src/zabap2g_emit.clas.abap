@@ -341,6 +341,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
+    "! The Go value of a source of kind template: its parts joined (abap.MustJoin), a literal part as its text, a
+    "! part of type string as its value and any other as the text of |{ x }| (abap.MustEmbed); a single part, which
+    "! is not of type string, as its text alone. No part is calculated ahead of its use.
+    CLASS-METHODS template
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                source    TYPE zabap2g_ir=>ty_source
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
     "! The Go call of a static method, a source of kind call: a variable is passed by reference, as a pointer,
     "! anything else as a pointer to a copy.
     CLASS-METHODS call
@@ -1760,8 +1769,43 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = temporary( id = id state = state ).
     ELSEIF source-kind = `call`.
       go = call( EXPORTING ir = ir source = source CHANGING state = state ).
+    ELSEIF source-kind = `template`.
+      go = template( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSE.
       go = operand( EXPORTING source = source CHANGING state = state ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD template.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA part TYPE zabap2g_ir=>ty_source.
+    DATA next TYPE i.
+    DATA value TYPE string.
+    DATA type_value TYPE string.
+    DATA parts TYPE string.
+    DATA count TYPE i.
+
+    next = source-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      READ TABLE ir-sources INTO part INDEX argument-source.
+      value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+      IF part-type <> `string`.
+        type_value = go_type_value( part ).
+        value = |abap.MustEmbed({ type_value }, { value })|.
+      ENDIF.
+      IF parts IS INITIAL.
+        parts = value.
+      ELSE.
+        parts = |{ parts }, { value }|.
+      ENDIF.
+      count = count + 1.
+      next = argument-next.
+    ENDWHILE.
+    IF count = 1.
+      go = parts.
+    ELSE.
+      go = |abap.MustJoin({ parts })|.
     ENDIF.
   ENDMETHOD.
 
@@ -2103,6 +2147,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA type_value TYPE string.
 
     CASE source-kind.
+      WHEN `template`.
+        internal_error( `a template where only a data object is emitted` ).
       WHEN `variable` OR `attribute`.
         go = go_name( source ).
       WHEN `component`.

@@ -218,6 +218,75 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! A StringTemplate node as a source of type string: its literal parts decoded and its embedded expressions,
+    "! without format options, as parts (docs/spec/templates.md). 0 with a finding at the statement where a part is
+    "! not compiled.
+    CLASS-METHODS template
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! A Source node of operands joined by &&, a && b && ..., as a source of type string; abaplint nests the chain to
+    "! the right, each Source holding an operand, && and the Source of the rest. 0 with a finding at the statement
+    "! where an operand is not compiled.
+    CLASS-METHODS string_chain
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! An operand of && before the operator, a Constant, a FieldChain or a StringTemplate node; 0 with a finding at
+    "! the statement for any other.
+    CLASS-METHODS chain_operand
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! Whether the row part of the sources may be a part of a template: an elementary literal, variable, component,
+    "! attribute or system field, or a template; with a finding at the statement where it is not. node: the operand,
+    "! for the finding.
+    CLASS-METHODS is_template_part
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                statement   TYPE i
+                node        TYPE i
+                part        TYPE i
+                ir          TYPE zabap2g_ir=>ty_ir
+      CHANGING  context     TYPE ty_context
+      RETURNING VALUE(fits) TYPE abap_bool.
+
+    "! Adds the row part of the sources to a template being built: parts, the parts so far, and pending, the text of
+    "! the literal parts after them. A text literal adds its text to pending, a c literal without its trailing
+    "! blanks, and a template its parts; any other part comes after pending, which becomes a literal part of its own
+    "! first.
+    CLASS-METHODS add_part
+      IMPORTING part    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                parts   TYPE zabap2g_ir=>ty_ids
+                pending TYPE string.
+
+    "! The source of a template built by add_part: a literal of type string where every part is literal, the part
+    "! itself where it is the only one and of type string, a source of kind template otherwise.
+    CLASS-METHODS finish_template
+      IMPORTING parts     TYPE zabap2g_ir=>ty_ids
+                pending   TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! The characters a literal part of a template stands for: the text of its token without the delimiters at both
+    "! ends (| or } before it, | or { after it), with \|, \{, \}, \\, \n, \r and \t decoded. The syntax check has
+    "! refused any other backslash.
+    CLASS-METHODS template_text
+      IMPORTING raw         TYPE string
+      RETURNING VALUE(text) TYPE string.
+
     "! Whether the table a row of the sources holds is a standard table of string; with a finding at the statement
     "! where it is not.
     CLASS-METHODS is_string_table
@@ -3521,6 +3590,270 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD template.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA inner TYPE zabap2g_ir=>ty_ids.
+    DATA embedded TYPE i.
+    DATA part TYPE i.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA pending TYPE string.
+    DATA raw TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA failed TYPE abap_bool.
+
+    id = 0.
+    failed = abap_false.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `expression` AND row-kind = `StringTemplateSource`.
+        inner = zabap2g_cst=>children( dump = dump node = child ).
+        IF lines( inner ) <> 1.
+          failed = abap_true.
+          text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          message = |{ text }: an embedded expression with format options is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          CONTINUE.
+        ENDIF.
+        READ TABLE inner INTO embedded INDEX 1.
+        part = source( EXPORTING dump = dump statement = statement node = embedded what = `embedded expression`
+                       CHANGING ir = ir context = context ).
+        IF part = 0.
+          failed = abap_true.
+          CONTINUE.
+        ENDIF.
+        IF is_template_part( EXPORTING dump = dump statement = statement node = embedded part = part ir = ir
+                             CHANGING context = context ) = abap_false.
+          failed = abap_true.
+          CONTINUE.
+        ENDIF.
+        add_part( EXPORTING part = part CHANGING ir = ir parts = parts pending = pending ).
+      ELSE.
+        raw = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = template_text( raw ).
+        pending = pending && text.
+      ENDIF.
+    ENDLOOP.
+    IF failed = abap_true.
+      RETURN.
+    ENDIF.
+    id = finish_template( EXPORTING parts = parts pending = pending CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD string_chain.
+    DATA current TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA operator TYPE i.
+    DATA operand TYPE i.
+    DATA part TYPE i.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA pending TYPE string.
+    DATA failed TYPE abap_bool.
+
+    id = 0.
+    failed = abap_false.
+    current = node.
+    WHILE current <> 0.
+      children = zabap2g_cst=>children( dump = dump node = current ).
+      operator = 0.
+      IF lines( children ) = 3.
+        READ TABLE children INTO operator INDEX 2.
+        IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&&`.
+          operator = 0.
+        ENDIF.
+      ENDIF.
+      IF operator = 0.
+        " the last operand, a Source of its own
+        operand = current.
+        part = source( EXPORTING dump = dump statement = statement node = current what = `operand of &&`
+                       CHANGING ir = ir context = context ).
+        current = 0.
+      ELSE.
+        READ TABLE children INTO operand INDEX 1.
+        part = chain_operand( EXPORTING dump = dump statement = statement node = operand
+                              CHANGING ir = ir context = context ).
+        READ TABLE children INTO current INDEX 3.
+      ENDIF.
+      IF part = 0.
+        failed = abap_true.
+      ELSEIF is_template_part( EXPORTING dump = dump statement = statement node = operand part = part ir = ir
+                               CHANGING context = context ) = abap_false.
+        failed = abap_true.
+      ELSE.
+        add_part( EXPORTING part = part CHANGING ir = ir parts = parts pending = pending ).
+      ENDIF.
+    ENDWHILE.
+    IF failed = abap_true.
+      RETURN.
+    ENDIF.
+    id = finish_template( EXPORTING parts = parts pending = pending CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD chain_operand.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    id = 0.
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF row-level = `expression` AND row-kind = `Constant`.
+      id = constant( EXPORTING dump = dump statement = statement constant = node CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    IF row-level = `expression` AND row-kind = `StringTemplate`.
+      id = template( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    IF row-level = `expression` AND row-kind = `FieldChain`.
+      id = field_chain( EXPORTING dump = dump statement = statement chain = node CHANGING ir = ir context = context ).
+      IF id <> -1.
+        RETURN.
+      ENDIF.
+      id = 0.
+    ENDIF.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    message = |operand of && { text }: only a literal, a variable, a component or a template is compiled yet|.
+    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+  ENDMETHOD.
+
+  METHOD is_template_part.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    fits = abap_true.
+    READ TABLE ir-sources INTO value INDEX part.
+    CASE value-kind.
+      WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `template`.
+      WHEN OTHERS.
+        fits = abap_false.
+    ENDCASE.
+    CASE value-type.
+      WHEN `structure` OR `table` OR `ref`.
+        fits = abap_false.
+    ENDCASE.
+    IF fits = abap_false.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |{ text }: only a literal, an elementary variable, a component or a template is compiled as a part yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD add_part.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA literal TYPE zabap2g_ir=>ty_source.
+    DATA text TYPE string.
+    DATA length TYPE i.
+    DATA last TYPE i.
+    DATA id TYPE i.
+    DATA next TYPE i.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+
+    READ TABLE ir-sources INTO value INDEX part.
+    IF value-kind = `literal` AND value-type = `string`.
+      pending = pending && value-value.
+      RETURN.
+    ENDIF.
+    IF value-kind = `template`.
+      " a template inside a template: its parts in its place
+      next = value-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        add_part( EXPORTING part = argument-source CHANGING ir = ir parts = parts pending = pending ).
+        next = argument-next.
+      ENDWHILE.
+      RETURN.
+    ENDIF.
+    IF value-kind = `literal` AND value-type = `c`.
+      " the text of a c is without its trailing blanks
+      text = value-value.
+      length = strlen( text ).
+      WHILE length > 0.
+        last = length - 1.
+        IF text+last(1) <> ` `.
+          EXIT.
+        ENDIF.
+        length = length - 1.
+      ENDWHILE.
+      IF length > 0.
+        text = text(length).
+        pending = pending && text.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    IF pending IS NOT INITIAL.
+      literal-kind = `literal`.
+      literal-type = `string`.
+      literal-value = pending.
+      id = zabap2g_ir=>add_source( EXPORTING source = literal CHANGING ir = ir ).
+      APPEND id TO parts.
+      pending = ``.
+    ENDIF.
+    APPEND part TO parts.
+  ENDMETHOD.
+
+  METHOD finish_template.
+    DATA literal TYPE zabap2g_ir=>ty_source.
+    DATA joined TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA all TYPE zabap2g_ir=>ty_ids.
+    DATA part TYPE i.
+
+    all = parts.
+    IF pending IS NOT INITIAL OR lines( all ) = 0.
+      literal-kind = `literal`.
+      literal-type = `string`.
+      literal-value = pending.
+      part = zabap2g_ir=>add_source( EXPORTING source = literal CHANGING ir = ir ).
+      APPEND part TO all.
+    ENDIF.
+    IF lines( all ) = 1.
+      READ TABLE all INTO part INDEX 1.
+      READ TABLE ir-sources INTO value INDEX part.
+      IF value-type = `string`.
+        id = part.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    joined-kind = `template`.
+    joined-type = `string`.
+    LOOP AT all INTO part.
+      zabap2g_ir=>append_argument( EXPORTING source = part CHANGING ir = ir first = joined-arguments ).
+    ENDLOOP.
+    id = zabap2g_ir=>add_source( EXPORTING source = joined CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD template_text.
+    DATA length TYPE i.
+    DATA index TYPE i.
+    DATA unit TYPE string.
+
+    text = ``.
+    length = strlen( raw ).
+    length = length - 1.
+    index = 1.
+    WHILE index < length.
+      unit = raw+index(1).
+      IF unit = `\`.
+        index = index + 1.
+        unit = raw+index(1).
+        CASE unit.
+          WHEN `n`.
+            unit = |\n|.
+          WHEN `r`.
+            unit = |\r|.
+          WHEN `t`.
+            unit = |\t|.
+        ENDCASE.
+      ENDIF.
+      text = text && unit.
+      index = index + 1.
+    ENDWHILE.
+  ENDMETHOD.
+
   METHOD is_string_table.
     DATA value TYPE zabap2g_ir=>ty_source.
     DATA table_row TYPE zabap2g_ir=>ty_table.
@@ -3965,6 +4298,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA inner TYPE i.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA constant_node TYPE i.
+    DATA template_node TYPE i.
+    DATA operator TYPE i.
     DATA chain TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA text TYPE string.
@@ -3981,6 +4316,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF constant_node <> 0.
         id = constant( EXPORTING dump = dump statement = statement constant = constant_node
                        CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+      template_node = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression`
+                                                 kind = `StringTemplate` ).
+      IF template_node <> 0.
+        id = template( EXPORTING dump = dump statement = statement node = template_node
+                       CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
+    IF lines( children ) = 3.
+      READ TABLE children INTO operator INDEX 2.
+      IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) = `&&`.
+        id = string_chain( EXPORTING dump = dump statement = statement node = inner
+                             CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
     ENDIF.

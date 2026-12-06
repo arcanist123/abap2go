@@ -300,3 +300,46 @@ func splitTemplate(text string) (x, options string) {
 	}
 	return text, "-"
 }
+
+// MustEmbed takes a string and an i without Embed; the text is the same.
+func TestMustEmbedFastPaths(t *testing.T) {
+	for _, n := range []int32{0, 7, -1, -1000, math.MaxInt32, math.MinInt32} {
+		want, err := Embed(nil, TypeI, n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := MustEmbed(TypeI, n); got != want {
+			t.Errorf("MustEmbed(i, %d) = %q, want %q", n, ToUTF8(got), ToUTF8(want))
+		}
+	}
+	for _, s := range []string{"", "a ", " \t"} {
+		v := FromUTF8(s)
+		want, err := Embed(nil, TypeString, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := MustEmbed(TypeString, v); got != want {
+			t.Errorf("MustEmbed(string, %q) = %q, want %q", s, ToUTF8(got), ToUTF8(want))
+		}
+	}
+}
+
+// MustJoin joins the texts of the parts and raises CX_SY_STRING_SIZE_TOO_LARGE beyond the longest string.
+func TestMustJoin(t *testing.T) {
+	if got := ToUTF8(MustJoin(FromUTF8("a "), "", FromUTF8("😀"))); got != "a 😀" {
+		t.Errorf("MustJoin = %q", got)
+	}
+	if got := MustJoin(); got != "" {
+		t.Errorf("MustJoin() = %q", got)
+	}
+	// two parts whose lengths together pass the limit, without allocating them: the check comes first
+	half := strings.Repeat("\x00a", 1<<20)
+	parts := make([]string, maxTemplateWidth/(1<<20)+1)
+	for i := range parts {
+		parts[i] = half
+	}
+	_, err := attempt(func() (any, error) { return MustJoin(parts...), nil })
+	if describe(err) != "EXC:"+CxStringSizeTooLarge {
+		t.Errorf("MustJoin beyond the limit: %v", err)
+	}
+}
