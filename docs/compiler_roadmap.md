@@ -654,6 +654,11 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `utclong` in `substring.tsv` and 2 in `substring_target.tsv` pass (arcanist123/abaplint#93). Refused for now: `FINAL( )`, a declaration in any other statement
      than a move (`INTO DATA( )`, `CATCH … INTO DATA( )`, …), and `WRITE` of an inline variable, which may have the
      type of a data element
+   - [x] `MOVE` (2026-12-06): per the keyword documentation `MOVE source TO target` works as `target = source` and
+     `MOVE EXACT source TO target` as `target = EXACT #( source )`, so the first is lowered as that move and the
+     second as a source of kind `conversion` with the type of the target, the target left as it was when `EXACT`
+     raises. `test/move.test.ts` runs both forms. No cell table holds `MOVE`. Refused for now: `?TO`, `PERCENTAGE`,
+     and `MOVE EXACT` into a structure or a table or of a function or a method call
 7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
 8. [ ] **Arithmetic and predicates**
