@@ -1,3 +1,2 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:3:1: a IS INITIAL: only comparisons with = <> < > <= >= and BETWEEN are compiled yet, not IS, IN or other predicates
-<input>/src/zprobe.prog.abap:5:1: a IN a: only comparisons with = <> < > <= >= and BETWEEN are compiled yet, not IS, IN or other predicates
+<input>/src/zprobe.prog.abap:5:1: a IN a: only comparisons with = <> < > <= >= and BETWEEN, and IS INITIAL, are compiled yet, not IN or other predicates

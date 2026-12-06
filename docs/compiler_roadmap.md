@@ -266,12 +266,25 @@ Steps, in this order; each leaves `npm test` passing:
      generic path, and end to end all but the one that needs a literal holding U+FEFF; the cells run in a working
      folder of their own (`test/cells/`), and `test/datasets.test.ts` runs the statements as `ZABAP2G_MAIN` will.
      Refused for now: every other addition and form
-   - [ ] `ZABAP2G_MAIN` written and the compiler's own source compiled without a finding: what is still refused
-     when the source is compiled is the rest of this step
+   - [x] `ZABAP2G_MAIN` written and the compiler's own source compiled without a finding (2026-12-06): the report in
+     `compiler/src` reads `compile.tsv` and the files of the dump line by line, joins the lines of a file once with
+     `concat_lines_of( )` (joining them one at a time with `&&` copies the text again for each line, which took
+     minutes for the compiler's own dump), and writes `main.go` or `refused.txt`. What the source still needed: `IS
+     INITIAL` and `IS NOT INITIAL` of elementary data objects, a method's result included (`abap.IsInitial`; of a
+     structure or a table refused), `READ TABLE … WITH TABLE KEY …` with the result after the key, and templates and
+     chains of `&&` as `IMPORTING` actual parameters, passed as a copy as a literal is (the subset grew by these). The
+     source was rewritten where it went beyond the subset: no `sy-tabix`, `LOOP … WHERE` or `DELETE … WHERE`, no
+     component as a `CHANGING` actual parameter, no call as an actual parameter or in a template, no subfield in a
+     template. `test/self_hosting.test.ts` runs the new features and the compiler compiled by itself
 5. [ ] **The fixed point**: the compiler on the transpiler compiles its source to Go (stage 1), that binary compiles
    the source again (stage 2), and the binary of stage 2 compiles it a third time (stage 3); stages 2 and 3 write the
    same Go. CI checks it. From then on the compiler is built by itself, from a binary kept for the purpose, and the
    transpiler is no longer used.
+   - [x] stage 2 writes the same Go as stage 1 (2026-12-06), byte for byte, so stage 3 does too: the compiled
+     compiler is level with the transpiled one on its own source. `test/self_hosting.test.ts` checks it (stage 1 on
+     the transpiler, stage 2 on its binary, about 40 seconds); the binary compiles its own dump in about 9 seconds
+   - [ ] the compiler built by itself: a binary kept for the purpose, `abap2go build` calling it instead of the
+     transpiled compiler, and the transpiler removed
 
 After the fixed point, milestone 1 goes on with step 6, in ABAP only.
 

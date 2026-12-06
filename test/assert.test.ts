@@ -75,7 +75,7 @@ WRITE 'done'.`;
 });
 
 const refusals: [string, string, RegExp][] = [
-  ["IS INITIAL", "DATA a TYPE i.\nASSERT a IS INITIAL.", /not IS, IN or other predicates/],
+  ["IN", "DATA a TYPE i.\nASSERT a IN a.", /not IN or other predicates/],
   ["a function that is not compiled", "ASSERT boolc( 1 = 1 ) = 'X'.", /only a literal, a variable, a component or a subfield/],
   ["FIELDS", "DATA a TYPE i.\nASSERT FIELDS a CONDITION a = 0.", /no additions/],
 ];

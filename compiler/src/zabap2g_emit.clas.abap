@@ -561,8 +561,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       declarations( EXPORTING ir = ir list = list CHANGING state = state lines = lines ).
     ENDLOOP.
     count = lines( ir-blocks ).
+    state-block_number = 0.
     LOOP AT ir-blocks INTO list.
-      state-block_number = sy-tabix.
+      state-block_number = state-block_number + 1.
       state-block_last = abap_false.
       IF state-block_number = count.
         state-block_last = abap_true.
@@ -1435,6 +1436,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA classes TYPE ty_strings.
     DATA branch TYPE zabap2g_ir=>ty_branch.
     DATA escape TYPE ty_escape.
+    DATA kept TYPE ty_escapes.
     DATA target TYPE ty_target.
     DATA next TYPE i.
     DATA k TYPE i.
@@ -1492,10 +1494,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = `}`.
       APPEND line TO cleanup.
     ENDIF.
-    LOOP AT state-escapes INTO escape WHERE level = level.
-      APPEND escape-name TO names.
+    LOOP AT state-escapes INTO escape.
+      IF escape-level = level.
+        APPEND escape-name TO names.
+      ELSE.
+        INSERT escape INTO TABLE kept.
+      ENDIF.
     ENDLOOP.
-    DELETE state-escapes WHERE level = level.
+    state-escapes = kept.
     state-escape_depth = state-escape_depth - 1.
 
     IF statement-branches = 0.
@@ -1640,14 +1646,27 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD leave.
     DATA target TYPE ty_target.
+    DATA old TYPE ty_target.
     DATA escape TYPE ty_escape.
+    DATA index TYPE i.
+    DATA found TYPE i.
 
     IF depth < state-escape_depth.
       target-name = name.
       target-depth = depth.
       target-kind = kind.
       target-loop = loop.
-      DELETE state-targets WHERE name = name.
+      found = 0.
+      index = 0.
+      LOOP AT state-targets INTO old.
+        index = index + 1.
+        IF old-name = name.
+          found = index.
+        ENDIF.
+      ENDLOOP.
+      IF found <> 0.
+        DELETE state-targets INDEX found.
+      ENDIF.
       INSERT target INTO TABLE state-targets.
       escape-level = state-escape_depth.
       escape-name = name.
@@ -1679,13 +1698,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA entry TYPE ty_loop.
     DATA index TYPE i.
     DATA name TYPE string.
+    DATA letter TYPE string.
 
     index = lines( state-loops ).
     IF index = 0.
       internal_error( `EXIT, CONTINUE or CHECK outside a loop` ).
     ENDIF.
     READ TABLE state-loops INTO entry INDEX index.
-    name = |{ kind(1) }{ entry-number }|.
+    letter = kind(1).
+    name = |{ letter }{ entry-number }|.
     go = leave( EXPORTING name = name depth = entry-depth kind = kind loop = index CHANGING state = state ).
   ENDMETHOD.
 
@@ -1751,6 +1772,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
         b = expr( EXPORTING ir = ir id = row-right CHANGING state = state ).
         ta = expr( EXPORTING ir = ir id = row-high CHANGING state = state ).
         go = |abap.MustBetweenCalculated({ a }, { b }, { ta })|.
+        go = relational( hoisted = hoisted go = go ).
+      WHEN `initial`.
+        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+        ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        go = |abap.IsInitial({ ta }, { a })|.
         go = relational( hoisted = hoisted go = go ).
       WHEN `not`.
         a = condition( EXPORTING ir = ir id = row-left CHANGING state = state ).
@@ -1919,9 +1946,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
         value = go_name( passed ).
         value = |&{ value }|.
       ELSE.
-        " a literal, which nothing can change, or a component, which nothing changes during the call: a copy
+        " a literal, a template or a chain, which nothing can change, or a component, which nothing changes during
+        " the call: a copy
         type = go_type( passed ).
-        value = operand( EXPORTING source = passed CHANGING state = state ).
+        value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
         value = |abap.Ref[{ type }]({ value })|.
       ENDIF.
       go = |{ go }, { value }|.

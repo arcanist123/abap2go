@@ -48,17 +48,17 @@ test("not compiled yet: every statement of every block", () => {
 test("not compiled yet: the conditions and blocks of IF", () => {
   expect(report(
     "DATA i TYPE i.",
-    "IF i IS INITIAL.",
+    "IF i IN i.",
     "  FREE i.",
-    "ELSEIF i IS NOT INITIAL.",
+    "ELSEIF NOT i IN i.",
     "  FREE i.",
     "ELSE.",
     "  FREE i.",
     "ENDIF.",
   ), [
-    [3, /not IS, IN or other predicates/],
+    [3, /not IN or other predicates/],
     [4, /statement Free/],
-    [5, /not IS, IN or other predicates/],
+    [5, /not IN or other predicates/],
     [6, /statement Free/],
     [8, /statement Free/],
   ]);
@@ -92,14 +92,14 @@ test("not compiled yet: DO and WHILE", () => {
     "DO sign( i ) TIMES.",
     "  FREE i.",
     "ENDDO.",
-    "WHILE i IS INITIAL VARY i FROM j NEXT k.",
+    "WHILE i IN i VARY i FROM j NEXT k.",
     "  FREE i.",
     "ENDWHILE.",
   ), [
     [5, /sign\( i \)/],
     [6, /statement Free/],
     [8, /VARY is not compiled yet/],
-    [8, /not IS, IN or other predicates/],
+    [8, /not IN or other predicates/],
     [9, /statement Free/],
   ]);
 });
@@ -155,10 +155,10 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
 test("not compiled yet: both sides of a logical expression and of a comparison", () => {
   expect(report(
     "DATA i TYPE i.",
-    "ASSERT i IS INITIAL AND ( i CO 'a' OR sign( 1 ) = sign( 2 ) ).",
+    "ASSERT i IN i AND ( i CO 'a' OR sign( 1 ) = sign( 2 ) ).",
     "ASSERT sign( 3 ) BETWEEN sign( 4 ) AND 5.",
   ), [
-    [3, /not IS, IN or other predicates/],
+    [3, /not IN or other predicates/],
     [3, /the operator CO is not compiled yet/],
     [3, /sign\( 1 \)/],
     [3, /sign\( 2 \)/],
