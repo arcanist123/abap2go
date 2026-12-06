@@ -717,9 +717,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
        a closure ahead of the call, so that the parts of a template keep their order. A template inside a template
        gives the text of its calculation to the options of the outer one. End to end, none differs:
        `calculation_contexts.tsv` went from 626 to 1,044 cells, `template_options.tsv` from 3,533 to 3,711,
-       `template_session.tsv` from 14,428 to 14,594 and `template_numbers.tsv` from 19,716 to 19,730. The template
-       cells still refused are those of the numeric functions not compiled anywhere yet (`sign( )`, `ceil( )`,
-       `floor( )`, `trunc( )`, `frac( )`, `round( )`, `rescale( )`, `nmin( )`, `nmax( )`, step 8)
+       `template_session.tsv` from 14,428 to 14,594, `template_numbers.tsv` from 19,716 to 19,730 and
+       `special_calculation.tsv` from 3,129 to 3,138. The template cells still refused are those of the numeric
+       functions not compiled anywhere yet (`sign( )`, `ceil( )`, `floor( )`, `trunc( )`, `frac( )`, `round( )`,
+       `rescale( )`, `nmin( )`, `nmax( )`, step 8)
      - [ ] subfields, string functions and method calls as embedded expressions and operands of `&&`, and `&&=`
    - [ ] `ALPHA` assigned to a subfield or passed as an actual parameter, with the length of the target
    - [x] `SET COUNTRY` (2026-12-06): the statement as `abap.SetCountry`, with `sy-subrc`; the key is the first three
