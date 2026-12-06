@@ -13,6 +13,12 @@ import (
 // Compare compares a (type ta) with b (type tb): -1 if a < b, 0 if they are equal, +1 if a > b. The error is a
 // *RuntimeError.
 func Compare(ta Type, a any, tb Type, b any) (int, error) {
+	// two integers compare in i or int8, both of which hold their values exactly: as int64, without a decimal
+	if x, ok := integerValue(ta, a); ok {
+		if y, ok := integerValue(tb, b); ok {
+			return cmpInt(x, y), nil
+		}
+	}
 	ct, ok := ComparisonType(ta, tb)
 	if !ok {
 		return 0, &RuntimeError{Name: "COMPARE_NOT_SUPPORTED",
@@ -448,6 +454,21 @@ func cmpFloat(x, y float64) int {
 		return 1
 	}
 	return 0
+}
+
+// integerValue is the value of an operand of the kinds i, int8, b and s, false for the other kinds.
+func integerValue(t Type, v any) (int64, bool) {
+	switch t.Kind {
+	case KindI:
+		return int64(v.(int32)), true
+	case KindInt8:
+		return v.(int64), true
+	case KindB:
+		return int64(v.(uint8)), true
+	case KindS:
+		return int64(v.(int16)), true
+	}
+	return 0, false
 }
 
 func cmpInt(x, y int64) int {

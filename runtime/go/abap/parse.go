@@ -55,6 +55,62 @@ func parseNumber(text string, allowExp bool) (decimal, bool) {
 	return parseDecimalDigits(neg, s, 0), true
 }
 
+// smallInteger is the value of a text that parseNumber(text, false) reads as an integer of at most 18 digits (blanks
+// around it, a sign before or after the digits, no point), without a big.Int; false for every other text, which
+// takes the general way.
+func smallInteger(text string) (int64, bool) {
+	s := strings.Trim(text, " ")
+	if s == "" {
+		return 0, false
+	}
+	neg := false
+	switch {
+	case s[0] == '+' || s[0] == '-':
+		neg = s[0] == '-'
+		s = strings.TrimLeft(s[1:], " ")
+	case s[len(s)-1] == '+' || s[len(s)-1] == '-':
+		neg = s[len(s)-1] == '-'
+		s = strings.TrimRight(s[:len(s)-1], " ")
+	}
+	if s == "" || len(s) > 18 {
+		return 0, false
+	}
+	var v int64
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < '0' || c > '9' {
+			return 0, false
+		}
+		v = v*10 + int64(c-'0')
+	}
+	if neg {
+		v = -v
+	}
+	return v, true
+}
+
+// integerOfKind is v as a value of the integer kind k (i, int8, b, s), false when k is another kind or v is out of
+// its range.
+func integerOfKind(v int64, k Kind) (any, bool) {
+	switch k {
+	case KindI:
+		if v >= math.MinInt32 && v <= math.MaxInt32 {
+			return int32(v), true
+		}
+	case KindInt8:
+		return v, true
+	case KindB:
+		if v >= 0 && v <= 255 {
+			return uint8(v), true
+		}
+	case KindS:
+		if v >= math.MinInt16 && v <= math.MaxInt16 {
+			return int16(v), true
+		}
+	}
+	return nil, false
+}
+
 // isMantissa: digits with at most one point, at least one digit.
 func isMantissa(s string) bool {
 	digits, points := 0, 0

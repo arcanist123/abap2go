@@ -115,6 +115,11 @@ func fromText(src Type, s string, dst Type) (any, error) {
 	}
 	// i, int8, b, s, p: a text that is not a number leaves the initial value, one that does not fit leaves its
 	// sign (1 or -1; p: 0)
+	if v, ok := smallInteger(s); ok {
+		if r, ok := integerOfKind(v, dst.Kind); ok {
+			return r, nil
+		}
+	}
 	d, ok := parseNumber(s, false)
 	if !ok {
 		return Initial(dst), errNoNumber
