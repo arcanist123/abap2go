@@ -645,7 +645,7 @@ const caseLower: Table = {
     return {
       setup: [declare(a, "c1"), `${a} = \`${unit(upper)}\`.`, declare(r, "string")],
       tested: [`${r} = to_lower( ${a} ).`],
-      outcome: run => run.end || (run.value(r) === unit(want) ? want : run.value(r)),
+      outcome: run => run.end || (text(run, r) === unit(want) ? want : run.value(r)),
     };
   },
 };

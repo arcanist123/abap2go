@@ -2,10 +2,10 @@ import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { classrun, run } from "./harness";
 
-// The string functions of the subset (docs/bootstrap_subset.md, "Expressions"): to_upper( ), to_lower( ),
-// find( val sub [off] ) and replace( val sub with [occ] ) of operands of type string. The cells of
-// case_functions.tsv, find_functions.tsv and replace_functions.tsv run them for every kind of operand; these tests run
-// them in the positions the compiler's own source uses.
+// The string functions to_upper( ), to_lower( ), find( ) and replace( ) and the call of a built-in function in general
+// (docs/spec/functions.md, "Calling a built-in function"). The cells of case_functions.tsv, find_functions.tsv,
+// replace_functions.tsv and function_calls.tsv run them for every kind of operand; these tests run them in the
+// positions the compiler's own source uses, and with calls that change the operands after them.
 
 test("string functions in moves, comparisons and APPEND", () => {
   const result = run("prog", `REPORT zprobe.
@@ -67,22 +67,143 @@ ENDTRY.`));
   assert.deepEqual(result, { stdout: "empty sub\noff beyond the text\nempty sub of replace\n" });
 });
 
+test("operands of every character-like type, numbers of other types and case", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA s TYPE string VALUE \`aXbxc\`.
+DATA c TYPE c LENGTH 8 VALUE 'abcabc'.
+DATA n TYPE n LENGTH 4 VALUE '0120'.
+DATA o TYPE c LENGTH 2 VALUE '2'.
+DATA p TYPE p LENGTH 4 DECIMALS 1 VALUE '1.4'.
+DATA k TYPE i.
+DATA r TYPE string.
+
+START-OF-SELECTION.
+  r = to_upper( c ) && \`|\`.
+  WRITE / r.
+  WRITE / to_lower( val = n ).
+  k = find( val = c sub = 'c' off = o ).
+  r = k.
+  WRITE / r.
+  k = find( val = c sub = \` \` occ = -1 ).
+  r = k.
+  WRITE / r.
+  k = find( val = s sub = 'x' case = abap_false ).
+  r = k.
+  WRITE / r.
+  k = find( val = s sub = 'X' len = p + 2 occ = p ).
+  r = k.
+  WRITE / r.
+  WRITE / replace( val = s sub = 'X' with = n case = abap_false occ = 0 ).
+  WRITE / replace( val = c off = o len = 1 with = \`-\` ).
+  WRITE / replace( val = c len = strlen( n ) with = c+5(1) ).`);
+  assert.deepEqual(result, { stdout: "ABCABC|\n0120\n2\n7\n1\n1\na0120b0120c\nab-abc\ncbc\n" });
+});
+
+test("the order of evaluation: calls first, in the order written, then the data objects, subfields and calculations", () => {
+  const result = run("clas", classrun(`DATA s TYPE string.
+DATA c TYPE c LENGTH 5 VALUE 'abc'.
+DATA o TYPE i.
+DATA z TYPE i.
+DATA k TYPE i.
+DATA r TYPE string.
+DATA log TYPE string.
+k = find( sub = zcl_probe=>t( EXPORTING tag = \`S\` v = \`b\` CHANGING log = log )
+          val = zcl_probe=>t( EXPORTING tag = \`V\` v = \`abc\` CHANGING log = log )
+          off = zcl_probe=>n( EXPORTING tag = \`O\` v = 0 CHANGING log = log ) ).
+out->write( |{ log } { k }| ).
+s = \`old\`.
+k = find( val = s sub = zcl_probe=>m( EXPORTING v = \`xnew\` CHANGING c = s ) ).
+out->write( |{ k }| ).
+s = \`old\`.
+r = replace( val = s sub = \`o\` with = zcl_probe=>m( EXPORTING v = \`ooo\` CHANGING c = s ) occ = 0 ).
+out->write( r ).
+s = \`old\`.
+k = find( val = s sub = \`n\` off = strlen( zcl_probe=>m( EXPORTING v = \`xnew\` CHANGING c = s ) ) - 1 ).
+out->write( |{ k }| ).
+o = 9.
+k = find( val = c+o(1) sub = \`b\` off = zcl_probe=>i( EXPORTING v = 1 CHANGING c = o ) ).
+out->write( |{ k }| ).
+TRY.
+    k = find( val = |{ 1 / z }| sub = c+o ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+o = 9.
+TRY.
+    k = find( off = 1 / z val = \`abc\` sub = c+o ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.`).replace(`    INTERFACES if_oo_adt_classrun.`, `    INTERFACES if_oo_adt_classrun.
+    CLASS-METHODS t IMPORTING tag TYPE string v TYPE string CHANGING log TYPE string RETURNING VALUE(r) TYPE string.
+    CLASS-METHODS n IMPORTING tag TYPE string v TYPE i CHANGING log TYPE string RETURNING VALUE(r) TYPE i.
+    CLASS-METHODS m IMPORTING v TYPE string CHANGING c TYPE string RETURNING VALUE(r) TYPE string.
+    CLASS-METHODS i IMPORTING v TYPE i CHANGING c TYPE i RETURNING VALUE(r) TYPE i.`).replace(`  METHOD if_oo_adt_classrun~main.`, `  METHOD t.
+    log = log && tag.
+    r = v.
+  ENDMETHOD.
+  METHOD n.
+    log = log && tag.
+    r = v.
+  ENDMETHOD.
+  METHOD m.
+    c = v.
+    r = \`n\`.
+  ENDMETHOD.
+  METHOD i.
+    c = v.
+    r = 0.
+  ENDMETHOD.
+  METHOD if_oo_adt_classrun~main.`));
+  assert.deepEqual(result, { stdout: "SVO 1\n1\nnnn\n1\n0\nzero divide\nrange\n" });
+});
+
+test("which of two arguments raises: calls and templates, then subfields, calculations, conversions, checks", () => {
+  const calls = [
+    "k = find( val = to_upper( c+o ) sub = |{ 1 / z }| ).",
+    "k = find( val = `abc` sub = `b` occ = 1 / z off = bad ).",
+    "k = find( val = `abc` sub = `b` occ = bad off = 1 / z ).",
+    "k = find( val = `abc` sub = `b` off = bad occ = big ).",
+    "k = find( val = `abc` sub = `b` len = bad off = big ).",
+    "s = replace( val = `abc` len = bad off = big with = `x` ).",
+    "k = find( val = `abc` sub = `` occ = 1 / z ).",
+    "k = find( val = `abc` sub = `b` off = 3000000000 * 2 occ = bad ).",
+  ];
+  const classes = ["zerodivide", "range_out_of_bounds", "conversion_no_number", "conversion_overflow",
+    "arithmetic_overflow", "strg_par_val"];
+  const result = run("clas", classrun(`DATA s TYPE string.
+DATA c TYPE c LENGTH 5 VALUE 'abc'.
+DATA o TYPE i VALUE 9.
+DATA z TYPE i.
+DATA k TYPE i.
+DATA bad TYPE string VALUE \`abc\`.
+DATA big TYPE p LENGTH 8 VALUE 3000000000.
+${calls.map(call => `TRY.
+    ${call}
+${classes.map(name => `  CATCH cx_sy_${name}.
+    out->write( \`${name}\` ).`).join("\n")}
+ENDTRY.`).join("\n")}`));
+  assert.deepEqual(result, {
+    stdout: "range_out_of_bounds\nzerodivide\nzerodivide\nconversion_no_number\nconversion_overflow\n" +
+      "conversion_overflow\nzerodivide\narithmetic_overflow\n",
+  });
+});
+
 test("string functions the compiler does not compile yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
-DATA c TYPE c LENGTH 5.
+DATA x TYPE x LENGTH 2.
 DATA k TYPE i.
-DATA n TYPE n LENGTH 2.
 
 START-OF-SELECTION.
-  s = to_upper( c ).
-  k = find( val = s sub = s case = abap_false ).
-  k = find( val = s sub = s off = n ).
-  s = replace( val = s off = 1 with = s ).`);
+  k = find( val = s pcre = \`a\` ).
+  s = replace( val = s sub = s off = 1 with = s ).
+  k = find( val = s sub = s off = x ).`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
-  assert.match(refused, /:8:\d+: c: an operand of another type than string is not compiled here yet/);
-  assert.match(refused, /:9:\d+: find\( val = s sub = s case = abap_false \): only to_upper\( val \)/);
-  assert.match(refused, /:10:\d+: n: an operand of another type than i is not compiled here yet/);
-  assert.match(refused, /:11:\d+: replace\( val = s off = 1 with = s \): only to_upper\( val \)/);
+  assert.match(refused, /:7:\d+: find\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
+  assert.match(refused, /:8:\d+: replace\( val = s sub = s off = 1 with = s \): sub together with off or len is not compiled/);
 });

@@ -277,27 +277,47 @@ func replaceStatementCell(t *testing.T, cols []string, want string) string {
 	return statementOutcome(ops, want, nil, r.Subrc)
 }
 
-// MustFind and MustReplace give what Find and ReplaceSub give and panic with their exception.
+// MustFindIn, MustReplaceSub and MustReplaceAt give what Find, ReplaceSub and ReplaceAt give and panic with their
+// exception. MustFindIn takes the trailing blanks of a flat val where find( ) does.
 func TestMustFindReplace(t *testing.T) {
 	val, sub := FromUTF8("abcabc"), FromUTF8("bc")
-	if got := MustFind(val, sub, 0, false); got != 1 {
-		t.Errorf("MustFind = %d", got)
+	none := IntArgument{}
+	if got := MustFindIn(TypeString, val, sub, none, none, none, false); got != 1 {
+		t.Errorf("MustFindIn = %d", got)
 	}
-	if got := MustFind(val, sub, 2, true); got != 4 {
-		t.Errorf("MustFind off 2 = %d", got)
+	if got := MustFindIn(TypeString, val, sub, IntArg(TypeI, int32(2)), none, none, false); got != 4 {
+		t.Errorf("MustFindIn off 2 = %d", got)
 	}
-	if got := ToUTF8(MustReplace(val, sub, FromUTF8("X"), 0, false)); got != "aXabc" {
-		t.Errorf("MustReplace = %q", got)
+	c8 := FromUTF8("abcabc  ")
+	if got := MustFindIn(TypeC(8), c8, FromUTF8(" "), none, none, IntArg(TypeI, int32(-1)), false); got != 7 {
+		t.Errorf("MustFindIn of a blank from the right in c8 = %d", got)
 	}
-	if got := ToUTF8(MustReplace(val, sub, FromUTF8("X"), 0, true)); got != "aXaX" {
-		t.Errorf("MustReplace occ 0 = %q", got)
+	if got := MustFindIn(TypeString, val, FromUTF8("BC"), none, none, none, true); got != 1 {
+		t.Errorf("MustFindIn ignoring case = %d", got)
 	}
-	_, err := attempt(func() (any, error) { return MustFind(val, "", 0, false), nil })
+	if got := ToUTF8(MustReplaceSub(val, sub, FromUTF8("X"), none, false)); got != "aXabc" {
+		t.Errorf("MustReplaceSub = %q", got)
+	}
+	if got := ToUTF8(MustReplaceSub(val, sub, FromUTF8("X"), IntArg(TypeI, int32(0)), false)); got != "aXaX" {
+		t.Errorf("MustReplaceSub occ 0 = %q", got)
+	}
+	if got := ToUTF8(MustReplaceAt(val, IntArg(TypeI, int32(1)), IntArg(TypeI, int32(2)), FromUTF8("X"))); got != "aXabc" {
+		t.Errorf("MustReplaceAt = %q", got)
+	}
+	_, err := attempt(func() (any, error) { return MustFindIn(TypeString, val, "", none, none, none, false), nil })
 	if describe(err) != "EXC:"+CxStrgParVal {
-		t.Errorf("MustFind of an empty sub: %v", err)
+		t.Errorf("MustFindIn of an empty sub: %v", err)
 	}
-	_, err = attempt(func() (any, error) { return MustFind(val, sub, 7, true), nil })
+	_, err = attempt(func() (any, error) {
+		return MustFindIn(TypeString, val, sub, IntArg(TypeI, int32(7)), none, none, false), nil
+	})
 	if describe(err) != "EXC:"+CxRangeOutOfBounds {
-		t.Errorf("MustFind beyond the text: %v", err)
+		t.Errorf("MustFindIn beyond the text: %v", err)
+	}
+	_, err = attempt(func() (any, error) {
+		return MustReplaceAt(val, IntArg(TypeString, FromUTF8("abc")), none, sub), nil
+	})
+	if describe(err) != "EXC:"+CxConversionNoNumber {
+		t.Errorf("MustReplaceAt of an off that is no number: %v", err)
 	}
 }

@@ -6,7 +6,70 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits), [time stamps](#time-stamps).
+Specified so far: [the call of a built-in function](#calling-a-built-in-function), [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits), [time stamps](#time-stamps).
+
+## Calling a built-in function
+
+What every function of this document has in common: how it is called, what its arguments take and in which order
+they are evaluated and checked (`abenbuilt_in_functions_syntax`, `abapcompute_arith`).
+
+### Syntax
+
+- A function with one unnamed parameter takes one argument: `strlen( c )`.
+- A function with named parameters takes them in any order, `find( sub = s val = c )`, and a single argument without a
+  name is its main parameter `val`: `to_upper( c )` is `to_upper( val = c )`. That form is allowed only where no other
+  argument is given. Which parameters a function has, which of them are required and which combinations are allowed
+  is said in its section; anything else is a syntax error.
+- A method of a class with the name of a built-in function hides the function inside the class
+  (`abenbuilt_in_functions_hiding`).
+
+### Arguments
+
+- **A text argument** (`val`, `sub`, `with`, `sep`, ...) is a character-like expression position: a data object of
+  type `c`, `n`, `d`, `t` or `string`, a literal, a subfield, a template, a string expression (`&&`), a functional
+  method call or a built-in function with a character-like result. A flat argument is taken without its trailing
+  blanks, a `string` as it is, unless the section of the function says otherwise.
+- **A numeric argument** (`off`, `len`, `occ`, `min`, `max`, ...) is a numeric expression position of type `i`: a data
+  object of any elementary type, a functional method call, a built-in function with a numeric result or an
+  arithmetic expression. A data object or the result of a call is converted to `i` by the conversion table
+  ([conversion.md](conversion.md)); an arithmetic expression is calculated with `i` as its result field
+  ([calculation.md](calculation.md)), so a result beyond `i` raises `CX_SY_ARITHMETIC_OVERFLOW` there.
+- **`case`** of the search functions and of `replace` is the constant `abap_true` or `abap_false`
+  (`abenstring_functions_case`); `abap_false` ignores case.
+- Each function gives the type of its result in its section; a call is an operand of that type wherever it is used.
+
+### The order of evaluation
+
+1. The functional method calls, the built-in functions, the templates and the string expressions among the
+   arguments, also those inside an arithmetic expression of an argument, are evaluated from left to right, as they are
+   written, and from inside to outside. Their results are kept; a subfield inside one of them is checked when it is
+   evaluated.
+2. Then the data objects among the arguments are read, so they have the values that the calls of step 1 left, and
+   the subfields among them are checked: an offset or a length outside the field raises `CX_SY_RANGE_OUT_OF_BOUNDS`,
+   with the values of their offsets and lengths at that time.
+3. Then the arithmetic expressions of the numeric arguments are calculated, from left to right, with their own
+   exceptions (`CX_SY_ZERODIVIDE`, `CX_SY_CONVERSION_NO_NUMBER` for a text operand that is no number,
+   `CX_SY_ARITHMETIC_OVERFLOW`).
+4. Then the function converts its numeric arguments to `i` in the order its section gives (`off`, `len`, `occ` for the
+   search functions), the first conversion that fails raising its exception.
+5. Then it checks the values, as its section says.
+
+So where two arguments would raise, the one of the earlier step wins, and in a step the one written first, but for
+the conversions of step 4, which follow the parameters. `find( val = |{ 1 / z }| sub = c+o )` with `z` 0 and `o`
+beyond the field raises `CX_SY_ZERODIVIDE`, `find( sub = c+o off = 1 / z ... )` `CX_SY_RANGE_OUT_OF_BOUNDS`.
+
+### Test cases
+
+The order of evaluation is not part of the cells: an argument that changes another one needs a method call. The
+tests of `test/string_functions.test.ts` run it end to end, the exception of each step against the others.
+
+### Compiler status
+
+Compiled for `to_upper`, `to_lower`, `find` and `replace` (step 9 of the milestone): every parameter and every kind
+of argument named above, but regular expressions. A call is a function literal where an argument is more than a
+literal or a data object, which evaluates the steps 1 to 3 in turn; the runtime converts and checks
+(`abap.MustFindIn`, `abap.MustReplaceSub`, `abap.MustReplaceAt`). A method call inside an arithmetic expression is
+not compiled yet, as anywhere else in arithmetic; a built-in function there is.
 
 ## Case mapping
 
@@ -109,7 +172,8 @@ With `min` 0, every upper case letter from the second character on takes a separ
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone).
+`to_upper` and `to_lower` are compiled with every kind of `val` ([above](#calling-a-built-in-function)); `to_mixed`,
+`from_mixed` and `TRANSLATE … CASE` wait for step 9 of the milestone.
 
 ## Lengths and character order
 
@@ -185,9 +249,10 @@ length times twice `max`, plus the length of the longer text.
 ### Compiler status
 
 `strlen` is compiled as an operand of arithmetic expressions and comparisons and as the source of a move; the others
-wait for step 9 of the milestone. That step also settles the order of exceptions where arguments are expressions: in
-`cmax` and `cmin`, a subfield outside its field is expected to raise before an expression argument written ahead of
-it does, while `distance` evaluates its arguments from `val1` on.
+wait for step 9 of the milestone. Their arguments are evaluated as [the call of a built-in
+function](#the-order-of-evaluation) says, `cmax` and `cmin` included: a template or a call among the arguments raises
+before a subfield outside its field, wherever the two are written, and `max` of `distance` is calculated after the
+texts.
 
 ## Parts and rearrangements
 
@@ -611,12 +676,16 @@ MODE] [{RESPECTING|IGNORING} CASE] [REPLACEMENT COUNT rcnt] [REPLACEMENT OFFSET 
 
 ### Open points
 
-- An argument that is an expression (a template, a calculation, a nested function) is not part of the cells; the order
-  in which arguments are evaluated is settled with step 9 of the milestone.
+- An argument that is an expression (a template, a calculation, a nested function) is not part of the cells. The
+  arguments of the functions are evaluated as [the call of a built-in function](#the-order-of-evaluation) says; the
+  order of the operands of `FIND` and `REPLACE` is settled with step 9 of the milestone.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+`find` and `replace` are compiled with every parameter but regular expressions
+([above](#calling-a-built-in-function)); `find_end`, `find_any_of`, `find_any_not_of`, the `count` and `contains`
+functions and the statements `FIND` and `REPLACE` wait for step 9 of the milestone. The cells are run on the generic
+path and end to end.
 
 ## Escaping
 
@@ -766,8 +835,9 @@ bit and `sy-subrc` is 0. `val` is converted from `i` by the conversion table, `c
 ### Open points
 
 - An argument that is an expression (a calculation, a nested function) and the inline declarations of `GET BIT` are not
-  part of the cells; the order in which arguments are evaluated is settled with step 9 of the milestone, the
-  declarations with step 6.
+  part of the cells. The arguments of `bit-set` and `boolx` are evaluated as [the call of a built-in
+  function](#the-order-of-evaluation) says; the order of the operands of `SET BIT` and `GET BIT` is settled with step 9
+  of the milestone, the declarations with step 6.
 - `bit-set( )` and `boolx( )` as operands of the bit operators `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` are
   specified with those operators.
 
@@ -857,8 +927,8 @@ set back, and may give the same value.
 ### Open points
 
 - An argument that is an expression (a calculation, a nested function, a text literal) is not part of the cells; the
-  order in which arguments are evaluated is settled with step 9 of the milestone. `utclong_diff( )` as an operand of a
-  calculation, of a comparison and of a template is specified by the rules of its type, `decfloat34`
+  arguments are evaluated as [the call of a built-in function](#the-order-of-evaluation) says. `utclong_diff( )` as
+  an operand of a calculation, of a comparison and of a template is specified by the rules of its type, `decfloat34`
   ([calculation.md](calculation.md), [comparison.md](comparison.md), [templates.md](templates.md)).
 - A time stamp that is not valid (a `utclong` set from raw bytes) does not exist in abap2go; ABAP raises
   `CX_SY_CONVERSION_NO_DATE_TIME` for it.
