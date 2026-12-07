@@ -796,7 +796,45 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
        object is a source (moves, inline declarations, comparisons, templates), of type `string` and `c` of length 1,
        written as `abap.Truth` of the condition, `X` or a blank. End to end, none differs: `comparison_expr.tsv`
        passes 1,353 of its cells (1,348 before); the three left need `utclong_current( )` (step 9)
-9. [ ] **Built-in functions and string statements**
+9. [ ] **Built-in functions and string statements**: every function and statement of
+   [spec/functions.md](spec/functions.md) compiled, its 30 tables end to end. Inventory (2026-12-07): the
+   specification and the cells exist and pass on the generic path (step 4); end to end 618 of their 65,866 cells pass.
+   Compiled so far: `strlen( )` of a data object, `to_upper( )` and `to_lower( )` of a `string`, `find( val sub
+   [off] )`, `replace( val sub with [occ] )` and `SPLIT s AT sep INTO TABLE itab`, all with operands of type
+   `string` only. Cells that abaplint refuses stay pending until its fixes are released (fork #95 to #97). Each item
+   below brings its tables end to end, as in step 8
+   - [ ] the call of a built-in function in general: named and positional parameters, operands of every kind a
+     function takes (`c` with its trailing blanks, `n`, `d`, `t`, `string`, `x`, `xstring`, numbers as offsets,
+     lengths and counts with their conversion and overflow), the type of the result, and the order in which arguments
+     that are expressions are evaluated and checked (the open points of the specification). `to_upper( )`,
+     `to_lower( )`, `find( )` and `replace( )` widened to it first
+   - [ ] case mapping: `to_mixed( )`, `from_mixed( )`, `TRANSLATE … TO UPPER CASE` and `TO LOWER CASE`
+     (`case_functions.tsv` 10 of 3,597 and 808 refused by abaplint, `case_lower.tsv` 0 of 1,178,
+     `case_translate.tsv` 0 of 45)
+   - [ ] lengths and character order: `numofchar( )`, `charlen( )`, `xstrlen( )`, `strlen( )` of every operand kind,
+     also as operands of the string and byte operators (refused there since step 8), `cmax( )`, `cmin( )`,
+     `distance( )` (`length_functions.tsv` 107 of 347, `extremum_functions.tsv` 0 of 829, `distance.tsv` 0 of 1,916)
+   - [ ] parts and rearrangements: `substring( )`, `substring_from( )`, `substring_after( )`, `substring_before( )`,
+     `substring_to( )`, `repeat( )`, `reverse( )`, `insert( )` (`parts_functions.tsv` 0 of 1,336,
+     `substring_search.tsv` 0 of 6,091)
+   - [ ] moving and exchanging characters: `condense( )`, `shift_left( )`, `shift_right( )`, `translate( )`,
+     `CONDENSE`, `SHIFT`, `TRANSLATE … USING`, `OVERLAY` (`condense_functions.tsv` 0 of 1,460,
+     `condense_statement.tsv` 0 of 56, `shift_functions.tsv` 0 of 1,094, `shift_statement.tsv` 0 of 2,152,
+     `translate_functions.tsv` 0 of 321, `translate_statement.tsv` 0 of 293, `overlay_statement.tsv` 0 of 790)
+   - [ ] joining and splitting: `CONCATENATE`, every form of `SPLIT`, `segment( )` (`concatenate_statement.tsv` 0 of
+     3,126, `split_statement.tsv` 0 of 2,066, `segment_function.tsv` 0 of 4,952)
+   - [ ] search and replace: the rest of `find( )` and `replace( )`, `find_end( )`, `find_any_of( )`,
+     `find_any_not_of( )`, `count( )` and its variants, `contains( )` and its variants, `FIND` and `REPLACE` with
+     `sy-subrc`, `sy-fdpos` and their additions (`find_functions.tsv` 67 of 6,510, `replace_functions.tsv` 434 of
+     5,533, `count_functions.tsv` 0 of 1,452, `contains_functions.tsv` 0 of 9,019, `find_statement.tsv` 0 of 1,749,
+     `replace_statement.tsv` 0 of 4,769)
+   - [ ] escaping: `escape( )` in every format (`escape_functions.tsv` 0 of 2,464; `escape_units.tsv` stays on the
+     generic path)
+   - [ ] bits: `bit-set( )`, `boolx( )`, `SET BIT`, `GET BIT` (`bit_functions.tsv` 0 of 155, `bit_statement.tsv` 0 of
+     743)
+   - [ ] time stamps: `utclong_add( )`, `utclong_diff( )`, `utclong_current( )` (`utclong_add_functions.tsv` 0 of
+     1,537 and 5 refused by abaplint, `utclong_diff_functions.tsv` 0 of 202, `utclong_diff_targets.tsv` 0 of 84, and
+     the three cells left of `comparison_expr.tsv`)
 10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i`,
     `DESCRIBE FIELD`
 11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
