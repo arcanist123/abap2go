@@ -1182,6 +1182,30 @@ CLASS zabap2g_emit IMPLEMENTATION.
             name = `Frac`.
           WHEN `sqrt`.
             name = `Sqrt`.
+          WHEN `exp`.
+            name = `Exp`.
+          WHEN `log`.
+            name = `Log`.
+          WHEN `log10`.
+            name = `Log10`.
+          WHEN `sin`.
+            name = `Sin`.
+          WHEN `cos`.
+            name = `Cos`.
+          WHEN `tan`.
+            name = `Tan`.
+          WHEN `asin`.
+            name = `Asin`.
+          WHEN `acos`.
+            name = `Acos`.
+          WHEN `atan`.
+            name = `Atan`.
+          WHEN `sinh`.
+            name = `Sinh`.
+          WHEN `cosh`.
+            name = `Cosh`.
+          WHEN `tanh`.
+            name = `Tanh`.
           WHEN OTHERS.
             internal_error( |function { row-op } is not emitted| ).
         ENDCASE.

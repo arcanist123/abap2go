@@ -763,9 +763,15 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `argument` (`ZABAP2G_IR`). End to end, none differs: `calculation_contexts.tsv` passes all of its 2,080 cells
      (1,044 before), `calculation.tsv` 26,664 (6,910), `comparison_expr.tsv` 1,348 (472), `special_calculation.tsv`
      3,734 (3,138) and `special_comparison_expr.tsv` 4,015 (3,915)
-   - [ ] the numeric built-in functions: the rest are the floating point functions (`exp`, `log`, `log10`, the
-     trigonometric and hyperbolic functions), which the runtime has
-   - `b` and `s` with their ranges and overflow, on the patch, which carries PR abaplint#4631 until a release has it
+   - [x] the numeric built-in functions (2026-12-07): the floating point functions `exp( )`, `log( )`, `log10( )`,
+     `sin( )`, `cos( )`, `tan( )`, `asin( )`, `acos( )`, `atan( )`, `sinh( )`, `cosh( )` and `tanh( )` wherever
+     `sqrt( )` is compiled, as unary expressions of the IR. As a function of a data object in a comparison, `exp( )`,
+     `log( )` and `log10( )` are a `decfloat34` for a decimal floating point argument and an `f` otherwise, the
+     trigonometric and hyperbolic functions always an `f`. A trigonometric or hyperbolic function in a calculation
+     of type `decfloat34` by the static types is invalid ABAP and not run (27 cells of `calculation.tsv`). End to end,
+     none differs: `calculation.tsv` passes 38,687 of its cells (26,664 before), `special_calculation.tsv` 3,849
+     (3,734)
+   - `b` and `s` with their ranges and overflow (abaplint#4631, which they need, is in the pinned release)
    - `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
      all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN` (the checks of fork #4 to #6 are not
      ported to layer 2: invalid code is undefined since 2026-11-29)

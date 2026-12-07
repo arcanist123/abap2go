@@ -67,18 +67,18 @@ test("not compiled yet: the conditions and blocks of IF", () => {
 test("not compiled yet: CASE, its operand, the statements before WHEN, the values and the blocks", () => {
   expect(report(
     "DATA i TYPE i.",
-    "CASE exp( i ).",
+    "CASE numofchar( `i` ).",
     "  FREE i.",
-    "  WHEN exp( 1 ) OR exp( 2 ).",
+    "  WHEN sy-tabix OR sy-dbcnt.",
     "    FREE i.",
     "  WHEN OTHERS.",
     "    FREE i.",
     "ENDCASE.",
   ), [
-    [3, /exp\( i \)/],
+    [3, /numofchar\( `i` \)/],
     [4, /statement Free/],
-    [5, /exp\( 1 \)/],
-    [5, /exp\( 2 \)/],
+    [5, /sy-tabix/],
+    [5, /sy-dbcnt/],
     [6, /statement Free/],
     [8, /statement Free/],
   ]);
@@ -89,14 +89,14 @@ test("not compiled yet: DO and WHILE", () => {
     "DATA i TYPE i.",
     "DATA j TYPE i.",
     "DATA k TYPE i.",
-    "DO exp( i ) TIMES.",
+    "DO numofchar( `i` ) TIMES.",
     "  FREE i.",
     "ENDDO.",
     "WHILE i IN i VARY i FROM j NEXT k.",
     "  FREE i.",
     "ENDWHILE.",
   ), [
-    [5, /exp\( i \)/],
+    [5, /numofchar\( `i` \)/],
     [6, /statement Free/],
     [8, /VARY is not compiled yet/],
     [8, /not IN or other predicates/],
@@ -155,16 +155,16 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
 test("not compiled yet: both sides of a logical expression and of a comparison", () => {
   expect(report(
     "DATA i TYPE i.",
-    "ASSERT i IN i AND ( i CO 'a' OR exp( 1 ) = exp( 2 ) ).",
-    "ASSERT exp( 3 ) BETWEEN exp( 4 ) AND 5.",
+    "ASSERT i IN i AND ( i CO 'a' OR numofchar( `1` ) = numofchar( `2` ) ).",
+    "ASSERT numofchar( `3` ) BETWEEN numofchar( `4` ) AND 5.",
   ), [
     [3, /not IN or other predicates/],
     [3, /the operator CO is not compiled yet/],
-    [3, /exp\( 1 \)/],
-    [3, /exp\( 2 \)/],
+    [3, /numofchar\( `1` \)/],
+    [3, /numofchar\( `2` \)/],
     // the operand of BETWEEN is compared twice and reported once
-    [4, /exp\( 3 \)/],
-    [4, /exp\( 4 \)/],
+    [4, /numofchar\( `3` \)/],
+    [4, /numofchar\( `4` \)/],
   ]);
 });
 
@@ -174,18 +174,18 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
     "DATA c TYPE c LENGTH 8.",
     "DATA ref TYPE REF TO i.",
     "DATA x TYPE x LENGTH 2.",
-    "ref->* = exp( i ).",
-    "i = exp( 1 ) + i * exp( 2 ) - ipow( base = exp( 3 ) exp = exp( 4 ) ).",
+    "ref->* = numofchar( `i` ).",
+    "i = numofchar( `1` ) + i * numofchar( `2` ) - ipow( base = numofchar( `3` ) exp = numofchar( `4` ) ).",
     "x = x BIT-AND x.",
     "c+sy-subrc = c(sy-fdpos).",
   ), [
     [4, /ref: type .* is not compiled yet/],
     [6, /ref->\*: only a variable, a component or a subfield is compiled as target yet/],
-    [6, /exp\( i \)/],
-    [7, /exp\( 1 \)/],
-    [7, /exp\( 2 \)/],
-    [7, /exp\( 3 \)/],
-    [7, /exp\( 4 \)/],
+    [6, /numofchar\( `i` \)/],
+    [7, /numofchar\( `1` \)/],
+    [7, /numofchar\( `2` \)/],
+    [7, /numofchar\( `3` \)/],
+    [7, /numofchar\( `4` \)/],
     [8, /x BIT-AND x: not compiled in an arithmetic expression yet/],
     [9, /c\+sy-subrc: only an integer or a variable/],
     [9, /c\(sy-fdpos\): only an integer or a variable/],
@@ -195,13 +195,13 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
 test("not compiled yet: a class root and the statements of its method", () => {
   const source = classrun(`DATA i TYPE i.
 FREE i.
-out->write( data = exp( 1 ) name = exp( 2 ) ).`).replace("INTERFACES if_oo_adt_classrun.",
+out->write( data = numofchar( 'a' ) name = numofchar( 'b' ) ).`).replace("INTERFACES if_oo_adt_classrun.",
     "INTERFACES if_oo_adt_classrun.\n    METHODS constructor.").replace("CLASS zcl_probe IMPLEMENTATION.",
     "CLASS zcl_probe IMPLEMENTATION.\n  METHOD constructor.\n  ENDMETHOD.");
   const [root, ...rest] = findings("clas", source);
   assert.equal(root, "root ZCL_PROBE: CONSTRUCTOR is not compiled yet");
   assert.equal(rest.length, 3, rest.join("\n"));
   assert.match(rest[0], /statement Free/);
-  assert.match(rest[1], /exp\( 1 \)/);
-  assert.match(rest[2], /exp\( 2 \)/);
+  assert.match(rest[1], /numofchar\( 'a' \)/);
+  assert.match(rest[2], /numofchar\( 'b' \)/);
 });

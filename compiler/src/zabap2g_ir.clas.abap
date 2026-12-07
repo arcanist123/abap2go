@@ -169,7 +169,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - operand: source, a row of the sources.
     "! - strlen: strlen( ) of source, a row of the sources.
     "! - binary: left op right, both expressions; op one of + - * / DIV MOD **.
-    "! - unary: op of left, an expression; op one of -, abs, sqrt.
+    "! - unary: op of left, an expression; op - or a numeric function of one argument (abs, sqrt, exp, sin, …).
     "! - ipow: ipow( base = left exp = right ), both expressions.
     TYPES BEGIN OF ty_expression.
       TYPES kind TYPE string.
