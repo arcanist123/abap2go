@@ -785,7 +785,10 @@ from the program.
     - `ALPHA` with a value that names no format: as `RAW`, for every operand. The documentation lists `IN`, `OUT`
       and `RAW` as the fixed values.
     - `ALPHA` without `WIDTH` in a template of one data object assigned to a field of fixed length takes that length,
-      and a longer result is cut on the right, for an `n` field too; a substring of a `string` is such a data object.
+      and a longer result is cut on the right; a substring of a `string` is such a data object. An `n` field is the
+      exception (revised 2026-12-07): the result keeps the length of the operand and the move takes its last digits,
+      as for any other text moved into an `n` field, so that existing programs keep the result they are expected to
+      rely on.
     - `TIMEZONE`: daylight saving time is the period of the year in which it starts, a fixed rule of a year replacing
       the variable one, up to the last year of the calendar. A negative time stamp in a `p` is not valid and is not
       shifted. Where a zone cannot be applied to a time stamp in a `p`, the text is that of UTC in every form. The

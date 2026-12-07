@@ -730,7 +730,15 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
        of evaluation"): a template with such a part is a closure that computes the text of each part in turn
        (`ZABAP2G_EMIT`). `test/templates.test.ts` runs them. End to end, none differs: `template_alpha_target.tsv`
        passes all of its 782 cells (686 before); no other table changed
-   - [ ] `ALPHA` assigned to a subfield or passed as an actual parameter, with the length of the target
+   - [x] `ALPHA` assigned to a subfield or passed as an actual parameter, with the length of the target (2026-12-07):
+     a template of one data object assigned to a subfield of a `c`, `d` or `t` field takes the length of the
+     subfield where it is a `c` or the whole `d` or `t`, as the runtime gives it, so a variable offset or length
+     counts too: the embedded expression names the subfield (`target`, `ZABAP2G_IR`) and passes its type
+     (`abap.AlphaTargetLength`). An `n` target, a subfield of an `n`, `d` or `t` field included, takes the length of
+     the operand and its move keeps the last digits (revised the same day, [spec/templates.md](spec/templates.md),
+     "An `n` target"; 26 cells changed). A template is passed to a parameter of type `string` only, which takes the
+     length of the operand. 234 new cells of subfield targets in `template_alpha_target.tsv`, which passes all of its
+     1,016 cells end to end; `test/templates.test.ts` runs a variable offset and length and a parameter
    - [x] `SET COUNTRY` (2026-12-06): the statement as `abap.SetCountry`, with `sy-subrc`; the key is the first three
      characters, a blank first character sets back the user's formats, a key that is not in the setup fixed formats
      with `sy-subrc` 4 ([spec/templates.md](spec/templates.md), "SET COUNTRY"). The cell runner puts the statement
@@ -1250,7 +1258,8 @@ Next:
   `template_session.tsv`, `calculation_contexts.tsv` and `special_*.tsv`
 - [x] the length of an `ALPHA` result assigned to a fixed-length target (2026-11-30,
   [spec/templates.md](spec/templates.md), "`ALPHA`"): 782 cells (`template_alpha_target.tsv`), and the runtime takes
-  the length from the compiler (`abap.OptionTargetLength`). The compiler is to pass it with step 7
+  the length from the compiler (`abap.OptionTargetLength`). The compiler passes it since step 7, to a subfield too
+  (2026-12-07)
 
 
 ## Data-dependent differences

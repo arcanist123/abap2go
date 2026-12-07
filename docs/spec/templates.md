@@ -16,7 +16,7 @@ Expressions* and *Formatting Options*.
   ([`template_numbers.tsv`](../../runtime/go/abap/testdata/template_numbers.tsv))
 - `XSD` and `ALPHA`, 5,979 cells
   ([`template_xsd_alpha.tsv`](../../runtime/go/abap/testdata/template_xsd_alpha.tsv))
-- `ALPHA` assigned to a field of fixed length, 782 cells
+- `ALPHA` assigned to a field of fixed length, 1,016 cells
   ([`template_alpha_target.tsv`](../../runtime/go/abap/testdata/template_alpha_target.tsv))
 - the chaining operator `&&`, 545 cells
   ([`template_chain.tsv`](../../runtime/go/abap/testdata/template_chain.tsv))
@@ -401,7 +401,7 @@ Specified 2026-11-29. `ALPHA = IN` fills a number given as text with leading zer
 
 **Combinations.** `ALPHA` takes `WIDTH` and `CASE`; every other option is a syntax error.
 
-**The length of the target.** Specified 2026-11-30, with 782 cells
+**The length of the target.** Specified 2026-11-30, with 1,016 cells (subfield targets added 2026-12-07)
 ([`template_alpha_target.tsv`](../../runtime/go/abap/testdata/template_alpha_target.tsv)). Without `WIDTH`, or with 0,
 the result takes the length of the target field where all of this holds, and else the length of the operand:
 - the template is one embedded expression and nothing else: no literal part, no second expression, not an operand of
@@ -409,9 +409,14 @@ the result takes the length of the target field where all of this holds, and els
 - the expression is a data object, not an expression or a function: a field, a literal, a constant, a system field, a
   structure component, a field symbol, or a substring of one of these, of a `string` too, which is handled like a data
   object of its own length;
-- the template is assigned to a field of type `c`, `n`, `d` or `t`: by `=`, to a substring (its length is that of the
+- the template is assigned to a field of type `c`, `d` or `t`: by `=`, to a substring (its length is that of the
   substring), a structure component, a field symbol or a dereferenced reference, as the value of `CONV` or of a
   component of `VALUE`, or to a parameter of such a type.
+
+**An `n` target** (revised 2026-12-07) takes the length of the operand, as does a substring of an `n`, `d` or `t`
+field, which is an `n` field unless it is the whole `d` or `t`. The move into the field then keeps the last digits:
+`1234567` with `IN` is `34567` in an `n` field of length 5, and `1a2b3c4d5e` is `12345` there. Filling to the length of
+the target would change nothing in an `n` field, which takes the digits aligned on the right; only the cut would.
 
 Where the type of the target is known at run time only (a field symbol, a reference or a parameter of a generic type),
 the type it has then decides. A `string` target and an inline declaration take the length of the operand. In a chain of
@@ -429,7 +434,7 @@ U+2029, U+202F, U+205F, U+3000) and U+001C to U+001F.
 - The length of the result is `WIDTH`; without it, or with 0, it is that of the target field (above), and else that of
   the operand, for a `string` its current length.
 - With the length of the target field, a result that is longer is cut on the right, before it is assigned: `1234567`
-  with `IN` is `12345` in an `n` field of length 5, and `1a2b3c4d5e` is `00123` there, the move of `1a2b3`.
+  with `IN` is `12345` in a `c` field of length 5 (an `n` field takes the length of the operand, above).
 - Otherwise the result is never less than the characters that remain, so a negative `WIDTH` or a small one cuts
   nothing (`00123` with `IN` and `WIDTH = 1` is `123`). The assignment to a field then follows the conversion rules,
   so that an `n` field takes the last digits.
@@ -756,9 +761,12 @@ notation does not hold, and results longer than 300 characters.
 [`runtime/go/abap/testdata/template_alpha_target.tsv`](../../runtime/go/abap/testdata/template_alpha_target.tsv) holds
 the cells of `ALPHA` assigned to a field: operand type and value, target type, the template over the operand `a` and the
 content of the target. They cover targets of every fixed kind and `string`, shorter and longer than the digits, `WIDTH`,
-`CASE` and dynamic values, templates with literal parts and two expressions, and substrings. The runtime takes the
-length from the compiler (`OptionTargetLength`), so the Go tests run the cells of a template of one data object `a`,
-and the others run end to end only. Without cells: targets other than a variable of a built-in type.
+`CASE` and dynamic values, templates with literal parts and two expressions, and substrings. A subfield as the target
+is written as in ABAP after the type of its field (`c10+2(5)`, `n10+7`, `d+4(4)`): the field starts initial and the
+content is that of the whole field. The runtime takes the length from the compiler (`OptionTargetLength`), so the Go
+tests run the cells of a template of one data object `a`, and the others run end to end only. Without cells: targets
+other than a variable of a built-in type or a subfield of one, among them parameters, which `test/templates.test.ts`
+covers for a parameter of type `string`, and subfields with a variable offset or length, covered there too.
 
 [`runtime/go/abap/testdata/template_chain.tsv`](../../runtime/go/abap/testdata/template_chain.tsv) holds the cells of
 `&&`: type and value of two operands, and the text. They cover every kind on both sides.

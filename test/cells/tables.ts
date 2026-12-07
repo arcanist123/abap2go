@@ -362,10 +362,13 @@ const alphaTarget: Table = {
   cell([type, value, target, expression], _, n): Cell {
     const setup = operand(`a_${n}`, type, unbracket(value));
     const r = `r_${n}`;
-    setup.push(declare(r, target));
+    // a subfield target r+off(len), r+off or r(len): the field is of the type before the offset
+    const sub = /^(\w+?)((?:\+\d+)?(?:\(\d+\))?)$/.exec(target);
+    const base = sub && sub[2] !== "" ? sub[1] : target;
+    setup.push(declare(r, base));
     return {
       setup,
-      tested: [`${r} = ${expression.replace(/\ba(?=[ +(])/g, `a_${n}`)}.`],
+      tested: [`${r}${target.slice(base.length)} = ${expression.replace(/\ba(?=[ +(])/g, `a_${n}`)}.`],
       outcome: run => run.end || run.value(r),
     };
   },

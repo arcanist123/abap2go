@@ -278,16 +278,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 keyword       TYPE string
       RETURNING VALUE(number) TYPE string.
 
-    "! Whether the row id of the sources is an embedded expression with the option, in lower case.
-    CLASS-METHODS has_option
-      IMPORTING id         TYPE i
-                option     TYPE string
-                ir         TYPE zabap2g_ir=>ty_ir
-      RETURNING VALUE(has) TYPE abap_bool.
-
     "! Whether the Source node is a string template of one embedded data object and nothing else: no literal part, no
     "! second expression, the expression a field, a literal, a constant, a system field or a component. Its result
-    "! takes the length of the c, n, d or t field it is assigned to (ALPHA, docs/spec/templates.md).
+    "! takes the length of the c, d or t field it is assigned to (ALPHA, docs/spec/templates.md).
     CLASS-METHODS is_single_data_object
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
                 node       TYPE i
@@ -3650,7 +3643,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA left TYPE i.
     DATA target_source TYPE zabap2g_ir=>ty_source.
     DATA value_source TYPE zabap2g_ir=>ty_source.
-    DATA length TYPE i.
+    DATA base_source TYPE zabap2g_ir=>ty_source.
     DATA function TYPE string.
     DATA first TYPE zabap2g_dump=>ty_token.
     DATA words TYPE string.
@@ -3780,26 +3773,27 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF statement-variable = 0 OR statement-value = 0.
       RETURN.
     ENDIF.
-    " the template of one data object takes the length of a c, n, d or t target (ALPHA)
+    " the template of one data object takes the length of a c, d or t target (ALPHA), not of an n target, whose move
+    " keeps the last digits of the text; a subfield of a c, d or t field is a c, an n or the whole d or t, known at
+    " run time only
     READ TABLE ir-sources INTO value_source INDEX statement-value.
     IF value_source-kind = `embedded` AND is_single_data_object( dump = dump node = source_node ) = abap_true.
       READ TABLE ir-sources INTO target_source INDEX statement-variable.
-      length = 0.
-      CASE target_source-type.
-        WHEN `c` OR `n`.
-          length = target_source-length.
-        WHEN `d`.
-          length = 8.
-        WHEN `t`.
-          length = 6.
-      ENDCASE.
-      IF length > 0 AND target_source-kind = `substring`
-          AND has_option( id = statement-value option = `alpha` ir = ir ) = abap_true.
-        message = |{ text }: ALPHA assigned to a subfield is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-        RETURN.
+      IF target_source-kind = `substring`.
+        READ TABLE ir-sources INTO base_source INDEX target_source-base.
+        IF base_source-type = `c` OR base_source-type = `d` OR base_source-type = `t`.
+          value_source-target = statement-variable.
+        ENDIF.
+      ELSE.
+        CASE target_source-type.
+          WHEN `c`.
+            value_source-length = target_source-length.
+          WHEN `d`.
+            value_source-length = 8.
+          WHEN `t`.
+            value_source-length = 6.
+        ENDCASE.
       ENDIF.
-      value_source-length = length.
       MODIFY ir-sources FROM value_source INDEX statement-value.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -4551,30 +4545,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
             number = `4`.
         ENDCASE.
     ENDCASE.
-  ENDMETHOD.
-
-  METHOD has_option.
-    DATA value TYPE zabap2g_ir=>ty_source.
-    DATA argument TYPE zabap2g_ir=>ty_argument.
-    DATA next TYPE i.
-
-    has = abap_false.
-    IF id = 0.
-      RETURN.
-    ENDIF.
-    READ TABLE ir-sources INTO value INDEX id.
-    IF value-kind <> `embedded`.
-      RETURN.
-    ENDIF.
-    next = value-arguments.
-    WHILE next <> 0.
-      READ TABLE ir-arguments INTO argument INDEX next.
-      IF argument-kind = option.
-        has = abap_true.
-        RETURN.
-      ENDIF.
-      next = argument-next.
-    ENDWHILE.
   ENDMETHOD.
 
   METHOD is_single_data_object.
@@ -6964,16 +6934,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       template_node = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression`
                                                  kind = `StringTemplate` ).
     ENDIF.
-    " a template or a chain is computed when the call is made and passed as a copy, as a literal is
+    " a template or a chain is computed when the call is made and passed as a copy, as a literal is. It is passed to
+    " a parameter of type string only, so ALPHA takes the length of its operand
     IF template_node <> 0.
       id = template( EXPORTING dump = dump statement = statement node = template_node
                      CHANGING ir = ir context = context ).
-      " the result of ALPHA would take the length of a parameter of type c, n, d or t
-      IF has_option( id = id option = `alpha` ir = ir ) = abap_true.
-        id = 0.
-        message = |{ text }: ALPHA in an actual parameter is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-      ENDIF.
       RETURN.
     ENDIF.
     IF lines( children ) = 3.

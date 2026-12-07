@@ -38,6 +38,21 @@ func TestTemplateXSDAlphaTable(t *testing.T) {
 // The cells of ALPHA assigned to a field of fixed length: the content of the target after r = <template>. Those whose
 // template is not one embedded data object a are run end to end only, as the build decides whether the length of the
 // target applies.
+// subfieldTarget is a target r+off(len), r+off or r(len) of the type before the offset.
+var subfieldTarget = regexp.MustCompile(`^(\w+?)(?:\+(\d+))?(?:\((\d+)\))?$`)
+
+// atoi is the number s, 0 for an empty s.
+func atoi(t *testing.T, s string) int {
+	if s == "" {
+		return 0
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		t.Fatalf("number %q", s)
+	}
+	return n
+}
+
 func TestTemplateAlphaTargetTable(t *testing.T) {
 	single := regexp.MustCompile(`^\|\{ a (ALPHA = [^{}]*) \}\|$`)
 	runTable(t, "template_alpha_target.tsv", 5, 1, func(t *testing.T, cols []string, _ string) string {
@@ -49,18 +64,25 @@ func TestTemplateAlphaTargetTable(t *testing.T) {
 		v := templateValue(t, typ, unbracket(cols[1]))
 		checkValue(t, typ, v)
 		settings := templateSettings(t, m[1])
+		// a subfield target r+off(len) or r+off of an initial field r: the template goes into the subfield, of its
+		// type and length, and the cell is the whole field
+		sub := subfieldTarget.FindStringSubmatch(cols[2])
+		if sub != nil && sub[2] == "" && sub[3] == "" {
+			sub = nil
+		}
+		var base Type
+		var off int32
 		target := TypeString
-		if cols[2] != "string" {
+		if sub != nil {
+			base = parseTypeName(t, sub[1])
+			off = int32(atoi(t, sub[2]))
+			length := int32(atoi(t, sub[3]))
+			target, _ = Substring(base, Initial(base).(string), off, length, sub[3] != "")
+		} else if cols[2] != "string" {
 			target = parseTypeName(t, cols[2])
-			length := map[string]int32{"d": 8, "t": 6}[cols[2]]
-			if length == 0 {
-				n, err := strconv.Atoi(cols[2][1:])
-				if err != nil {
-					t.Fatalf("target %q", cols[2])
-				}
-				length = int32(n)
-			}
-			settings = append(settings, Setting(OptionTargetLength, length))
+		}
+		if target.Kind != KindString {
+			settings = append(settings, Setting(OptionTargetLength, AlphaTargetLength(target)))
 		}
 		r, err := attempt(func() (any, error) {
 			text, err := Embed(templateSession(), typ, v, settings...)
@@ -73,6 +95,9 @@ func TestTemplateAlphaTargetTable(t *testing.T) {
 			return describe(err)
 		}
 		checkValue(t, target, r)
+		if sub != nil {
+			r = Overwrite(base, Initial(base).(string), off, r.(string))
+		}
 		return "[" + ToUTF8(r.(string)) + "]"
 	})
 }

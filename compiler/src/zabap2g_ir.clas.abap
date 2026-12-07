@@ -48,8 +48,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! negative integer in parentheses, or a literal, a variable, a component, an attribute, a system field, a
     "! subfield or a call, read in turn after the operand, or for
     "! width, decimals and exponent an arithmetic expression (kind calculation, type i: expression calculated with
-    "! the i it is converted to). length: the length of the c, n, d or t field a
-    "! template of this one expression is assigned to, which ALPHA takes without WIDTH; 0 otherwise.
+    "! the i it is converted to). length: the length of the c, d or t field a
+    "! template of this one expression is assigned to, which ALPHA takes without WIDTH; 0 otherwise (an n field takes
+    "! the length of the operand). target: the subfield of a c, d or t field such a template is assigned to instead,
+    "! whose length ALPHA takes where its type at run time is c, d or t (its offset and length may be variables).
     "! A string function is a call of the built-in function name (kind string_function): to_upper( val ),
     "! to_lower( val ), find( val sub [off] ) or replace( val sub with [occ] ), of type string, find of type i.
     "! arguments: the first of its operands in this order, those of the text parameters of type string, off and
@@ -73,6 +75,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES method TYPE i.
       TYPES arguments TYPE i.
       TYPES class TYPE i.
+      TYPES target TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
