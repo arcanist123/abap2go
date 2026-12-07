@@ -771,7 +771,14 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      of type `decfloat34` by the static types is invalid ABAP and not run (27 cells of `calculation.tsv`). End to end,
      none differs: `calculation.tsv` passes 38,687 of its cells (26,664 before), `special_calculation.tsv` 3,849
      (3,734)
-   - `b` and `s` with their ranges and overflow (abaplint#4631, which they need, is in the pinned release)
+   - [x] `b` and `s` with their ranges and overflow (2026-12-07): nothing was left to compile. They are declared
+     through the data elements of `INT1` and `INT2` (step 6), calculate in `i`, and the moves and calculations above
+     raise `CX_SY_CONVERSION_OVERFLOW` when a result leaves their range. End to end, every cell with a `b` or `s`
+     operand or target passes in the tables of which the compiler compiles any cell (among them 516 of
+     `calculation.tsv`, 26 of `calculation_contexts.tsv` with `+=`, `ADD` and the overflow, 725 of `conversion.tsv`
+     and 2,219 of `comparison.tsv`), but for those of `comparison_predicate.tsv` that wait for the string and byte
+     operators (below); the cells of `describe_targets.tsv` and `utclong_diff_targets.tsv` with them come with steps
+     9 and 10
    - `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
      all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN` (the checks of fork #4 to #6 are not
      ported to layer 2: invalid code is undefined since 2026-11-29)
