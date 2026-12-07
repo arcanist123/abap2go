@@ -5,7 +5,8 @@
 # and so cannot go upstream yet, see docs/abaplint_roadmap.md, "Waiting PRs on the fork"). Each one is merged into
 # a scratch worktree of the abaplint checkout, so the checkout itself is left alone. The upstream PRs are merged
 # first, then the waiting PRs in the order they were opened. A PR listed in patches/abaplint-skipped.txt is left
-# out. When both lists come out empty, delete the patch and the postinstall hook.
+# out. When both lists come out empty, the patch and the list are deleted, and package.json needs neither the
+# postinstall hook nor patch-package; when a patch is needed again, add them back.
 #
 # usage: scripts/abaplint-patch.sh <abaplint checkout> [<version>]
 #   <version> defaults to the @abaplint/core version in package.json; to move to a newer release,
@@ -69,7 +70,12 @@ build patched
 cd "$root"
 rm -rf node_modules/@abaplint/core && npm install --no-audit --no-fund --ignore-scripts -s
 rm -f patches/@abaplint+core+*.patch
-if [ -z "$prs$waiting" ]; then echo "nothing to patch: remove the postinstall hook and patch-package"; exit 0; fi
+if [ -z "$prs$waiting" ]; then
+  rm -f patches/abaplint-prs.txt
+  echo "nothing to patch: package.json needs no postinstall hook and no patch-package"; exit 0
+fi
+node -e "process.exit(require('./package.json').scripts.postinstall ? 0 : 1)" ||
+  echo "add \"postinstall\": \"patch-package --error-on-fail\" to package.json and patch-package to its devDependencies"
 # copy only the published files the PRs change, so a local build's other differences stay out of the patch
 (cd "$work/patched" && find src -name '*.js'; echo abaplint.d.ts) | while read -r f; do
   if ! cmp -s "$work/pristine/$f" "$work/patched/$f"; then

@@ -101,7 +101,8 @@ runtime). The rule tables of which the compiler compiles no cell yet run only wi
 
 abap2go uses an abaplint release plus the fixes it needs that are not released yet: each fix is a PR to abaplint, and
 until a release contains it, `patch-package` applies it from `patches/` on `npm install`
-(`scripts/abaplint-patch.sh` regenerates the patch, `patches/abaplint-prs.txt` lists the PRs in it).
+(`scripts/abaplint-patch.sh` regenerates the patch, `patches/abaplint-prs.txt` lists the PRs in it). At present the
+release contains every fix, and there is no patch.
 
 ## License
 
