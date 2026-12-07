@@ -14,7 +14,7 @@ compared with an integer, which conversion errors end the program, length adjust
 
 **Predicates and operators (2026-11-27): specified; `IS INITIAL` and the string, byte and bit operators are
 implemented in the runtime** (2026-11-29, `abap.IsInitial` and `abap.Operate`, `runtime/go/abap/predicate.go`), which
-passes every cell of the generic path; the compiler does not compile them yet, and `IN` is not implemented (the section
+passes every cell of the generic path; the compiler compiles them (2026-12-07), and `IN` is not implemented (the section
 *Predicate expressions and comparison operators*). Their test cases are
 [`testdata/comparison_predicate.tsv`](../../runtime/go/abap/testdata/comparison_predicate.tsv) (1,703 cells),
 [`testdata/comparison_in.tsv`](../../runtime/go/abap/testdata/comparison_in.tsv) (596 cells), 3,841 and 938 random
@@ -34,8 +34,9 @@ operands, literals and syntax errors are in
 [`testdata/comparison_expr.tsv`](../../runtime/go/abap/testdata/comparison_expr.tsv) (404 cells). Since 2026-11-25
 the compiler compiles them as `IF` (`test/cells/`): 341 cells run end to end and pass, arithmetic
 operands on `abap.CompareCalculated` (`compare_calc.go`) and built-in functions on `abap.ValueOf` (`function.go`);
-the others wait for predicates, `CONV`, `boolc( )`, `xsdbool( )`, `utclong_current( )` and `abap_true` (the generic
-path runs `boolc( )`, `xsdbool( )` and `utclong_current( )` since 2026-12-03). A line of
+the others waited for predicates, `CONV`, `boolc( )`, `xsdbool( )`, `utclong_current( )` and `abap_true`, and since
+2026-12-07 only the three cells of `utclong_current( )` do (the generic path runs `boolc( )`, `xsdbool( )` and
+`utclong_current( )` since 2026-12-03; the compiler writes `boolc( )` and `xsdbool( )` as `abap.Truth`). A line of
 `comparison.tsv`
 
 ```

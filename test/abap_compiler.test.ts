@@ -415,10 +415,11 @@ for (const [name, source, refused] of [
     "WRITE b.",
   ].join("\n"), false],
   ["predicates", "REPORT zprobe.\nDATA a TYPE i.\nIF a IS INITIAL.\nENDIF.\nIF a IN a.\nENDIF.", true],
-  ["a comparison operator not compiled", "REPORT zprobe.\nDATA s TYPE string.\nIF s CO 'ab' OR s CS 'a'.\nENDIF.", true],
+  ["the string operators and sy-fdpos",
+    "REPORT zprobe.\nDATA s TYPE string.\nDATA k TYPE i.\nIF s CO 'ab' OR s CS 'a'.\nk = sy-fdpos.\nENDIF.", false],
   ["a constant in a condition", "REPORT zprobe.\nDATA a TYPE i.\nIF a = abap_true.\nENDIF.", false],
   ["findings in every part of an IF",
-    "REPORT zprobe.\nDATA a TYPE i.\nIF a IS INITIAL.\nWRITE 1.\nELSEIF a CO 'x'.\nWRITE 'a' COLOR 1.\nELSE.\nWRITE a.\nENDIF.", true],
+    "REPORT zprobe.\nDATA a TYPE i.\nIF a IS INITIAL.\nWRITE 1.\nELSEIF sy-tabix = 1.\nWRITE 'a' COLOR 1.\nELSE.\nWRITE a.\nENDIF.", true],
   ["findings in every part of a CASE", [
     "REPORT zprobe.", "DATA a TYPE i.",
     "CASE sy-tabix.", "WRITE 1.", "WHEN space OR 1.", "WRITE a.", "WHEN OTHERS.", "WRITE 2.", "ENDCASE.",

@@ -56,6 +56,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! to_lower( val ), find( val sub [off] ) or replace( val sub with [occ] ), of type string, find of type i.
     "! arguments: the first of its operands in this order, those of the text parameters of type string, off and
     "! occ of type i; an optional one is the last, and given when there is one more than the required ones.
+    "! A truth value is boolc( cond ) (type string) or xsdbool( cond ) (type c of length 1), kind truth: X where the
+    "! row condition of the conditions holds, a blank otherwise; value the name of the function.
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
@@ -76,6 +78,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES arguments TYPE i.
       TYPES class TYPE i.
       TYPES target TYPE i.
+      TYPES condition TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 

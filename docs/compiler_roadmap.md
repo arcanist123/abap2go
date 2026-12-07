@@ -752,7 +752,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      included, are still refused. The tests that moved a string into a variable only to write it write the string
      itself; those that write the result of a move to `string` keep the move, as it is what they check (a template
      formats a number otherwise, `-42` instead of `42-`)
-8. [ ] **Arithmetic and predicates**
+8. [x] **Arithmetic and predicates** (done 2026-12-07)
    - [x] `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and the rest of `calculation_contexts.tsv` (2026-12-07): `ADD a TO r`,
      `SUBTRACT a FROM r`, `MULTIPLY r BY a` and `DIVIDE r BY a` as `r += a`, `-=`, `*=` and `/=` (the obsolete forms of
      `ADD` with `THEN … UNTIL` refused), and `sign( )`, `ceil( )`, `floor( )`, `trunc( )`, `frac( )`, `round( )`,
@@ -771,10 +771,31 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      of type `decfloat34` by the static types is invalid ABAP and not run (27 cells of `calculation.tsv`). End to end,
      none differs: `calculation.tsv` passes 38,687 of its cells (26,664 before), `special_calculation.tsv` 3,849
      (3,734)
-   - `b` and `s` with their ranges and overflow (abaplint#4631, which they need, is in the pinned release)
-   - `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
+   - [x] `b` and `s` with their ranges and overflow (2026-12-07): nothing was left to compile. They are declared
+     through the data elements of `INT1` and `INT2` (step 6), calculate in `i`, and the moves and calculations above
+     raise `CX_SY_CONVERSION_OVERFLOW` when a result leaves their range. End to end, every cell with a `b` or `s`
+     operand or target passes in the tables of which the compiler compiles any cell (among them 516 of
+     `calculation.tsv`, 26 of `calculation_contexts.tsv` with `+=`, `ADD` and the overflow, 725 of `conversion.tsv`
+     and 2,219 of `comparison.tsv`), but for those of `comparison_predicate.tsv` that wait for the string and byte
+     operators (below); the cells of `describe_targets.tsv` and `utclong_diff_targets.tsv` with them come with steps
+     9 and 10
+   - [x] `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
      all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN` (the checks of fork #4 to #6 are not
-     ported to layer 2: invalid code is undefined since 2026-11-29)
+     ported to layer 2: invalid code is undefined since 2026-11-29); done 2026-12-07, the cells left need functions
+     of step 9
+     - [x] the string, byte and bit operators and `sy-fdpos` (2026-12-07): `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`,
+       `NP`, `BYTE-CO` … `BYTE-NS`, `O`, `Z` and `M` between two operands of a comparison, as conditions of kind
+       `operate` (`abap.MustOperate`, which sets `sy-fdpos` for the string and byte operators), and `sy-fdpos` as a
+       source wherever `sy-subrc` is one. A cell with an operand of a type its operator does not work on is a syntax
+       error with static types, which abaplint reports for `CS` and `NS` only: invalid ABAP, not run. End to end, none
+       differs: `comparison_predicate.tsv` passes 437 of its cells (85 before) and 1,266 are not run,
+       `comparison_predicate_random.tsv` all 3,841 (0), `comparison_predicate_expr.tsv` 54 and 98 not run, 27 of
+       them `IN` (`test/operators.test.ts`). Refused for now: `numofchar( )`, `charlen( )` and `xstrlen( )` as
+       operands (step 9)
+     - [x] `boolc( )` and `xsdbool( )` (2026-12-07): a source of kind `truth` holding its condition, wherever a data
+       object is a source (moves, inline declarations, comparisons, templates), of type `string` and `c` of length 1,
+       written as `abap.Truth` of the condition, `X` or a blank. End to end, none differs: `comparison_expr.tsv`
+       passes 1,353 of its cells (1,348 before); the three left need `utclong_current( )` (step 9)
 9. [ ] **Built-in functions and string statements**
 10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i`,
     `DESCRIBE FIELD`

@@ -514,6 +514,29 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! left op right with a string, byte or bit operator (CO … NP, BYTE-CO … BYTE-NS, O, Z, M) between two data objects
+    "! or functions of data objects (docs/spec/comparison.md); the string and byte operators set sy-fdpos.
+    CLASS-METHODS operation
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                op        TYPE string
+                left      TYPE i
+                right     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! boolc( cond ) or xsdbool( cond ) at node, a Source of the name (BOOLC or XSDBOOL), the parenthesis and the
+    "! condition, as a source of kind truth; 0 with a finding when the condition is not compiled.
+    CLASS-METHODS truth
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                name      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The number of NOT in front of a relational expression or a parenthesized condition.
     CLASS-METHODS leading_nots
       IMPORTING dump         TYPE zabap2g_dump=>ty_dump
@@ -2544,6 +2567,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA between TYPE abap_bool.
     DATA negated TYPE abap_bool.
     DATA initial TYPE abap_bool.
+    DATA operates TYPE abap_bool.
     DATA condition TYPE zabap2g_ir=>ty_condition.
     DATA source_row TYPE zabap2g_ir=>ty_source.
 
@@ -2592,6 +2616,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
           op = `<=`.
         WHEN `>=` OR `GE` OR `=>`.
           op = `>=`.
+        WHEN `CO` OR `CN` OR `CA` OR `NA` OR `CS` OR `NS` OR `CP` OR `NP` OR `BYTE-CO` OR `BYTE-CN` OR `BYTE-CA`
+            OR `BYTE-NA` OR `BYTE-CS` OR `BYTE-NS` OR `O` OR `Z` OR `M`.
+          op = word.
+          operates = abap_true.
         WHEN OTHERS.
           word = zabap2g_cst=>concat_tokens( dump = dump node = operator ).
           message = |{ text }: the operator { word } is not compiled yet|.
@@ -2600,8 +2628,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDCASE.
       READ TABLE sources INTO left INDEX 1.
       READ TABLE sources INTO right INDEX 2.
-      id = comparison( EXPORTING dump = dump statement = statement op = op left = left right = right
-                       CHANGING ir = ir context = context ).
+      IF operates = abap_true.
+        id = operation( EXPORTING dump = dump statement = statement op = op left = left right = right
+                        CHANGING ir = ir context = context ).
+      ELSE.
+        id = comparison( EXPORTING dump = dump statement = statement op = op left = left right = right
+                         CHANGING ir = ir context = context ).
+      ENDIF.
     ELSEIF lines( sources ) = 3 AND between = abap_true.
       READ TABLE sources INTO middle INDEX 1.
       READ TABLE sources INTO low INDEX 2.
@@ -2682,6 +2715,51 @@ CLASS zabap2g_lower IMPLEMENTATION.
     condition-left = a.
     condition-right = b.
     id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD operation.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA a TYPE i.
+    DATA b TYPE i.
+
+    id = 0.
+    a = comparand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
+    b = comparand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
+    IF a = 0 OR b = 0.
+      RETURN.
+    ENDIF.
+    condition-kind = `operate`.
+    condition-op = op.
+    condition-left = a.
+    condition-right = b.
+    id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD truth.
+    DATA cond TYPE i.
+    DATA text TYPE string.
+    DATA result TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    cond = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Cond` ).
+    IF cond = 0.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      internal_error( dump = dump node = statement message = |{ text }: no condition| ).
+    ENDIF.
+    result-condition = condition( EXPORTING dump = dump statement = statement cond = cond
+                                  CHANGING ir = ir context = context ).
+    IF result-condition = 0.
+      RETURN.
+    ENDIF.
+    result-kind = `truth`.
+    result-value = to_lower( name ).
+    IF name = `BOOLC`.
+      result-type = `string`.
+    ELSE.
+      result-type = `c`.
+      result-length = 1.
+    ENDIF.
+    id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD leading_nots.
@@ -4953,7 +5031,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO value INDEX part.
     CASE value-kind.
       WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `template` OR `embedded`
-          OR `substring` OR `string_function` OR `call`.
+          OR `substring` OR `string_function` OR `call` OR `truth`.
       WHEN OTHERS.
         fits = abap_false.
     ENDCASE.
@@ -5568,6 +5646,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDIF.
+    IF lines( children ) = 4.
+      READ TABLE children INTO operator INDEX 1.
+      upper = upper_text( dump = dump node = operator ).
+      IF upper = `BOOLC` OR upper = `XSDBOOL`.
+        id = truth( EXPORTING dump = dump statement = statement node = inner name = upper
+                    CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
     IF lines( children ) = 3.
       READ TABLE children INTO operator INDEX 2.
       IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) = `&&`.
@@ -5625,7 +5712,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = chain ).
     text = to_upper( text ).
-    IF text = `SY-INDEX` OR text = `SY-SUBRC`.
+    IF text = `SY-INDEX` OR text = `SY-SUBRC` OR text = `SY-FDPOS`.
       system_field-kind = `system_field`.
       system_field-type = `i`.
       system_field-name = to_lower( text+3 ).

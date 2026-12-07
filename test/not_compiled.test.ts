@@ -155,11 +155,11 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
 test("not compiled yet: both sides of a logical expression and of a comparison", () => {
   expect(report(
     "DATA i TYPE i.",
-    "ASSERT i IN i AND ( i CO 'a' OR numofchar( `1` ) = numofchar( `2` ) ).",
+    "ASSERT i IN i AND ( sy-tabix = 1 OR numofchar( `1` ) = numofchar( `2` ) ).",
     "ASSERT numofchar( `3` ) BETWEEN numofchar( `4` ) AND 5.",
   ), [
     [3, /not IN or other predicates/],
-    [3, /the operator CO is not compiled yet/],
+    [3, /comparison of sy-tabix/],
     [3, /numofchar\( `1` \)/],
     [3, /numofchar\( `2` \)/],
     // the operand of BETWEEN is compared twice and reported once
