@@ -847,10 +847,19 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `abap.MustSubstringSearch`, `abap.MustRepeat`, `abap.Reverse`, `abap.MustInsert`). End to end, none differs:
      `parts_functions.tsv` passes all of its 1,336 cells (0 before), `substring_search.tsv` all 6,091 (0);
      `test/string_functions.test.ts` runs the other kinds of argument, the order of evaluation and the exceptions
-   - [ ] moving and exchanging characters: `condense( )`, `shift_left( )`, `shift_right( )`, `translate( )`,
-     `CONDENSE`, `SHIFT`, `TRANSLATE … USING`, `OVERLAY` (`condense_functions.tsv` 0 of 1,460,
-     `condense_statement.tsv` 0 of 56, `shift_functions.tsv` 0 of 1,094, `shift_statement.tsv` 0 of 2,152,
-     `translate_functions.tsv` 0 of 321, `translate_statement.tsv` 0 of 293, `overlay_statement.tsv` 0 of 790)
+   - [x] moving and exchanging characters (2026-12-07): `condense( )`, `shift_left( )`, `shift_right( )` and
+     `translate( )` with every parameter, as string functions in every position of one (`abap.Condense`,
+     `abap.TranslateFunction`, `abap.ShiftSub`, `abap.MustShiftPlaces`, `abap.MustShiftCircular`), and `CONDENSE`,
+     `SHIFT` in character and byte mode, `TRANSLATE … USING` and `OVERLAY` of a variable, a component or a subfield,
+     as statements of kind `condense`, `shift`, `translate_using` and `overlay` (`ZABAP2G_IR`), the subfields checked
+     in the order written before anything changes, `SHIFT` and `OVERLAY` setting `sy-subrc` (`abap.ShiftBy`,
+     `abap.ShiftUpTo`, `abap.ShiftDeleting`, `abap.Overlay`). abaplint had no syntax handler for `OVERLAY`, so its
+     operands had no references: abaplint#4996, carried in the patch. End to end, none differs: every cell passes of
+     `condense_functions.tsv` (1,460), `condense_statement.tsv` (56), `shift_functions.tsv` (1,094),
+     `shift_statement.tsv` (2,152), `translate_functions.tsv` (321), `translate_statement.tsv` (293) and
+     `overlay_statement.tsv` (790), 0 of each before; `test/string_functions.test.ts` runs the other kinds of
+     argument, the order of evaluation and the exceptions. The test that took `condense( )` as a function not compiled
+     takes `dbmaxlen( )`
    - [ ] joining and splitting: `CONCATENATE`, every form of `SPLIT`, `segment( )` (`concatenate_statement.tsv` 0 of
      3,126, `split_statement.tsv` 0 of 2,066, `segment_function.tsv` 0 of 4,952)
    - [ ] search and replace: `find_end( )`, `find_any_of( )`, `find_any_not_of( )`, `count( )` and its variants,

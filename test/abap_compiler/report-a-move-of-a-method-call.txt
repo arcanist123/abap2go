@@ -1,2 +1,2 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:3:1: assignment of condense( s ): only a literal, a variable, a component or a subfield is compiled yet
+<input>/src/zprobe.prog.abap:3:1: assignment of dbmaxlen( s ): only a literal, a variable, a component or a subfield is compiled yet

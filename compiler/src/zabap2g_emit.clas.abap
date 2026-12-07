@@ -394,14 +394,26 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustToMixed,
     "! abap.MustFromMixed, abap.MustFindIn, abap.MustReplaceSub, abap.MustReplaceAt, abap.CMax, abap.CMin,
-    "! abap.MustDistance, abap.MustSubstring, abap.MustSubstringSearch, abap.MustRepeat, abap.Reverse or
-    "! abap.MustInsert of its arguments. Where an
+    "! abap.MustDistance, abap.MustSubstring, abap.MustSubstringSearch, abap.MustRepeat, abap.Reverse,
+    "! abap.MustInsert, abap.Condense, abap.TranslateFunction, abap.MustShiftPlaces, abap.MustShiftCircular or
+    "! abap.ShiftSub of its arguments. Where an
     "! argument is more than a literal or a data object, a function literal evaluates them in the order of docs/spec/functions.md, "Calling a built-in function":
     "! calls, functions, templates and chains in the order written, those inside a calculation too; then the
     "! subfields; then the calculations, each into an i.
     CLASS-METHODS string_function
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 source    TYPE zabap2g_ir=>ty_source
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The new value of the data object of a statement condense, translate_using, overlay or shift: abap.CondenseStatement,
+    "! abap.TranslateStatement, abap.Overlay, abap.ShiftBy, abap.ShiftUpTo or abap.ShiftDeleting of its value, the
+    "! last three and abap.Overlay setting sy-subrc. The operands as they are, a fixed field with its trailing blanks;
+    "! the number of places of SHIFT ... BY converted to i, a value that does not convert ending the program
+    "! (abap.MustStatementInteger).
+    CLASS-METHODS characters
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
@@ -848,6 +860,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `upper_case` OR `lower_case`.
         " a subfield is checked before anything changes
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
+      WHEN `condense` OR `translate_using` OR `overlay` OR `shift`.
+        " the subfields in the order written, before anything changes
+        hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
+        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+        hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
       WHEN `transfer`.
         hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
@@ -972,6 +989,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ELSE.
           go = |abap.LowerCase({ value })|.
         ENDIF.
+        line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `condense` OR `translate_using` OR `overlay` OR `shift`.
+        go = characters( EXPORTING ir = ir statement = statement CHANGING state = state ).
         line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
         APPEND line TO lines.
       WHEN `open_dataset`.
@@ -2242,6 +2263,64 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDCASE.
   ENDMETHOD.
 
+  METHOD characters.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA type_value TYPE string.
+    DATA value TYPE string.
+    DATA operand TYPE string.
+    DATA mask TYPE string.
+    DATA right TYPE string VALUE `false`.
+    DATA circular TYPE string VALUE `false`.
+    DATA from TYPE string.
+
+    type_value = type_value( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+    value = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+    IF statement-value <> 0.
+      operand = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    ENDIF.
+    IF find( val = statement-options sub = ` right ` ) <> -1.
+      right = `true`.
+    ENDIF.
+    IF find( val = statement-options sub = ` circular ` ) <> -1.
+      circular = `true`.
+    ENDIF.
+    CASE statement-kind.
+      WHEN `condense`.
+        IF find( val = statement-options sub = ` no_gaps ` ) <> -1.
+          go = |abap.CondenseStatement({ type_value }, { value }, true)|.
+        ELSE.
+          go = |abap.CondenseStatement({ type_value }, { value }, false)|.
+        ENDIF.
+      WHEN `translate_using`.
+        go = |abap.TranslateStatement({ value }, { operand })|.
+      WHEN `overlay`.
+        IF statement-target = 0.
+          go = |abap.Overlay(&session.Sy, { value }, { operand }, false, "")|.
+        ELSE.
+          mask = operand_at( EXPORTING ir = ir id = statement-target CHANGING state = state ).
+          go = |abap.Overlay(&session.Sy, { value }, { operand }, true, { mask })|.
+        ENDIF.
+      WHEN OTHERS.
+        IF find( val = statement-options sub = ` up_to ` ) <> -1.
+          go = |abap.ShiftUpTo(&session.Sy, { type_value }, { value }, { operand }, { right }, { circular })|.
+        ELSEIF find( val = statement-options sub = ` deleting ` ) <> -1.
+          go = |abap.ShiftDeleting(&session.Sy, { type_value }, { value }, { operand }, { right })|.
+        ELSE.
+          " BY num PLACES, one place without it: num in a numeric expression position of type i
+          IF statement-value = 0.
+            operand = `1`.
+          ELSE.
+            READ TABLE ir-sources INTO source INDEX statement-value.
+            IF source-kind = `substring` OR source-type <> `i`.
+              from = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+              operand = |abap.MustStatementInteger({ from }, { operand })|.
+            ENDIF.
+          ENDIF.
+          go = |abap.ShiftBy(&session.Sy, { type_value }, { value }, { operand }, { right }, { circular })|.
+        ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+
   METHOD string_function.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA value TYPE zabap2g_ir=>ty_source.
@@ -2269,6 +2348,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA mixed TYPE string VALUE `abap.MixedDefault`.
     DATA min TYPE string VALUE `abap.IntArgument{}`.
     DATA maximum TYPE string VALUE `abap.IntArgument{}`.
+    DATA places TYPE string VALUE `abap.IntArgument{}`.
+    DATA circular TYPE string.
+    DATA del TYPE string VALUE `abap.Blank`.
+    DATA from_text TYPE string VALUE `abap.Blank`.
+    DATA to_text TYPE string VALUE `abap.Blank`.
     DATA text1 TYPE string.
     DATA text2 TYPE string.
     DATA texts TYPE string.
@@ -2337,7 +2421,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
       ENDIF.
       CASE kind.
-        WHEN `off` OR `len` OR `occ` OR `min` OR `max`.
+        WHEN `off` OR `len` OR `occ` OR `min` OR `max` OR `places` OR `circular`.
           IF value-kind = `calculation` OR ( value-kind <> `substring` AND value-type = `i` ).
             go_value = |abap.IntArg(abap.TypeI, { go_value })|.
           ELSE.
@@ -2352,6 +2436,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
               min = go_value.
             WHEN `max`.
               maximum = go_value.
+            WHEN `places`.
+              places = go_value.
+            WHEN `circular`.
+              circular = go_value.
             WHEN OTHERS.
               occ = go_value.
           ENDCASE.
@@ -2391,6 +2479,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
               with = go_value.
             WHEN `sep`.
               sep = go_value.
+            WHEN `del`.
+              del = go_value.
+            WHEN `from`.
+              from_text = go_value.
+            WHEN `to`.
+              to_text = go_value.
             WHEN OTHERS.
               " case: abap_false ignores the case of the search functions, the first character asks the mixed
               " functions for upper or lower case
@@ -2441,6 +2535,26 @@ CLASS zabap2g_emit IMPLEMENTATION.
             go = |abap.Reverse({ val })|.
           WHEN `insert`.
             go = |abap.MustInsert({ val }, { sub }, { off })|.
+          WHEN `condense`.
+            go = |abap.Condense({ val }, { del }, { from_text }, { to_text })|.
+          WHEN `translate`.
+            go = |abap.TranslateFunction({ val }, { from_text }, { to_text })|.
+          WHEN `shift_left` OR `shift_right`.
+            " one of places, circular and sub; none is sub = ` `
+            IF source-name = `shift_left`.
+              line = `false`.
+            ELSE.
+              line = `true`.
+            ENDIF.
+            IF circular IS NOT INITIAL.
+              go = |abap.MustShiftCircular({ val }, { circular }, { line })|.
+            ELSEIF places <> `abap.IntArgument{}`.
+              go = |abap.MustShiftPlaces({ val }, { places }, { line })|.
+            ELSEIF has_sub = abap_true.
+              go = |abap.ShiftSub({ val }, { sub }, { line })|.
+            ELSE.
+              go = |abap.ShiftSub({ val }, abap.Blank, { line })|.
+            ENDIF.
           WHEN OTHERS.
             IF has_sub = abap_true.
               go = |abap.MustReplaceSub({ val }, { sub }, { with }, { occ }, { ignore_case })|.

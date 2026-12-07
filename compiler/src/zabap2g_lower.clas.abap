@@ -198,9 +198,20 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context TYPE ty_context.
 
     "! TRANSLATE target TO UPPER CASE or TO LOWER CASE of a variable, a component or a subfield of type c, n, d, t or
-    "! string (docs/spec/functions.md, "TRANSLATE ... TO UPPER CASE and TO LOWER CASE"). TRANSLATE ... USING is not
-    "! compiled yet.
+    "! string (docs/spec/functions.md, "TRANSLATE ... TO UPPER CASE and TO LOWER CASE"), and TRANSLATE ... USING as
+    "! characters_statement.
     CLASS-METHODS translate_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! CONDENSE, SHIFT, OVERLAY and TRANSLATE ... USING (docs/spec/functions.md, "Moving and exchanging characters"):
+    "! the data object a variable, a component or a subfield of type c, n, d, t or string, for SHIFT ... IN BYTE MODE of
+    "! type x or xstring; the other operands character-like, byte-like in byte mode, the number of places of SHIFT ...
+    "! BY elementary. The operands are lowered in the order written.
+    CLASS-METHODS characters_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
                 list    TYPE i
@@ -1068,11 +1079,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(name) TYPE string.
 
     "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ), distance( ),
-    "! substring( ), substring_from( ), substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( )
-    "! or insert( ) (docs/spec/functions.md, "Calling a built-in function"), the call of the built-in function name at
+    "! substring( ), substring_from( ), substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( ),
+    "! insert( ), condense( ), shift_left( ), shift_right( ) or translate( ) (docs/spec/functions.md, "Calling a built-in function"), the call of the built-in function name at
     "! node, as a source of kind string_function: its arguments in the order written, each with its parameter as its
-    "! kind. val, sub, with, sep and val1 to val9 are of type c, n, d, t or string, case too, and val1 to val9 of
-    "! cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min and max are an
+    "! kind. val, sub, with, sep, del, from, to and val1 to val9 are of type c, n, d, t or string, case too, and val1 to
+    "! val9 of cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min, max,
+    "! places and circular are an
     "! elementary source or a calculation of type i. 0 with a finding at the statement for regular
     "! expressions, for replace( ) with sub and with off or len, and for operands that are not compiled.
     CLASS-METHODS string_function
@@ -1901,6 +1913,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         set_country_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Translate`.
         translate_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `Condense` OR `Shift` OR `Overlay`.
+        characters_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `OpenDataset` OR `ReadDataset` OR `Transfer` OR `CloseDataset`.
         dataset_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `ModifyInternal`.
@@ -4363,8 +4377,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
         statement-kind = `upper_case`.
       WHEN `TRANSLATE _ TO LOWER CASE .`.
         statement-kind = `lower_case`.
+      WHEN `TRANSLATE _ USING _ .`.
+        characters_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+        RETURN.
       WHEN OTHERS.
-        message = |{ text }: only TRANSLATE ... TO UPPER CASE and TO LOWER CASE are compiled yet|.
+        message = |{ text }: only TRANSLATE ... TO UPPER CASE, TO LOWER CASE and USING are compiled yet|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
     ENDCASE.
@@ -4384,6 +4401,119 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
     ENDCASE.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD characters_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA previous TYPE string.
+    DATA keyword TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA id TYPE i.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA byte TYPE abap_bool.
+    DATA kinds TYPE string.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    " the words and the operands in the order written, so that the subfields are checked in that order
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        CASE word.
+          WHEN `CONDENSE` OR `SHIFT` OR `OVERLAY` OR `TRANSLATE`.
+            keyword = word.
+          WHEN `GAPS`.
+            statement-options = statement-options && ` no_gaps `.
+          WHEN `RIGHT`.
+            statement-options = statement-options && ` right `.
+          WHEN `CIRCULAR`.
+            statement-options = statement-options && ` circular `.
+          WHEN `BYTE`.
+            statement-options = statement-options && ` byte `.
+            byte = abap_true.
+          WHEN `BY`.
+            statement-options = statement-options && ` by `.
+          WHEN `UP`.
+            statement-options = statement-options && ` up_to `.
+          WHEN `DELETING`.
+            statement-options = statement-options && ` deleting `.
+        ENDCASE.
+        previous = word.
+        CONTINUE.
+      ENDIF.
+      IF statement-variable = 0.
+        statement-variable = target( EXPORTING dump = dump statement = node node = child
+                                     CHANGING ir = ir context = context ).
+        id = statement-variable.
+      ELSE.
+        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
+                     CHANGING ir = ir context = context ).
+        IF previous = `ONLY`.
+          statement-target = id.
+        ELSE.
+          statement-value = id.
+        ENDIF.
+      ENDIF.
+      IF id = 0.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    CASE keyword.
+      WHEN `CONDENSE`.
+        statement-kind = `condense`.
+      WHEN `TRANSLATE`.
+        statement-kind = `translate_using`.
+      WHEN `OVERLAY`.
+        statement-kind = `overlay`.
+      WHEN OTHERS.
+        statement-kind = `shift`.
+        IF find( val = statement-options sub = ` by ` ) = -1 AND find( val = statement-options sub = ` up_to ` ) = -1
+            AND find( val = statement-options sub = ` deleting ` ) = -1.
+          statement-options = statement-options && ` by `.
+        ENDIF.
+    ENDCASE.
+    " the data object, then the other operands: character-like, byte-like in byte mode, the places elementary
+    kinds = ` c n d t string `.
+    IF byte = abap_true.
+      kinds = ` x xstring `.
+    ENDIF.
+    READ TABLE ir-sources INTO operand INDEX statement-variable.
+    IF find( val = kinds sub = | { operand-type } | ) = -1.
+      message = |{ text }: the data object of type { operand-type } is not compiled here|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    IF statement-value <> 0.
+      READ TABLE ir-sources INTO operand INDEX statement-value.
+      IF statement-kind = `shift` AND find( val = statement-options sub = ` by ` ) <> -1.
+        CASE operand-type.
+          WHEN `structure` OR `table` OR `ref` OR ``.
+            message = |{ text }: a number of places that is not elementary is not compiled here|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+      ELSEIF find( val = kinds sub = | { operand-type } | ) = -1.
+        message = |{ text }: an operand of type { operand-type } is not compiled here|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
+    IF statement-target <> 0.
+      READ TABLE ir-sources INTO operand INDEX statement-target.
+      IF find( val = kinds sub = | { operand-type } | ) = -1.
+        message = |{ text }: an operand of type { operand-type } is not compiled here|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -5083,7 +5213,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CASE name.
         WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
             OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
-            OR `substring_to` OR `repeat` OR `reverse` OR `insert`.
+            OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
+            OR `shift_right` OR `translate`.
           id = string_function( EXPORTING dump = dump statement = statement node = node name = name
                                 CHANGING ir = ir context = context ).
           RETURN.
@@ -5767,7 +5898,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     CASE name.
       WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
           OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
-          OR `substring_to` OR `repeat` OR `reverse` OR `insert`.
+          OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
+            OR `shift_right` OR `translate`.
         id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
                               CHANGING ir = ir context = context ).
         RETURN.
@@ -6381,6 +6513,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `insert`.
         texts = ` val sub `.
         numbers = ` off `.
+      WHEN `condense`.
+        texts = ` val del from to `.
+      WHEN `shift_left` OR `shift_right`.
+        texts = ` val sub `.
+        numbers = ` places circular `.
+      WHEN `translate`.
+        texts = ` val from to `.
     ENDCASE.
     allowed = texts && numbers.
     CASE name.

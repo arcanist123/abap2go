@@ -318,3 +318,57 @@ func MustStatementInteger(t Type, v any) int32 {
 	}
 	return n
 }
+
+// Blank is the blank as ABAP text: the default of del, from and to of condense( ) and of sub of shift_left( ) and
+// shift_right( ), for generated code.
+const Blank = blank
+
+// MustShiftPlaces is shift_left( val places ) and shift_right( val places ) for generated code, val given by
+// CharArgument. An error panics.
+func MustShiftPlaces(val string, places IntArgument, right bool) string {
+	r, err := ShiftPlaces(val, places, right)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustShiftCircular is shift_left( val circular ) and shift_right( val circular ) for generated code. An error panics.
+func MustShiftCircular(val string, places IntArgument, right bool) string {
+	r, err := ShiftCircular(val, places, right)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// ShiftBy is SHIFT ... [BY places PLACES] on the data object of type t holding v for generated code, places 1 where the
+// statement has none: the new value; sy-subrc is set to 0.
+func ShiftBy(sy *Sy, t Type, v string, places int32, right, circular bool) string {
+	r, rc := Shift(t, v, ShiftSpec{Right: right, Circular: circular, Places: &places})
+	sy.Subrc = rc
+	return r
+}
+
+// ShiftUpTo is SHIFT ... UP TO sub for generated code: the new value; sy-subrc is set to 4 where sub is not found.
+func ShiftUpTo(sy *Sy, t Type, v, sub string, right, circular bool) string {
+	r, rc := Shift(t, v, ShiftSpec{Right: right, Circular: circular, UpTo: &sub})
+	sy.Subrc = rc
+	return r
+}
+
+// ShiftDeleting is SHIFT ... LEFT DELETING LEADING mask and, with right, RIGHT DELETING TRAILING mask for generated
+// code: the new value; sy-subrc is set to 0.
+func ShiftDeleting(sy *Sy, t Type, v, mask string, right bool) string {
+	r, rc := Shift(t, v, ShiftSpec{Right: right, Deleting: &mask})
+	sy.Subrc = rc
+	return r
+}
+
+// Overlay is OVERLAY text1 WITH text2 [ONLY mask] for generated code, v the value of text1: the new value; sy-subrc is
+// set to 0 where a character was replaced, 4 otherwise.
+func Overlay(sy *Sy, v, text2 string, only bool, mask string) string {
+	r, rc := OverlayStatement(v, text2, only, mask)
+	sy.Subrc = rc
+	return r
+}

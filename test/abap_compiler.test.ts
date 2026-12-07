@@ -292,7 +292,7 @@ for (const [name, source, refused] of [
   ["a move to an inline declaration", "REPORT zprobe.\nDATA(a) = 1.", false],
   ["a move to an inline declaration with FINAL", "REPORT zprobe.\nFINAL(a) = 1.", true],
   ["a chain of moves", "REPORT zprobe.\nDATA a TYPE i.\nDATA b TYPE i.\na = b = 1.", true],
-  ["a move of a method call", "REPORT zprobe.\nDATA s TYPE string.\ns = condense( s ).", true],
+  ["a move of a method call", "REPORT zprobe.\nDATA s TYPE string.\ns = dbmaxlen( s ).", true],
   ["WRITE of an i", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x.", true],
   ["WRITE of a c", "REPORT zprobe.\nDATA x TYPE c LENGTH 3.\nWRITE x.", true],
   ["WRITE of a d", "REPORT zprobe.\nDATA x TYPE d.\nWRITE x.", true],

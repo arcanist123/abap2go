@@ -4,10 +4,11 @@ import { classrun, run } from "./harness";
 
 // The string functions to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) and replace( ), TRANSLATE ... TO
 // UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), the parts and rearrangements,
-// and the call of a built-in function in general (docs/spec/functions.md, "Calling a built-in function", "Case
-// mapping", "Lengths and character order" and "Parts and rearrangements"). The cells of case_functions.tsv,
-// case_translate.tsv, find_functions.tsv, replace_functions.tsv, length_functions.tsv, extremum_functions.tsv,
-// distance.tsv, parts_functions.tsv and substring_search.tsv run them for data objects and subfields; these tests
+// moving and exchanging characters, and the call of a built-in function in general (docs/spec/functions.md, "Calling a
+// built-in function", "Case mapping", "Lengths and character order", "Parts and rearrangements" and "Moving and
+// exchanging characters"). The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv,
+// replace_functions.tsv, length_functions.tsv, extremum_functions.tsv, distance.tsv, parts_functions.tsv,
+// substring_search.tsv and the tables of moving and exchanging characters run them for data objects and subfields; these tests
 // run them with the other kinds of operand, in the positions the compiler's own source uses, and with calls that
 // change the operands after them.
 
@@ -444,6 +445,112 @@ TRY.
 ENDTRY.`));
   assert.deepEqual(result, {
     stdout: "bc xy yz\nc abcabcxy b CABC\nxyzxyzxyz zyx CBACBA xyz-\ncompared\nXn\nocc\noff\nsub\nlen\nrange\nzero divide\n",
+  });
+});
+
+test("condense( ), shift_left( ), shift_right( ) and translate( ): every kind of argument, the order, the exceptions", () => {
+  const result = run("clas", probe(`DATA s TYPE string VALUE \`  ab  cd  \`.
+DATA c TYPE c LENGTH 8 VALUE 'xxabxx'.
+DATA o TYPE i VALUE 1.
+DATA z TYPE i.
+DATA p TYPE p LENGTH 4 DECIMALS 1 VALUE '1.6'.
+DATA t TYPE string.
+DATA r TYPE string.
+r = |[{ condense( s ) }][{ condense( val = c del = 'x' ) }][{ condense( val = s from = \` \` to = \`\` ) }]|.
+out->write( r ).
+r = |[{ shift_left( val = s places = o + 1 ) }][{ shift_right( val = c circular = p ) }]|.
+r = |{ r }[{ shift_left( s ) }][{ shift_right( val = c sub = \`x\` ) }]|.
+out->write( r ).
+r = translate( val = to_upper( s ) from = \`AC \` to = \`ca\` ).
+out->write( r ).
+IF condense( s ) = \`ab cd\` AND shift_left( val = c places = 2 ) = \`abxx\`.
+  out->write( \`compared\` ).
+ENDIF.
+t = \`abc\`.
+r = translate( val = t from = zcl_probe=>m( EXPORTING v = \`n\` CHANGING c = t ) to = \`N\` ).
+out->write( r ).
+TRY.
+    r = shift_left( val = s places = 11 ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`places\` ).
+ENDTRY.
+TRY.
+    r = shift_right( val = s circular = -1 ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`circular\` ).
+ENDTRY.
+TRY.
+    r = shift_left( val = c+o(9) places = 1 / z ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "[ab cd][ab][abcd]\n[ab  cd  ][xxxxab][ab  cd  ][xxab]\ncBaD\ncompared\nN\nplaces\ncircular\nrange\n",
+  });
+});
+
+test("CONDENSE, SHIFT and TRANSLATE ... USING of variables, components and subfields, and sy-subrc", () => {
+  const result = run("clas", classrun(`TYPES BEGIN OF ty_row.
+TYPES name TYPE c LENGTH 6.
+TYPES text TYPE string.
+TYPES END OF ty_row.
+DATA c TYPE c LENGTH 8 VALUE ' a  b c'.
+DATA s TYPE string VALUE \`  a  b  \`.
+DATA x TYPE x LENGTH 4 VALUE '00AB00CD'.
+DATA row TYPE ty_row.
+DATA o TYPE i VALUE 2.
+DATA n TYPE p LENGTH 4 DECIMALS 1 VALUE '1.5'.
+CONDENSE c.
+CONDENSE s NO-GAPS.
+out->write( |[{ c }][{ s }]| ).
+s = \`abcabc\`.
+SHIFT s UP TO 'ca'.
+out->write( |[{ s }] { sy-subrc }| ).
+SHIFT s UP TO \`zz\`.
+out->write( |{ sy-subrc }| ).
+SHIFT c RIGHT DELETING TRAILING ' '.
+out->write( |[{ c }]| ).
+SHIFT c BY n PLACES CIRCULAR.
+out->write( |[{ c }]| ).
+SHIFT x BY o PLACES RIGHT IN BYTE MODE.
+out->write( |{ x }| ).
+row-name = 'xxab'.
+row-text = \`a-b-c\`.
+SHIFT row-name LEFT DELETING LEADING 'x'.
+TRANSLATE row-text USING '-+'.
+out->write( |{ row-name }/{ row-text }| ).
+c = 'abcdefgh'.
+SHIFT c+o(3).
+out->write( |[{ c }] { sy-subrc }| ).
+TRY.
+    SHIFT c+o(9) BY 1 PLACES.
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( |range { c }| ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "[a b c][ab]\n[cabc] 0\n4\n[   a b c]\n[ a b c]\n000000AB\nab/a+b+c\n[abde fgh] 0\nrange abde fgh\n",
+  });
+});
+
+test("OVERLAY with and without ONLY, of variables and subfields, and sy-subrc", () => {
+  const result = run("clas", classrun(`DATA c TYPE c LENGTH 8 VALUE 'a b c'.
+DATA s TYPE string VALUE \`x y\`.
+DATA o TYPE i VALUE 1.
+OVERLAY c WITH 'XYZWVUTS'.
+out->write( |[{ c }] { sy-subrc }| ).
+OVERLAY s WITH c+o(2) ONLY 'xy'.
+out->write( |[{ s }] { sy-subrc }| ).
+OVERLAY s WITH \`abc\` ONLY \`q\`.
+out->write( |[{ s }] { sy-subrc }| ).
+TRY.
+    OVERLAY c+o(9) WITH s.
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( |range { c }| ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "[aYbWcUTS] 0\n[Y y] 0\n[Y y] 4\nrange aYbWcUTS\n",
   });
 });
 

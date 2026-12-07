@@ -55,11 +55,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! whose length ALPHA takes where its type at run time is c, d or t (its offset and length may be variables).
     "! A string function is a call of the built-in function name (kind string_function): to_upper( ), to_lower( ),
     "! to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ), distance( ), substring( ), substring_from( ),
-    "! substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( ) or insert( ), of type string,
-    "! find and distance of type i. arguments: its arguments in the order written, each with the name of its parameter, lower
-    "! case, as its kind: val, sub, with, sep, case and val1 to val9 a source of type c, n, d, t or string (val1 to
-    "! val9 of cmax and cmin also a conversion of another elementary type, taken as |{ x }|); off, len, occ, min and
-    "! max an elementary source or an arithmetic expression (kind calculation, type i: expression
+    "! substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( ), insert( ), condense( ),
+    "! shift_left( ), shift_right( ) or translate( ), of type string, find and distance of type i. arguments: its
+    "! arguments in the order written, each with the name of its parameter, lower case, as its kind: val, sub, with,
+    "! sep, del, from, to, case and val1 to val9 a source of type c, n, d, t or string (val1 to val9 of cmax and cmin
+    "! also a conversion of another elementary type, taken as |{ x }|); off, len, occ, min, max, places and circular
+    "! an elementary source or an arithmetic expression (kind calculation, type i: expression
     "! calculated with the i it is converted to). They are evaluated as docs/spec/functions.md, "Calling a built-in
     "! function", says: calls, functions, templates and chains first, also those inside a calculation, in the order
     "! written; then the subfields; then the calculations; the function converts its numbers and checks them.
@@ -126,6 +127,15 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - set_country: SET COUNTRY value, a character-like source; sets sy-subrc.
     "! - upper_case, lower_case: TRANSLATE variable TO UPPER CASE or TO LOWER CASE, variable a variable, a component or
     "!   a subfield of type c, n, d, t or string.
+    "! - condense: CONDENSE variable, options no_gaps for NO-GAPS; translate_using: TRANSLATE variable USING value.
+    "!   variable is a variable, a component or a subfield of type c, n, d, t or string, value character-like.
+    "! - overlay: OVERLAY variable WITH value [ONLY target], target 0 without ONLY; sets sy-subrc. variable as for
+    "!   condense, value and target character-like.
+    "! - shift: SHIFT variable, by options: by for BY value PLACES (value 0 for none, one place), up_to for UP TO value,
+    "!   deleting for LEFT DELETING LEADING value or RIGHT DELETING TRAILING value; and right, circular and byte for
+    "!   RIGHT, CIRCULAR and IN BYTE MODE. variable as for condense, or of type x or xstring with byte; value of
+    "!   UP TO and DELETING character-like, or byte-like with byte; value of BY elementary. Sets sy-subrc
+    "!   (docs/spec/functions.md, "Moving and exchanging characters").
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.
@@ -143,6 +153,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES index TYPE i.
       TYPES arguments TYPE i.
       TYPES class TYPE i.
+      TYPES options TYPE string.
     TYPES END OF ty_statement.
     TYPES ty_statements TYPE STANDARD TABLE OF ty_statement WITH EMPTY KEY.
 

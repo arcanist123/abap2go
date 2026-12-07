@@ -66,12 +66,13 @@ tests of `test/string_functions.test.ts` run it end to end, the exception of eac
 ### Compiler status
 
 Compiled for `to_upper`, `to_lower`, `to_mixed`, `from_mixed`, `find`, `replace`, `cmax`, `cmin`, `distance`,
-`substring`, `substring_from`, `substring_after`, `substring_before`, `substring_to`, `repeat`, `reverse` and `insert`
+`substring`, `substring_from`, `substring_after`, `substring_before`, `substring_to`, `repeat`, `reverse`, `insert`,
+`condense`, `shift_left`, `shift_right` and `translate`
 (step 9 of the milestone): every parameter and every kind of argument named above, but regular expressions. A call is
 a function literal where an argument is more than a literal or a data object, which evaluates the steps 1 to 3 in
 turn; the runtime converts and checks (`abap.MustToMixed`, `abap.MustFromMixed`, `abap.MustFindIn`,
 `abap.MustReplaceSub`, `abap.MustReplaceAt`, `abap.MustDistance`, `abap.MustSubstring`, `abap.MustSubstringSearch`,
-`abap.MustRepeat`, `abap.MustInsert`). A method call inside an arithmetic expression is
+`abap.MustRepeat`, `abap.MustInsert`, `abap.MustShiftPlaces`, `abap.MustShiftCircular`). A method call inside an arithmetic expression is
 not compiled yet, as anywhere else in arithmetic, and neither are the functions of this list; the numeric and the
 length functions there are.
 
@@ -474,7 +475,17 @@ empty `mask` replaces none. The length of `text1` does not change.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+Compiled (step 9 of the milestone). The functions take every parameter and every kind of argument, as the other string
+functions do ([above](#calling-a-built-in-function)), in every position of one: `abap.Condense`,
+`abap.TranslateFunction`, `abap.ShiftSub`, and `abap.MustShiftPlaces` and `abap.MustShiftCircular`, which convert and
+check their number; a text argument left out is `abap.Blank`. The statements take a variable, a component or a subfield
+as their data object, of type `c`, `n`, `d`, `t` or `string`, and for `SHIFT ... IN BYTE MODE` of type `x` or
+`xstring`; their other operands are data objects, literals and subfields of the same kinds, the number of places of
+`SHIFT ... BY` of any elementary type. A subfield is checked before anything changes, in the order written, and the
+number of places is converted after the subfields (`abap.MustStatementInteger`). The statements are
+`abap.CondenseStatement`, `abap.TranslateStatement`, `abap.Overlay`, `abap.ShiftBy`, `abap.ShiftUpTo` and
+`abap.ShiftDeleting`, the last four setting `sy-subrc`. Every cell of the seven tables passes end to end;
+`test/string_functions.test.ts` runs the other kinds of argument, the order of evaluation and the exceptions.
 
 ## Joining and splitting
 
