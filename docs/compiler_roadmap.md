@@ -375,6 +375,10 @@ conversion cells as Go functions called directly, the calculation and comparison
 (`abap.Convert`, `abap.Calculate`, `abap.Compare`), so that the compiler written in ABAP is started as soon as
 possible; the static path waits for it. The design stays as decided.
 
+**p arithmetic optimisation** (proposed 2026-12-07, not scheduled, [p_arithmetic.md](p_arithmetic.md)): interim
+results of a `p` calculation as 128-bit decimals without allocation, today's `big.Int` arithmetic kept for 63 digits,
+and, with the static path, no rounding where the types prove a result exact. Same results, every cell unchanged.
+
 Exit criteria:
 - [ ] every cell of every rule table in `runtime/go/abap/testdata` (other than `IN`) is run against
   the generic path, and end to end as a compiled program with static operands; the two agree, also in the exception
