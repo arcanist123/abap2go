@@ -34,8 +34,8 @@ const (
 	OptionTimestamp
 	OptionCountry
 	OptionTimezone
-	// OptionTargetLength is no option of the language: the length of the c, n, d or t field a template of one data
-	// object is assigned to, which ALPHA = IN and OUT take without WIDTH.
+	// OptionTargetLength is no option of the language: the length of the c, d or t field a template of one data
+	// object is assigned to, which ALPHA = IN and OUT take without WIDTH (AlphaTargetLength); 0 for none.
 	OptionTargetLength
 	templateOptions
 )
@@ -108,6 +108,16 @@ type TemplateSetting struct {
 	Option TemplateOption
 	Type   Type
 	Value  any
+}
+
+// AlphaTargetLength is the value of OptionTargetLength for a target of type t: the length of a c, d or t, 0 for any
+// other type. An n target takes the text of ALPHA in the length of the operand, whose last digits its move keeps.
+func AlphaTargetLength(t Type) int32 {
+	switch t.Kind {
+	case KindC, KindD, KindT:
+		return int32(t.textLength())
+	}
+	return 0
 }
 
 // Setting is an option set to a keyword or to another number known at build time.

@@ -356,9 +356,10 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The Go value of a source of kind embedded: abap.MustEmbedWith of its operand with its options, or
     "! abap.MustEmbedCalculated of its expression; a keyword or an i literal as abap.Setting, a calculated value as an
     "! abap.TemplateSetting of type i, any other value as an abap.TemplateSetting of its type, and the length of the
-    "! target as abap.OptionTargetLength. The subfields and functions of its operand, its values and its expressions
-    "! are computed in a closure ahead of the call, so that the template keeps the order of its parts; where the
-    "! operand or a value is a call, the operand and the values are computed there too, one after the other.
+    "! target as abap.OptionTargetLength, for a subfield target as its type gives it at run time. The subfields and
+    "! functions of its operand, its values and its expressions are computed in a closure ahead of the call, so that
+    "! the template keeps the order of its parts; where the operand or a value is a call, the operand and the values
+    "! are computed there too, one after the other.
     CLASS-METHODS embedded
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 source    TYPE zabap2g_ir=>ty_source
@@ -1999,6 +2000,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA joined TYPE string.
     DATA ordered TYPE abap_bool.
     DATA line TYPE string.
+    DATA name TYPE string.
 
     " a call as the operand or a value: each computed in turn, the operand first
     ordered = abap_false.
@@ -2059,6 +2061,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDWHILE.
     IF source-length > 0.
       settings = |{ settings }, abap.Setting(abap.OptionTargetLength, { source-length })|.
+    ENDIF.
+    IF source-target <> 0.
+      " the subfield target, computed before its source: the runtime decides by its type, c, n or a whole d or t
+      name = temporary( id = source-target state = state ).
+      settings = |{ settings }, abap.Setting(abap.OptionTargetLength, abap.AlphaTargetLength({ name }T))|.
     ENDIF.
     go = |{ go }{ settings })|.
     IF lines( hoisted ) > 0.

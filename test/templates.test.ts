@@ -137,10 +137,12 @@ START-OF-SELECTION.
   });
 });
 
-test("ALPHA: a template of one data object takes the length of a c or n target", () => {
+test("ALPHA: a template of one data object takes the length of a c target, an n target keeps the last digits", () => {
   const result = run("clas", classrun(`DATA m TYPE c LENGTH 10 VALUE '42'.
-DATA k TYPE c LENGTH 6.
+DATA big TYPE c LENGTH 10 VALUE '0000012345'.
+DATA k TYPE c LENGTH 3.
 DATA n TYPE n LENGTH 8.
+DATA n3 TYPE n LENGTH 3.
 DATA s TYPE string.
 s = |{ m ALPHA = IN }|.
 out->write( s ).
@@ -149,8 +151,54 @@ out->write( k ).
 k = |{ m ALPHA = IN }-|.
 out->write( k ).
 n = |{ m ALPHA = OUT }|.
-out->write( n ).`));
-  assert.deepEqual(result, { stdout: "0000000042\n000042\n000000\n00000042\n" });
+out->write( n ).
+k = |{ big ALPHA = IN }|.
+out->write( k ).
+n3 = |{ big ALPHA = IN }|.
+out->write( n3 ).`));
+  assert.deepEqual(result, { stdout: "0000000042\n042\n000\n00000042\n123\n345\n" });
+});
+
+test("ALPHA: the length of a subfield target, also with a variable offset and length, and of a string parameter", () => {
+  const result = run("clas", classrun(`DATA a TYPE c LENGTH 10 VALUE '0000012345'.
+DATA b TYPE c LENGTH 10 VALUE '  12'.
+DATA r TYPE c LENGTH 10.
+DATA n TYPE n LENGTH 10 VALUE '9999999999'.
+DATA d TYPE d VALUE '20241231'.
+DATA o TYPE i VALUE 2.
+DATA l TYPE i VALUE 5.
+DATA s TYPE string.
+r = '..........'.
+r+o(l) = |{ a ALPHA = IN }|.
+out->write( r ).
+r = '..........'.
+r+o = |{ a ALPHA = IN }|.
+out->write( r ).
+r = '..........'.
+r+2(5) = |{ b ALPHA = OUT }|.
+out->write( r ).
+r = '..........'.
+l = 3.
+r+o(l) = |{ a ALPHA = IN }|.
+out->write( r ).
+l = 5.
+n+o(l) = |{ b ALPHA = IN }|.
+out->write( n ).
+d+4(4) = |{ b ALPHA = IN }|.
+out->write( d ).
+r = '..........'.
+r+1(3) = |x{ b ALPHA = IN }|.
+out->write( r ).
+s = zcl_probe=>echo( |{ b ALPHA = IN }| ).
+out->write( s ).`).replace(`    INTERFACES if_oo_adt_classrun.`, `    INTERFACES if_oo_adt_classrun.
+    CLASS-METHODS echo IMPORTING text TYPE string RETURNING VALUE(r) TYPE string.`)
+    .replace(`  METHOD if_oo_adt_classrun~main.`, `  METHOD echo.
+    r = text.
+  ENDMETHOD.
+  METHOD if_oo_adt_classrun~main.`));
+  assert.deepEqual(result, {
+    stdout: "..12345...\n..00012345\n..12   ...\n..123.....\n9900012999\n20240012\n.x00......\n0000000012\n",
+  });
 });
 
 test("calculations in an embedded expression and as the value of WIDTH, DECIMALS and EXPONENT", () => {
@@ -285,19 +333,16 @@ START-OF-SELECTION.
   assert.deepEqual(result, { stdout: "<x7ABa>\n-71\nab-7\n" });
 });
 
-test("ALPHA where the length of the target is not known and a value in parentheses that is not a data object, not compiled yet", () => {
+test("a value in parentheses that is not a data object, not compiled yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
-DATA c TYPE c LENGTH 5.
 DATA n TYPE i.
 
 START-OF-SELECTION.
-  c+1(3) = |{ c ALPHA = IN }|.
   s = |{ n ALIGN = ( CONV i( 2 ) ) }|.`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
-  assert.match(refused, /:7:\d+: .*ALPHA assigned to a subfield is not compiled yet/);
-  assert.match(refused, /:8:\d+: value of ALIGN \( CONV i\( 2 \) \): only a keyword, a literal, a data object or a call/);
+  assert.match(refused, /:6:\d+: value of ALIGN \( CONV i\( 2 \) \): only a keyword, a literal, a data object or a call/);
 });
 
 test("XSD of a data element whose domain has no XML form of its own", () => {

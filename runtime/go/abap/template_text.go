@@ -196,8 +196,8 @@ func isAlphaBlank(u rune) bool { return unicode.IsSpace(u) || u >= 0x1C && u <= 
 func unitAt(t string, i int) rune { return rune(t[2*i])<<8 | rune(t[2*i+1]) }
 
 // alphaText is ALPHA = IN (in) or OUT of the characters of a c, n or string, with its length: WIDTH, or without it or
-// with 0 that of the target field where it applies (OptionTargetLength) and else that of the operand. The characters
-// that are kept are cut only at the length of a target field.
+// with 0 that of the c, d or t target field where it applies (OptionTargetLength other than 0) and else that of the
+// operand. The characters that are kept are cut only at the length of a target field.
 //
 // A text of digits only, blanks around it aside, loses its leading zeros, one digit staying, and is filled to the
 // length with zeros on the left (IN) or with blanks on the right (OUT). Any other text loses its trailing blanks only
@@ -221,7 +221,7 @@ func alphaText(value string, in bool, s *settings) (string, error) {
 	length := int64(textLen(value))
 	if width := int64(s.get(OptionWidth, 0)); width != 0 {
 		length = width
-	} else if s.given[OptionTargetLength] {
+	} else if s.given[OptionTargetLength] && s.number[OptionTargetLength] > 0 {
 		length = int64(s.number[OptionTargetLength])
 		kept = kept[:2*min(int64(textLen(kept)), length)]
 	}
