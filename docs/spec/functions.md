@@ -710,13 +710,44 @@ MODE] [{RESPECTING|IGNORING} CASE] [REPLACEMENT COUNT rcnt] [REPLACEMENT OFFSET 
   replacement; `rcnt` is then 0.
 - A field of kind `n`, `d` or `t` takes the characters as they are.
 
+### The order of the operands of `FIND` and `REPLACE`
+
+The arguments of the functions are evaluated as [the call of a built-in function](#the-order-of-evaluation) says. The
+statements follow a rule of their own. An operand is one of these:
+
+- a functional method call, the whole operand being the call;
+- a subfield, `c+o(l)`;
+- an expression: a template, a string expression, a built-in function or a calculation, with every call, function and
+  subfield inside it;
+- any other data object.
+
+The operands are gone through in the order written:
+
+1. A method call is made where it stands, and a subfield is checked and read where it stands. A call written before a
+   subfield thus changes the offset the subfield is checked with, and one written after it changes nothing.
+2. An expression waits until just before the next method call, or until the end. When the waiting expressions are
+   computed, first the subfields that are operands of their calculations are checked (not those inside a function of
+   a calculation, such as `strlen( c+o(1) )`), then each expression is computed in turn, as a whole, in the order
+   written: a call or a subfield inside a template, a function or a calculation comes with it.
+3. The data object of `REPLACE` and the results of `MATCH` and `REPLACEMENT` that are subfields are checked at the end,
+   after every call, but before the expressions still waiting there.
+4. The other data objects are read last, after every call: a call that changes one written before it changes the value
+   the statement takes.
+5. Then `OFFSET` and then `LENGTH` are converted; one that does not convert ends the program, after any exception of
+   the steps before. A calculation is converted to `i` as it is computed: a value beyond `i` raises
+   `CX_SY_ARITHMETIC_OVERFLOW`.
+6. After the search the results are assigned in this order, whatever the order written: the count, then the offset,
+   then the length. `FIND ... MATCH OFFSET r MATCH COUNT r` leaves the offset in `r`.
+
+So, with `z` 0 and `o` beyond `c`: `FIND c+o(1) IN m( )` raises `CX_SY_RANGE_OUT_OF_BOUNDS` before `m( )` is called,
+`FIND m( ) IN c+o(1)` calls `m( )` first; `FIND |{ 1 / z }| IN c+o(1)` raises `CX_SY_RANGE_OUT_OF_BOUNDS` and `FIND |{ 1 /
+z }| IN m( )` `CX_SY_ZERODIVIDE` before `m( )` is called; `FIND b IN SECTION OFFSET 1 / z LENGTH n+o(1) OF s` raises
+`CX_SY_RANGE_OUT_OF_BOUNDS`; `REPLACE SECTION OFFSET 1 / z OF c+o(1) WITH m( )` `CX_SY_ZERODIVIDE`.
+
 ### Open points
 
-- An argument that is an expression (a template, a calculation, a nested function) is not part of the cells. The
-  arguments of the functions are evaluated as [the call of a built-in function](#the-order-of-evaluation) says. The
-  order of the operands of `FIND` and `REPLACE` is not settled yet: which comes first of a call, a template, a subfield,
-  a calculation as `OFFSET` or `LENGTH` and the conversion of `OFFSET` and `LENGTH`, and whether a data object written
-  before a call is read before or after it.
+- An argument that is an expression (a template, a calculation, a nested function) is not part of the cells;
+  `test/string_functions.test.ts` runs the order of evaluation of the functions and of the statements.
 
 ### Compiler status
 
@@ -727,12 +758,11 @@ argument, as the other string functions do ([above](#calling-a-built-in-function
 and `boolc( )` (`abap.MustContains`). `FIND` with a substring, `REPLACE` with a substring and `REPLACE SECTION` take
 every addition above in character and in byte mode; the data object of `REPLACE` is a variable, a component or a
 subfield, the results of `MATCH` and `REPLACEMENT` are elementary and take the number by the conversion table
-(`abap.FindInto`, `abap.ReplaceInto`, `abap.ReplaceSectionInto`, which set `sy-subrc`). As compiled, the subfields are
-checked in the order written before anything else, then the operands are read in the order written, then `OFFSET`
-and `LENGTH` converted; the results are assigned in the order written. A calculation as `OFFSET` or `LENGTH` is not
-compiled until that order is settled ([open points](#open-points-2)); neither are `REGEX`, `PCRE`, `IN TABLE`,
-`RESULTS`, `SUBMATCHES` and the obsolete forms. Every cell of the six tables passes end to end;
-`test/string_functions.test.ts` runs the other kinds of operand and the exceptions.
+(`abap.FindInto`, `abap.ReplaceInto`, `abap.ReplaceSectionInto`, which set `sy-subrc`). `OFFSET` and `LENGTH` also
+take a calculation, of type `i`. The operands are evaluated in [their order](#the-order-of-the-operands-of-find-and-replace),
+a template of one part included (which elsewhere is compiled as that part). `REGEX`, `PCRE`, `IN TABLE`, `RESULTS`,
+`SUBMATCHES` and the obsolete forms are not compiled. Every cell of the six tables passes end to end;
+`test/string_functions.test.ts` runs the other kinds of operand, the order of the operands and the exceptions.
 
 ## Escaping
 

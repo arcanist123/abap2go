@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { classrun, run } from "./harness";
+import { abapgit, classrun, run } from "./harness";
 
 // The string functions to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) and replace( ), TRANSLATE ... TO
 // UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), the parts and rearrangements,
@@ -871,6 +871,111 @@ ENDTRY.`));
   });
 });
 
+test("the order of the operands of FIND and REPLACE: calls and subfields where they stand, expressions waiting", () => {
+  // rx( ) raises ZCX_PROBE ("call"); c+o(1), n+o(1) and c+p(1) are beyond their fields; z is 0; bad is no number;
+  // big does not fit into an i
+  const cases: [string, string][] = [
+    ["FIND c+o(1) IN rx( `abc` ).", "range"],
+    ["FIND rx( `b` ) IN c+o(1).", "call"],
+    ["FIND |{ 1 / z }| IN c+o(1).", "range"],
+    ["FIND |{ 1 / z }| IN rx( `abc` ).", "zerodivide"],
+    ["FIND |{ rx( `b` ) }| IN c+o(1).", "range"],
+    ["FIND `b` IN SECTION OFFSET 1 / z OF rx( `abc` ).", "zerodivide"],
+    ["FIND rx( `b` ) IN SECTION OFFSET 1 / z OF `abc`.", "call"],
+    ["FIND `b` IN SECTION OFFSET 1 / z LENGTH n+o(1) OF `abc`.", "range"],
+    ["FIND `b` IN SECTION OFFSET 1 / z LENGTH n+o(1) + 0 OF `abc`.", "range"],
+    ["FIND `b` IN SECTION OFFSET strlen( |{ 1 / z }| ) LENGTH n+o(1) OF `abc`.", "range"],
+    ["FIND `b` IN SECTION OFFSET bad + 0 LENGTH 1 / z OF `abc`.", "no_number"],
+    ["FIND `b` IN SECTION OFFSET 1 / z LENGTH bad + 0 OF `abc`.", "zerodivide"],
+    ["FIND |{ 1 / z }| IN SECTION OFFSET n+o(1) + 0 OF `abc`.", "range"],
+    ["REPLACE SECTION OFFSET 1 / z OF t WITH c+o(1).", "range"],
+    ["REPLACE SECTION OFFSET n+o(1) + 0 OF t WITH |{ 1 / z }|.", "range"],
+    ["REPLACE `a` IN c+o(2) WITH rx( `X` ).", "call"],
+    ["REPLACE SECTION OFFSET 1 / z OF c+o(1) WITH `X`.", "range"],
+    ["REPLACE SECTION OFFSET 1 / z OF c+o(1) WITH rx( `X` ).", "zerodivide"],
+    ["REPLACE c+o(1) IN t WITH rx( `X` ).", "range"],
+    ["REPLACE rx( `b` ) IN t WITH c+o(1).", "call"],
+    ["FIND rx( `b` ) IN SECTION OFFSET bad OF `abc`.", "call"],
+    ["FIND c+o(1) IN SECTION OFFSET big OF `abc`.", "range"],
+    ["FIND `b` IN SECTION OFFSET big LENGTH 1 / z OF `abc`.", "zerodivide"],
+    ["REPLACE SECTION OFFSET big OF t WITH rx( `X` ).", "call"],
+    ["FIND rx( `b` ) IN `abc` MATCH COUNT c+o(1).", "call"],
+    ["FIND `b` IN SECTION OFFSET 1 / z OF `abc` MATCH COUNT c+o(1).", "range"],
+    ["FIND c+o(1) IN `abc` MATCH COUNT c+p(1).", "range"],
+    ["REPLACE `a` IN t WITH |{ 1 / z }| REPLACEMENT LENGTH c+o(1).", "range"],
+    ["FIND `b` IN SECTION OFFSET 3000000000 * 2 OF `abc`.", "overflow"],
+    ["FIND |{ rx( `b` ) }| IN SECTION OFFSET 1 / z OF `abc`.", "call"],
+    ["REPLACE SECTION OFFSET 1 / z OF t WITH |{ rx( `X` ) }|.", "zerodivide"],
+    ["FIND to_upper( rx( `b` ) ) IN SECTION OFFSET 1 / z OF `abc`.", "call"],
+    ["REPLACE SECTION OFFSET 1 / z OF t WITH to_upper( rx( `X` ) ).", "zerodivide"],
+    ["FIND `b` IN SECTION OFFSET 1 / z LENGTH strlen( rx( `b` ) ) OF `abc`.", "zerodivide"],
+    ["FIND `b` IN SECTION OFFSET 1 / z LENGTH strlen( c+o(1) ) OF `abc`.", "zerodivide"],
+    ["FIND |{ c+o(1) }| IN SECTION OFFSET 1 / z OF `abc`.", "range"],
+    ["REPLACE SECTION OFFSET 1 / z OF t WITH |{ c+o(1) }|.", "zerodivide"],
+    ["FIND to_upper( c+o(1) ) IN SECTION OFFSET 1 / z OF `abc`.", "range"],
+    ["FIND |{ 1 / z }| IN SECTION OFFSET strlen( c+o(1) ) OF `abc`.", "zerodivide"],
+  ];
+  const classes: [string, string][] = [["zcx_probe", "call"], ["cx_sy_zerodivide", "zerodivide"],
+    ["cx_sy_range_out_of_bounds", "range"], ["cx_sy_conversion_no_number", "no_number"],
+    ["cx_sy_arithmetic_overflow", "overflow"]];
+  const files = {
+    "zcx_probe.clas.abap": `CLASS zcx_probe DEFINITION PUBLIC INHERITING FROM cx_no_check CREATE PUBLIC.
+ENDCLASS.
+
+CLASS zcx_probe IMPLEMENTATION.
+ENDCLASS.
+`,
+    "zcx_probe.clas.xml": abapgit("LCL_OBJECT_CLAS",
+      `   <VSEOCLASS><CLSNAME>ZCX_PROBE</CLSNAME><LANGU>E</LANGU><STATE>1</STATE><CATEGORY>40</CATEGORY><FIXPT>X</FIXPT><UNICODE>X</UNICODE></VSEOCLASS>`),
+  };
+  const result = run("clas", classrun(`DATA c TYPE c LENGTH 5 VALUE 'abcde'.
+DATA n TYPE n LENGTH 5.
+DATA t TYPE string VALUE \`abc\`.
+DATA o TYPE i VALUE 9.
+DATA p TYPE i VALUE 9.
+DATA z TYPE i.
+DATA bad TYPE string VALUE \`abc\`.
+DATA big TYPE p LENGTH 8 VALUE 3000000000.
+${cases.map(([statement]) => `TRY.
+    ${statement}
+    out->write( \`none\` ).
+${classes.map(([name, short]) => `  CATCH ${name}.
+    out->write( \`${short}\` ).`).join("\n")}
+ENDTRY.`).join("\n")}`).replace(`    INTERFACES if_oo_adt_classrun.`, `    INTERFACES if_oo_adt_classrun.
+    CLASS-METHODS rx IMPORTING v TYPE string RETURNING VALUE(r) TYPE string.`)
+    .replace(`  METHOD if_oo_adt_classrun~main.`, `  METHOD rx.
+    r = v.
+    RAISE EXCEPTION TYPE zcx_probe.
+  ENDMETHOD.
+  METHOD if_oo_adt_classrun~main.`), undefined, files);
+  assert.deepEqual(result, { stdout: cases.map(([, winner]) => `${winner}\n`).join("") });
+});
+
+test("FIND and REPLACE: calculations as OFFSET and LENGTH, the results in their own order", () => {
+  const result = run("clas", classrun(`DATA t TYPE string.
+DATA o TYPE i VALUE 9.
+DATA r TYPE i VALUE -1.
+DATA pv TYPE p LENGTH 4 DECIMALS 1 VALUE '1.5'.
+FIND \`bcd\` IN \`xxbcd\` MATCH OFFSET r MATCH COUNT r.
+out->write( |{ r }| ).
+FIND \`bcd\` IN \`xxbcd\` MATCH LENGTH r MATCH OFFSET r.
+out->write( |{ r }| ).
+t = \`xxbcd\`.
+REPLACE \`bcd\` IN t WITH \`XXXX\` REPLACEMENT LENGTH r REPLACEMENT COUNT r.
+out->write( |{ t } { r }| ).
+FIND \`b\` IN SECTION OFFSET o - 8 LENGTH o - 7 OF \`abcb\` MATCH OFFSET r.
+out->write( |{ sy-subrc } { r }| ).
+FIND \`b\` IN SECTION OFFSET pv + 0 OF \`abcb\` MATCH OFFSET r.
+out->write( |{ sy-subrc } { r }| ).
+t = \`abc\`.
+REPLACE SECTION OFFSET o - 8 LENGTH strlen( t ) - 2 OF t WITH to_upper( t ).
+out->write( t ).
+t = \`abcabc\`.
+REPLACE ALL OCCURRENCES OF \`b\` IN SECTION OFFSET o / 3 OF t WITH |{ o }| REPLACEMENT COUNT r.
+out->write( |{ t } { r }| ).`));
+  assert.deepEqual(result, { stdout: "2\n3\nxxXXXX 4\n0 1\n0 3\naABCc\nabca9c 1\n" });
+});
+
 test("string functions the compiler does not compile yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
@@ -884,7 +989,6 @@ START-OF-SELECTION.
   s = substring_after( val = s pcre = \`a\` ).
   FIND REGEX \`a\` IN s.
   REPLACE \`a\` WITH \`b\` INTO s.
-  FIND \`a\` IN SECTION OFFSET k + 1 OF s.
   IF contains( val = s pcre = \`a\` ).
   ENDIF.`);
   assert.equal(result.stdout, undefined);
@@ -894,6 +998,5 @@ START-OF-SELECTION.
   assert.match(refused, /:10:\d+: substring_after\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
   assert.match(refused, /:11:\d+: FIND REGEX `a` IN s\.: FIND with REGEX is not compiled yet/);
   assert.match(refused, /:12:\d+: REPLACE `a` WITH `b` INTO s\.: REPLACE with INTO is not compiled yet/);
-  assert.match(refused, /:13:\d+: operand k \+ 1: only a literal, a variable, a component or a subfield is compiled yet/);
-  assert.match(refused, /:14:\d+: contains\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
+  assert.match(refused, /:13:\d+: contains\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
 });

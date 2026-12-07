@@ -234,7 +234,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! and REPLACE SECTION [OFFSET off] [LENGTH len] OF dobj WITH new (docs/spec/functions.md, "Search and replace"), in
     "! character and in byte mode, with IGNORING CASE: statements of kind find, replace and replace_section. sub, new and
     "! dobj are character-like, c, n, d, t or string, in byte mode x or xstring; the dobj of REPLACE is a variable, a
-    "! component or a subfield; off, len and the results are elementary. The operands are lowered in the order written.
+    "! component or a subfield; off, len and the results are elementary, off and len also a calculation, of type i. The
+    "! operands are lowered in the order written.
     "! REGEX, PCRE, IN TABLE, RESULTS, SUBMATCHES and the obsolete forms are not compiled.
     CLASS-METHODS search_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
@@ -4682,6 +4683,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA last TYPE i.
     DATA entry TYPE zabap2g_ir=>ty_argument.
     DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA calculation TYPE zabap2g_ir=>ty_source.
+    DATA wrapper TYPE zabap2g_ir=>ty_source.
+    DATA inner TYPE i.
+    DATA link_part TYPE i.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA section TYPE abap_bool.
     DATA has_sub TYPE abap_bool.
@@ -4761,9 +4766,36 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF role = `count` OR role = `offset` OR role = `length` OR ( role = `object` AND keyword = `REPLACE` ).
         id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+      ELSEIF ( role = `off` OR role = `len` ) AND is_arithmetic( dump = dump node = child ) = abap_true.
+        " a numeric expression position: calculated with the i the value is converted to
+        CLEAR calculation.
+        calculation-expression = arithmetic( EXPORTING dump = dump statement = node node = child
+                                             CHANGING ir = ir context = context ).
+        id = 0.
+        IF calculation-expression <> 0.
+          calculation-kind = `calculation`.
+          calculation-type = `i`.
+          id = zabap2g_ir=>add_source( EXPORTING source = calculation CHANGING ir = ir ).
+        ENDIF.
       ELSE.
         id = source( EXPORTING dump = dump statement = node node = child what = `operand`
                      CHANGING ir = ir context = context ).
+        " |{ x }| is lowered to x where x is a string, but here a template waits where a call or a data object does
+        " not: it stays a template of that one part
+        inner = unparenthesized( dump = dump node = child ).
+        IF id <> 0 AND zabap2g_cst=>direct_child( dump = dump node = inner level = `expression`
+                                                  kind = `StringTemplate` ) <> 0.
+          READ TABLE ir-sources INTO operand INDEX id.
+          IF operand-kind <> `template` AND operand-kind <> `literal`.
+            CLEAR wrapper.
+            wrapper-kind = `template`.
+            wrapper-type = `string`.
+            link_part = 0.
+            zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link_part ).
+            wrapper-arguments = link_part.
+            id = zabap2g_ir=>add_source( EXPORTING source = wrapper CHANGING ir = ir ).
+          ENDIF.
+        ENDIF.
       ENDIF.
       IF id = 0.
         RETURN.
