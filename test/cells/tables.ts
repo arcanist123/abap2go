@@ -115,6 +115,8 @@ const exactSyntax: Table = {
 /** The statements on a result field that name it themselves: the assignment operators and their siblings. */
 const ASSIGNMENT_OPERATOR = /^(?:r )?([-+*/]= .*)$/;
 const ARITHMETIC_STATEMENT = /^(ADD|SUBTRACT|MULTIPLY|DIVIDE)\b/;
+/** The floating point functions without a decfloat34 form. */
+const BINARY_ONLY_FUNCTION = /\b(?:sin|cos|tan|asin|acos|atan|sinh|cosh|tanh)\( /;
 
 // target, expression or statement, operands a, b and c, expected
 const calculation: Table = {
@@ -125,6 +127,10 @@ const calculation: Table = {
     if (want === "SYNTAX" && expression.startsWith("EXACT ")) {
       // an f in the expression or as the type (docs/spec/calculation.md, "EXACT"), which abap2go does not check
       return { notRun: "EXACT of a calculation with an f is a syntax error: invalid ABAP, undefined (docs/aot_for_abap.md)" };
+    }
+    if (want === "SYNTAX" && BINARY_ONLY_FUNCTION.test(expression)) {
+      // in a calculation of type decfloat34 by the static types (docs/spec/calculation.md, "Functions")
+      return { notRun: "a trigonometric or hyperbolic function in decfloat34 is a syntax error: invalid ABAP, undefined (docs/aot_for_abap.md)" };
     }
     const r = `r_${n}`;
     const setup: string[] = [];

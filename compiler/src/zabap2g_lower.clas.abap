@@ -1020,6 +1020,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node        TYPE i
       RETURNING VALUE(name) TYPE string.
 
+    "! Whether a built-in function, lower case, is a floating point function: sqrt, exp, log, log10, the trigonometric
+    "! and the hyperbolic functions (docs/spec/calculation.md, "Functions").
+    CLASS-METHODS floating_point
+      IMPORTING name          TYPE string
+      RETURNING VALUE(result) TYPE abap_bool.
+
     "! The name of the function or method a node calls and nothing else, f( ... ) alone, lower case; "" for none.
     CLASS-METHODS call_name
       IMPORTING dump        TYPE zabap2g_dump=>ty_dump
@@ -2810,10 +2816,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       READ TABLE ir-sources INTO argument INDEX inner-source.
       " abs( ), sign( ), ceil( ), floor( ), trunc( ) and frac( ) have the type of their argument: i for i, b, s, d, t, x
-      " and xstring, p for p and for text. sqrt( ) is an f, a decfloat34 for a decimal floating point argument. The p
-      " of a text gets its decimals at run time
-      IF call-op = `sqrt`.
-        IF argument-type = `decfloat16` OR argument-type = `decfloat34`.
+      " and xstring, p for p and for text. sqrt( ), exp( ), log( ) and log10( ) are an f, a decfloat34 for a decimal
+      " floating point argument; the trigonometric and hyperbolic functions are an f, as they have no decimal floating
+      " point form (docs/spec/calculation.md, "Functions"). The p of a text gets its decimals at run time
+      IF floating_point( call-op ) = abap_true.
+        IF ( argument-type = `decfloat16` OR argument-type = `decfloat34` )
+            AND ( call-op = `sqrt` OR call-op = `exp` OR call-op = `log` OR call-op = `log10` ).
           result-type = `decfloat34`.
         ELSE.
           result-type = `f`.
@@ -6082,10 +6090,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD function_name.
     name = call_name( dump = dump node = node ).
     CASE name.
-      WHEN `abs` OR `sign` OR `ceil` OR `floor` OR `trunc` OR `frac` OR `sqrt` OR `ipow` OR `strlen` OR `lines`
+      WHEN `abs` OR `sign` OR `ceil` OR `floor` OR `trunc` OR `frac` OR `ipow` OR `strlen` OR `lines`
           OR `round` OR `rescale` OR `nmax` OR `nmin`.
       WHEN OTHERS.
-        name = ``.
+        IF floating_point( name ) = abap_false.
+          name = ``.
+        ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD floating_point.
+    CASE name.
+      WHEN `sqrt` OR `exp` OR `log` OR `log10` OR `sin` OR `cos` OR `tan` OR `asin` OR `acos` OR `atan`
+          OR `sinh` OR `cosh` OR `tanh`.
+        result = abap_true.
+      WHEN OTHERS.
+        result = abap_false.
     ENDCASE.
   ENDMETHOD.
 
