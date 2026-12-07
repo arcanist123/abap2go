@@ -8,7 +8,6 @@
     "abap2go": "build/src/cli.js"
   },
   "scripts": {
-    "postinstall": "patch-package --error-on-fail",
     "build": "tsc && npm run build:seed",
     "build:seed": "go -C compiler/seed build -trimpath -o ../../build/seed/ .",
     "seed": "npm run build && node scripts/seed.mjs",
@@ -21,11 +20,10 @@
     "classrun": "npm run build && node build/src/cli.js --input examples/classrun --root ZCL_HELLO --out out/classrun"
   },
   "dependencies": {
-    "@abaplint/core": "2.120.136"
+    "@abaplint/core": "2.120.137"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "patch-package": "8.0.1",
     "typescript": "^5.9.3"
   }
 }

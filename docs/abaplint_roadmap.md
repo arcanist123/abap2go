@@ -128,8 +128,9 @@ the patch has it at once. Checks for invalid code are no longer waiting PRs: the
 
 ### The patch
 
-`@abaplint/core` is pinned to an upstream release, and `patch-package` applies `patches/@abaplint+core+<version>.patch`
-on `npm install`. `scripts/abaplint-patch.sh <abaplint checkout>` builds that patch: it checks out the release tag in
+`@abaplint/core` is pinned to an upstream release, and while abap2go needs PRs the release does not contain,
+`patch-package` applies `patches/@abaplint+core+<version>.patch` on `npm install` (the `postinstall` hook). Without
+such PRs there is no patch, and `package.json` has neither the hook nor `patch-package`. `scripts/abaplint-patch.sh <abaplint checkout>` builds that patch: it checks out the release tag in
 a scratch worktree and merges into it
 
 1. every upstream PR by the author that the release does not contain: open (draft or not), or merged but not
@@ -709,19 +710,12 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-The patch holds the PRs that the pinned release, 2.120.136 (2026-12-06), does not contain, and the waiting PRs on the
-fork (none at present); `patches/abaplint-prs.txt` is the list, `patches/abaplint-skipped.txt` what is left out. It also
-holds the other upstream commits on `main` up to the last of these.
-
-| PR | What |
-|---|---|
-| [#4882](https://github.com/abaplint/abaplint/pull/4882) | `sy` components typed with data elements (open) |
-| [#4967](https://github.com/abaplint/abaplint/pull/4967) | an inline declaration from a calculation with `b`, `s`, `x` or `xstring` operands, and `**` with a decimal floating point operand (open) |
-| [#4968](https://github.com/abaplint/abaplint/pull/4968) | an inline declaration from a whole-field subfield of `d` or `t` (open) |
-| [#4970](https://github.com/abaplint/abaplint/pull/4970) | a data element of type `ACCP` is `n LENGTH 6`, `D16N` and `D34N` are `DECFLOAT16` and `DECFLOAT34`, part of arcanist123/abaplint#101 (open) |
-| [#4978](https://github.com/abaplint/abaplint/pull/4978) | a data element of type `FLTP` is `f`, `DECFLOAT16`, `DF16_RAW` and `DF16_DEC` are `decfloat16`, `DECFLOAT34`, `DF34_RAW` and `DF34_DEC` are `decfloat34` (option A of #4972), the rest of arcanist123/abaplint#101 (open) |
+There is no patch at present: the pinned release, 2.120.137 (2026-12-07), contains every abap2go PR to abaplint, and
+there are no waiting PRs on the fork. `patches/abaplint-skipped.txt` lists what a new patch would leave out.
 
 Released and out of the patch:
+- in 2.120.137: #4882 (`sy` components typed with data elements), #4967 and #4968 (inline declarations), #4970 and
+  #4978 (dictionary types, arcanist123/abaplint#101), #4984, #4986, #4991 and #4992
 - in 2.120.128: #4874, #4892, #4895, #4896, #4897, #4900, #4903 and #4908
 - in 2.120.127: #4879 and #4880, and [#4653](https://github.com/abaplint/abaplint/pull/4653) of another author
   (`CONTINUE` outside a loop, its layer 2 check is gone)
