@@ -109,8 +109,7 @@ With `min` 0, every upper case letter from the second character on takes a separ
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). abaplint refuses a `case` that is not a `c` of length 1
-(arcanist123/abaplint#95); those cells are listed as pending end to end.
+Not compiled yet (step 9 of the milestone).
 
 ## Lengths and character order
 
@@ -188,8 +187,7 @@ length times twice `max`, plus the length of the longer text.
 `strlen` is compiled as an operand of arithmetic expressions and comparisons and as the source of a move; the others
 wait for step 9 of the milestone. That step also settles the order of exceptions where arguments are expressions: in
 `cmax` and `cmin`, a subfield outside its field is expected to raise before an expression argument written ahead of
-it does, while `distance` evaluates its arguments from `val1` on. abaplint refuses `val8`, `val9`, `max` and the
-constructor expressions above (arcanist123/abaplint#96); their cells are listed as pending end to end.
+it does, while `distance` evaluates its arguments from `val1` on.
 
 ## Parts and rearrangements
 
@@ -869,4 +867,4 @@ set back, and may give the same value.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path; end to end five cells of `utclong_add( )` are refused by abaplint, a `minutes` of the type `i`, `b`, `s` or `x` (arcanist123/abaplint#97).
+Not compiled yet (step 9 of the milestone). The cells are run on the generic path.

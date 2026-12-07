@@ -519,7 +519,7 @@ through the dump, and the lowering imports nothing from abaplint.
      (`u(*)`, `i+0`, `i(4)`), static and variable bounds, and bounds beyond the range of `i`. Done 2026-12-01:
      [spec/substring.md](spec/substring.md), 1,525 cells (`substring.tsv`, `substring_target.tsv`), every one passing
      on the generic path; end to end 1,503 pass, 18 inline declarations are not compiled yet and 4 whole-field forms of
-     a `utclong` are refused by abaplint (arcanist123/abaplint#93). The whole-field forms with literals are compiled as
+     a `utclong` were refused by abaplint until 2.120.128 (arcanist123/abaplint#93). The whole-field forms with literals are compiled as
      the field, and `*` as a length; before, `d+0`, `d(8)` and `t+0(6)` compiled to a subfield of type `n`
    - the text, byte, length, bit and `utclong` functions and the string and byte processing statements:
      `spec/functions.md` and its cells. Split by subject (2026-12-01), so that a statement is specified together with
@@ -528,12 +528,12 @@ through the dump, and the lowering imports nothing from abaplint.
      - case mapping over the non-ASCII characters: `to_upper`, `to_lower`, `to_mixed`, `from_mixed` and `TRANSLATE …
        TO UPPER CASE` and `TO LOWER CASE`. Done 2026-12-01: [spec/functions.md](spec/functions.md), "Case mapping",
        4,820 cells (`case_lower.tsv`, `case_functions.tsv`, `case_translate.tsv`) besides the 1,195 of `case_upper.tsv`,
-       every one passing on the generic path. Not compiled yet; end to end 808 of them are pending on a `case` that
-       abaplint refuses (arcanist123/abaplint#95)
+       every one passing on the generic path. Not compiled yet; end to end 808 of them were pending on a `case` that
+       abaplint refused until 2.120.137 (arcanist123/abaplint#95)
      - lengths and character order: `strlen`, `xstrlen`, `numofchar`, `charlen`, `cmax`, `cmin`, `distance`. Done
        2026-12-01: [spec/functions.md](spec/functions.md), "Lengths and character order", 3,092 cells
        (`length_functions.tsv`, `extremum_functions.tsv`, `distance.tsv`), every one passing on the generic path. Of
-       these functions only `strlen` is compiled; end to end the cells abaplint refuses are pending
+       these functions only `strlen` is compiled; end to end the cells abaplint refused until 2.120.128 were pending
        (arcanist123/abaplint#96)
      - parts and rearrangements: `substring` and its variants, `repeat`, `reverse`, `insert`. Done 2026-12-03:
        [spec/functions.md](spec/functions.md), "Parts and rearrangements", 7,427 cells (`parts_functions.tsv`,
@@ -570,15 +570,15 @@ through the dump, and the lowering imports nothing from abaplint.
      - time stamps: `utclong_add`, `utclong_diff`, `utclong_current`. Done 2026-12-03: [spec/functions.md](spec/functions.md),
        "Time stamps", 1,823 cells (`utclong_add_functions.tsv`, `utclong_diff_functions.tsv`, `utclong_diff_targets.tsv`),
        every one passing on the generic path; `utclong_current( )` has no cells, its test is in the runtime. Not compiled
-       yet; end to end every cell is unsupported, but five with a `minutes` that is not an `int8`, which abaplint refuses
-       (arcanist123/abaplint#97). `days`, `hours`, `minutes` and `seconds` follow the conversion table for
+       yet; end to end every cell is unsupported (until 2.120.137 abaplint refused five with a `minutes` that is
+       not an `int8`, arcanist123/abaplint#97). `days`, `hours`, `minutes` and `seconds` follow the conversion table for
        `f` and decimal floating point values (decision in [aot_for_abap.md](aot_for_abap.md), "Documentation enforced
        behaviour")
    - `DESCRIBE FIELD`: `spec/describe.md` and its cells. Done 2026-12-03: [spec/describe.md](spec/describe.md), `TYPE`, `LENGTH … IN
      BYTE MODE` and `IN CHARACTER MODE` and `DECIMALS` of every kind and length, subfields, literals and the targets, 1,325 cells
      (`describe_field.tsv`, `describe_targets.tsv`), every one passing on the generic path. Not compiled yet; end to end 110
-     cells pass, all of them syntax errors, two with the whole field of a `utclong` are refused by abaplint
-     (arcanist123/abaplint#93) and every other cell is unsupported. The cells of fields typed through a data element come
+     cells pass, all of them syntax errors, and every other cell is unsupported (until 2.120.128 abaplint refused two
+     with the whole field of a `utclong`, arcanist123/abaplint#93). The cells of fields typed through a data element come
      with the statement (step 10)
    - what was specified and not run yet: `boolc( )`, `xsdbool( )`, `utclong_current( )`, `EXACT` of a data object,
      and the 72 pending cells (7 conversions, 65 `VALUE` start values). Done 2026-12-03: all of them run on the
@@ -805,7 +805,8 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
    specification and the cells exist and pass on the generic path (step 4); end to end 618 of their 65,866 cells pass.
    Compiled so far: `strlen( )` of a data object, `to_upper( )` and `to_lower( )` of a `string`, `find( val sub
    [off] )`, `replace( val sub with [occ] )` and `SPLIT s AT sep INTO TABLE itab`, all with operands of type
-   `string` only. Cells that abaplint refuses stay pending until its fixes are released (fork #95 to #97). Each item
+   `string` only. abaplint refuses none of their cells since 2.120.137 (fork #95 and #97, #96 since 2.120.128):
+   `case_functions.tsv` 808 and `utclong_add_functions.tsv` 5 are no longer pending but unsupported. Each item
    below brings its tables end to end, as in step 8
    - [ ] the call of a built-in function in general: named and positional parameters, operands of every kind a
      function takes (`c` with its trailing blanks, `n`, `d`, `t`, `string`, `x`, `xstring`, numbers as offsets,
@@ -813,7 +814,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      that are expressions are evaluated and checked (the open points of the specification). `to_upper( )`,
      `to_lower( )`, `find( )` and `replace( )` widened to it first
    - [ ] case mapping: `to_mixed( )`, `from_mixed( )`, `TRANSLATE … TO UPPER CASE` and `TO LOWER CASE`
-     (`case_functions.tsv` 10 of 3,597 and 808 refused by abaplint, `case_lower.tsv` 0 of 1,178,
+     (`case_functions.tsv` 10 of 3,597, `case_lower.tsv` 0 of 1,178,
      `case_translate.tsv` 0 of 45)
    - [ ] lengths and character order: `numofchar( )`, `charlen( )`, `xstrlen( )`, `strlen( )` of every operand kind,
      also as operands of the string and byte operators (refused there since step 8), `cmax( )`, `cmin( )`,
@@ -837,7 +838,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
    - [ ] bits: `bit-set( )`, `boolx( )`, `SET BIT`, `GET BIT` (`bit_functions.tsv` 0 of 155, `bit_statement.tsv` 0 of
      743)
    - [ ] time stamps: `utclong_add( )`, `utclong_diff( )`, `utclong_current( )` (`utclong_add_functions.tsv` 0 of
-     1,537 and 5 refused by abaplint, `utclong_diff_functions.tsv` 0 of 202, `utclong_diff_targets.tsv` 0 of 84, and
+     1,537, `utclong_diff_functions.tsv` 0 of 202, `utclong_diff_targets.tsv` 0 of 84, and
      the three cells left of `comparison_expr.tsv`)
 10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i`,
     `DESCRIBE FIELD`
