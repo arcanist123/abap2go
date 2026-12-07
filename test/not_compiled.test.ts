@@ -32,14 +32,14 @@ test("not compiled yet: every statement of every block", () => {
     "DATA i TYPE i.",
     "FREE i.",
     "i = 1.",
-    "ADD 1 TO i.",
+    "ADD 1 THEN 2 UNTIL 3 TO i.",
     "START-OF-SELECTION.",
     "WRITE 'a' COLOR 1.",
     "START-OF-SELECTION.",
     "FREE i.",
   ), [
     [3, /statement Free is not compiled yet/],
-    [5, /statement Add is not compiled yet/],
+    [5, /only ADD source TO target is compiled yet/],
     [7, /only WRITE/],
     [9, /statement Free is not compiled yet/],
   ]);
@@ -67,18 +67,18 @@ test("not compiled yet: the conditions and blocks of IF", () => {
 test("not compiled yet: CASE, its operand, the statements before WHEN, the values and the blocks", () => {
   expect(report(
     "DATA i TYPE i.",
-    "CASE sign( i ).",
+    "CASE exp( i ).",
     "  FREE i.",
-    "  WHEN sign( 1 ) OR sign( 2 ).",
+    "  WHEN exp( 1 ) OR exp( 2 ).",
     "    FREE i.",
     "  WHEN OTHERS.",
     "    FREE i.",
     "ENDCASE.",
   ), [
-    [3, /sign\( i \)/],
+    [3, /exp\( i \)/],
     [4, /statement Free/],
-    [5, /sign\( 1 \)/],
-    [5, /sign\( 2 \)/],
+    [5, /exp\( 1 \)/],
+    [5, /exp\( 2 \)/],
     [6, /statement Free/],
     [8, /statement Free/],
   ]);
@@ -89,14 +89,14 @@ test("not compiled yet: DO and WHILE", () => {
     "DATA i TYPE i.",
     "DATA j TYPE i.",
     "DATA k TYPE i.",
-    "DO sign( i ) TIMES.",
+    "DO exp( i ) TIMES.",
     "  FREE i.",
     "ENDDO.",
     "WHILE i IN i VARY i FROM j NEXT k.",
     "  FREE i.",
     "ENDWHILE.",
   ), [
-    [5, /sign\( i \)/],
+    [5, /exp\( i \)/],
     [6, /statement Free/],
     [8, /VARY is not compiled yet/],
     [8, /not IN or other predicates/],
@@ -155,16 +155,16 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
 test("not compiled yet: both sides of a logical expression and of a comparison", () => {
   expect(report(
     "DATA i TYPE i.",
-    "ASSERT i IN i AND ( i CO 'a' OR sign( 1 ) = sign( 2 ) ).",
-    "ASSERT sign( 3 ) BETWEEN sign( 4 ) AND 5.",
+    "ASSERT i IN i AND ( i CO 'a' OR exp( 1 ) = exp( 2 ) ).",
+    "ASSERT exp( 3 ) BETWEEN exp( 4 ) AND 5.",
   ), [
     [3, /not IN or other predicates/],
     [3, /the operator CO is not compiled yet/],
-    [3, /sign\( 1 \)/],
-    [3, /sign\( 2 \)/],
+    [3, /exp\( 1 \)/],
+    [3, /exp\( 2 \)/],
     // the operand of BETWEEN is compared twice and reported once
-    [4, /sign\( 3 \)/],
-    [4, /sign\( 4 \)/],
+    [4, /exp\( 3 \)/],
+    [4, /exp\( 4 \)/],
   ]);
 });
 
@@ -174,18 +174,18 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
     "DATA c TYPE c LENGTH 8.",
     "DATA ref TYPE REF TO i.",
     "DATA x TYPE x LENGTH 2.",
-    "ref->* = sign( i ).",
-    "i = sign( 1 ) + i * sign( 2 ) - ipow( base = sign( 3 ) exp = sign( 4 ) ).",
+    "ref->* = exp( i ).",
+    "i = exp( 1 ) + i * exp( 2 ) - ipow( base = exp( 3 ) exp = exp( 4 ) ).",
     "x = x BIT-AND x.",
     "c+sy-subrc = c(sy-fdpos).",
   ), [
     [4, /ref: type .* is not compiled yet/],
     [6, /ref->\*: only a variable, a component or a subfield is compiled as target yet/],
-    [6, /sign\( i \)/],
-    [7, /sign\( 1 \)/],
-    [7, /sign\( 2 \)/],
-    [7, /sign\( 3 \)/],
-    [7, /sign\( 4 \)/],
+    [6, /exp\( i \)/],
+    [7, /exp\( 1 \)/],
+    [7, /exp\( 2 \)/],
+    [7, /exp\( 3 \)/],
+    [7, /exp\( 4 \)/],
     [8, /x BIT-AND x: not compiled in an arithmetic expression yet/],
     [9, /c\+sy-subrc: only an integer or a variable/],
     [9, /c\(sy-fdpos\): only an integer or a variable/],
@@ -195,13 +195,13 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
 test("not compiled yet: a class root and the statements of its method", () => {
   const source = classrun(`DATA i TYPE i.
 FREE i.
-out->write( data = sign( 1 ) name = sign( 2 ) ).`).replace("INTERFACES if_oo_adt_classrun.",
+out->write( data = exp( 1 ) name = exp( 2 ) ).`).replace("INTERFACES if_oo_adt_classrun.",
     "INTERFACES if_oo_adt_classrun.\n    METHODS constructor.").replace("CLASS zcl_probe IMPLEMENTATION.",
     "CLASS zcl_probe IMPLEMENTATION.\n  METHOD constructor.\n  ENDMETHOD.");
   const [root, ...rest] = findings("clas", source);
   assert.equal(root, "root ZCL_PROBE: CONSTRUCTOR is not compiled yet");
   assert.equal(rest.length, 3, rest.join("\n"));
   assert.match(rest[0], /statement Free/);
-  assert.match(rest[1], /sign\( 1 \)/);
-  assert.match(rest[2], /sign\( 2 \)/);
+  assert.match(rest[1], /exp\( 1 \)/);
+  assert.match(rest[2], /exp\( 2 \)/);
 });

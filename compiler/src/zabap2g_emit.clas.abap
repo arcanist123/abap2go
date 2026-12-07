@@ -161,6 +161,13 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
+    "! The expressions of a chain of arguments, starting at the argument id, separated by commas.
+    CLASS-METHODS arguments
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
     "! Adds the lines that compute the subfields, functions and results in an arithmetic expression to lines.
     CLASS-METHODS hoist_expr
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
@@ -1117,6 +1124,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD expr.
     DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA argument TYPE zabap2g_ir=>ty_expression.
     DATA a TYPE string.
     DATA b TYPE string.
     DATA name TYPE string.
@@ -1162,6 +1170,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
             name = `Negate`.
           WHEN `abs`.
             name = `Abs`.
+          WHEN `sign`.
+            name = `Sign`.
+          WHEN `ceil`.
+            name = `Ceil`.
+          WHEN `floor`.
+            name = `Floor`.
+          WHEN `trunc`.
+            name = `Trunc`.
+          WHEN `frac`.
+            name = `Frac`.
           WHEN `sqrt`.
             name = `Sqrt`.
           WHEN OTHERS.
@@ -1173,9 +1191,52 @@ CLASS zabap2g_emit IMPLEMENTATION.
         a = expr( EXPORTING ir = ir id = row-left CHANGING state = state ).
         b = expr( EXPORTING ir = ir id = row-right CHANGING state = state ).
         go = |abap.Ipow({ a }, { b })|.
+      WHEN `round` OR `rescale`.
+        " round( val = x dec = n mode = m ) is abap.Round(x, false, n, m), mode nil for commercial rounding
+        a = expr( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        b = arguments( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        IF row-kind = `round`.
+          name = `Round`.
+        ELSE.
+          name = `Rescale`.
+        ENDIF.
+        READ TABLE ir-expressions INTO argument INDEX row-right.
+        IF argument-right = 0.
+          b = |{ b }, nil|.
+        ENDIF.
+        IF row-op = `prec`.
+          go = |abap.{ name }({ a }, true, { b })|.
+        ELSE.
+          go = |abap.{ name }({ a }, false, { b })|.
+        ENDIF.
+      WHEN `nmax`.
+        a = arguments( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        go = |abap.Nmax({ a })|.
+      WHEN `nmin`.
+        a = arguments( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        go = |abap.Nmin({ a })|.
       WHEN OTHERS.
         internal_error( |expression { row-kind } is not emitted| ).
     ENDCASE.
+  ENDMETHOD.
+
+  METHOD arguments.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA next TYPE i.
+    DATA text TYPE string.
+
+    go = ``.
+    next = id.
+    WHILE next <> 0.
+      READ TABLE ir-expressions INTO row INDEX next.
+      text = expr( EXPORTING ir = ir id = row-left CHANGING state = state ).
+      IF go IS INITIAL.
+        go = text.
+      ELSE.
+        go = |{ go }, { text }|.
+      ENDIF.
+      next = row-right.
+    ENDWHILE.
   ENDMETHOD.
 
   METHOD hoist_expr.
@@ -1188,8 +1249,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `binary` OR `ipow`.
         hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
         hoist_expr( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
-      WHEN `unary`.
+      WHEN `unary` OR `nmax` OR `nmin`.
         hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+      WHEN `round` OR `rescale` OR `argument`.
+        hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+        IF row-right <> 0.
+          hoist_expr( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
+        ENDIF.
     ENDCASE.
   ENDMETHOD.
 

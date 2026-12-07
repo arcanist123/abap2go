@@ -658,6 +658,38 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! round( val = x dec = n mode = m ) and rescale( ), dec or prec, mode optional: an expression of kind round or
+    "! rescale with op dec or prec, left the value and right an argument for n, whose next is one for mode if given
+    "! (docs/spec/calculation.md, "Functions").
+    CLASS-METHODS rounding
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                statement  TYPE i
+                node       TYPE i
+                name       TYPE string
+                param      TYPE i
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+      RETURNING VALUE(id)  TYPE i.
+
+    "! nmax( val1 = a val2 = b … ) and nmin( ): an expression of kind nmax or nmin, left the first of its arguments
+    "! in the order in which they are written.
+    CLASS-METHODS extremum
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                statement  TYPE i
+                node       TYPE i
+                name       TYPE string
+                param      TYPE i
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+      RETURNING VALUE(id)  TYPE i.
+
+    "! An expression of kind argument: left the expression, right the next argument, 0 for the last.
+    CLASS-METHODS argument_expression
+      IMPORTING expression TYPE i
+                next       TYPE i
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id)  TYPE i.
+
     "! The Source of the argument of that name, lower case, in a MethodCallParam: the single Source is val; 0 for
     "! none. abaplint reports missing, unknown and repeated arguments.
     CLASS-METHODS function_argument
@@ -763,6 +795,18 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
                 list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! ADD source TO target, SUBTRACT source FROM target, MULTIPLY target BY source and DIVIDE target BY source,
+    "! which are target += source, -=, *= and /= (docs/spec/calculation.md, "The result").
+    CLASS-METHODS calculation_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+                op      TYPE string
+                words   TYPE string
+                form    TYPE string
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
@@ -1821,6 +1865,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
         data( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Move`.
         move( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `Add`.
+        calculation_statement( EXPORTING dump = dump node = node list = list op = `+` words = ` ADD TO`
+                               form = `ADD source TO target`
+                               CHANGING ir = ir context = context ).
+      WHEN `Subtract`.
+        calculation_statement( EXPORTING dump = dump node = node list = list op = `-` words = ` SUBTRACT FROM`
+                               form = `SUBTRACT source FROM target`
+                               CHANGING ir = ir context = context ).
+      WHEN `Multiply`.
+        calculation_statement( EXPORTING dump = dump node = node list = list op = `*` words = ` MULTIPLY BY`
+                               form = `MULTIPLY target BY source`
+                               CHANGING ir = ir context = context ).
+      WHEN `Divide`.
+        calculation_statement( EXPORTING dump = dump node = node list = list op = `/` words = ` DIVIDE BY`
+                               form = `DIVIDE target BY source`
+                               CHANGING ir = ir context = context ).
       WHEN `Assert`.
         assert_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Exit` OR `Continue` OR `Check` OR `Return`.
@@ -2696,10 +2756,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF lines( children ) <> 1.
       RETURN.
     ENDIF.
+    " ipow( ), round( ), rescale( ), nmax( ) and nmin( ) are arithmetic expressions even of single data objects
+    " (docs/spec/comparison.md, "Built-in functions as operands")
     name = function_name( dump = dump node = node ).
-    IF name IS INITIAL OR name = `ipow`.
-      RETURN.
-    ENDIF.
+    CASE name.
+      WHEN `` OR `ipow` OR `round` OR `rescale` OR `nmax` OR `nmin`.
+        RETURN.
+    ENDCASE.
     param = zabap2g_cst=>first_expression( dump = dump node = node kind = `MethodCallParam` ).
     IF param = 0.
       RETURN.
@@ -2746,8 +2809,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         internal_error( dump = dump node = statement message = |{ text }: not a function of a data object| ).
       ENDIF.
       READ TABLE ir-sources INTO argument INDEX inner-source.
-      " abs( ) has the type of its argument: i for i, b, s, d, t, x and xstring, p for p and for text. sqrt( ) is an
-      " f, a decfloat34 for a decimal floating point argument. The p of abs( ) of a text gets its decimals at run time
+      " abs( ), sign( ), ceil( ), floor( ), trunc( ) and frac( ) have the type of their argument: i for i, b, s, d, t, x
+      " and xstring, p for p and for text. sqrt( ) is an f, a decfloat34 for a decimal floating point argument. The p
+      " of a text gets its decimals at run time
       IF call-op = `sqrt`.
         IF argument-type = `decfloat16` OR argument-type = `decfloat34`.
           result-type = `decfloat34`.
@@ -3231,6 +3295,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF row-left = 0 OR row-right = 0.
           RETURN.
         ENDIF.
+      WHEN `round` OR `rescale`.
+        id = rounding( EXPORTING dump = dump statement = statement node = node name = name param = param
+                       CHANGING ir = ir context = context ).
+        RETURN.
+      WHEN `nmax` OR `nmin`.
+        id = extremum( EXPORTING dump = dump statement = statement node = node name = name param = param
+                       CHANGING ir = ir context = context ).
+        RETURN.
       WHEN OTHERS.
         row-kind = `unary`.
         row-op = name.
@@ -3241,6 +3313,101 @@ CLASS zabap2g_lower IMPLEMENTATION.
           RETURN.
         ENDIF.
     ENDCASE.
+    id = zabap2g_ir=>add_expression( EXPORTING expression = row CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD rounding.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA argument TYPE i.
+    DATA value TYPE i.
+    DATA n TYPE i.
+    DATA mode TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    id = 0.
+    row-kind = name.
+    row-op = `dec`.
+    argument = function_argument( dump = dump param = param name = `dec` ).
+    IF argument = 0.
+      row-op = `prec`.
+      argument = function_argument( dump = dump param = param name = `prec` ).
+    ENDIF.
+    value = function_argument( dump = dump param = param name = `val` ).
+    IF value = 0 OR argument = 0.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |{ text }: only val with dec or prec is compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    row-left = arithmetic( EXPORTING dump = dump statement = statement node = value CHANGING ir = ir context = context ).
+    n = arithmetic( EXPORTING dump = dump statement = statement node = argument CHANGING ir = ir context = context ).
+    argument = function_argument( dump = dump param = param name = `mode` ).
+    IF argument <> 0.
+      mode = arithmetic( EXPORTING dump = dump statement = statement node = argument
+                         CHANGING ir = ir context = context ).
+      IF mode = 0.
+        RETURN.
+      ENDIF.
+      mode = argument_expression( EXPORTING expression = mode next = 0 CHANGING ir = ir ).
+    ENDIF.
+    IF row-left = 0 OR n = 0.
+      RETURN.
+    ENDIF.
+    row-right = argument_expression( EXPORTING expression = n next = mode CHANGING ir = ir ).
+    id = zabap2g_ir=>add_expression( EXPORTING expression = row CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD extremum.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA list TYPE i.
+    DATA parameters TYPE zabap2g_ir=>ty_ids.
+    DATA parameter TYPE i.
+    DATA node_row TYPE zabap2g_dump=>ty_node.
+    DATA argument TYPE i.
+    DATA expressions TYPE zabap2g_ir=>ty_ids.
+    DATA expression TYPE i.
+    DATA index TYPE i.
+    DATA next TYPE i.
+    DATA failed TYPE abap_bool.
+
+    id = 0.
+    " the arguments in the order in which they are written, whatever their names
+    list = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `ParameterListS` ).
+    parameters = zabap2g_cst=>children( dump = dump node = list ).
+    LOOP AT parameters INTO parameter.
+      READ TABLE dump-nodes INTO node_row INDEX parameter.
+      IF node_row-level <> `expression` OR node_row-kind <> `ParameterS`.
+        CONTINUE.
+      ENDIF.
+      argument = zabap2g_cst=>direct_child( dump = dump node = parameter level = `expression` kind = `Source` ).
+      expression = arithmetic( EXPORTING dump = dump statement = statement node = argument
+                               CHANGING ir = ir context = context ).
+      IF expression = 0.
+        failed = abap_true.
+      ENDIF.
+      APPEND expression TO expressions.
+    ENDLOOP.
+    IF failed = abap_true OR lines( expressions ) = 0.
+      RETURN.
+    ENDIF.
+    index = lines( expressions ).
+    WHILE index > 0.
+      READ TABLE expressions INTO expression INDEX index.
+      next = argument_expression( EXPORTING expression = expression next = next CHANGING ir = ir ).
+      index = index - 1.
+    ENDWHILE.
+    row-kind = name.
+    row-left = next.
+    id = zabap2g_ir=>add_expression( EXPORTING expression = row CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD argument_expression.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+
+    row-kind = `argument`.
+    row-left = expression.
+    row-right = next.
     id = zabap2g_ir=>add_expression( EXPORTING expression = row CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -3803,6 +3970,59 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       MODIFY ir-sources FROM value_source INDEX statement-value.
     ENDIF.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD calculation_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA targets TYPE i.
+    DATA sources TYPE i.
+    DATA target_node TYPE i.
+    DATA source_node TYPE i.
+    DATA text TYPE string.
+    DATA found TYPE string.
+    DATA message TYPE string.
+    DATA left TYPE i.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `expression` AND row-kind = `Target`.
+        targets = targets + 1.
+        target_node = child.
+      ELSEIF row-level = `expression` AND row-kind = `Source`.
+        sources = sources + 1.
+        source_node = child.
+      ELSE.
+        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        text = to_upper( text ).
+        IF text <> `.`.
+          found = |{ found } { text }|.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+    IF targets <> 1 OR sources <> 1 OR found <> words.
+      " the obsolete forms of ADD with THEN … UNTIL, GIVING and ACCORDING TO
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |{ text }: only { form } is compiled yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+
+    " target op= source is target = target op ( source ); both are lowered, so that the findings of both are reported
+    statement-kind = `calculate`.
+    statement-variable = target( EXPORTING dump = dump statement = node node = target_node
+                                 CHANGING ir = ir context = context ).
+    statement-expression = arithmetic( EXPORTING dump = dump statement = node node = source_node
+                                       CHANGING ir = ir context = context ).
+    IF statement-variable = 0 OR statement-expression = 0.
+      RETURN.
+    ENDIF.
+    left = operand_expression( EXPORTING source = statement-variable CHANGING ir = ir ).
+    statement-expression = binary( EXPORTING op = op left = left right = statement-expression CHANGING ir = ir ).
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -5862,7 +6082,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD function_name.
     name = call_name( dump = dump node = node ).
     CASE name.
-      WHEN `abs` OR `sqrt` OR `ipow` OR `strlen` OR `lines`.
+      WHEN `abs` OR `sign` OR `ceil` OR `floor` OR `trunc` OR `frac` OR `sqrt` OR `ipow` OR `strlen` OR `lines`
+          OR `round` OR `rescale` OR `nmax` OR `nmin`.
       WHEN OTHERS.
         name = ``.
     ENDCASE.
