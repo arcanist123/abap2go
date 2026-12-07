@@ -488,7 +488,7 @@ for (const [name, source, refused] of [
   ["a constant in an expression", "REPORT zprobe.\nCONSTANTS k TYPE i VALUE 1.\nDATA i TYPE i.\ni = i + k.", false],
   ["a component in an expression", "REPORT zprobe.\nDATA: BEGIN OF b, a TYPE i, END OF b.\nDATA i TYPE i.\ni = b-a + 1.", true],
   ["another system field in an expression", "REPORT zprobe.\nDATA i TYPE i.\ni = sy-tabix * 2.", true],
-  ["another built-in function in an expression", "REPORT zprobe.\nDATA i TYPE i.\ni = sign( i ) + 1.", true],
+  ["another built-in function in an expression", "REPORT zprobe.\nDATA i TYPE i.\ni = exp( i ) + 1.", true],
   ["a string function in an expression", "REPORT zprobe.\nDATA i TYPE i.\nDATA s TYPE string.\ni = numofchar( s ) + 1.", true],
   ["a bit operator", "REPORT zprobe.\nDATA x TYPE x LENGTH 1.\nx = x BIT-AND x.", true],
   ["strlen( ) of a chain", "REPORT zprobe.\nDATA i TYPE i.\nDATA s TYPE string.\ni = strlen( s && s ).", false],

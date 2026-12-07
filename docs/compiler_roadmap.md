@@ -705,7 +705,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      options in each position. Refused for now: calculations, calls and subfields in an embedded expression or as the
      value of an option (the next item), `ALPHA` assigned to a subfield or passed as an actual parameter, and
      `SET COUNTRY` (4,514 cells of `template_session.tsv`)
-   - [ ] calculations, subfields and calls in an embedded expression, as the value of an option and as an operand of
+   - [x] calculations, subfields and calls in an embedded expression, as the value of an option and as an operand of
      `&&`, and `&&=`
      - [x] calculations (2026-12-06): an arithmetic expression or a numeric function the compiler compiles elsewhere
        (`abs( )`, `sqrt( )`, `ipow( )`, `strlen( )`, `lines( )`) as an embedded expression, with and without format
@@ -753,8 +753,18 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      itself; those that write the result of a move to `string` keep the move, as it is what they check (a template
      formats a number otherwise, `-42` instead of `42-`)
 8. [ ] **Arithmetic and predicates**
-   - `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and the rest of `calculation_contexts.tsv`
-   - the numeric built-in functions
+   - [x] `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and the rest of `calculation_contexts.tsv` (2026-12-07): `ADD a TO r`,
+     `SUBTRACT a FROM r`, `MULTIPLY r BY a` and `DIVIDE r BY a` as `r += a`, `-=`, `*=` and `/=` (the obsolete forms of
+     `ADD` with `THEN … UNTIL` refused), and `sign( )`, `ceil( )`, `floor( )`, `trunc( )`, `frac( )`, `round( )`,
+     `rescale( )`, `nmax( )` and `nmin( )` wherever `abs( )` is compiled: in arithmetic expressions, as functions of a
+     data object in comparisons, in templates and in `CONV` and `EXACT`. `round( )` and `rescale( )` take `dec` or
+     `prec` and `mode`; `nmax( )` and `nmin( )` their arguments in the order in which they are written
+     ([spec/calculation.md](spec/calculation.md), "Functions"). The IR chains the arguments as expressions of kind
+     `argument` (`ZABAP2G_IR`). End to end, none differs: `calculation_contexts.tsv` passes all of its 2,080 cells
+     (1,044 before), `calculation.tsv` 26,664 (6,910), `comparison_expr.tsv` 1,348 (472), `special_calculation.tsv`
+     3,734 (3,138) and `special_comparison_expr.tsv` 4,015 (3,915)
+   - [ ] the numeric built-in functions: the rest are the floating point functions (`exp`, `log`, `log10`, the
+     trigonometric and hyperbolic functions), which the runtime has
    - `b` and `s` with their ranges and overflow, on the patch, which carries PR abaplint#4631 until a release has it
    - `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
      all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN` (the checks of fork #4 to #6 are not
