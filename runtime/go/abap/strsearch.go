@@ -151,28 +151,35 @@ func Find(kind FindKind, val, sub string, a SearchArgs) (int32, error) {
 	return p, nil
 }
 
-// MustFind is find( val sub [off] ) of string operands, for generated code: off is the offset, given only with
-// hasOff. An error panics, to be caught by a TRY or end the program.
-func MustFind(val, sub string, off int32, hasOff bool) int32 {
-	a := SearchArgs{}
-	if hasOff {
-		a.Off = IntArg(TypeI, off)
+// MustFindIn is find( ) for generated code: val of the character-like type valType as it is, sub given by
+// CharArgument, the numeric arguments as the call has them and ignoreCase for case = abap_false. The arguments are
+// evaluated before (docs/spec/functions.md, "Calling a built-in function"); Find converts and checks them. An error
+// panics, to be caught by a TRY or end the program.
+func MustFindIn(valType Type, val, sub string, off, length, occ IntArgument, ignoreCase bool) int32 {
+	a := SearchArgs{Off: off, Len: length, Occ: occ, IgnoreCase: ignoreCase}
+	if valType.Kind != KindString {
+		a.Whole = val
 	}
-	r, err := Find(FindOffset, val, sub, a)
+	r, err := Find(FindOffset, CharArgument(valType, val), sub, a)
 	if err != nil {
 		panic(err)
 	}
 	return r
 }
 
-// MustReplace is replace( val sub with [occ] ) of string operands, for generated code: occ is the occurrence, given
-// only with hasOcc (1 otherwise). An error panics, to be caught by a TRY or end the program.
-func MustReplace(val, sub, with string, occ int32, hasOcc bool) string {
-	n := IntArgument{}
-	if hasOcc {
-		n = IntArg(TypeI, occ)
+// MustReplaceSub is replace( val sub with [case] [occ] ) for generated code, the texts given by CharArgument. An error
+// panics.
+func MustReplaceSub(val, sub, with string, occ IntArgument, ignoreCase bool) string {
+	r, err := ReplaceSub(val, sub, with, occ, ignoreCase)
+	if err != nil {
+		panic(err)
 	}
-	r, err := ReplaceSub(val, sub, with, n, false)
+	return r
+}
+
+// MustReplaceAt is replace( val [off] [len] with ) for generated code, the texts given by CharArgument. An error panics.
+func MustReplaceAt(val string, off, length IntArgument, with string) string {
+	r, err := ReplaceAt(val, off, length, with)
 	if err != nil {
 		panic(err)
 	}

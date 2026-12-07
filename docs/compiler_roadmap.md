@@ -808,14 +808,22 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
    `string` only. abaplint refuses none of their cells since 2.120.137 (fork #95 and #97, #96 since 2.120.128):
    `case_functions.tsv` 808 and `utclong_add_functions.tsv` 5 are no longer pending but unsupported. Each item
    below brings its tables end to end, as in step 8
-   - [ ] the call of a built-in function in general: named and positional parameters, operands of every kind a
-     function takes (`c` with its trailing blanks, `n`, `d`, `t`, `string`, `x`, `xstring`, numbers as offsets,
-     lengths and counts with their conversion and overflow), the type of the result, and the order in which arguments
-     that are expressions are evaluated and checked (the open points of the specification). `to_upper( )`,
-     `to_lower( )`, `find( )` and `replace( )` widened to it first
+   - [x] the call of a built-in function in general (2026-12-07): [spec/functions.md](spec/functions.md), "Calling a
+     built-in function": named arguments in any order and a single unnamed one as `val`, text arguments of `c`, `n`,
+     `d`, `t` and `string` (a flat one without its trailing blanks), numeric arguments of every elementary type and
+     arithmetic expressions calculated with an `i` result, and one order of evaluation for every function: calls,
+     functions, templates and chains in the order written, also inside a calculation; then the data objects and
+     subfields; then the calculations; then the function converts and checks. The lowering keeps the arguments of a
+     source of kind `string_function` in the order written, each with its parameter; the emitter evaluates them in a
+     function literal in that order, and `abap.MustFindIn`, `abap.MustReplaceSub` and `abap.MustReplaceAt` replace
+     `abap.MustFind` and `abap.MustReplace`. `to_upper( )`, `to_lower( )`, `find( )` and `replace( )` take every
+     parameter but regular expressions: `replace_functions.tsv` passes 5,533 of 5,533 (434 before),
+     `find_functions.tsv` 2,063 of 6,510 (67; the rest is `find_end( )` and the `_any_` variants),
+     `case_functions.tsv` 24 of 3,597 (10) and `case_lower.tsv` 1,178 of 1,178 (0; its runner compared the bracketed
+     value). The order is tested end to end in `test/string_functions.test.ts`; a method call inside an arithmetic
+     expression is not compiled yet, as anywhere else in arithmetic
    - [ ] case mapping: `to_mixed( )`, `from_mixed( )`, `TRANSLATE … TO UPPER CASE` and `TO LOWER CASE`
-     (`case_functions.tsv` 10 of 3,597, `case_lower.tsv` 0 of 1,178,
-     `case_translate.tsv` 0 of 45)
+     (`case_functions.tsv` 24 of 3,597, `case_translate.tsv` 0 of 45)
    - [ ] lengths and character order: `numofchar( )`, `charlen( )`, `xstrlen( )`, `strlen( )` of every operand kind,
      also as operands of the string and byte operators (refused there since step 8), `cmax( )`, `cmin( )`,
      `distance( )` (`length_functions.tsv` 107 of 347, `extremum_functions.tsv` 0 of 829, `distance.tsv` 0 of 1,916)
@@ -828,11 +836,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `translate_functions.tsv` 0 of 321, `translate_statement.tsv` 0 of 293, `overlay_statement.tsv` 0 of 790)
    - [ ] joining and splitting: `CONCATENATE`, every form of `SPLIT`, `segment( )` (`concatenate_statement.tsv` 0 of
      3,126, `split_statement.tsv` 0 of 2,066, `segment_function.tsv` 0 of 4,952)
-   - [ ] search and replace: the rest of `find( )` and `replace( )`, `find_end( )`, `find_any_of( )`,
-     `find_any_not_of( )`, `count( )` and its variants, `contains( )` and its variants, `FIND` and `REPLACE` with
-     `sy-subrc`, `sy-fdpos` and their additions (`find_functions.tsv` 67 of 6,510, `replace_functions.tsv` 434 of
-     5,533, `count_functions.tsv` 0 of 1,452, `contains_functions.tsv` 0 of 9,019, `find_statement.tsv` 0 of 1,749,
-     `replace_statement.tsv` 0 of 4,769)
+   - [ ] search and replace: `find_end( )`, `find_any_of( )`, `find_any_not_of( )`, `count( )` and its variants,
+     `contains( )` and its variants, `FIND` and `REPLACE` with `sy-subrc`, `sy-fdpos` and their additions
+     (`find_functions.tsv` 2,063 of 6,510, `count_functions.tsv` 0 of 1,452, `contains_functions.tsv` 0 of 9,019,
+     `find_statement.tsv` 0 of 1,749, `replace_statement.tsv` 0 of 4,769)
    - [ ] escaping: `escape( )` in every format (`escape_functions.tsv` 0 of 2,464; `escape_units.tsv` stays on the
      generic path)
    - [ ] bits: `bit-set( )`, `boolx( )`, `SET BIT`, `GET BIT` (`bit_functions.tsv` 0 of 155, `bit_statement.tsv` 0 of

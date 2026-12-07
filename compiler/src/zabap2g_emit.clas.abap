@@ -175,6 +175,14 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state TYPE ty_state
                 lines TYPE ty_strings.
 
+    "! Adds the lines that compute the calls and string functions that are operands of an arithmetic expression to
+    "! lines, from the left and from inside, each into a temporary that operand_at gives from then on.
+    CLASS-METHODS hoist_calls
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
     "! A relational expression; with subfields or functions, a function literal that computes them first, from the
     "! left. go is the relational expression, built after its operands have been computed.
     CLASS-METHODS relational
@@ -384,8 +392,11 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING option    TYPE string
       RETURNING VALUE(go) TYPE string.
 
-    "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustFind or
-    "! abap.MustReplace of its operands, converted to string and i.
+    "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustFindIn,
+    "! abap.MustReplaceSub or abap.MustReplaceAt of its arguments. Where an argument is more than a literal or a data
+    "! object, a function literal evaluates them in the order of docs/spec/functions.md, "Calling a built-in function":
+    "! calls, functions, templates and chains in the order written, those inside a calculation too; then the
+    "! subfields; then the calculations, each into an i.
     CLASS-METHODS string_function
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 source    TYPE zabap2g_ir=>ty_source
@@ -1978,8 +1989,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD operand_at.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_temporary.
 
     READ TABLE ir-sources INTO source INDEX id.
+    IF source-kind = `call` OR source-kind = `string_function`.
+      " computed ahead of an arithmetic expression it is an operand of
+      READ TABLE state-temporaries INTO entry WITH TABLE KEY source = id.
+      IF sy-subrc = 0.
+        go = entry-name.
+        RETURN.
+      ENDIF.
+    ENDIF.
     IF source-kind = `substring` OR source-kind = `function` OR source-kind = `result`
         OR source-kind = `conversion`.
       go = temporary( id = id state = state ).
@@ -2200,47 +2220,182 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD string_function.
     DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA value TYPE zabap2g_ir=>ty_source.
     DATA next TYPE i.
-    DATA count TYPE i.
-    DATA value TYPE string.
-    DATA args TYPE string.
-    DATA required TYPE i.
-    DATA optional TYPE string VALUE `0, false`.
+    DATA index TYPE i.
+    DATA kinds TYPE ty_strings.
+    DATA values TYPE ty_strings.
+    DATA ids TYPE zabap2g_ir=>ty_ids.
+    DATA body TYPE ty_strings.
+    DATA kind TYPE string.
+    DATA go_value TYPE string.
+    DATA type_value TYPE string.
+    DATA name TYPE string.
+    DATA line TYPE string.
+    DATA id TYPE i.
+    DATA val TYPE string.
+    DATA val_type TYPE string VALUE `abap.TypeString`.
+    DATA sub TYPE string.
+    DATA with TYPE string.
+    DATA off TYPE string VALUE `abap.IntArgument{}`.
+    DATA len TYPE string VALUE `abap.IntArgument{}`.
+    DATA occ TYPE string VALUE `abap.IntArgument{}`.
+    DATA ignore_case TYPE string VALUE `false`.
+    DATA has_sub TYPE abap_bool.
+    DATA result_type TYPE string.
+    DATA joined TYPE string.
 
-    CASE source-name.
-      WHEN `find`.
-        required = 2.
-      WHEN `replace`.
-        required = 3.
-      WHEN OTHERS.
-        required = 1.
-    ENDCASE.
+    " 1. calls, functions, templates and chains, also those inside a calculation, in the order written
     next = source-arguments.
     WHILE next <> 0.
       READ TABLE ir-arguments INTO argument INDEX next.
-      count = count + 1.
-      IF count > required.
-        value = to_i( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-        optional = |{ value }, true|.
-      ELSE.
-        value = to_string( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-        IF args IS INITIAL.
-          args = value.
-        ELSE.
-          args = |{ args }, { value }|.
-        ENDIF.
-      ENDIF.
+      READ TABLE ir-sources INTO value INDEX argument-source.
+      APPEND argument-kind TO kinds.
+      APPEND argument-source TO ids.
+      go_value = ``.
+      CASE value-kind.
+        WHEN `calculation`.
+          hoist_calls( EXPORTING ir = ir id = value-expression CHANGING state = state lines = body ).
+        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
+        WHEN OTHERS.
+          hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = body ).
+          state-count = state-count + 1.
+          go_value = |fa{ state-count }|.
+          line = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+          line = |{ go_value } := { line }|.
+          APPEND line TO body.
+      ENDCASE.
+      APPEND go_value TO values.
       next = argument-next.
     ENDWHILE.
+    " 2. the subfields, in the order written
+    LOOP AT ids INTO id.
+      READ TABLE ir-sources INTO value INDEX id.
+      IF value-kind = `substring`.
+        hoist( EXPORTING ir = ir id = id CHANGING state = state lines = body ).
+      ENDIF.
+    ENDLOOP.
+    " 3. the calculations, in the order written, each into an i
+    index = 0.
+    LOOP AT ids INTO id.
+      index = index + 1.
+      READ TABLE ir-sources INTO value INDEX id.
+      IF value-kind = `calculation`.
+        hoist_expr( EXPORTING ir = ir id = value-expression CHANGING state = state lines = body ).
+        state-count = state-count + 1.
+        go_value = |fa{ state-count }|.
+        line = expr( EXPORTING ir = ir id = value-expression CHANGING state = state ).
+        line = |{ go_value } := abap.MustCalculate[int32]({ line }, abap.TypeI)|.
+        APPEND line TO body.
+        MODIFY values FROM go_value INDEX index.
+      ENDIF.
+    ENDLOOP.
+    " the arguments as the runtime takes them; the data objects are read now
+    index = 0.
+    LOOP AT ids INTO id.
+      index = index + 1.
+      READ TABLE kinds INTO kind INDEX index.
+      READ TABLE values INTO go_value INDEX index.
+      READ TABLE ir-sources INTO value INDEX id.
+      IF value-kind = `calculation`.
+        type_value = `abap.TypeI`.
+      ELSE.
+        type_value = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
+        IF go_value IS INITIAL.
+          go_value = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+        ENDIF.
+      ENDIF.
+      CASE kind.
+        WHEN `off` OR `len` OR `occ`.
+          IF value-kind = `calculation` OR ( value-kind <> `substring` AND value-type = `i` ).
+            go_value = |abap.IntArg(abap.TypeI, { go_value })|.
+          ELSE.
+            go_value = |abap.IntArg({ type_value }, { go_value })|.
+          ENDIF.
+          CASE kind.
+            WHEN `off`.
+              off = go_value.
+            WHEN `len`.
+              len = go_value.
+            WHEN OTHERS.
+              occ = go_value.
+          ENDCASE.
+        WHEN `val`.
+          " find( ) takes the field as it is, the others the text without trailing blanks
+          val = go_value.
+          val_type = type_value.
+        WHEN OTHERS.
+          IF value-kind = `substring` OR value-type <> `string`.
+            go_value = |abap.CharArgument({ type_value }, { go_value })|.
+          ENDIF.
+          CASE kind.
+            WHEN `sub`.
+              sub = go_value.
+              has_sub = abap_true.
+            WHEN `with`.
+              with = go_value.
+            WHEN OTHERS.
+              ignore_case = |{ go_value } == ""|.
+          ENDCASE.
+      ENDCASE.
+    ENDLOOP.
+    result_type = `string`.
     CASE source-name.
-      WHEN `to_upper`.
-        go = |abap.ToUpper({ args })|.
-      WHEN `to_lower`.
-        go = |abap.ToLower({ args })|.
       WHEN `find`.
-        go = |abap.MustFind({ args }, { optional })|.
+        go = |abap.MustFindIn({ val_type }, { val }, { sub }, { off }, { len }, { occ }, { ignore_case })|.
+        result_type = `int32`.
       WHEN OTHERS.
-        go = |abap.MustReplace({ args }, { optional })|.
+        IF val_type <> `abap.TypeString`.
+          val = |abap.CharArgument({ val_type }, { val })|.
+        ENDIF.
+        CASE source-name.
+          WHEN `to_upper`.
+            go = |abap.ToUpper({ val })|.
+          WHEN `to_lower`.
+            go = |abap.ToLower({ val })|.
+          WHEN OTHERS.
+            IF has_sub = abap_true.
+              go = |abap.MustReplaceSub({ val }, { sub }, { with }, { occ }, { ignore_case })|.
+            ELSE.
+              go = |abap.MustReplaceAt({ val }, { off }, { len }, { with })|.
+            ENDIF.
+        ENDCASE.
+    ENDCASE.
+    IF lines( body ) > 0.
+      joined = concat_lines_of( table = body sep = `; ` ).
+      go = |func() { result_type } \{ { joined }; return { go } \}()|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD hoist_calls.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_temporary.
+    DATA line TYPE string.
+
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand` OR `strlen` OR `lines`.
+        READ TABLE ir-sources INTO source INDEX row-source.
+        IF source-kind = `call` OR source-kind = `string_function`.
+          line = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+          state-count = state-count + 1.
+          entry-source = row-source.
+          entry-name = |fc{ state-count }|.
+          INSERT entry INTO TABLE state-temporaries.
+          line = |{ entry-name } := { line }|.
+          APPEND line TO lines.
+        ENDIF.
+      WHEN `binary` OR `ipow`.
+        hoist_calls( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+        hoist_calls( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
+      WHEN `unary` OR `nmax` OR `nmin`.
+        hoist_calls( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+      WHEN `round` OR `rescale` OR `argument`.
+        hoist_calls( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+        IF row-right <> 0.
+          hoist_calls( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
+        ENDIF.
     ENDCASE.
   ENDMETHOD.
 
@@ -2449,8 +2604,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD hoist.
     DATA source TYPE zabap2g_ir=>ty_source.
-    DATA argument TYPE zabap2g_ir=>ty_argument.
-    DATA next TYPE i.
     DATA base TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE ty_temporary.
     DATA off TYPE string.
@@ -2466,16 +2619,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO source INDEX id.
-    IF source-kind = `string_function`.
-      " the subfields of its operands
-      next = source-arguments.
-      WHILE next <> 0.
-        READ TABLE ir-arguments INTO argument INDEX next.
-        hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = lines ).
-        next = argument-next.
-      ENDWHILE.
-      RETURN.
-    ENDIF.
     IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`
         AND source-kind <> `conversion`.
       RETURN.

@@ -52,10 +52,13 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! template of this one expression is assigned to, which ALPHA takes without WIDTH; 0 otherwise (an n field takes
     "! the length of the operand). target: the subfield of a c, d or t field such a template is assigned to instead,
     "! whose length ALPHA takes where its type at run time is c, d or t (its offset and length may be variables).
-    "! A string function is a call of the built-in function name (kind string_function): to_upper( val ),
-    "! to_lower( val ), find( val sub [off] ) or replace( val sub with [occ] ), of type string, find of type i.
-    "! arguments: the first of its operands in this order, those of the text parameters of type string, off and
-    "! occ of type i; an optional one is the last, and given when there is one more than the required ones.
+    "! A string function is a call of the built-in function name (kind string_function): to_upper( ), to_lower( ),
+    "! find( ) or replace( ), of type string, find of type i. arguments: its arguments in the order written, each with
+    "! the name of its parameter, lower case, as its kind: val, sub, with and case a source of type c, n, d, t or
+    "! string; off, len and occ an elementary source or an arithmetic expression (kind calculation, type i: expression
+    "! calculated with the i it is converted to). They are evaluated as docs/spec/functions.md, "Calling a built-in
+    "! function", says: calls, functions, templates and chains first, also those inside a calculation, in the order
+    "! written; then the subfields; then the calculations; the function converts its numbers and checks them.
     "! A truth value is boolc( cond ) (type string) or xsdbool( cond ) (type c of length 1), kind truth: X where the
     "! row condition of the conditions holds, a blank otherwise; value the name of the function.
     TYPES BEGIN OF ty_source.
