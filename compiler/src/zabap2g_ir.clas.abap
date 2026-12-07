@@ -54,8 +54,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! the length of the operand). target: the subfield of a c, d or t field such a template is assigned to instead,
     "! whose length ALPHA takes where its type at run time is c, d or t (its offset and length may be variables).
     "! A string function is a call of the built-in function name (kind string_function): to_upper( ), to_lower( ),
-    "! to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ) or distance( ), of type string, find and
-    "! distance of type i. arguments: its arguments in the order written, each with the name of its parameter, lower
+    "! to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ), distance( ), substring( ), substring_from( ),
+    "! substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( ) or insert( ), of type string,
+    "! find and distance of type i. arguments: its arguments in the order written, each with the name of its parameter, lower
     "! case, as its kind: val, sub, with, sep, case and val1 to val9 a source of type c, n, d, t or string (val1 to
     "! val9 of cmax and cmin also a conversion of another elementary type, taken as |{ x }|); off, len, occ, min and
     "! max an elementary source or an arithmetic expression (kind calculation, type i: expression

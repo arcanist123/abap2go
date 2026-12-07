@@ -393,8 +393,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(go) TYPE string.
 
     "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustToMixed,
-    "! abap.MustFromMixed, abap.MustFindIn, abap.MustReplaceSub, abap.MustReplaceAt, abap.CMax, abap.CMin or
-    "! abap.MustDistance of its arguments. Where an
+    "! abap.MustFromMixed, abap.MustFindIn, abap.MustReplaceSub, abap.MustReplaceAt, abap.CMax, abap.CMin,
+    "! abap.MustDistance, abap.MustSubstring, abap.MustSubstringSearch, abap.MustRepeat, abap.Reverse or
+    "! abap.MustInsert of its arguments. Where an
     "! argument is more than a literal or a data object, a function literal evaluates them in the order of docs/spec/functions.md, "Calling a built-in function":
     "! calls, functions, templates and chains in the order written, those inside a calculation too; then the
     "! subfields; then the calculations, each into an i.
@@ -2423,6 +2424,23 @@ CLASS zabap2g_emit IMPLEMENTATION.
             go = |abap.MustToMixed({ val }, { sep }, { mixed }, { min })|.
           WHEN `from_mixed`.
             go = |abap.MustFromMixed({ val }, { sep }, { mixed }, { min })|.
+          WHEN `substring`.
+            go = |abap.MustSubstring({ val }, { off }, { len })|.
+          WHEN `substring_from`.
+            go = |abap.MustSubstringSearch(abap.SubstringFrom, { val }, { sub }, { occ }, { len }, { ignore_case })|.
+          WHEN `substring_after`.
+            go = |abap.MustSubstringSearch(abap.SubstringAfter, { val }, { sub }, { occ }, { len }, { ignore_case })|.
+          WHEN `substring_before`.
+            go = |abap.MustSubstringSearch(abap.SubstringBefore, { val }, { sub }, { occ }, { len }, | &&
+                 |{ ignore_case })|.
+          WHEN `substring_to`.
+            go = |abap.MustSubstringSearch(abap.SubstringTo, { val }, { sub }, { occ }, { len }, { ignore_case })|.
+          WHEN `repeat`.
+            go = |abap.MustRepeat({ val }, { occ })|.
+          WHEN `reverse`.
+            go = |abap.Reverse({ val })|.
+          WHEN `insert`.
+            go = |abap.MustInsert({ val }, { sub }, { off })|.
           WHEN OTHERS.
             IF has_sub = abap_true.
               go = |abap.MustReplaceSub({ val }, { sub }, { with }, { occ }, { ignore_case })|.

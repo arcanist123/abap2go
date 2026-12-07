@@ -65,11 +65,13 @@ tests of `test/string_functions.test.ts` run it end to end, the exception of eac
 
 ### Compiler status
 
-Compiled for `to_upper`, `to_lower`, `to_mixed`, `from_mixed`, `find`, `replace`, `cmax`, `cmin` and `distance`
+Compiled for `to_upper`, `to_lower`, `to_mixed`, `from_mixed`, `find`, `replace`, `cmax`, `cmin`, `distance`,
+`substring`, `substring_from`, `substring_after`, `substring_before`, `substring_to`, `repeat`, `reverse` and `insert`
 (step 9 of the milestone): every parameter and every kind of argument named above, but regular expressions. A call is
 a function literal where an argument is more than a literal or a data object, which evaluates the steps 1 to 3 in
 turn; the runtime converts and checks (`abap.MustToMixed`, `abap.MustFromMixed`, `abap.MustFindIn`,
-`abap.MustReplaceSub`, `abap.MustReplaceAt`, `abap.MustDistance`). A method call inside an arithmetic expression is
+`abap.MustReplaceSub`, `abap.MustReplaceAt`, `abap.MustDistance`, `abap.MustSubstring`, `abap.MustSubstringSearch`,
+`abap.MustRepeat`, `abap.MustInsert`). A method call inside an arithmetic expression is
 not compiled yet, as anywhere else in arithmetic, and neither are the functions of this list; the numeric and the
 length functions there are.
 
@@ -342,7 +344,12 @@ characters leaves `val` as it is.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+Compiled (step 9 of the milestone): every function with every parameter but `regex` and `pcre`, and every kind of
+argument, as the other string functions are ([above](#calling-a-built-in-function)), in every position of a string
+function. `reverse` is `abap.Reverse` of its text; the others are `abap.MustSubstring`, `abap.MustSubstringSearch`,
+`abap.MustRepeat` and `abap.MustInsert`, which convert and check their numbers in the order above. Every cell of the
+two tables passes end to end; `test/string_functions.test.ts` runs the other kinds of argument and the order of
+evaluation.
 
 ## Moving and exchanging characters
 

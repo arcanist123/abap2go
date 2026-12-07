@@ -106,6 +106,44 @@ func Insert(val, sub string, off IntArgument) (string, error) {
 	return val[:2*int(o)] + sub + val[2*int(o):], nil
 }
 
+// MustSubstring is substring( val [off] [len] ) for generated code, val given by CharArgument, the numbers as the call
+// has them. The arguments are evaluated before (docs/spec/functions.md, "Calling a built-in function"). An error panics.
+func MustSubstring(val string, off, length IntArgument) string {
+	r, err := SubstringOf(val, off, length)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustRepeat is repeat( val occ ) for generated code, val given by CharArgument. An error panics.
+func MustRepeat(val string, occ IntArgument) string {
+	r, err := Repeat(val, occ)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustInsert is insert( val sub [off] ) for generated code, the texts given by CharArgument. An error panics.
+func MustInsert(val, sub string, off IntArgument) string {
+	r, err := Insert(val, sub, off)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustSubstringSearch is substring_from( ), substring_after( ), substring_before( ) or substring_to( ) for generated
+// code, the texts given by CharArgument and ignoreCase for case = abap_false. An error panics.
+func MustSubstringSearch(kind SearchKind, val, sub string, occ, length IntArgument, ignoreCase bool) string {
+	r, err := SubstringSearch(kind, val, sub, occ, length, ignoreCase)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
 // SearchKind is which of substring_from( ), substring_after( ), substring_before( ) and substring_to( ) is meant.
 type SearchKind int
 
