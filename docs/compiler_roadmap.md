@@ -896,8 +896,15 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      program holds, and stay on the generic path with `escape_units.tsv`. The runner of the table writes such
      operands with a string template and the results in the notation of the table. `test/string_functions.test.ts`
      runs the other kinds of argument and the exceptions
-   - [ ] bits: `bit-set( )`, `boolx( )`, `SET BIT`, `GET BIT` (`bit_functions.tsv` 0 of 155, `bit_statement.tsv` 0 of
-     743)
+   - [x] bits (2026-12-07): `bit-set( )` and `boolx( )` as string functions of type `xstring` in every position of one
+     (`abap.MustBitSet`, `abap.MustBoolx`; the condition of `boolx( )` before `bit`), and `SET BIT` and `GET BIT` of a
+     variable, a component or a subfield of type `x` or `xstring`, as statements of kind `set_bit` and `get_bit`
+     (`ZABAP2G_IR`; `abap.MustSetBit`, `abap.MustGetBit`, which set `sy-subrc`). Their operands are data objects,
+     literals, constants or subfields; a call or a calculation as an operand is refused. The subfields are checked
+     before anything is converted, the sources in the order written, then the target (docs/spec/functions.md, "The
+     order of the operands of `SET BIT` and `GET BIT`"). End to end, none differs: `bit_functions.tsv` passes all of
+     its 155 cells, `bit_statement.tsv` all 743 (0 of each before); `test/string_functions.test.ts` runs the other
+     kinds of operand, the order of the subfields and the runtime errors
    - [ ] time stamps: `utclong_add( )`, `utclong_diff( )`, `utclong_current( )` (`utclong_add_functions.tsv` 0 of
      1,537, `utclong_diff_functions.tsv` 0 of 202, `utclong_diff_targets.tsv` 0 of 84, and
      the three cells left of `comparison_expr.tsv`)

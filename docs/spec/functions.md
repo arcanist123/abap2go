@@ -945,18 +945,34 @@ first byte, and `a+o` up to the end of `a`.
 `BIT_OFFSET_NOT_POSITIVE`; a `pos` beyond the last bit gives `sy-subrc` 4 and sets `val` to 0; otherwise `val` is the
 bit and `sy-subrc` is 0. `val` is converted from `i` by the conversion table, `c5` takes `   1 `.
 
+### The order of the operands of `SET BIT` and `GET BIT`
+
+Every subfield of the statement is checked before anything is converted or checked: a subfield beyond its field raises
+`CX_SY_RANGE_OUT_OF_BOUNDS` even where `pos` is not a number, is 0 or is beyond the bits. Of two subfields beyond their
+fields, the one checked first is that of the sources, in the order written, then that of the target: for `SET BIT`
+`pos`, then `val`, then `byte_string` (the target, although it is written before `val`); for `GET BIT` `pos`, then
+`byte_string`, then `val`. Then `pos` and `val` are converted and checked as above.
+
 ### Open points
 
 - An argument that is an expression (a calculation, a nested function) and the inline declarations of `GET BIT` are not
   part of the cells. The arguments of `bit-set` and `boolx` are evaluated as [the call of a built-in
-  function](#the-order-of-evaluation) says; the order of the operands of `SET BIT` and `GET BIT` is settled with step 9
-  of the milestone, the declarations with step 6.
+  function](#the-order-of-evaluation) says: the condition of `boolx` before `bit`. The order of the operands of
+  `SET BIT` and `GET BIT` is [above](#the-order-of-the-operands-of-set-bit-and-get-bit); an operand of theirs that is
+  a call or a calculation is not compiled yet.
 - `bit-set( )` and `boolx( )` as operands of the bit operators `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` are
   specified with those operators.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+Compiled (step 9 of the milestone). `bit-set( )` and `boolx( )` are string functions of type `xstring` in every
+position of one, `bit` a literal, a constant, a data object or a subfield of an elementary type, `bool` any condition,
+evaluated before `bit` is read (`abap.MustBitSet`, `abap.MustBoolx`). `SET BIT` and `GET BIT` take a variable, a
+component or a subfield of type `x` or `xstring` as `byte_string`, `pos` and the `val` of `SET BIT` a data object or a
+subfield of an elementary type, and as the `val` of `GET BIT` a variable, a component or a subfield of an elementary
+type, as statements of kind `set_bit` and `get_bit` (`ZABAP2G_IR`; `abap.MustSetBit`, `abap.MustGetBit`, which set
+`sy-subrc`). Every cell of `bit_functions.tsv` (155) and `bit_statement.tsv` (743) passes end to end;
+`test/string_functions.test.ts` runs the other kinds of operand, the order of the subfields and the runtime errors.
 
 ## Time stamps
 
