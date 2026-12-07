@@ -686,7 +686,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `DF16_SCL`, `DF34_SCL`, `PREC` and `VARC`. A conversion exit of a domain is never called implicitly
      ([aot_for_abap.md](aot_for_abap.md), "Conversion exits"); `XSD` on the domains with a form of their own is
      refused as out of scope since step 7
-7. [ ] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
+7. [x] **String templates, then `WRITE` of strings only**: templates and `&&` compiled, then
    `WRITE` of other operands refused and its tests rewritten to `WRITE |{ x }|` (details under "Next")
    - [x] the format options of an embedded data object (2026-12-06): every option, `WIDTH`, `ALIGN`, `PAD`, `CASE`,
      `SIGN`, `ZERO`, `DECIMALS`, `STYLE`, `EXPONENT`, `XSD`, `ALPHA`, `CURRENCY`, `NUMBER`, `DATE`, `TIME`,
@@ -746,7 +746,12 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      end to end (48 new cells of a key not in the setup), the rest calculations in an embedded expression and syntax
      errors. abaplint had no syntax handler for the statement, so a variable as its operand had no reference in the
      dump; the patch carries the handler (abaplint#4984)
-   - [ ] `WRITE` of a template, and the tests that `WRITE` other types rewritten to `WRITE |{ x }|`
+   - [x] `WRITE` of a template, and the tests that `WRITE` other types rewritten to `WRITE |{ x }|` (2026-12-07):
+     `WRITE [/]` takes a template, `&&`, a string function and the call of a method returning a `string`, besides a
+     text literal and a variable of the built-in type `string`; other data objects, subfields and components
+     included, are still refused. The tests that moved a string into a variable only to write it write the string
+     itself; those that write the result of a move to `string` keep the move, as it is what they check (a template
+     formats a number otherwise, `-42` instead of `42-`)
 8. [ ] **Arithmetic and predicates**
    - `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and the rest of `calculation_contexts.tsv`
    - the numeric built-in functions
@@ -1137,14 +1142,16 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
 - [ ] arithmetic beyond `result = expression`: inline declarations (`DATA(r) = …`, the declared type of
   [spec/calculation.md](spec/calculation.md)), `EXACT` and `CONV`, expressions as operands of `out->write( )` and
   embedded in string templates
-- [ ] string templates (`|…{ x }…|`) as a source of moves, `WRITE` and `out->write( )`, with the rules of the
+- [x] string templates (`|…{ x }…|`) as a source of moves, `WRITE` and `out->write( )`, with the rules of the
   output formatting table (under "Critical path"): the format options first that replace the `WRITE` formats
   (`NUMBER`, `DATE`, `TIME` with `USER` and `ENVIRONMENT`, `ALPHA`, `DECIMALS`, `CURRENCY`, `WIDTH`, `ALIGN`). The
-  format options of embedded data objects are compiled since 2026-12-06, all of them (step 7)
+  format options of embedded data objects are compiled since 2026-12-06, all of them, and `WRITE` of a template
+  since 2026-12-07 (step 7)
 - [x] `WRITE` of strings only (decided 2026-11-27, see "Purpose"). Done 2026-11-29, ahead of string templates:
   `WRITE` of anything but a text literal or a variable of type `string` is refused at build time
   (`src/lower_report.ts`), and `abap.Format`, its rule table and its specification are gone. Until templates are
-  compiled, a program writes other values after moving them into a `string`
+  compiled, a program writes other values after moving them into a `string`; since 2026-12-07 it writes
+  `|{ x }|`
 - [x] the customizing sections of the user setup file (decided 2026-11-29, [spec/user_setup.md](spec/user_setup.md)),
   before the step 4 round of the options that read the session (`CURRENCY`, `NUMBER`, `DATE`, `TIME`, `TIMESTAMP`,
   `TIMEZONE`, `COUNTRY`): the runtime reads `currencies` and `countries` (`runtime/go/abap/settings.go`), validates

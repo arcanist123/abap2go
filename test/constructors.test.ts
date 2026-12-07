@@ -37,8 +37,7 @@ START-OF-SELECTION.
   TRY.
       r = EXACT ty_p8_2( a / 3 ).
     CATCH cx_sy_conversion_rounding.
-      s = |rounding, kept { r }|.
-      WRITE / s.
+      WRITE / |rounding, kept { r }|.
   ENDTRY.
   TRY.
       s = CONV string( EXACT i( \`7.5\` ) ).

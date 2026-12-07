@@ -1,5 +1,5 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:4:1: WRITE of 1: WRITE takes strings only, a text literal or a variable of type string
+<input>/src/zprobe.prog.abap:4:1: WRITE of 1: WRITE takes strings only, a text literal, a template or a string
 <input>/src/zprobe.prog.abap:5:1: a CO 'x': the operator CO is not compiled yet
 <input>/src/zprobe.prog.abap:6:1: only WRITE [/] <text literal or string variable>. is compiled, no additions
-<input>/src/zprobe.prog.abap:8:1: WRITE of a: WRITE takes strings only, a text literal or a variable of type string
+<input>/src/zprobe.prog.abap:8:1: WRITE of a: WRITE takes strings only, a text literal, a template or a string

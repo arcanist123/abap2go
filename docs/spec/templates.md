@@ -30,7 +30,8 @@ The special values in templates are specified in
 [special_values.md](special_values.md), "String templates", with 315 cells (`special_template.tsv`), and the embedded
 arithmetic expressions in [calculation.md](calculation.md) (calculation type, 77 cells of
 `calculation_contexts.tsv`). The runtime has what is specified here (`runtime/go/abap/template.go`,
-`template_number.go`, `template_text.go`, `template_session.go`); the compiler does not compile string templates yet.
+`template_number.go`, `template_text.go`, `template_session.go`), and the compiler compiles string templates
+([compiler_roadmap.md](../compiler_roadmap.md), step 7).
 
 `WRITE` takes strings only ([compiler_roadmap.md](../compiler_roadmap.md), "Purpose"), so string templates are
 where a program formats a value. The user settings that the options follow are given in

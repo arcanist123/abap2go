@@ -115,8 +115,7 @@ CASE a.
   WHEN k.
     WRITE / 'never'.
   WHEN 1.
-    out = k.
-    WRITE / out.
+    WRITE / |{ k }|.
 ENDCASE.`);
   assert.deepEqual(run("prog", source), {
     stdout: lines("match", "one", "no match", "before others", "others", "only others", "others again", "nested", "7"),
@@ -197,8 +196,7 @@ test("CASE in a program: EXIT, CONTINUE, CHECK and RETURN before the first WHEN"
 DO 3 TIMES.
   CASE a.
     CHECK sy-index <> 2.
-    out = sy-index.
-    WRITE / out.
+    WRITE / |{ sy-index }|.
   ENDCASE.
 ENDDO.
 DO 3 TIMES.
@@ -419,8 +417,7 @@ START-OF-SELECTION.
   DO 3 TIMES.
     a = sy-index * 10.
     IF a BETWEEN 15 AND 25.
-      out = a.
-      WRITE / out.
+      WRITE / |{ a }|.
     ELSE.
       WRITE / 'no'.
     ENDIF.
@@ -617,19 +614,15 @@ for (const [name, body, refused] of refusals) {
 test("sy-index: the number of the pass in DO and WHILE, back to its value before the loop after it", () => {
   const source = `REPORT zprobe.
 DATA out TYPE string.
-out = sy-index.
-WRITE out.
+WRITE |{ sy-index }|.
 DO 2 TIMES.
   DO 2 TIMES.
-    out = sy-index.
-    WRITE / out.
+    WRITE / |{ sy-index }|.
   ENDDO.
-  out = sy-index.
-  WRITE / out.
+  WRITE / |{ sy-index }|.
 ENDDO.
 WHILE sy-index < 3.
-  out = sy-index.
-  WRITE / out.
+  WRITE / |{ sy-index }|.
 ENDWHILE.
 out = SY-INDEX.
 WRITE / out.`;
