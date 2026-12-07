@@ -151,16 +151,40 @@ func Find(kind FindKind, val, sub string, a SearchArgs) (int32, error) {
 	return p, nil
 }
 
-// MustFindIn is find( ) for generated code: val of the character-like type valType as it is, sub given by
-// CharArgument, the numeric arguments as the call has them and ignoreCase for case = abap_false. The arguments are
-// evaluated before (docs/spec/functions.md, "Calling a built-in function"); Find converts and checks them. An error
-// panics, to be caught by a TRY or end the program.
-func MustFindIn(valType Type, val, sub string, off, length, occ IntArgument, ignoreCase bool) int32 {
+// MustFindOf is find( ), find_end( ), find_any_of( ) or find_any_not_of( ) for generated code: val of the
+// character-like type valType as it is, sub given by CharArgument, the numeric arguments as the call has them and
+// ignoreCase for case = abap_false. The arguments are evaluated before (docs/spec/functions.md, "Calling a built-in
+// function"); Find converts and checks them. An error panics, to be caught by a TRY or end the program.
+func MustFindOf(kind FindKind, valType Type, val, sub string, off, length, occ IntArgument, ignoreCase bool) int32 {
 	a := SearchArgs{Off: off, Len: length, Occ: occ, IgnoreCase: ignoreCase}
 	if valType.Kind != KindString {
 		a.Whole = val
 	}
-	r, err := Find(FindOffset, CharArgument(valType, val), sub, a)
+	r, err := Find(kind, CharArgument(valType, val), sub, a)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustCountOf is count( ), count_any_of( ) or count_any_not_of( ) for generated code (kind FindOffset, FindAnyOf or
+// FindAnyNotOf), the arguments as MustFindOf takes them. An error panics.
+func MustCountOf(kind FindKind, valType Type, val, sub string, off, length IntArgument, ignoreCase bool) int32 {
+	a := SearchArgs{Off: off, Len: length, IgnoreCase: ignoreCase}
+	if valType.Kind != KindString {
+		a.Whole = val
+	}
+	r, err := Count(kind, CharArgument(valType, val), sub, a)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustContains is contains( ), contains_any_of( ) or contains_any_not_of( ) for generated code (kind FindOffset,
+// FindAnyOf or FindAnyNotOf), with sub, start or end as form says; val and sub given by CharArgument. An error panics.
+func MustContains(kind FindKind, form ContainsForm, val, sub string, off, length, occ IntArgument, ignoreCase bool) bool {
+	r, err := Contains(kind, form, val, sub, SearchArgs{Off: off, Len: length, Occ: occ, IgnoreCase: ignoreCase})
 	if err != nil {
 		panic(err)
 	}

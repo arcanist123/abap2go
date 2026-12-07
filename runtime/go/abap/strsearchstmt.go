@@ -190,6 +190,42 @@ func ReplaceStatement(t Type, val, sub, repl string, p SearchParams) (ReplaceRes
 	return res, nil
 }
 
+// FindInto is FIND for generated code, the operands given as FindStatement takes them: sy-subrc is set to 0 where an
+// occurrence is found, 4 otherwise. An exception or a runtime error panics, to be caught by a TRY or end the program.
+func FindInto(sy *Sy, val, sub string, p SearchParams) FindResult {
+	r, err := FindStatement(val, sub, p)
+	if err != nil {
+		panic(err)
+	}
+	sy.Subrc = 4
+	if r.Found {
+		sy.Subrc = 0
+	}
+	return r
+}
+
+// ReplaceInto is REPLACE with a substring for generated code, as ReplaceStatement; sy-subrc is set. An exception or a
+// runtime error panics.
+func ReplaceInto(sy *Sy, t Type, val, sub, repl string, p SearchParams) ReplaceResult {
+	r, err := ReplaceStatement(t, val, sub, repl, p)
+	if err != nil {
+		panic(err)
+	}
+	sy.Subrc = r.Subrc
+	return r
+}
+
+// ReplaceSectionInto is REPLACE SECTION for generated code, as ReplaceSection: the new value of the data object;
+// sy-subrc is set. An exception or a runtime error panics.
+func ReplaceSectionInto(sy *Sy, t Type, val, repl string, s SearchSection, byteMode bool) string {
+	v, rc, err := ReplaceSection(t, val, repl, s, byteMode)
+	if err != nil {
+		panic(err)
+	}
+	sy.Subrc = rc
+	return v
+}
+
 // blankText is whether what a replacement cut off from the end of a flat field holds no character that is not a blank. In
 // byte mode every byte cut off counts, also a 0.
 func blankText(s string, byteMode bool) bool {

@@ -229,6 +229,20 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! FIND [FIRST OCCURRENCE|ALL OCCURRENCES OF] [SUBSTRING] sub IN [SECTION [OFFSET off] [LENGTH len] OF] dobj with
+    "! MATCH COUNT, MATCH OFFSET and MATCH LENGTH, REPLACE likewise ... WITH new with REPLACEMENT COUNT, OFFSET and LENGTH,
+    "! and REPLACE SECTION [OFFSET off] [LENGTH len] OF dobj WITH new (docs/spec/functions.md, "Search and replace"), in
+    "! character and in byte mode, with IGNORING CASE: statements of kind find, replace and replace_section. sub, new and
+    "! dobj are character-like, c, n, d, t or string, in byte mode x or xstring; the dobj of REPLACE is a variable, a
+    "! component or a subfield; off, len and the results are elementary. The operands are lowered in the order written.
+    "! REGEX, PCRE, IN TABLE, RESULTS, SUBMATCHES and the obsolete forms are not compiled.
+    CLASS-METHODS search_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
     "! The dataset statements of the subset: OPEN DATASET name FOR INPUT or FOR OUTPUT IN TEXT MODE ENCODING UTF-8
     "! WITH UNIX LINEFEED, READ DATASET name INTO s, TRANSFER s TO name [NO END OF LINE] and CLOSE DATASET name, with
     "! name and s of type string and s of READ DATASET a variable (docs/spec/datasets.md).
@@ -1092,10 +1106,13 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ), distance( ),
     "! substring( ), substring_from( ), substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( ),
-    "! insert( ), condense( ), shift_left( ), shift_right( ), translate( ) or segment( ) (docs/spec/functions.md, "Calling
-    "! a built-in function"), the call of the built-in function name at
+    "! insert( ), condense( ), shift_left( ), shift_right( ), translate( ), segment( ), find_end( ), find_any_of( ),
+    "! find_any_not_of( ), count( ), count_any_of( ), count_any_not_of( ), or as the predicate of a condition
+    "! contains( ), contains_any_of( ) or contains_any_not_of( ) (docs/spec/functions.md, "Calling a built-in
+    "! function"), the call of the built-in function name at
     "! node, as a source of kind string_function: its arguments in the order written, each with its parameter as its
-    "! kind. val, sub, with, sep, space, del, from, to and val1 to val9 are of type c, n, d, t or string, case too, and
+    "! kind; of type i, string, or bool for a predicate function. val, sub, start, end, with, sep, space, del, from, to
+    "! and val1 to val9 are of type c, n, d, t or string, case too, and
     "! val1 to val9 of cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min,
     "! max, places, circular and index are an
     "! elementary source or a calculation of type i. 0 with a finding at the statement for regular
@@ -1930,6 +1947,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         characters_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Concatenate`.
         joining_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `Find` OR `Replace`.
+        search_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `OpenDataset` OR `ReadDataset` OR `Transfer` OR `CloseDataset`.
         dataset_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `ModifyInternal`.
@@ -2733,6 +2752,26 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF negated = abap_true.
         id = negate( EXPORTING condition = id nots = 1 CHANGING ir = ir ).
       ENDIF.
+    ELSEIF lines( rest ) = 1 AND lines( sources ) = 0.
+      " a predicate function; a predicative method call is not compiled yet
+      READ TABLE rest INTO child INDEX 1.
+      READ TABLE dump-nodes INTO row INDEX child.
+      CLEAR word.
+      IF row-level = `expression` AND row-kind = `MethodCallChain`.
+        word = call_name( dump = dump node = child ).
+      ENDIF.
+      IF word <> `contains` AND word <> `contains_any_of` AND word <> `contains_any_not_of`.
+        message = |{ text }: a predicative method call is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      condition-kind = `predicate`.
+      condition-left = string_function( EXPORTING dump = dump statement = statement node = child name = word
+                                        CHANGING ir = ir context = context ).
+      IF condition-left = 0.
+        RETURN.
+      ENDIF.
+      id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
     ELSE.
       message = |{ text }: only comparisons with = <> < > <= >= and BETWEEN, and IS INITIAL, are compiled yet, not IN or other predicates|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
@@ -4627,6 +4666,157 @@ CLASS zabap2g_lower IMPLEMENTATION.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD search_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA previous TYPE string.
+    DATA before TYPE string.
+    DATA keyword TYPE string.
+    DATA role TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA id TYPE i.
+    DATA link TYPE i.
+    DATA last TYPE i.
+    DATA entry TYPE zabap2g_ir=>ty_argument.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA section TYPE abap_bool.
+    DATA has_sub TYPE abap_bool.
+    DATA kinds TYPE string.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    " the words and the operands in the order written, so that the operands are evaluated in that order
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        CASE word.
+          WHEN `FIND` OR `REPLACE`.
+            keyword = word.
+          WHEN `ALL`.
+            statement-options = statement-options && ` all `.
+          WHEN `SECTION`.
+            section = abap_true.
+            statement-options = statement-options && ` section `.
+          WHEN `BYTE`.
+            statement-options = statement-options && ` byte `.
+          WHEN `IGNORING`.
+            statement-options = statement-options && ` ignoring `.
+          WHEN `TABLE` OR `INTO` OR `LINE` OR `RESULTS` OR `SUBMATCHES` OR `FROM` OR `TO` OR `OCCURENCE`
+              OR `OCCURENCES`.
+            message = |{ text }: { keyword } with { word } is not compiled yet|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+        before = previous.
+        previous = word.
+        CONTINUE.
+      ENDIF.
+      IF row-level = `expression` AND row-kind = `FindType`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        IF word = `REGEX` OR word = `PCRE`.
+          message = |{ text }: { keyword } with { word } is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      " the role of the operand, by the words before it
+      CLEAR role.
+      CASE previous.
+        WHEN `FIND` OR `REPLACE` OR `OCCURRENCE` OR `OCCURRENCES`.
+          role = `sub`.
+        WHEN `OF`.
+          IF section = abap_true.
+            role = `object`.
+          ELSE.
+            role = `sub`.
+          ENDIF.
+        WHEN `IN`.
+          role = `object`.
+        WHEN `WITH`.
+          role = `with`.
+        WHEN `COUNT` OR `OFFSET` OR `LENGTH`.
+          IF before = `MATCH` OR before = `REPLACEMENT`.
+            role = to_lower( previous ).
+          ELSEIF section = abap_true AND previous = `OFFSET`.
+            role = `off`.
+          ELSEIF section = abap_true AND previous = `LENGTH`.
+            role = `len`.
+          ENDIF.
+      ENDCASE.
+      IF role IS INITIAL.
+        message = |{ text }: { keyword } with { previous } is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      IF role = `sub`.
+        has_sub = abap_true.
+      ENDIF.
+      IF role = `count` OR role = `offset` OR role = `length` OR ( role = `object` AND keyword = `REPLACE` ).
+        id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+      ELSE.
+        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
+                     CHANGING ir = ir context = context ).
+      ENDIF.
+      IF id = 0.
+        RETURN.
+      ENDIF.
+      IF role = `object`.
+        statement-variable = id.
+      ENDIF.
+      zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link ).
+      last = lines( ir-arguments ).
+      READ TABLE ir-arguments INTO entry INDEX last.
+      entry-kind = role.
+      MODIFY ir-arguments FROM entry INDEX last.
+    ENDLOOP.
+    IF keyword = `FIND`.
+      statement-kind = `find`.
+    ELSEIF has_sub = abap_true.
+      statement-kind = `replace`.
+    ELSE.
+      statement-kind = `replace_section`.
+    ENDIF.
+    IF statement-variable = 0 OR ( keyword = `FIND` AND has_sub = abap_false ).
+      message = |{ text }: only FIND and REPLACE with a substring and REPLACE SECTION are compiled yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    " the texts character-like, byte-like in byte mode; the numbers and the results elementary
+    kinds = ` c n d t string `.
+    IF find( val = statement-options sub = ` byte ` ) <> -1.
+      kinds = ` x xstring `.
+    ENDIF.
+    statement-arguments = link.
+    WHILE link <> 0.
+      READ TABLE ir-arguments INTO entry INDEX link.
+      READ TABLE ir-sources INTO operand INDEX entry-source.
+      IF entry-kind = `sub` OR entry-kind = `with` OR entry-kind = `object`.
+        IF find( val = kinds sub = | { operand-type } | ) = -1.
+          message = |{ text }: an operand of type { operand-type } is not compiled here|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+      ELSE.
+        CASE operand-type.
+          WHEN `structure` OR `table` OR `ref` OR ``.
+            message = |{ text }: an operand that is not elementary is not compiled here|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+      ENDIF.
+      link = entry-next.
+    ENDWHILE.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
   METHOD dataset_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA child TYPE i.
@@ -5328,7 +5518,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
             OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
             OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
-            OR `shift_right` OR `translate` OR `segment`.
+            OR `shift_right` OR `translate` OR `segment` OR `find_end` OR `find_any_of` OR `find_any_not_of`
+            OR `count` OR `count_any_of` OR `count_any_not_of`.
           id = string_function( EXPORTING dump = dump statement = statement node = node name = name
                                 CHANGING ir = ir context = context ).
           RETURN.
@@ -6013,7 +6204,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
           OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
           OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
-            OR `shift_right` OR `translate` OR `segment`.
+            OR `shift_right` OR `translate` OR `segment` OR `find_end` OR `find_any_of` OR `find_any_not_of`
+            OR `count` OR `count_any_of` OR `count_any_not_of`.
         id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
                               CHANGING ir = ir context = context ).
         RETURN.
@@ -6603,8 +6795,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     texts = ` val `.
     numbers = ``.
     CASE name.
-      WHEN `find`.
+      WHEN `find` OR `find_end` OR `find_any_of` OR `find_any_not_of`.
         texts = ` val sub `.
+        numbers = ` off len occ `.
+      WHEN `count` OR `count_any_of` OR `count_any_not_of`.
+        texts = ` val sub `.
+        numbers = ` off len `.
+      WHEN `contains` OR `contains_any_of` OR `contains_any_not_of`.
+        texts = ` val sub start end `.
         numbers = ` off len occ `.
       WHEN `replace`.
         texts = ` val sub with `.
@@ -6640,8 +6838,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDCASE.
     allowed = texts && numbers.
     CASE name.
-      WHEN `find` OR `replace` OR `to_mixed` OR `from_mixed` OR `substring_from` OR `substring_after`
-          OR `substring_before` OR `substring_to`.
+      WHEN `find` OR `find_end` OR `count` OR `contains` OR `replace` OR `to_mixed` OR `from_mixed`
+          OR `substring_from` OR `substring_after` OR `substring_before` OR `substring_to`.
         allowed = allowed && ` case `.
     ENDCASE.
     param = zabap2g_cst=>first_expression( dump = dump node = node kind = `MethodCallParam` ).
@@ -6745,10 +6943,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     result-kind = `string_function`.
     result-name = name.
-    result-type = `string`.
-    IF name = `find` OR name = `distance`.
-      result-type = `i`.
-    ENDIF.
+    " a predicate function is a condition only, the predicate of a condition of kind predicate
+    CASE name.
+      WHEN `find` OR `find_end` OR `find_any_of` OR `find_any_not_of` OR `count` OR `count_any_of`
+          OR `count_any_not_of` OR `distance`.
+        result-type = `i`.
+      WHEN `contains` OR `contains_any_of` OR `contains_any_not_of`.
+        result-type = `bool`.
+      WHEN OTHERS.
+        result-type = `string`.
+    ENDCASE.
     result-arguments = link.
     id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
   ENDMETHOD.
