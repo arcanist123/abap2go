@@ -54,3 +54,34 @@ IF NOT x O mixed.
 ENDIF.`));
   assert.deepEqual(result, { stdout: "O Z M\nnot O\n" });
 });
+
+test("boolc( ) and xsdbool( ) wherever a data object is", () => {
+  const result = run("prog", `REPORT zprobe.
+TYPES abap_bool TYPE c LENGTH 1.
+CONSTANTS abap_true TYPE abap_bool VALUE 'X'.
+CONSTANTS abap_false TYPE abap_bool VALUE ' '.
+DATA c TYPE c LENGTH 4 VALUE 'abcd'.
+DATA s TYPE string.
+DATA flag TYPE abap_bool.
+DATA k TYPE i.
+
+START-OF-SELECTION.
+  s = boolc( c CS 'B' AND 1 < 2 ).
+  WRITE / |[{ s }]|.
+  s = boolc( c CO 'x' ).
+  k = strlen( s ).
+  s = k.
+  WRITE / |boolc of false has length { s }|.
+  flag = xsdbool( NOT c CA 'xyz' ).
+  WRITE / |[{ flag }]|.
+  IF xsdbool( 1 = 2 ) = abap_false AND boolc( 1 = 2 ) <> abap_false AND boolc( 1 = 1 ) = abap_true.
+    WRITE / \`compared\`.
+  ENDIF.
+  WRITE / |[{ xsdbool( c CP 'a*' ) }][{ boolc( c NP 'a*' ) }]|.
+  DATA(inline) = xsdbool( c IS INITIAL ).
+  WRITE / |[{ inline }]|.`);
+  assert.deepEqual(result, {
+    // a c field embedded in a template loses its trailing blanks, a string keeps them
+    stdout: "[X]\nboolc of false has length 1\n[X]\ncompared\n[X][ ]\n[]\n",
+  });
+});

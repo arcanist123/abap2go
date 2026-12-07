@@ -526,6 +526,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! boolc( cond ) or xsdbool( cond ) at node, a Source of the name (BOOLC or XSDBOOL), the parenthesis and the
+    "! condition, as a source of kind truth; 0 with a finding when the condition is not compiled.
+    CLASS-METHODS truth
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                name      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The number of NOT in front of a relational expression or a parenthesized condition.
     CLASS-METHODS leading_nots
       IMPORTING dump         TYPE zabap2g_dump=>ty_dump
@@ -2722,6 +2733,33 @@ CLASS zabap2g_lower IMPLEMENTATION.
     condition-left = a.
     condition-right = b.
     id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD truth.
+    DATA cond TYPE i.
+    DATA text TYPE string.
+    DATA result TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    cond = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Cond` ).
+    IF cond = 0.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      internal_error( dump = dump node = statement message = |{ text }: no condition| ).
+    ENDIF.
+    result-condition = condition( EXPORTING dump = dump statement = statement cond = cond
+                                  CHANGING ir = ir context = context ).
+    IF result-condition = 0.
+      RETURN.
+    ENDIF.
+    result-kind = `truth`.
+    result-value = to_lower( name ).
+    IF name = `BOOLC`.
+      result-type = `string`.
+    ELSE.
+      result-type = `c`.
+      result-length = 1.
+    ENDIF.
+    id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD leading_nots.
@@ -4993,7 +5031,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO value INDEX part.
     CASE value-kind.
       WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `template` OR `embedded`
-          OR `substring` OR `string_function` OR `call`.
+          OR `substring` OR `string_function` OR `call` OR `truth`.
       WHEN OTHERS.
         fits = abap_false.
     ENDCASE.
@@ -5605,6 +5643,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF template_node <> 0.
         id = template( EXPORTING dump = dump statement = statement node = template_node
                        CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
+    IF lines( children ) = 4.
+      READ TABLE children INTO operator INDEX 1.
+      upper = upper_text( dump = dump node = operator ).
+      IF upper = `BOOLC` OR upper = `XSDBOOL`.
+        id = truth( EXPORTING dump = dump statement = statement node = inner name = upper
+                    CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
     ENDIF.

@@ -791,6 +791,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
        `comparison_predicate_random.tsv` all 3,841 (0), `comparison_predicate_expr.tsv` 54 and 98 not run, 27 of
        them `IN` (`test/operators.test.ts`). Refused for now: `numofchar( )`, `charlen( )` and `xstrlen( )` as
        operands (step 9)
+     - [x] `boolc( )` and `xsdbool( )` (2026-12-07): a source of kind `truth` holding its condition, wherever a data
+       object is a source (moves, inline declarations, comparisons, templates), of type `string` and `c` of length 1,
+       written as `abap.Truth` of the condition, `X` or a blank. End to end, none differs: `comparison_expr.tsv`
+       passes 1,353 of its cells (1,348 before); the three left need `utclong_current( )` (step 9)
 9. [ ] **Built-in functions and string statements**
 10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i`,
     `DESCRIBE FIELD`

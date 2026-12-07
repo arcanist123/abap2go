@@ -9,6 +9,15 @@ import (
 	"strings"
 )
 
+// Truth is the result of boolc( ) and xsdbool( ) for a condition that holds or not: X or a blank, the value of a
+// string (boolc) or of a c of length 1 (xsdbool), as ABAP text, see docs/spec/comparison.md.
+func Truth(holds bool) string {
+	if holds {
+		return "\x00X"
+	}
+	return "\x00 "
+}
+
 // IsInitial is v IS INITIAL for v of type t.
 func IsInitial(t Type, v any) bool {
 	switch t.Kind {

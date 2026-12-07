@@ -76,7 +76,7 @@ WRITE 'done'.`;
 
 const refusals: [string, string, RegExp][] = [
   ["IN", "DATA a TYPE i.\nASSERT a IN a.", /not IN or other predicates/],
-  ["a function that is not compiled", "ASSERT boolc( 1 = 1 ) = 'X'.", /only a literal, a variable, a component or a subfield/],
+  ["a function that is not compiled", "ASSERT numofchar( 'a' ) = 1.", /only a literal, a variable, a component or a subfield/],
   ["FIELDS", "DATA a TYPE i.\nASSERT FIELDS a CONDITION a = 0.", /no additions/],
 ];
 for (const [name, source, refused] of refusals) {

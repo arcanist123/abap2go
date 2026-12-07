@@ -1991,6 +1991,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = embedded( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSEIF source-kind = `string_function`.
       go = string_function( EXPORTING ir = ir source = source CHANGING state = state ).
+    ELSEIF source-kind = `truth`.
+      go = condition( EXPORTING ir = ir id = source-condition CHANGING state = state ).
+      go = |abap.Truth({ go })|.
     ELSE.
       go = operand( EXPORTING source = source CHANGING state = state ).
     ENDIF.
