@@ -1,5 +1,5 @@
 # The cells of ../comparison_predicate_expr.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
 # line for line, those that differ. Remove a line once its cell passes.
-passes	72
+passes	54
 a CS ( strlen( s ) )	a=c4[3] s=string[abc]	SCOPE
 a CS ( ( abs( i ) ) )	a=c4[3] i=i[-3]	SCOPE

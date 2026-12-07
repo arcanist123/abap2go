@@ -216,9 +216,13 @@ const comparison: Table = {
 const expressions: Table = {
   columns: 3,
   expected: 1,
-  cell([expression, operandColumn], _, n): Cell {
-    if (expression.split(/\s+/).includes("IN")) {
+  cell([expression, operandColumn], want, n): Cell {
+    const words = expression.split(/\s+/);
+    if (words.includes("IN")) {
       return { notRun: "IN, outside the milestone" };
+    }
+    if (want === "SYNTAX" && words.some(w => STRING_OPERATORS.has(w))) {
+      return { notRun: INVALID_OPERANDS };
     }
     const setup: string[] = [];
     const names: string[] = [];
@@ -264,11 +268,26 @@ const expressions: Table = {
   },
 };
 
+/** The string, byte and bit operators. */
+const STRING_OPERATORS = new Set(["CO", "CN", "CA", "NA", "CS", "NS", "CP", "NP", "BYTE-CO", "BYTE-CN", "BYTE-CA",
+  "BYTE-NA", "BYTE-CS", "BYTE-NS", "O", "Z", "M"]);
+
+/**
+ * A string, byte or bit operator with an operand of a type it does not work on: a syntax error with static types, which
+ * abaplint does not report for every operator, and invalid ABAP is undefined (docs/aot_for_abap.md, "Valid input is
+ * assumed").
+ */
+const INVALID_OPERANDS = "an operand of a type the operator does not work on: invalid ABAP, undefined (docs/aot_for_abap.md)";
+
 // operator, type of a, value of a, type of b, value of b, expected, expected sy-fdpos
 const predicates: Table = {
   columns: 7,
   expected: 2,
   cell([operator, typeA, valueA, typeB, valueB, , fdpos], want, n): Cell {
+    // with static types the cells that end the program on the generic path are syntax errors
+    if (want.startsWith("DUMP:")) {
+      return { notRun: INVALID_OPERANDS };
+    }
     const setup: string[] = [];
     for (const [name, type, value] of [["a", typeA, valueA], ["b", typeB, valueB]]) {
       if (type === "-") {
@@ -283,8 +302,6 @@ const predicates: Table = {
     return {
       setup,
       tested: [...holds(condition, r), ...fdpos === "-" ? [] : [`${p} = sy-fdpos.`]],
-      // with static types the cells that end the program on the generic path are syntax errors
-      want: want.startsWith("DUMP:") ? "SYNTAX" : undefined,
       outcome: run => run.end || `${text(run, r)}\t${fdpos === "-" ? "-" : run.value(p)}`,
     };
   },

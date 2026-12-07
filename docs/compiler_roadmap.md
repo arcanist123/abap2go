@@ -779,9 +779,18 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      and 2,219 of `comparison.tsv`), but for those of `comparison_predicate.tsv` that wait for the string and byte
      operators (below); the cells of `describe_targets.tsv` and `utclong_diff_targets.tsv` with them come with steps
      9 and 10
-   - `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
+   - [ ] `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
      all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN` (the checks of fork #4 to #6 are not
      ported to layer 2: invalid code is undefined since 2026-11-29)
+     - [x] the string, byte and bit operators and `sy-fdpos` (2026-12-07): `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`,
+       `NP`, `BYTE-CO` … `BYTE-NS`, `O`, `Z` and `M` between two operands of a comparison, as conditions of kind
+       `operate` (`abap.MustOperate`, which sets `sy-fdpos` for the string and byte operators), and `sy-fdpos` as a
+       source wherever `sy-subrc` is one. A cell with an operand of a type its operator does not work on is a syntax
+       error with static types, which abaplint reports for `CS` and `NS` only: invalid ABAP, not run. End to end, none
+       differs: `comparison_predicate.tsv` passes 437 of its cells (85 before) and 1,266 are not run,
+       `comparison_predicate_random.tsv` all 3,841 (0), `comparison_predicate_expr.tsv` 54 and 98 not run, 27 of
+       them `IN` (`test/operators.test.ts`). Refused for now: `numofchar( )`, `charlen( )` and `xstrlen( )` as
+       operands (step 9)
 9. [ ] **Built-in functions and string statements**
 10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i`,
     `DESCRIBE FIELD`

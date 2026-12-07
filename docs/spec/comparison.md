@@ -14,7 +14,7 @@ compared with an integer, which conversion errors end the program, length adjust
 
 **Predicates and operators (2026-11-27): specified; `IS INITIAL` and the string, byte and bit operators are
 implemented in the runtime** (2026-11-29, `abap.IsInitial` and `abap.Operate`, `runtime/go/abap/predicate.go`), which
-passes every cell of the generic path; the compiler does not compile them yet, and `IN` is not implemented (the section
+passes every cell of the generic path; the compiler compiles them (2026-12-07), and `IN` is not implemented (the section
 *Predicate expressions and comparison operators*). Their test cases are
 [`testdata/comparison_predicate.tsv`](../../runtime/go/abap/testdata/comparison_predicate.tsv) (1,703 cells),
 [`testdata/comparison_in.tsv`](../../runtime/go/abap/testdata/comparison_in.tsv) (596 cells), 3,841 and 938 random

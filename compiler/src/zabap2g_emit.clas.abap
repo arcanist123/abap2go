@@ -1906,6 +1906,19 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ta = expr( EXPORTING ir = ir id = row-high CHANGING state = state ).
         go = |abap.MustBetweenCalculated({ a }, { b }, { ta })|.
         go = relational( hoisted = hoisted go = go ).
+      WHEN `operate`.
+        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+        hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        tb = type_value( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        op = row-op.
+        IF strlen( op ) > 5 AND op(5) = `BYTE-`.
+          op = |Byte{ op+5 }|.
+        ENDIF.
+        go = |abap.MustOperate(&session.Sy, abap.Op{ op }, { ta }, { a }, { tb }, { b })|.
+        go = relational( hoisted = hoisted go = go ).
       WHEN `initial`.
         hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
@@ -2633,6 +2646,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `system_field`.
         IF source-name = `subrc`.
           go = `session.Sy.Subrc`.
+        ELSEIF source-name = `fdpos`.
+          go = `session.Sy.Fdpos`.
         ELSE.
           go = `session.Sy.Index`.
         ENDIF.
