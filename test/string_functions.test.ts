@@ -18,10 +18,8 @@ DATA lines TYPE ty_strings.
 DATA line TYPE string.
 
 START-OF-SELECTION.
-  r = to_upper( s ).
-  WRITE / r.
-  r = to_lower( val = s ).
-  WRITE / r.
+  WRITE / to_upper( s ).
+  WRITE / to_lower( val = s ).
   k = find( val = s sub = \`\\\` ).
   r = k.
   WRITE / r.
@@ -31,14 +29,10 @@ START-OF-SELECTION.
   k = find( val = s sub = \`x\` ).
   r = k.
   WRITE / r.
-  r = replace( val = s sub = \`\\\` with = \`\\\\\` occ = 0 ).
-  WRITE / r.
-  r = replace( val = s sub = \`\\\` with = \`/\` ).
-  WRITE / r.
-  r = replace( val = to_upper( s ) sub = |\\\\| with = |-| occ = 0 ).
-  WRITE / r.
-  r = to_lower( s+1(3) ).
-  WRITE / r.
+  WRITE / replace( val = s sub = \`\\\` with = \`\\\\\` occ = 0 ).
+  WRITE / replace( val = s sub = \`\\\` with = \`/\` ).
+  WRITE / replace( val = to_upper( s ) sub = |\\\\| with = |-| occ = 0 ).
+  WRITE / to_lower( s+1(3) ).
   IF to_upper( s ) = \`AB\\CD\\E\` AND find( val = s sub = \`q\` ) = -1 AND find( val = s sub = \`b\` ) <> -1.
     WRITE / \`compared\`.
   ENDIF.

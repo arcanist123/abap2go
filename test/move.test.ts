@@ -44,14 +44,12 @@ START-OF-SELECTION.
   st1-a = 3.
   st1-t = \`three\`.
   MOVE st1 TO st2.
-  s = |{ st2-a } { st2-t }|.
-  WRITE / s.
+  WRITE / |{ st2-a } { st2-t }|.
   b = 1.
   TRY.
       MOVE EXACT \`7.5\` TO b.
     CATCH cx_sy_conversion_rounding.
-      s = |rounding, kept { b }|.
-      WRITE / s.
+      WRITE / |rounding, kept { b }|.
   ENDTRY.`);
   assert.deepEqual(result, {
     stdout: "7\n0007\n[xy]\n4\ncde\na7 def\n0007\n3 three\nrounding, kept 1\n",

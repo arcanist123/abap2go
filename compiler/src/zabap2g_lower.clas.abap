@@ -738,7 +738,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! WRITE [/] of a text literal or a variable of the built-in type string: the list is plain output of strings.
+    "! WRITE [/] of a text literal, a variable of the built-in type string, a template, &&, a string function or a
+    "! call returning a string: the list is plain output of strings.
     CLASS-METHODS write
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -3518,10 +3519,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       accepted = abap_true.
     ELSEIF value-kind = `variable` AND value-type = `string`.
       accepted = is_builtin_type( name = value-name context = context ).
+    ELSEIF value-type = `string`.
+      " a template or && (one part of it alone stands for it), a string function or a call
+      CASE value-kind.
+        WHEN `template` OR `embedded` OR `string_function` OR `call`.
+          accepted = abap_true.
+      ENDCASE.
     ENDIF.
     IF accepted = abap_false.
       text = zabap2g_cst=>concat_tokens( dump = dump node = node_source ).
-      message = |WRITE of { text }: WRITE takes strings only, a text literal or a variable of type string|.
+      message = |WRITE of { text }: WRITE takes strings only, a text literal, a template or a string|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.

@@ -20,20 +20,16 @@ DATA line TYPE string.
 
 START-OF-SELECTION.
   r = |a\\{{ s }b{ n }\\|-\\\\-{ c }.|.
-  r = |[{ r }]|.
-  WRITE / r.
+  WRITE / |[{ r }]|.
   r = s && \`x\` && c && n && 'q  ' && |t{ n }|.
-  r = |[{ r }]|.
-  WRITE / r.
-  r = |[{ || }]|.
-  WRITE / r.
+  WRITE / |[{ r }]|.
+  WRITE / |[{ || }]|.
   r = 'a ' && ' ' && 'c'.
   WRITE / r.
   k = |{ n }|.
   r = k.
   WRITE / r.
-  r = |[{ |in{ s }| }out]|.
-  WRITE / r.
+  WRITE / |[{ |in{ s }| }out]|.
   IF |{ s }| = \`ab \` AND s && \`-\` <> \`ab-\`.
     WRITE / \`compared\`.
   ENDIF.
@@ -47,6 +43,34 @@ START-OF-SELECTION.
   });
 });
 
+test("WRITE of a template, of &&, of a string function and of a call", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA s TYPE string VALUE \`abcdef\`.
+DATA n TYPE i VALUE -42.
+DATA d TYPE d VALUE '20241231'.
+
+START-OF-SELECTION.
+  WRITE |{ n }|.
+  WRITE / |[{ s+1(2) }{ n * 2 }]|.
+  WRITE / |{ d DATE = ISO }|.
+  WRITE / s && \`-\` && n.
+  WRITE / to_upper( s ).
+  WRITE / zcl_lib=>text( n ).
+  WRITE / ||.
+  WRITE / |x|.`, undefined, {
+    "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    CLASS-METHODS text IMPORTING value TYPE i RETURNING VALUE(result) TYPE string.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD text.
+    result = |<{ value }>|.
+  ENDMETHOD.
+ENDCLASS.`,
+  });
+  assert.deepEqual(result, { stdout: "-42\n[bc-84]\n2024-12-31\nabcdef--42\nABCDEF\n<-42>\nx\n" });
+});
+
 test("SET COUNTRY: the first three characters as the key, a blank first character for the user, an unknown key", () => {
   const result = run("prog", `REPORT zprobe.
 DATA d TYPE d VALUE '20241231'.
@@ -57,23 +81,17 @@ DATA r TYPE string.
 
 START-OF-SELECTION.
   SET COUNTRY 'Z4'.
-  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT } { d DATE = USER }|.
-  WRITE / r.
+  WRITE / |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT } { d DATE = USER }|.
   SET COUNTRY c4.
-  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
-  WRITE / r.
+  WRITE / |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
   SET COUNTRY s.
-  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
-  WRITE / r.
+  WRITE / |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
   SET COUNTRY 'z4'.
-  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
-  WRITE / r.
+  WRITE / |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
   SET COUNTRY ' Z4'.
-  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
-  WRITE / r.
+  WRITE / |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
   SET COUNTRY 'Z5'.
-  r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
-  WRITE / r.
+  WRITE / |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
   SET COUNTRY ''.
   r = |{ sy-subrc } { n NUMBER = ENVIRONMENT } { d DATE = ENVIRONMENT }|.
   WRITE / r.`, {
@@ -111,16 +129,11 @@ DATA x TYPE c LENGTH 1 VALUE 'x'.
 DATA r TYPE string.
 
 START-OF-SELECTION.
-  r = |{ a WIDTH = w ALIGN = RIGHT PAD = pad }|.
-  WRITE / r.
-  r = |[{ a WIDTH = 6 ALIGN = CENTER }]{ p SIGN = RIGHT }/{ p DECIMALS = 1 }/{ p ZERO = NO }|.
-  WRITE / r.
-  r = |{ a WIDTH = '4' ALIGN = (align) }{ a ALIGN = ('1') WIDTH = -1 }|.
-  WRITE / r.
-  r = |{ d DATE = ISO } { t TIME = ISO } { p NUMBER = USER } { 3 STYLE = SCIENTIFIC } { x CASE = UPPER }|.
-  WRITE / r.
-  r = |<{ |{ a WIDTH = 3 ALIGN = RIGHT }| WIDTH = 5 ALIGN = LEFT }>|.
-  WRITE / r.
+  WRITE / |{ a WIDTH = w ALIGN = RIGHT PAD = pad }|.
+  WRITE / |[{ a WIDTH = 6 ALIGN = CENTER }]{ p SIGN = RIGHT }/{ p DECIMALS = 1 }/{ p ZERO = NO }|.
+  WRITE / |{ a WIDTH = '4' ALIGN = (align) }{ a ALIGN = ('1') WIDTH = -1 }|.
+  WRITE / |{ d DATE = ISO } { t TIME = ISO } { p NUMBER = USER } { 3 STYLE = SCIENTIFIC } { x CASE = UPPER }|.
+  WRITE / |<{ |{ a WIDTH = 3 ALIGN = RIGHT }| WIDTH = 5 ALIGN = LEFT }>|.
   TRY.
       r = |{ a WIDTH = x }|.
     CATCH cx_sy_conversion_no_number.
@@ -212,16 +225,11 @@ DATA t TYPE c LENGTH 4 VALUE '12'.
 DATA r TYPE string.
 
 START-OF-SELECTION.
-  r = |[{ n + 1 }][{ p * 1 }][{ p / 1 }][{ p - p }][{ d * 1 }][{ - n }][{ ( n + 1 ) * 2 }]|.
-  WRITE / r.
-  r = |[{ abs( - n ) }][{ strlen( s ) }][{ sqrt( 16 ) }][{ ipow( base = 2 exp = 10 ) }][{ n / 2 }][{ n DIV 2 }]|.
-  WRITE / r.
-  r = |[{ n + 1 WIDTH = n - 2 ALIGN = RIGHT }][{ p * -1 SIGN = RIGHT }][{ n * 0 ZERO = NO }]|.
-  WRITE / r.
-  r = |[{ n DECIMALS = 7 / 2 }][{ e EXPONENT = 1 + 1 }][{ s WIDTH = strlen( s ) * 2 }]|.
-  WRITE / r.
-  r = |[{ t+0(2) + 1 }][{ strlen( s+1(2) ) }][{ s WIDTH = t+0(1) + 5 }]|.
-  WRITE / r.
+  WRITE / |[{ n + 1 }][{ p * 1 }][{ p / 1 }][{ p - p }][{ d * 1 }][{ - n }][{ ( n + 1 ) * 2 }]|.
+  WRITE / |[{ abs( - n ) }][{ strlen( s ) }][{ sqrt( 16 ) }][{ ipow( base = 2 exp = 10 ) }][{ n / 2 }][{ n DIV 2 }]|.
+  WRITE / |[{ n + 1 WIDTH = n - 2 ALIGN = RIGHT }][{ p * -1 SIGN = RIGHT }][{ n * 0 ZERO = NO }]|.
+  WRITE / |[{ n DECIMALS = 7 / 2 }][{ e EXPONENT = 1 + 1 }][{ s WIDTH = strlen( s ) * 2 }]|.
+  WRITE / |[{ t+0(2) + 1 }][{ strlen( s+1(2) ) }][{ s WIDTH = t+0(1) + 5 }]|.
   r = |[{ |{ p * -1 }| WIDTH = 8 ALIGN = RIGHT }][{ |{ p * -1 SIGN = RIGHT }| CASE = UPPER }]|.
   WRITE / r.`);
   assert.deepEqual(result, {
@@ -324,8 +332,7 @@ START-OF-SELECTION.
   WRITE / r.
   n = -7.
   n &&= \`1\`.
-  r = |{ n }|.
-  WRITE / r.
+  WRITE / |{ n }|.
   c = 'ab'.
   c &&= n.
   r = c.

@@ -54,8 +54,7 @@ START-OF-SELECTION.
   INSERT row INTO TABLE rows.
   CLEAR row.
   READ TABLE rows WITH TABLE KEY name = \`b\` INTO row.
-  s = |{ sy-subrc } { row-n }|.
-  WRITE / s.
+  WRITE / |{ sy-subrc } { row-n }|.
   READ TABLE rows WITH TABLE KEY name = \`a\` TRANSPORTING NO FIELDS.
   s = |{ sy-subrc }|.
   WRITE / s.`);

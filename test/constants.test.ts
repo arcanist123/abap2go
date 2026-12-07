@@ -27,8 +27,7 @@ CONSTANTS z TYPE i VALUE IS INITIAL.
 DATA r TYPE string.
 
 START-OF-SELECTION.
-  r = |[{ c }]|.
-  WRITE / r.
+  WRITE / |[{ c }]|.
   r = n.
   WRITE / r.
   r = d.
@@ -51,8 +50,7 @@ START-OF-SELECTION.
   WRITE / r.
   r = df34.
   WRITE / r.
-  r = |[{ s }]|.
-  WRITE / r.
+  WRITE / |[{ s }]|.
   IF u IS INITIAL.
     WRITE / \`u initial\`.
   ENDIF.
@@ -191,8 +189,7 @@ DATA r TYPE string.
 
 START-OF-SELECTION.
   WRITE / name.
-  r = |{ code }{ flag }|.
-  WRITE / r.
+  WRITE / |{ code }{ flag }|.
   r = num.
   WRITE / r.
   r = like.

@@ -313,7 +313,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! The text WRITE outputs: a text literal or a string, as it is.
+    "! The text WRITE outputs: a text literal or a string, a template's included, as it is.
     CLASS-METHODS list_text
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 id        TYPE i

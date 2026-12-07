@@ -81,7 +81,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A statement of a list. next: the next statement of the list, 0 for the last. body, otherwise: lists, 0 for
     "! none; branches: the first row of a chain of branches, 0 for none; condition: a row of the conditions. kind:
-    "! - list_write: WRITE [/] of value, a text literal or a string variable, onto the basic list; new_line for /.
+    "! - list_write: WRITE [/] of value, a text literal, a string variable or a string of a template, a string function or a call, onto the basic list; new_line for /.
     "! - console_write: out->write( value ) of a class root onto the console, label the source of NAME, 0 when it is
     "!   not supplied (IRConsoleWrite).
     "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
