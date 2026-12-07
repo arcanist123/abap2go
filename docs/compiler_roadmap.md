@@ -841,9 +841,12 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `distance.tsv` all 1,916 (0); `test/string_functions.test.ts` runs the other kinds of operand and the order of
      evaluation. The tests that took `numofchar( )` as a function not compiled take `dbmaxlen( )`, outside the
      milestone
-   - [ ] parts and rearrangements: `substring( )`, `substring_from( )`, `substring_after( )`, `substring_before( )`,
-     `substring_to( )`, `repeat( )`, `reverse( )`, `insert( )` (`parts_functions.tsv` 0 of 1,336,
-     `substring_search.tsv` 0 of 6,091)
+   - [x] parts and rearrangements (2026-12-07): `substring( )`, `substring_from( )`, `substring_after( )`,
+     `substring_before( )`, `substring_to( )`, `repeat( )`, `reverse( )` and `insert( )` with every parameter but
+     `regex` and `pcre`, as string functions in every position of one (`abap.MustSubstring`,
+     `abap.MustSubstringSearch`, `abap.MustRepeat`, `abap.Reverse`, `abap.MustInsert`). End to end, none differs:
+     `parts_functions.tsv` passes all of its 1,336 cells (0 before), `substring_search.tsv` all 6,091 (0);
+     `test/string_functions.test.ts` runs the other kinds of argument, the order of evaluation and the exceptions
    - [ ] moving and exchanging characters: `condense( )`, `shift_left( )`, `shift_right( )`, `translate( )`,
      `CONDENSE`, `SHIFT`, `TRANSLATE … USING`, `OVERLAY` (`condense_functions.tsv` 0 of 1,460,
      `condense_statement.tsv` 0 of 56, `shift_functions.tsv` 0 of 1,094, `shift_statement.tsv` 0 of 2,152,

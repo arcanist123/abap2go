@@ -1067,12 +1067,13 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node        TYPE i
       RETURNING VALUE(name) TYPE string.
 
-    "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ) or distance( )
-    "! (docs/spec/functions.md, "Calling a built-in function"), the call of the built-in function name at node, as a
-    "! source of kind string_function: its arguments in the order written, each with its parameter as its kind. val,
-    "! sub, with, sep and val1 to val9 are of type c, n, d, t or string, case too, and val1 to val9 of cmax( ) and
-    "! cmin( ) also a constructor expression of another elementary type; off, len, occ, min and max are an elementary
-    "! source or a calculation of type i. 0 with a finding at the statement for regular
+    "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ), distance( ),
+    "! substring( ), substring_from( ), substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( )
+    "! or insert( ) (docs/spec/functions.md, "Calling a built-in function"), the call of the built-in function name at
+    "! node, as a source of kind string_function: its arguments in the order written, each with its parameter as its
+    "! kind. val, sub, with, sep and val1 to val9 are of type c, n, d, t or string, case too, and val1 to val9 of
+    "! cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min and max are an
+    "! elementary source or a calculation of type i. 0 with a finding at the statement for regular
     "! expressions, for replace( ) with sub and with off or len, and for operands that are not compiled.
     CLASS-METHODS string_function
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
@@ -5081,7 +5082,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       name = call_name( dump = dump node = node ).
       CASE name.
         WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
-            OR `distance`.
+            OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
+            OR `substring_to` OR `repeat` OR `reverse` OR `insert`.
           id = string_function( EXPORTING dump = dump statement = statement node = node name = name
                                 CHANGING ir = ir context = context ).
           RETURN.
@@ -5764,7 +5766,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     name = call_name( dump = dump node = inner ).
     CASE name.
       WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
-          OR `distance`.
+          OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
+          OR `substring_to` OR `repeat` OR `reverse` OR `insert`.
         id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
                               CHANGING ir = ir context = context ).
         RETURN.
@@ -6368,10 +6371,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `distance`.
         texts = ` val1 val2 `.
         numbers = ` max `.
+      WHEN `substring`.
+        numbers = ` off len `.
+      WHEN `substring_from` OR `substring_after` OR `substring_before` OR `substring_to`.
+        texts = ` val sub `.
+        numbers = ` occ len `.
+      WHEN `repeat`.
+        numbers = ` occ `.
+      WHEN `insert`.
+        texts = ` val sub `.
+        numbers = ` off `.
     ENDCASE.
     allowed = texts && numbers.
     CASE name.
-      WHEN `find` OR `replace` OR `to_mixed` OR `from_mixed`.
+      WHEN `find` OR `replace` OR `to_mixed` OR `from_mixed` OR `substring_from` OR `substring_after`
+          OR `substring_before` OR `substring_to`.
         allowed = allowed && ` case `.
     ENDCASE.
     param = zabap2g_cst=>first_expression( dump = dump node = node kind = `MethodCallParam` ).

@@ -3,10 +3,11 @@ import * as assert from "node:assert/strict";
 import { classrun, run } from "./harness";
 
 // The string functions to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) and replace( ), TRANSLATE ... TO
-// UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), and the call of a built-in
-// function in general (docs/spec/functions.md, "Calling a built-in function", "Case mapping" and "Lengths and character
-// order"). The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv, replace_functions.tsv,
-// length_functions.tsv, extremum_functions.tsv and distance.tsv run them for data objects and subfields; these tests
+// UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), the parts and rearrangements,
+// and the call of a built-in function in general (docs/spec/functions.md, "Calling a built-in function", "Case
+// mapping", "Lengths and character order" and "Parts and rearrangements"). The cells of case_functions.tsv,
+// case_translate.tsv, find_functions.tsv, replace_functions.tsv, length_functions.tsv, extremum_functions.tsv,
+// distance.tsv, parts_functions.tsv and substring_search.tsv run them for data objects and subfields; these tests
 // run them with the other kinds of operand, in the positions the compiler's own source uses, and with calls that
 // change the operands after them.
 
@@ -383,6 +384,69 @@ ENDTRY.`));
   });
 });
 
+test("the parts and rearrangements: every kind of argument, the order of evaluation and the exceptions", () => {
+  const result = run("clas", probe(`DATA s TYPE string VALUE \`abcabc\`.
+DATA c TYPE c LENGTH 8 VALUE 'xyz'.
+DATA o TYPE i VALUE 1.
+DATA z TYPE i.
+DATA p TYPE p LENGTH 4 DECIMALS 1 VALUE '2.4'.
+DATA t TYPE string.
+DATA r TYPE string.
+r = substring( val = s off = o len = o + 1 ).
+r = |{ r } { substring( len = p val = c ) } { substring( val = c off = 1 ) }|.
+out->write( r ).
+r = substring_after( val = s sub = \`B\` case = abap_false occ = -1 ).
+r = |{ r } { substring_to( val = s && c sub = c+1(1) ) } { substring_before( val = s sub = \`c\` len = 1 ) }|.
+r = |{ r } { substring_from( val = to_upper( s ) sub = \`CA\` ) }|.
+out->write( r ).
+r = repeat( val = c occ = o + 2 ).
+r = |{ r } { reverse( c ) } { reverse( to_upper( s ) ) } { insert( val = c sub = \`-\` off = strlen( c ) ) }|.
+out->write( r ).
+IF reverse( s ) = \`cbacba\` AND substring( val = s off = 3 ) = \`abc\`.
+  out->write( \`compared\` ).
+ENDIF.
+t = \`ab\`.
+r = insert( val = t sub = zcl_probe=>m( EXPORTING v = \`X\` CHANGING c = t ) off = 1 ).
+out->write( r ).
+TRY.
+    r = repeat( val = s occ = -1 ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`occ\` ).
+ENDTRY.
+TRY.
+    r = insert( val = s sub = \`\` off = 7 ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`off\` ).
+ENDTRY.
+TRY.
+    r = substring_from( val = s sub = \`\` ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`sub\` ).
+ENDTRY.
+TRY.
+    r = substring_after( val = s sub = \`zz\` len = -1 ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`len\` ).
+ENDTRY.
+TRY.
+    r = substring( val = c+o(9) len = 1 / z ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+TRY.
+    r = substring( off = c+o(9) val = |{ 1 / z }| ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "bc xy yz\nc abcabcxy b CABC\nxyzxyzxyz zyx CBACBA xyz-\ncompared\nXn\nocc\noff\nsub\nlen\nrange\nzero divide\n",
+  });
+});
+
 test("string functions the compiler does not compile yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
@@ -392,9 +456,11 @@ DATA k TYPE i.
 START-OF-SELECTION.
   k = find( val = s pcre = \`a\` ).
   s = replace( val = s sub = s off = 1 with = s ).
-  k = find( val = s sub = s off = x ).`);
+  k = find( val = s sub = s off = x ).
+  s = substring_after( val = s pcre = \`a\` ).`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
   assert.match(refused, /:7:\d+: find\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
   assert.match(refused, /:8:\d+: replace\( val = s sub = s off = 1 with = s \): sub together with off or len is not compiled/);
+  assert.match(refused, /:10:\d+: substring_after\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
 });
