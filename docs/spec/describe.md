@@ -160,6 +160,5 @@ it builds the program and the statement is a constant move.
 ## Compiler status
 
 Not compiled yet (step 10 of the milestone: `DESCRIBE FIELD` as constants of the build). The cells are run on the generic
-path. End to end 110 cells pass, all of them syntax errors that abaplint reports; two cells, the whole field of a `utclong`
-as `u(8)` and `u+0(8)`, are refused by abaplint although they are valid (arcanist123/abaplint#93), and every other cell is
-unsupported until the statement is compiled.
+path. End to end 110 cells pass, all of them syntax errors that abaplint reports, and every other cell is unsupported until
+the statement is compiled.

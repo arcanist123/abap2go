@@ -762,14 +762,18 @@ abaplint (main `af7440a`, default config, `v757`).
 
 ### Valid ABAP mistreated
 
-- [ ] [arcanist123/abaplint#96](https://github.com/arcanist123/abaplint/issues/96) `val8` and `val9` of `cmax( )` and
+- [x] [arcanist123/abaplint#96](https://github.com/arcanist123/abaplint/issues/96) `val8` and `val9` of `cmax( )` and
   `cmin( )`, `max` of `distance( )` and a constructor expression with a non-character result as an argument of
   `cmax( )` and `cmin( )` are reported ([spec/functions.md](spec/functions.md), "Operands and results").
   [PR #4908](https://github.com/abaplint/abaplint/pull/4908), in 2.120.128
-- [ ] [arcanist123/abaplint#95](https://github.com/arcanist123/abaplint/issues/95) `case` of `to_mixed( )` and
+- [x] [arcanist123/abaplint#95](https://github.com/arcanist123/abaplint/issues/95) `case` of `to_mixed( )` and
   `from_mixed( )` that is not a `c` of length 1 is reported as not compatible
-  ([spec/functions.md](spec/functions.md), "Operands")
-- [ ] [arcanist123/abaplint#93](https://github.com/arcanist123/abaplint/issues/93) `u(8)` and `u+0(8)` of a `utclong`,
+  ([spec/functions.md](spec/functions.md), "Operands").
+  [PR #4991](https://github.com/abaplint/abaplint/pull/4991), in 2.120.137
+- [x] [arcanist123/abaplint#97](https://github.com/arcanist123/abaplint/issues/97) `minutes` of `utclong_add( )` of
+  type `i`, `int1`, `int2` or `x` is reported ([spec/functions.md](spec/functions.md), "Time stamps").
+  [PR #4992](https://github.com/abaplint/abaplint/pull/4992), in 2.120.137
+- [x] [arcanist123/abaplint#93](https://github.com/arcanist123/abaplint/issues/93) `u(8)` and `u+0(8)` of a `utclong`,
   the whole field, are reported as a substring the type does not permit
   ([spec/substring.md](spec/substring.md), "The whole field").
   [PR #4903](https://github.com/abaplint/abaplint/pull/4903), in 2.120.128
