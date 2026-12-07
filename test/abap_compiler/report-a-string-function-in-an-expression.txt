@@ -1,2 +1,2 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:4:1: numofchar( s ): method calls are not compiled in arithmetic expressions yet
+<input>/src/zprobe.prog.abap:4:1: dbmaxlen( s ): method calls are not compiled in arithmetic expressions yet

@@ -65,11 +65,13 @@ tests of `test/string_functions.test.ts` run it end to end, the exception of eac
 
 ### Compiler status
 
-Compiled for `to_upper`, `to_lower`, `to_mixed`, `from_mixed`, `find` and `replace` (step 9 of the milestone): every
-parameter and every kind of argument named above, but regular expressions. A call is a function literal where an
-argument is more than a literal or a data object, which evaluates the steps 1 to 3 in turn; the runtime converts and
-checks (`abap.MustToMixed`, `abap.MustFromMixed`, `abap.MustFindIn`, `abap.MustReplaceSub`, `abap.MustReplaceAt`). A method call inside an arithmetic expression is
-not compiled yet, as anywhere else in arithmetic; a built-in function there is.
+Compiled for `to_upper`, `to_lower`, `to_mixed`, `from_mixed`, `find`, `replace`, `cmax`, `cmin` and `distance`
+(step 9 of the milestone): every parameter and every kind of argument named above, but regular expressions. A call is
+a function literal where an argument is more than a literal or a data object, which evaluates the steps 1 to 3 in
+turn; the runtime converts and checks (`abap.MustToMixed`, `abap.MustFromMixed`, `abap.MustFindIn`,
+`abap.MustReplaceSub`, `abap.MustReplaceAt`, `abap.MustDistance`). A method call inside an arithmetic expression is
+not compiled yet, as anywhere else in arithmetic, and neither are the functions of this list; the numeric and the
+length functions there are.
 
 ## Case mapping
 
@@ -250,11 +252,16 @@ length times twice `max`, plus the length of the longer text.
 
 ### Compiler status
 
-`strlen` is compiled as an operand of arithmetic expressions and comparisons and as the source of a move; the others
-wait for step 9 of the milestone. Their arguments are evaluated as [the call of a built-in
-function](#the-order-of-evaluation) says, `cmax` and `cmin` included: a template or a call among the arguments raises
-before a subfield outside its field, wherever the two are written, and `max` of `distance` is calculated after the
-texts.
+Compiled (step 9 of the milestone). `strlen`, `numofchar`, `charlen` and `xstrlen` are functions of arithmetic
+expressions, as `abs` is: in moves, calculations, comparisons, `CASE`, `DO … TIMES` and wherever else an arithmetic
+expression is compiled, of every kind of operand ([above](#calling-a-built-in-function)), byte-like ones for `xstrlen`
+but `&&`. As the right operand of a string, byte or bit operator they stay refused
+([comparison.md](comparison.md#a-numeric-function-as-the-right-operand)). `cmax`, `cmin` and `distance` take every
+kind of argument as the other string functions do, a constructor expression of another type among those of `cmax` and
+`cmin` as its template gives it (`abap.MustEmbed`). Their arguments are evaluated as [the call of a built-in
+function](#the-order-of-evaluation) says: a template or a call among the arguments raises before a subfield outside its
+field, wherever the two are written, and `max` of `distance` is calculated after the texts. Every cell of the three
+tables passes end to end.
 
 ## Parts and rearrangements
 

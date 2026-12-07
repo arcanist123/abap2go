@@ -3,10 +3,12 @@ import * as assert from "node:assert/strict";
 import { classrun, run } from "./harness";
 
 // The string functions to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) and replace( ), TRANSLATE ... TO
-// UPPER CASE and TO LOWER CASE, and the call of a built-in function in general (docs/spec/functions.md, "Calling a
-// built-in function" and "Case mapping"). The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv and
-// replace_functions.tsv run them for every kind of operand; these tests run them in the positions the compiler's own
-// source uses, and with calls that change the operands after them.
+// UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), and the call of a built-in
+// function in general (docs/spec/functions.md, "Calling a built-in function", "Case mapping" and "Lengths and character
+// order"). The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv, replace_functions.tsv,
+// length_functions.tsv, extremum_functions.tsv and distance.tsv run them for data objects and subfields; these tests
+// run them with the other kinds of operand, in the positions the compiler's own source uses, and with calls that
+// change the operands after them.
 
 test("string functions in moves, comparisons and APPEND", () => {
   const result = run("prog", `REPORT zprobe.
@@ -259,6 +261,125 @@ TRY.
 ENDTRY.`));
   assert.deepEqual(result, {
     stdout: "abCDEfgh\nabcdefgH\n[MIXED ]\nNAME/text\nrange abcdefgH\n",
+  });
+});
+
+const probe = (main: string) => classrun(main).replace(`    INTERFACES if_oo_adt_classrun.`, `    INTERFACES if_oo_adt_classrun.
+    CLASS-METHODS m IMPORTING v TYPE string CHANGING c TYPE string RETURNING VALUE(r) TYPE string.`)
+  .replace(`  METHOD if_oo_adt_classrun~main.`, `  METHOD m.
+    c = v.
+    r = \`n\`.
+  ENDMETHOD.
+  METHOD if_oo_adt_classrun~main.`);
+
+test("the length functions of every kind of operand, in moves, calculations, comparisons and CASE", () => {
+  const result = run("clas", probe(`DATA s TYPE string VALUE \`ab  \`.
+DATA c TYPE c LENGTH 6 VALUE 'xyz'.
+DATA x TYPE x LENGTH 3 VALUE '0A0B0C'.
+DATA xs TYPE xstring VALUE '0102'.
+DATA o TYPE i VALUE 1.
+DATA k TYPE i.
+DATA r TYPE string.
+DATA t TYPE string.
+k = numofchar( s ).
+r = |{ k }|.
+k = charlen( c ).
+r = |{ r } { k }|.
+k = numofchar( |{ s }{ c }| ).
+r = |{ r } { k }|.
+k = strlen( s && \`.\` ).
+r = |{ r } { k }|.
+k = numofchar( to_upper( s ) ).
+r = |{ r } { k }|.
+k = charlen( c+o(2) ).
+r = |{ r } { k }|.
+k = strlen( zcl_probe=>m( EXPORTING v = \`abc\` CHANGING c = t ) ).
+out->write( |{ r } { k }| ).
+k = xstrlen( x ).
+r = |{ k }|.
+k = xstrlen( xs ).
+r = |{ r } { k }|.
+k = xstrlen( x+o ).
+r = |{ r } { k }|.
+k = xstrlen( CONV xstring( x ) ).
+r = |{ r } { k }|.
+k = numofchar( s ) + charlen( c ) * 10 - xstrlen( xs ).
+out->write( |{ r } { k }| ).
+IF numofchar( s ) = 2 AND xstrlen( xs ) < 3 AND charlen( s ) IS NOT INITIAL AND numofchar( c ) BETWEEN 3 AND 4.
+  out->write( \`compared\` ).
+ENDIF.
+CASE xstrlen( x ).
+  WHEN 3.
+    out->write( \`three\` ).
+ENDCASE.
+TRY.
+    k = numofchar( c+o(9) ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.`));
+  assert.deepEqual(result, { stdout: "2 1 7 5 2 1 1\n3 2 2 3 10\ncompared\nthree\nrange\n" });
+});
+
+test("cmax( ), cmin( ) and distance( ): every kind of argument, the order of evaluation and the exceptions", () => {
+  const result = run("clas", probe(`DATA s TYPE string VALUE \`b \`.
+DATA c TYPE c LENGTH 4 VALUE 'b'.
+DATA i TYPE i VALUE -12.
+DATA o TYPE i VALUE 9.
+DATA z TYPE i.
+DATA bad TYPE string VALUE \`abc\`.
+DATA k TYPE i.
+DATA r TYPE string.
+r = cmax( val1 = s val2 = c ).
+out->write( |[{ r }]| ).
+r = cmin( val2 = c val1 = s val3 = to_upper( s ) ).
+out->write( |[{ r }]| ).
+out->write( cmax( val1 = |{ i }| val2 = CONV i( i ) val3 = \`-1\` ) ).
+out->write( cmin( val1 = CONV int8( 7 ) val2 = c && \`x\` ) ).
+k = distance( val1 = s val2 = c ).
+r = |{ k }|.
+k = distance( val1 = \`kitten\` val2 = \`sitting\` max = 1 + 1 ).
+r = |{ r } { k }|.
+k = distance( val1 = to_upper( \`abc\` ) val2 = |abd| ).
+out->write( |{ r } { k }| ).
+IF distance( val1 = s val2 = c ) = 1 AND cmax( val1 = s val2 = c ) = \`b \`.
+  out->write( \`compared\` ).
+ENDIF.
+k = distance( val1 = s val2 = zcl_probe=>m( EXPORTING v = \`xyz\` CHANGING c = s ) ).
+r = cmax( val1 = s val2 = zcl_probe=>m( EXPORTING v = \`a\` CHANGING c = s ) ).
+out->write( |{ k } { r }| ).
+TRY.
+    k = distance( val1 = s val2 = c max = 0 ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`max 0\` ).
+ENDTRY.
+TRY.
+    k = distance( val1 = s val2 = c max = bad ).
+  CATCH cx_sy_conversion_no_number.
+    out->write( \`max no number\` ).
+ENDTRY.
+TRY.
+    k = distance( val1 = c+o val2 = |{ 1 / z }| ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+TRY.
+    k = distance( max = 1 / z val1 = c+o val2 = s ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+TRY.
+    r = cmin( val1 = c+o val2 = |{ 1 / z }| ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "[b ]\n[B ]\n-12\n7\n1 2 3\ncompared\n3 n\nmax 0\nmax no number\nzero divide\nrange\nzero divide\n",
   });
 });
 

@@ -227,7 +227,8 @@ For the numeric functions the argument decides the type of the result, per the k
 
 | Function | Argument | Type of the result |
 |---|---|---|
-| `strlen( )` | `c`, `n`, `d`, `t`, `string` | `i` |
+| `strlen( )`, `numofchar( )`, `charlen( )` | `c`, `n`, `d`, `t`, `string` | `i` |
+| `xstrlen( )` | `x`, `xstring` | `i` |
 | `abs( )` | `i`, `b`, `s`, `d`, `t`, `x`, `xstring` | `i` |
 | `abs( )` | `int8`, `p`, `f`, `decfloat16`, `decfloat34` | that of the argument (decimal floating point: compared in `decfloat34`) |
 | `abs( )` | `c`, `n`, `string` | `p` |
@@ -256,8 +257,8 @@ For the numeric functions the argument decides the type of the result, per the k
   expression is (see *Logical expressions*): with `x` below the lower bound, the function in the upper bound of
   `BETWEEN` is not called.
 
-**Arithmetic expressions.** `ipow( )`, and any of the functions above but `strlen( )` of an arithmetic expression or
-of another function,
+**Arithmetic expressions.** `ipow( )`, and any of the functions above but the length functions of an arithmetic
+expression or of another function,
 are arithmetic expressions: the rules of *Arithmetic expressions as operands* apply, so `ipow( base = i exp = 2 ) =
 c` is a syntax error, and `abs( i_min + 0 ) > int8_0` and `abs( abs( i_min ) ) > int8_0` are calculated in `int8`
 without an overflow. The same holds for any function when the other side, or another operand of the `BETWEEN`, is an

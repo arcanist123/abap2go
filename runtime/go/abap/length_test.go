@@ -1,6 +1,7 @@
 package abap
 
 import (
+	"errors"
 	"math/rand/v2"
 	"regexp"
 	"strconv"
@@ -199,4 +200,22 @@ func TestDistanceBand(t *testing.T) {
 	if got, err := DistanceMax(long, FromUTF8(strings.Repeat("b", 100000)), TypeI, int32(5)); err != nil || got != 5 {
 		t.Errorf("long distance with max: %d %v", got, err)
 	}
+}
+
+// TestMustDistance checks what the compiler leaves to the runtime: no max, max converted to i, and max 0 or less.
+func TestMustDistance(t *testing.T) {
+	a, b := FromUTF8("kitten"), FromUTF8("sitting")
+	if r := MustDistance(a, b, IntArgument{}); r != 3 {
+		t.Errorf("distance( ) without max gives %d", r)
+	}
+	if r := MustDistance(a, b, IntArg(TypeString, FromUTF8("2"))); r != 2 {
+		t.Errorf("distance( ) with max `2` gives %d", r)
+	}
+	defer func() {
+		var e *Exception
+		if err, ok := recover().(error); !ok || !errors.As(err, &e) || e.Class != CxStrgParVal {
+			t.Errorf("distance( ) with max 0 does not raise %s", CxStrgParVal)
+		}
+	}()
+	MustDistance(a, b, IntArg(TypeI, int32(0)))
 }
