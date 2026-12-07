@@ -752,7 +752,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      included, are still refused. The tests that moved a string into a variable only to write it write the string
      itself; those that write the result of a move to `string` keep the move, as it is what they check (a template
      formats a number otherwise, `-42` instead of `42-`)
-8. [ ] **Arithmetic and predicates**
+8. [x] **Arithmetic and predicates** (done 2026-12-07)
    - [x] `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and the rest of `calculation_contexts.tsv` (2026-12-07): `ADD a TO r`,
      `SUBTRACT a FROM r`, `MULTIPLY r BY a` and `DIVIDE r BY a` as `r += a`, `-=`, `*=` and `/=` (the obsolete forms of
      `ADD` with `THEN … UNTIL` refused), and `sign( )`, `ceil( )`, `floor( )`, `trunc( )`, `frac( )`, `round( )`,
@@ -779,9 +779,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      and 2,219 of `comparison.tsv`), but for those of `comparison_predicate.tsv` that wait for the string and byte
      operators (below); the cells of `describe_targets.tsv` and `utclong_diff_targets.tsv` with them come with steps
      9 and 10
-   - [ ] `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
+   - [x] `IS INITIAL`, the string operators with `sy-fdpos`, the byte and bit operators, `boolc( )` and `xsdbool( )`:
      all of `comparison_expr.tsv` and `comparison_predicate*.tsv` except `IN` (the checks of fork #4 to #6 are not
-     ported to layer 2: invalid code is undefined since 2026-11-29)
+     ported to layer 2: invalid code is undefined since 2026-11-29); done 2026-12-07, the cells left need functions
+     of step 9
      - [x] the string, byte and bit operators and `sy-fdpos` (2026-12-07): `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`,
        `NP`, `BYTE-CO` … `BYTE-NS`, `O`, `Z` and `M` between two operands of a comparison, as conditions of kind
        `operate` (`abap.MustOperate`, which sets `sy-fdpos` for the string and byte operators), and `sy-fdpos` as a
