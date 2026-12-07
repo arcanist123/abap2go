@@ -800,14 +800,16 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
        object is a source (moves, inline declarations, comparisons, templates), of type `string` and `c` of length 1,
        written as `abap.Truth` of the condition, `X` or a blank. End to end, none differs: `comparison_expr.tsv`
        passes 1,353 of its cells (1,348 before); the three left need `utclong_current( )` (step 9)
-9. [ ] **Built-in functions and string statements**: every function and statement of
+9. [x] **Built-in functions and string statements** (done 2026-12-07): every function and statement of
    [spec/functions.md](spec/functions.md) compiled, its 30 tables end to end. Inventory (2026-12-07): the
    specification and the cells exist and pass on the generic path (step 4); end to end 618 of their 65,866 cells pass.
    Compiled so far: `strlen( )` of a data object, `to_upper( )` and `to_lower( )` of a `string`, `find( val sub
    [off] )`, `replace( val sub with [occ] )` and `SPLIT s AT sep INTO TABLE itab`, all with operands of type
    `string` only. abaplint refuses none of their cells since 2.120.137 (fork #95 and #97, #96 since 2.120.128):
    `case_functions.tsv` 808 and `utclong_add_functions.tsv` 5 are no longer pending but unsupported. Each item
-   below brings its tables end to end, as in step 8
+   below brings its tables end to end, as in step 8. Done: every cell of the tables passes end to end but the 439 of
+   `escape_functions.tsv` with a character no text of a program holds, which stay on the generic path with
+   `escape_units.tsv`
    - [x] the call of a built-in function in general (2026-12-07): [spec/functions.md](spec/functions.md), "Calling a
      built-in function": named arguments in any order and a single unnamed one as `val`, text arguments of `c`, `n`,
      `d`, `t` and `string` (a flat one without its trailing blanks), numeric arguments of every elementary type and
@@ -889,13 +891,33 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      exceptions. The operands of `FIND` and `REPLACE` in their own order (docs/spec/functions.md, "The order of the
      operands of `FIND` and `REPLACE`"): calls and subfields where they stand, expressions waiting until the next call,
      the data objects read last, the results in a fixed order; `OFFSET` and `LENGTH` also take a calculation
-   - [ ] escaping: `escape( )` in every format (`escape_functions.tsv` 0 of 2,464; `escape_units.tsv` stays on the
-     generic path)
-   - [ ] bits: `bit-set( )`, `boolx( )`, `SET BIT`, `GET BIT` (`bit_functions.tsv` 0 of 155, `bit_statement.tsv` 0 of
-     743)
-   - [ ] time stamps: `utclong_add( )`, `utclong_diff( )`, `utclong_current( )` (`utclong_add_functions.tsv` 0 of
-     1,537, `utclong_diff_functions.tsv` 0 of 202, `utclong_diff_targets.tsv` 0 of 84, and
-     the three cells left of `comparison_expr.tsv`)
+   - [x] escaping (2026-12-07): `escape( )` in every format, as a string function in every position of one
+     (`abap.MustEscape`), `format` of type `i`, also a constant of `CL_ABAP_FORMAT`, which the built-in library has
+     now with its constants `E_*`. End to end, none differs: `escape_functions.tsv` passes 2,025 of its 2,464 cells
+     (0 before); the other 439 hold U+0000, U+FEFF or half a pair of surrogates in an operand, which no text of a
+     program holds, and stay on the generic path with `escape_units.tsv`. The runner of the table writes such
+     operands with a string template and the results in the notation of the table. `test/string_functions.test.ts`
+     runs the other kinds of argument and the exceptions
+   - [x] bits (2026-12-07): `bit-set( )` and `boolx( )` as string functions of type `xstring` in every position of one
+     (`abap.MustBitSet`, `abap.MustBoolx`; the condition of `boolx( )` before `bit`), and `SET BIT` and `GET BIT` of a
+     variable, a component or a subfield of type `x` or `xstring`, as statements of kind `set_bit` and `get_bit`
+     (`ZABAP2G_IR`; `abap.MustSetBit`, `abap.MustGetBit`, which set `sy-subrc`). Their operands are data objects,
+     literals, constants or subfields; a call or a calculation as an operand is refused. The subfields are checked
+     before anything is converted, the sources in the order written, then the target (docs/spec/functions.md, "The
+     order of the operands of `SET BIT` and `GET BIT`"). End to end, none differs: `bit_functions.tsv` passes all of
+     its 155 cells, `bit_statement.tsv` all 743 (0 of each before); `test/string_functions.test.ts` runs the other
+     kinds of operand, the order of the subfields and the runtime errors
+   - [x] time stamps (2026-12-07): `utclong_add( )`, `utclong_diff( )` and `utclong_current( )` as string functions
+     of type `utclong` and `decfloat34` in every position of one (`abap.MustUtclongAdd`, `abap.UtclongDiff`,
+     `abap.UtclongCurrent`). `val`, `high` and `low` take a data object, a function or a call of type `utclong`; `days`
+     and `hours` an elementary data object, a subfield or a calculation of type `i`, `minutes` and `seconds` an
+     elementary data object or a subfield, converted and added in the order `days`, `hours`, `minutes`, `seconds` by
+     the runtime. Refused for now: a calculation as `minutes` or `seconds` (a numeric expression position of type
+     `int8` or `decfloat34`) and `utclong_diff( )` inside a calculation, as every function call there but the numeric
+     functions. End to end, none differs: `utclong_add_functions.tsv` passes all of its 1,537 cells,
+     `utclong_diff_functions.tsv` all 202 and `utclong_diff_targets.tsv` all 84 (0 of each before), `comparison_expr.tsv`
+     all 1,356 (1,353); `test/string_functions.test.ts` runs the other kinds of argument, nesting, the order of the
+     steps and the exceptions
 10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i`,
     `DESCRIBE FIELD`
 11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off

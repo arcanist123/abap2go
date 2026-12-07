@@ -100,3 +100,44 @@ func GetBit(v string, pos IntArgument) (int32, int32, error) {
 	}
 	return int32(v[(p-1)/8]>>uint(7-(p-1)%8)) & 1, 0, nil
 }
+
+// MustBitSet is bit-set( n ) for generated code; an error panics.
+func MustBitSet(n IntArgument) string {
+	r, err := BitSet(n)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustBoolx is boolx( bool = cond bit = n ) for generated code, the condition evaluated before n is read
+// (docs/spec/functions.md, "Calling a built-in function"); an error panics.
+func MustBoolx(cond bool, n IntArgument) string {
+	r, err := Boolx(cond, n)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustSetBit is SET BIT pos OF v [TO val] for generated code: the new value of v, and sy-subrc set. A runtime error
+// panics. The subfields of the statement are checked before (docs/spec/functions.md, "Bits").
+func MustSetBit(sy *Sy, v string, pos, val IntArgument) string {
+	r, rc, err := SetBit(v, pos, val)
+	if err != nil {
+		panic(err)
+	}
+	sy.Subrc = rc
+	return r
+}
+
+// MustGetBit is GET BIT pos OF v INTO r for generated code: the bit, which the caller assigns to r, and sy-subrc set.
+// A runtime error panics.
+func MustGetBit(sy *Sy, v string, pos IntArgument) int32 {
+	bit, rc, err := GetBit(v, pos)
+	if err != nil {
+		panic(err)
+	}
+	sy.Subrc = rc
+	return bit
+}

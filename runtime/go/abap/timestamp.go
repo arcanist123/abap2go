@@ -126,6 +126,15 @@ func UtclongAdd(v Utclong, days, hours, minutes, seconds IntArgument) (Utclong, 
 	return Utclong(t + 1), nil
 }
 
+// MustUtclongAdd is utclong_add( ) for generated code: an argument not given is IntArgument{}; an error panics.
+func MustUtclongAdd(v Utclong, days, hours, minutes, seconds IntArgument) Utclong {
+	r, err := UtclongAdd(v, days, hours, minutes, seconds)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
 // UtclongDiff is utclong_diff( high = a low = b ): the exact difference in seconds as a decfloat34, positive if a is
 // later, with the fraction as short as it can be written and no exponent above 0 (86400 and 0.1, not 8.64E+4).
 func UtclongDiff(high, low Utclong) Decfloat {

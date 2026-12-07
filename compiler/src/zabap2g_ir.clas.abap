@@ -64,6 +64,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! calculated with the i it is converted to). They are evaluated as docs/spec/functions.md, "Calling a built-in
     "! function", says: calls, functions, templates and chains first, also those inside a calculation, in the order
     "! written; then the subfields; then the calculations; the function converts its numbers and checks them.
+    "! bit-set( n ) and boolx( bool = cond bit = n ) are string functions of type xstring, name bit_set and boolx: bit
+    "! a data object of an elementary type, bool a truth value (value boolx) whose condition is evaluated first.
+    "! utclong_add( ) and utclong_current( ) are string functions of type utclong, utclong_diff( ) one of type
+    "! decfloat34: val, high and low a source of type utclong, days and hours of a numeric expression position of type
+    "! i, minutes and seconds elementary (docs/spec/functions.md, "Time stamps"); utclong_current( ) has no arguments.
     "! A truth value is boolc( cond ) (type string) or xsdbool( cond ) (type c of length 1), kind truth: X where the
     "! row condition of the conditions holds, a blank otherwise; value the name of the function.
     TYPES BEGIN OF ty_source.
@@ -131,6 +136,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   variable is a variable, a component or a subfield of type c, n, d, t or string, value character-like.
     "! - overlay: OVERLAY variable WITH value [ONLY target], target 0 without ONLY; sets sy-subrc. variable as for
     "!   condense, value and target character-like.
+    "! - set_bit: SET BIT value OF variable [TO target], target 0 without TO; get_bit: GET BIT value OF target INTO
+    "!   variable. variable of set_bit and target of get_bit (the byte string) of type x or xstring; value and the
+    "!   target of set_bit data objects of an elementary type, the variable of get_bit elementary. Set sy-subrc
+    "!   (docs/spec/functions.md, "Bits").
     "! - shift: SHIFT variable, by options: by for BY value PLACES (value 0 for none, one place), up_to for UP TO value,
     "!   deleting for LEFT DELETING LEADING value or RIGHT DELETING TRAILING value; and right, circular and byte for
     "!   RIGHT, CIRCULAR and IN BYTE MODE. variable as for condense, or of type x or xstring with byte; value of

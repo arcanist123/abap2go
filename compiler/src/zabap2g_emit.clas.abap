@@ -392,11 +392,20 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING option    TYPE string
       RETURNING VALUE(go) TYPE string.
 
+    "! The source id as an abap.IntArgument, the argument of a numeric expression position of type i: a data object
+    "! or a subfield, its value with its type. Its subfield is computed before.
+    CLASS-METHODS int_argument
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
     "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustToMixed,
     "! abap.MustFromMixed, abap.MustFindIn, abap.MustReplaceSub, abap.MustReplaceAt, abap.CMax, abap.CMin,
     "! abap.MustDistance, abap.MustSubstring, abap.MustSubstringSearch, abap.MustRepeat, abap.Reverse,
     "! abap.MustInsert, abap.Condense, abap.TranslateFunction, abap.MustShiftPlaces, abap.MustShiftCircular,
-    "! abap.ShiftSub or abap.MustSegment of its arguments. Where an
+    "! abap.ShiftSub, abap.MustSegment, abap.MustEscape, abap.MustBitSet, abap.MustBoolx, abap.MustUtclongAdd,
+    "! abap.UtclongDiff or abap.UtclongCurrent of its arguments. Where an
     "! argument is more than a literal or a data object, a function literal evaluates them in the order of docs/spec/functions.md, "Calling a built-in function":
     "! calls, functions, templates and chains in the order written, those inside a calculation too; then the
     "! subfields; then the calculations, each into an i.
@@ -938,6 +947,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `transfer`.
         hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      WHEN `set_bit` OR `get_bit`.
+        " the subfields before the conversions: the sources in the order written, pos, then val of SET BIT or
+        " byte_string of GET BIT, then the target (docs/spec/functions.md, "Bits")
+        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+        hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
+        hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
       WHEN `concatenate`.
         " the subfields: the result, the separator, then the operands in the order written
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
@@ -1074,6 +1089,23 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `condense` OR `translate_using` OR `overlay` OR `shift`.
         go = characters( EXPORTING ir = ir statement = statement CHANGING state = state ).
         line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `set_bit`.
+        value = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+        go = int_argument( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        IF statement-target = 0.
+          line = `abap.IntArgument{}`.
+        ELSE.
+          line = int_argument( EXPORTING ir = ir id = statement-target CHANGING state = state ).
+        ENDIF.
+        go = |abap.MustSetBit(&session.Sy, { value }, { go }, { line })|.
+        line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `get_bit`.
+        value = operand_at( EXPORTING ir = ir id = statement-target CHANGING state = state ).
+        go = int_argument( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        go = |abap.TypeI, abap.MustGetBit(&session.Sy, { value }, { go })|.
+        line = store( EXPORTING ir = ir target = statement-variable fn = `Move` args = go CHANGING state = state ).
         APPEND line TO lines.
       WHEN `concatenate` OR `split`.
         joining( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
@@ -2834,6 +2866,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD int_argument.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE string.
+    DATA type_value TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    value = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+    IF source-kind <> `substring` AND source-type = `i`.
+      go = |abap.IntArg(abap.TypeI, { value })|.
+    ELSE.
+      type_value = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
+      go = |abap.IntArg({ type_value }, { value })|.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD string_function.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA value TYPE zabap2g_ir=>ty_source.
@@ -2867,6 +2914,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA from_text TYPE string VALUE `abap.Blank`.
     DATA to_text TYPE string VALUE `abap.Blank`.
     DATA index_value TYPE string VALUE `abap.IntArgument{}`.
+    DATA format TYPE string.
+    DATA bit TYPE string VALUE `abap.IntArgument{}`.
+    DATA cond TYPE string.
+    DATA days TYPE string VALUE `abap.IntArgument{}`.
+    DATA hours TYPE string VALUE `abap.IntArgument{}`.
+    DATA minutes TYPE string VALUE `abap.IntArgument{}`.
+    DATA seconds TYPE string VALUE `abap.IntArgument{}`.
+    DATA high TYPE string.
+    DATA low TYPE string.
     DATA delim TYPE string VALUE `abap.Blank`.
     DATA limits TYPE string VALUE `false`.
     DATA text1 TYPE string.
@@ -2890,6 +2946,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
         WHEN `calculation`.
           hoist_calls( EXPORTING ir = ir id = value-expression CHANGING state = state lines = body ).
         WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
+        WHEN `truth`.
+          " the condition of boolx( ), a Go bool
+          state-count = state-count + 1.
+          go_value = |fa{ state-count }|.
+          line = condition( EXPORTING ir = ir id = value-condition CHANGING state = state ).
+          line = |{ go_value } := { line }|.
+          APPEND line TO body.
         WHEN OTHERS.
           hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = body ).
           state-count = state-count + 1.
@@ -2939,7 +3002,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
       ENDIF.
       CASE kind.
-        WHEN `off` OR `len` OR `occ` OR `min` OR `max` OR `places` OR `circular` OR `index`.
+        WHEN `bool`.
+          cond = go_value.
+        WHEN `high`.
+          high = go_value.
+        WHEN `low`.
+          low = go_value.
+        WHEN `off` OR `len` OR `occ` OR `min` OR `max` OR `places` OR `circular` OR `index` OR `format` OR `bit`
+            OR `days` OR `hours` OR `minutes` OR `seconds`.
           IF value-kind = `calculation` OR ( value-kind <> `substring` AND value-type = `i` ).
             go_value = |abap.IntArg(abap.TypeI, { go_value })|.
           ELSE.
@@ -2960,6 +3030,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
               circular = go_value.
             WHEN `index`.
               index_value = go_value.
+            WHEN `format`.
+              format = go_value.
+            WHEN `bit`.
+              bit = go_value.
+            WHEN `days`.
+              days = go_value.
+            WHEN `hours`.
+              hours = go_value.
+            WHEN `minutes`.
+              minutes = go_value.
+            WHEN `seconds`.
+              seconds = go_value.
             WHEN OTHERS.
               occ = go_value.
           ENDCASE.
@@ -3043,6 +3125,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `distance`.
         go = |abap.MustDistance({ text1 }, { text2 }, { maximum })|.
         result_type = `int32`.
+      WHEN `bit_set`.
+        go = |abap.MustBitSet({ bit })|.
+      WHEN `boolx`.
+        go = |abap.MustBoolx({ cond }, { bit })|.
+      WHEN `utclong_add`.
+        " the steps in the order days, hours, minutes, seconds, whatever the order written
+        go = |abap.MustUtclongAdd({ val }, { days }, { hours }, { minutes }, { seconds })|.
+        result_type = `abap.Utclong`.
+      WHEN `utclong_diff`.
+        go = |abap.UtclongDiff({ high }, { low })|.
+        result_type = `abap.Decfloat`.
+      WHEN `utclong_current`.
+        go = `abap.UtclongCurrent()`.
+        result_type = `abap.Utclong`.
       WHEN `cmax`.
         go = |abap.CMax({ texts })|.
       WHEN `cmin`.
@@ -3073,6 +3169,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
             go = |abap.MustSubstringSearch(abap.SubstringTo, { val }, { sub }, { occ }, { len }, { ignore_case })|.
           WHEN `repeat`.
             go = |abap.MustRepeat({ val }, { occ })|.
+          WHEN `escape`.
+            go = |abap.MustEscape({ val }, { format })|.
           WHEN `reverse`.
             go = |abap.Reverse({ val })|.
           WHEN `insert`.

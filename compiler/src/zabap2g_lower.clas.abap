@@ -218,6 +218,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! SET BIT pos OF byte_string [TO val] and GET BIT pos OF byte_string INTO val (docs/spec/functions.md, "Bits"):
+    "! byte_string a variable, a component or a subfield of type x or xstring; pos and the val of SET BIT a literal, a
+    "! constant, a data object or a subfield of an elementary type; the val of GET BIT a variable, a component or a
+    "! subfield of an elementary type. Other operands are not compiled yet.
+    CLASS-METHODS bit_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
     "! CONCATENATE dobj1 dobj2 ... INTO result and SPLIT dobj AT sep INTO result1 result2 ... (docs/spec/functions.md,
     "! "Joining and splitting"), in character and in byte mode: the operands, the separator and the results character-like,
     "! c, n, d, t or string, in byte mode x or xstring; each result a variable, a component or a subfield. The operands
@@ -582,6 +593,18 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 statement TYPE i
                 node      TYPE i
                 name      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! bit-set( n ) or boolx( bool = cond bit = n ) at node, a Source of the name's tokens, the parenthesis and the
+    "! arguments (docs/spec/functions.md, "Bits"), as a source of kind string_function of type xstring, name bit_set
+    "! or boolx: its arguments in the order written, bit a data object of an elementary type, bool a source of kind
+    "! truth. 0 with a finding when an argument is not compiled.
+    CLASS-METHODS bit_function
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
@@ -1118,14 +1141,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ), distance( ),
     "! substring( ), substring_from( ), substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( ),
     "! insert( ), condense( ), shift_left( ), shift_right( ), translate( ), segment( ), find_end( ), find_any_of( ),
-    "! find_any_not_of( ), count( ), count_any_of( ), count_any_not_of( ), or as the predicate of a condition
+    "! find_any_not_of( ), count( ), count_any_of( ), count_any_not_of( ), escape( ), utclong_add( ), utclong_diff( ),
+    "! utclong_current( ), or as the predicate of a condition
     "! contains( ), contains_any_of( ) or contains_any_not_of( ) (docs/spec/functions.md, "Calling a built-in
     "! function"), the call of the built-in function name at
     "! node, as a source of kind string_function: its arguments in the order written, each with its parameter as its
-    "! kind; of type i, string, or bool for a predicate function. val, sub, start, end, with, sep, space, del, from, to
+    "! kind; of type i, string, utclong, decfloat34 for utclong_diff( ), or bool for a predicate function. The val of
+    "! utclong_add( ) and high and low of utclong_diff( ) are a source of type utclong; days and hours an elementary
+    "! source or a calculation of type i, minutes and seconds an elementary source. val, sub, start, end, with, sep, space, del, from, to
     "! and val1 to val9 are of type c, n, d, t or string, case too, and
     "! val1 to val9 of cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min,
-    "! max, places, circular and index are an
+    "! max, places, circular, index and format are an
     "! elementary source or a calculation of type i. 0 with a finding at the statement for regular
     "! expressions, for replace( ) with sub and with off or len, and for operands that are not compiled.
     CLASS-METHODS string_function
@@ -1956,6 +1982,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         translate_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Condense` OR `Shift` OR `Overlay`.
         characters_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `SetBit` OR `GetBit`.
+        bit_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Concatenate`.
         joining_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Find` OR `Replace`.
@@ -2857,6 +2885,88 @@ CLASS zabap2g_lower IMPLEMENTATION.
       result-type = `c`.
       result-length = 1.
     ENDIF.
+    id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD bit_function.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA parameter_name TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA value TYPE i.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA truth_source TYPE zabap2g_ir=>ty_source.
+    DATA result TYPE zabap2g_ir=>ty_source.
+    DATA link TYPE i.
+    DATA last TYPE i.
+    DATA entry TYPE zabap2g_ir=>ty_argument.
+
+    id = 0.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    READ TABLE children INTO child INDEX 1.
+    IF upper_text( dump = dump node = child ) = `BIT`.
+      result-name = `bit_set`.
+      parameter_name = `bit`.
+    ELSE.
+      result-name = `boolx`.
+    ENDIF.
+    " the arguments in the order written: the name before = is the parameter of boolx( )
+    LOOP AT children INTO child FROM 2.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        IF word <> `=` AND word <> `(` AND word <> `)` AND word <> `-` AND result-name = `boolx`.
+          parameter_name = to_lower( word ).
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      IF row-kind = `Cond`.
+        CLEAR truth_source.
+        truth_source-condition = condition( EXPORTING dump = dump statement = statement cond = child
+                                            CHANGING ir = ir context = context ).
+        IF truth_source-condition = 0.
+          RETURN.
+        ENDIF.
+        truth_source-kind = `truth`.
+        truth_source-value = `boolx`.
+        truth_source-type = `c`.
+        truth_source-length = 1.
+        value = zabap2g_ir=>add_source( EXPORTING source = truth_source CHANGING ir = ir ).
+      ELSE.
+        value = source( EXPORTING dump = dump statement = statement node = child what = `operand`
+                        CHANGING ir = ir context = context ).
+        IF value = 0.
+          RETURN.
+        ENDIF.
+        " bit is a data object of an elementary type
+        READ TABLE ir-sources INTO operand INDEX value.
+        CASE operand-kind.
+          WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
+          WHEN OTHERS.
+            message = |{ text }: an argument that is not a data object is not compiled yet|.
+            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+        CASE operand-type.
+          WHEN `structure` OR `table` OR `ref` OR ``.
+            message = |{ text }: an argument that is not elementary is not compiled here|.
+            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+      ENDIF.
+      zabap2g_ir=>append_argument( EXPORTING source = value CHANGING ir = ir first = link ).
+      last = lines( ir-arguments ).
+      READ TABLE ir-arguments INTO entry INDEX last.
+      entry-kind = parameter_name.
+      MODIFY ir-arguments FROM entry INDEX last.
+    ENDLOOP.
+    result-kind = `string_function`.
+    result-type = `xstring`.
+    result-arguments = link.
     id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -4865,6 +4975,86 @@ CLASS zabap2g_lower IMPLEMENTATION.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD bit_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA previous TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA id TYPE i.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA byte_string TYPE i.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF row-kind = `SetBit`.
+      statement-kind = `set_bit`.
+    ELSE.
+      statement-kind = `get_bit`.
+    ENDIF.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    " the operands in the order written: pos, then byte_string and val
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        previous = to_upper( word ).
+        CONTINUE.
+      ENDIF.
+      IF row-kind = `Target`.
+        id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+      ELSE.
+        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
+                     CHANGING ir = ir context = context ).
+      ENDIF.
+      IF id = 0.
+        RETURN.
+      ENDIF.
+      READ TABLE ir-sources INTO operand INDEX id.
+      CASE previous.
+        WHEN `BIT`.
+          statement-value = id.
+        WHEN `OF`.
+          byte_string = id.
+        WHEN OTHERS.
+          statement-target = id.
+      ENDCASE.
+      " byte_string is byte-like, the others elementary; each a data object
+      IF previous = `OF`.
+        IF operand-type <> `x` AND operand-type <> `xstring`.
+          message = |{ text }: a byte string of type { operand-type } is not compiled here|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+      ELSE.
+        CASE operand-type.
+          WHEN `structure` OR `table` OR `ref` OR ``.
+            message = |{ text }: an operand that is not elementary is not compiled here|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+      ENDIF.
+      CASE operand-kind.
+        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
+        WHEN OTHERS.
+          message = |{ text }: an operand that is not a data object is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+      ENDCASE.
+    ENDLOOP.
+    " variable: the data object the statement changes, byte_string of SET BIT or val of GET BIT
+    IF statement-kind = `set_bit`.
+      statement-variable = byte_string.
+    ELSE.
+      statement-variable = statement-target.
+      statement-target = byte_string.
+    ENDIF.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
   METHOD dataset_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA child TYPE i.
@@ -5567,7 +5757,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
             OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
             OR `shift_right` OR `translate` OR `segment` OR `find_end` OR `find_any_of` OR `find_any_not_of`
-            OR `count` OR `count_any_of` OR `count_any_not_of`.
+            OR `count` OR `count_any_of` OR `count_any_not_of` OR `escape`.
           id = string_function( EXPORTING dump = dump statement = statement node = node name = name
                                 CHANGING ir = ir context = context ).
           RETURN.
@@ -6247,13 +6437,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
                         CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
+    " bit-set( n ) and boolx( bool = cond bit = n ): tokens of the Source, not a call
+    IF lines( children ) = 6 OR lines( children ) = 9.
+      READ TABLE children INTO operator INDEX 1.
+      READ TABLE dump-nodes INTO row INDEX operator.
+      upper = upper_text( dump = dump node = operator ).
+      IF row-level = `token` AND ( upper = `BIT` OR upper = `BOOLX` ).
+        id = bit_function( EXPORTING dump = dump statement = statement node = inner CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
     name = call_name( dump = dump node = inner ).
     CASE name.
       WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
           OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
           OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
             OR `shift_right` OR `translate` OR `segment` OR `find_end` OR `find_any_of` OR `find_any_not_of`
-            OR `count` OR `count_any_of` OR `count_any_not_of`.
+            OR `count` OR `count_any_of` OR `count_any_not_of` OR `escape` OR `utclong_add` OR `utclong_diff`
+            OR `utclong_current`.
         id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
                               CHANGING ir = ir context = context ).
         RETURN.
@@ -6830,6 +7031,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA last TYPE i.
     DATA entry TYPE zabap2g_ir=>ty_argument.
     DATA index TYPE i.
+    DATA stamps TYPE string.
 
     id = 0.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
@@ -6837,6 +7039,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF sy-subrc = 0.
       message = |{ name }( ): a method of the same name hides the built-in function; not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    " utclong_current( ) has no arguments (docs/spec/functions.md, "Time stamps")
+    IF name = `utclong_current`.
+      result-kind = `string_function`.
+      result-name = name.
+      result-type = `utclong`.
+      id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
       RETURN.
     ENDIF.
     " the parameters of the function: character-like texts, numbers of type i and case (docs/spec/functions.md)
@@ -6849,6 +7059,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `count` OR `count_any_of` OR `count_any_not_of`.
         texts = ` val sub `.
         numbers = ` off len `.
+      WHEN `escape`.
+        numbers = ` format `.
       WHEN `contains` OR `contains_any_of` OR `contains_any_not_of`.
         texts = ` val sub start end `.
         numbers = ` off len occ `.
@@ -6883,8 +7095,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `segment`.
         texts = ` val sep space `.
         numbers = ` index `.
+      WHEN `utclong_add`.
+        " the time stamp and the numbers of days and hours (i), minutes (int8) and seconds (decfloat34)
+        texts = ``.
+        stamps = ` val `.
+        numbers = ` days hours minutes seconds `.
+      WHEN `utclong_diff`.
+        texts = ``.
+        stamps = ` high low `.
     ENDCASE.
-    allowed = texts && numbers.
+    allowed = texts && stamps && numbers.
     CASE name.
       WHEN `find` OR `find_end` OR `count` OR `contains` OR `replace` OR `to_mixed` OR `from_mixed`
           OR `substring_from` OR `substring_after` OR `substring_before` OR `substring_to`.
@@ -6938,7 +7158,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       index = index + 1.
       READ TABLE nodes INTO argument INDEX index.
       argument_text = zabap2g_cst=>concat_tokens( dump = dump node = argument ).
-      IF find( val = numbers sub = | { parameter_name } | ) <> -1
+      IF ( parameter_name = `minutes` OR parameter_name = `seconds` )
+          AND is_arithmetic( dump = dump node = argument ) = abap_true.
+        " a numeric expression position of type int8 or decfloat34
+        message = |{ argument_text }: a calculation as the { parameter_name } of { name }( ) is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        failed = abap_true.
+        CONTINUE.
+      ELSEIF find( val = numbers sub = | { parameter_name } | ) <> -1
           AND is_arithmetic( dump = dump node = argument ) = abap_true.
         " a numeric expression position: calculated with the i the value is converted to
         CLEAR calculation.
@@ -6959,7 +7186,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       READ TABLE ir-sources INTO operand INDEX value.
-      IF find( val = texts sub = | { parameter_name } | ) <> -1 OR parameter_name = `case`.
+      IF find( val = stamps sub = | { parameter_name } | ) <> -1.
+        " a time stamp: a data object or a call of type utclong
+        IF operand-type <> `utclong` OR operand-kind = `calculation`.
+          message = |{ argument_text }: a time stamp of type { operand-type } is not compiled here|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          failed = abap_true.
+          CONTINUE.
+        ENDIF.
+      ELSEIF find( val = texts sub = | { parameter_name } | ) <> -1 OR parameter_name = `case`.
         CASE operand-type.
           WHEN `c` OR `n` OR `d` OR `t` OR `string`.
           WHEN OTHERS.
@@ -6998,6 +7233,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         result-type = `i`.
       WHEN `contains` OR `contains_any_of` OR `contains_any_not_of`.
         result-type = `bool`.
+      WHEN `utclong_add`.
+        result-type = `utclong`.
+      WHEN `utclong_diff`.
+        result-type = `decfloat34`.
       WHEN OTHERS.
         result-type = `string`.
     ENDCASE.

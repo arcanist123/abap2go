@@ -108,6 +108,20 @@ func Escape(val string, format int32) (string, error) {
 	return string(out), nil
 }
 
+// MustEscape is escape( val format ) for generated code, val given by CharArgument, format as the call has it. The
+// arguments are evaluated before (docs/spec/functions.md, "Calling a built-in function"). An error panics.
+func MustEscape(val string, format IntArgument) string {
+	f, err := format.value(0)
+	if err != nil {
+		panic(err)
+	}
+	r, err := Escape(val, f)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
 func isUnitHigh(u rune) bool { return u >= 0xD800 && u <= 0xDBFF }
 func isUnitLow(u rune) bool  { return u >= 0xDC00 && u <= 0xDFFF }
 

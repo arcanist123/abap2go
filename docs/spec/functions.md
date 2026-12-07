@@ -872,7 +872,15 @@ as the table says: *HH* upper case, *hh* lower case.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+Compiled (step 9 of the milestone). `escape( )` is a string function in every position of one, its `val` of every
+kind of argument the other string functions take ([above](#calling-a-built-in-function)), `format` a data object of
+type `i`, also a constant such as `cl_abap_format=>e_url` (`abap.MustEscape`). The built-in library has the class
+`CL_ABAP_FORMAT` with its constants `E_*`. abaplint accepts an expression and an operand of another type as `format`
+(arcanist123/abaplint#105); the compiler takes these as it takes `off` of `substring( )`, converted to `i`. Every cell
+of `escape_functions.tsv` passes end to end but those whose operand holds U+0000, U+FEFF or half a pair of
+surrogates, which no text of a program holds (439 of 2,464); they run on the generic path only, as `escape_units.tsv`
+does.
+`test/string_functions.test.ts` runs the other kinds of argument and the exceptions.
 
 ## Bits
 
@@ -937,18 +945,34 @@ first byte, and `a+o` up to the end of `a`.
 `BIT_OFFSET_NOT_POSITIVE`; a `pos` beyond the last bit gives `sy-subrc` 4 and sets `val` to 0; otherwise `val` is the
 bit and `sy-subrc` is 0. `val` is converted from `i` by the conversion table, `c5` takes `   1 `.
 
+### The order of the operands of `SET BIT` and `GET BIT`
+
+Every subfield of the statement is checked before anything is converted or checked: a subfield beyond its field raises
+`CX_SY_RANGE_OUT_OF_BOUNDS` even where `pos` is not a number, is 0 or is beyond the bits. Of two subfields beyond their
+fields, the one checked first is that of the sources, in the order written, then that of the target: for `SET BIT`
+`pos`, then `val`, then `byte_string` (the target, although it is written before `val`); for `GET BIT` `pos`, then
+`byte_string`, then `val`. Then `pos` and `val` are converted and checked as above.
+
 ### Open points
 
 - An argument that is an expression (a calculation, a nested function) and the inline declarations of `GET BIT` are not
   part of the cells. The arguments of `bit-set` and `boolx` are evaluated as [the call of a built-in
-  function](#the-order-of-evaluation) says; the order of the operands of `SET BIT` and `GET BIT` is settled with step 9
-  of the milestone, the declarations with step 6.
+  function](#the-order-of-evaluation) says: the condition of `boolx` before `bit`. The order of the operands of
+  `SET BIT` and `GET BIT` is [above](#the-order-of-the-operands-of-set-bit-and-get-bit); an operand of theirs that is
+  a call or a calculation is not compiled yet.
 - `bit-set( )` and `boolx( )` as operands of the bit operators `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` are
   specified with those operators.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+Compiled (step 9 of the milestone). `bit-set( )` and `boolx( )` are string functions of type `xstring` in every
+position of one, `bit` a literal, a constant, a data object or a subfield of an elementary type, `bool` any condition,
+evaluated before `bit` is read (`abap.MustBitSet`, `abap.MustBoolx`). `SET BIT` and `GET BIT` take a variable, a
+component or a subfield of type `x` or `xstring` as `byte_string`, `pos` and the `val` of `SET BIT` a data object or a
+subfield of an elementary type, and as the `val` of `GET BIT` a variable, a component or a subfield of an elementary
+type, as statements of kind `set_bit` and `get_bit` (`ZABAP2G_IR`; `abap.MustSetBit`, `abap.MustGetBit`, which set
+`sy-subrc`). Every cell of `bit_functions.tsv` (155) and `bit_statement.tsv` (743) passes end to end;
+`test/string_functions.test.ts` runs the other kinds of operand, the order of the subfields and the runtime errors.
 
 ## Time stamps
 
@@ -1039,7 +1063,15 @@ set back, and may give the same value.
   `CX_SY_CONVERSION_NO_DATE_TIME` for it.
 - The time zone does not enter: `CONVERT UTCLONG` and the `TIMEZONE` option of templates shift a time stamp
   ([templates.md](templates.md)), these functions add and subtract only.
+- A calculation as `minutes` or `seconds`, a numeric expression position of type `int8` or `decfloat34`, and
+  `utclong_diff( )` as an operand of a calculation are not compiled yet.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+Compiled (step 9 of the milestone). `utclong_add( )` and `utclong_current( )` are string functions of type `utclong`,
+`utclong_diff( )` one of type `decfloat34`, in every position of one but a calculation (`abap.MustUtclongAdd`,
+`abap.UtclongDiff`, `abap.UtclongCurrent`). `val`, `high` and `low` take a data object, a function or a call of type
+`utclong`; `days` and `hours` an elementary data object, a subfield or a calculation of type `i`; `minutes` and
+`seconds` an elementary data object or a subfield. Every cell of `utclong_add_functions.tsv` (1,537),
+`utclong_diff_functions.tsv` (202) and `utclong_diff_targets.tsv` (84) passes end to end;
+`test/string_functions.test.ts` runs the other kinds of argument, nesting, the order of the steps and the exceptions.

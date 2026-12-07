@@ -5,14 +5,15 @@ import { abapgit, classrun, run } from "./harness";
 // The string functions to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) and replace( ), TRANSLATE ... TO
 // UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), the parts and rearrangements,
 // moving and exchanging characters, and the call of a built-in function in general (docs/spec/functions.md, "Calling a
-// built-in function", "Case mapping", "Lengths and character order", "Parts and rearrangements", "Moving and
-// exchanging characters", "Joining and splitting" and "Search and replace"), with CONCATENATE, SPLIT, segment( ), the
-// search, count and contains functions, FIND and REPLACE. The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv,
-// replace_functions.tsv, length_functions.tsv, extremum_functions.tsv, distance.tsv, parts_functions.tsv,
-// substring_search.tsv and the tables of moving and exchanging characters, of joining and splitting and of search and
-// replace run them for data objects and subfields; these tests
-// run them with the other kinds of operand, in the positions the compiler's own source uses, and with calls that
-// change the operands after them.
+// built-in function", "Case mapping", "Lengths and character order", "Parts and rearrangements", "Moving and exchanging
+// characters", "Joining and splitting", "Search and replace", "Escaping", "Bits" and "Time stamps"), with CONCATENATE,
+// SPLIT, segment( ), the search, count and contains functions, FIND, REPLACE, escape( ), bit-set( ), boolx( ), SET BIT,
+// GET BIT, utclong_add( ), utclong_diff( ) and utclong_current( ). The cells of case_functions.tsv, case_translate.tsv,
+// find_functions.tsv, replace_functions.tsv, length_functions.tsv, extremum_functions.tsv, distance.tsv,
+// parts_functions.tsv, substring_search.tsv, escape_functions.tsv, bit_functions.tsv, bit_statement.tsv, the utclong
+// tables and the tables of moving and exchanging characters, of joining and splitting and of search and replace run
+// them for data objects and subfields; these tests run them with the other kinds of operand, in the positions the
+// compiler's own source uses, and with calls that change the operands after them.
 
 test("string functions in moves, comparisons and APPEND", () => {
   const result = run("prog", `REPORT zprobe.
@@ -597,6 +598,50 @@ ENDTRY.`));
   });
 });
 
+test("escape( ): the formats of CL_ABAP_FORMAT, every kind of argument and the exceptions", () => {
+  const result = run("clas", probe(`CONSTANTS tpl TYPE i VALUE 22.
+DATA s TYPE string VALUE \`<a b>&"\`.
+DATA c TYPE c LENGTH 8 VALUE 'x<y'.
+DATA f TYPE i VALUE 12.
+DATA o TYPE i VALUE 1.
+DATA k TYPE i.
+DATA t TYPE string.
+DATA r TYPE string.
+r = escape( val = s format = cl_abap_format=>e_html_attr ).
+out->write( r ).
+r = |{ escape( val = c format = f ) } [{ escape( val = c+o(2) format = 0 ) }]|.
+out->write( r ).
+out->write( escape( val = to_upper( s ) format = cl_abap_format=>e_url_full ) ).
+out->write( escape( format = tpl val = \`{x}\` ) ).
+k = strlen( escape( val = s format = 12 ) ).
+out->write( |{ k }| ).
+IF escape( val = \`a&b\` format = cl_abap_format=>e_xml_text ) = \`a&amp;b\`.
+  out->write( \`compared\` ).
+ENDIF.
+r = escape( val = zcl_probe=>m( EXPORTING v = \`<\` CHANGING c = t ) && t format = 4 ).
+out->write( r ).
+TRY.
+    r = escape( val = s format = 9 ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`format\` ).
+ENDTRY.
+TRY.
+    r = escape( val = \`\` format = -1 ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`empty\` ).
+ENDTRY.
+TRY.
+    r = escape( val = c+o(9) format = 99 ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`format first\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "&lt;a b&gt;&amp;&quot;\nx%3Cy [&lt;y]\n%3CA%20B%3E%26%22\n\\{x\\}\n15\ncompared\nn&lt;\nformat\nempty\nrange\n",
+  });
+});
+
 test("CONCATENATE of variables, components, literals and subfields, into each of them, and sy-subrc", () => {
   const result = run("clas", classrun(`TYPES BEGIN OF ty_row.
 TYPES name TYPE c LENGTH 6.
@@ -1114,6 +1159,119 @@ out->write( |{ t } { r }| ).`));
   assert.deepEqual(result, { stdout: "2\n3\nxxXXXX 4\n0 1\n0 3\naABCc\nabca9c 1\n" });
 });
 
+test("bit-set( ) and boolx( ): every kind of argument, the condition before bit, and the exceptions", () => {
+  const result = run("clas", probe(`TYPES BEGIN OF ty_pair.
+  TYPES n TYPE i.
+  TYPES x TYPE x LENGTH 2.
+TYPES END OF ty_pair.
+CONSTANTS c_bit TYPE i VALUE 10.
+DATA pair TYPE ty_pair.
+DATA r TYPE xstring.
+DATA x1 TYPE x LENGTH 1.
+DATA t TYPE string.
+DATA c TYPE c LENGTH 4 VALUE '1716'.
+DATA f TYPE f VALUE '1E20'.
+pair-n = -12.
+r = bit-set( c_bit ).
+out->write( |{ r }| ).
+r = bit-set( pair-n ).
+out->write( |{ r }| ).
+r = bit-set( c+2(2) ).
+out->write( |{ r }| ).
+x1 = bit-set( 3 ).
+out->write( |{ x1 }| ).
+IF bit-set( 16 ) = boolx( bool = pair-n < 0 bit = 16 ).
+  out->write( \`equal\` ).
+ENDIF.
+r = boolx( bool = m( EXPORTING v = \`12\` CHANGING c = t ) = \`n\` bit = t ).
+out->write( |{ r }| ).
+r = boolx( bit = f bool = NOT pair-n < 0 ).
+out->write( |[{ r }]| ).
+TRY.
+    r = bit-set( f ).
+  CATCH cx_sy_conversion_overflow.
+    out->write( \`overflow\` ).
+ENDTRY.`));
+  assert.deepEqual(result, { stdout: "0040\nFFF0\n0001\n20\nequal\n0010\n[]\noverflow\n" });
+});
+
+test("SET BIT and GET BIT of variables, components and subfields, into targets of other types, and sy-subrc", () => {
+  const result = run("clas", classrun(`TYPES BEGIN OF ty_pair.
+  TYPES n TYPE i.
+  TYPES x TYPE x LENGTH 2.
+TYPES END OF ty_pair.
+CONSTANTS c_pos TYPE i VALUE 4.
+DATA pair TYPE ty_pair.
+DATA s TYPE xstring.
+DATA c TYPE c LENGTH 5 VALUE 'abcde'.
+DATA o TYPE i VALUE 1.
+DATA p TYPE p LENGTH 4 DECIMALS 1 VALUE '9.4'.
+pair-x = 'A5A5'.
+SET BIT c_pos OF pair-x.
+out->write( |{ pair-x } { sy-subrc }| ).
+SET BIT 1 OF pair-x+o(1) TO 0.
+out->write( |{ pair-x } { sy-subrc }| ).
+SET BIT p OF pair-x TO '0'.
+out->write( |{ pair-x } { sy-subrc }| ).
+SET BIT 17 OF pair-x TO 5.
+out->write( |{ pair-x } { sy-subrc }| ).
+SET BIT 1 OF s.
+out->write( |[{ s }] { sy-subrc }| ).
+GET BIT 3 OF pair-x INTO pair-n.
+out->write( |{ pair-n } { sy-subrc }| ).
+GET BIT c_pos OF pair-x+o INTO c+o(2).
+out->write( |[{ c }] { sy-subrc }| ).
+pair-n = 7.
+GET BIT 99 OF pair-x INTO pair-n.
+out->write( |{ pair-n } { sy-subrc }| ).`));
+  assert.deepEqual(result, { stdout: "B5A5 0\nB525 0\nB525 0\nB525 4\n[] 4\n1 0\n[a0 de] 0\n0 4\n" });
+});
+
+test("SET BIT and GET BIT: the subfields before the conversions, the sources in the order written, then the target", () => {
+  // a+o(1), s+q(1) and r+q(1) are beyond their fields, told apart by their offset and size
+  const cases: [string, string][] = [
+    ["SET BIT ns OF a+o(1).", "5 1 2"],
+    ["SET BIT 1 OF a+o(1) TO ns.", "5 1 2"],
+    ["SET BIT z OF a+o(1).", "5 1 2"],
+    ["GET BIT ns OF a+o(1) INTO r.", "5 1 2"],
+    ["GET BIT ns OF a INTO r+q(1).", "9 1 5"],
+    ["GET BIT z OF a INTO r+q(1).", "9 1 5"],
+    ["GET BIT 99 OF a INTO r+q(1).", "9 1 5"],
+    ["GET BIT 1 OF a+o(1) INTO r+q(1).", "5 1 2"],
+    ["SET BIT s+q(1) OF a+o(1).", "9 1 3"],
+    ["SET BIT 1 OF a+o(1) TO s+q(1).", "9 1 3"],
+    ["SET BIT z OF a TO s+q(1).", "9 1 3"],
+    ["SET BIT s+q(1) OF a TO s+o(1).", "9 1 3"],
+    ["GET BIT s+q(1) OF a INTO r+o(1).", "9 1 3"],
+    ["GET BIT s+q(1) OF a+o(1) INTO r.", "9 1 3"],
+  ];
+  const result = rangeAttributes(`DATA a TYPE x LENGTH 2 VALUE 'FFFF'.
+DATA s TYPE c LENGTH 3 VALUE '123'.
+DATA r TYPE c LENGTH 5.
+DATA ns TYPE string VALUE \`x\`.
+DATA z TYPE i.
+DATA o TYPE i VALUE 5.
+DATA q TYPE i VALUE 9.`, cases.map(([statement]) => statement));
+  assert.deepEqual(result, { stdout: cases.map(([, attributes]) => `${attributes}\n`).join("") });
+});
+
+test("SET BIT and GET BIT end the program with the runtime errors of the position and the value", () => {
+  for (const [statement, error] of [
+    ["SET BIT z OF a.", "BIT_OFFSET_NOT_POSITIVE"],
+    ["SET BIT 1 OF a TO 2.", "BIT_NO_ZERO_OR_ONE"],
+    ["GET BIT ns OF a INTO z.", "CONVT_NO_NUMBER"],
+    ["SET BIT 1 OF a TO ns.", "CONVT_NO_NUMBER"],
+  ]) {
+    const result = run("clas", classrun(`DATA a TYPE x LENGTH 2 VALUE 'FFFF'.
+DATA ns TYPE string VALUE \`x\`.
+DATA z TYPE i.
+${statement}
+out->write( \`not reached\` ).`));
+    assert.doesNotMatch(result.stdout ?? "", /not reached/, statement);
+    assert.match(result.failed ?? "", new RegExp(error), statement);
+  }
+});
+
 test("string functions the compiler does not compile yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
@@ -1128,7 +1286,8 @@ START-OF-SELECTION.
   FIND REGEX \`a\` IN s.
   REPLACE \`a\` WITH \`b\` INTO s.
   IF contains( val = s pcre = \`a\` ).
-  ENDIF.`);
+  ENDIF.
+  SET BIT find( val = s sub = s ) OF x.`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
   assert.match(refused, /:7:\d+: find\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
@@ -1137,4 +1296,95 @@ START-OF-SELECTION.
   assert.match(refused, /:11:\d+: FIND REGEX `a` IN s\.: FIND with REGEX is not compiled yet/);
   assert.match(refused, /:12:\d+: REPLACE `a` WITH `b` INTO s\.: REPLACE with INTO is not compiled yet/);
   assert.match(refused, /:13:\d+: contains\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
+  assert.match(refused, /:15:\d+: SET BIT find\( val = s sub = s \) OF x\.: an operand that is not a data object is not compiled yet/);
+});
+
+test("utclong_add( ), utclong_diff( ) and utclong_current( ): every kind of argument, nested, in moves, comparisons and templates", () => {
+  const result = run("clas", probe(`TYPES BEGIN OF ty_pair.
+  TYPES u TYPE utclong.
+  TYPES n TYPE int8.
+TYPES END OF ty_pair.
+CONSTANTS c_days TYPE i VALUE 2.
+DATA pair TYPE ty_pair.
+DATA u TYPE utclong.
+DATA w TYPE utclong.
+DATA d TYPE decfloat34.
+DATA k TYPE i.
+DATA p TYPE p LENGTH 8 DECIMALS 2.
+DATA t TYPE string.
+DATA c TYPE c LENGTH 4 VALUE '0002'.
+DATA hs TYPE string VALUE \`2024-02-29 12:00:00\`.
+u = utclong_add( val = u days = c_days hours = c+2(2) ).
+out->write( |{ u }| ).
+w = utclong_add( seconds = '0.5' val = u minutes = -60 ).
+out->write( |{ w }| ).
+d = utclong_diff( high = w low = u ).
+p = d.
+out->write( |{ d } { p }| ).
+k = utclong_diff( high = utclong_add( val = u days = 1 + c_days * 2 ) low = u ).
+out->write( |{ k }| ).
+pair-n = 3.
+pair-u = utclong_add( val = utclong_add( val = u hours = 24 ) minutes = pair-n ).
+out->write( |{ pair-u } { utclong_diff( high = pair-u low = u ) }| ).
+IF utclong_diff( high = w low = u ) < 0 AND utclong_current( ) > pair-u.
+  out->write( \`ordered\` ).
+ENDIF.
+u = hs.
+w = utclong_add( val = u hours = t days = strlen( m( EXPORTING v = \`5\` CHANGING c = t ) ) ).
+out->write( |{ w }| ).`));
+  assert.deepEqual(result, {
+    stdout: "0001-01-03 02:00:00.0000000\n0001-01-03 01:00:00.5000000\n-3599.5 -3599.50\n432000\n"
+      + "0001-01-04 02:03:00.0000000 86580\nordered\n2024-03-01 17:00:00.0000000\n",
+  });
+});
+
+test("utclong_add( ): the steps in the order days, hours, minutes, seconds, and the exceptions", () => {
+  const result = run("clas", classrun(`DATA u TYPE utclong.
+DATA w TYPE utclong.
+DATA hs TYPE string VALUE \`9999-12-30 23:59:59.5\`.
+DATA x TYPE string VALUE \`x\`.
+DATA k TYPE i VALUE 1.
+u = hs.
+w = utclong_add( val = u seconds = -1 days = k ).
+out->write( |{ w }| ).
+w = utclong_add( val = u seconds = '-0.5' days = k ).
+out->write( |{ w }| ).
+TRY.
+    w = utclong_add( val = u minutes = -2880 days = k + 1 ).
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+ENDTRY.
+TRY.
+    w = utclong_add( val = u minutes = x days = 2 ).
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow first\` ).
+  CATCH cx_sy_conversion_no_number.
+    out->write( \`no number\` ).
+ENDTRY.
+TRY.
+    w = utclong_add( val = u hours = x seconds = '1E40' ).
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+  CATCH cx_sy_conversion_no_number.
+    out->write( \`no number first\` ).
+ENDTRY.
+out->write( |{ w }| ).`));
+  assert.deepEqual(result, {
+    stdout: "9999-12-31 23:59:58.5000000\n9999-12-31 23:59:59.9999999\noverflow\noverflow first\nno number first\n"
+      + "9999-12-31 23:59:59.9999999\n",
+  });
+});
+
+test("utclong_add( ): a calculation as minutes or seconds is not compiled yet", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA u TYPE utclong.
+DATA k TYPE i.
+
+START-OF-SELECTION.
+  u = utclong_add( val = u minutes = k + 1 ).
+  u = utclong_add( val = u seconds = k * 2 ).`);
+  assert.equal(result.stdout, undefined);
+  const refused = result.refused ?? "";
+  assert.match(refused, /:6:\d+: k \+ 1: a calculation as the minutes of utclong_add\( \) is not compiled yet/);
+  assert.match(refused, /:7:\d+: k \* 2: a calculation as the seconds of utclong_add\( \) is not compiled yet/);
 });
