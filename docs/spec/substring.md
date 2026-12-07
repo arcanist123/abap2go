@@ -73,7 +73,10 @@ With `off` 0 when not given, and the length the rest of the data object when not
   With a variable offset or length the other bound is checked when the statement runs, also where it alone is already
   beyond the field (`c+5(len)` of a `c` of length 5).
 - The bounds of a `string` and an `xstring` are checked when the statement runs.
-- Otherwise `CX_SY_RANGE_OUT_OF_BOUNDS`. A target is left unchanged.
+- Otherwise `CX_SY_RANGE_OUT_OF_BOUNDS`. A target is left unchanged. Its attributes hold the subfield as written and
+  the data object: `OFFSET` the offset, `LENGTH` the length, each 0 where not given (`c+o` has the length 0, not the
+  rest), `SIZE` the length of the data object in characters, or in bytes for `x` and `xstring`, of a `string` its
+  current length. `c+9(1)` of a `c` of length 5 gives 9, 1 and 5, `c+1(-1)` 1, -1 and 5.
 
 ## Offset and length operands
 

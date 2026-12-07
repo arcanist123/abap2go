@@ -211,7 +211,8 @@ keyword documentation, and as `test/exceptions.test.ts` expects:
 - The exception carries its object through the TRY blocks it leaves, their CLEANUP blocks included. `CATCH … INTO
   ref` sets `ref` only when that clause catches; another clause leaves it as it was. The reference is of the class
   caught, which has no subclasses, so the object is always of the reference's class. An exception the runtime raises
-  has no object until it is caught into a reference, which then gets a new instance.
+  has no object until it is caught into a reference, which then gets a new instance, with the attributes the runtime
+  gave the exception (`OFFSET`, `LENGTH` and `SIZE` of `CX_SY_RANGE_OUT_OF_BOUNDS`) and every other one initial.
 - `ref->attr` is the attribute of the object; through the initial reference it ends the program with the
   uncatchable `OBJECTS_OBJREF_NOT_ASSIGNED`, which no `CATCH` handles. `me->attr` in the instance constructor is the
   attribute of the object being created. An attribute named without `me->` is refused.

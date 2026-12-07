@@ -868,7 +868,12 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `SPLIT ... INTO TABLE` keeps its form for tables of `string`; `CONCATENATE LINES OF` and inline declarations of
      the results are refused. End to end, none differs: every cell passes of `concatenate_statement.tsv` (3,126),
      `split_statement.tsv` (2,066) and `segment_function.tsv` (4,952), 0 of each before;
-     `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions
+     `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions.
+     `SPLIT` takes its text and its separator in the order of `FIND` and `REPLACE`, the results that are subfields
+     bound after every call; `CONCATENATE` checks its subfields target first, then the separator, then the operands.
+     `CX_SY_RANGE_OUT_OF_BOUNDS` carries `OFFSET`, `LENGTH` and `SIZE` (docs/spec/substring.md, "Bounds";
+     docs/spec/functions.md, "The attributes of `CX_SY_RANGE_OUT_OF_BOUNDS`"), which `CATCH ... INTO` hands to the
+     instance it creates, so the order of two subfields beyond their fields shows in a test
    - [x] search and replace (2026-12-07): `find_end( )`, `find_any_of( )`, `find_any_not_of( )`, `count( )`,
      `count_any_of( )` and `count_any_not_of( )` with every parameter but `regex` and `pcre`, as string functions in
      every position of one (`abap.MustFindOf`, which `find( )` takes too, and `abap.MustCountOf`); `contains( )`,
@@ -881,8 +886,9 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      carried in the patch. End to end, none differs: every cell passes of `find_functions.tsv` (6,510; 2,063 before),
      `count_functions.tsv` (1,452; 0), `contains_functions.tsv` (9,019; 0), `find_statement.tsv` (1,749; 0) and
      `replace_statement.tsv` (4,769; 0); `test/string_functions.test.ts` runs the other kinds of argument and the
-     exceptions. Open: the order of the operands of `FIND` and `REPLACE` (docs/spec/functions.md, "Search and
-     replace"); a calculation as `OFFSET` or `LENGTH` is refused until it is settled
+     exceptions. The operands of `FIND` and `REPLACE` in their own order (docs/spec/functions.md, "The order of the
+     operands of `FIND` and `REPLACE`"): calls and subfields where they stand, expressions waiting until the next call,
+     the data objects read last, the results in a fixed order; `OFFSET` and `LENGTH` also take a calculation
    - [ ] escaping: `escape( )` in every format (`escape_functions.tsv` 0 of 2,464; `escape_units.tsv` stays on the
      generic path)
    - [ ] bits: `bit-set( )`, `boolx( )`, `SET BIT`, `GET BIT` (`bit_functions.tsv` 0 of 155, `bit_statement.tsv` 0 of

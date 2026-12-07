@@ -40,13 +40,13 @@ func sectionRange(s SearchSection, size int) (int, int, error) {
 		return 0, 0, err
 	}
 	if off < 0 || int(off) > size || length < -1 {
-		return 0, 0, errRangeOutOfBounds
+		return 0, 0, rangeError(off, length, int32(size))
 	}
 	if length == -1 {
 		return int(off), size, nil
 	}
 	if int(off)+int(length) > size {
-		return 0, 0, errRangeOutOfBounds
+		return 0, 0, rangeError(off, length, int32(size))
 	}
 	return int(off), int(off) + int(length), nil
 }

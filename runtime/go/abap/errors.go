@@ -9,6 +9,9 @@ type Exception struct {
 	// Object is the instance of the exception class, a pointer to the struct generated code declares for the class;
 	// nil for an exception the runtime raises, whose instance CATCH ... INTO creates (Caught).
 	Object any
+	// Attributes are the values of instance attributes, by upper-case name, of an exception the runtime raises, such
+	// as OFFSET, LENGTH and SIZE of CX_SY_RANGE_OUT_OF_BOUNDS; the instance CATCH ... INTO creates takes them.
+	Attributes map[string]any
 	// uncaught is set when the exception left a CLEANUP block: nothing catches it any more.
 	uncaught bool
 }

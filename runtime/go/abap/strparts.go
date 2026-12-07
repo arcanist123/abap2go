@@ -43,14 +43,16 @@ func SubstringOf(val string, off, length IntArgument) (string, error) {
 		return "", err
 	}
 	size := int32(textLen(val))
-	if o < 0 || o > size {
-		return "", errRangeOutOfBounds
-	}
+	written := l
 	if !length.Given {
 		l = size - o
+		written = 0
+	}
+	if o < 0 || o > size {
+		return "", rangeError(o, written, size)
 	}
 	if l < 0 || l > size-o {
-		return "", errRangeOutOfBounds
+		return "", rangeError(o, written, size)
 	}
 	return val[2*int(o) : 2*int(o+l)], nil
 }
@@ -101,7 +103,7 @@ func Insert(val, sub string, off IntArgument) (string, error) {
 		return "", err
 	}
 	if o < 0 || int(o) > textLen(val) {
-		return "", errRangeOutOfBounds
+		return "", rangeError(o, 0, int32(textLen(val)))
 	}
 	return val[:2*int(o)] + sub + val[2*int(o):], nil
 }
@@ -179,7 +181,7 @@ func SubstringSearch(kind SearchKind, val, sub string, occ, length IntArgument, 
 		return "", err
 	}
 	if length.Given && l < 0 {
-		return "", errRangeOutOfBounds
+		return "", rangeError(0, l, int32(textLen(val)))
 	}
 	haystack, needle := val, sub
 	if ignoreCase {
@@ -200,7 +202,7 @@ func SubstringSearch(kind SearchKind, val, sub string, occ, length IntArgument, 
 			return val[start:], nil
 		}
 		if int64(l)*2 > int64(len(val)-start) {
-			return "", errRangeOutOfBounds
+			return "", rangeError(int32(start/2), l, int32(textLen(val)))
 		}
 		return val[start : start+2*int(l)], nil
 	}
@@ -211,7 +213,7 @@ func SubstringSearch(kind SearchKind, val, sub string, occ, length IntArgument, 
 		return val[:end], nil
 	}
 	if int64(l)*2 > int64(end) {
-		return "", errRangeOutOfBounds
+		return "", rangeError(int32(end/2)-l, l, int32(textLen(val)))
 	}
 	return val[end-2*int(l) : end], nil
 }

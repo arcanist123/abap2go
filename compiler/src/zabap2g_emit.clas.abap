@@ -427,23 +427,63 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
-    "! The statement find, replace or replace_section, as a block: the operands read in the order written, the texts in
-    "! the form the mode asks for (abap.CharArgument in character mode, a flat field without its trailing blanks; the
-    "! data object as it is), then abap.FindInto, abap.ReplaceInto or abap.ReplaceSectionInto, which set sy-subrc,
-    "! then the data object of REPLACE and the results in the order written: the count always, the offset and the
-    "! length where an occurrence was found.
+    "! The statement find, replace or replace_section, as a block, its operands in the order of docs/spec/functions.md,
+    "! "The order of the operands of FIND and REPLACE": in the order written, a method call is made and a subfield
+    "! computed where it stands; an expression (a template, a chain, a function, a calculation) waits until just before
+    "! the next method call or the end, the data object of REPLACE and the subfields among the results until the end.
+    "! There the waiting expressions are computed: the subfields that are operands of their calculations first, then
+    "! each expression in turn. The other data objects are read last. The texts in the form the mode asks for
+    "! (abap.CharArgument in character mode, a flat field without its trailing blanks; the data object as it is), then
+    "! abap.FindInto, abap.ReplaceInto or abap.ReplaceSectionInto, which convert OFFSET and LENGTH and set sy-subrc,
+    "! then the data object of REPLACE and the results, the count always, the offset and the length where an occurrence
+    "! was found.
     CLASS-METHODS searching
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 statement TYPE zabap2g_ir=>ty_statement
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! The operands of FIND, REPLACE or SPLIT in the order of docs/spec/functions.md, "The order of the operands of FIND
+    "! and REPLACE", as lines: ids are the operands in the order written, late the subfields bound after all calls (the
+    "! data object of REPLACE, the results), an operand among them is not taken in its place. A method call is made and
+    "! a subfield computed where it stands, an expression waits until just before the next call or the end; at the end
+    "! the late subfields, then the waiting expressions. names gets, by the index of the operand, the temporary that
+    "! holds a call or an expression, empty for an operand read later.
+    CLASS-METHODS ordered_operands
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                ids   TYPE zabap2g_ir=>ty_ids
+                late  TYPE zabap2g_ir=>ty_ids
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings
+                names TYPE ty_strings.
+
+    "! Computes the waiting operands of FIND or REPLACE (see searching) into temporaries named in names, by the index
+    "! of the operand: the subfields that are operands of the calculations among them first, then each in turn, a
+    "! calculation into an i. Empties waiting.
+    CLASS-METHODS searching_flush
+      IMPORTING ir      TYPE zabap2g_ir=>ty_ir
+                ids     TYPE zabap2g_ir=>ty_ids
+      CHANGING  state   TYPE ty_state
+                lines   TYPE ty_strings
+                waiting TYPE zabap2g_ir=>ty_ids
+                names   TYPE ty_strings.
+
+    "! Adds the lines that compute the subfields that are operands of an arithmetic expression, not those inside a
+    "! function of it, to lines, from the left.
+    CLASS-METHODS hoist_operand_subfields
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
     "! The Go value of the operand id of CONCATENATE or SPLIT in the form the statement takes it: in character mode a flat
-    "! field without its trailing blanks where trim is set, otherwise as it is.
+    "! field without its trailing blanks where trim is set, otherwise as it is. name, where not empty, is the temporary
+    "! that already holds the operand.
     CLASS-METHODS joining_operand
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 id        TYPE i
                 trim      TYPE abap_bool
+                name      TYPE string
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
@@ -899,27 +939,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
         hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `concatenate`.
-        " the subfields in the order written: the operands, the result, the separator
-        next = statement-arguments.
-        WHILE next <> 0.
-          READ TABLE ir-arguments INTO argument INDEX next.
-          hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = lines ).
-          next = argument-next.
-        ENDWHILE.
+        " the subfields: the result, the separator, then the operands in the order written
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
-      WHEN `split`.
-        " the subfields in the order written: the text, the separator, the results
-        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
-        hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
         next = statement-arguments.
         WHILE next <> 0.
           READ TABLE ir-arguments INTO argument INDEX next.
           hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = lines ).
           next = argument-next.
         ENDWHILE.
-      WHEN `split_table` OR `concat_lines` OR `find` OR `replace` OR `replace_section`.
-        " FIND and REPLACE: the subfields in the order written, before anything changes
+      WHEN `split_table` OR `concat_lines`.
         next = statement-arguments.
         WHILE next <> 0.
           READ TABLE ir-arguments INTO argument INDEX next.
@@ -1710,7 +1739,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         IF branch-target <> 0.
           READ TABLE ir-sources INTO reference INDEX branch-target.
           name = go_name( reference ).
-          line = |\t{ name } = abap.Caught(x, new{ reference-class })|.
+          line = |\t{ name } = caught{ reference-class }(x)|.
           APPEND line TO handler_body.
         ENDIF.
         CLEAR body.
@@ -2394,6 +2423,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA type_value TYPE string.
     DATA separator TYPE string VALUE `""`.
     DATA line TYPE string.
+    DATA ids TYPE zabap2g_ir=>ty_ids.
+    DATA late TYPE zabap2g_ir=>ty_ids.
+    DATA names TYPE ty_strings.
+    DATA body TYPE ty_strings.
 
     trim = abap_true.
     IF find( val = statement-options sub = ` byte ` ) <> -1.
@@ -2412,7 +2445,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         READ TABLE ir-arguments INTO argument INDEX next.
         count = count + 1.
         name = |jp{ count }|.
-        value = joining_operand( EXPORTING ir = ir id = argument-source trim = trim CHANGING state = state ).
+        value = joining_operand( EXPORTING ir = ir id = argument-source trim = trim name = `` CHANGING state = state ).
         line = |\t{ name } := { value }|.
         APPEND line TO lines.
         IF parts IS INITIAL.
@@ -2423,7 +2456,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         next = argument-next.
       ENDWHILE.
       IF statement-value <> 0.
-        separator = joining_operand( EXPORTING ir = ir id = statement-value trim = abap_false CHANGING state = state ).
+        separator = joining_operand( EXPORTING ir = ir id = statement-value trim = abap_false name = ``
+                                   CHANGING state = state ).
       ENDIF.
       type_value = type_value( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
       value = |abap.ConcatenateInto(&session.Sy, { type_value }, []string\{{ parts }\}, { separator })|.
@@ -2431,15 +2465,32 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |\t{ line }|.
       APPEND line TO lines.
     ELSE.
+      " the text and the separator in the order of FIND and REPLACE, the results bound after all calls
+      APPEND statement-value TO ids.
+      APPEND statement-target TO ids.
+      next = statement-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        APPEND argument-source TO late.
+        next = argument-next.
+      ENDWHILE.
+      ordered_operands( EXPORTING ir = ir ids = ids late = late CHANGING state = state lines = body names = names ).
+      LOOP AT body INTO line.
+        line = |\t{ line }|.
+        APPEND line TO lines.
+      ENDLOOP.
       " the text without its trailing blanks where it is a flat field, in character mode; each segment likewise
       READ TABLE ir-sources INTO source INDEX statement-value.
       IF trim = abap_true AND source-type <> `string`.
         fixed = `true`.
       ENDIF.
-      value = joining_operand( EXPORTING ir = ir id = statement-value trim = trim CHANGING state = state ).
+      READ TABLE names INTO name INDEX 1.
+      value = joining_operand( EXPORTING ir = ir id = statement-value trim = trim name = name CHANGING state = state ).
       line = |\tjv := { value }|.
       APPEND line TO lines.
-      separator = joining_operand( EXPORTING ir = ir id = statement-target trim = abap_false CHANGING state = state ).
+      READ TABLE names INTO name INDEX 2.
+      separator = joining_operand( EXPORTING ir = ir id = statement-target trim = abap_false name = name
+                                   CHANGING state = state ).
       next = statement-arguments.
       WHILE next <> 0.
         READ TABLE ir-arguments INTO argument INDEX next.
@@ -2470,7 +2521,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA next TYPE i.
-    DATA count TYPE i.
+    DATA index TYPE i.
+    DATA id TYPE i.
+    DATA ids TYPE zabap2g_ir=>ty_ids.
+    DATA late TYPE zabap2g_ir=>ty_ids.
+    DATA kinds TYPE ty_strings.
+    DATA names TYPE ty_strings.
+    DATA body TYPE ty_strings.
+    DATA result_kinds TYPE ty_strings.
+    DATA result_kind TYPE string.
+    DATA kind TYPE string.
     DATA trim TYPE abap_bool.
     DATA byte TYPE string VALUE `false`.
     DATA all TYPE string VALUE `false`.
@@ -2502,10 +2562,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF find( val = statement-options sub = ` ignoring ` ) <> -1.
       ignore_case = `true`.
     ENDIF.
-    line = `{`.
-    APPEND line TO lines.
-    " the operands one by one, in the order written: sub and new in the form the mode asks for, the data object as it
-    " is, off and len as the numbers they are
+    " the operands in the order written; the data object of REPLACE, then the results, bound at the end
     next = statement-arguments.
     WHILE next <> 0.
       READ TABLE ir-arguments INTO argument INDEX next.
@@ -2514,34 +2571,67 @@ CLASS zabap2g_emit IMPLEMENTATION.
         results = abap_true.
         CONTINUE.
       ENDIF.
-      count = count + 1.
-      name = |sa{ count }|.
-      CASE argument-kind.
-        WHEN `sub` OR `with`.
-          value = joining_operand( EXPORTING ir = ir id = argument-source trim = trim CHANGING state = state ).
-        WHEN OTHERS.
-          value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-      ENDCASE.
-      line = |\t{ name } := { value }|.
+      APPEND argument-source TO ids.
+      APPEND argument-kind TO kinds.
+      IF argument-kind = `object` AND statement-kind <> `find`.
+        APPEND argument-source TO late.
+      ENDIF.
+    ENDWHILE.
+    next = statement-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      next = argument-next.
+      IF argument-kind = `count` OR argument-kind = `offset` OR argument-kind = `length`.
+        APPEND argument-source TO late.
+      ENDIF.
+    ENDWHILE.
+    ordered_operands( EXPORTING ir = ir ids = ids late = late CHANGING state = state lines = body names = names ).
+    line = `{`.
+    APPEND line TO lines.
+    LOOP AT body INTO line.
+      line = |\t{ line }|.
       APPEND line TO lines.
-      CASE argument-kind.
-        WHEN `sub`.
-          sub = name.
-        WHEN `with`.
-          with = name.
+    ENDLOOP.
+    " the operands as the runtime takes them: sub and new in the form the mode asks for, the data object as it is, off
+    " and len as the numbers they are; the other data objects are read now
+    index = 0.
+    LOOP AT ids INTO id.
+      index = index + 1.
+      READ TABLE kinds INTO kind INDEX index.
+      READ TABLE names INTO name INDEX index.
+      READ TABLE ir-sources INTO source INDEX id.
+      IF name IS INITIAL.
+        value = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+      ELSE.
+        value = name.
+      ENDIF.
+      IF source-kind = `calculation`.
+        type_value = `abap.TypeI`.
+      ELSE.
+        type_value = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
+      ENDIF.
+      CASE kind.
+        WHEN `sub` OR `with`.
+          IF trim = abap_true AND source-type <> `string`.
+            value = |abap.CharArgument({ type_value }, { value })|.
+          ENDIF.
+          IF kind = `sub`.
+            sub = value.
+          ELSE.
+            with = value.
+          ENDIF.
         WHEN `object`.
-          object = name.
-          object_type = type_value( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+          object = value.
+          object_type = type_value.
         WHEN `off` OR `len`.
-          type_value = type_value( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-          value = |abap.IntArg({ type_value }, { name })|.
-          IF argument-kind = `off`.
+          value = |abap.IntArg({ type_value }, { value })|.
+          IF kind = `off`.
             off = |, Off: { value }|.
           ELSE.
             len = |, Len: { value }|.
           ENDIF.
       ENDCASE.
-    ENDWHILE.
+    ENDLOOP.
     IF find( val = statement-options sub = ` section ` ) <> -1.
       section = |abap.SearchSection\{Given: true{ off }{ len }\}|.
     ENDIF.
@@ -2567,39 +2657,45 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |\t{ line }|.
         APPEND line TO lines.
     ENDCASE.
-    " the results in the order written: the count always, the offset and the length of the last occurrence only where
-    " there is one
-    next = statement-arguments.
-    WHILE next <> 0.
-      READ TABLE ir-arguments INTO argument INDEX next.
-      next = argument-next.
-      CASE argument-kind.
-        WHEN `count`.
-          result = `sr.Count`.
-        WHEN `offset`.
-          result = `sr.Offset`.
-        WHEN `length`.
-          result = `sr.Length`.
-        WHEN OTHERS.
+    " the results in this order whatever the order written: the count always, the offset and the length of the last
+    " occurrence only where there is one
+    APPEND `count` TO result_kinds.
+    APPEND `offset` TO result_kinds.
+    APPEND `length` TO result_kinds.
+    LOOP AT result_kinds INTO result_kind.
+      next = statement-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        next = argument-next.
+        IF argument-kind <> result_kind.
           CONTINUE.
-      ENDCASE.
-      READ TABLE ir-sources INTO source INDEX argument-source.
-      IF ( source-kind = `variable` OR source-kind = `component` OR source-kind = `attribute` )
-          AND source-type = `i`.
-        name = go_name( source ).
-        line = |{ name } = { result }|.
-      ELSE.
-        line = store( EXPORTING ir = ir target = argument-source fn = `Move` args = |abap.TypeI, { result }|
-                      CHANGING state = state ).
-      ENDIF.
-      IF argument-kind = `count`.
-        line = |\t{ line }|.
-        APPEND line TO lines.
-      ELSE.
-        line = |\t\t{ line }|.
-        APPEND line TO found.
-      ENDIF.
-    ENDWHILE.
+        ENDIF.
+        CASE argument-kind.
+          WHEN `count`.
+            result = `sr.Count`.
+          WHEN `offset`.
+            result = `sr.Offset`.
+          WHEN OTHERS.
+            result = `sr.Length`.
+        ENDCASE.
+        READ TABLE ir-sources INTO source INDEX argument-source.
+        IF ( source-kind = `variable` OR source-kind = `component` OR source-kind = `attribute` )
+            AND source-type = `i`.
+          name = go_name( source ).
+          line = |{ name } = { result }|.
+        ELSE.
+          line = store( EXPORTING ir = ir target = argument-source fn = `Move` args = |abap.TypeI, { result }|
+                        CHANGING state = state ).
+        ENDIF.
+        IF argument-kind = `count`.
+          line = |\t{ line }|.
+          APPEND line TO lines.
+        ELSE.
+          line = |\t\t{ line }|.
+          APPEND line TO found.
+        ENDIF.
+      ENDWHILE.
+    ENDLOOP.
     IF lines( found ) > 0.
       line = |\tif sr.Found \{|.
       APPEND line TO lines.
@@ -2613,12 +2709,125 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO lines.
   ENDMETHOD.
 
+  METHOD ordered_operands.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA waiting TYPE zabap2g_ir=>ty_ids.
+    DATA index TYPE i.
+    DATA id TYPE i.
+    DATA late_id TYPE i.
+    DATA is_late TYPE abap_bool.
+    DATA name TYPE string.
+    DATA value TYPE string.
+    DATA line TYPE string.
+
+    CLEAR names.
+    LOOP AT ids INTO id.
+      APPEND `` TO names.
+    ENDLOOP.
+    LOOP AT ids INTO id.
+      index = index + 1.
+      is_late = abap_false.
+      LOOP AT late INTO late_id.
+        IF late_id = id.
+          is_late = abap_true.
+        ENDIF.
+      ENDLOOP.
+      IF is_late = abap_true.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO source INDEX id.
+      CASE source-kind.
+        WHEN `call`.
+          searching_flush( EXPORTING ir = ir ids = ids
+                           CHANGING state = state lines = lines waiting = waiting names = names ).
+          state-count = state-count + 1.
+          name = |sa{ state-count }|.
+          value = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+          line = |{ name } := { value }|.
+          APPEND line TO lines.
+          MODIFY names FROM name INDEX index.
+        WHEN `substring`.
+          hoist( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
+        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field`.
+          " read last
+        WHEN OTHERS.
+          APPEND index TO waiting.
+      ENDCASE.
+    ENDLOOP.
+    " the end: the late subfields, then the waiting expressions
+    LOOP AT late INTO id.
+      hoist( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
+    ENDLOOP.
+    searching_flush( EXPORTING ir = ir ids = ids CHANGING state = state lines = lines waiting = waiting names = names ).
+  ENDMETHOD.
+
+  METHOD searching_flush.
+    DATA index TYPE i.
+    DATA id TYPE i.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA name TYPE string.
+    DATA value TYPE string.
+    DATA line TYPE string.
+
+    " the subfields that are operands of the calculations, in the order written
+    LOOP AT waiting INTO index.
+      READ TABLE ids INTO id INDEX index.
+      READ TABLE ir-sources INTO source INDEX id.
+      IF source-kind = `calculation`.
+        hoist_operand_subfields( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
+      ENDIF.
+    ENDLOOP.
+    " then each expression in turn, the calls and functions inside a calculation with it
+    LOOP AT waiting INTO index.
+      READ TABLE ids INTO id INDEX index.
+      READ TABLE ir-sources INTO source INDEX id.
+      state-count = state-count + 1.
+      name = |sa{ state-count }|.
+      IF source-kind = `calculation`.
+        hoist_calls( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
+        hoist_expr( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
+        value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
+        value = |abap.MustCalculate[int32]({ value }, abap.TypeI)|.
+      ELSE.
+        hoist( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
+        value = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+      ENDIF.
+      line = |{ name } := { value }|.
+      APPEND line TO lines.
+      MODIFY names FROM name INDEX index.
+    ENDLOOP.
+    CLEAR waiting.
+  ENDMETHOD.
+
+  METHOD hoist_operand_subfields.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand`.
+        READ TABLE ir-sources INTO source INDEX row-source.
+        IF source-kind = `substring`.
+          hoist( EXPORTING ir = ir id = row-source CHANGING state = state lines = lines ).
+        ENDIF.
+      WHEN `binary` OR `ipow`.
+        hoist_operand_subfields( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+        hoist_operand_subfields( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
+      WHEN `unary`.
+        hoist_operand_subfields( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+    ENDCASE.
+  ENDMETHOD.
+
   METHOD joining_operand.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA type_value TYPE string.
 
     READ TABLE ir-sources INTO source INDEX id.
-    go = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+    IF name IS INITIAL.
+      go = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+    ELSE.
+      go = name.
+    ENDIF.
     IF trim = abap_true AND source-type <> `string`.
       type_value = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
       go = |abap.CharArgument({ type_value }, { go })|.
@@ -3063,9 +3272,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA type TYPE string.
     DATA type_value TYPE string.
     DATA fields TYPE string.
+    DATA taken TYPE ty_strings.
+    DATA upper TYPE string.
     DATA line TYPE string.
 
     LOOP AT ir-classes INTO entry.
+      CLEAR taken.
       index = index + 1.
       line = ``.
       APPEND line TO lines.
@@ -3087,6 +3299,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
           fields = fields && `, `.
         ENDIF.
         fields = |{ fields }{ name }: abap.Initial({ type_value }).({ type })|.
+        upper = to_upper( attribute-name ).
+        line = |\t\to.{ name } = abap.Attribute(x, "{ upper }", o.{ name })|.
+        APPEND line TO taken.
         next = argument-next.
       ENDWHILE.
       line = `}`.
@@ -3096,6 +3311,24 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |func new{ index }() *o{ index } \{|.
       APPEND line TO lines.
       line = |\treturn &o{ index }\{{ fields }\}|.
+      APPEND line TO lines.
+      line = `}`.
+      APPEND line TO lines.
+      " CATCH ... INTO: the instance raised, or a new one with the attributes the runtime gave the exception
+      line = ``.
+      APPEND line TO lines.
+      line = |func caught{ index }(x *abap.Exception) *o{ index } \{|.
+      APPEND line TO lines.
+      line = |\treturn abap.Caught(x, func() *o{ index } \{|.
+      APPEND line TO lines.
+      line = |\t\to := new{ index }()|.
+      APPEND line TO lines.
+      LOOP AT taken INTO line.
+        APPEND line TO lines.
+      ENDLOOP.
+      line = |\t\treturn o|.
+      APPEND line TO lines.
+      line = |\t\})|.
       APPEND line TO lines.
       line = `}`.
       APPEND line TO lines.

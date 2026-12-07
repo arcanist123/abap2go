@@ -64,7 +64,7 @@ func ShiftPlaces(val string, places IntArgument, right bool) (string, error) {
 		return "", err
 	}
 	if n < 0 || int(n) > textLen(val) {
-		return "", errRangeOutOfBounds
+		return "", rangeError(0, n, int32(textLen(val)))
 	}
 	if right {
 		return val[:len(val)-2*int(n)], nil
@@ -80,7 +80,7 @@ func ShiftCircular(val string, places IntArgument, right bool) (string, error) {
 		return "", err
 	}
 	if n < 0 || int(n) > textLen(val) {
-		return "", errRangeOutOfBounds
+		return "", rangeError(0, n, int32(textLen(val)))
 	}
 	if right {
 		return val[len(val)-2*int(n):] + val[:len(val)-2*int(n)], nil

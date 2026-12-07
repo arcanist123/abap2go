@@ -19,6 +19,15 @@ func Caught[T any](x *Exception, create func() *T) *T {
 	return create()
 }
 
+// Attribute is the value of the attribute name (upper case) that the runtime gave the exception x, for the instance
+// CATCH ... INTO creates; initial where it gave none.
+func Attribute[T any](x *Exception, name string, initial T) T {
+	if v, ok := x.Attributes[name].(T); ok {
+		return v
+	}
+	return initial
+}
+
 // Deref is the object a reference points to, for an attribute read through it. The initial reference ends the
 // program: per the ABAP keyword documentation, an attribute accessed through the null reference raises the
 // uncatchable OBJECTS_OBJREF_NOT_ASSIGNED.
