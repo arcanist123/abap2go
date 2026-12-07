@@ -395,10 +395,10 @@ Exit criteria:
   the result, and the boundaries (offsets and lengths at and beyond the end, empty operands, characters outside the
   Basic Multilingual Plane); a statement and the function that does the same give the same result where the keyword
   documentation says they do; each cell run on both paths as above
-- [ ] `DESCRIBE FIELD` specified per kind (`spec/describe.md` and its test cases): the type code, the length in
+- [x] `DESCRIBE FIELD` specified per kind (`spec/describe.md` and its test cases): the type code, the length in
   both modes and the decimals, for every kind and length, also for fields typed through a data element
-  (2026-12-03: specified and run on the generic path for every kind and length; the cells with data elements come
-  with the statement, step 10, as a data element is only its type since step 6)
+  (2026-12-03: specified and run on the generic path for every kind and length; 2026-12-07: compiled, every dictionary
+  type through a data element in `test/ddic.test.ts`)
 - [ ] the checks of layer 2 that exist keep passing (no new ones since 2026-11-29: invalid code is undefined); the
   scope pass refuses a program without the Unicode
   flag or without fixed-point arithmetic; `COMPUTE` is typed by abaplint (PR abaplint#4844, in 2.120.125)
@@ -929,8 +929,19 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
     - [x] the bounds beyond the range of `i` (2026-12-07): nothing left to compile. A variable or a constant beyond
       it raises `CX_SY_CONVERSION_OVERFLOW` when the statement runs, every such cell of `substring.tsv` and
       `substring_target.tsv` passing end to end, and a static bound beyond a flat field is a syntax error
-    - [ ] `DESCRIBE FIELD` with `TYPE`, `LENGTH … IN CHARACTER MODE` or `IN BYTE MODE` and `DECIMALS`, its results
-      constants of the build, and the cells with data elements
+    - [x] `DESCRIBE FIELD` with `TYPE`, `LENGTH … IN CHARACTER MODE` or `IN BYTE MODE` and `DECIMALS` (2026-12-07): a
+      statement of kind `describe` (`ZABAP2G_IR`), the data object a literal, a constant, a variable, a component, a
+      system field or a subfield, the targets variables, components, subfields or inline declarations, chained as
+      arguments with the addition as their kind. Each result is that of the type of the data object, fixed when the
+      program is built for a static type, as it turns out for a subfield with a variable offset or length
+      (`abap.TypeID`, `abap.MustFieldLength`, `abap.FieldDecimals`), stored as a statement stores it
+      (`abap.DescribeMove`, `abap.DescribeMoveTo`) in the order `LENGTH`, `TYPE`, `DECIMALS` whatever the order
+      written (docs/spec/describe.md, "Order"). End to end, none differs: `describe_field.tsv` passes 761 of its 778
+      cells (110 before), `describe_targets.tsv` 534 of 547 (0); the others are 25 syntax errors abaplint does not
+      report yet (arcanist123/abaplint#106) and the 5 cells of the system fields `sy-tabix`, `sy-datum`, `sy-uzeit`,
+      `sy-langu` and `sy-mandt`, which are not compiled as operands. `test/describe.test.ts` runs the order, inline
+      declarations and the bounds of subfields, `test/ddic.test.ts` a data object of every dictionary type through a
+      data element and a domain
 11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
 
 ## The compiler (status 2026-11-28)

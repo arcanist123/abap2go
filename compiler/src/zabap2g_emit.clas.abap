@@ -144,6 +144,17 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
+    "! The stores of DESCRIBE FIELD, one per addition, LENGTH, TYPE, then DECIMALS, whatever the order written
+    "! (docs/spec/describe.md, "Order"): the length in bytes or characters (abap.MustFieldLength), the type ID, a c of
+    "! length 1 (abap.TypeID, as a text of the runtime), and the decimals (abap.FieldDecimals), of the type of the
+    "! data object, a subfield's as it turned out when it was computed; each stored as a statement stores it
+    "! (abap.DescribeMove).
+    CLASS-METHODS describing
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
     "! target = what fn (abap.Move or abap.Compute) computes from args, of the target's type: the value an exception
     "! leaves in the target is stored before it is raised.
     CLASS-METHODS store
@@ -947,6 +958,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `transfer`.
         hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      WHEN `describe`.
+        " the subfields before any target changes: the data object, then the targets in the order written
+        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+        next = statement-arguments.
+        WHILE next <> 0.
+          READ TABLE ir-arguments INTO argument INDEX next.
+          hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = lines ).
+          next = argument-next.
+        ENDWHILE.
       WHEN `set_bit` OR `get_bit`.
         " the subfields before the conversions: the sources in the order written, pos, then val of SET BIT or
         " byte_string of GET BIT, then the target (docs/spec/functions.md, "Bits")
@@ -1101,6 +1121,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |abap.MustSetBit(&session.Sy, { value }, { go }, { line })|.
         line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
         APPEND line TO lines.
+      WHEN `describe`.
+        describing( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `get_bit`.
         value = operand_at( EXPORTING ir = ir id = statement-target CHANGING state = state ).
         go = int_argument( EXPORTING ir = ir id = statement-value CHANGING state = state ).
@@ -1265,6 +1287,45 @@ CLASS zabap2g_emit IMPLEMENTATION.
     from = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
     go = store( EXPORTING ir = ir target = statement-variable fn = `Move` args = |{ from }, { value }|
                 CHANGING state = state ).
+  ENDMETHOD.
+
+  METHOD describing.
+    DATA order TYPE ty_strings.
+    DATA kind TYPE string.
+    DATA type TYPE string.
+    DATA next TYPE i.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA args TYPE string.
+    DATA line TYPE string.
+
+    type = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    APPEND `length` TO order.
+    APPEND `type` TO order.
+    APPEND `decimals` TO order.
+    LOOP AT order INTO kind.
+      next = statement-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        next = argument-next.
+        IF argument-kind <> kind.
+          CONTINUE.
+        ENDIF.
+        CASE argument-kind.
+          WHEN `type`.
+            args = |abap.TypeC(1), abap.FromUTF8(abap.TypeID({ type }))|.
+          WHEN `length`.
+            IF find( val = statement-options sub = ` character ` ) <> -1.
+              args = |abap.TypeI, abap.MustFieldLength({ type }, true)|.
+            ELSE.
+              args = |abap.TypeI, abap.MustFieldLength({ type }, false)|.
+            ENDIF.
+          WHEN OTHERS.
+            args = |abap.TypeI, abap.FieldDecimals({ type })|.
+        ENDCASE.
+        line = store( EXPORTING ir = ir target = argument-source fn = `DescribeMove` args = args CHANGING state = state ).
+        APPEND line TO lines.
+      ENDWHILE.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD store.

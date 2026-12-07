@@ -229,6 +229,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! DESCRIBE FIELD dobj with TYPE, LENGTH ... IN BYTE MODE or IN CHARACTER MODE and DECIMALS (docs/spec/describe.md):
+    "! dobj a literal, a constant, a data object or a subfield of an elementary type; the targets variables,
+    "! components, subfields or inline declarations of an elementary type. The other additions and DESCRIBE TABLE,
+    "! DISTANCE and LIST are not compiled yet.
+    CLASS-METHODS describe_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
     "! CONCATENATE dobj1 dobj2 ... INTO result and SPLIT dobj AT sep INTO result1 result2 ... (docs/spec/functions.md,
     "! "Joining and splitting"), in character and in byte mode: the operands, the separator and the results character-like,
     "! c, n, d, t or string, in byte mode x or xstring; each result a variable, a component or a subfield. The operands
@@ -1998,6 +2009,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         characters_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `SetBit` OR `GetBit`.
         bit_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `Describe`.
+        describe_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Concatenate`.
         joining_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Find` OR `Replace`.
@@ -5066,6 +5079,97 @@ CLASS zabap2g_lower IMPLEMENTATION.
       statement-variable = statement-target.
       statement-target = byte_string.
     ENDIF.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD describe_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA addition TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA id TYPE i.
+    DATA inline_node TYPE i.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA link TYPE i.
+    DATA last TYPE i.
+    DATA entry TYPE zabap2g_ir=>ty_argument.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    statement-kind = `describe`.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    " the words of the statement: DESCRIBE FIELD, then the additions, each with its target
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        CASE word.
+          WHEN `DESCRIBE` OR `IN` OR `MODE` OR `.`.
+          WHEN `FIELD`.
+            addition = `field`.
+          WHEN `TYPE`.
+            addition = `type`.
+          WHEN `LENGTH`.
+            addition = `length`.
+          WHEN `DECIMALS`.
+            addition = `decimals`.
+          WHEN `BYTE`.
+            statement-options = ` byte `.
+          WHEN `CHARACTER`.
+            statement-options = ` character `.
+          WHEN OTHERS.
+            message = |{ text }: only DESCRIBE FIELD with TYPE, LENGTH and DECIMALS is compiled yet|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+        CONTINUE.
+      ENDIF.
+      IF addition = `field`.
+        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
+                     CHANGING ir = ir context = context ).
+        IF id = 0.
+          RETURN.
+        ENDIF.
+        statement-value = id.
+        READ TABLE ir-sources INTO operand INDEX id.
+        CASE operand-kind.
+          WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
+          WHEN OTHERS.
+            message = |{ text }: an operand that is not a data object is not compiled yet|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+      ELSE.
+        inline_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `InlineData` ).
+        IF inline_node <> 0.
+          id = inline_variable( EXPORTING dump = dump statement = node node = inline_node list = list
+                                CHANGING ir = ir context = context ).
+        ELSE.
+          id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        ENDIF.
+        IF id = 0.
+          RETURN.
+        ENDIF.
+        READ TABLE ir-sources INTO operand INDEX id.
+        zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link ).
+        last = lines( ir-arguments ).
+        READ TABLE ir-arguments INTO entry INDEX last.
+        entry-kind = addition.
+        MODIFY ir-arguments FROM entry INDEX last.
+      ENDIF.
+      " every operand elementary
+      CASE operand-type.
+        WHEN `structure` OR `table` OR `ref` OR ``.
+          message = |{ text }: an operand that is not elementary is not compiled here|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+      ENDCASE.
+    ENDLOOP.
+    statement-arguments = link.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 

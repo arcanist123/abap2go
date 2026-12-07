@@ -117,3 +117,25 @@ func StatementStore(from Type, v any, to Type) (any, error) {
 	}
 	return nil, err
 }
+
+// DescribeMove is the store of a result of DESCRIBE FIELD into a variable of type to (StatementStore): a conversion
+// that raises an exception ends the program, and the variable keeps its value.
+func DescribeMove[T any](dst *T, from Type, v any, to Type) {
+	r, err := StatementStore(from, v, to)
+	store(dst, r, err)
+}
+
+// DescribeMoveTo is DescribeMove for a target known as a setter, such as a subfield.
+func DescribeMoveTo[T any](set func(T), from Type, v any, to Type) {
+	r, err := StatementStore(from, v, to)
+	storeTo(set, r, err)
+}
+
+// MustFieldLength is FieldLength for generated code: the runtime error panics.
+func MustFieldLength(t Type, characters bool) int32 {
+	n, err := FieldLength(t, characters)
+	if err != nil {
+		panic(err)
+	}
+	return n
+}
