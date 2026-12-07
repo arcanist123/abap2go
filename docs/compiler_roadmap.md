@@ -920,6 +920,17 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      steps and the exceptions
 10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i`,
     `DESCRIBE FIELD`
+    - [x] constants as offset or length (2026-12-07): a constant known when the program is built (its `VALUE` a
+      number literal or a text literal of digits only, `IS INITIAL` or another such constant, docs/spec/substring.md,
+      "Compiler status") gives the whole field, also of a numeric field or a `utclong` (`i+zero`, `p(eight)`), and
+      the length of a subfield and of an inline declaration from it; any other constant is read when the statement
+      runs, as a variable. Before, constants worked as variables only, so the whole-field forms of numeric fields
+      with constants were refused. `test/substring.test.ts` runs them
+    - [x] the bounds beyond the range of `i` (2026-12-07): nothing left to compile. A variable or a constant beyond
+      it raises `CX_SY_CONVERSION_OVERFLOW` when the statement runs, every such cell of `substring.tsv` and
+      `substring_target.tsv` passing end to end, and a static bound beyond a flat field is a syntax error
+    - [ ] `DESCRIBE FIELD` with `TYPE`, `LENGTH … IN CHARACTER MODE` or `IN BYTE MODE` and `DECIMALS`, its results
+      constants of the build, and the cells with data elements
 11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
 
 ## The compiler (status 2026-11-28)

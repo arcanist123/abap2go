@@ -1058,6 +1058,20 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node        TYPE i
       RETURNING VALUE(text) TYPE string.
 
+    "! The value of a FieldOffset or FieldLength known when the program is built, as digits without leading zeros:
+    "! a number literal, or a constant whose VALUE is a literal of digits only, IS INITIAL (0) or another such
+    "! constant (docs/spec/substring.md, "The whole field"). "" for any other, and for no node and *.
+    CLASS-METHODS bound_static
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+      RETURNING VALUE(text) TYPE string.
+
+    "! The value of a constant as bound_static gives it, given the token of its name.
+    CLASS-METHODS constant_digits
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                token       TYPE i
+      RETURNING VALUE(text) TYPE string.
+
     "! The offset or length of a subfield: an i literal or a variable; 0 for no node and for * as length, -1 with a
     "! finding at the statement for any other. text: the subfield as written, for the finding.
     CLASS-METHODS bound
@@ -6611,7 +6625,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
     DATA offset TYPE i.
     DATA length TYPE i.
-    DATA bound_source TYPE zabap2g_ir=>ty_source.
     DATA static_offset TYPE i.
     DATA offset_known TYPE abap_bool.
     DATA static_length TYPE i.
@@ -6633,19 +6646,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
       part = zabap2g_cst=>concat_tokens( dump = dump node = node ).
       text = text && part.
     ENDLOOP.
-    offset_text = bound_text( dump = dump node = offset_node ).
+    " the offset and length known when the program is built: literals and constants
+    offset_text = bound_static( dump = dump node = offset_node ).
     length_text = bound_text( dump = dump node = length_node ).
+    IF length_text <> `*`.
+      length_text = bound_static( dump = dump node = length_node ).
+    ENDIF.
     size = flat_length( base_source ).
     field_size = field_length( base_source ).
 
     " the whole field: an offset of 0 or none, and no length, * or the length of the field
     whole = abap_false.
-    IF offset_node = 0 OR ( offset_text IS NOT INITIAL AND is_digits( offset_text ) = abap_true
-        AND without_zeros( offset_text ) = `0` ).
+    IF offset_node = 0 OR offset_text = `0`.
       IF length_node = 0 OR length_text = `*`.
         whole = abap_true.
-      ELSEIF length_text IS NOT INITIAL AND is_digits( length_text ) = abap_true AND field_size <> -1
-          AND without_zeros( length_text ) = |{ field_size }|.
+      ELSEIF length_text IS NOT INITIAL AND field_size <> -1 AND length_text = |{ field_size }|.
         whole = abap_true.
       ENDIF.
     ENDIF.
@@ -6678,20 +6693,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF offset = 0.
       offset_known = abap_true.
       static_offset = 0.
-    ELSE.
-      READ TABLE ir-sources INTO bound_source INDEX offset.
-      IF bound_source-kind = `literal` AND flat = abap_true.
-        offset_known = abap_true.
-        static_offset = bound_source-value.
-      ENDIF.
+    ELSEIF offset_text IS NOT INITIAL AND flat = abap_true.
+      offset_known = abap_true.
+      static_offset = offset_text.
     ENDIF.
     length_known = abap_false.
-    IF length <> 0.
-      READ TABLE ir-sources INTO bound_source INDEX length.
-      IF bound_source-kind = `literal` AND flat = abap_true.
-        length_known = abap_true.
-        static_length = bound_source-value.
-      ENDIF.
+    IF length <> 0 AND length_text IS NOT INITIAL AND flat = abap_true.
+      length_known = abap_true.
+      static_length = length_text.
     ENDIF.
 
     " only the rest of a field from a static offset has a length of its own that is known here
@@ -6735,6 +6744,93 @@ CLASS zabap2g_lower IMPLEMENTATION.
         APPEND child TO ids.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD bound_static.
+    DATA values TYPE zabap2g_ir=>ty_ids.
+    DATA value TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+
+    text = bound_text( dump = dump node = node ).
+    IF text IS INITIAL OR text = `*`.
+      text = ``.
+      RETURN.
+    ENDIF.
+    IF is_digits( text ) = abap_true.
+      text = without_zeros( text ).
+      RETURN.
+    ENDIF.
+    values = bound_values( dump = dump node = node ).
+    IF lines( values ) <> 1 OR is_simple_name( text ) = abap_false.
+      text = ``.
+      RETURN.
+    ENDIF.
+    READ TABLE values INTO value INDEX 1.
+    READ TABLE dump-nodes INTO row INDEX value.
+    text = constant_digits( dump = dump token = row-first ).
+  ENDMETHOD.
+
+  METHOD constant_digits.
+    DATA name_token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA value_node TYPE i.
+    DATA value_row TYPE zabap2g_dump=>ty_node.
+    DATA last TYPE zabap2g_dump=>ty_token.
+    DATA tokens TYPE i.
+    DATA raw TYPE string.
+    DATA length TYPE i.
+
+    text = ``.
+    READ TABLE dump-tokens INTO name_token INDEX token.
+    IF name_token-definition = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-definitions INTO definition INDEX name_token-definition.
+    IF definition-token = 0.
+      RETURN.
+    ENDIF.
+    " the CONSTANTS statement: the token, in DefinitionName, in the statement
+    node = zabap2g_cst=>token_node( dump = dump token = definition-token ).
+    IF node = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX node.
+    node = row-parent.
+    READ TABLE dump-nodes INTO row INDEX node.
+    node = row-parent.
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF node = 0 OR row-level <> `statement` OR row-kind <> `Constant`.
+      RETURN.
+    ENDIF.
+    value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Value` ).
+    IF value_node = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO value_row INDEX value_node.
+    READ TABLE dump-tokens INTO last INDEX value_row-last.
+    tokens = value_row-last - value_row-first.
+    IF tokens = 2 AND to_upper( last-text ) = `INITIAL`.
+      text = `0`.
+      RETURN.
+    ENDIF.
+    IF tokens <> 1.
+      RETURN.
+    ENDIF.
+    " VALUE followed by one token: a number literal, a text literal or another constant
+    raw = last-text.
+    length = strlen( raw ).
+    IF length > 2 AND ( raw(1) = `'` OR raw(1) = |`| ).
+      length = length - 2.
+      raw = raw+1(length).
+    ELSEIF last-definition <> 0 AND is_digits( raw ) = abap_false.
+      text = constant_digits( dump = dump token = value_row-last ).
+      RETURN.
+    ENDIF.
+    IF raw IS NOT INITIAL AND is_digits( raw ) = abap_true.
+      text = without_zeros( raw ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD bound_text.
