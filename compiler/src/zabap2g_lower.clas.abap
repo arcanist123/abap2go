@@ -1118,14 +1118,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ), distance( ),
     "! substring( ), substring_from( ), substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( ),
     "! insert( ), condense( ), shift_left( ), shift_right( ), translate( ), segment( ), find_end( ), find_any_of( ),
-    "! find_any_not_of( ), count( ), count_any_of( ), count_any_not_of( ), or as the predicate of a condition
+    "! find_any_not_of( ), count( ), count_any_of( ), count_any_not_of( ), escape( ), or as the predicate of a condition
     "! contains( ), contains_any_of( ) or contains_any_not_of( ) (docs/spec/functions.md, "Calling a built-in
     "! function"), the call of the built-in function name at
     "! node, as a source of kind string_function: its arguments in the order written, each with its parameter as its
     "! kind; of type i, string, or bool for a predicate function. val, sub, start, end, with, sep, space, del, from, to
     "! and val1 to val9 are of type c, n, d, t or string, case too, and
     "! val1 to val9 of cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min,
-    "! max, places, circular and index are an
+    "! max, places, circular, index and format are an
     "! elementary source or a calculation of type i. 0 with a finding at the statement for regular
     "! expressions, for replace( ) with sub and with off or len, and for operands that are not compiled.
     CLASS-METHODS string_function
@@ -5567,7 +5567,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
             OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
             OR `shift_right` OR `translate` OR `segment` OR `find_end` OR `find_any_of` OR `find_any_not_of`
-            OR `count` OR `count_any_of` OR `count_any_not_of`.
+            OR `count` OR `count_any_of` OR `count_any_not_of` OR `escape`.
           id = string_function( EXPORTING dump = dump statement = statement node = node name = name
                                 CHANGING ir = ir context = context ).
           RETURN.
@@ -6253,7 +6253,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
           OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
             OR `shift_right` OR `translate` OR `segment` OR `find_end` OR `find_any_of` OR `find_any_not_of`
-            OR `count` OR `count_any_of` OR `count_any_not_of`.
+            OR `count` OR `count_any_of` OR `count_any_not_of` OR `escape`.
         id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
                               CHANGING ir = ir context = context ).
         RETURN.
@@ -6849,6 +6849,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `count` OR `count_any_of` OR `count_any_not_of`.
         texts = ` val sub `.
         numbers = ` off len `.
+      WHEN `escape`.
+        numbers = ` format `.
       WHEN `contains` OR `contains_any_of` OR `contains_any_not_of`.
         texts = ` val sub start end `.
         numbers = ` off len occ `.

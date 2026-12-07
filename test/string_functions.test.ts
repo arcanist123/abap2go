@@ -6,11 +6,11 @@ import { abapgit, classrun, run } from "./harness";
 // UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), the parts and rearrangements,
 // moving and exchanging characters, and the call of a built-in function in general (docs/spec/functions.md, "Calling a
 // built-in function", "Case mapping", "Lengths and character order", "Parts and rearrangements", "Moving and
-// exchanging characters", "Joining and splitting" and "Search and replace"), with CONCATENATE, SPLIT, segment( ), the
-// search, count and contains functions, FIND and REPLACE. The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv,
-// replace_functions.tsv, length_functions.tsv, extremum_functions.tsv, distance.tsv, parts_functions.tsv,
-// substring_search.tsv and the tables of moving and exchanging characters, of joining and splitting and of search and
-// replace run them for data objects and subfields; these tests
+// exchanging characters", "Joining and splitting", "Search and replace" and "Escaping"), with CONCATENATE, SPLIT,
+// segment( ), the search, count and contains functions, FIND, REPLACE and escape( ). The cells of case_functions.tsv,
+// case_translate.tsv, find_functions.tsv, replace_functions.tsv, length_functions.tsv, extremum_functions.tsv,
+// distance.tsv, parts_functions.tsv, substring_search.tsv, escape_functions.tsv and the tables of moving and exchanging
+// characters, of joining and splitting and of search and replace run them for data objects and subfields; these tests
 // run them with the other kinds of operand, in the positions the compiler's own source uses, and with calls that
 // change the operands after them.
 
@@ -594,6 +594,50 @@ TRY.
 ENDTRY.`));
   assert.deepEqual(result, {
     stdout: "[b][c][][y]\nA\ncompared\na;b,c\nindex\nsep\nrange\n",
+  });
+});
+
+test("escape( ): the formats of CL_ABAP_FORMAT, every kind of argument and the exceptions", () => {
+  const result = run("clas", probe(`CONSTANTS tpl TYPE i VALUE 22.
+DATA s TYPE string VALUE \`<a b>&"\`.
+DATA c TYPE c LENGTH 8 VALUE 'x<y'.
+DATA f TYPE i VALUE 12.
+DATA o TYPE i VALUE 1.
+DATA k TYPE i.
+DATA t TYPE string.
+DATA r TYPE string.
+r = escape( val = s format = cl_abap_format=>e_html_attr ).
+out->write( r ).
+r = |{ escape( val = c format = f ) } [{ escape( val = c+o(2) format = 0 ) }]|.
+out->write( r ).
+out->write( escape( val = to_upper( s ) format = cl_abap_format=>e_url_full ) ).
+out->write( escape( format = tpl val = \`{x}\` ) ).
+k = strlen( escape( val = s format = 12 ) ).
+out->write( |{ k }| ).
+IF escape( val = \`a&b\` format = cl_abap_format=>e_xml_text ) = \`a&amp;b\`.
+  out->write( \`compared\` ).
+ENDIF.
+r = escape( val = zcl_probe=>m( EXPORTING v = \`<\` CHANGING c = t ) && t format = 4 ).
+out->write( r ).
+TRY.
+    r = escape( val = s format = 9 ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`format\` ).
+ENDTRY.
+TRY.
+    r = escape( val = \`\` format = -1 ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`empty\` ).
+ENDTRY.
+TRY.
+    r = escape( val = c+o(9) format = 99 ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`format first\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "&lt;a b&gt;&amp;&quot;\nx%3Cy [&lt;y]\n%3CA%20B%3E%26%22\n\\{x\\}\n15\ncompared\nn&lt;\nformat\nempty\nrange\n",
   });
 });
 

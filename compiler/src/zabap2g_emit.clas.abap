@@ -396,7 +396,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! abap.MustFromMixed, abap.MustFindIn, abap.MustReplaceSub, abap.MustReplaceAt, abap.CMax, abap.CMin,
     "! abap.MustDistance, abap.MustSubstring, abap.MustSubstringSearch, abap.MustRepeat, abap.Reverse,
     "! abap.MustInsert, abap.Condense, abap.TranslateFunction, abap.MustShiftPlaces, abap.MustShiftCircular,
-    "! abap.ShiftSub or abap.MustSegment of its arguments. Where an
+    "! abap.ShiftSub, abap.MustSegment or abap.MustEscape of its arguments. Where an
     "! argument is more than a literal or a data object, a function literal evaluates them in the order of docs/spec/functions.md, "Calling a built-in function":
     "! calls, functions, templates and chains in the order written, those inside a calculation too; then the
     "! subfields; then the calculations, each into an i.
@@ -2867,6 +2867,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA from_text TYPE string VALUE `abap.Blank`.
     DATA to_text TYPE string VALUE `abap.Blank`.
     DATA index_value TYPE string VALUE `abap.IntArgument{}`.
+    DATA format TYPE string.
     DATA delim TYPE string VALUE `abap.Blank`.
     DATA limits TYPE string VALUE `false`.
     DATA text1 TYPE string.
@@ -2939,7 +2940,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
       ENDIF.
       CASE kind.
-        WHEN `off` OR `len` OR `occ` OR `min` OR `max` OR `places` OR `circular` OR `index`.
+        WHEN `off` OR `len` OR `occ` OR `min` OR `max` OR `places` OR `circular` OR `index` OR `format`.
           IF value-kind = `calculation` OR ( value-kind <> `substring` AND value-type = `i` ).
             go_value = |abap.IntArg(abap.TypeI, { go_value })|.
           ELSE.
@@ -2960,6 +2961,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
               circular = go_value.
             WHEN `index`.
               index_value = go_value.
+            WHEN `format`.
+              format = go_value.
             WHEN OTHERS.
               occ = go_value.
           ENDCASE.
@@ -3073,6 +3076,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
             go = |abap.MustSubstringSearch(abap.SubstringTo, { val }, { sub }, { occ }, { len }, { ignore_case })|.
           WHEN `repeat`.
             go = |abap.MustRepeat({ val }, { occ })|.
+          WHEN `escape`.
+            go = |abap.MustEscape({ val }, { format })|.
           WHEN `reverse`.
             go = |abap.Reverse({ val })|.
           WHEN `insert`.

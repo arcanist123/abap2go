@@ -889,8 +889,13 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      exceptions. The operands of `FIND` and `REPLACE` in their own order (docs/spec/functions.md, "The order of the
      operands of `FIND` and `REPLACE`"): calls and subfields where they stand, expressions waiting until the next call,
      the data objects read last, the results in a fixed order; `OFFSET` and `LENGTH` also take a calculation
-   - [ ] escaping: `escape( )` in every format (`escape_functions.tsv` 0 of 2,464; `escape_units.tsv` stays on the
-     generic path)
+   - [x] escaping (2026-12-07): `escape( )` in every format, as a string function in every position of one
+     (`abap.MustEscape`), `format` of type `i`, also a constant of `CL_ABAP_FORMAT`, which the built-in library has
+     now with its constants `E_*`. End to end, none differs: `escape_functions.tsv` passes 2,025 of its 2,464 cells
+     (0 before); the other 439 hold U+0000, U+FEFF or half a pair of surrogates in an operand, which no text of a
+     program holds, and stay on the generic path with `escape_units.tsv`. The runner of the table writes such
+     operands with a string template and the results in the notation of the table. `test/string_functions.test.ts`
+     runs the other kinds of argument and the exceptions
    - [ ] bits: `bit-set( )`, `boolx( )`, `SET BIT`, `GET BIT` (`bit_functions.tsv` 0 of 155, `bit_statement.tsv` 0 of
      743)
    - [ ] time stamps: `utclong_add( )`, `utclong_diff( )`, `utclong_current( )` (`utclong_add_functions.tsv` 0 of

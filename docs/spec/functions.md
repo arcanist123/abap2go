@@ -872,7 +872,15 @@ as the table says: *HH* upper case, *hh* lower case.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+Compiled (step 9 of the milestone). `escape( )` is a string function in every position of one, its `val` of every
+kind of argument the other string functions take ([above](#calling-a-built-in-function)), `format` a data object of
+type `i`, also a constant such as `cl_abap_format=>e_url` (`abap.MustEscape`). The built-in library has the class
+`CL_ABAP_FORMAT` with its constants `E_*`. abaplint accepts an expression and an operand of another type as `format`
+(arcanist123/abaplint#105); the compiler takes these as it takes `off` of `substring( )`, converted to `i`. Every cell
+of `escape_functions.tsv` passes end to end but those whose operand holds U+0000, U+FEFF or half a pair of
+surrogates, which no text of a program holds (439 of 2,464); they run on the generic path only, as `escape_units.tsv`
+does.
+`test/string_functions.test.ts` runs the other kinds of argument and the exceptions.
 
 ## Bits
 

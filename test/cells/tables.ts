@@ -618,6 +618,63 @@ function builtInFunction(type: string): Table {
   };
 }
 
+/** A text of escape_functions.tsv: \u{hhhh} is the UTF-16 code unit, every other character stands for itself. */
+const unitText = (text: string) => text.replace(/\\u\{([0-9A-Fa-f]{1,4})\}/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+
+/** A result in the notation of escape_functions.tsv (escapeNotation in runtime/go/abap/escape_test.go). */
+function unitNotation(value: string): string {
+  const text = unbracket(value);
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const u = text.charCodeAt(i);
+    const low = i + 1 < text.length ? text.charCodeAt(i + 1) : 0;
+    if (u >= 0xD800 && u <= 0xDBFF && low >= 0xDC00 && low <= 0xDFFF) {
+      out += text.slice(i, i + 2);
+      i++;
+    } else if (u < 32 || (u >= 127 && u <= 159) || u === 0x2028 || u === 0x2029 || u === 0xFEFF || u === 0xFFFE
+      || u === 0xFFFF || (u >= 0xD800 && u <= 0xDFFF)) {
+      out += `\\u{${u.toString(16).toUpperCase().padStart(4, "0")}}`;
+    } else {
+      out += text[i];
+    }
+  }
+  return `[${out}]`;
+}
+
+/**
+ * The cells of escape_functions.tsv: expression, operands, expected, as builtInFunction("string"), the texts of the
+ * operands and the result in the unit notation. A string operand gets its text from a string template, which writes
+ * TAB, LF and CR as escapes; U+0000, U+FEFF and half a pair of surrogates are in no text of a program.
+ */
+const escapeFunction: Table = {
+  columns: 3,
+  expected: 1,
+  cell([expression, operandColumn], _, n): Cell {
+    const operands = [...operandColumn.matchAll(/(\w+)=([\w.]+)\[([^\]]*)\]/g)];
+    assert.equal(operands.map(m => m[0]).join(" "), operandColumn, `operands ${operandColumn}`);
+    const setup: string[] = [];
+    for (const [, name, type, value] of operands) {
+      const text = unitText(value);
+      if (text === value) {
+        setup.push(...operand(`${name}_${n}`, type, value));
+        continue;
+      }
+      assert.equal(type, "string", `the unit notation in ${operandColumn}`);
+      if (/[\u0000﻿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text)) {
+        return { unsupported: "a text with U+0000, U+FEFF or half a pair of surrogates, which no text of a program holds" };
+      }
+      setup.push(declare(`${name}_${n}`, "string"), `${name}_${n} = |${templateBody(text)}|.`);
+    }
+    const r = `r_${n}`;
+    setup.push(declare(r, "string"));
+    return {
+      setup,
+      tested: [`${r} = ${rename(expression, operands.map(m => m[1]), n)}.`],
+      outcome: run => run.end || unitNotation(run.value(r)),
+    };
+  },
+};
+
 // expression, operands, type of the result, expected: what the expression gives, assigned to a result of that type
 const typedFunction: Table = {
   columns: 4,
@@ -945,7 +1002,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "count_functions.tsv": builtInFunction("i"),
     "contains_functions.tsv": predicateFunction,
     "replace_functions.tsv": builtInFunction("string"),
-    "escape_functions.tsv": builtInFunction("string"),
+    "escape_functions.tsv": escapeFunction,
     "bit_functions.tsv": builtInFunction("xstring"),
     "utclong_add_functions.tsv": builtInFunction("utclong"),
     "utclong_diff_functions.tsv": builtInFunction("decfloat34"),
