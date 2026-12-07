@@ -46,7 +46,6 @@ const wrong: [string, string, string][] = [
   ["TRANSLATE c USING xs.", "xs", CHARACTER],
   ["SPLIT x AT ',' INTO c s.", "x", CHARACTER],
   ["SPLIT c AT 1 INTO c s.", "1", CHARACTER],
-  ["OVERLAY x WITH c.", "x", CHARACTER],
   ["OVERLAY c WITH s ONLY p.", "p", CHARACTER],
   ["SHIFT p.", "p", CHARACTER],
   ["SHIFT c UP TO i.", "i", CHARACTER],
@@ -81,10 +80,11 @@ test("operands of the wrong kind", () => {
 
 // forms of the same rules that abaplint reports; its findings stop layer 2 for the object
 test("operands of the wrong kind that abaplint reports", () => {
-  assert.deepEqual(findings(["SHIFT c LEFT BY 1 PLACES IN BYTE MODE.", "SPLIT x AT c INTO xs xs IN BYTE MODE."])
-    .map(f => f.replace(/:\d+:/, ":")), [
+  assert.deepEqual(findings(["SHIFT c LEFT BY 1 PLACES IN BYTE MODE.", "SPLIT x AT c INTO xs xs IN BYTE MODE.",
+    "OVERLAY x WITH c."]).map(f => f.replace(/:\d+:/, ":")), [
     `${FIRST}: Shift, Target not hex like [check_syntax]`,
     `${FIRST + 1}: Incompatible, source not byte like [check_syntax]`,
+    `${FIRST + 2}: Overlay, Target not char like [check_syntax]`,
   ]);
 });
 
