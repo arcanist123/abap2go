@@ -65,10 +65,10 @@ tests of `test/string_functions.test.ts` run it end to end, the exception of eac
 
 ### Compiler status
 
-Compiled for `to_upper`, `to_lower`, `find` and `replace` (step 9 of the milestone): every parameter and every kind
-of argument named above, but regular expressions. A call is a function literal where an argument is more than a
-literal or a data object, which evaluates the steps 1 to 3 in turn; the runtime converts and checks
-(`abap.MustFindIn`, `abap.MustReplaceSub`, `abap.MustReplaceAt`). A method call inside an arithmetic expression is
+Compiled for `to_upper`, `to_lower`, `to_mixed`, `from_mixed`, `find` and `replace` (step 9 of the milestone): every
+parameter and every kind of argument named above, but regular expressions. A call is a function literal where an
+argument is more than a literal or a data object, which evaluates the steps 1 to 3 in turn; the runtime converts and
+checks (`abap.MustToMixed`, `abap.MustFromMixed`, `abap.MustFindIn`, `abap.MustReplaceSub`, `abap.MustReplaceAt`). A method call inside an arithmetic expression is
 not compiled yet, as anywhere else in arithmetic; a built-in function there is.
 
 ## Case mapping
@@ -172,8 +172,10 @@ With `min` 0, every upper case letter from the second character on takes a separ
 
 ### Compiler status
 
-`to_upper` and `to_lower` are compiled with every kind of `val` ([above](#calling-a-built-in-function)); `to_mixed`,
-`from_mixed` and `TRANSLATE … CASE` wait for step 9 of the milestone.
+Compiled (step 9 of the milestone): the four functions with every parameter and every kind of argument
+([above](#calling-a-built-in-function)), and `TRANSLATE … TO UPPER CASE` and `TO LOWER CASE` of a variable, a
+component or a subfield, the subfield checked before anything changes. Every cell of the four tables passes end to
+end.
 
 ## Lengths and character order
 

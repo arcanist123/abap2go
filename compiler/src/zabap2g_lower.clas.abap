@@ -196,6 +196,16 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! TRANSLATE target TO UPPER CASE or TO LOWER CASE of a variable, a component or a subfield of type c, n, d, t or
+    "! string (docs/spec/functions.md, "TRANSLATE ... TO UPPER CASE and TO LOWER CASE"). TRANSLATE ... USING is not
+    "! compiled yet.
+    CLASS-METHODS translate_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
     "! The dataset statements of the subset: OPEN DATASET name FOR INPUT or FOR OUTPUT IN TEXT MODE ENCODING UTF-8
     "! WITH UNIX LINEFEED, READ DATASET name INTO s, TRANSFER s TO name [NO END OF LINE] and CLOSE DATASET name, with
     "! name and s of type string and s of READ DATASET a variable (docs/spec/datasets.md).
@@ -1055,10 +1065,11 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node        TYPE i
       RETURNING VALUE(name) TYPE string.
 
-    "! to_upper( ), to_lower( ), find( ) or replace( ) (docs/spec/functions.md, "Calling a built-in function"), the call
-    "! of the built-in function name at node, as a source of kind string_function: its arguments in the order written,
-    "! each with its parameter as its kind. val, sub and with are of type c, n, d, t or string, case too; off, len and
-    "! occ are an elementary source or a calculation of type i. 0 with a finding at the statement for regular
+    "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) or replace( ) (docs/spec/functions.md, "Calling a
+    "! built-in function"), the call of the built-in function name at node, as a source of kind string_function: its
+    "! arguments in the order written, each with its parameter as its kind. val, sub, with and sep are of type c, n, d,
+    "! t or string, case too; off, len, occ and min are an elementary source or a calculation of type i. 0 with a
+    "! finding at the statement for regular
     "! expressions, for replace( ) with sub and with off or len, and for operands that are not compiled.
     CLASS-METHODS string_function
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
@@ -1884,6 +1895,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         split_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `SetCountry`.
         set_country_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `Translate`.
+        translate_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `OpenDataset` OR `ReadDataset` OR `Transfer` OR `CloseDataset`.
         dataset_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `ModifyInternal`.
@@ -4313,6 +4326,46 @@ CLASS zabap2g_lower IMPLEMENTATION.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD translate_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA form TYPE string.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    form = shape( dump = dump node = node ).
+    CASE form.
+      WHEN `TRANSLATE _ TO UPPER CASE .`.
+        statement-kind = `upper_case`.
+      WHEN `TRANSLATE _ TO LOWER CASE .`.
+        statement-kind = `lower_case`.
+      WHEN OTHERS.
+        message = |{ text }: only TRANSLATE ... TO UPPER CASE and TO LOWER CASE are compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+    ENDCASE.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    READ TABLE children INTO child INDEX 2.
+    statement-variable = target( EXPORTING dump = dump statement = node node = child
+                                 CHANGING ir = ir context = context ).
+    IF statement-variable = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO target_source INDEX statement-variable.
+    CASE target_source-type.
+      WHEN `c` OR `n` OR `d` OR `t` OR `string`.
+      WHEN OTHERS.
+        text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        message = |TRANSLATE { text }: only a target of type c, n, d, t or string is compiled|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+    ENDCASE.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
   METHOD dataset_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA child TYPE i.
@@ -5007,7 +5060,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-level = `expression` AND row-kind = `MethodCallChain`.
       name = call_name( dump = dump node = node ).
       CASE name.
-        WHEN `to_upper` OR `to_lower` OR `find` OR `replace`.
+        WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace`.
           id = string_function( EXPORTING dump = dump statement = statement node = node name = name
                                 CHANGING ir = ir context = context ).
           RETURN.
@@ -5689,7 +5742,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     name = call_name( dump = dump node = inner ).
     CASE name.
-      WHEN `to_upper` OR `to_lower` OR `find` OR `replace`.
+      WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace`.
         id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
                               CHANGING ir = ir context = context ).
         RETURN.
@@ -6285,9 +6338,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `replace`.
         texts = ` val sub with `.
         numbers = ` off len occ `.
+      WHEN `to_mixed` OR `from_mixed`.
+        texts = ` val sep `.
+        numbers = ` min `.
     ENDCASE.
     allowed = texts && numbers.
-    IF name = `find` OR name = `replace`.
+    IF name <> `to_upper` AND name <> `to_lower`.
       allowed = allowed && ` case `.
     ENDIF.
     param = zabap2g_cst=>first_expression( dump = dump node = node kind = `MethodCallParam` ).

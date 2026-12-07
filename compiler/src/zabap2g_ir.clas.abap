@@ -53,9 +53,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! the length of the operand). target: the subfield of a c, d or t field such a template is assigned to instead,
     "! whose length ALPHA takes where its type at run time is c, d or t (its offset and length may be variables).
     "! A string function is a call of the built-in function name (kind string_function): to_upper( ), to_lower( ),
-    "! find( ) or replace( ), of type string, find of type i. arguments: its arguments in the order written, each with
-    "! the name of its parameter, lower case, as its kind: val, sub, with and case a source of type c, n, d, t or
-    "! string; off, len and occ an elementary source or an arithmetic expression (kind calculation, type i: expression
+    "! to_mixed( ), from_mixed( ), find( ) or replace( ), of type string, find of type i. arguments: its arguments in
+    "! the order written, each with the name of its parameter, lower case, as its kind: val, sub, with, sep and case a
+    "! source of type c, n, d, t or string; off, len, occ and min an elementary source or an arithmetic expression
+    "! (kind calculation, type i: expression
     "! calculated with the i it is converted to). They are evaluated as docs/spec/functions.md, "Calling a built-in
     "! function", says: calls, functions, templates and chains first, also those inside a calculation, in the order
     "! written; then the subfields; then the calculations; the function converts its numbers and checks them.
@@ -120,6 +121,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   target TO value, with new_line unless NO END OF LINE; close_dataset: CLOSE DATASET value. value is the name of
     "!   the file and target the text, both of type string (docs/spec/datasets.md).
     "! - set_country: SET COUNTRY value, a character-like source; sets sy-subrc.
+    "! - upper_case, lower_case: TRANSLATE variable TO UPPER CASE or TO LOWER CASE, variable a variable, a component or
+    "!   a subfield of type c, n, d, t or string.
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.

@@ -139,6 +139,38 @@ func ToMixed(val, sep string, mixed MixedCase, minType Type, min any) (string, e
 	return r.String(), nil
 }
 
+// MixedSep is the separator of to_mixed( ) and from_mixed( ) where the call has none: _.
+const MixedSep = "\x00_"
+
+// mixedMin is the argument min of to_mixed( ) and from_mixed( ), the i 1 where the call has none.
+func mixedMin(min IntArgument) (Type, any) {
+	if !min.Given {
+		return TypeI, int32(1)
+	}
+	return min.Type, min.Value
+}
+
+// MustToMixed is to_mixed( val [sep] [case] [min] ) for generated code: sep MixedSep where the call has none, mixed
+// MixedDefault without case. An error panics.
+func MustToMixed(val, sep string, mixed MixedCase, min IntArgument) string {
+	t, v := mixedMin(min)
+	r, err := ToMixed(val, sep, mixed, t, v)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// MustFromMixed is from_mixed( val [sep] [case] [min] ) for generated code, the arguments as for MustToMixed.
+func MustFromMixed(val, sep string, mixed MixedCase, min IntArgument) string {
+	t, v := mixedMin(min)
+	r, err := FromMixed(val, sep, mixed, t, v)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
 // FromMixed is from_mixed( val sep case min ), the arguments as for ToMixed.
 //
 // From the second character, a separator is inserted before an upper case letter, one that has a lower case, that
