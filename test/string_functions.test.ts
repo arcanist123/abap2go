@@ -6,9 +6,11 @@ import { classrun, run } from "./harness";
 // UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), the parts and rearrangements,
 // moving and exchanging characters, and the call of a built-in function in general (docs/spec/functions.md, "Calling a
 // built-in function", "Case mapping", "Lengths and character order", "Parts and rearrangements", "Moving and
-// exchanging characters" and "Joining and splitting"), with CONCATENATE, SPLIT and segment( ). The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv,
+// exchanging characters", "Joining and splitting" and "Search and replace"), with CONCATENATE, SPLIT, segment( ), the
+// search, count and contains functions, FIND and REPLACE. The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv,
 // replace_functions.tsv, length_functions.tsv, extremum_functions.tsv, distance.tsv, parts_functions.tsv,
-// substring_search.tsv and the tables of moving and exchanging characters and of joining and splitting run them for data objects and subfields; these tests
+// substring_search.tsv and the tables of moving and exchanging characters, of joining and splitting and of search and
+// replace run them for data objects and subfields; these tests
 // run them with the other kinds of operand, in the positions the compiler's own source uses, and with calls that
 // change the operands after them.
 
@@ -675,6 +677,200 @@ ENDTRY.`));
   });
 });
 
+test("find_end( ), find_any_of( ), find_any_not_of( ) and count( ) and its variants: every kind of argument and the exceptions", () => {
+  const result = run("clas", probe(`DATA s TYPE string VALUE \`abcabc\`.
+DATA c TYPE c LENGTH 8 VALUE 'abcabc'.
+DATA o TYPE i VALUE 1.
+DATA z TYPE i.
+DATA p TYPE p LENGTH 4 DECIMALS 1 VALUE '1.6'.
+DATA t TYPE string.
+DATA k TYPE i.
+DATA r TYPE string.
+k = find_end( val = s sub = \`bc\` occ = 2 ).
+r = |{ k }|.
+k = find_any_of( val = c sub = 'cx' off = o + 1 ).
+r = |{ r } { k }|.
+k = find_any_not_of( val = c sub = \`abc\` occ = -1 ).
+r = |{ r } { k }|.
+k = count( val = to_upper( s ) sub = |B| ).
+r = |{ r } { k }|.
+k = count_any_of( val = c+o(5) sub = \`ab\` ).
+r = |{ r } { k }|.
+k = count_any_not_of( val = s sub = \`a\` off = p len = 3 ).
+r = |{ r } { k }|.
+k = count( val = s sub = \`B\` case = abap_false ).
+r = |{ r } { k }|.
+out->write( r ).
+IF find_end( val = s sub = \`c\` ) = 3 AND count( val = c sub = \` \` ) = 0.
+  out->write( \`compared\` ).
+ENDIF.
+t = \`ab\`.
+k = count( val = t sub = zcl_probe=>m( EXPORTING v = \`nnn\` CHANGING c = t ) ).
+out->write( |{ k }| ).
+TRY.
+    k = count( val = s sub = \`\` ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`empty sub\` ).
+ENDTRY.
+TRY.
+    k = find_any_of( val = s sub = \`a\` off = 7 ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+TRY.
+    k = find_end( val = s sub = \`a\` occ = 1 / z ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+ENDTRY.`));
+  assert.deepEqual(result, { stdout: "6 2 7 2 3 2 2\ncompared\n3\nempty sub\nrange\nzero divide\n" });
+});
+
+test("contains( ) and its variants as predicates: NOT, AND, OR, xsdbool( ), WHILE, and the exceptions", () => {
+  const result = run("clas", classrun(`DATA s TYPE string VALUE \`abcabc\`.
+DATA c TYPE c LENGTH 8 VALUE 'abcabc'.
+DATA o TYPE i VALUE 1.
+DATA z TYPE i.
+DATA r TYPE string.
+IF contains( val = s sub = \`bc\` occ = 2 ).
+  r = r && \`1\`.
+ENDIF.
+IF NOT contains( val = c end = \` \` ).
+  r = r && \`2\`.
+ENDIF.
+IF contains( val = c start = 'AB' case = abap_false ) AND NOT contains_any_of( val = s sub = \`xyz\` ).
+  r = r && \`3\`.
+ENDIF.
+IF contains_any_not_of( val = c+o(4) start = \`a\` occ = 2 ).
+  r = r && \`4\`.
+ENDIF.
+IF contains( val = to_upper( s ) end = |BC| ) OR 1 = 0.
+  r = r && \`5\`.
+ENDIF.
+out->write( r ).
+out->write( |[{ xsdbool( contains( val = s sub = \`ca\` ) ) }]| ).
+WHILE contains( val = s sub = \`a\` ).
+  s = substring( val = s off = 1 ).
+ENDWHILE.
+out->write( s ).
+TRY.
+    IF contains( val = s sub = \`b\` occ = 0 ).
+      out->write( \`held\` ).
+    ENDIF.
+  CATCH cx_sy_strg_par_val.
+    out->write( \`occ\` ).
+ENDTRY.
+TRY.
+    IF contains( val = s end = \`b\` off = 0 len = 1 ).
+      out->write( \`held\` ).
+    ENDIF.
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+TRY.
+    IF contains( val = s sub = \`b\` occ = 1 / z ).
+      out->write( \`held\` ).
+    ENDIF.
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+ENDTRY.`));
+  assert.deepEqual(result, { stdout: "12345\n[X]\nbc\nocc\nrange\nzero divide\n" });
+});
+
+test("FIND with its additions, of literals, functions, templates, components and subfields, into results of other types", () => {
+  const result = run("clas", classrun(`TYPES BEGIN OF ty_row.
+TYPES text TYPE c LENGTH 8.
+TYPES n TYPE i.
+TYPES END OF ty_row.
+DATA row TYPE ty_row.
+DATA s TYPE string VALUE \`abcabc\`.
+DATA c TYPE c LENGTH 8 VALUE 'aBcabc'.
+DATA x TYPE xstring VALUE 'AB00AB00'.
+DATA x1 TYPE x LENGTH 1 VALUE '00'.
+DATA o TYPE i VALUE 1.
+DATA l TYPE p LENGTH 4 DECIMALS 0 VALUE 4.
+DATA cnt TYPE i.
+DATA off TYPE c LENGTH 3.
+DATA len TYPE string.
+FIND ALL OCCURRENCES OF 'bc' IN s MATCH COUNT cnt MATCH OFFSET off MATCH LENGTH len.
+out->write( |{ cnt } [{ off }] [{ len }] { sy-subrc }| ).
+FIND 'b' IN c IGNORING CASE MATCH OFFSET row-n.
+FIND \` \` IN c MATCH OFFSET cnt.
+out->write( |{ row-n } { cnt }| ).
+row-text = 'xxabcabc'.
+FIND SUBSTRING c+o(2) IN SECTION OFFSET o LENGTH l OF row-text MATCH COUNT cnt MATCH LENGTH len.
+out->write( |{ sy-subrc } { cnt } { len }| ).
+FIND to_lower( \`BC\` ) IN |{ c }| RESPECTING CASE MATCH OFFSET cnt.
+out->write( |{ cnt } { sy-subrc }| ).
+FIND x1 IN x IN BYTE MODE MATCH OFFSET cnt.
+FIND ALL OCCURRENCES OF x1 IN SECTION OFFSET 2 OF x IN BYTE MODE MATCH COUNT row-n.
+out->write( |{ cnt } { row-n }| ).
+FIND \`b\` IN s.
+out->write( |{ sy-subrc }| ).
+TRY.
+    FIND ALL OCCURRENCES OF \`\` IN s MATCH COUNT cnt.
+  CATCH cx_sy_find_infinite_loop.
+    out->write( \`infinite\` ).
+ENDTRY.
+TRY.
+    FIND \`a\` IN SECTION OFFSET 7 OF s.
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+TRY.
+    FIND \`a\` IN c+o(9).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`subfield\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "2 [ 4] [2 ] 0\n1 6\n4 0 2 \n4 0\n1 1\n0\ninfinite\nrange\nsubfield\n",
+  });
+});
+
+test("REPLACE and REPLACE SECTION of variables, components and subfields, the REPLACEMENT additions and sy-subrc", () => {
+  const result = run("clas", classrun(`TYPES BEGIN OF ty_row.
+TYPES text TYPE c LENGTH 6.
+TYPES n TYPE i.
+TYPES END OF ty_row.
+DATA row TYPE ty_row.
+DATA s TYPE string VALUE \`abcabc\`.
+DATA c TYPE c LENGTH 6 VALUE 'abcabc'.
+DATA x TYPE x LENGTH 4 VALUE 'AB00AB00'.
+DATA x1 TYPE x LENGTH 1 VALUE '00'.
+DATA ff TYPE x LENGTH 2 VALUE 'FFFF'.
+DATA o TYPE i VALUE 1.
+DATA cnt TYPE i.
+DATA roff TYPE n LENGTH 2.
+DATA rlen TYPE i.
+REPLACE ALL OCCURRENCES OF 'b' IN s WITH \`XY\` REPLACEMENT COUNT cnt REPLACEMENT OFFSET roff REPLACEMENT LENGTH rlen.
+out->write( |{ s } { cnt } { roff } { rlen } { sy-subrc }| ).
+REPLACE ALL OCCURRENCES OF \`b\` IN c WITH 'XY' REPLACEMENT COUNT cnt REPLACEMENT LENGTH rlen.
+out->write( |[{ c }] { cnt } { rlen } { sy-subrc }| ).
+row-text = 'abc'.
+REPLACE 'B' IN row-text WITH 'x' IGNORING CASE.
+REPLACE \`c\` IN row-text+o(3) WITH \`ZZ\` REPLACEMENT OFFSET row-n.
+out->write( |[{ row-text }] { row-n } { sy-subrc }| ).
+REPLACE 'q' IN s WITH 'r' REPLACEMENT COUNT cnt REPLACEMENT OFFSET rlen.
+out->write( |{ cnt } { rlen } { sy-subrc }| ).
+REPLACE x1 IN x WITH ff IN BYTE MODE.
+out->write( |{ x } { sy-subrc }| ).
+REPLACE SECTION OFFSET o LENGTH 2 OF s WITH to_upper( \`q\` ).
+REPLACE SECTION LENGTH 1 OF c+o(2) WITH |--|.
+out->write( |{ s } [{ c }] { sy-subrc }| ).
+TRY.
+    REPLACE ALL OCCURRENCES OF \`\` IN s WITH \`x\`.
+  CATCH cx_sy_replace_infinite_loop.
+    out->write( \`infinite\` ).
+ENDTRY.
+TRY.
+    REPLACE SECTION OFFSET 9 OF s WITH \`x\`.
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( |range { s }| ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "aXYcaXYc 2 05 2 0\n[aXYcaX] 2 1 2\n[axZZ] 1 0\n0 1 4\nABFFFFAB 2\naQcaXYc [a--caX] 2\ninfinite\nrange aQcaXYc\n",
+  });
+});
+
 test("string functions the compiler does not compile yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
@@ -685,10 +881,19 @@ START-OF-SELECTION.
   k = find( val = s pcre = \`a\` ).
   s = replace( val = s sub = s off = 1 with = s ).
   k = find( val = s sub = s off = x ).
-  s = substring_after( val = s pcre = \`a\` ).`);
+  s = substring_after( val = s pcre = \`a\` ).
+  FIND REGEX \`a\` IN s.
+  REPLACE \`a\` WITH \`b\` INTO s.
+  FIND \`a\` IN SECTION OFFSET k + 1 OF s.
+  IF contains( val = s pcre = \`a\` ).
+  ENDIF.`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
   assert.match(refused, /:7:\d+: find\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
   assert.match(refused, /:8:\d+: replace\( val = s sub = s off = 1 with = s \): sub together with off or len is not compiled/);
   assert.match(refused, /:10:\d+: substring_after\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
+  assert.match(refused, /:11:\d+: FIND REGEX `a` IN s\.: FIND with REGEX is not compiled yet/);
+  assert.match(refused, /:12:\d+: REPLACE `a` WITH `b` INTO s\.: REPLACE with INTO is not compiled yet/);
+  assert.match(refused, /:13:\d+: operand k \+ 1: only a literal, a variable, a component or a subfield is compiled yet/);
+  assert.match(refused, /:14:\d+: contains\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
 });

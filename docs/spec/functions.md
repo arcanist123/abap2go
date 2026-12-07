@@ -67,10 +67,11 @@ tests of `test/string_functions.test.ts` run it end to end, the exception of eac
 
 Compiled for `to_upper`, `to_lower`, `to_mixed`, `from_mixed`, `find`, `replace`, `cmax`, `cmin`, `distance`,
 `substring`, `substring_from`, `substring_after`, `substring_before`, `substring_to`, `repeat`, `reverse`, `insert`,
-`condense`, `shift_left`, `shift_right`, `translate` and `segment`
-(step 9 of the milestone): every parameter and every kind of argument named above, but regular expressions. A call is
+`condense`, `shift_left`, `shift_right`, `translate`, `segment`, `find_end`, `find_any_of`, `find_any_not_of`,
+`count`, `count_any_of`, `count_any_not_of`, and as the predicate of a condition `contains`, `contains_any_of` and
+`contains_any_not_of` (step 9 of the milestone): every parameter and every kind of argument named above, but regular expressions. A call is
 a function literal where an argument is more than a literal or a data object, which evaluates the steps 1 to 3 in
-turn; the runtime converts and checks (`abap.MustToMixed`, `abap.MustFromMixed`, `abap.MustFindIn`,
+turn; the runtime converts and checks (`abap.MustToMixed`, `abap.MustFromMixed`, `abap.MustFindOf`, `abap.MustCountOf`, `abap.MustContains`,
 `abap.MustReplaceSub`, `abap.MustReplaceAt`, `abap.MustDistance`, `abap.MustSubstring`, `abap.MustSubstringSearch`,
 `abap.MustRepeat`, `abap.MustInsert`, `abap.MustShiftPlaces`, `abap.MustShiftCircular`, `abap.MustSegment`). A method call inside an arithmetic expression is
 not compiled yet, as anywhere else in arithmetic, and neither are the functions of this list; the numeric and the
@@ -712,15 +713,26 @@ MODE] [{RESPECTING|IGNORING} CASE] [REPLACEMENT COUNT rcnt] [REPLACEMENT OFFSET 
 ### Open points
 
 - An argument that is an expression (a template, a calculation, a nested function) is not part of the cells. The
-  arguments of the functions are evaluated as [the call of a built-in function](#the-order-of-evaluation) says; the
-  order of the operands of `FIND` and `REPLACE` is settled with step 9 of the milestone.
+  arguments of the functions are evaluated as [the call of a built-in function](#the-order-of-evaluation) says. The
+  order of the operands of `FIND` and `REPLACE` is not settled yet: which comes first of a call, a template, a subfield,
+  a calculation as `OFFSET` or `LENGTH` and the conversion of `OFFSET` and `LENGTH`, and whether a data object written
+  before a call is read before or after it.
 
 ### Compiler status
 
-`find` and `replace` are compiled with every parameter but regular expressions
-([above](#calling-a-built-in-function)); `find_end`, `find_any_of`, `find_any_not_of`, the `count` and `contains`
-functions and the statements `FIND` and `REPLACE` wait for step 9 of the milestone. The cells are run on the generic
-path and end to end.
+Compiled (step 9 of the milestone). The functions take every parameter but regular expressions, and every kind of
+argument, as the other string functions do ([above](#calling-a-built-in-function)): `find`, `find_end`, `find_any_of`,
+`find_any_not_of` and the `count` functions in every position of a string function (`abap.MustFindOf`,
+`abap.MustCountOf`), the `contains` functions as the predicate of a condition, also under `NOT` and in `xsdbool( )`
+and `boolc( )` (`abap.MustContains`). `FIND` with a substring, `REPLACE` with a substring and `REPLACE SECTION` take
+every addition above in character and in byte mode; the data object of `REPLACE` is a variable, a component or a
+subfield, the results of `MATCH` and `REPLACEMENT` are elementary and take the number by the conversion table
+(`abap.FindInto`, `abap.ReplaceInto`, `abap.ReplaceSectionInto`, which set `sy-subrc`). As compiled, the subfields are
+checked in the order written before anything else, then the operands are read in the order written, then `OFFSET`
+and `LENGTH` converted; the results are assigned in the order written. A calculation as `OFFSET` or `LENGTH` is not
+compiled until that order is settled ([open points](#open-points-2)); neither are `REGEX`, `PCRE`, `IN TABLE`,
+`RESULTS`, `SUBMATCHES` and the obsolete forms. Every cell of the six tables passes end to end;
+`test/string_functions.test.ts` runs the other kinds of operand and the exceptions.
 
 ## Escaping
 

@@ -427,6 +427,17 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! The statement find, replace or replace_section, as a block: the operands read in the order written, the texts in
+    "! the form the mode asks for (abap.CharArgument in character mode, a flat field without its trailing blanks; the
+    "! data object as it is), then abap.FindInto, abap.ReplaceInto or abap.ReplaceSectionInto, which set sy-subrc,
+    "! then the data object of REPLACE and the results in the order written: the count always, the offset and the
+    "! length where an occurrence was found.
+    CLASS-METHODS searching
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
     "! The Go value of the operand id of CONCATENATE or SPLIT in the form the statement takes it: in character mode a flat
     "! field without its trailing blanks where trim is set, otherwise as it is.
     CLASS-METHODS joining_operand
@@ -907,7 +918,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
           hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = lines ).
           next = argument-next.
         ENDWHILE.
-      WHEN `split_table` OR `concat_lines`.
+      WHEN `split_table` OR `concat_lines` OR `find` OR `replace` OR `replace_section`.
+        " FIND and REPLACE: the subfields in the order written, before anything changes
         next = statement-arguments.
         WHILE next <> 0.
           READ TABLE ir-arguments INTO argument INDEX next.
@@ -1036,6 +1048,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       WHEN `concatenate` OR `split`.
         joining( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `find` OR `replace` OR `replace_section`.
+        searching( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `open_dataset`.
         go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
         IF statement-new_line = abap_true.
@@ -2022,6 +2036,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
         a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
         go = |abap.IsInitial({ ta }, { a })|.
         go = relational( hoisted = hoisted go = go ).
+      WHEN `predicate`.
+        " a predicate function, a Go bool
+        go = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
       WHEN `not`.
         a = condition( EXPORTING ir = ir id = row-left CHANGING state = state ).
         go = |!{ a }|.
@@ -2449,6 +2466,153 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO lines.
   ENDMETHOD.
 
+  METHOD searching.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA next TYPE i.
+    DATA count TYPE i.
+    DATA trim TYPE abap_bool.
+    DATA byte TYPE string VALUE `false`.
+    DATA all TYPE string VALUE `false`.
+    DATA ignore_case TYPE string VALUE `false`.
+    DATA section TYPE string VALUE `abap.SearchSection{}`.
+    DATA off TYPE string.
+    DATA len TYPE string.
+    DATA sub TYPE string.
+    DATA with TYPE string.
+    DATA object TYPE string.
+    DATA object_type TYPE string.
+    DATA params TYPE string.
+    DATA name TYPE string.
+    DATA value TYPE string.
+    DATA type_value TYPE string.
+    DATA result TYPE string.
+    DATA line TYPE string.
+    DATA found TYPE ty_strings.
+    DATA results TYPE abap_bool.
+
+    trim = abap_true.
+    IF find( val = statement-options sub = ` byte ` ) <> -1.
+      byte = `true`.
+      trim = abap_false.
+    ENDIF.
+    IF find( val = statement-options sub = ` all ` ) <> -1.
+      all = `true`.
+    ENDIF.
+    IF find( val = statement-options sub = ` ignoring ` ) <> -1.
+      ignore_case = `true`.
+    ENDIF.
+    line = `{`.
+    APPEND line TO lines.
+    " the operands one by one, in the order written: sub and new in the form the mode asks for, the data object as it
+    " is, off and len as the numbers they are
+    next = statement-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      next = argument-next.
+      IF argument-kind = `count` OR argument-kind = `offset` OR argument-kind = `length`.
+        results = abap_true.
+        CONTINUE.
+      ENDIF.
+      count = count + 1.
+      name = |sa{ count }|.
+      CASE argument-kind.
+        WHEN `sub` OR `with`.
+          value = joining_operand( EXPORTING ir = ir id = argument-source trim = trim CHANGING state = state ).
+        WHEN OTHERS.
+          value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+      ENDCASE.
+      line = |\t{ name } := { value }|.
+      APPEND line TO lines.
+      CASE argument-kind.
+        WHEN `sub`.
+          sub = name.
+        WHEN `with`.
+          with = name.
+        WHEN `object`.
+          object = name.
+          object_type = type_value( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        WHEN `off` OR `len`.
+          type_value = type_value( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+          value = |abap.IntArg({ type_value }, { name })|.
+          IF argument-kind = `off`.
+            off = |, Off: { value }|.
+          ELSE.
+            len = |, Len: { value }|.
+          ENDIF.
+      ENDCASE.
+    ENDWHILE.
+    IF find( val = statement-options sub = ` section ` ) <> -1.
+      section = |abap.SearchSection\{Given: true{ off }{ len }\}|.
+    ENDIF.
+    params = |abap.SearchParams\{All: { all }, IgnoreCase: { ignore_case }, ByteMode: { byte }, Section: { section }\}|.
+    CASE statement-kind.
+      WHEN `find`.
+        " without a result the result of FIND is not needed
+        line = |abap.FindInto(&session.Sy, { object }, { sub }, { params })|.
+        IF results = abap_true.
+          line = |sr := { line }|.
+        ENDIF.
+        line = |\t{ line }|.
+        APPEND line TO lines.
+      WHEN `replace`.
+        line = |\tsr := abap.ReplaceInto(&session.Sy, { object_type }, { object }, { sub }, { with }, { params })|.
+        APPEND line TO lines.
+        line = assign( EXPORTING ir = ir target = statement-variable value = `sr.Value` CHANGING state = state ).
+        line = |\t{ line }|.
+        APPEND line TO lines.
+      WHEN OTHERS.
+        value = |abap.ReplaceSectionInto(&session.Sy, { object_type }, { object }, { with }, { section }, { byte })|.
+        line = assign( EXPORTING ir = ir target = statement-variable value = value CHANGING state = state ).
+        line = |\t{ line }|.
+        APPEND line TO lines.
+    ENDCASE.
+    " the results in the order written: the count always, the offset and the length of the last occurrence only where
+    " there is one
+    next = statement-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      next = argument-next.
+      CASE argument-kind.
+        WHEN `count`.
+          result = `sr.Count`.
+        WHEN `offset`.
+          result = `sr.Offset`.
+        WHEN `length`.
+          result = `sr.Length`.
+        WHEN OTHERS.
+          CONTINUE.
+      ENDCASE.
+      READ TABLE ir-sources INTO source INDEX argument-source.
+      IF ( source-kind = `variable` OR source-kind = `component` OR source-kind = `attribute` )
+          AND source-type = `i`.
+        name = go_name( source ).
+        line = |{ name } = { result }|.
+      ELSE.
+        line = store( EXPORTING ir = ir target = argument-source fn = `Move` args = |abap.TypeI, { result }|
+                      CHANGING state = state ).
+      ENDIF.
+      IF argument-kind = `count`.
+        line = |\t{ line }|.
+        APPEND line TO lines.
+      ELSE.
+        line = |\t\t{ line }|.
+        APPEND line TO found.
+      ENDIF.
+    ENDWHILE.
+    IF lines( found ) > 0.
+      line = |\tif sr.Found \{|.
+      APPEND line TO lines.
+      LOOP AT found INTO line.
+        APPEND line TO lines.
+      ENDLOOP.
+      line = |\t\}|.
+      APPEND line TO lines.
+    ENDIF.
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
   METHOD joining_operand.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA type_value TYPE string.
@@ -2502,6 +2666,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA has_sub TYPE abap_bool.
     DATA result_type TYPE string.
     DATA joined TYPE string.
+    DATA form TYPE string VALUE `abap.ContainsSub`.
+    DATA search_kind TYPE string VALUE `abap.FindOffset`.
 
     " 1. calls, functions, templates and chains, also those inside a calculation, in the order written
     next = source-arguments.
@@ -2620,6 +2786,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
             WHEN `sub`.
               sub = go_value.
               has_sub = abap_true.
+            WHEN `start`.
+              sub = go_value.
+              form = `abap.ContainsStart`.
+            WHEN `end`.
+              sub = go_value.
+              form = `abap.ContainsEnd`.
             WHEN `with`.
               with = go_value.
             WHEN `sep`.
@@ -2643,9 +2815,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDCASE.
     ENDLOOP.
     result_type = `string`.
+    " the variant of a search function: of the characters of sub, or of those not in it
+    IF find( val = source-name sub = `_any_not_of` ) <> -1.
+      search_kind = `abap.FindAnyNotOf`.
+    ELSEIF find( val = source-name sub = `_any_of` ) <> -1.
+      search_kind = `abap.FindAnyOf`.
+    ELSEIF source-name = `find_end`.
+      search_kind = `abap.FindEnd`.
+    ENDIF.
     CASE source-name.
-      WHEN `find`.
-        go = |abap.MustFindIn({ val_type }, { val }, { sub }, { off }, { len }, { occ }, { ignore_case })|.
+      WHEN `find` OR `find_end` OR `find_any_of` OR `find_any_not_of`.
+        go = |abap.MustFindOf({ search_kind }, { val_type }, { val }, { sub }, { off }, { len }, { occ }, | &&
+             |{ ignore_case })|.
+        result_type = `int32`.
+      WHEN `count` OR `count_any_of` OR `count_any_not_of`.
+        go = |abap.MustCountOf({ search_kind }, { val_type }, { val }, { sub }, { off }, { len }, { ignore_case })|.
         result_type = `int32`.
       WHEN `distance`.
         go = |abap.MustDistance({ text1 }, { text2 }, { maximum })|.
@@ -2691,6 +2875,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
           WHEN `segment`.
             " sep or space; neither is sep = ` `
             go = |abap.MustSegment({ val }, { index_value }, { delim }, { limits })|.
+          WHEN `contains` OR `contains_any_of` OR `contains_any_not_of`.
+            " one of sub, start and end
+            go = |abap.MustContains({ search_kind }, { form }, { val }, { sub }, { off }, { len }, { occ }, | &&
+                 |{ ignore_case })|.
+            result_type = `bool`.
           WHEN `shift_left` OR `shift_right`.
             " one of places, circular and sub; none is sub = ` `
             IF source-name = `shift_left`.

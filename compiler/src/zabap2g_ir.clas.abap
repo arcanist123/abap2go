@@ -136,6 +136,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   RIGHT, CIRCULAR and IN BYTE MODE. variable as for condense, or of type x or xstring with byte; value of
     "!   UP TO and DELETING character-like, or byte-like with byte; value of BY elementary. Sets sy-subrc
     "!   (docs/spec/functions.md, "Moving and exchanging characters").
+    "! - find, replace, replace_section: FIND, REPLACE with a substring and REPLACE SECTION; the operands are the chain
+    "!   of arguments in the order written, each with its role as its kind: sub, with (new), object (dobj, also
+    "!   variable), off and len of SECTION, and count, offset and length, the targets of MATCH or REPLACEMENT. options:
+    "!   all for ALL OCCURRENCES, ignoring for IGNORING CASE, byte for IN BYTE MODE, section for SECTION. Sets sy-subrc
+    "!   (docs/spec/functions.md, "Search and replace").
     TYPES BEGIN OF ty_statement.
       TYPES kind TYPE string.
       TYPES next TYPE i.
@@ -175,6 +180,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
     "! - initial: left IS INITIAL, left a row of the sources of an elementary type.
+    "! - predicate: the predicate function left, a row of the sources of kind string_function and type bool.
     "! - not: NOT left, a condition.
     "! - and, or, equiv: left and right, both conditions.
     "! next: the next comparison of the values of one WHEN, 0 for the last.

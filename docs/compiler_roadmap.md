@@ -869,10 +869,20 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      the results are refused. End to end, none differs: every cell passes of `concatenate_statement.tsv` (3,126),
      `split_statement.tsv` (2,066) and `segment_function.tsv` (4,952), 0 of each before;
      `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions
-   - [ ] search and replace: `find_end( )`, `find_any_of( )`, `find_any_not_of( )`, `count( )` and its variants,
-     `contains( )` and its variants, `FIND` and `REPLACE` with `sy-subrc`, `sy-fdpos` and their additions
-     (`find_functions.tsv` 2,063 of 6,510, `count_functions.tsv` 0 of 1,452, `contains_functions.tsv` 0 of 9,019,
-     `find_statement.tsv` 0 of 1,749, `replace_statement.tsv` 0 of 4,769)
+   - [x] search and replace (2026-12-07): `find_end( )`, `find_any_of( )`, `find_any_not_of( )`, `count( )`,
+     `count_any_of( )` and `count_any_not_of( )` with every parameter but `regex` and `pcre`, as string functions in
+     every position of one (`abap.MustFindOf`, which `find( )` takes too, and `abap.MustCountOf`); `contains( )`,
+     `contains_any_of( )` and `contains_any_not_of( )` as the predicate of a condition, a condition of kind
+     `predicate` (`abap.MustContains`); `FIND` and `REPLACE` with a substring and `REPLACE SECTION`, with `FIRST` and
+     `ALL OCCURRENCES`, `SECTION`, `IGNORING CASE`, the `MATCH` and `REPLACEMENT` additions, in character and byte
+     mode, as statements of kind `find`, `replace` and `replace_section` (`ZABAP2G_IR`; `abap.FindInto`,
+     `abap.ReplaceInto`, `abap.ReplaceSectionInto`, which set `sy-subrc`). abaplint resolved only the first expression
+     after a `LENGTH` of `FIND`, so after `SECTION LENGTH` the target of `MATCH LENGTH` had no reference: abaplint#5002,
+     carried in the patch. End to end, none differs: every cell passes of `find_functions.tsv` (6,510; 2,063 before),
+     `count_functions.tsv` (1,452; 0), `contains_functions.tsv` (9,019; 0), `find_statement.tsv` (1,749; 0) and
+     `replace_statement.tsv` (4,769; 0); `test/string_functions.test.ts` runs the other kinds of argument and the
+     exceptions. Open: the order of the operands of `FIND` and `REPLACE` (docs/spec/functions.md, "Search and
+     replace"); a calculation as `OFFSET` or `LENGTH` is refused until it is settled
    - [ ] escaping: `escape( )` in every format (`escape_functions.tsv` 0 of 2,464; `escape_units.tsv` stays on the
      generic path)
    - [ ] bits: `bit-set( )`, `boolx( )`, `SET BIT`, `GET BIT` (`bit_functions.tsv` 0 of 155, `bit_statement.tsv` 0 of

@@ -1,3 +1,260 @@
+diff --git a/node_modules/@abaplint/core/build/abaplint.d.ts b/node_modules/@abaplint/core/build/abaplint.d.ts
+index 9dc7ac5..c3ccc41 100644
+--- a/node_modules/@abaplint/core/build/abaplint.d.ts
++++ b/node_modules/@abaplint/core/build/abaplint.d.ts
+@@ -2516,7 +2516,7 @@ declare class Events implements IStatement {
+     getMatcher(): IStatementRunnable;
+ }
+ 
+-/** non class based exception name */
++/** non class based exception name, in classic function modules the name can also be a number like "01" */
+ declare class ExceptionName extends Expression {
+     getRunnable(): IStatementRunnable;
+ }
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/exception_name.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/exception_name.js
+index aeaf40e..35d48c9 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/exception_name.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/exception_name.js
+@@ -3,11 +3,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.ExceptionName = void 0;
+ const tokens_1 = require("../../1_lexer/tokens");
+ const combi_1 = require("../combi");
++const version_1 = require("../../../version");
+ const field_1 = require("./field");
+-/** non class based exception name */
++/** non class based exception name, in classic function modules the name can also be a number like "01" */
+ class ExceptionName extends combi_1.Expression {
+     getRunnable() {
+-        return (0, combi_1.seq)(field_1.Field, (0, combi_1.starPrio)((0, combi_1.seq)((0, combi_1.tok)(tokens_1.Dash), field_1.Field)));
++        return (0, combi_1.altPrio)((0, combi_1.seq)(field_1.Field, (0, combi_1.starPrio)((0, combi_1.seq)((0, combi_1.tok)(tokens_1.Dash), field_1.Field))), (0, combi_1.verNotLang)(version_1.LanguageVersion.Cloud, (0, combi_1.regex)(/^\d+$/)));
+     }
+ }
+ exports.ExceptionName = ExceptionName;
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/parameter_exception.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/parameter_exception.js
+index 5e21fbe..f19bf73 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/parameter_exception.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/parameter_exception.js
+@@ -2,11 +2,14 @@
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.ParameterException = void 0;
+ const combi_1 = require("../combi");
++const version_1 = require("../../../version");
+ const tokens_1 = require("../../1_lexer/tokens");
+ const _1 = require(".");
+ class ParameterException extends combi_1.Expression {
+     getRunnable() {
+-        const name = (0, combi_1.altPrio)("OTHERS", (0, combi_1.seq)(_1.ParameterName, (0, combi_1.tok)(tokens_1.Dash), _1.ComponentName), _1.ParameterName);
++        // classic function modules can have exceptions named by a number like "01", not an Integer, the leading zero matters
++        const numeric = (0, combi_1.verNotLang)(version_1.LanguageVersion.Cloud, (0, combi_1.regex)(/^\d+$/));
++        const name = (0, combi_1.altPrio)("OTHERS", (0, combi_1.seq)(_1.ParameterName, (0, combi_1.tok)(tokens_1.Dash), _1.ComponentName), _1.ParameterName, numeric);
+         return (0, combi_1.seq)(name, (0, combi_1.optPrio)((0, combi_1.seq)("=", (0, combi_1.altPrio)(_1.Integer, _1.SimpleFieldChain), (0, combi_1.optPrio)((0, combi_1.seq)("MESSAGE", _1.Target)))));
+     }
+ }
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js
+index 8533157..059131f 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/_character_start.js
+@@ -37,6 +37,7 @@ exports.characterStartLength = characterStartLength;
+ exports.characterLikeLength = characterLikeLength;
+ exports.hasCharacterStart = hasCharacterStart;
+ exports.characterStartSubstring = characterStartSubstring;
++exports.alignment = alignment;
+ const Expressions = __importStar(require("../2_statements/expressions"));
+ const nodes_1 = require("../nodes");
+ const basic_1 = require("../types/basic");
+@@ -131,6 +132,7 @@ function initialPart(structure) {
+     }
+     return { length, complete: true };
+ }
++/** the alignment in bytes of a field or structure in a Unicode system, a character takes two bytes */
+ function alignment(type) {
+     var _a;
+     if (type instanceof basic_1.StructureType) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_fragment_view.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_fragment_view.js
+new file mode 100644
+index 0000000..974f611
+--- /dev/null
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/_fragment_view.js
+@@ -0,0 +1,119 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.fragmentView = fragmentView;
++exports.fragmentViewCovers = fragmentViewCovers;
++const basic_1 = require("../types/basic");
++const _character_start_1 = require("./_character_start");
++const _substring_1 = require("./expressions/_substring");
++/** The Unicode fragment view of a flat structure: neighbouring fields of type c, n, d and t form one
++ * character-like fragment, neighbouring fields of type x one byte-like fragment, and every other field,
++ * like i, int8, p, f and utclong, is a fragment of its own. The alignment gaps are kept in the offsets.
++ * Returns undefined for a deep structure and for one with void, unknown or generic components */
++function fragmentView(structure) {
++    const fields = [];
++    if (layout(structure, 0, fields) === undefined) {
++        return undefined;
++    }
++    const ret = [];
++    for (const field of fields) {
++        const last = ret[ret.length - 1];
++        if (last !== undefined
++            && (field.kind === "c" || field.kind === "x")
++            && last.kind === field.kind
++            && last.offset + last.bytes === field.offset) {
++            ret[ret.length - 1] = { kind: last.kind, offset: last.offset, bytes: last.bytes + field.bytes };
++        }
++        else {
++            ret.push(field);
++        }
++    }
++    return ret;
++}
++/** Casting check of the classic STRUCTURE typing: the fragment view of the actual structure must start
++ * with the fragment view of the formal one, the last formal fragment may be the initial part of a longer
++ * character-like or byte-like fragment. Returns undefined if one of the fragment views is not known */
++function fragmentViewCovers(source, target) {
++    const sourceView = fragmentView(source);
++    const targetView = fragmentView(target);
++    if (sourceView === undefined || targetView === undefined) {
++        return undefined;
++    }
++    else if (targetView.length > sourceView.length) {
++        return false;
++    }
++    for (let i = 0; i < targetView.length; i++) {
++        const s = sourceView[i];
++        const t = targetView[i];
++        if (s.kind !== t.kind || s.offset !== t.offset) {
++            return false;
++        }
++        else if (s.bytes === t.bytes) {
++            continue;
++        }
++        const last = i === targetView.length - 1;
++        if (last === false || (t.kind !== "c" && t.kind !== "x") || t.bytes > s.bytes) {
++            return false;
++        }
++    }
++    return true;
++}
++// appends the fields of the structure, returns the offset after it, or undefined if the layout is not known
++function layout(structure, offset, fields) {
++    for (const component of structure.getComponents()) {
++        const type = component.type;
++        const start = align(offset, (0, _character_start_1.alignment)(type));
++        if (type instanceof basic_1.StructureType) {
++            const end = layout(type, start, fields);
++            if (end === undefined) {
++                return undefined;
++            }
++            // the length of a structure is a multiple of its alignment
++            offset = align(end, (0, _character_start_1.alignment)(type));
++            continue;
++        }
++        const field = elementary(type);
++        if (field === undefined) {
++            return undefined;
++        }
++        fields.push({ kind: field.kind, offset: start, bytes: field.bytes });
++        offset = start + field.bytes;
++    }
++    return offset;
++}
++function align(offset, to) {
++    return Math.ceil(offset / to) * to;
++}
++function elementary(type) {
++    if (type instanceof basic_1.CharacterType || type instanceof basic_1.NumericType) {
++        return { kind: "c", bytes: type.getLength() * 2 };
++    }
++    else if (type instanceof basic_1.DateType) {
++        return { kind: "c", bytes: 16 };
++    }
++    else if (type instanceof basic_1.TimeType) {
++        return { kind: "c", bytes: 12 };
++    }
++    else if (type instanceof basic_1.HexType) {
++        return { kind: "x", bytes: type.getLength() };
++    }
++    else if (type instanceof basic_1.UTCLongType) {
++        return { kind: "utclong", bytes: 8 };
++    }
++    const bytes = (0, _substring_1.numericByteLength)(type);
++    if (bytes === undefined) {
++        return undefined;
++    }
++    else if (type instanceof basic_1.IntegerType || type instanceof basic_1.Integer8Type) {
++        return { kind: "i", bytes };
++    }
++    else if (type instanceof basic_1.PackedType) {
++        return { kind: "p", bytes };
++    }
++    else if (type instanceof basic_1.FloatType || type instanceof basic_1.FloatingPointType
++        || type instanceof basic_1.DecFloat16Type || type instanceof basic_1.DecFloat34Type) {
++        // a dictionary floating point type does not tell f and decfloat16 apart
++        return { kind: "float", bytes };
++    }
++    return undefined;
++}
++//# sourceMappingURL=_fragment_view.js.map
+\ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js
+index 2f054bc..7dccfb4 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/_type_utils.js
+@@ -44,6 +44,7 @@ const nodes_1 = require("../nodes");
+ const ngeneric_type_1 = require("../types/basic/ngeneric_type");
+ const _builtin_1 = require("./_builtin");
+ const _character_start_1 = require("./_character_start");
++const _fragment_view_1 = require("./_fragment_view");
+ const _syntax_input_1 = require("./_syntax_input");
+ const _super_classes_1 = require("./_super_classes");
+ // todo: refactor to static? for performance
+@@ -1090,11 +1091,16 @@ class TypeUtils {
+         return !(source instanceof basic_1.UTCLongType) && !TypeUtils.isReference(source);
+     }
+     // Typing with the classic STRUCTURE addition, ie. "FORM foo USING bar STRUCTURE zkey",
+-    // is not a compatibility check: ABAP only checks the fragment view up to the end of the
+-    // formal structure, so the actual parameter is allowed to be longer. For TABLES parameters
+-    // the table key is not part of the check at all.
++    // is not a compatibility check but a casting: ABAP only checks the fragment view up to the end of
++    // the formal structure, so the actual parameter is allowed to be longer, see fragmentViewCovers.
++    // For TABLES parameters the table key is not part of the check at all.
+     isAssignableStructureTyping(source, target, node) {
+         if (source instanceof basic_1.StructureType && target instanceof basic_1.StructureType) {
++            const covers = (0, _fragment_view_1.fragmentViewCovers)(source, target);
++            if (covers !== undefined) {
++                return covers;
++            }
++            // deep, or void or unknown components, compare component by component
+             const sourceComponents = source.getComponents();
+             const targetComponents = target.getComponents();
+             if (sourceComponents.length < targetComponents.length) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
+index f5636de..c809095 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
+@@ -282,7 +282,6 @@ class BasicTypes {
+         return type;
+     }
+     resolveTypeName(typeName, length, decimals, qualifiedName) {
+-        var _a;
+         if (typeName === undefined) {
+             return undefined;
+         }
+@@ -313,9 +312,11 @@ class BasicTypes {
+             this.input.scope.addReference(token, typ, _reference_1.ReferenceType.TypeReference, this.input.filename);
+             return (0, _clone_type_1.cloneType)(typ.getType(), qualifiedName);
+         }
+-        const type = (_a = this.input.scope.findTypePoolType(chainText)) === null || _a === void 0 ? void 0 : _a.getType();
+-        if (type) {
+-            return type;
++        const poolType = this.input.scope.findTypePoolType(chainText);
++        if (poolType) {
++            // record the reference so go to definition works for types defined in a type pool
++            this.input.scope.addReference(typeName.getFirstToken(), poolType, _reference_1.ReferenceType.TypeReference, this.input.filename);
++            return poolType.getType();
+         }
+         if (tooNew === true && required !== undefined) {
+             const message = `Type ${chainText} requires ${(0, version_1.releaseText)(required)}`;
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/compare.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/compare.js
 index a67ca42..cc586d9 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/compare.js
@@ -45,6 +302,84 @@ index a67ca42..cc586d9 100644
  exports.Compare = Compare;
  //# sourceMappingURL=compare.js.map
 \ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_parameters.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_parameters.js
+index 5edb318..907b1a2 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_parameters.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/method_parameters.js
+@@ -196,7 +196,7 @@ class MethodParameters {
+                 const parameter = method.getParameters().getExporting().find(p => p.getName().toUpperCase() === item.name);
+                 if (parameter === undefined) {
+                     const message = "Method exporting parameter \"" + item.name + "\" does not exist";
+-                    input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
++                    input.issues.push((0, _syntax_input_1.syntaxIssue)(input, item.nameToken, message));
+                     return;
+                 }
+                 parameterType = parameter.getType();
+@@ -233,7 +233,7 @@ class MethodParameters {
+                 const parameter = method.getParameters().getChanging().find(p => p.getName().toUpperCase() === item.name);
+                 if (parameter === undefined) {
+                     const message = "Method changing parameter \"" + item.name + "\" does not exist";
+-                    input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
++                    input.issues.push((0, _syntax_input_1.syntaxIssue)(input, item.nameToken, message));
+                     return;
+                 }
+                 parameterType = parameter.getType();
+@@ -273,7 +273,7 @@ class MethodParameters {
+             const parameter = allImporting.find(p => p.getName().toUpperCase() === item.name);
+             if (parameter === undefined) {
+                 const message = "Method importing parameter \"" + item.name + "\" does not exist";
+-                input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
++                input.issues.push((0, _syntax_input_1.syntaxIssue)(input, item.nameToken, message));
+                 continue;
+             }
+             // the parameter is supplied, even if its type is wrong
+@@ -354,7 +354,7 @@ class MethodParameters {
+                     sourceType = basic_1.VoidType.get(_syntax_input_1.CheckSyntaxKey);
+                 }
+             }
+-            ret.push({ name, source, sourceType });
++            ret.push({ name, nameToken: nameNode.getFirstToken(), source, sourceType });
+         }
+         return ret;
+     }
+@@ -382,7 +382,7 @@ class MethodParameters {
+                 throw new assert_error_1.AssertError("parameterListT, no target found");
+             }
+             const targetType = target_1.Target.runSyntax(target, input);
+-            ret.push({ name, target, targetType });
++            ret.push({ name, nameToken: nameNode.getFirstToken(), target, targetType });
+         }
+         return ret;
+     }
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/find.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/find.js
+index 55af3dc..bf9c7a6 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/find.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/find.js
+@@ -77,16 +77,19 @@ class Find {
+         if (cfound && cfound.get() instanceof Expressions.Target) {
+             this.inline(cfound, input, basic_1.IntegerType.get());
+         }
+-        const lnfound = node.findExpressionAfterToken("LENGTH");
+-        if (lnfound && lnfound.get() instanceof Expressions.Target) {
+-            this.inline(lnfound, input, basic_1.IntegerType.get());
++        // LENGTH also follows SECTION, where a Source comes after it
++        const lnfound = node.findExpressionsAfterToken("LENGTH");
++        for (const l of lnfound) {
++            if (l.get() instanceof Expressions.Target) {
++                this.inline(l, input, basic_1.IntegerType.get());
++            }
+         }
+         if (node.findDirectTokenByText("SUBMATCHES")) {
+             for (const t of node.findDirectExpressions(Expressions.Target)) {
+-                if (t === rfound || t === lfound || t === cfound || t === lnfound) {
++                if (t === rfound || t === lfound || t === cfound) {
+                     continue;
+                 }
+-                else if (ofound.indexOf(t) >= 0) {
++                else if (ofound.indexOf(t) >= 0 || lnfound.indexOf(t) >= 0) {
+                     continue;
+                 }
+                 const inline = t === null || t === void 0 ? void 0 : t.findDirectExpression(Expressions.InlineData);
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/overlay.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/overlay.js
 new file mode 100644
 index 0000000..deed6a9
