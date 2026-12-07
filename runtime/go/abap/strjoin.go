@@ -122,3 +122,29 @@ func Segment(val string, index IntArgument, delim string, space bool) (string, e
 	}
 	return "", errStrgParVal
 }
+
+// ConcatenateInto is CONCATENATE parts INTO result [SEPARATED BY sep] for generated code, result of type t: the new value
+// of result, as StoreText gives it; sy-subrc is set to 4 where the result was truncated, 0 otherwise. The parts and the
+// separator are given in the form the mode asks for.
+func ConcatenateInto(sy *Sy, t Type, parts []string, sep string) string {
+	r, rc := StoreText(t, Concatenate(parts, sep))
+	sy.Subrc = rc
+	return r
+}
+
+// SplitInto is SPLIT v AT sep INTO result1 result2 ... for generated code, the results of the types targets: their new
+// values, as Split gives them; sy-subrc is set.
+func SplitInto(sy *Sy, v, sep string, byteMode, trim bool, targets ...Type) []string {
+	values, rc := Split(v, sep, byteMode, trim, targets)
+	sy.Subrc = rc
+	return values
+}
+
+// MustSegment is segment( ) for generated code, val and delim given by CharArgument. An error panics.
+func MustSegment(val string, index IntArgument, delim string, space bool) string {
+	r, err := Segment(val, index, delim, space)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}

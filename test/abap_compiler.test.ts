@@ -249,11 +249,12 @@ for (const [name, source, refused] of [
     "DATA p TYPE string.", "SPLIT p AT `,` INTO TABLE r.", "SPLIT p+1 AT p(1) INTO TABLE x-l.",
     "p = concat_lines_of( table = r sep = `;` ).", "x-k = concat_lines_of( table = x-l sep = p ).",
   ].join("\n"), false],
-  ["SPLIT INTO TABLE and concat_lines_of( ) not compiled yet", [
+  ["SPLIT INTO TABLE, CONCATENATE LINES OF and concat_lines_of( ) not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES END OF ty_row.",
     "DATA t TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.", "DATA r TYPE STANDARD TABLE OF string WITH EMPTY KEY.",
     "DATA c TYPE c LENGTH 4.", "DATA p TYPE string.", "DATA a TYPE string.", "DATA b TYPE string.",
-    "SPLIT c AT `,` INTO TABLE r.", "SPLIT p AT `,` INTO a b.", "c = concat_lines_of( table = r sep = p ).",
+    "SPLIT c AT `,` INTO TABLE r.", "CONCATENATE LINES OF r INTO p.", "SPLIT p AT `,` INTO DATA(d) a.",
+    "c = concat_lines_of( table = r sep = p ).",
     "p = concat_lines_of( r ).",
   ].join("\n"), true],
   ["table statements not compiled yet", [
@@ -292,7 +293,7 @@ for (const [name, source, refused] of [
   ["a move to an inline declaration", "REPORT zprobe.\nDATA(a) = 1.", false],
   ["a move to an inline declaration with FINAL", "REPORT zprobe.\nFINAL(a) = 1.", true],
   ["a chain of moves", "REPORT zprobe.\nDATA a TYPE i.\nDATA b TYPE i.\na = b = 1.", true],
-  ["a move of a method call", "REPORT zprobe.\nDATA s TYPE string.\ns = condense( s ).", true],
+  ["a move of a method call", "REPORT zprobe.\nDATA s TYPE string.\ns = dbmaxlen( s ).", true],
   ["WRITE of an i", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x.", true],
   ["WRITE of a c", "REPORT zprobe.\nDATA x TYPE c LENGTH 3.\nWRITE x.", true],
   ["WRITE of a d", "REPORT zprobe.\nDATA x TYPE d.\nWRITE x.", true],
