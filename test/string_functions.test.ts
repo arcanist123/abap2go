@@ -2,10 +2,11 @@ import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { classrun, run } from "./harness";
 
-// The string functions to_upper( ), to_lower( ), find( ) and replace( ) and the call of a built-in function in general
-// (docs/spec/functions.md, "Calling a built-in function"). The cells of case_functions.tsv, find_functions.tsv,
-// replace_functions.tsv and function_calls.tsv run them for every kind of operand; these tests run them in the
-// positions the compiler's own source uses, and with calls that change the operands after them.
+// The string functions to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) and replace( ), TRANSLATE ... TO
+// UPPER CASE and TO LOWER CASE, and the call of a built-in function in general (docs/spec/functions.md, "Calling a
+// built-in function" and "Case mapping"). The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv and
+// replace_functions.tsv run them for every kind of operand; these tests run them in the positions the compiler's own
+// source uses, and with calls that change the operands after them.
 
 test("string functions in moves, comparisons and APPEND", () => {
   const result = run("prog", `REPORT zprobe.
@@ -189,6 +190,75 @@ ENDTRY.`).join("\n")}`));
   assert.deepEqual(result, {
     stdout: "range_out_of_bounds\nzerodivide\nzerodivide\nconversion_no_number\nconversion_overflow\n" +
       "conversion_overflow\nzerodivide\narithmetic_overflow\n",
+  });
+});
+
+test("to_mixed( ) and from_mixed( ) with sep, case and min, and their exceptions", () => {
+  const result = run("clas", classrun(`DATA s TYPE string VALUE \`AB_CD_eF\`.
+DATA c TYPE c LENGTH 12 VALUE 'x-y-zzz-w'.
+DATA e TYPE string.
+DATA k TYPE c LENGTH 1 VALUE 'a'.
+DATA m TYPE p LENGTH 4 DECIMALS 1 VALUE '2.4'.
+DATA bad TYPE string VALUE \`abc\`.
+DATA r TYPE string.
+out->write( to_mixed( \`ab_cd\` ) ).
+out->write( to_mixed( val = s ) ).
+out->write( to_mixed( val = c sep = \`-\` case = 'A' min = 3 ) ).
+r = from_mixed( \`aBcDe\` ).
+out->write( r ).
+out->write( from_mixed( val = \`aBcDe\` sep = \`-\` case = k ) ).
+out->write( |{ from_mixed( val = \`aBCD\` min = m ) }| ).
+IF to_mixed( from_mixed( \`aBc\` ) ) = \`ABc\`.
+  out->write( \`compared\` ).
+ENDIF.
+TRY.
+    r = to_mixed( val = s sep = e ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`empty sep\` ).
+ENDTRY.
+TRY.
+    r = from_mixed( val = s min = -1 ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`negative min\` ).
+ENDTRY.
+TRY.
+    r = to_mixed( val = s min = bad ).
+  CATCH cx_sy_conversion_no_number.
+    out->write( \`min no number\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "abCd\nAbCdEf\nX-yZzzW\nA_BC_DE\na-bc-de\nAB_CD\ncompared\nempty sep\nnegative min\nmin no number\n",
+  });
+});
+
+test("TRANSLATE ... TO UPPER CASE and TO LOWER CASE of variables, components and subfields", () => {
+  const result = run("clas", classrun(`TYPES BEGIN OF ty_row.
+TYPES name TYPE c LENGTH 6.
+TYPES text TYPE string.
+TYPES END OF ty_row.
+DATA c TYPE c LENGTH 8 VALUE 'abcdefgh'.
+DATA s TYPE string VALUE \`MiXeD \`.
+DATA row TYPE ty_row.
+DATA o TYPE i VALUE 7.
+TRANSLATE c+2(3) TO UPPER CASE.
+out->write( |{ c }| ).
+TRANSLATE c TO LOWER CASE.
+TRANSLATE c+o TO UPPER CASE.
+out->write( |{ c }| ).
+TRANSLATE s TO UPPER CASE.
+out->write( |[{ s }]| ).
+row-name = 'Name'.
+row-text = \`Text\`.
+TRANSLATE row-name TO UPPER CASE.
+TRANSLATE row-text TO LOWER CASE.
+out->write( |{ row-name }/{ row-text }| ).
+TRY.
+    TRANSLATE c+o(2) TO UPPER CASE.
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( |range { c }| ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "abCDEfgh\nabcdefgH\n[MIXED ]\nNAME/text\nrange abcdefgH\n",
   });
 });
 

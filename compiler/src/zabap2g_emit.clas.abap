@@ -392,9 +392,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING option    TYPE string
       RETURNING VALUE(go) TYPE string.
 
-    "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustFindIn,
-    "! abap.MustReplaceSub or abap.MustReplaceAt of its arguments. Where an argument is more than a literal or a data
-    "! object, a function literal evaluates them in the order of docs/spec/functions.md, "Calling a built-in function":
+    "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustToMixed,
+    "! abap.MustFromMixed, abap.MustFindIn, abap.MustReplaceSub or abap.MustReplaceAt of its arguments. Where an
+    "! argument is more than a literal or a data object, a function literal evaluates them in the order of docs/spec/functions.md, "Calling a built-in function":
     "! calls, functions, templates and chains in the order written, those inside a calculation too; then the
     "! subfields; then the calculations, each into an i.
     CLASS-METHODS string_function
@@ -843,6 +843,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `append` OR `insert` OR `modify` OR `open_dataset` OR `read_dataset` OR `close_dataset` OR `set_country`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      WHEN `upper_case` OR `lower_case`.
+        " a subfield is checked before anything changes
+        hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
       WHEN `transfer`.
         hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
@@ -958,6 +961,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `set_country`.
         go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
         line = |session.Sy.Subrc = abap.SetCountry(session, { go })|.
+        APPEND line TO lines.
+      WHEN `upper_case` OR `lower_case`.
+        " one code unit for one: the length and the trailing blanks stay
+        value = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+        IF statement-kind = `upper_case`.
+          go = |abap.UpperCase({ value })|.
+        ELSE.
+          go = |abap.LowerCase({ value })|.
+        ENDIF.
+        line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
         APPEND line TO lines.
       WHEN `open_dataset`.
         go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
@@ -2241,6 +2254,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA len TYPE string VALUE `abap.IntArgument{}`.
     DATA occ TYPE string VALUE `abap.IntArgument{}`.
     DATA ignore_case TYPE string VALUE `false`.
+    DATA sep TYPE string VALUE `abap.MixedSep`.
+    DATA mixed TYPE string VALUE `abap.MixedDefault`.
+    DATA min TYPE string VALUE `abap.IntArgument{}`.
     DATA has_sub TYPE abap_bool.
     DATA result_type TYPE string.
     DATA joined TYPE string.
@@ -2306,7 +2322,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
       ENDIF.
       CASE kind.
-        WHEN `off` OR `len` OR `occ`.
+        WHEN `off` OR `len` OR `occ` OR `min`.
           IF value-kind = `calculation` OR ( value-kind <> `substring` AND value-type = `i` ).
             go_value = |abap.IntArg(abap.TypeI, { go_value })|.
           ELSE.
@@ -2317,6 +2333,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
               off = go_value.
             WHEN `len`.
               len = go_value.
+            WHEN `min`.
+              min = go_value.
             WHEN OTHERS.
               occ = go_value.
           ENDCASE.
@@ -2334,8 +2352,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
               has_sub = abap_true.
             WHEN `with`.
               with = go_value.
+            WHEN `sep`.
+              sep = go_value.
             WHEN OTHERS.
+              " case: abap_false ignores the case of the search functions, the first character asks the mixed
+              " functions for upper or lower case
               ignore_case = |{ go_value } == ""|.
+              mixed = |abap.CaseArgument({ go_value })|.
           ENDCASE.
       ENDCASE.
     ENDLOOP.
@@ -2353,6 +2376,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
             go = |abap.ToUpper({ val })|.
           WHEN `to_lower`.
             go = |abap.ToLower({ val })|.
+          WHEN `to_mixed`.
+            go = |abap.MustToMixed({ val }, { sep }, { mixed }, { min })|.
+          WHEN `from_mixed`.
+            go = |abap.MustFromMixed({ val }, { sep }, { mixed }, { min })|.
           WHEN OTHERS.
             IF has_sub = abap_true.
               go = |abap.MustReplaceSub({ val }, { sub }, { with }, { occ }, { ignore_case })|.

@@ -35,6 +35,19 @@ func caseMappingTable(t *testing.T, name string, mapping func(rune) rune) {
 
 func TestCaseFunctionsTable(t *testing.T) { runTable(t, "case_functions.tsv", 3, 1, caseFunctionCell) }
 
+// TestMustMixedDefaults checks the defaults the compiler leaves to the runtime: sep _ and min 1.
+func TestMustMixedDefaults(t *testing.T) {
+	if MixedSep != FromUTF8("_") {
+		t.Fatalf("MixedSep is %q", MixedSep)
+	}
+	if r := MustToMixed(FromUTF8("ab_c_d"), MixedSep, MixedDefault, IntArgument{}); r != FromUTF8("abCD") {
+		t.Errorf("to_mixed( `ab_c_d` ) gives %q", r)
+	}
+	if r := MustFromMixed(FromUTF8("aBcD"), MixedSep, MixedDefault, IntArgument{}); r != FromUTF8("A_BC_D") {
+		t.Errorf("from_mixed( `aBcD` ) gives %q", r)
+	}
+}
+
 func TestCaseTranslateTable(t *testing.T) { runTable(t, "case_translate.tsv", 3, 1, caseTranslateCell) }
 
 var caseCall = regexp.MustCompile(`^(to_upper|to_lower|to_mixed|from_mixed)\( (.*) \)$`)

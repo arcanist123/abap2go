@@ -822,8 +822,14 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `case_functions.tsv` 24 of 3,597 (10) and `case_lower.tsv` 1,178 of 1,178 (0; its runner compared the bracketed
      value). The order is tested end to end in `test/string_functions.test.ts`; a method call inside an arithmetic
      expression is not compiled yet, as anywhere else in arithmetic
-   - [ ] case mapping: `to_mixed( )`, `from_mixed( )`, `TRANSLATE … TO UPPER CASE` and `TO LOWER CASE`
-     (`case_functions.tsv` 24 of 3,597, `case_translate.tsv` 0 of 45)
+   - [x] case mapping (2026-12-07): `to_mixed( )` and `from_mixed( )` with `val`, `sep`, `case` and `min`, in every
+     position of a string function, as `abap.MustToMixed` and `abap.MustFromMixed` (the default `sep` `abap.MixedSep`,
+     `case` given by `abap.CaseArgument`), and `TRANSLATE … TO UPPER CASE` and `TO LOWER CASE` of a variable, a
+     component or a subfield of type `c`, `n`, `d`, `t` or `string`, as statements of kind `upper_case` and
+     `lower_case` (`ZABAP2G_IR`): the subfield is checked first, then mapped and written back (`abap.UpperCase`,
+     `abap.LowerCase`). End to end, none differs: `case_functions.tsv` passes all of its 3,597 cells (24 before),
+     `case_translate.tsv` all 45 (0); `test/string_functions.test.ts` runs both. `TRANSLATE … USING` is refused, as
+     before
    - [ ] lengths and character order: `numofchar( )`, `charlen( )`, `xstrlen( )`, `strlen( )` of every operand kind,
      also as operands of the string and byte operators (refused there since step 8), `cmax( )`, `cmin( )`,
      `distance( )` (`length_functions.tsv` 107 of 347, `extremum_functions.tsv` 0 of 829, `distance.tsv` 0 of 1,916)
