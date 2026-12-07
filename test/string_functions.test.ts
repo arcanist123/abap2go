@@ -5,10 +5,10 @@ import { classrun, run } from "./harness";
 // The string functions to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) and replace( ), TRANSLATE ... TO
 // UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), the parts and rearrangements,
 // moving and exchanging characters, and the call of a built-in function in general (docs/spec/functions.md, "Calling a
-// built-in function", "Case mapping", "Lengths and character order", "Parts and rearrangements" and "Moving and
-// exchanging characters"). The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv,
+// built-in function", "Case mapping", "Lengths and character order", "Parts and rearrangements", "Moving and
+// exchanging characters" and "Joining and splitting"), with CONCATENATE, SPLIT and segment( ). The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv,
 // replace_functions.tsv, length_functions.tsv, extremum_functions.tsv, distance.tsv, parts_functions.tsv,
-// substring_search.tsv and the tables of moving and exchanging characters run them for data objects and subfields; these tests
+// substring_search.tsv and the tables of moving and exchanging characters and of joining and splitting run them for data objects and subfields; these tests
 // run them with the other kinds of operand, in the positions the compiler's own source uses, and with calls that
 // change the operands after them.
 
@@ -551,6 +551,127 @@ TRY.
 ENDTRY.`));
   assert.deepEqual(result, {
     stdout: "[aYbWcUTS] 0\n[Y y] 0\n[Y y] 4\nrange aYbWcUTS\n",
+  });
+});
+
+test("segment( ): every kind of argument, the order of evaluation and the exceptions", () => {
+  const result = run("clas", probe(`DATA s TYPE string VALUE \`a,b,,c\`.
+DATA c TYPE c LENGTH 8 VALUE 'x y  z'.
+DATA o TYPE i VALUE 1.
+DATA z TYPE i.
+DATA p TYPE p LENGTH 4 DECIMALS 1 VALUE '1.6'.
+DATA t TYPE string.
+DATA r TYPE string.
+r = |[{ segment( val = s index = 2 sep = \`,\` ) }][{ segment( val = s index = -1 sep = ',' ) }]|.
+r = |{ r }[{ segment( val = c index = o + 2 ) }][{ segment( val = c index = p space = \` \` ) }]|.
+out->write( r ).
+r = segment( val = to_upper( s ) index = o sep = |{ \`,\` }| ).
+out->write( r ).
+IF segment( val = c+o(5) index = 1 space = \` \` ) = \`y\`.
+  out->write( \`compared\` ).
+ENDIF.
+t = \`a;b\`.
+r = segment( val = t index = 1 sep = zcl_probe=>m( EXPORTING v = \`a;b,c\` CHANGING c = t ) ).
+out->write( r ).
+TRY.
+    r = segment( val = s index = 0 sep = \`,\` ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`index\` ).
+ENDTRY.
+TRY.
+    r = segment( val = s index = 2 sep = \`\` ).
+  CATCH cx_sy_strg_par_val.
+    out->write( \`sep\` ).
+ENDTRY.
+TRY.
+    r = segment( val = c+o(9) index = 1 / z ).
+  CATCH cx_sy_zerodivide.
+    out->write( \`zero divide\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "[b][c][][y]\nA\ncompared\na;b,c\nindex\nsep\nrange\n",
+  });
+});
+
+test("CONCATENATE of variables, components, literals and subfields, into each of them, and sy-subrc", () => {
+  const result = run("clas", classrun(`TYPES BEGIN OF ty_row.
+TYPES name TYPE c LENGTH 6.
+TYPES text TYPE string.
+TYPES END OF ty_row.
+DATA c TYPE c LENGTH 4 VALUE 'ab'.
+DATA s TYPE string VALUE \`cd \`.
+DATA x TYPE x LENGTH 2 VALUE 'AB00'.
+DATA xs TYPE xstring VALUE 'CD'.
+DATA ff TYPE x LENGTH 1 VALUE 'FF'.
+DATA row TYPE ty_row.
+DATA o TYPE i VALUE 1.
+DATA r TYPE string.
+DATA rx TYPE xstring.
+CONCATENATE c s 'e ' INTO r.
+out->write( |[{ r }] { sy-subrc }| ).
+CONCATENATE c s INTO r SEPARATED BY '-' RESPECTING BLANKS.
+out->write( |[{ r }]| ).
+CONCATENATE x xs INTO rx IN BYTE MODE SEPARATED BY ff.
+out->write( |{ rx }| ).
+CONCATENATE c s c INTO row-name.
+out->write( |[{ row-name }] { sy-subrc }| ).
+CONCATENATE row-name c+o(2) \`!\` INTO row-text.
+out->write( |[{ row-text }] { sy-subrc }| ).
+CONCATENATE 'xy' c INTO c.
+out->write( |[{ c }] { sy-subrc }| ).
+CONCATENATE s s INTO c+o(2).
+out->write( |[{ c }] { sy-subrc }| ).
+TRY.
+    CONCATENATE s c+o(9) INTO r.
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( |range [{ r }]| ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "[abcd e] 0\n[ab  -cd ]\nAB00FFCD\n[abcd a] 4\n[abcd ab!] 0\n[xyab] 0\n[xcdb] 4\nrange [ab  -cd ]\n",
+  });
+});
+
+test("SPLIT into variables, components and subfields, in both modes, and sy-subrc", () => {
+  const result = run("clas", classrun(`TYPES BEGIN OF ty_row.
+TYPES name TYPE c LENGTH 2.
+TYPES text TYPE string.
+TYPES END OF ty_row.
+DATA c TYPE c LENGTH 12 VALUE 'ab ,cd,e'.
+DATA s TYPE string VALUE \`ab ,cd,e\`.
+DATA x TYPE xstring VALUE 'AA00BB00CC'.
+DATA x1 TYPE x LENGTH 1.
+DATA row TYPE ty_row.
+DATA o TYPE i VALUE 1.
+DATA a TYPE string.
+DATA b TYPE string.
+DATA xa TYPE xstring.
+DATA xb TYPE xstring.
+SPLIT c AT ',' INTO a b.
+out->write( |[{ a }][{ b }] { sy-subrc }| ).
+SPLIT s AT \`,\` INTO a b row-text.
+out->write( |[{ a }][{ b }][{ row-text }] { sy-subrc }| ).
+SPLIT s AT ',' INTO row-name a.
+out->write( |[{ row-name }][{ a }] { sy-subrc }| ).
+SPLIT x AT x1 INTO xa xb IN BYTE MODE.
+out->write( |{ xa } { xb } { sy-subrc }| ).
+SPLIT s AT ',' INTO a a b.
+out->write( |[{ a }][{ b }]| ).
+SPLIT s AT 'q' INTO a b.
+out->write( |[{ a }][{ b }] { sy-subrc }| ).
+c = 'xxxxxx'.
+SPLIT s+o(5) AT ',' INTO c+o(2) a.
+out->write( |[{ c }][{ a }] { sy-subrc }| ).
+SPLIT c AT 'x' INTO a s.
+out->write( |[{ a }][{ s }] { sy-subrc }| ).
+TRY.
+    SPLIT s AT ',' INTO a c+o(12).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( |range [{ a }]| ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "[ab][cd,e] 0\n[ab ][cd][e] 0\n[ab][cd,e] 4\nAA BB00CC 0\n[cd][e]\n[ab ,cd,e][] 0\n[xb xxx][cd] 0\n[][b xxx] 0\nrange []\n",
   });
 });
 

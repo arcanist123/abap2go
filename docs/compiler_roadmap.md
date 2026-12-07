@@ -860,8 +860,15 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `overlay_statement.tsv` (790), 0 of each before; `test/string_functions.test.ts` runs the other kinds of
      argument, the order of evaluation and the exceptions. The test that took `condense( )` as a function not compiled
      takes `dbmaxlen( )`
-   - [ ] joining and splitting: `CONCATENATE`, every form of `SPLIT`, `segment( )` (`concatenate_statement.tsv` 0 of
-     3,126, `split_statement.tsv` 0 of 2,066, `segment_function.tsv` 0 of 4,952)
+   - [x] joining and splitting (2026-12-07): `segment( )` with `val`, `index`, `sep` and `space`, as a string function
+     in every position of one (`abap.MustSegment`), and `CONCATENATE` and `SPLIT` into fields in character and byte
+     mode, as statements of kind `concatenate` and `split` (`ZABAP2G_IR`): the results variables, components or
+     subfields, the subfields checked in the order written before anything changes, the operands read one by one, the
+     results assigned in the order written (`abap.ConcatenateInto`, `abap.SplitInto`, which set `sy-subrc`).
+     `SPLIT ... INTO TABLE` keeps its form for tables of `string`; `CONCATENATE LINES OF` and inline declarations of
+     the results are refused. End to end, none differs: every cell passes of `concatenate_statement.tsv` (3,126),
+     `split_statement.tsv` (2,066) and `segment_function.tsv` (4,952), 0 of each before;
+     `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions
    - [ ] search and replace: `find_end( )`, `find_any_of( )`, `find_any_not_of( )`, `count( )` and its variants,
      `contains( )` and its variants, `FIND` and `REPLACE` with `sy-subrc`, `sy-fdpos` and their additions
      (`find_functions.tsv` 2,063 of 6,510, `count_functions.tsv` 0 of 1,452, `contains_functions.tsv` 0 of 9,019,

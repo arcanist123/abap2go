@@ -218,6 +218,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! CONCATENATE dobj1 dobj2 ... INTO result and SPLIT dobj AT sep INTO result1 result2 ... (docs/spec/functions.md,
+    "! "Joining and splitting"), in character and in byte mode: the operands, the separator and the results character-like,
+    "! c, n, d, t or string, in byte mode x or xstring; each result a variable, a component or a subfield. The operands
+    "! are lowered in the order written. CONCATENATE LINES OF and inline declarations are not compiled yet.
+    CLASS-METHODS joining_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
     "! The dataset statements of the subset: OPEN DATASET name FOR INPUT or FOR OUTPUT IN TEXT MODE ENCODING UTF-8
     "! WITH UNIX LINEFEED, READ DATASET name INTO s, TRANSFER s TO name [NO END OF LINE] and CLOSE DATASET name, with
     "! name and s of type string and s of READ DATASET a variable (docs/spec/datasets.md).
@@ -228,7 +239,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! SPLIT s AT sep INTO TABLE itab, s and sep of type string, itab a standard table of string.
+    "! SPLIT s AT sep INTO TABLE itab, s and sep of type string, itab a standard table of string; SPLIT into fields as
+    "! joining_statement.
     CLASS-METHODS split_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -1080,11 +1092,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ), distance( ),
     "! substring( ), substring_from( ), substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( ),
-    "! insert( ), condense( ), shift_left( ), shift_right( ) or translate( ) (docs/spec/functions.md, "Calling a built-in function"), the call of the built-in function name at
+    "! insert( ), condense( ), shift_left( ), shift_right( ), translate( ) or segment( ) (docs/spec/functions.md, "Calling
+    "! a built-in function"), the call of the built-in function name at
     "! node, as a source of kind string_function: its arguments in the order written, each with its parameter as its
-    "! kind. val, sub, with, sep, del, from, to and val1 to val9 are of type c, n, d, t or string, case too, and val1 to
-    "! val9 of cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min, max,
-    "! places and circular are an
+    "! kind. val, sub, with, sep, space, del, from, to and val1 to val9 are of type c, n, d, t or string, case too, and
+    "! val1 to val9 of cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min,
+    "! max, places, circular and index are an
     "! elementary source or a calculation of type i. 0 with a finding at the statement for regular
     "! expressions, for replace( ) with sub and with off or len, and for operands that are not compiled.
     CLASS-METHODS string_function
@@ -1915,6 +1928,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         translate_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Condense` OR `Shift` OR `Overlay`.
         characters_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `Concatenate`.
+        joining_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `OpenDataset` OR `ReadDataset` OR `Transfer` OR `CloseDataset`.
         dataset_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `ModifyInternal`.
@@ -4517,6 +4532,101 @@ CLASS zabap2g_lower IMPLEMENTATION.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD joining_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA previous TYPE string.
+    DATA keyword TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA id TYPE i.
+    DATA ids TYPE zabap2g_ir=>ty_ids.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA link TYPE i.
+    DATA after_into TYPE abap_bool.
+    DATA kinds TYPE string.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    " the words and the operands in the order written, so that the subfields are checked in that order
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        CASE word.
+          WHEN `CONCATENATE` OR `SPLIT`.
+            keyword = word.
+          WHEN `INTO`.
+            after_into = abap_true.
+          WHEN `BYTE`.
+            statement-options = statement-options && ` byte `.
+          WHEN `BLANKS`.
+            statement-options = statement-options && ` respecting `.
+          WHEN `LINES`.
+            message = |{ text }: CONCATENATE LINES OF is not compiled yet|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+        previous = word.
+        CONTINUE.
+      ENDIF.
+      IF keyword = `CONCATENATE` AND after_into = abap_true AND previous = `INTO`.
+        statement-variable = target( EXPORTING dump = dump statement = node node = child
+                                     CHANGING ir = ir context = context ).
+        id = statement-variable.
+      ELSEIF keyword = `SPLIT` AND after_into = abap_true.
+        id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        APPEND id TO ids.
+      ELSE.
+        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
+                     CHANGING ir = ir context = context ).
+        IF keyword = `SPLIT` AND previous = `AT`.
+          statement-target = id.
+        ELSEIF keyword = `SPLIT` OR previous = `BY`.
+          statement-value = id.
+        ELSE.
+          APPEND id TO ids.
+        ENDIF.
+      ENDIF.
+      IF id = 0.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    IF keyword = `CONCATENATE`.
+      statement-kind = `concatenate`.
+    ELSE.
+      statement-kind = `split`.
+    ENDIF.
+    " every operand character-like, byte-like in byte mode
+    kinds = ` c n d t string `.
+    IF find( val = statement-options sub = ` byte ` ) <> -1.
+      kinds = ` x xstring `.
+    ENDIF.
+    LOOP AT ids INTO id.
+      zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link ).
+    ENDLOOP.
+    APPEND statement-variable TO ids.
+    APPEND statement-value TO ids.
+    APPEND statement-target TO ids.
+    LOOP AT ids INTO id.
+      IF id = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO operand INDEX id.
+      IF find( val = kinds sub = | { operand-type } | ) = -1.
+        message = |{ text }: an operand of type { operand-type } is not compiled here|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    statement-arguments = link.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
   METHOD dataset_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA child TYPE i.
@@ -4602,8 +4712,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA link TYPE i.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    IF find( val = shape( dump = dump node = node ) sub = ` INTO TABLE ` ) = -1.
+      joining_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
     IF shape( dump = dump node = node ) <> `SPLIT _ AT _ INTO TABLE _ .`.
-      message = |{ text }: only SPLIT s AT sep INTO TABLE itab is compiled yet|.
+      message = |{ text }: only SPLIT s AT sep INTO TABLE itab of strings is compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -5214,7 +5328,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
             OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
             OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
-            OR `shift_right` OR `translate`.
+            OR `shift_right` OR `translate` OR `segment`.
           id = string_function( EXPORTING dump = dump statement = statement node = node name = name
                                 CHANGING ir = ir context = context ).
           RETURN.
@@ -5899,7 +6013,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
           OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
           OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
-            OR `shift_right` OR `translate`.
+            OR `shift_right` OR `translate` OR `segment`.
         id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
                               CHANGING ir = ir context = context ).
         RETURN.
@@ -6520,6 +6634,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         numbers = ` places circular `.
       WHEN `translate`.
         texts = ` val from to `.
+      WHEN `segment`.
+        texts = ` val sep space `.
+        numbers = ` index `.
     ENDCASE.
     allowed = texts && numbers.
     CASE name.

@@ -67,12 +67,12 @@ tests of `test/string_functions.test.ts` run it end to end, the exception of eac
 
 Compiled for `to_upper`, `to_lower`, `to_mixed`, `from_mixed`, `find`, `replace`, `cmax`, `cmin`, `distance`,
 `substring`, `substring_from`, `substring_after`, `substring_before`, `substring_to`, `repeat`, `reverse`, `insert`,
-`condense`, `shift_left`, `shift_right` and `translate`
+`condense`, `shift_left`, `shift_right`, `translate` and `segment`
 (step 9 of the milestone): every parameter and every kind of argument named above, but regular expressions. A call is
 a function literal where an argument is more than a literal or a data object, which evaluates the steps 1 to 3 in
 turn; the runtime converts and checks (`abap.MustToMixed`, `abap.MustFromMixed`, `abap.MustFindIn`,
 `abap.MustReplaceSub`, `abap.MustReplaceAt`, `abap.MustDistance`, `abap.MustSubstring`, `abap.MustSubstringSearch`,
-`abap.MustRepeat`, `abap.MustInsert`, `abap.MustShiftPlaces`, `abap.MustShiftCircular`). A method call inside an arithmetic expression is
+`abap.MustRepeat`, `abap.MustInsert`, `abap.MustShiftPlaces`, `abap.MustShiftCircular`, `abap.MustSegment`). A method call inside an arithmetic expression is
 not compiled yet, as anywhere else in arithmetic, and neither are the functions of this list; the numeric and the
 length functions there are.
 
@@ -575,7 +575,15 @@ whose result holds half a surrogate pair is not listed: the format has no notati
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+Compiled (step 9 of the milestone). `segment( )` takes every parameter and every kind of argument, as the other string
+functions do ([above](#calling-a-built-in-function)), in every position of one (`abap.MustSegment`, which converts and
+checks `index`; without `sep` and `space` the limit is `abap.Blank`). `CONCATENATE` and `SPLIT` into fields take
+variables, components and subfields as their results, and data objects, literals, subfields and expressions as their
+operands, in character and in byte mode. A subfield is checked before anything changes, in the order written; the operands
+are then read one by one and the results assigned in the order written, so that a result named twice keeps its last
+segment (`abap.ConcatenateInto`, `abap.SplitInto`, which set `sy-subrc`). `CONCATENATE LINES OF` and the inline
+declaration of a result are not compiled yet. Every cell of the three tables passes end to end;
+`test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions.
 
 ## Search and replace
 
