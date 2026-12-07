@@ -63,6 +63,19 @@ func DistanceMax(val1, val2 string, maxType Type, maximum any) (int32, error) {
 	return levenshtein(val1, val2, int(limit)), nil
 }
 
+// MustDistance is distance( val1 val2 [max] ) for generated code: the texts given by CharArgument, max as the call has
+// it. The arguments are evaluated before (docs/spec/functions.md, "Calling a built-in function"). An error panics.
+func MustDistance(val1, val2 string, maximum IntArgument) int32 {
+	if !maximum.Given {
+		return Distance(val1, val2)
+	}
+	r, err := DistanceMax(val1, val2, maximum.Type, maximum.Value)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
 // levenshtein is the smaller of limit, which is positive, and the Levenshtein distance of a and b in code units. It
 // holds one row of the table, and of each row only the band whose cells can be below limit, so its time is the product
 // of the shorter length and at most 2 limit.

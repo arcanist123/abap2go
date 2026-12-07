@@ -29,7 +29,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A reference is a variable of type ref, REF TO an exception class: class its row of the classes. me is the
     "! variable me of an instance method. An attribute is the instance attribute base->name of the reference base
     "! (kind attribute): base a row of the sources, name the whole name, its type that of the attribute.
-    "! A function is abs( ), sqrt( ) or strlen( ) of a single data object as an operand of a comparison of data
+    "! A function is abs( ), sqrt( ), strlen( ), numofchar( ), charlen( ) or xstrlen( ) of a single data object as an
+    "! operand of a comparison of data
     "! objects (IRFunction): expression the call, its type that of the result. A result is the operand of CASE that is
     "! an arithmetic expression (IRResult): expression the expression. Both are calculated ahead of their use.
     "! A conversion is CONV type( x ) or EXACT type( x ) (kind conversion), value CONV or EXACT, of the elementary
@@ -53,10 +54,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! the length of the operand). target: the subfield of a c, d or t field such a template is assigned to instead,
     "! whose length ALPHA takes where its type at run time is c, d or t (its offset and length may be variables).
     "! A string function is a call of the built-in function name (kind string_function): to_upper( ), to_lower( ),
-    "! to_mixed( ), from_mixed( ), find( ) or replace( ), of type string, find of type i. arguments: its arguments in
-    "! the order written, each with the name of its parameter, lower case, as its kind: val, sub, with, sep and case a
-    "! source of type c, n, d, t or string; off, len, occ and min an elementary source or an arithmetic expression
-    "! (kind calculation, type i: expression
+    "! to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ) or distance( ), of type string, find and
+    "! distance of type i. arguments: its arguments in the order written, each with the name of its parameter, lower
+    "! case, as its kind: val, sub, with, sep, case and val1 to val9 a source of type c, n, d, t or string (val1 to
+    "! val9 of cmax and cmin also a conversion of another elementary type, taken as |{ x }|); off, len, occ, min and
+    "! max an elementary source or an arithmetic expression (kind calculation, type i: expression
     "! calculated with the i it is converted to). They are evaluated as docs/spec/functions.md, "Calling a built-in
     "! function", says: calls, functions, templates and chains first, also those inside a calculation, in the order
     "! written; then the subfields; then the calculations; the function converts its numbers and checks them.
@@ -176,7 +178,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! An arithmetic expression (IRExpr in src/ir.ts). kind:
     "! - operand: source, a row of the sources.
-    "! - strlen: strlen( ) of source, a row of the sources.
+    "! - strlen, numofchar, charlen, xstrlen: the function of source, a row of the sources, of type c, n, d, t or
+    "!   string, for xstrlen x or xstring.
     "! - binary: left op right, both expressions; op one of + - * / DIV MOD **.
     "! - unary: op of left, an expression; op - or a numeric function of one argument (abs, sqrt, exp, sin, …).
     "! - ipow: ipow( base = left exp = right ), both expressions.

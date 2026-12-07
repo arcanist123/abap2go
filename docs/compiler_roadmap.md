@@ -830,9 +830,17 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `abap.LowerCase`). End to end, none differs: `case_functions.tsv` passes all of its 3,597 cells (24 before),
      `case_translate.tsv` all 45 (0); `test/string_functions.test.ts` runs both. `TRANSLATE … USING` is refused, as
      before
-   - [ ] lengths and character order: `numofchar( )`, `charlen( )`, `xstrlen( )`, `strlen( )` of every operand kind,
-     also as operands of the string and byte operators (refused there since step 8), `cmax( )`, `cmin( )`,
-     `distance( )` (`length_functions.tsv` 107 of 347, `extremum_functions.tsv` 0 of 829, `distance.tsv` 0 of 1,916)
+   - [x] lengths and character order (2026-12-07): `numofchar( )`, `charlen( )` and `xstrlen( )` join `strlen( )` as
+     functions of arithmetic expressions (expressions of their own kind, `ZABAP2G_IR`), of every kind of operand,
+     character-like or for `xstrlen( )` byte-like; as functions of a data object they are operands of comparisons,
+     `IS INITIAL` and `CASE` of type `i`. As the right operand of a string, byte or bit operator they stay refused by
+     the scope pass (docs/spec/comparison.md, "A numeric function as the right operand"). `cmax( )`, `cmin( )` and
+     `distance( )` are string functions with `val1` to `val9` and `max`, a constructor expression of another type in
+     `cmax( )` and `cmin( )` taken as `|{ x }|` (`abap.CMax`, `abap.CMin`, `abap.MustDistance`). End to end, none
+     differs: `length_functions.tsv` passes all of its 347 cells (107 before), `extremum_functions.tsv` all 829 (0),
+     `distance.tsv` all 1,916 (0); `test/string_functions.test.ts` runs the other kinds of operand and the order of
+     evaluation. The tests that took `numofchar( )` as a function not compiled take `dbmaxlen( )`, outside the
+     milestone
    - [ ] parts and rearrangements: `substring( )`, `substring_from( )`, `substring_after( )`, `substring_before( )`,
      `substring_to( )`, `repeat( )`, `reverse( )`, `insert( )` (`parts_functions.tsv` 0 of 1,336,
      `substring_search.tsv` 0 of 6,091)

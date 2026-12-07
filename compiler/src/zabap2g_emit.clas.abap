@@ -393,7 +393,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(go) TYPE string.
 
     "! The Go value of a source of kind string_function: abap.ToUpper, abap.ToLower, abap.MustToMixed,
-    "! abap.MustFromMixed, abap.MustFindIn, abap.MustReplaceSub or abap.MustReplaceAt of its arguments. Where an
+    "! abap.MustFromMixed, abap.MustFindIn, abap.MustReplaceSub, abap.MustReplaceAt, abap.CMax, abap.CMin or
+    "! abap.MustDistance of its arguments. Where an
     "! argument is more than a literal or a data object, a function literal evaluates them in the order of docs/spec/functions.md, "Calling a built-in function":
     "! calls, functions, templates and chains in the order written, those inside a calculation too; then the
     "! subfields; then the calculations, each into an i.
@@ -1163,6 +1164,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
         a = type_value( EXPORTING ir = ir id = row-source CHANGING state = state ).
         b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
         go = |abap.Strlen({ a }, { b })|.
+      WHEN `numofchar`.
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        go = |abap.Operand(abap.TypeI, abap.Numofchar({ b }))|.
+      WHEN `charlen`.
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        go = |abap.Operand(abap.TypeI, abap.Charlen({ b }))|.
+      WHEN `xstrlen`.
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        go = |abap.Operand(abap.TypeI, abap.Xstrlen({ b }))|.
       WHEN `lines`.
         b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
         go = |abap.Operand(abap.TypeI, abap.Lines({ b }))|.
@@ -1292,7 +1302,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     READ TABLE ir-expressions INTO row INDEX id.
     CASE row-kind.
-      WHEN `operand` OR `strlen` OR `lines`.
+      WHEN `operand` OR `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
         hoist( EXPORTING ir = ir id = row-source CHANGING state = state lines = lines ).
       WHEN `binary` OR `ipow`.
         hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
@@ -2257,6 +2267,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA sep TYPE string VALUE `abap.MixedSep`.
     DATA mixed TYPE string VALUE `abap.MixedDefault`.
     DATA min TYPE string VALUE `abap.IntArgument{}`.
+    DATA maximum TYPE string VALUE `abap.IntArgument{}`.
+    DATA text1 TYPE string.
+    DATA text2 TYPE string.
+    DATA texts TYPE string.
     DATA has_sub TYPE abap_bool.
     DATA result_type TYPE string.
     DATA joined TYPE string.
@@ -2322,7 +2336,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
       ENDIF.
       CASE kind.
-        WHEN `off` OR `len` OR `occ` OR `min`.
+        WHEN `off` OR `len` OR `occ` OR `min` OR `max`.
           IF value-kind = `calculation` OR ( value-kind <> `substring` AND value-type = `i` ).
             go_value = |abap.IntArg(abap.TypeI, { go_value })|.
           ELSE.
@@ -2335,6 +2349,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
               len = go_value.
             WHEN `min`.
               min = go_value.
+            WHEN `max`.
+              maximum = go_value.
             WHEN OTHERS.
               occ = go_value.
           ENDCASE.
@@ -2342,6 +2358,26 @@ CLASS zabap2g_emit IMPLEMENTATION.
           " find( ) takes the field as it is, the others the text without trailing blanks
           val = go_value.
           val_type = type_value.
+        WHEN `val1` OR `val2` OR `val3` OR `val4` OR `val5` OR `val6` OR `val7` OR `val8` OR `val9`.
+          " the texts of cmax( ), cmin( ) and distance( ); a constructor expression of another type as |{ x }|
+          CASE value-type.
+            WHEN `c` OR `n` OR `d` OR `t` OR `string`.
+              IF value-kind = `substring` OR value-type <> `string`.
+                go_value = |abap.CharArgument({ type_value }, { go_value })|.
+              ENDIF.
+            WHEN OTHERS.
+              go_value = |abap.MustEmbed({ type_value }, { go_value })|.
+          ENDCASE.
+          IF kind = `val1`.
+            text1 = go_value.
+          ELSEIF kind = `val2`.
+            text2 = go_value.
+          ENDIF.
+          IF texts IS INITIAL.
+            texts = go_value.
+          ELSE.
+            texts = |{ texts }, { go_value }|.
+          ENDIF.
         WHEN OTHERS.
           IF value-kind = `substring` OR value-type <> `string`.
             go_value = |abap.CharArgument({ type_value }, { go_value })|.
@@ -2367,6 +2403,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `find`.
         go = |abap.MustFindIn({ val_type }, { val }, { sub }, { off }, { len }, { occ }, { ignore_case })|.
         result_type = `int32`.
+      WHEN `distance`.
+        go = |abap.MustDistance({ text1 }, { text2 }, { maximum })|.
+        result_type = `int32`.
+      WHEN `cmax`.
+        go = |abap.CMax({ texts })|.
+      WHEN `cmin`.
+        go = |abap.CMin({ texts })|.
       WHEN OTHERS.
         IF val_type <> `abap.TypeString`.
           val = |abap.CharArgument({ val_type }, { val })|.
@@ -2402,7 +2445,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     READ TABLE ir-expressions INTO row INDEX id.
     CASE row-kind.
-      WHEN `operand` OR `strlen` OR `lines`.
+      WHEN `operand` OR `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
         READ TABLE ir-sources INTO source INDEX row-source.
         IF source-kind = `call` OR source-kind = `string_function`.
           line = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).

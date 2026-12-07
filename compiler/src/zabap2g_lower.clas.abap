@@ -178,8 +178,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! An operand of a comparison of data objects: a literal, a variable, a subfield, sy-index or abs( ), sqrt( ) or
-    "! strlen( ) of one (comparand in src/lower_cond.ts); 0 with a finding at the statement for any other.
+    "! An operand of a comparison of data objects: a literal, a variable, a subfield, sy-index or abs( ), sqrt( ),
+    "! strlen( ), numofchar( ), charlen( ) or xstrlen( ) of one (comparand in src/lower_cond.ts); 0 with a finding at
+    "! the statement for any other.
     CLASS-METHODS comparand
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -585,15 +586,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node               TYPE i
       RETURNING VALUE(calculation) TYPE abap_bool.
 
-    "! A Source that is one call of abs( ), sqrt( ) or strlen( ) on a single data object (isDataObjectFunction in
-    "! src/lower_arith.ts). As an operand of a comparison it is a value of the type of its result, not an arithmetic
-    "! expression.
+    "! A Source that is one call of abs( ), sqrt( ) or a length function on a single data object
+    "! (isDataObjectFunction in src/lower_arith.ts). As an operand of a comparison it is a value of the type of its
+    "! result, not an arithmetic expression.
     CLASS-METHODS is_data_object_function
       IMPORTING dump            TYPE zabap2g_dump=>ty_dump
                 node            TYPE i
       RETURNING VALUE(function) TYPE abap_bool.
 
-    "! abs( ), sqrt( ) or strlen( ) of a data object as a source of kind function, with the type of its result
+    "! abs( ), sqrt( ) or a length function of a data object as a source of kind function, with the type of its result
     "! (dataObjectFunction in src/lower_cond.ts); 0 with a finding at the statement when it is not compiled.
     CLASS-METHODS data_object_function
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
@@ -680,9 +681,10 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(id) TYPE i.
 
-    "! abs( ), sqrt( ), ipow( ) or strlen( ) as an expression (lowerFunction in src/lower_arith.ts); 0 with a finding
-    "! at the statement for a method call or an argument that is not compiled. The argument of strlen( ) is in a
-    "! character-like expression position: it is not calculated.
+    "! abs( ), sqrt( ), ipow( ), strlen( ), numofchar( ), charlen( ) or xstrlen( ) as an expression (lowerFunction in
+    "! src/lower_arith.ts); 0 with a finding at the statement for a method call or an argument that is not compiled.
+    "! The argument of a length function is in a character-like expression position, byte-like for xstrlen( ): it is
+    "! not calculated, and one of another type is not compiled.
     CLASS-METHODS function_call
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -1046,8 +1048,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node              TYPE i
       RETURNING VALUE(arithmetic) TYPE abap_bool.
 
-    "! The built-in function (abs, sqrt, ipow, strlen, lines) a node calls and nothing else, lower case; "" for
-    "! none (functionName in src/lower_arith.ts).
+    "! The built-in function (abs, sqrt, ipow, strlen, numofchar, charlen, xstrlen, lines) a node calls and nothing
+    "! else, lower case; "" for none (functionName in src/lower_arith.ts).
     CLASS-METHODS function_name
       IMPORTING dump        TYPE zabap2g_dump=>ty_dump
                 node        TYPE i
@@ -1065,11 +1067,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node        TYPE i
       RETURNING VALUE(name) TYPE string.
 
-    "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) or replace( ) (docs/spec/functions.md, "Calling a
-    "! built-in function"), the call of the built-in function name at node, as a source of kind string_function: its
-    "! arguments in the order written, each with its parameter as its kind. val, sub, with and sep are of type c, n, d,
-    "! t or string, case too; off, len, occ and min are an elementary source or a calculation of type i. 0 with a
-    "! finding at the statement for regular
+    "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ) or distance( )
+    "! (docs/spec/functions.md, "Calling a built-in function"), the call of the built-in function name at node, as a
+    "! source of kind string_function: its arguments in the order written, each with its parameter as its kind. val,
+    "! sub, with, sep and val1 to val9 are of type c, n, d, t or string, case too, and val1 to val9 of cmax( ) and
+    "! cmin( ) also a constructor expression of another elementary type; off, len, occ, min and max are an elementary
+    "! source or a calculation of type i. 0 with a finding at the statement for regular
     "! expressions, for replace( ) with sub and with off or len, and for operands that are not compiled.
     CLASS-METHODS string_function
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
@@ -2896,7 +2899,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-expressions INTO call INDEX result-expression.
-    IF call-kind = `strlen` OR call-kind = `lines`.
+    IF call-kind = `strlen` OR call-kind = `numofchar` OR call-kind = `charlen` OR call-kind = `xstrlen`
+        OR call-kind = `lines`.
       result-type = `i`.
     ELSE.
       CLEAR inner.
@@ -3350,8 +3354,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
     DATA param TYPE i.
     DATA argument TYPE i.
-    DATA what TYPE string VALUE `strlen( ) of`.
+    DATA what TYPE string.
+    DATA allowed TYPE string.
     DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA operand TYPE zabap2g_ir=>ty_source.
 
     id = 0.
     name = function_name( dump = dump node = node ).
@@ -3377,12 +3383,26 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF row-source = 0.
           RETURN.
         ENDIF.
-      WHEN `strlen`.
+      WHEN `strlen` OR `numofchar` OR `charlen` OR `xstrlen`.
         argument = function_argument( dump = dump param = param name = `val` ).
-        row-kind = `strlen`.
+        row-kind = name.
+        what = |{ name }( ) of|.
         row-source = source( EXPORTING dump = dump statement = statement node = argument what = what
                              CHANGING ir = ir context = context ).
         IF row-source = 0.
+          RETURN.
+        ENDIF.
+        " character-like, byte-like for xstrlen( ) (docs/spec/functions.md, "Lengths and character order")
+        IF name = `xstrlen`.
+          allowed = ` x xstring `.
+        ELSE.
+          allowed = ` c n d t string `.
+        ENDIF.
+        READ TABLE ir-sources INTO operand INDEX row-source.
+        IF find( val = allowed sub = | { operand-type } | ) = -1.
+          text = zabap2g_cst=>concat_tokens( dump = dump node = argument ).
+          message = |{ what } { text }: an operand of type { operand-type } is not compiled|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
           RETURN.
         ENDIF.
       WHEN `ipow`.
@@ -5060,7 +5080,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF row-level = `expression` AND row-kind = `MethodCallChain`.
       name = call_name( dump = dump node = node ).
       CASE name.
-        WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace`.
+        WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
+            OR `distance`.
           id = string_function( EXPORTING dump = dump statement = statement node = node name = name
                                 CHANGING ir = ir context = context ).
           RETURN.
@@ -5742,7 +5763,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     name = call_name( dump = dump node = inner ).
     CASE name.
-      WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace`.
+      WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
+          OR `distance`.
         id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
                               CHANGING ir = ir context = context ).
         RETURN.
@@ -6232,8 +6254,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD function_name.
     name = call_name( dump = dump node = node ).
     CASE name.
-      WHEN `abs` OR `sign` OR `ceil` OR `floor` OR `trunc` OR `frac` OR `ipow` OR `strlen` OR `lines`
-          OR `round` OR `rescale` OR `nmax` OR `nmin`.
+      WHEN `abs` OR `sign` OR `ceil` OR `floor` OR `trunc` OR `frac` OR `ipow` OR `strlen` OR `numofchar` OR `charlen`
+          OR `xstrlen` OR `lines` OR `round` OR `rescale` OR `nmax` OR `nmin`.
       WHEN OTHERS.
         IF floating_point( name ) = abap_false.
           name = ``.
@@ -6341,11 +6363,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `to_mixed` OR `from_mixed`.
         texts = ` val sep `.
         numbers = ` min `.
+      WHEN `cmax` OR `cmin`.
+        texts = ` val1 val2 val3 val4 val5 val6 val7 val8 val9 `.
+      WHEN `distance`.
+        texts = ` val1 val2 `.
+        numbers = ` max `.
     ENDCASE.
     allowed = texts && numbers.
-    IF name <> `to_upper` AND name <> `to_lower`.
-      allowed = allowed && ` case `.
-    ENDIF.
+    CASE name.
+      WHEN `find` OR `replace` OR `to_mixed` OR `from_mixed`.
+        allowed = allowed && ` case `.
+    ENDCASE.
     param = zabap2g_cst=>first_expression( dump = dump node = node kind = `MethodCallParam` ).
     IF param = 0.
       message = |{ text }: a call of a built-in function without arguments|.
@@ -6419,10 +6447,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CASE operand-type.
           WHEN `c` OR `n` OR `d` OR `t` OR `string`.
           WHEN OTHERS.
-            message = |{ argument_text }: an operand of another type than c, n, d, t or string is not compiled here|.
-            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-            failed = abap_true.
-            CONTINUE.
+            " cmax( ) and cmin( ) take a constructor expression of any type as the text |{ x }| gives it
+            IF operand-kind <> `conversion` OR ( name <> `cmax` AND name <> `cmin` ).
+              message = |{ argument_text }: an operand of another type than c, n, d, t or string is not compiled here|.
+              not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+              failed = abap_true.
+              CONTINUE.
+            ENDIF.
         ENDCASE.
       ELSEIF operand-kind <> `calculation`.
         CASE operand-type.
@@ -6445,7 +6476,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     result-kind = `string_function`.
     result-name = name.
     result-type = `string`.
-    IF name = `find`.
+    IF name = `find` OR name = `distance`.
       result-type = `i`.
     ENDIF.
     result-arguments = link.

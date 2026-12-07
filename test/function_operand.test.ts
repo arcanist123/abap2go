@@ -148,8 +148,8 @@ const refusals: [string, RegExp][] = [
   ["sqrt( u ) = 1", /utclong|syntax check/],
   ["strlen( s ) = u", /syntax check/],
   ["abs( i ) = u", /syntax check/],
-  // not compiled yet
-  ["numofchar( s ) = 1", /only a literal, a variable, a component or a subfield|syntax check/],
+  // not compiled
+  ["dbmaxlen( s ) = 1", /only a literal, a variable, a component or a subfield|syntax check/],
 ];
 for (const [condition, refused] of refusals) {
   test(`function operands refused: ${condition}`, () => {
