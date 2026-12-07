@@ -66,6 +66,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! written; then the subfields; then the calculations; the function converts its numbers and checks them.
     "! bit-set( n ) and boolx( bool = cond bit = n ) are string functions of type xstring, name bit_set and boolx: bit
     "! a data object of an elementary type, bool a truth value (value boolx) whose condition is evaluated first.
+    "! utclong_add( ) and utclong_current( ) are string functions of type utclong, utclong_diff( ) one of type
+    "! decfloat34: val, high and low a source of type utclong, days and hours of a numeric expression position of type
+    "! i, minutes and seconds elementary (docs/spec/functions.md, "Time stamps"); utclong_current( ) has no arguments.
     "! A truth value is boolc( cond ) (type string) or xsdbool( cond ) (type c of length 1), kind truth: X where the
     "! row condition of the conditions holds, a blank otherwise; value the name of the function.
     TYPES BEGIN OF ty_source.

@@ -1141,11 +1141,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ), replace( ), cmax( ), cmin( ), distance( ),
     "! substring( ), substring_from( ), substring_after( ), substring_before( ), substring_to( ), repeat( ), reverse( ),
     "! insert( ), condense( ), shift_left( ), shift_right( ), translate( ), segment( ), find_end( ), find_any_of( ),
-    "! find_any_not_of( ), count( ), count_any_of( ), count_any_not_of( ), escape( ), or as the predicate of a condition
+    "! find_any_not_of( ), count( ), count_any_of( ), count_any_not_of( ), escape( ), utclong_add( ), utclong_diff( ),
+    "! utclong_current( ), or as the predicate of a condition
     "! contains( ), contains_any_of( ) or contains_any_not_of( ) (docs/spec/functions.md, "Calling a built-in
     "! function"), the call of the built-in function name at
     "! node, as a source of kind string_function: its arguments in the order written, each with its parameter as its
-    "! kind; of type i, string, or bool for a predicate function. val, sub, start, end, with, sep, space, del, from, to
+    "! kind; of type i, string, utclong, decfloat34 for utclong_diff( ), or bool for a predicate function. The val of
+    "! utclong_add( ) and high and low of utclong_diff( ) are a source of type utclong; days and hours an elementary
+    "! source or a calculation of type i, minutes and seconds an elementary source. val, sub, start, end, with, sep, space, del, from, to
     "! and val1 to val9 are of type c, n, d, t or string, case too, and
     "! val1 to val9 of cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min,
     "! max, places, circular, index and format are an
@@ -6450,7 +6453,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
           OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
           OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
             OR `shift_right` OR `translate` OR `segment` OR `find_end` OR `find_any_of` OR `find_any_not_of`
-            OR `count` OR `count_any_of` OR `count_any_not_of` OR `escape`.
+            OR `count` OR `count_any_of` OR `count_any_not_of` OR `escape` OR `utclong_add` OR `utclong_diff`
+            OR `utclong_current`.
         id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
                               CHANGING ir = ir context = context ).
         RETURN.
@@ -7027,6 +7031,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA last TYPE i.
     DATA entry TYPE zabap2g_ir=>ty_argument.
     DATA index TYPE i.
+    DATA stamps TYPE string.
 
     id = 0.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
@@ -7034,6 +7039,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF sy-subrc = 0.
       message = |{ name }( ): a method of the same name hides the built-in function; not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    " utclong_current( ) has no arguments (docs/spec/functions.md, "Time stamps")
+    IF name = `utclong_current`.
+      result-kind = `string_function`.
+      result-name = name.
+      result-type = `utclong`.
+      id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
       RETURN.
     ENDIF.
     " the parameters of the function: character-like texts, numbers of type i and case (docs/spec/functions.md)
@@ -7082,8 +7095,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `segment`.
         texts = ` val sep space `.
         numbers = ` index `.
+      WHEN `utclong_add`.
+        " the time stamp and the numbers of days and hours (i), minutes (int8) and seconds (decfloat34)
+        texts = ``.
+        stamps = ` val `.
+        numbers = ` days hours minutes seconds `.
+      WHEN `utclong_diff`.
+        texts = ``.
+        stamps = ` high low `.
     ENDCASE.
-    allowed = texts && numbers.
+    allowed = texts && stamps && numbers.
     CASE name.
       WHEN `find` OR `find_end` OR `count` OR `contains` OR `replace` OR `to_mixed` OR `from_mixed`
           OR `substring_from` OR `substring_after` OR `substring_before` OR `substring_to`.
@@ -7137,7 +7158,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       index = index + 1.
       READ TABLE nodes INTO argument INDEX index.
       argument_text = zabap2g_cst=>concat_tokens( dump = dump node = argument ).
-      IF find( val = numbers sub = | { parameter_name } | ) <> -1
+      IF ( parameter_name = `minutes` OR parameter_name = `seconds` )
+          AND is_arithmetic( dump = dump node = argument ) = abap_true.
+        " a numeric expression position of type int8 or decfloat34
+        message = |{ argument_text }: a calculation as the { parameter_name } of { name }( ) is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        failed = abap_true.
+        CONTINUE.
+      ELSEIF find( val = numbers sub = | { parameter_name } | ) <> -1
           AND is_arithmetic( dump = dump node = argument ) = abap_true.
         " a numeric expression position: calculated with the i the value is converted to
         CLEAR calculation.
@@ -7158,7 +7186,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       READ TABLE ir-sources INTO operand INDEX value.
-      IF find( val = texts sub = | { parameter_name } | ) <> -1 OR parameter_name = `case`.
+      IF find( val = stamps sub = | { parameter_name } | ) <> -1.
+        " a time stamp: a data object or a call of type utclong
+        IF operand-type <> `utclong` OR operand-kind = `calculation`.
+          message = |{ argument_text }: a time stamp of type { operand-type } is not compiled here|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          failed = abap_true.
+          CONTINUE.
+        ENDIF.
+      ELSEIF find( val = texts sub = | { parameter_name } | ) <> -1 OR parameter_name = `case`.
         CASE operand-type.
           WHEN `c` OR `n` OR `d` OR `t` OR `string`.
           WHEN OTHERS.
@@ -7197,6 +7233,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         result-type = `i`.
       WHEN `contains` OR `contains_any_of` OR `contains_any_not_of`.
         result-type = `bool`.
+      WHEN `utclong_add`.
+        result-type = `utclong`.
+      WHEN `utclong_diff`.
+        result-type = `decfloat34`.
       WHEN OTHERS.
         result-type = `string`.
     ENDCASE.

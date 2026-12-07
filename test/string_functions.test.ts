@@ -5,15 +5,15 @@ import { abapgit, classrun, run } from "./harness";
 // The string functions to_upper( ), to_lower( ), to_mixed( ), from_mixed( ), find( ) and replace( ), TRANSLATE ... TO
 // UPPER CASE and TO LOWER CASE, the length functions, cmax( ), cmin( ) and distance( ), the parts and rearrangements,
 // moving and exchanging characters, and the call of a built-in function in general (docs/spec/functions.md, "Calling a
-// built-in function", "Case mapping", "Lengths and character order", "Parts and rearrangements", "Moving and
-// exchanging characters", "Joining and splitting", "Search and replace", "Escaping" and "Bits"), with CONCATENATE,
-// SPLIT, segment( ), the search, count and contains functions, FIND, REPLACE, escape( ), bit-set( ), boolx( ), SET BIT
-// and GET BIT. The cells of case_functions.tsv, case_translate.tsv, find_functions.tsv, replace_functions.tsv,
-// length_functions.tsv, extremum_functions.tsv, distance.tsv, parts_functions.tsv, substring_search.tsv,
-// escape_functions.tsv, bit_functions.tsv, bit_statement.tsv and the tables of moving and exchanging characters, of
-// joining and splitting and of search and replace run them for data objects and subfields; these tests
-// run them with the other kinds of operand, in the positions the compiler's own source uses, and with calls that
-// change the operands after them.
+// built-in function", "Case mapping", "Lengths and character order", "Parts and rearrangements", "Moving and exchanging
+// characters", "Joining and splitting", "Search and replace", "Escaping", "Bits" and "Time stamps"), with CONCATENATE,
+// SPLIT, segment( ), the search, count and contains functions, FIND, REPLACE, escape( ), bit-set( ), boolx( ), SET BIT,
+// GET BIT, utclong_add( ), utclong_diff( ) and utclong_current( ). The cells of case_functions.tsv, case_translate.tsv,
+// find_functions.tsv, replace_functions.tsv, length_functions.tsv, extremum_functions.tsv, distance.tsv,
+// parts_functions.tsv, substring_search.tsv, escape_functions.tsv, bit_functions.tsv, bit_statement.tsv, the utclong
+// tables and the tables of moving and exchanging characters, of joining and splitting and of search and replace run
+// them for data objects and subfields; these tests run them with the other kinds of operand, in the positions the
+// compiler's own source uses, and with calls that change the operands after them.
 
 test("string functions in moves, comparisons and APPEND", () => {
   const result = run("prog", `REPORT zprobe.
@@ -1297,4 +1297,94 @@ START-OF-SELECTION.
   assert.match(refused, /:12:\d+: REPLACE `a` WITH `b` INTO s\.: REPLACE with INTO is not compiled yet/);
   assert.match(refused, /:13:\d+: contains\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
   assert.match(refused, /:15:\d+: SET BIT find\( val = s sub = s \) OF x\.: an operand that is not a data object is not compiled yet/);
+});
+
+test("utclong_add( ), utclong_diff( ) and utclong_current( ): every kind of argument, nested, in moves, comparisons and templates", () => {
+  const result = run("clas", probe(`TYPES BEGIN OF ty_pair.
+  TYPES u TYPE utclong.
+  TYPES n TYPE int8.
+TYPES END OF ty_pair.
+CONSTANTS c_days TYPE i VALUE 2.
+DATA pair TYPE ty_pair.
+DATA u TYPE utclong.
+DATA w TYPE utclong.
+DATA d TYPE decfloat34.
+DATA k TYPE i.
+DATA p TYPE p LENGTH 8 DECIMALS 2.
+DATA t TYPE string.
+DATA c TYPE c LENGTH 4 VALUE '0002'.
+DATA hs TYPE string VALUE \`2024-02-29 12:00:00\`.
+u = utclong_add( val = u days = c_days hours = c+2(2) ).
+out->write( |{ u }| ).
+w = utclong_add( seconds = '0.5' val = u minutes = -60 ).
+out->write( |{ w }| ).
+d = utclong_diff( high = w low = u ).
+p = d.
+out->write( |{ d } { p }| ).
+k = utclong_diff( high = utclong_add( val = u days = 1 + c_days * 2 ) low = u ).
+out->write( |{ k }| ).
+pair-n = 3.
+pair-u = utclong_add( val = utclong_add( val = u hours = 24 ) minutes = pair-n ).
+out->write( |{ pair-u } { utclong_diff( high = pair-u low = u ) }| ).
+IF utclong_diff( high = w low = u ) < 0 AND utclong_current( ) > pair-u.
+  out->write( \`ordered\` ).
+ENDIF.
+u = hs.
+w = utclong_add( val = u hours = t days = strlen( m( EXPORTING v = \`5\` CHANGING c = t ) ) ).
+out->write( |{ w }| ).`));
+  assert.deepEqual(result, {
+    stdout: "0001-01-03 02:00:00.0000000\n0001-01-03 01:00:00.5000000\n-3599.5 -3599.50\n432000\n"
+      + "0001-01-04 02:03:00.0000000 86580\nordered\n2024-03-01 17:00:00.0000000\n",
+  });
+});
+
+test("utclong_add( ): the steps in the order days, hours, minutes, seconds, and the exceptions", () => {
+  const result = run("clas", classrun(`DATA u TYPE utclong.
+DATA w TYPE utclong.
+DATA hs TYPE string VALUE \`9999-12-30 23:59:59.5\`.
+DATA x TYPE string VALUE \`x\`.
+DATA k TYPE i VALUE 1.
+u = hs.
+w = utclong_add( val = u seconds = -1 days = k ).
+out->write( |{ w }| ).
+w = utclong_add( val = u seconds = '-0.5' days = k ).
+out->write( |{ w }| ).
+TRY.
+    w = utclong_add( val = u minutes = -2880 days = k + 1 ).
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+ENDTRY.
+TRY.
+    w = utclong_add( val = u minutes = x days = 2 ).
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow first\` ).
+  CATCH cx_sy_conversion_no_number.
+    out->write( \`no number\` ).
+ENDTRY.
+TRY.
+    w = utclong_add( val = u hours = x seconds = '1E40' ).
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+  CATCH cx_sy_conversion_no_number.
+    out->write( \`no number first\` ).
+ENDTRY.
+out->write( |{ w }| ).`));
+  assert.deepEqual(result, {
+    stdout: "9999-12-31 23:59:58.5000000\n9999-12-31 23:59:59.9999999\noverflow\noverflow first\nno number first\n"
+      + "9999-12-31 23:59:59.9999999\n",
+  });
+});
+
+test("utclong_add( ): a calculation as minutes or seconds is not compiled yet", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA u TYPE utclong.
+DATA k TYPE i.
+
+START-OF-SELECTION.
+  u = utclong_add( val = u minutes = k + 1 ).
+  u = utclong_add( val = u seconds = k * 2 ).`);
+  assert.equal(result.stdout, undefined);
+  const refused = result.refused ?? "";
+  assert.match(refused, /:6:\d+: k \+ 1: a calculation as the minutes of utclong_add\( \) is not compiled yet/);
+  assert.match(refused, /:7:\d+: k \* 2: a calculation as the seconds of utclong_add\( \) is not compiled yet/);
 });

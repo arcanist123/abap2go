@@ -404,7 +404,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! abap.MustFromMixed, abap.MustFindIn, abap.MustReplaceSub, abap.MustReplaceAt, abap.CMax, abap.CMin,
     "! abap.MustDistance, abap.MustSubstring, abap.MustSubstringSearch, abap.MustRepeat, abap.Reverse,
     "! abap.MustInsert, abap.Condense, abap.TranslateFunction, abap.MustShiftPlaces, abap.MustShiftCircular,
-    "! abap.ShiftSub, abap.MustSegment, abap.MustEscape, abap.MustBitSet or abap.MustBoolx of its arguments. Where an
+    "! abap.ShiftSub, abap.MustSegment, abap.MustEscape, abap.MustBitSet, abap.MustBoolx, abap.MustUtclongAdd,
+    "! abap.UtclongDiff or abap.UtclongCurrent of its arguments. Where an
     "! argument is more than a literal or a data object, a function literal evaluates them in the order of docs/spec/functions.md, "Calling a built-in function":
     "! calls, functions, templates and chains in the order written, those inside a calculation too; then the
     "! subfields; then the calculations, each into an i.
@@ -2916,6 +2917,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA format TYPE string.
     DATA bit TYPE string VALUE `abap.IntArgument{}`.
     DATA cond TYPE string.
+    DATA days TYPE string VALUE `abap.IntArgument{}`.
+    DATA hours TYPE string VALUE `abap.IntArgument{}`.
+    DATA minutes TYPE string VALUE `abap.IntArgument{}`.
+    DATA seconds TYPE string VALUE `abap.IntArgument{}`.
+    DATA high TYPE string.
+    DATA low TYPE string.
     DATA delim TYPE string VALUE `abap.Blank`.
     DATA limits TYPE string VALUE `false`.
     DATA text1 TYPE string.
@@ -2997,7 +3004,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       CASE kind.
         WHEN `bool`.
           cond = go_value.
-        WHEN `off` OR `len` OR `occ` OR `min` OR `max` OR `places` OR `circular` OR `index` OR `format` OR `bit`.
+        WHEN `high`.
+          high = go_value.
+        WHEN `low`.
+          low = go_value.
+        WHEN `off` OR `len` OR `occ` OR `min` OR `max` OR `places` OR `circular` OR `index` OR `format` OR `bit`
+            OR `days` OR `hours` OR `minutes` OR `seconds`.
           IF value-kind = `calculation` OR ( value-kind <> `substring` AND value-type = `i` ).
             go_value = |abap.IntArg(abap.TypeI, { go_value })|.
           ELSE.
@@ -3022,6 +3034,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
               format = go_value.
             WHEN `bit`.
               bit = go_value.
+            WHEN `days`.
+              days = go_value.
+            WHEN `hours`.
+              hours = go_value.
+            WHEN `minutes`.
+              minutes = go_value.
+            WHEN `seconds`.
+              seconds = go_value.
             WHEN OTHERS.
               occ = go_value.
           ENDCASE.
@@ -3109,6 +3129,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |abap.MustBitSet({ bit })|.
       WHEN `boolx`.
         go = |abap.MustBoolx({ cond }, { bit })|.
+      WHEN `utclong_add`.
+        " the steps in the order days, hours, minutes, seconds, whatever the order written
+        go = |abap.MustUtclongAdd({ val }, { days }, { hours }, { minutes }, { seconds })|.
+        result_type = `abap.Utclong`.
+      WHEN `utclong_diff`.
+        go = |abap.UtclongDiff({ high }, { low })|.
+        result_type = `abap.Decfloat`.
+      WHEN `utclong_current`.
+        go = `abap.UtclongCurrent()`.
+        result_type = `abap.Utclong`.
       WHEN `cmax`.
         go = |abap.CMax({ texts })|.
       WHEN `cmin`.

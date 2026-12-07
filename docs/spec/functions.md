@@ -1063,7 +1063,15 @@ set back, and may give the same value.
   `CX_SY_CONVERSION_NO_DATE_TIME` for it.
 - The time zone does not enter: `CONVERT UTCLONG` and the `TIMEZONE` option of templates shift a time stamp
   ([templates.md](templates.md)), these functions add and subtract only.
+- A calculation as `minutes` or `seconds`, a numeric expression position of type `int8` or `decfloat34`, and
+  `utclong_diff( )` as an operand of a calculation are not compiled yet.
 
 ### Compiler status
 
-Not compiled yet (step 9 of the milestone). The cells are run on the generic path.
+Compiled (step 9 of the milestone). `utclong_add( )` and `utclong_current( )` are string functions of type `utclong`,
+`utclong_diff( )` one of type `decfloat34`, in every position of one but a calculation (`abap.MustUtclongAdd`,
+`abap.UtclongDiff`, `abap.UtclongCurrent`). `val`, `high` and `low` take a data object, a function or a call of type
+`utclong`; `days` and `hours` an elementary data object, a subfield or a calculation of type `i`; `minutes` and
+`seconds` an elementary data object or a subfield. Every cell of `utclong_add_functions.tsv` (1,537),
+`utclong_diff_functions.tsv` (202) and `utclong_diff_targets.tsv` (84) passes end to end;
+`test/string_functions.test.ts` runs the other kinds of argument, nesting, the order of the steps and the exceptions.
