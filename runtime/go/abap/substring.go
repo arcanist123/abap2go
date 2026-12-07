@@ -11,7 +11,11 @@ package abap
 // CxRangeOutOfBounds is the exception of a subfield outside its data object.
 const CxRangeOutOfBounds = "CX_SY_RANGE_OUT_OF_BOUNDS"
 
-var errRangeOutOfBounds = &Exception{Class: CxRangeOutOfBounds}
+// rangeError is CX_SY_RANGE_OUT_OF_BOUNDS with its attributes: OFFSET and LENGTH of the part asked for, as written
+// (0 where not given), SIZE the length of the data object, in characters or bytes.
+func rangeError(off, length, size int32) *Exception {
+	return &Exception{Class: CxRangeOutOfBounds, Attributes: map[string]any{"OFFSET": off, "LENGTH": length, "SIZE": size}}
+}
 
 // unitWidth is the number of bytes of one character (text) or byte (x, xstring) of a value of kind k.
 func unitWidth(k Kind) int {
@@ -27,15 +31,17 @@ func Substring(t Type, v string, off, length int32, hasLength bool) (Type, strin
 	w := unitWidth(t.Kind)
 	size := int32(len(v) / w)
 	flat := t.Kind != KindString && t.Kind != KindXString
+	written := length
 	if !hasLength {
 		length = size - off
+		written = 0
 	}
 	minLength := int32(0)
 	if flat {
 		minLength = 1
 	}
 	if off < 0 || length < minLength || off > size || length > size-off {
-		panic(errRangeOutOfBounds)
+		panic(rangeError(off, written, size))
 	}
 	if flat && off == 0 && length == size {
 		return t, v // the whole field keeps its type, also when variables give the bounds: a d stays a d

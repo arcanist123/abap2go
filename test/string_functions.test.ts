@@ -951,6 +951,144 @@ ENDTRY.`).join("\n")}`).replace(`    INTERFACES if_oo_adt_classrun.`, `    INTER
   assert.deepEqual(result, { stdout: cases.map(([, winner]) => `${winner}\n`).join("") });
 });
 
+test("the order of the operands of SPLIT: as in FIND, the results bound after the calls", () => {
+  // rx( ) raises ZCX_PROBE ("call"); c+o(1) is beyond its field; z is 0
+  const cases: [string, string][] = [
+    ["SPLIT c+o(1) AT rx( `-` ) INTO a b.", "range"],
+    ["SPLIT rx( `a-b` ) AT c+o(1) INTO a b.", "call"],
+    ["SPLIT |{ 1 / z }| AT rx( `-` ) INTO a b.", "zerodivide"],
+    ["SPLIT |{ 1 / z }| AT c+o(1) INTO a b.", "range"],
+    ["SPLIT t && |{ 1 / z }| AT c+o(1) INTO a b.", "range"],
+    ["SPLIT |{ rx( `a` ) }| AT c+o(1) INTO a b.", "range"],
+    ["SPLIT |{ 1 / z }| AT to_upper( rx( `-` ) ) INTO a b.", "zerodivide"],
+    ["SPLIT to_upper( rx( `a` ) ) AT |{ 1 / z }| INTO a b.", "call"],
+    ["SPLIT to_upper( c+o(1) ) AT |{ 1 / z }| INTO a b.", "range"],
+    ["SPLIT |{ 1 / z }| AT to_upper( c+o(1) ) INTO a b.", "zerodivide"],
+    ["SPLIT t AT rx( `-` ) INTO c+o(1) b.", "call"],
+    ["SPLIT |{ 1 / z }| AT t INTO c+o(1) b.", "range"],
+    ["SPLIT t AT t && rx( `-` ) INTO c+o(1) b.", "range"],
+    ["SPLIT |{ rx( `a` ) }| AT t INTO c+o(1) b.", "range"],
+  ];
+  const classes: [string, string][] = [["zcx_probe", "call"], ["cx_sy_zerodivide", "zerodivide"],
+    ["cx_sy_range_out_of_bounds", "range"]];
+  const files = {
+    "zcx_probe.clas.abap": `CLASS zcx_probe DEFINITION PUBLIC INHERITING FROM cx_no_check CREATE PUBLIC.
+ENDCLASS.
+
+CLASS zcx_probe IMPLEMENTATION.
+ENDCLASS.
+`,
+    "zcx_probe.clas.xml": abapgit("LCL_OBJECT_CLAS",
+      `   <VSEOCLASS><CLSNAME>ZCX_PROBE</CLSNAME><LANGU>E</LANGU><STATE>1</STATE><CATEGORY>40</CATEGORY><FIXPT>X</FIXPT><UNICODE>X</UNICODE></VSEOCLASS>`),
+  };
+  const result = run("clas", classrun(`DATA c TYPE c LENGTH 5 VALUE 'abcde'.
+DATA t TYPE string VALUE \`x-y\`.
+DATA a TYPE string.
+DATA b TYPE string.
+DATA o TYPE i VALUE 9.
+DATA z TYPE i.
+${cases.map(([statement]) => `TRY.
+    ${statement}
+    out->write( \`none\` ).
+${classes.map(([name, short]) => `  CATCH ${name}.
+    out->write( \`${short}\` ).`).join("\n")}
+ENDTRY.`).join("\n")}`).replace(`    INTERFACES if_oo_adt_classrun.`, `    INTERFACES if_oo_adt_classrun.
+    CLASS-METHODS rx IMPORTING v TYPE string RETURNING VALUE(r) TYPE string.`)
+    .replace(`  METHOD if_oo_adt_classrun~main.`, `  METHOD rx.
+    r = v.
+    RAISE EXCEPTION TYPE zcx_probe.
+  ENDMETHOD.
+  METHOD if_oo_adt_classrun~main.`), undefined, files);
+  assert.deepEqual(result, { stdout: cases.map(([, winner]) => `${winner}\n`).join("") });
+});
+
+// each statement raises CX_SY_RANGE_OUT_OF_BOUNDS; its attributes OFFSET, LENGTH and SIZE are written
+const rangeAttributes = (declarations: string, cases: string[]) => run("clas", classrun(`${declarations}
+DATA rg TYPE REF TO cx_sy_range_out_of_bounds.
+${cases.map(statement => `TRY.
+    ${statement}
+    out->write( \`none\` ).
+  CATCH cx_sy_range_out_of_bounds INTO rg.
+    out->write( |{ rg->offset } { rg->length } { rg->size }| ).
+ENDTRY.`).join("\n")}`));
+
+test("CX_SY_RANGE_OUT_OF_BOUNDS: the part asked for and the size of the data object as attributes", () => {
+  const cases: [string, string][] = [
+    ["r = c5+o9(1).", "9 1 5"],
+    ["r = c5+o9.", "9 0 5"],
+    ["r = c5+m1(1).", "-1 1 5"],
+    ["r = c5+1(z).", "1 0 5"],
+    ["r = c5+1(m1).", "1 -1 5"],
+    ["r = c5(o9).", "0 9 5"],
+    ["c5+o9(1) = 'x'.", "9 1 5"],
+    ["r = s+o4(1).", "4 1 3"],
+    ["r = s+o4.", "4 0 3"],
+    ["r = s+1(m1).", "1 -1 3"],
+    ["xs = x2+o3(1).", "3 1 2"],
+    ["r = substring( val = s off = 9 ).", "9 0 3"],
+    ["r = substring( val = s off = 1 len = 9 ).", "1 9 3"],
+    ["r = substring( val = s len = -1 ).", "0 -1 3"],
+    ["r = shift_left( val = s places = 9 ).", "0 9 3"],
+    ["r = shift_right( val = s circular = 9 ).", "0 9 3"],
+    ["r = insert( val = s sub = `x` off = 9 ).", "9 0 3"],
+    ["r = substring_after( val = s sub = `a` len = 9 ).", "1 9 3"],
+    ["r = substring_before( val = s sub = `c` len = 9 ).", "-7 9 3"],
+    ["r = substring_after( val = s sub = `b` len = -1 ).", "0 -1 3"],
+    ["k = find( val = s sub = `a` off = 1 len = 9 ).", "1 9 3"],
+    ["k = count( val = s sub = `a` off = -1 ).", "-1 0 3"],
+    ["k = find( val = s6 sub = `a` occ = -1 off = 2 len = 5 ).", "-3 5 6"],
+    ["k = find( val = s6 sub = `a` occ = -1 len = 9 ).", "-3 9 6"],
+    ["FIND `a` IN SECTION OFFSET o9 OF s.", "9 -1 3"],
+    ["FIND `a` IN SECTION OFFSET 1 LENGTH o9 OF s.", "1 9 3"],
+    ["FIND `a` IN SECTION OFFSET 1 LENGTH m2 OF s6.", "1 -2 6"],
+    ["REPLACE SECTION OFFSET o9 OF t WITH `x`.", "9 -1 3"],
+    ["FIND `a` IN SECTION OFFSET o9 OF c5.", "9 -1 5"],
+  ];
+  const result = rangeAttributes(`DATA c5 TYPE c LENGTH 5 VALUE 'abcde'.
+DATA x2 TYPE x LENGTH 2 VALUE 'AABB'.
+DATA xs TYPE xstring.
+DATA s TYPE string VALUE \`abc\`.
+DATA s6 TYPE string VALUE \`abcabc\`.
+DATA t TYPE string VALUE \`abc\`.
+DATA r TYPE string.
+DATA k TYPE i.
+DATA z TYPE i.
+DATA o3 TYPE i VALUE 3.
+DATA o4 TYPE i VALUE 4.
+DATA o9 TYPE i VALUE 9.
+DATA m1 TYPE i VALUE -1.
+DATA m2 TYPE i VALUE -2.`, cases.map(([statement]) => statement));
+  assert.deepEqual(result, { stdout: cases.map(([, attributes]) => `${attributes}\n`).join("") });
+});
+
+test("CONCATENATE and SPLIT: which subfield beyond its field is checked first", () => {
+  // c+o(1) and d+p(1) are beyond their fields, told apart by their offset and size
+  const cases: [string, string][] = [
+    ["CONCATENATE c+o(1) d+p(1) INTO a.", "9 1 5"],
+    ["CONCATENATE d+p(1) c+o(1) INTO a.", "8 1 6"],
+    ["CONCATENATE a a INTO c+o(1) SEPARATED BY d+p(1).", "9 1 5"],
+    ["CONCATENATE a a INTO d+p(1) SEPARATED BY c+o(1).", "8 1 6"],
+    ["CONCATENATE c+o(1) a INTO d+p(1).", "8 1 6"],
+    ["CONCATENATE a d+p(1) INTO c+o(1).", "9 1 5"],
+    ["CONCATENATE a c+o(1) INTO a SEPARATED BY d+p(1).", "8 1 6"],
+    ["CONCATENATE a d+p(1) INTO a SEPARATED BY c+o(1).", "9 1 5"],
+    ["CONCATENATE a a INTO c+1(o) SEPARATED BY d+1(p).", "1 9 5"],
+    ["SPLIT d+p(1) AT `-` INTO c+o(1) b.", "8 1 6"],
+    ["SPLIT `x` AT d+p(1) INTO c+o(1) b.", "8 1 6"],
+    ["SPLIT `x` AT `-` INTO c+o(1) d+p(1).", "9 1 5"],
+    ["SPLIT `x` AT `-` INTO d+p(1) c+o(1).", "8 1 6"],
+    ["SPLIT c+o(1) AT d+p(1) INTO a b.", "9 1 5"],
+    ["SPLIT d+p(1) AT c+o(1) INTO a b.", "8 1 6"],
+  ];
+  const result = rangeAttributes(`DATA c TYPE c LENGTH 5 VALUE 'abcde'.
+DATA d TYPE c LENGTH 6 VALUE 'uvwxyz'.
+DATA a TYPE string.
+DATA b TYPE string.
+DATA o TYPE i VALUE 9.
+DATA p TYPE i VALUE 8.`, cases.map(([statement]) => statement));
+  assert.deepEqual(result, { stdout: cases.map(([, attributes]) => `${attributes}\n`).join("") });
+});
+
 test("FIND and REPLACE: calculations as OFFSET and LENGTH, the results in their own order", () => {
   const result = run("clas", classrun(`DATA t TYPE string.
 DATA o TYPE i VALUE 9.

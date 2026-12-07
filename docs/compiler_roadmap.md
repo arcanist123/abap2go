@@ -868,7 +868,12 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `SPLIT ... INTO TABLE` keeps its form for tables of `string`; `CONCATENATE LINES OF` and inline declarations of
      the results are refused. End to end, none differs: every cell passes of `concatenate_statement.tsv` (3,126),
      `split_statement.tsv` (2,066) and `segment_function.tsv` (4,952), 0 of each before;
-     `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions
+     `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions.
+     `SPLIT` takes its text and its separator in the order of `FIND` and `REPLACE`, the results that are subfields
+     bound after every call; `CONCATENATE` checks its subfields target first, then the separator, then the operands.
+     `CX_SY_RANGE_OUT_OF_BOUNDS` carries `OFFSET`, `LENGTH` and `SIZE` (docs/spec/substring.md, "Bounds";
+     docs/spec/functions.md, "The attributes of `CX_SY_RANGE_OUT_OF_BOUNDS`"), which `CATCH ... INTO` hands to the
+     instance it creates, so the order of two subfields beyond their fields shows in a test
    - [x] search and replace (2026-12-07): `find_end( )`, `find_any_of( )`, `find_any_not_of( )`, `count( )`,
      `count_any_of( )` and `count_any_not_of( )` with every parameter but `regex` and `pcre`, as string functions in
      every position of one (`abap.MustFindOf`, which `find( )` takes too, and `abap.MustCountOf`); `contains( )`,

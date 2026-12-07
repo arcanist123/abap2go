@@ -58,6 +58,23 @@ So where two arguments would raise, the one of the earlier step wins, and in a s
 the conversions of step 4, which follow the parameters. `find( val = |{ 1 / z }| sub = c+o )` with `z` 0 and `o`
 beyond the field raises `CX_SY_ZERODIVIDE`, `find( sub = c+o off = 1 / z ... )` `CX_SY_RANGE_OUT_OF_BOUNDS`.
 
+### The attributes of `CX_SY_RANGE_OUT_OF_BOUNDS`
+
+Where a function or a statement of this document raises `CX_SY_RANGE_OUT_OF_BOUNDS` for its numbers, `SIZE` is the
+length of the text it works on (in bytes in byte mode), and `OFFSET` and `LENGTH` are the part it was asked for: the
+numbers as converted, 0 where not given, with these exceptions.
+
+- `shift_left( )` and `shift_right( )`: `OFFSET` 0, `LENGTH` the number of places.
+- The search functions searching from the right (a negative `occ`): where the area would start before the text,
+  `OFFSET` is that start, `off` minus `len`, with `off` the length of the text where not given
+  (`find( val = s sub = x occ = -1 len = 9 )` of a text of 6 characters: -3).
+- `substring_from( )` and `substring_after( )`: `OFFSET` the start of the part, at or behind the occurrence;
+  `substring_before( )` and `substring_to( )`: the end of the part minus `len`, so -7 for a `len` of 9 that ends at 2.
+  A negative `len` gives `OFFSET` 0.
+- `FIND` and `REPLACE` with `SECTION`: `LENGTH` -1 where not given.
+
+A subfield among the arguments gives the attributes of [the subfield](substring.md#bounds).
+
 ### Test cases
 
 The order of evaluation is not part of the cells: an argument that changes another one needs a method call. The
@@ -526,6 +543,10 @@ whose result holds half a surrogate pair is not listed: the format has no notati
   result as it is. `sy-subrc` is 0 where the whole result was passed.
 - A target of kind `n`, `d` or `t` takes the characters of the result as they are, without a conversion.
 - The operands and the separator are read before the target is assigned: the target may be among them.
+- The operands, the separator and the target are data objects: a method call, a template, a string expression or a
+  built-in function is a syntax error in any of these positions. Where more than one subfield lies beyond its field, the
+  target is checked first, then the separator, then the operands in the order written; each raises
+  `CX_SY_RANGE_OUT_OF_BOUNDS`, so the order shows in the attributes of the exception.
 - The addition `IN CHARACTER MODE` changes nothing.
 
 ### `SPLIT`
@@ -547,6 +568,11 @@ whose result holds half a surrogate pair is not listed: the format has no notati
   empty for `string` and `xstring`. Every target is assigned, also where `dobj` is empty.
 - A target of kind `n`, `d` or `t` takes its segment as it is, without a conversion.
 - `dobj` and `sep` are read before a target is assigned. A target that is named twice keeps the segment of its last place.
+- `dobj` and `sep` are character-like expression positions, taken in the order of [the operands of `FIND` and
+  `REPLACE`](#the-order-of-the-operands-of-find-and-replace), the targets in the place of the data object of `REPLACE`:
+  the targets that are subfields are checked in the order written after every call, before the expressions still
+  waiting. So `SPLIT s AT m( ) INTO c+o(1) b` calls `m( )` before it checks `c+o(1)`, and `SPLIT |{ 1 / z }| AT s INTO
+  c+o(1) b` raises `CX_SY_RANGE_OUT_OF_BOUNDS`.
 - `sy-subrc` is 4 where a segment was truncated in any target, otherwise 0.
 
 ### `segment`
@@ -580,9 +606,11 @@ Compiled (step 9 of the milestone). `segment( )` takes every parameter and every
 functions do ([above](#calling-a-built-in-function)), in every position of one (`abap.MustSegment`, which converts and
 checks `index`; without `sep` and `space` the limit is `abap.Blank`). `CONCATENATE` and `SPLIT` into fields take
 variables, components and subfields as their results, and data objects, literals, subfields and expressions as their
-operands, in character and in byte mode. A subfield is checked before anything changes, in the order written; the operands
-are then read one by one and the results assigned in the order written, so that a result named twice keeps its last
-segment (`abap.ConcatenateInto`, `abap.SplitInto`, which set `sy-subrc`). `CONCATENATE LINES OF` and the inline
+operands, in character and in byte mode. `CONCATENATE` checks its subfields before anything changes, the target first,
+then the separator, then the operands in the order written; `SPLIT` takes its text and its separator in the order of
+[`FIND` and `REPLACE`](#the-order-of-the-operands-of-find-and-replace), its results that are subfields bound after every
+call. The operands are then read one by one and the results assigned in the order written, so that a result named twice
+keeps its last segment (`abap.ConcatenateInto`, `abap.SplitInto`, which set `sy-subrc`). `CONCATENATE LINES OF` and the inline
 declaration of a result are not compiled yet. Every cell of the three tables passes end to end;
 `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions.
 

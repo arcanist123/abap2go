@@ -1079,6 +1079,16 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node      TYPE i
       RETURNING VALUE(id) TYPE i.
 
+    "! The operand id lowered from the Source node of FIND, REPLACE or SPLIT, kept a template where node is one: |{ x }|
+    "! is lowered to x where x is a string, but in these statements a template waits where a call or a data object does
+    "! not, so it stays a template of that one part.
+    CLASS-METHODS kept_template
+      IMPORTING dump          TYPE zabap2g_dump=>ty_dump
+                node          TYPE i
+                id            TYPE i
+      CHANGING  ir            TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(result) TYPE i.
+
     "! A Source that is an arithmetic expression: it has an operator, a sign, a built-in function or parentheses
     "! around one of these (isArithmetic in src/lower_arith.ts).
     CLASS-METHODS is_arithmetic
@@ -4624,6 +4634,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSE.
         id = source( EXPORTING dump = dump statement = node node = child what = `operand`
                      CHANGING ir = ir context = context ).
+        IF keyword = `SPLIT`.
+          id = kept_template( EXPORTING dump = dump node = child id = id CHANGING ir = ir ).
+        ENDIF.
         IF keyword = `SPLIT` AND previous = `AT`.
           statement-target = id.
         ELSEIF keyword = `SPLIT` OR previous = `BY`.
@@ -4667,6 +4680,27 @@ CLASS zabap2g_lower IMPLEMENTATION.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD kept_template.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA wrapper TYPE zabap2g_ir=>ty_source.
+    DATA inner TYPE i.
+    DATA link_part TYPE i.
+
+    result = id.
+    inner = unparenthesized( dump = dump node = node ).
+    IF id <> 0 AND zabap2g_cst=>direct_child( dump = dump node = inner level = `expression`
+                                              kind = `StringTemplate` ) <> 0.
+      READ TABLE ir-sources INTO operand INDEX id.
+      IF operand-kind <> `template` AND operand-kind <> `literal`.
+        wrapper-kind = `template`.
+        wrapper-type = `string`.
+        zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link_part ).
+        wrapper-arguments = link_part.
+        result = zabap2g_ir=>add_source( EXPORTING source = wrapper CHANGING ir = ir ).
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD search_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA child TYPE i.
@@ -4684,9 +4718,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA entry TYPE zabap2g_ir=>ty_argument.
     DATA operand TYPE zabap2g_ir=>ty_source.
     DATA calculation TYPE zabap2g_ir=>ty_source.
-    DATA wrapper TYPE zabap2g_ir=>ty_source.
-    DATA inner TYPE i.
-    DATA link_part TYPE i.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA section TYPE abap_bool.
     DATA has_sub TYPE abap_bool.
@@ -4780,22 +4811,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSE.
         id = source( EXPORTING dump = dump statement = node node = child what = `operand`
                      CHANGING ir = ir context = context ).
-        " |{ x }| is lowered to x where x is a string, but here a template waits where a call or a data object does
-        " not: it stays a template of that one part
-        inner = unparenthesized( dump = dump node = child ).
-        IF id <> 0 AND zabap2g_cst=>direct_child( dump = dump node = inner level = `expression`
-                                                  kind = `StringTemplate` ) <> 0.
-          READ TABLE ir-sources INTO operand INDEX id.
-          IF operand-kind <> `template` AND operand-kind <> `literal`.
-            CLEAR wrapper.
-            wrapper-kind = `template`.
-            wrapper-type = `string`.
-            link_part = 0.
-            zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link_part ).
-            wrapper-arguments = link_part.
-            id = zabap2g_ir=>add_source( EXPORTING source = wrapper CHANGING ir = ir ).
-          ENDIF.
-        ENDIF.
+        id = kept_template( EXPORTING dump = dump node = child id = id CHANGING ir = ir ).
       ENDIF.
       IF id = 0.
         RETURN.

@@ -71,16 +71,16 @@ func (n searchNumbers) searchRange(size int32, backwards bool) (int32, int32, er
 		}
 	}
 	if o < 0 || o > size || l < 0 {
-		return 0, 0, errRangeOutOfBounds
+		return 0, 0, rangeError(o, n.length, size)
 	}
 	if backwards {
 		if int64(o)-int64(l) < 0 {
-			return 0, 0, errRangeOutOfBounds
+			return 0, 0, rangeError(o-l, l, size)
 		}
 		return o - l, o, nil
 	}
 	if int64(o)+int64(l) > int64(size) {
-		return 0, 0, errRangeOutOfBounds
+		return 0, 0, rangeError(o, l, size)
 	}
 	return o, o + l, nil
 }
