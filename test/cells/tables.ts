@@ -56,6 +56,16 @@ function exactRefused(source: string, target: string, want: string): boolean {
   return want.startsWith("EXC:CX_SY_CONVERSION_EXACT_NOT_SUP") || source === "utclong" && c !== null && +c[1] < 27;
 }
 
+/** The value of a p of type pL.D holding these digits, in the notation of conversion.tsv: 0.0, -0.1, 1234.5. */
+function packedText(type: string, digits: string, negative: boolean): string {
+  const m = /^p\d+\.(\d+)$/.exec(type);
+  assert.ok(m !== null, `the type ${type} of packed bytes`);
+  const decimals = +m[1];
+  const whole = digits.slice(0, digits.length - decimals).replace(/^0+(?=\d)/, "") || "0";
+  const text = decimals === 0 ? whole : `${whole}.${digits.slice(digits.length - decimals)}`;
+  return negative ? `-${text}` : text;
+}
+
 // source type, source value, target type[start value], expected: the cells of conversion.tsv under EXACT
 const exact: Table = {
   columns: 4,
@@ -70,7 +80,11 @@ const exact: Table = {
       if (!/^[0-9]*$/.test(digits) || !/^[A-F]$/.test(sign) || /^0*$/.test(digits) && (sign === "B" || sign === "D")) {
         return { notRun: "a p field with invalid contents or a negative zero, outside the milestone" };
       }
-      return { unsupported: "a p field with the bytes given, which a declaration cannot set" };
+      // A declaration writes the sign C or D; another sign code holds the same value as the cell with C or D does
+      if (sign !== "C" && sign !== "D") {
+        return { notRun: "a p field with a sign code no declaration writes, the same value as with C or D" };
+      }
+      value = `[${packedText(source, digits, sign === "D")}]`;
     }
     const a = `a_${n}`;
     const r = `r_${n}`;
@@ -664,7 +678,8 @@ function unitNotation(value: string): string {
 /**
  * The cells of escape_functions.tsv: expression, operands, expected, as builtInFunction("string"), the texts of the
  * operands and the result in the unit notation. A string operand gets its text from a string template, which writes
- * TAB, LF and CR as escapes; U+0000, U+FEFF and half a pair of surrogates are in no text of a program.
+ * TAB, LF and CR as escapes; U+0000, U+FEFF and half a pair of surrogates are in no text of a program, so those cells
+ * are not run.
  */
 const escapeFunction: Table = {
   columns: 3,
@@ -681,7 +696,7 @@ const escapeFunction: Table = {
       }
       assert.equal(type, "string", `the unit notation in ${operandColumn}`);
       if (/[\u0000﻿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text)) {
-        return { unsupported: "a text with U+0000, U+FEFF or half a pair of surrogates, which no text of a program holds" };
+        return { notRun: "a text with U+0000, U+FEFF or half a pair of surrogates, which no text of a program holds" };
       }
       setup.push(declare(`${name}_${n}`, "string"), `${name}_${n} = |${templateBody(text)}|.`);
     }

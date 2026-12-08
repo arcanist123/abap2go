@@ -386,8 +386,10 @@ Exit criteria:
   syntax error with static types (a pair without a comparison type, `COMPARE_NOT_SUPPORTED` on the generic path; a
   conversion that is not supported; an operand type a string, byte or bit operator does not take) and an `f` NaN
   compared with an `f` ([spec/special_values.md](spec/special_values.md)). Those cells have their own expected result
-  with static operands. Today every one of these tables is read by a runner on both paths (step 2); the cells of
-  operations the runtime or the compiler lacks wait
+  with static operands. Not run on either path (2026-12-08): cells no valid program can reach, an operand text
+  with U+0000, U+FEFF or half a pair of surrogates (439 of `escape_functions.tsv`) and a `p` holding bytes that are
+  no packed number or a negative zero (388 of `exact_extra.tsv` and `exact_target.tsv`). Not run end to end: syntax
+  errors with static types, also those abaplint does not report (invalid ABAP is undefined)
 - [ ] the memory layout written down per kind, its invariants checked by the tests
 - [ ] the built-in functions and the string and byte processing statements of the milestone specified as a rule
   table (`spec/functions.md` and its test cases): per function or statement form and operand kind the result type
@@ -645,7 +647,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `CONV f( )` is a statically typed `f` for the order of a NaN. `test/constructors.test.ts` runs them in each
      position. End to end, 5,866 cells of `exact_conversion.tsv`, 3,154 of `exact_extra.tsv`, 6,686 of
      `exact_target.tsv` and 539 of `exact_syntax.tsv` pass, and none differs; the cells of a pair that `EXACT` refuses
-     with static types are invalid ABAP and not run ([spec/exact.md](spec/exact.md)). `special_calculation.tsv` went
+     with static types are invalid ABAP and not run ([spec/exact.md](spec/exact.md)). Since 2026-12-08 a `p` source
+     given as bytes with the sign C or D is declared with its value: `exact_extra.tsv` passes 3,244 and
+     `exact_target.tsv` 6,726, and neither has an unsupported cell; the 28 with another sign code hold the value of
+     a cell with C and are not run end to end. `special_calculation.tsv` went
      from 2,814 to 3,084 passing cells, `calculation_contexts.tsv` from 449 to 524 and `comparison_expr.tsv` from 417
      to 472. Refused for now: a structured or table type, `LET`, and `CONV` and `EXACT` in templates and as actual
      parameters
@@ -808,8 +813,8 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
    `string` only. abaplint refuses none of their cells since 2.120.137 (fork #95 and #97, #96 since 2.120.128):
    `case_functions.tsv` 808 and `utclong_add_functions.tsv` 5 are no longer pending but unsupported. Each item
    below brings its tables end to end, as in step 8. Done: every cell of the tables passes end to end but the 439 of
-   `escape_functions.tsv` with a character no text of a program holds, which stay on the generic path with
-   `escape_units.tsv`
+   `escape_functions.tsv` with a character no text of a program holds, which are not run on either path since
+   2026-12-08 (`escape_units.tsv` gives those characters on the generic path)
    - [x] the call of a built-in function in general (2026-12-07): [spec/functions.md](spec/functions.md), "Calling a
      built-in function": named arguments in any order and a single unnamed one as `val`, text arguments of `c`, `n`,
      `d`, `t` and `string` (a flat one without its trailing blanks), numeric arguments of every elementary type and
@@ -895,7 +900,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      (`abap.MustEscape`), `format` of type `i`, also a constant of `CL_ABAP_FORMAT`, which the built-in library has
      now with its constants `E_*`. End to end, none differs: `escape_functions.tsv` passes 2,025 of its 2,464 cells
      (0 before); the other 439 hold U+0000, U+FEFF or half a pair of surrogates in an operand, which no text of a
-     program holds, and stay on the generic path with `escape_units.tsv`. The runner of the table writes such
+     program holds, and are not run on either path since 2026-12-08. The runner of the table writes such
      operands with a string template and the results in the notation of the table. `test/string_functions.test.ts`
      runs the other kinds of argument and the exceptions
    - [x] bits (2026-12-07): `bit-set( )` and `boolx( )` as string functions of type `xstring` in every position of one
