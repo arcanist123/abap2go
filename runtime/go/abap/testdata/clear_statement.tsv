@@ -1,0 +1,420 @@
+# The statement CLEAR of a subfield and CLEAR … WITH val, see docs/spec/functions.md, "CLEAR … WITH val".
+# Columns: statement, operands, expected: the data object a after it, after an exception as EXC:<class>,<a>, the end of
+# the program by a runtime error DUMP:<name>. Operands: name=type[value], set as in conversion.tsv.
+CLEAR a.	a=c5[abcde]	[     ]
+CLEAR a.	a=n5[12345]	[00000]
+CLEAR a.	a=d[20261208]	[00000000]
+CLEAR a.	a=t[123456]	[000000]
+CLEAR a.	a=string[ab  ]	[]
+CLEAR a.	a=string[]	[]
+CLEAR a.	a=c1[z]	[ ]
+CLEAR a.	a=x3[ABCDEF]	000000
+CLEAR a.	a=x1[12]	00
+CLEAR a+o(l).	a=c5[abcde] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o.	a=c5[abcde] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[0] l=i[1]	[ bcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[0] l=i[2]	[  cde]
+CLEAR a+o(l).	a=c5[abcde] o=i[0] l=i[5]	[     ]
+CLEAR a+o.	a=c5[abcde] o=i[0]	[     ]
+CLEAR a+o(l).	a=c5[abcde] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[1] l=i[1]	[a cde]
+CLEAR a+o(l).	a=c5[abcde] o=i[1] l=i[2]	[a  de]
+CLEAR a+o(l).	a=c5[abcde] o=i[1] l=i[4]	[a    ]
+CLEAR a+o(l).	a=c5[abcde] o=i[1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o.	a=c5[abcde] o=i[1]	[a    ]
+CLEAR a+o(l).	a=c5[abcde] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[4] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[4] l=i[1]	[abcd ]
+CLEAR a+o(l).	a=c5[abcde] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[4] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o.	a=c5[abcde] o=i[4]	[abcd ]
+CLEAR a+o(l).	a=c5[abcde] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o.	a=c5[abcde] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l).	a=c5[abcde] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o.	a=c5[abcde] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a(l).	a=c5[abcde] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a(l).	a=c5[abcde] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a(l).	a=c5[abcde] l=i[1]	[ bcde]
+CLEAR a(l).	a=c5[abcde] l=i[2]	[  cde]
+CLEAR a(l).	a=c5[abcde] l=i[5]	[     ]
+CLEAR a(l).	a=c5[abcde] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+FREE a+o(l).	a=c5[abcde] o=i[1] l=i[1]	[a cde]
+CLEAR a+o(l).	a=n5[12345] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[-1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o.	a=n5[12345] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[0] l=i[1]	[02345]
+CLEAR a+o(l).	a=n5[12345] o=i[0] l=i[2]	[00345]
+CLEAR a+o(l).	a=n5[12345] o=i[0] l=i[5]	[00000]
+CLEAR a+o.	a=n5[12345] o=i[0]	[00000]
+CLEAR a+o(l).	a=n5[12345] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[1] l=i[1]	[10345]
+CLEAR a+o(l).	a=n5[12345] o=i[1] l=i[2]	[10045]
+CLEAR a+o(l).	a=n5[12345] o=i[1] l=i[4]	[10000]
+CLEAR a+o(l).	a=n5[12345] o=i[1] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o.	a=n5[12345] o=i[1]	[10000]
+CLEAR a+o(l).	a=n5[12345] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[4] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[4] l=i[1]	[12340]
+CLEAR a+o(l).	a=n5[12345] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[4] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o.	a=n5[12345] o=i[4]	[12340]
+CLEAR a+o(l).	a=n5[12345] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[5] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[5] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o.	a=n5[12345] o=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l).	a=n5[12345] o=i[6] l=i[5]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o.	a=n5[12345] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a(l).	a=n5[12345] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a(l).	a=n5[12345] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a(l).	a=n5[12345] l=i[1]	[02345]
+CLEAR a(l).	a=n5[12345] l=i[2]	[00345]
+CLEAR a(l).	a=n5[12345] l=i[5]	[00000]
+CLEAR a(l).	a=n5[12345] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+FREE a+o(l).	a=n5[12345] o=i[1] l=i[1]	[10345]
+CLEAR a+o(l).	a=d[20261208] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[-1] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[-1] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o.	a=d[20261208] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[0] l=i[1]	[00261208]
+CLEAR a+o(l).	a=d[20261208] o=i[0] l=i[2]	[00261208]
+CLEAR a+o(l).	a=d[20261208] o=i[0] l=i[8]	[00000000]
+CLEAR a+o.	a=d[20261208] o=i[0]	[00000000]
+CLEAR a+o(l).	a=d[20261208] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[1] l=i[1]	[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[1] l=i[2]	[20061208]
+CLEAR a+o(l).	a=d[20261208] o=i[1] l=i[7]	[20000000]
+CLEAR a+o(l).	a=d[20261208] o=i[1] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o.	a=d[20261208] o=i[1]	[20000000]
+CLEAR a+o(l).	a=d[20261208] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[7] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[7] l=i[1]	[20261200]
+CLEAR a+o(l).	a=d[20261208] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[7] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o.	a=d[20261208] o=i[7]	[20261200]
+CLEAR a+o(l).	a=d[20261208] o=i[8] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[8] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[8] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[8] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[8] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o.	a=d[20261208] o=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[9] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[9] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[9] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[9] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l).	a=d[20261208] o=i[9] l=i[8]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o.	a=d[20261208] o=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a(l).	a=d[20261208] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a(l).	a=d[20261208] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a(l).	a=d[20261208] l=i[1]	[00261208]
+CLEAR a(l).	a=d[20261208] l=i[2]	[00261208]
+CLEAR a(l).	a=d[20261208] l=i[8]	[00000000]
+CLEAR a(l).	a=d[20261208] l=i[9]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+FREE a+o(l).	a=d[20261208] o=i[1] l=i[1]	[20261208]
+CLEAR a+o(l).	a=t[123456] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[-1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[-1] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o.	a=t[123456] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[0] l=i[1]	[023456]
+CLEAR a+o(l).	a=t[123456] o=i[0] l=i[2]	[003456]
+CLEAR a+o(l).	a=t[123456] o=i[0] l=i[6]	[000000]
+CLEAR a+o.	a=t[123456] o=i[0]	[000000]
+CLEAR a+o(l).	a=t[123456] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[1] l=i[1]	[103456]
+CLEAR a+o(l).	a=t[123456] o=i[1] l=i[2]	[100456]
+CLEAR a+o(l).	a=t[123456] o=i[1] l=i[5]	[100000]
+CLEAR a+o(l).	a=t[123456] o=i[1] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o.	a=t[123456] o=i[1]	[100000]
+CLEAR a+o(l).	a=t[123456] o=i[5] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[5] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[5] l=i[1]	[123450]
+CLEAR a+o(l).	a=t[123456] o=i[5] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[5] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o.	a=t[123456] o=i[5]	[123450]
+CLEAR a+o(l).	a=t[123456] o=i[6] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[6] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[6] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[6] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[6] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o.	a=t[123456] o=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[7] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[7] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[7] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[7] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l).	a=t[123456] o=i[7] l=i[6]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o.	a=t[123456] o=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a(l).	a=t[123456] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a(l).	a=t[123456] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a(l).	a=t[123456] l=i[1]	[023456]
+CLEAR a(l).	a=t[123456] l=i[2]	[003456]
+CLEAR a(l).	a=t[123456] l=i[6]	[000000]
+CLEAR a(l).	a=t[123456] l=i[7]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+FREE a+o(l).	a=t[123456] o=i[1] l=i[1]	[103456]
+CLEAR a+o(l).	a=c1[z] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o.	a=c1[z] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[0] l=i[1]	[ ]
+CLEAR a+o(l).	a=c1[z] o=i[0] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o.	a=c1[z] o=i[0]	[ ]
+CLEAR a+o(l).	a=c1[z] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o.	a=c1[z] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[2] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[2] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[2] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=c1[z] o=i[2] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o.	a=c1[z] o=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a(l).	a=c1[z] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a(l).	a=c1[z] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a(l).	a=c1[z] l=i[1]	[ ]
+CLEAR a(l).	a=c1[z] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+FREE a+o(l).	a=c1[z] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[-1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[-1] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o.	a=x3[ABCDEF] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[0] l=i[1]	00CDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[0] l=i[2]	0000EF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[0] l=i[3]	000000
+CLEAR a+o.	a=x3[ABCDEF] o=i[0]	000000
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[1] l=i[1]	AB00EF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[1] l=i[2]	AB0000
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[1] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o.	a=x3[ABCDEF] o=i[1]	AB0000
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[2] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[2] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[2] l=i[1]	ABCD00
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[2] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[2] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o.	a=x3[ABCDEF] o=i[2]	ABCD00
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[3] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[3] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[3] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[3] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[3] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o.	a=x3[ABCDEF] o=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[4] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[4] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[4] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[4] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l).	a=x3[ABCDEF] o=i[4] l=i[3]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o.	a=x3[ABCDEF] o=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a(l).	a=x3[ABCDEF] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a(l).	a=x3[ABCDEF] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a(l).	a=x3[ABCDEF] l=i[1]	00CDEF
+CLEAR a(l).	a=x3[ABCDEF] l=i[2]	0000EF
+CLEAR a(l).	a=x3[ABCDEF] l=i[3]	000000
+CLEAR a(l).	a=x3[ABCDEF] l=i[4]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+FREE a+o(l).	a=x3[ABCDEF] o=i[1] l=i[1]	AB00EF
+CLEAR a+o(l).	a=x1[12] o=i[-1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[-1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[-1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[-1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o.	a=x1[12] o=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[0] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[0] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[0] l=i[1]	00
+CLEAR a+o(l).	a=x1[12] o=i[0] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o.	a=x1[12] o=i[0]	00
+CLEAR a+o(l).	a=x1[12] o=i[1] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[1] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[1] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o.	a=x1[12] o=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[2] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[2] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[2] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l).	a=x1[12] o=i[2] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o.	a=x1[12] o=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a(l).	a=x1[12] l=i[-1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a(l).	a=x1[12] l=i[0]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a(l).	a=x1[12] l=i[1]	00
+CLEAR a(l).	a=x1[12] l=i[2]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+FREE a+o(l).	a=x1[12] o=i[1] l=i[1]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a WITH v.	a=c5[abcde] v=c1[x]	[xxxxx]
+CLEAR a WITH v IN CHARACTER MODE.	a=c5[abcde] v=c1[x]	[xxxxx]
+CLEAR a WITH v.	a=c5[abcde] v=c1[ ]	[     ]
+CLEAR a WITH v IN CHARACTER MODE.	a=c5[abcde] v=c1[ ]	[     ]
+CLEAR a WITH v.	a=c5[abcde] v=n1[7]	[77777]
+CLEAR a WITH v.	a=c5[abcde] v=string[q]	[qqqqq]
+CLEAR a WITH v.	a=c5[abcde] v=string[😀]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=c5[abcde] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=c5[abcde] v=string[]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=c5[abcde] v=string[ ]	[     ]
+CLEAR a+o(l) WITH v.	a=c5[abcde] o=i[1] l=i[2] v=c1[x]	[axxde]
+CLEAR a+o(l) WITH v.	a=c5[abcde] o=i[0] l=i[5] v=c1[x]	[xxxxx]
+CLEAR a+o(l) WITH v.	a=c5[abcde] o=i[4] l=i[1] v=c1[x]	[abcdx]
+CLEAR a+o(l) WITH v.	a=c5[abcde] o=i[5] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l) WITH v.	a=c5[abcde] o=i[-1] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l) WITH v.	a=c5[abcde] o=i[0] l=i[6] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l) WITH v.	a=c5[abcde] o=i[5] l=i[1] v=string[ab]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[abcde]
+CLEAR a+o(l) WITH v.	a=c5[abcde] o=i[0] l=i[1] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=n5[12345] v=c1[x]	[xxxxx]
+CLEAR a WITH v IN CHARACTER MODE.	a=n5[12345] v=c1[x]	[xxxxx]
+CLEAR a WITH v.	a=n5[12345] v=c1[ ]	[     ]
+CLEAR a WITH v IN CHARACTER MODE.	a=n5[12345] v=c1[ ]	[     ]
+CLEAR a WITH v.	a=n5[12345] v=n1[7]	[77777]
+CLEAR a WITH v.	a=n5[12345] v=string[q]	[qqqqq]
+CLEAR a WITH v.	a=n5[12345] v=string[😀]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=n5[12345] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=n5[12345] v=string[]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=n5[12345] v=string[ ]	[     ]
+CLEAR a+o(l) WITH v.	a=n5[12345] o=i[1] l=i[2] v=c1[x]	[1xx45]
+CLEAR a+o(l) WITH v.	a=n5[12345] o=i[0] l=i[5] v=c1[x]	[xxxxx]
+CLEAR a+o(l) WITH v.	a=n5[12345] o=i[4] l=i[1] v=c1[x]	[1234x]
+CLEAR a+o(l) WITH v.	a=n5[12345] o=i[5] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l) WITH v.	a=n5[12345] o=i[-1] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l) WITH v.	a=n5[12345] o=i[0] l=i[6] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l) WITH v.	a=n5[12345] o=i[5] l=i[1] v=string[ab]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[12345]
+CLEAR a+o(l) WITH v.	a=n5[12345] o=i[0] l=i[1] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=d[20261208] v=c1[x]	[xxxxxxxx]
+CLEAR a WITH v IN CHARACTER MODE.	a=d[20261208] v=c1[x]	[xxxxxxxx]
+CLEAR a WITH v.	a=d[20261208] v=c1[ ]	[        ]
+CLEAR a WITH v IN CHARACTER MODE.	a=d[20261208] v=c1[ ]	[        ]
+CLEAR a WITH v.	a=d[20261208] v=n1[7]	[77777777]
+CLEAR a WITH v.	a=d[20261208] v=string[q]	[qqqqqqqq]
+CLEAR a WITH v.	a=d[20261208] v=string[😀]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=d[20261208] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=d[20261208] v=string[]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=d[20261208] v=string[ ]	[        ]
+CLEAR a+o(l) WITH v.	a=d[20261208] o=i[1] l=i[2] v=c1[x]	[2xx61208]
+CLEAR a+o(l) WITH v.	a=d[20261208] o=i[0] l=i[8] v=c1[x]	[xxxxxxxx]
+CLEAR a+o(l) WITH v.	a=d[20261208] o=i[7] l=i[1] v=c1[x]	[2026120x]
+CLEAR a+o(l) WITH v.	a=d[20261208] o=i[8] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l) WITH v.	a=d[20261208] o=i[-1] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l) WITH v.	a=d[20261208] o=i[0] l=i[9] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l) WITH v.	a=d[20261208] o=i[8] l=i[1] v=string[ab]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[20261208]
+CLEAR a+o(l) WITH v.	a=d[20261208] o=i[0] l=i[1] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=t[123456] v=c1[x]	[xxxxxx]
+CLEAR a WITH v IN CHARACTER MODE.	a=t[123456] v=c1[x]	[xxxxxx]
+CLEAR a WITH v.	a=t[123456] v=c1[ ]	[      ]
+CLEAR a WITH v IN CHARACTER MODE.	a=t[123456] v=c1[ ]	[      ]
+CLEAR a WITH v.	a=t[123456] v=n1[7]	[777777]
+CLEAR a WITH v.	a=t[123456] v=string[q]	[qqqqqq]
+CLEAR a WITH v.	a=t[123456] v=string[😀]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=t[123456] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=t[123456] v=string[]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=t[123456] v=string[ ]	[      ]
+CLEAR a+o(l) WITH v.	a=t[123456] o=i[1] l=i[2] v=c1[x]	[1xx456]
+CLEAR a+o(l) WITH v.	a=t[123456] o=i[0] l=i[6] v=c1[x]	[xxxxxx]
+CLEAR a+o(l) WITH v.	a=t[123456] o=i[5] l=i[1] v=c1[x]	[12345x]
+CLEAR a+o(l) WITH v.	a=t[123456] o=i[6] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l) WITH v.	a=t[123456] o=i[-1] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l) WITH v.	a=t[123456] o=i[0] l=i[7] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l) WITH v.	a=t[123456] o=i[6] l=i[1] v=string[ab]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[123456]
+CLEAR a+o(l) WITH v.	a=t[123456] o=i[0] l=i[1] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=string[ab  ] v=c1[x]	[xxxx]
+CLEAR a WITH v IN CHARACTER MODE.	a=string[ab  ] v=c1[x]	[xxxx]
+CLEAR a WITH v.	a=string[ab  ] v=c1[ ]	[    ]
+CLEAR a WITH v IN CHARACTER MODE.	a=string[ab  ] v=c1[ ]	[    ]
+CLEAR a WITH v.	a=string[ab  ] v=n1[7]	[7777]
+CLEAR a WITH v.	a=string[ab  ] v=string[q]	[qqqq]
+CLEAR a WITH v.	a=string[ab  ] v=string[😀]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=string[ab  ] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=string[ab  ] v=string[]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=string[ab  ] v=string[ ]	[    ]
+CLEAR a WITH v.	a=string[] v=c1[x]	[]
+CLEAR a WITH v IN CHARACTER MODE.	a=string[] v=c1[x]	[]
+CLEAR a WITH v.	a=string[] v=c1[ ]	[]
+CLEAR a WITH v IN CHARACTER MODE.	a=string[] v=c1[ ]	[]
+CLEAR a WITH v.	a=string[] v=n1[7]	[]
+CLEAR a WITH v.	a=string[] v=string[q]	[]
+CLEAR a WITH v.	a=string[] v=string[😀]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=string[] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=string[] v=string[]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=string[] v=string[ ]	[]
+CLEAR a WITH v.	a=c1[z] v=c1[x]	[x]
+CLEAR a WITH v IN CHARACTER MODE.	a=c1[z] v=c1[x]	[x]
+CLEAR a WITH v.	a=c1[z] v=c1[ ]	[ ]
+CLEAR a WITH v IN CHARACTER MODE.	a=c1[z] v=c1[ ]	[ ]
+CLEAR a WITH v.	a=c1[z] v=n1[7]	[7]
+CLEAR a WITH v.	a=c1[z] v=string[q]	[q]
+CLEAR a WITH v.	a=c1[z] v=string[😀]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=c1[z] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=c1[z] v=string[]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v.	a=c1[z] v=string[ ]	[ ]
+CLEAR a+o(l) WITH v.	a=c1[z] o=i[1] l=i[2] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l) WITH v.	a=c1[z] o=i[0] l=i[1] v=c1[x]	[x]
+CLEAR a+o(l) WITH v.	a=c1[z] o=i[1] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l) WITH v.	a=c1[z] o=i[-1] l=i[1] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l) WITH v.	a=c1[z] o=i[0] l=i[2] v=c1[x]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l) WITH v.	a=c1[z] o=i[1] l=i[1] v=string[ab]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,[z]
+CLEAR a+o(l) WITH v.	a=c1[z] o=i[0] l=i[1] v=string[ab]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v+o(l).	a=c5[abcde] v=string[pqr] o=i[1] l=i[1]	[qqqqq]
+CLEAR a WITH v+o(l).	a=c5[abcde] v=c3[pqr] o=i[2] l=i[1]	[rrrrr]
+CLEAR a WITH v+o(l).	a=c5[abcde] v=string[pqr] o=i[1] l=i[2]	DUMP:CLEAR_VALUE_WRONG_LENGTH
+CLEAR a WITH v IN BYTE MODE.	a=x3[ABCDEF] v=x1[FF]	FFFFFF
+CLEAR a WITH v IN BYTE MODE.	a=x3[ABCDEF] v=x1[00]	000000
+CLEAR a WITH v IN BYTE MODE.	a=x3[ABCDEF] v=xstring[AB]	ABABAB
+CLEAR a WITH v IN BYTE MODE.	a=x3[ABCDEF] v=xstring[ABCD]	DUMP:CLEAR_VALUE_BYTEMODE_WRONG_LEN
+CLEAR a WITH v IN BYTE MODE.	a=x3[ABCDEF] v=xstring[]	DUMP:CLEAR_VALUE_BYTEMODE_WRONG_LEN
+CLEAR a+o(l) WITH v IN BYTE MODE.	a=x3[ABCDEF] o=i[1] l=i[1] v=x1[FF]	ABFFEF
+CLEAR a+o(l) WITH v IN BYTE MODE.	a=x3[ABCDEF] o=i[0] l=i[3] v=x1[FF]	FFFFFF
+CLEAR a+o(l) WITH v IN BYTE MODE.	a=x3[ABCDEF] o=i[3] l=i[1] v=x1[FF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a+o(l) WITH v IN BYTE MODE.	a=x3[ABCDEF] o=i[-1] l=i[1] v=x1[FF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,ABCDEF
+CLEAR a WITH v IN BYTE MODE.	a=xstring[0000] v=x1[FF]	FFFF
+CLEAR a WITH v IN BYTE MODE.	a=xstring[0000] v=x1[00]	0000
+CLEAR a WITH v IN BYTE MODE.	a=xstring[0000] v=xstring[AB]	ABAB
+CLEAR a WITH v IN BYTE MODE.	a=xstring[0000] v=xstring[ABCD]	DUMP:CLEAR_VALUE_BYTEMODE_WRONG_LEN
+CLEAR a WITH v IN BYTE MODE.	a=xstring[0000] v=xstring[]	DUMP:CLEAR_VALUE_BYTEMODE_WRONG_LEN
+CLEAR a WITH v IN BYTE MODE.	a=x1[12] v=x1[FF]	FF
+CLEAR a WITH v IN BYTE MODE.	a=x1[12] v=x1[00]	00
+CLEAR a WITH v IN BYTE MODE.	a=x1[12] v=xstring[AB]	AB
+CLEAR a WITH v IN BYTE MODE.	a=x1[12] v=xstring[ABCD]	DUMP:CLEAR_VALUE_BYTEMODE_WRONG_LEN
+CLEAR a WITH v IN BYTE MODE.	a=x1[12] v=xstring[]	DUMP:CLEAR_VALUE_BYTEMODE_WRONG_LEN
+CLEAR a+o(l) WITH v IN BYTE MODE.	a=x1[12] o=i[1] l=i[1] v=x1[FF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12
+CLEAR a+o(l) WITH v IN BYTE MODE.	a=x1[12] o=i[0] l=i[1] v=x1[FF]	FF
+CLEAR a+o(l) WITH v IN BYTE MODE.	a=x1[12] o=i[-1] l=i[1] v=x1[FF]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,12

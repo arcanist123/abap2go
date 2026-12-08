@@ -941,7 +941,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `console_write`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-label CHANGING state = state lines = lines ).
-      WHEN `move`.
+      WHEN `move` OR `clear`.
         " the subfields first, the target's before the source's
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
@@ -1166,10 +1166,27 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       WHEN `clear`.
         READ TABLE ir-sources INTO source INDEX statement-variable.
-        go = go_name( source ).
-        value = go_type_value( source ).
-        from = go_type( source ).
-        line = |{ go } = abap.Initial({ value }).({ from })|.
+        IF statement-value <> 0.
+          " CLEAR ... WITH val: the field, or the subfield, filled with val
+          value = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+          from = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+          IF find( val = statement-options sub = ` byte ` ) <> -1.
+            go = |abap.MustClearWith({ value }, { from }, true)|.
+          ELSE.
+            go = |abap.MustClearWith({ value }, { from }, false)|.
+          ENDIF.
+          line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
+        ELSEIF source-kind = `substring`.
+          " the initial value of the type of the subfield, a d or t that turns out whole included
+          value = type_value( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+          go = |abap.Initial({ value }).(string)|.
+          line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
+        ELSE.
+          go = go_name( source ).
+          value = go_type_value( source ).
+          from = go_type( source ).
+          line = |{ go } = abap.Initial({ value }).({ from })|.
+        ENDIF.
         APPEND line TO lines.
       WHEN `calculate`.
         value = expr( EXPORTING ir = ir id = statement-expression CHANGING state = state ).

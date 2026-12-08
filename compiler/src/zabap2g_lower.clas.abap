@@ -998,7 +998,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! CLEAR target, a variable or a component of one.
+    "! CLEAR or FREE target, a variable, a component or a subfield, and CLEAR target WITH val [IN CHARACTER|BYTE MODE].
     CLASS-METHODS clear_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -6616,39 +6616,66 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD clear_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
-    DATA child TYPE i.
-    DATA row TYPE zabap2g_dump=>ty_node.
     DATA target_node TYPE i.
-    DATA targets TYPE i.
+    DATA value_node TYPE i.
     DATA text TYPE string.
+    DATA form TYPE string.
     DATA message TYPE string.
+    DATA kinds TYPE string.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE zabap2g_ir=>ty_source.
 
-    children = zabap2g_cst=>children( dump = dump node = node ).
-    LOOP AT children INTO child.
-      READ TABLE dump-nodes INTO row INDEX child.
-      IF row-level = `expression` AND row-kind = `Target`.
-        targets = targets + 1.
-        target_node = child.
-      ENDIF.
-    ENDLOOP.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    " CLEAR or FREE, the target and the period: no addition
-    IF targets <> 1 OR lines( children ) <> 3.
-      message = |{ text }: only CLEAR or FREE of a variable or a component is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-      RETURN.
-    ENDIF.
+    form = shape( dump = dump node = node ).
+    CASE form.
+      WHEN `CLEAR _ .` OR `FREE _ .`.
+      WHEN `CLEAR _ WITH _ .` OR `CLEAR _ WITH _ IN CHARACTER MODE .`.
+        kinds = ` c n d t string `.
+      WHEN `CLEAR _ WITH _ IN BYTE MODE .`.
+        kinds = ` x xstring `.
+        statement-options = ` byte `.
+      WHEN OTHERS.
+        message = |{ text }: only CLEAR or FREE of a data object and CLEAR ... WITH val are compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+    ENDCASE.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    READ TABLE children INTO target_node INDEX 2.
     statement-kind = `clear`.
+    " the target first, so that its subfield is checked before the value is looked at
     statement-variable = target( EXPORTING dump = dump statement = node node = target_node
                                  CHANGING ir = ir context = context ).
     IF statement-variable = 0.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO target_source INDEX statement-variable.
-    IF target_source-kind = `substring`.
-      message = |{ text }: CLEAR of a subfield is not compiled yet|.
+    IF kinds IS INITIAL.
+      " a subfield is cleared to the initial value of its type, the rest of the field stays
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    " CLEAR dobj WITH val: dobj and val character-like, or byte-like in byte mode, val of length 1 (docs/spec/
+    " functions.md, "CLEAR … WITH val"); a string or a subfield whose length is not static is checked when it runs
+    IF find( val = kinds sub = | { target_source-type } | ) = -1.
+      message = |{ text }: the data object of type { target_source-type } is not compiled here|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    READ TABLE children INTO value_node INDEX 4.
+    statement-value = source( EXPORTING dump = dump statement = node node = value_node what = `operand`
+                              CHANGING ir = ir context = context ).
+    IF statement-value = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO value INDEX statement-value.
+    IF find( val = kinds sub = | { value-type } | ) = -1.
+      message = |{ text }: a value of type { value-type } is not compiled here|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    IF value-kind <> `substring` AND value-type <> `string` AND value-type <> `xstring` AND value-length <> 1.
+      message = |{ text }: a value of length { value-length } is not compiled, it has to have the length 1|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.

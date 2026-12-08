@@ -286,7 +286,7 @@ for (const [name, source, refused] of [
     "c = x.", "x = c.", "IF x = c.", "ENDIF.",
   ].join("\n"), true],
   ["CLEAR with an addition and of a subfield",
-    "REPORT zprobe.\nDATA c TYPE c LENGTH 3.\nCLEAR c WITH 'a'.\nCLEAR c+1(1).", true],
+    "REPORT zprobe.\nDATA c TYPE c LENGTH 3.\nDATA x TYPE xstring.\nDATA b TYPE x LENGTH 1.\nDATA o TYPE i.\nCLEAR c WITH 'a'.\nCLEAR c+1(1).\nCLEAR c+o(1) WITH `b` IN CHARACTER MODE.\nCLEAR x WITH b IN BYTE MODE.", false],
   ["a move to a component", "REPORT zprobe.\nDATA: BEGIN OF s, a TYPE i, END OF s.\ns-a = 1.", true],
   ["MOVE TO", "REPORT zprobe.\nDATA a TYPE i.\nDATA b TYPE i.\nDATA s TYPE string.\nMOVE a TO b.\nMOVE EXACT a TO s.", false],
   ["MOVE PERCENTAGE", "REPORT zprobe.\nDATA c TYPE c LENGTH 4.\nMOVE c TO c PERCENTAGE 50.", true],
