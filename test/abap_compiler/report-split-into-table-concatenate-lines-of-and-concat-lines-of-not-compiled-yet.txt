@@ -1,6 +1,5 @@
 refused: the root uses ABAP that abap2go does not compile yet:
 <input>/src/zprobe.prog.abap:11:1: c: an operand of another type than string is not compiled here yet
 <input>/src/zprobe.prog.abap:12:1: CONCATENATE LINES OF r INTO p.: CONCATENATE LINES OF is not compiled yet
-<input>/src/zprobe.prog.abap:13:1: DATA(d): only a variable, a component or a subfield is compiled as target yet
-<input>/src/zprobe.prog.abap:14:1: concat_lines_of( table = r sep = p ): concat_lines_of( ) is compiled only as the source of a move to a string yet
-<input>/src/zprobe.prog.abap:15:1: concat_lines_of( r ): only concat_lines_of( table = itab sep = sep ) is compiled yet
+<input>/src/zprobe.prog.abap:13:1: concat_lines_of( table = r sep = p ): concat_lines_of( ) is compiled only as the source of a move to a string yet
+<input>/src/zprobe.prog.abap:14:1: concat_lines_of( r ): only concat_lines_of( table = itab sep = sep ) is compiled yet

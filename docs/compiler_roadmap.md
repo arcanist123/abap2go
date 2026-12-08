@@ -989,8 +989,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         in byte mode, an `xstring`, as the keyword documentation gives them, declared for the whole procedure, so a
         result the statement leaves unchanged keeps its value; `test/string_functions.test.ts`. `RESULTS`,
         `SUBMATCHES` and `INTO TABLE` wait for tables, `FINAL( )` is the item below)
-      - [ ] `CONV` and `EXACT` as an embedded expression of a template (`|{ CONV i( p ) }|`) and as the value of a
-        format option (`DECIMALS = CONV i( f )`)
+      - [x] `CONV` and `EXACT` as an embedded expression of a template (`|{ CONV i( p ) }|`) and as the value of a
+        format option (`DECIMALS = CONV i( f )`) (2026-12-08: computed ahead of the template as other conversions are,
+        then formatted as a data object of their type, with or without options; `test/templates.test.ts`. `CONV #( )`
+        in a template has no type to derive and is a syntax error)
       - [ ] the built-in functions that are not numeric functions inside a calculation: `find( )`, `find_end( )`,
         `find_any_of( )`, `count( )`, `distance( )`, `utclong_diff( )`, … as an operand of `+`, `*`, … (`i = find( val
         = s sub = 'b' ) + 1.`); alone as a source, in a comparison, in a template and as an argument they compile

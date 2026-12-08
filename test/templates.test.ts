@@ -242,6 +242,33 @@ START-OF-SELECTION.
   });
 });
 
+test("CONV and EXACT as embedded expressions and as values of options", () => {
+  const result = run("prog", `REPORT zprobe.
+TYPES ty_p TYPE p LENGTH 8 DECIMALS 2.
+DATA p TYPE ty_p VALUE '2.50'.
+DATA a TYPE i VALUE 7.
+DATA f TYPE f VALUE '1.6'.
+DATA s TYPE string VALUE \`x\`.
+
+START-OF-SELECTION.
+  WRITE / |[{ CONV i( p ) }][{ EXACT string( a ) }][{ CONV i( a / 2 ) }][{ CONV ty_p( a ) }][{ EXACT ty_p( a / 4 ) }]|.
+  WRITE / |[{ CONV d( '20261208' ) DATE = ISO }][{ CONV i( p ) + 1 }]|.
+  WRITE / |[{ p DECIMALS = CONV i( f ) }][{ s WIDTH = 3 ALIGN = CONV i( 2 ) }]|.
+  WRITE / |[{ s }{ CONV i( p ) WIDTH = CONV i( '4' ) }]|.
+  TRY.
+      WRITE / |[{ EXACT i( p ) }]|.
+    CATCH cx_sy_conversion_rounding.
+      WRITE / 'rounding'.
+  ENDTRY.`);
+  assert.deepEqual(result, {
+    stdout: "[3][7 ][4][7.00][1.75]\n" +
+      "[2026-12-08][4]\n" +
+      "[2.50][  x]\n" +
+      "[x3   ]\n" +
+      "rounding\n",
+  });
+});
+
 test("subfields, string functions and calls as embedded expressions, operands of && and values of options", () => {
   const result = run("clas", classrun(`DATA s TYPE string VALUE \`abcdef\`.
 DATA c TYPE c LENGTH 6 VALUE 'xyz'.
@@ -338,18 +365,6 @@ START-OF-SELECTION.
   r = c.
   WRITE / r.`);
   assert.deepEqual(result, { stdout: "<x7ABa>\n-71\nab-7\n" });
-});
-
-test("a value in parentheses that is not a data object, not compiled yet", () => {
-  const result = run("prog", `REPORT zprobe.
-DATA s TYPE string.
-DATA n TYPE i.
-
-START-OF-SELECTION.
-  s = |{ n ALIGN = ( CONV i( 2 ) ) }|.`);
-  assert.equal(result.stdout, undefined);
-  const refused = result.refused ?? "";
-  assert.match(refused, /:6:\d+: value of ALIGN \( CONV i\( 2 \) \): only a keyword, a literal, a data object or a call/);
 });
 
 test("XSD of a data element whose domain has no XML form of its own", () => {

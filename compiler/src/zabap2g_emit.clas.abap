@@ -2281,7 +2281,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     WHILE next <> 0.
       READ TABLE ir-arguments INTO argument INDEX next.
       READ TABLE ir-sources INTO part INDEX argument-source.
-      IF part-kind = `substring` OR part-kind = `string_function`
+      IF part-kind = `substring` OR part-kind = `string_function` OR part-kind = `conversion`
           OR has_call( ir = ir id = argument-source ) = abap_true.
         ordered = abap_true.
       ENDIF.
