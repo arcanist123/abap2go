@@ -292,7 +292,7 @@ for (const [name, source, refused] of [
   ["MOVE PERCENTAGE", "REPORT zprobe.\nDATA c TYPE c LENGTH 4.\nMOVE c TO c PERCENTAGE 50.", true],
   ["a casting move", "REPORT zprobe.\nDATA a TYPE REF TO object.\nDATA b TYPE REF TO object.\na ?= b.", true],
   ["a move to an inline declaration", "REPORT zprobe.\nDATA(a) = 1.", false],
-  ["a move to an inline declaration with FINAL", "REPORT zprobe.\nFINAL(a) = 1.", true],
+  ["a move to an inline declaration with FINAL", "REPORT zprobe.\nFINAL(a) = 1.", false],
   ["a chain of moves", "REPORT zprobe.\nDATA a TYPE i.\nDATA b TYPE i.\na = b = 1.", false],
   ["a chain of moves of structures",
     "REPORT zprobe.\nTYPES: BEGIN OF ty, a TYPE i, END OF ty.\nDATA s TYPE ty.\nDATA t TYPE ty.\nDATA u TYPE ty.\nt = s = u.", true],

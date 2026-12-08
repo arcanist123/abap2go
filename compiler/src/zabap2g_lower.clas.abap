@@ -210,7 +210,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! CONDENSE, SHIFT, OVERLAY and TRANSLATE ... USING (docs/spec/functions.md, "Moving and exchanging characters"):
     "! the data object a variable, a component or a subfield of type c, n, d, t or string, for SHIFT ... IN BYTE MODE of
     "! type x or xstring; the other operands character-like, byte-like in byte mode, the number of places of SHIFT ...
-    "! BY elementary. The operands are lowered in the order written.
+    "! BY elementary or a calculation of type i. The operands are lowered in the order written.
     CLASS-METHODS characters_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -220,8 +220,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! SET BIT pos OF byte_string [TO val] and GET BIT pos OF byte_string INTO val (docs/spec/functions.md, "Bits"):
     "! byte_string a variable, a component or a subfield of type x or xstring; pos and the val of SET BIT a literal, a
-    "! constant, a data object or a subfield of an elementary type; the val of GET BIT a variable, a component or a
-    "! subfield of an elementary type, or DATA( ), of type i. Other operands are not compiled yet.
+    "! constant, a data object or a subfield of an elementary type, a calculation of type i or a function; the val of
+    "! GET BIT a variable, a component or a subfield of an elementary type, or DATA( ), of type i. Other operands are not
+    "! compiled yet.
     CLASS-METHODS bit_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -705,6 +706,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! A calculation in a numeric expression position of type i (the places of SHIFT, pos and val of SET BIT, pos of
+    "! GET BIT): the arithmetic expression at node as a source of kind calculation and type i, calculated with the i the
+    "! value is converted to; 0 with the findings at the statement when a part is not compiled.
+    CLASS-METHODS int_calculation
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The signs, operands and operators of a Source, appended to items; false with the findings when a part is
     "! not compiled. What follows an operator that is not compiled is not looked at: it need not be arithmetic.
     CLASS-METHODS flatten
@@ -1023,20 +1035,35 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! The variable an inline declaration DATA(x), the InlineData node, declares, with the type the dump gives it,
-    "! and its DATA statement appended to list; 0 with a finding at the statement for FINAL(x).
+    "! The type of the variable that DATA(x) = source declares, the row variable of the sources, is that of the
+    "! source, the row value: x is of a built-in type (context-builtin) where the source is a literal, a template,
+    "! a string function, a truth value, a variable of a built-in type or a subfield of one; otherwise (a call, a
+    "! conversion, a component, ...) its type may be one of the dictionary or of the program.
+    CLASS-METHODS inline_from
+      IMPORTING ir       TYPE zabap2g_ir=>ty_ir
+                variable TYPE i
+                value    TYPE i
+      CHANGING  context  TYPE ty_context.
+
+    "! The variable an inline declaration DATA(x) or FINAL(x), the InlineData node, declares, with the type the dump
+    "! gives it, and its DATA statement appended to list. FINAL(x) declares an immutable variable, which is written
+    "! only where it is declared (keyword documentation, "FINAL, Inline Declaration for Immutable Variables"); as the
+    "! source is valid code, it is compiled as DATA(x). builtin: the type is a built-in one (context-builtin), as the
+    "! statements other than DATA(x) = source declare it (SPLIT and CONCATENATE a string, FIND and GET BIT an i);
+    "! that assignment tells it from its source (inline_from).
     CLASS-METHODS inline_variable
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 node      TYPE i
                 list      TYPE i
+                builtin   TYPE abap_bool
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
     "! The Target of a declaration position of a statement (keyword documentation, "Declaration Positions"): the
-    "! variable DATA(x) declares, with the type the dump gives it and its DATA statement appended to list, or else the
-    "! target. The variable belongs to the whole procedure, so a result the statement leaves unchanged keeps its value.
+    "! variable DATA(x) or FINAL(x) declares, with the type the dump gives it and its DATA statement appended to list,
+    "! or else the target. The variable belongs to the whole procedure, so a result the statement leaves unchanged keeps its value.
     CLASS-METHODS result_target
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -4363,6 +4390,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     statement-kind = `move`.
     IF inline_node <> 0.
       statement-variable = inline_variable( EXPORTING dump = dump statement = node node = inline_node list = list
+                                                      builtin = abap_false
                                             CHANGING ir = ir context = context ).
     ELSE.
       statement-variable = target( EXPORTING dump = dump statement = node node = target_node
@@ -4389,6 +4417,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         statement-value = whole_source( EXPORTING dump = dump statement = node node = source_node
                                                   operator = operator target = target_source
                                         CHANGING ir = ir context = context ).
+        IF inline_node <> 0.
+          inline_from( EXPORTING ir = ir variable = statement-variable value = statement-value
+                       CHANGING context = context ).
+        ENDIF.
         IF statement-value <> 0.
           zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
         ENDIF.
@@ -4399,6 +4431,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       statement-value = exact_move( EXPORTING dump = dump statement = node node = source_node
                                               target = statement-variable calculation = calculation
                                     CHANGING ir = ir context = context ).
+      IF inline_node <> 0.
+        inline_from( EXPORTING ir = ir variable = statement-variable value = statement-value
+                     CHANGING context = context ).
+      ENDIF.
       IF statement-variable = 0 OR statement-value = 0.
         RETURN.
       ENDIF.
@@ -4427,6 +4463,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
                               CHANGING ir = ir context = context ).
     IF statement-variable = 0 OR statement-value = 0.
       RETURN.
+    ENDIF.
+    IF inline_node <> 0.
+      inline_from( EXPORTING ir = ir variable = statement-variable value = statement-value CHANGING context = context ).
     ENDIF.
     " the template of one data object takes the length of a c, d or t target (ALPHA), not of an n target, whose move
     " keeps the last digits of the text; a subfield of a c, d or t field is a c, an n or the whole d or t, known at
@@ -4578,15 +4617,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
     DATA declaration TYPE zabap2g_ir=>ty_statement.
+    DATA variable TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_name.
 
     id = 0.
     READ TABLE dump-nodes INTO row INDEX node.
     READ TABLE dump-tokens INTO keyword INDEX row-first.
     text = to_upper( keyword-text ).
     field_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `TargetField` ).
-    IF text <> `DATA` OR field_node = 0.
+    IF ( text <> `DATA` AND text <> `FINAL` ) OR field_node = 0.
       text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-      message = |{ text }: only DATA( ) is compiled as an inline declaration yet|.
+      message = |{ text }: only DATA( ) and FINAL( ) are compiled as an inline declaration yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -4596,11 +4637,48 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF id = 0.
       RETURN.
     ENDIF.
+    IF builtin = abap_true.
+      READ TABLE ir-sources INTO variable INDEX id.
+      entry-name = to_lower( variable-name ).
+      INSERT entry INTO TABLE context-builtin.
+    ENDIF.
     " the variable belongs to the whole procedure: the emitter declares it with the variables of DATA
     declaration-kind = `data`.
     declaration-variable = id.
     declaration-value = 0.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD inline_from.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA base_source TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_name.
+    DATA builtin TYPE abap_bool.
+
+    READ TABLE ir-sources INTO target_source INDEX variable.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    builtin = abap_false.
+    READ TABLE ir-sources INTO value_source INDEX value.
+    IF sy-subrc = 0.
+      IF value_source-kind = `substring`.
+        READ TABLE ir-sources INTO base_source INDEX value_source-base.
+        value_source = base_source.
+      ENDIF.
+      CASE value_source-kind.
+        WHEN `literal` OR `template` OR `embedded` OR `string_function` OR `truth`.
+          builtin = abap_true.
+        WHEN `variable`.
+          entry-name = to_lower( value_source-name ).
+          builtin = is_builtin_type( name = entry-name context = context ).
+      ENDCASE.
+    ENDIF.
+    IF builtin = abap_true.
+      entry-name = to_lower( target_source-name ).
+      INSERT entry INTO TABLE context-builtin.
+    ENDIF.
   ENDMETHOD.
 
   METHOD result_target.
@@ -4609,6 +4687,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     inline_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `InlineData` ).
     IF inline_node <> 0.
       id = inline_variable( EXPORTING dump = dump statement = statement node = inline_node list = list
+                                      builtin = abap_true
                             CHANGING ir = ir context = context ).
     ELSE.
       id = target( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
@@ -4858,8 +4937,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                      CHANGING ir = ir context = context ).
         id = statement-variable.
       ELSE.
-        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
-                     CHANGING ir = ir context = context ).
+        IF previous = `BY` AND is_arithmetic( dump = dump node = child ) = abap_true.
+          " the places of SHIFT: a numeric expression position of type i
+          id = int_calculation( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        ELSE.
+          id = source( EXPORTING dump = dump statement = node node = child what = `operand`
+                       CHANGING ir = ir context = context ).
+        ENDIF.
         IF previous = `ONLY`.
           statement-target = id.
         ELSE.
@@ -5240,6 +5324,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-kind = `Target`.
         id = result_target( EXPORTING dump = dump statement = node node = child list = list
                             CHANGING ir = ir context = context ).
+      ELSEIF previous <> `OF` AND is_arithmetic( dump = dump node = child ) = abap_true.
+        " pos and the val of SET BIT: numeric expression positions of type i
+        id = int_calculation( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
       ELSE.
         id = source( EXPORTING dump = dump statement = node node = child what = `operand`
                      CHANGING ir = ir context = context ).
@@ -5272,9 +5359,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDCASE.
       ENDIF.
       CASE operand-kind.
-        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
+        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`
+            OR `calculation` OR `string_function`.
         WHEN OTHERS.
-          message = |{ text }: an operand that is not a data object is not compiled yet|.
+          message = |{ text }: an operand that is not a data object, a calculation or a function is not compiled yet|.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
           RETURN.
       ENDCASE.
@@ -7414,6 +7502,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF function_name( dump = dump node = node ) IS NOT INITIAL.
       arithmetic = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD int_calculation.
+    DATA calculation TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    calculation-expression = arithmetic( EXPORTING dump = dump statement = statement node = node
+                                         CHANGING ir = ir context = context ).
+    IF calculation-expression <> 0.
+      calculation-kind = `calculation`.
+      calculation-type = `i`.
+      id = zabap2g_ir=>add_source( EXPORTING source = calculation CHANGING ir = ir ).
     ENDIF.
   ENDMETHOD.
 

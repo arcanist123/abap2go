@@ -488,6 +488,16 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 waiting TYPE zabap2g_ir=>ty_ids
                 names   TYPE ty_strings.
 
+    "! The operands ids of a statement with numeric expression positions of type i (SHIFT, SET BIT, GET BIT), in the
+    "! order written, computed ahead (docs/spec/functions.md, "Bits"): the calls and functions inside the calculations,
+    "! then the subfields, also those operands of a calculation, then each calculation into an i, a temporary
+    "! operand_at returns.
+    CLASS-METHODS hoist_with_calculations
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                ids   TYPE zabap2g_ir=>ty_ids
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
     "! Adds the lines that compute the subfields that are operands of an arithmetic expression, not those inside a
     "! function of it, to lines, from the left.
     CLASS-METHODS hoist_operand_subfields
@@ -935,6 +945,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD statement.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA next TYPE i.
+    DATA ids TYPE zabap2g_ir=>ty_ids.
 
     CASE statement-kind.
       WHEN `list_write`.
@@ -952,10 +963,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
         " a subfield is checked before anything changes
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
       WHEN `condense` OR `translate_using` OR `overlay` OR `shift`.
-        " the subfields in the order written, before anything changes
-        hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
-        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
-        hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
+        " the subfields in the order written, before anything changes, then the places of SHIFT if a calculation
+        CLEAR ids.
+        APPEND statement-variable TO ids.
+        APPEND statement-value TO ids.
+        APPEND statement-target TO ids.
+        hoist_with_calculations( EXPORTING ir = ir ids = ids CHANGING state = state lines = lines ).
       WHEN `transfer`.
         hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
@@ -970,10 +983,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDWHILE.
       WHEN `set_bit` OR `get_bit`.
         " the subfields before the conversions: the sources in the order written, pos, then val of SET BIT or
-        " byte_string of GET BIT, then the target (docs/spec/functions.md, "Bits")
-        hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
-        hoist( EXPORTING ir = ir id = statement-target CHANGING state = state lines = lines ).
-        hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
+        " byte_string of GET BIT, then the target (docs/spec/functions.md, "Bits"); then the calculations
+        CLEAR ids.
+        APPEND statement-value TO ids.
+        APPEND statement-target TO ids.
+        APPEND statement-variable TO ids.
+        hoist_with_calculations( EXPORTING ir = ir ids = ids CHANGING state = state lines = lines ).
       WHEN `concatenate`.
         " the subfields: the result, the separator, then the operands in the order written
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
@@ -2235,8 +2250,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA entry TYPE ty_temporary.
 
     READ TABLE ir-sources INTO source INDEX id.
-    IF source-kind = `call` OR source-kind = `string_function`.
-      " computed ahead of an arithmetic expression it is an operand of
+    IF source-kind = `call` OR source-kind = `string_function` OR source-kind = `calculation`.
+      " computed ahead of an arithmetic expression it is an operand of, or a calculation computed ahead
       READ TABLE state-temporaries INTO entry WITH TABLE KEY source = id.
       IF sy-subrc = 0.
         go = entry-name.
@@ -2908,6 +2923,50 @@ CLASS zabap2g_emit IMPLEMENTATION.
       MODIFY names FROM name INDEX index.
     ENDLOOP.
     CLEAR waiting.
+  ENDMETHOD.
+
+  METHOD hoist_with_calculations.
+    DATA id TYPE i.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_temporary.
+    DATA value TYPE string.
+    DATA line TYPE string.
+
+    LOOP AT ids INTO id.
+      IF id = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO source INDEX id.
+      IF source-kind = `calculation`.
+        hoist_calls( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
+      ENDIF.
+    ENDLOOP.
+    LOOP AT ids INTO id.
+      IF id = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO source INDEX id.
+      IF source-kind = `calculation`.
+        hoist_expr( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
+      ELSE.
+        hoist( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
+      ENDIF.
+    ENDLOOP.
+    LOOP AT ids INTO id.
+      IF id = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO source INDEX id.
+      IF source-kind = `calculation`.
+        value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
+        state-count = state-count + 1.
+        entry-source = id.
+        entry-name = |ca{ state-count }|.
+        INSERT entry INTO TABLE state-temporaries.
+        line = |{ entry-name } := abap.MustCalculate[int32]({ value }, abap.TypeI)|.
+        APPEND line TO lines.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD hoist_operand_subfields.

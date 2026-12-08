@@ -1006,13 +1006,29 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         type `int8` and `decfloat34` per the keyword documentation, so the calculation is calculated in that type, as
         `days` and `hours` are in `i`: `minutes = k * 50000000` beyond the range of `i` and `seconds = k / 3` with its
         fraction; `test/string_functions.test.ts`)
-      - [ ] a calculation or a function in the numeric expression positions of `SHIFT … BY num PLACES` and of
+      - [x] a calculation or a function in the numeric expression positions of `SHIFT … BY num PLACES` and of
         `SET BIT` and `GET BIT` (`bitpos`, `val`), which the keyword documentation makes numeric expression positions
-        of type `i`
-      - [ ] a template as an operand of a calculation or of a numeric function (`|12| + 1`, `abs( |12| )`)
-      - [ ] `WRITE` of a `string` declared inline (``DATA(v) = `abc`. WRITE v.``)
+        of type `i` (2026-12-08: calculated with the `i` the value is converted to, as the numbers of `FIND` and the
+        functions are, after the subfields of the statement, so a subfield out of range comes before an overflow;
+        `strlen( )` and the other numeric functions as calculations, `find( )` and the other functions of a numeric
+        result also alone in `SET BIT` and `GET BIT`; `test/string_functions.test.ts`)
+      - [x] a template as an operand of a calculation or of a numeric function (`|12| + 1`, `abs( |12| )`)
+        (2026-12-08: invalid code, nothing to compile. Per the ABAP keyword documentation a string expression is an
+        operand of an arithmetic expression only as the argument of a description function, so `|12| + 1`,
+        `abs( |12| )`, `- |12|`, a template as an argument of `ipow( )`, `nmax( )` or `round( )` and `DO |3| TIMES`
+        are expected to be syntax errors, which abaplint does not report; invalid code, so not checked here. The
+        valid form, `strlen( |abc| ) + 1`, compiled already; `test/string_functions.test.ts`)
+      - [x] `WRITE` of a `string` declared inline (``DATA(v) = `abc`. WRITE v.``) (2026-12-08: `DATA(v) = source`
+        declares `v` with the type of its source, so `v` is a variable of the built-in type `string` where the source
+        is a string literal, a template, a chain of `&&`, a string function, `boolc( )`, a variable of the built-in
+        type `string` or a subfield of one; `SPLIT` and `CONCATENATE … INTO DATA( )` declare a `string`. A call, a
+        conversion or a component may carry a type of the dictionary or of the program and stays refused;
+        `test/inline.test.ts`)
       - forms the definition above did not name, part of the milestone since 2026-12-08:
-        - [ ] `FINAL( )`, the inline declaration of an immutable variable, wherever `DATA( )` is compiled
+        - [x] `FINAL( )`, the inline declaration of an immutable variable, wherever `DATA( )` is compiled (2026-12-08:
+          per the keyword documentation `FINAL(x)` works as `DATA(x)` except that `x` is written only where it is
+          declared, which valid code keeps to, so it is compiled as `DATA(x)`: as the target of `=` and as a result of
+          `FIND`, `REPLACE`, `SPLIT`, `CONCATENATE` and `GET BIT`; `test/inline.test.ts`)
         - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
         - [ ] the literal operator `&` (`'abc' & 'def'`)
         - [x] `FREE` of an elementary field, compiled as `CLEAR` (2026-12-08; `test/move.test.ts`)

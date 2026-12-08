@@ -1312,6 +1312,78 @@ out->write( \`not reached\` ).`));
   }
 });
 
+// The places of SHIFT, pos and the val of SET BIT and pos of GET BIT are numeric expression positions of type i
+// (keyword documentation, "SHIFT", "SET BIT", "GET BIT"): a calculation or a function there is calculated with the i
+// it is converted to, after the subfields, so a subfield out of range comes before an overflow of the calculation
+test("a calculation or a function as the places of SHIFT and the position and value of SET BIT and GET BIT", () => {
+  const result = run("clas", classrun(`DATA c TYPE c LENGTH 10 VALUE 'abcdefghij'.
+DATA x TYPE x LENGTH 2 VALUE '0000'.
+DATA n TYPE i VALUE 2.
+DATA r TYPE i.
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '1.25'.
+DATA s TYPE string VALUE \`abc\`.
+DATA big TYPE i VALUE 2000000000.
+DATA o TYPE i VALUE 20.
+DATA sc TYPE c LENGTH 4 VALUE '1234'.
+SHIFT c BY n + 1 PLACES.
+out->write( c ).
+c = 'abcdefghij'.
+SHIFT c BY strlen( s ) PLACES RIGHT CIRCULAR.
+out->write( c ).
+c = 'abcdefghij'.
+SHIFT c BY p * 2 PLACES.
+out->write( c ).
+c = 'abcdefghij'.
+SHIFT c BY find( val = s sub = \`c\` ) + 1 PLACES.
+out->write( c ).
+SET BIT n * 2 OF x.
+SET BIT n + 3 OF x TO n - 1.
+SET BIT 1 OF x TO p - '0.75'.
+SET BIT p * 6 OF x.
+SET BIT 9 OF x TO 3 / 2 - 1.
+out->write( x ).
+SET BIT n * 9 OF x.
+out->write( |{ sy-subrc }| ).
+GET BIT p * 4 OF x INTO r.
+out->write( |{ r }| ).
+GET BIT find( val = s sub = \`c\` ) OF x INTO r.
+out->write( |{ r }| ).
+TRY.
+    SHIFT c BY big * 2 PLACES.
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+ENDTRY.
+TRY.
+    SET BIT big * 2 OF x TO sc+o(1).
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+TRY.
+    GET BIT big * 2 OF x+o(1) INTO r.
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+TRY.
+    SHIFT c+o(1) BY big * 2 PLACES.
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`range\` ).
+ENDTRY.
+TRY.
+    SET BIT 1 OF x TO big * 2.
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "defghij\nhijabcdefg\ndefghij\ndefghij\n9980\n4\n1\n0\noverflow\nrange\nrange\nrange\noverflow\n",
+  });
+});
+
 test("string functions the compiler does not compile yet", () => {
   const result = run("prog", `REPORT zprobe.
 DATA s TYPE string.
@@ -1326,8 +1398,7 @@ START-OF-SELECTION.
   FIND REGEX \`a\` IN s.
   REPLACE \`a\` WITH \`b\` INTO s.
   IF contains( val = s pcre = \`a\` ).
-  ENDIF.
-  SET BIT find( val = s sub = s ) OF x.`);
+  ENDIF.`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
   assert.match(refused, /:7:\d+: find\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
@@ -1336,7 +1407,6 @@ START-OF-SELECTION.
   assert.match(refused, /:11:\d+: FIND REGEX `a` IN s\.: FIND with REGEX is not compiled yet/);
   assert.match(refused, /:12:\d+: REPLACE `a` WITH `b` INTO s\.: REPLACE with INTO is not compiled yet/);
   assert.match(refused, /:13:\d+: contains\( val = s pcre = `a` \): the parameter pcre is not compiled yet/);
-  assert.match(refused, /:15:\d+: SET BIT find\( val = s sub = s \) OF x\.: an operand that is not a data object is not compiled yet/);
 });
 
 test("utclong_add( ), utclong_diff( ) and utclong_current( ): every kind of argument, nested, in moves, comparisons and templates", () => {
@@ -1522,4 +1592,31 @@ TRY.
     out->write( \`off beyond the text\` ).
 ENDTRY.`));
   assert.deepEqual(result, { stdout: "aaa\naa\na\ncompared\ndo\ndo\ndo\ncase\n5/2\ncb\noff beyond the text\n" });
+});
+
+// A string expression is an operand of an arithmetic expression only as the argument of a description function, per
+// the ABAP keyword documentation: |12| + 1 and abs( |12| ) are invalid code, strlen( |abc| ) + 1 is valid.
+test("a template as the argument of a description function in a calculation", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA i TYPE i.
+DATA r TYPE string.
+DATA s TYPE string VALUE \`12\`.
+
+START-OF-SELECTION.
+  i = strlen( |abc| ) + 1.
+  r = i.
+  WRITE / r.
+  i = numofchar( |a{ s }  | ) * 2.
+  r = i.
+  WRITE / r.
+  i = abs( strlen( |{ s }{ s }| ) - 9 ).
+  r = i.
+  WRITE / r.
+  DO strlen( |ab| ) + 1 TIMES.
+    WRITE / |do|.
+  ENDDO.
+  IF xstrlen( CONV xstring( |AB| ) ) + 1 = 2.
+    WRITE / |x|.
+  ENDIF.`);
+  assert.deepEqual(result, { stdout: "4\n6\n5\ndo\ndo\ndo\nx\n" });
 });
