@@ -1997,7 +1997,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
       WHEN `Constant`.
         constant_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
-      WHEN `Clear`.
+      WHEN `Clear` OR `Free`.
+        " FREE of an elementary field works as CLEAR
         clear_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Append`.
         row_statement( EXPORTING dump = dump node = node list = list kind = `append`
@@ -6500,9 +6501,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    " CLEAR, the target and the period: no addition
+    " CLEAR or FREE, the target and the period: no addition
     IF targets <> 1 OR lines( children ) <> 3.
-      message = |{ text }: only CLEAR of a variable or a component is compiled yet|.
+      message = |{ text }: only CLEAR or FREE of a variable or a component is compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.

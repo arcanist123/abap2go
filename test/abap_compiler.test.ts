@@ -213,6 +213,7 @@ for (const [name, source, refused] of [
     "REPORT zprobe.", "TYPES BEGIN OF ty.", "TYPES k TYPE string.", "TYPES n TYPE p LENGTH 8 DECIMALS 2.",
     "TYPES END OF ty.", "DATA a TYPE ty.", "DATA s TYPE string.", "CLEAR a.", "CLEAR a-k.", "CLEAR a-n.", "CLEAR s.",
   ].join("\n"), false],
+  ["FREE of variables", "REPORT zprobe.\nDATA i TYPE i.\nDATA s TYPE string.\nFREE i.\nFREE s.", false],
   ["a move between structures with other component names",
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE i, END OF t1.\nTYPES: BEGIN OF t2, b TYPE i, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", false],
   ["a move between structures of other types",

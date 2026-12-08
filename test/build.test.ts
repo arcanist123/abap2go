@@ -197,7 +197,7 @@ test("report: DATA and moves run before WRITE", () => {
 
 const classrunRefusals: [string, string, RegExp][] = [
   ["chained write", "out->write( 'a' )->write( 'b' ).", /only out->write/],
-  ["other statement", "DATA x TYPE i. FREE x.", /statement Free is not compiled yet/],
+  ["other statement", "DATA x TYPE i. WAIT UP TO x SECONDS.", /statement Wait is not compiled yet/],
   ["non-literal data", "out->write( sy-uname ).", /only a literal, a variable, a component or a subfield/],
 ];
 for (const [name, body, refused] of classrunRefusals) {

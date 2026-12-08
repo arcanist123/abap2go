@@ -315,7 +315,8 @@ fields in a report's `START-OF-SELECTION` compiles, its results are those of the
 tables is run on the generic path and end to end as a compiled program.** The milestone is reached when every exit
 criterion below holds. Steps 1 to 4 are done; steps 6 to 11 wait for the self-hosted compiler (above) and are built
 in ABAP. What does not affect the milestone is out of scope, abaplint work included, whether it is invalid code that
-is accepted or valid code that is rejected (2026-11-28).
+is accepted or valid code that is rejected (2026-11-28). Valid code of the milestone that abaplint rejects is an issue
+on the fork and a PR upstream (2026-12-08).
 
 **The root.** A report (`PROG`), and of it only `START-OF-SELECTION`: its blocks and the statements before the
 first one. Not part of the milestone: the other reporting events (`INITIALIZATION`, `END-OF-SELECTION`,
@@ -357,7 +358,7 @@ Not part of the milestone: `IN` (ranges tables are internal tables), regular exp
 forms of the functions, `matches( )`, `match( )`, `FIND` and `REPLACE` with `REGEX` or `PCRE`, `SUBMATCHES`), the
 table forms of the string statements (`CONCATENATE LINES OF`, `SPLIT … INTO TABLE`, `FIND` and `REPLACE … IN
 TABLE`, `RESULTS`), the obsolete forms (`SEARCH`, `REPLACE` without `OCCURRENCE`), functions of tables (`lines( )`,
-`concat_lines_of( )`), `DESCRIBE FIELD` with `OUTPUT-LENGTH`, `EDIT MASK`, `HELP-ID` or `COMPONENTS`, RTTI,
+`concat_lines_of( )`), `LET`, `COND`, `SWITCH` and `VALUE` (2026-12-08), `DESCRIBE FIELD` with `OUTPUT-LENGTH`, `EDIT MASK`, `HELP-ID` or `COMPONENTS`, RTTI,
 structures, internal tables, field symbols, references and objects. Macros are not part of it either (2026-11-28): no
 milestone program has a `DEFINE`, so the work on macros waits.
 
@@ -979,19 +980,20 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         of type `i`
       - [ ] a template as an operand of a calculation or of a numeric function (`|12| + 1`, `abs( |12| )`)
       - [ ] `WRITE` of a `string` declared inline (``DATA(v) = `abc`. WRITE v.``)
-    - to decide, in or out of the milestone, as the definition above does not name them:
-      - [ ] `FINAL( )`, the inline declaration of an immutable variable
-      - [ ] `LET` in `CONV` and `EXACT`
-      - [ ] `COND`, `SWITCH` and `VALUE #( )` of an elementary type, also in templates and as arguments
-      - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands (the
-        milestone names the bit operators `O`, `Z` and `M` only)
-      - [ ] the literal operator `&` (`'abc' & 'def'`)
-      - [ ] `FREE` of an elementary field, which works as `CLEAR`
+      - forms the definition above did not name, part of the milestone since 2026-12-08:
+        - [ ] `FINAL( )`, the inline declaration of an immutable variable, wherever `DATA( )` is compiled
+        - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
+        - [ ] the literal operator `&` (`'abc' & 'def'`)
+        - [x] `FREE` of an elementary field, compiled as `CLEAR` (2026-12-08; `test/move.test.ts`)
+      - abaplint (valid code it rejects is fixed upstream, and the milestone waits for the fix): `REPLACE` does not
+        declare the variables of `REPLACEMENT COUNT`, `OFFSET` and `LENGTH DATA( )`, so their first use is not found
+        (arcanist123/abaplint#107)
+    - not part of the milestone (decided 2026-12-08): `LET` in `CONV` and `EXACT`; `COND`, `SWITCH` and `VALUE #( )`,
+      also of elementary types
     - refused and outside the milestone by its definition: `IN`, `WRITE` of other than strings, the system fields
       other than `sy-index`, `sy-fdpos` and `sy-subrc` as operands, `CATCH … INTO` a variable declared inline or of
       a class with subclasses (references), method calls, `CLEAR … WITH NULL` and the other obsolete forms,
-      structures and tables. abaplint rejects `REPLACE … REPLACEMENT COUNT DATA( )`; valid code abaplint rejects is
-      out of scope (2026-11-28)
+      structures and tables
 
 ## The compiler (status 2026-11-28)
 

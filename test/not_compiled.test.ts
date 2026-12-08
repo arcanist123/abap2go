@@ -30,18 +30,18 @@ function expect(actual: string[], expected: [number, RegExp][]): void {
 test("not compiled yet: every statement of every block", () => {
   expect(report(
     "DATA i TYPE i.",
-    "FREE i.",
+    "WAIT UP TO i SECONDS.",
     "i = 1.",
     "ADD 1 THEN 2 UNTIL 3 TO i.",
     "START-OF-SELECTION.",
     "WRITE 'a' COLOR 1.",
     "START-OF-SELECTION.",
-    "FREE i.",
+    "WAIT UP TO i SECONDS.",
   ), [
-    [3, /statement Free is not compiled yet/],
+    [3, /statement Wait is not compiled yet/],
     [5, /only ADD source TO target is compiled yet/],
     [7, /only WRITE/],
-    [9, /statement Free is not compiled yet/],
+    [9, /statement Wait is not compiled yet/],
   ]);
 });
 
@@ -49,18 +49,18 @@ test("not compiled yet: the conditions and blocks of IF", () => {
   expect(report(
     "DATA i TYPE i.",
     "IF i IN i.",
-    "  FREE i.",
+    "  WAIT UP TO i SECONDS.",
     "ELSEIF NOT i IN i.",
-    "  FREE i.",
+    "  WAIT UP TO i SECONDS.",
     "ELSE.",
-    "  FREE i.",
+    "  WAIT UP TO i SECONDS.",
     "ENDIF.",
   ), [
     [3, /not IN or other predicates/],
-    [4, /statement Free/],
+    [4, /statement Wait/],
     [5, /not IN or other predicates/],
-    [6, /statement Free/],
-    [8, /statement Free/],
+    [6, /statement Wait/],
+    [8, /statement Wait/],
   ]);
 });
 
@@ -68,19 +68,19 @@ test("not compiled yet: CASE, its operand, the statements before WHEN, the value
   expect(report(
     "DATA i TYPE i.",
     "CASE dbmaxlen( `i` ).",
-    "  FREE i.",
+    "  WAIT UP TO i SECONDS.",
     "  WHEN sy-tabix OR sy-dbcnt.",
-    "    FREE i.",
+    "    WAIT UP TO i SECONDS.",
     "  WHEN OTHERS.",
-    "    FREE i.",
+    "    WAIT UP TO i SECONDS.",
     "ENDCASE.",
   ), [
     [3, /dbmaxlen\( `i` \)/],
-    [4, /statement Free/],
+    [4, /statement Wait/],
     [5, /sy-tabix/],
     [5, /sy-dbcnt/],
-    [6, /statement Free/],
-    [8, /statement Free/],
+    [6, /statement Wait/],
+    [8, /statement Wait/],
   ]);
 });
 
@@ -90,17 +90,17 @@ test("not compiled yet: DO and WHILE", () => {
     "DATA j TYPE i.",
     "DATA k TYPE i.",
     "DO dbmaxlen( `i` ) TIMES.",
-    "  FREE i.",
+    "  WAIT UP TO i SECONDS.",
     "ENDDO.",
     "WHILE i IN i VARY i FROM j NEXT k.",
-    "  FREE i.",
+    "  WAIT UP TO i SECONDS.",
     "ENDWHILE.",
   ), [
     [5, /dbmaxlen\( `i` \)/],
-    [6, /statement Free/],
+    [6, /statement Wait/],
     [8, /VARY is not compiled yet/],
     [8, /not IN or other predicates/],
-    [9, /statement Free/],
+    [9, /statement Wait/],
   ]);
 });
 
@@ -109,23 +109,23 @@ test("not compiled yet: TRY, CATCH and CLEANUP", () => {
     "DATA i TYPE i.",
     "TRY.",
     "    TRY.",
-    "        FREE i.",
+    "        WAIT UP TO i SECONDS.",
     "      CATCH BEFORE UNWIND cx_sy_zerodivide INTO DATA(x).",
-    "        FREE i.",
+    "        WAIT UP TO i SECONDS.",
     "      CLEANUP INTO DATA(y).",
-    "        FREE i.",
+    "        WAIT UP TO i SECONDS.",
     "    ENDTRY.",
     "  CATCH cx_root.",
-    "    FREE i.",
+    "    WAIT UP TO i SECONDS.",
     "ENDTRY.",
   ), [
-    [5, /statement Free/],
+    [5, /statement Wait/],
     [6, /BEFORE UNWIND/],
     [6, /CATCH \.\.\. INTO/],
-    [7, /statement Free/],
+    [7, /statement Wait/],
     [8, /CLEANUP INTO/],
-    [9, /statement Free/],
-    [12, /statement Free/],
+    [9, /statement Wait/],
+    [12, /statement Wait/],
   ]);
 });
 
@@ -136,19 +136,19 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
     "LOOP AT itab INTO i.",
     "  i = i + 1.",
     "  IF i = 1.",
-    "    FREE i.",
+    "    WAIT UP TO i SECONDS.",
     "  ENDIF.",
     "ENDLOOP.",
     "FORM f.",
-    "  FREE i.",
+    "  WAIT UP TO i SECONDS.",
     "ENDFORM.",
   ), [
     // the declaration of the table, and the table of the loop
     [3, /itab: type .* is not compiled yet/],
     [4, /itab: type .* is not compiled yet/],
-    [7, /statement Free/],
+    [7, /statement Wait/],
     [10, /Form is not compiled yet/],
-    [11, /statement Free/],
+    [11, /statement Wait/],
   ]);
 });
 
@@ -194,14 +194,14 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
 
 test("not compiled yet: a class root and the statements of its method", () => {
   const source = classrun(`DATA i TYPE i.
-FREE i.
+WAIT UP TO i SECONDS.
 out->write( data = dbmaxlen( 'a' ) name = dbmaxlen( 'b' ) ).`).replace("INTERFACES if_oo_adt_classrun.",
     "INTERFACES if_oo_adt_classrun.\n    METHODS constructor.").replace("CLASS zcl_probe IMPLEMENTATION.",
     "CLASS zcl_probe IMPLEMENTATION.\n  METHOD constructor.\n  ENDMETHOD.");
   const [root, ...rest] = findings("clas", source);
   assert.equal(root, "root ZCL_PROBE: CONSTRUCTOR is not compiled yet");
   assert.equal(rest.length, 3, rest.join("\n"));
-  assert.match(rest[0], /statement Free/);
+  assert.match(rest[0], /statement Wait/);
   assert.match(rest[1], /dbmaxlen\( 'a' \)/);
   assert.match(rest[2], /dbmaxlen\( 'b' \)/);
 });
