@@ -965,7 +965,9 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         operand of `&&` other than the last they were refused (2026-12-08: their text is passed, and the chain is
         found also where abaplint puts the condition and `&&` in one Source; `test/operators.test.ts`)
       - [ ] `COMPUTE` and `COMPUTE EXACT`: the statement is not compiled, though abaplint types it since 2.120.125
-      - [ ] the chained assignment `a = b = c.`
+      - [x] the chained assignment `a = b = c.` (2026-12-08: the source assigned to the last target, then each target
+        the target after it, from right to left, converted at each step as the keyword documentation describes;
+        elementary fields only, an inline declaration refused; `test/move.test.ts`)
       - [ ] `CLEAR` of a subfield (`CLEAR c+1(2).`) and `CLEAR … WITH val`
       - [ ] inline declarations as results of the string statements: `FIND … MATCH COUNT|OFFSET|LENGTH DATA( )`,
         `SPLIT … INTO DATA( ) …`, `CONCATENATE … INTO DATA( )`, `GET BIT … INTO DATA( )` and the other results that
@@ -986,9 +988,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
         - [ ] the literal operator `&` (`'abc' & 'def'`)
         - [x] `FREE` of an elementary field, compiled as `CLEAR` (2026-12-08; `test/move.test.ts`)
-      - abaplint (valid code it rejects is fixed upstream, and the milestone waits for the fix): `REPLACE` does not
-        declare the variables of `REPLACEMENT COUNT`, `OFFSET` and `LENGTH DATA( )`, so their first use is not found
-        (arcanist123/abaplint#107)
+      - [x] abaplint (valid code it rejects is fixed upstream, and the milestone waits for the fix): `REPLACE` did not
+        declare the variables of `REPLACEMENT COUNT`, `OFFSET` and `LENGTH DATA( )`, so their first use was not found
+        (arcanist123/abaplint#107; 2026-12-08: fixed by abaplint#5005, merged and carried in the abaplint patch until
+        it is released)
     - not part of the milestone (decided 2026-12-08): `LET` in `CONV` and `EXACT`; `COND`, `SWITCH` and `VALUE #( )`,
       also of elementary types
     - refused and outside the milestone by its definition: `IN`, `WRITE` of other than strings, the system fields

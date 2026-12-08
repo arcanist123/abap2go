@@ -913,10 +913,36 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! target = source. with a variable as target and a literal, a variable, sy-index or an arithmetic expression as
     "! source, and target += -= *= /= source (lowerMove in src/lower_common.ts). The assignment operators are lowered
-    "! to target = target op ( source ). A structure takes a structure of a compatible type only.
+    "! to target = target op ( source ). A structure takes a structure of a compatible type only. The multiple
+    "! assignment target1 = target2 = ... = source is targetN = source, then each target = the target after it, from
+    "! right to left (the keyword documentation, "destination1 = destination2 = ...").
     CLASS-METHODS move
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! One assignment of move: target_node op source_node, the target declared inline when inline_node is not 0, the
+    "! source converted exactly when exact is set.
+    CLASS-METHODS assign
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+                target_node TYPE i
+                source_node TYPE i
+                inline_node TYPE i
+                operator    TYPE string
+                exact       TYPE abap_bool
+                list        TYPE i
+      CHANGING  ir          TYPE zabap2g_ir=>ty_ir
+                context     TYPE ty_context.
+
+    "! The assignments after the first of a multiple assignment: each target of targets but the last takes the
+    "! target after it, from right to left. Elementary fields only.
+    CLASS-METHODS chained_moves
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                targets TYPE zabap2g_ir=>ty_ids
                 list    TYPE i
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
@@ -4167,16 +4193,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA operator TYPE string.
     DATA text TYPE string.
     DATA message TYPE string.
-    DATA what TYPE string VALUE `assignment of`.
-    DATA statement TYPE zabap2g_ir=>ty_statement.
-    DATA left TYPE i.
-    DATA target_source TYPE zabap2g_ir=>ty_source.
-    DATA value_source TYPE zabap2g_ir=>ty_source.
-    DATA base_source TYPE zabap2g_ir=>ty_source.
-    DATA function TYPE string.
     DATA first TYPE zabap2g_dump=>ty_token.
     DATA words TYPE string.
     DATA exact TYPE abap_bool.
+    DATA target_nodes TYPE zabap2g_ir=>ty_ids.
 
     children = zabap2g_cst=>children( dump = dump node = node ).
     count = lines( children ).
@@ -4188,6 +4208,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-level = `expression` AND row-kind = `Target`.
         targets = targets + 1.
         target_node = child.
+        APPEND child TO target_nodes.
       ELSEIF row-level = `expression` AND row-kind = `Source`.
         sources = sources + 1.
         source_node = child.
@@ -4221,9 +4242,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDCASE.
     ENDIF.
     message = |{ text }: only variable = literal, variable or arithmetic expression is compiled yet|.
-    IF targets <> 1 OR sources <> 1.
+    IF targets < 1 OR sources <> 1 OR ( targets > 1 AND to_upper( first-text ) = `MOVE` ).
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
+    ENDIF.
+    IF targets > 1.
+      " target1 = target2 = ... = source: abaplint takes only = between the targets
+      operator = `=`.
+      LOOP AT target_nodes INTO child.
+        IF zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `InlineData` ) <> 0.
+          message = |{ text }: an inline declaration is not compiled as a target of a multiple assignment|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+      ENDLOOP.
     ENDIF.
     inline_node = zabap2g_cst=>direct_child( dump = dump node = target_node level = `expression` kind = `InlineData` ).
     CASE operator.
@@ -4232,6 +4264,25 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
     ENDCASE.
+
+    assign( EXPORTING dump = dump node = node target_node = target_node source_node = source_node
+                      inline_node = inline_node operator = operator exact = exact list = list
+            CHANGING ir = ir context = context ).
+    IF targets > 1.
+      chained_moves( EXPORTING dump = dump node = node targets = target_nodes list = list
+                     CHANGING ir = ir context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD assign.
+    DATA what TYPE string VALUE `assignment of`.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA left TYPE i.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA base_source TYPE zabap2g_ir=>ty_source.
+    DATA function TYPE string.
+    DATA op TYPE string.
 
     " the target and the source are both lowered, so that the findings of both are reported
     statement-kind = `move`.
@@ -4290,8 +4341,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF operator <> `=`.
         " target op= source is target = target op ( source )
         left = operand_expression( EXPORTING source = statement-variable CHANGING ir = ir ).
-        operator = operator(1).
-        statement-expression = binary( EXPORTING op = operator left = left right = statement-expression
+        op = operator(1).
+        statement-expression = binary( EXPORTING op = op left = left right = statement-expression
                                        CHANGING ir = ir ).
       ENDIF.
       zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -4326,6 +4377,53 @@ CLASS zabap2g_lower IMPLEMENTATION.
       MODIFY ir-sources FROM value_source INDEX statement-value.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD chained_moves.
+    DATA index TYPE i.
+    DATA next TYPE i.
+    DATA target_node TYPE i.
+    DATA value_node TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    " the source is assigned to the last target by assign; each target before it takes the target after it, which
+    " converts the value again when their types differ
+    index = lines( targets ) - 1.
+    WHILE index >= 1.
+      next = index + 1.
+      READ TABLE targets INTO target_node INDEX index.
+      READ TABLE targets INTO value_node INDEX next.
+      CLEAR statement.
+      statement-kind = `move`.
+      statement-variable = target( EXPORTING dump = dump statement = node node = target_node
+                                   CHANGING ir = ir context = context ).
+      " the target after it is read as a source: a target that is not compiled has its finding already
+      children = zabap2g_cst=>children( dump = dump node = value_node ).
+      statement-value = designator( EXPORTING dump = dump statement = node children = children
+                                              field_kind = `TargetField` whole = abap_false
+                                    CHANGING ir = ir context = context ).
+      IF statement-value = -1.
+        statement-value = 0.
+      ENDIF.
+      IF statement-variable <> 0 AND statement-value <> 0.
+        READ TABLE ir-sources INTO target_source INDEX statement-variable.
+        READ TABLE ir-sources INTO value_source INDEX statement-value.
+        IF target_source-type = `structure` OR target_source-type = `table`
+            OR value_source-type = `structure` OR value_source-type = `table`.
+          text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+          message = |{ text }: only elementary fields are compiled in a multiple assignment yet|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+        zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      ENDIF.
+      index = index - 1.
+    ENDWHILE.
   ENDMETHOD.
 
   METHOD calculation_statement.
