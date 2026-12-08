@@ -66,3 +66,20 @@ START-OF-SELECTION.
   assert.equal(result.stdout, undefined);
   assert.match(result.refused ?? "", /:6:\d+: MOVE c TO d PERCENTAGE 50\.?: only MOVE \[EXACT\] source TO target is compiled yet/);
 });
+
+// FREE of an elementary field works as CLEAR: the field holds its initial value afterwards
+test("FREE of elementary fields", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA i TYPE i VALUE 7.
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '1.5'.
+DATA c TYPE c LENGTH 3 VALUE 'abc'.
+DATA s TYPE string VALUE \`xyz\`.
+
+START-OF-SELECTION.
+  FREE i.
+  FREE p.
+  FREE c.
+  FREE s.
+  WRITE / |{ i }/{ p }/[{ c }]/[{ s }]|.`);
+  assert.equal(result.stdout, "0/0.00/[]/[]\n", JSON.stringify(result));
+});

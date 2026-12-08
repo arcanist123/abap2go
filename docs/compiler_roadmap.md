@@ -315,7 +315,8 @@ fields in a report's `START-OF-SELECTION` compiles, its results are those of the
 tables is run on the generic path and end to end as a compiled program.** The milestone is reached when every exit
 criterion below holds. Steps 1 to 4 are done; steps 6 to 11 wait for the self-hosted compiler (above) and are built
 in ABAP. What does not affect the milestone is out of scope, abaplint work included, whether it is invalid code that
-is accepted or valid code that is rejected (2026-11-28).
+is accepted or valid code that is rejected (2026-11-28). Valid code of the milestone that abaplint rejects is an issue
+on the fork and a PR upstream (2026-12-08).
 
 **The root.** A report (`PROG`), and of it only `START-OF-SELECTION`: its blocks and the statements before the
 first one. Not part of the milestone: the other reporting events (`INITIALIZATION`, `END-OF-SELECTION`,
@@ -357,7 +358,7 @@ Not part of the milestone: `IN` (ranges tables are internal tables), regular exp
 forms of the functions, `matches( )`, `match( )`, `FIND` and `REPLACE` with `REGEX` or `PCRE`, `SUBMATCHES`), the
 table forms of the string statements (`CONCATENATE LINES OF`, `SPLIT … INTO TABLE`, `FIND` and `REPLACE … IN
 TABLE`, `RESULTS`), the obsolete forms (`SEARCH`, `REPLACE` without `OCCURRENCE`), functions of tables (`lines( )`,
-`concat_lines_of( )`), `DESCRIBE FIELD` with `OUTPUT-LENGTH`, `EDIT MASK`, `HELP-ID` or `COMPONENTS`, RTTI,
+`concat_lines_of( )`), `LET`, `COND`, `SWITCH` and `VALUE` (2026-12-08), `DESCRIBE FIELD` with `OUTPUT-LENGTH`, `EDIT MASK`, `HELP-ID` or `COMPONENTS`, RTTI,
 structures, internal tables, field symbols, references and objects. Macros are not part of it either (2026-11-28): no
 milestone program has a `DEFINE`, so the work on macros waits.
 
@@ -386,8 +387,10 @@ Exit criteria:
   syntax error with static types (a pair without a comparison type, `COMPARE_NOT_SUPPORTED` on the generic path; a
   conversion that is not supported; an operand type a string, byte or bit operator does not take) and an `f` NaN
   compared with an `f` ([spec/special_values.md](spec/special_values.md)). Those cells have their own expected result
-  with static operands. Today every one of these tables is read by a runner on both paths (step 2); the cells of
-  operations the runtime or the compiler lacks wait
+  with static operands. Not run on either path (2026-12-08): cells no valid program can reach, an operand text
+  with U+0000, U+FEFF or half a pair of surrogates (439 of `escape_functions.tsv`) and a `p` holding bytes that are
+  no packed number or a negative zero (388 of `exact_extra.tsv` and `exact_target.tsv`). Not run end to end: syntax
+  errors with static types, also those abaplint does not report (invalid ABAP is undefined)
 - [ ] the memory layout written down per kind, its invariants checked by the tests
 - [ ] the built-in functions and the string and byte processing statements of the milestone specified as a rule
   table (`spec/functions.md` and its test cases): per function or statement form and operand kind the result type
@@ -405,7 +408,7 @@ Exit criteria:
 - [x] the lowering and the emitter read only the dump ([dump_format.md](dump_format.md)), never abaplint's objects
   (2026-11-29)
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
-  milestone
+  milestone (inventory of what is left under step 11, 2026-12-08)
 - [ ] the transpiler fixtures within the milestone run end to end, the five literal moves into elementary fields as
   written (they do since 2026-12-06; the sixth, a text key of an `n` component, needs internal tables and is
   outside the milestone since 2026-12-06)
@@ -645,7 +648,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `CONV f( )` is a statically typed `f` for the order of a NaN. `test/constructors.test.ts` runs them in each
      position. End to end, 5,866 cells of `exact_conversion.tsv`, 3,154 of `exact_extra.tsv`, 6,686 of
      `exact_target.tsv` and 539 of `exact_syntax.tsv` pass, and none differs; the cells of a pair that `EXACT` refuses
-     with static types are invalid ABAP and not run ([spec/exact.md](spec/exact.md)). `special_calculation.tsv` went
+     with static types are invalid ABAP and not run ([spec/exact.md](spec/exact.md)). Since 2026-12-08 a `p` source
+     given as bytes with the sign C or D is declared with its value: `exact_extra.tsv` passes 3,244 and
+     `exact_target.tsv` 6,726, and neither has an unsupported cell; the 28 with another sign code hold the value of
+     a cell with C and are not run end to end. `special_calculation.tsv` went
      from 2,814 to 3,084 passing cells, `calculation_contexts.tsv` from 449 to 524 and `comparison_expr.tsv` from 417
      to 472. Refused for now: a structured or table type, `LET`, and `CONV` and `EXACT` in templates and as actual
      parameters
@@ -808,8 +814,8 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
    `string` only. abaplint refuses none of their cells since 2.120.137 (fork #95 and #97, #96 since 2.120.128):
    `case_functions.tsv` 808 and `utclong_add_functions.tsv` 5 are no longer pending but unsupported. Each item
    below brings its tables end to end, as in step 8. Done: every cell of the tables passes end to end but the 439 of
-   `escape_functions.tsv` with a character no text of a program holds, which stay on the generic path with
-   `escape_units.tsv`
+   `escape_functions.tsv` with a character no text of a program holds, which are not run on either path since
+   2026-12-08 (`escape_units.tsv` gives those characters on the generic path)
    - [x] the call of a built-in function in general (2026-12-07): [spec/functions.md](spec/functions.md), "Calling a
      built-in function": named arguments in any order and a single unnamed one as `val`, text arguments of `c`, `n`,
      `d`, `t` and `string` (a flat one without its trailing blanks), numeric arguments of every elementary type and
@@ -895,7 +901,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      (`abap.MustEscape`), `format` of type `i`, also a constant of `CL_ABAP_FORMAT`, which the built-in library has
      now with its constants `E_*`. End to end, none differs: `escape_functions.tsv` passes 2,025 of its 2,464 cells
      (0 before); the other 439 hold U+0000, U+FEFF or half a pair of surrogates in an operand, which no text of a
-     program holds, and stay on the generic path with `escape_units.tsv`. The runner of the table writes such
+     program holds, and are not run on either path since 2026-12-08. The runner of the table writes such
      operands with a string template and the results in the notation of the table. `test/string_functions.test.ts`
      runs the other kinds of argument and the exceptions
    - [x] bits (2026-12-07): `bit-set( )` and `boolx( )` as string functions of type `xstring` in every position of one
@@ -951,6 +957,43 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
       defect of the compiler. `test/describe.test.ts` runs the system fields in character mode and with inline
       declarations
 11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
+    - inventory of the refusals (2026-12-08): reports of the milestone's operations in each position (a statement,
+      an operand of a calculation, a comparison, a template, an argument of a function, an operand of a string
+      statement) built one by one; what the lowering still refuses, or compiles wrongly:
+      - [ ] **a defect**: `boolc( )` and `xsdbool( )` as the argument of a string function (`to_upper( boolc( … ) )`,
+        `condense( xsdbool( … ) )`) emit Go that does not build, a `bool` where the function takes a text; as an
+        operand of `&&` they are refused
+      - [ ] `COMPUTE` and `COMPUTE EXACT`: the statement is not compiled, though abaplint types it since 2.120.125
+      - [ ] the chained assignment `a = b = c.`
+      - [ ] `CLEAR` of a subfield (`CLEAR c+1(2).`) and `CLEAR … WITH val`
+      - [ ] inline declarations as results of the string statements: `FIND … MATCH COUNT|OFFSET|LENGTH DATA( )`,
+        `SPLIT … INTO DATA( ) …`, `CONCATENATE … INTO DATA( )`, `GET BIT … INTO DATA( )` and the other results that
+        take a declaration
+      - [ ] `CONV` and `EXACT` as an embedded expression of a template (`|{ CONV i( p ) }|`) and as the value of a
+        format option (`DECIMALS = CONV i( f )`)
+      - [ ] the built-in functions that are not numeric functions inside a calculation: `find( )`, `find_end( )`,
+        `find_any_of( )`, `count( )`, `distance( )`, `utclong_diff( )`, … as an operand of `+`, `*`, … (`i = find( val
+        = s sub = 'b' ) + 1.`); alone as a source, in a comparison, in a template and as an argument they compile
+      - [ ] a calculation as `minutes` or `seconds` of `utclong_add( )`
+      - [ ] a calculation or a function in the numeric expression positions of `SHIFT … BY num PLACES` and of
+        `SET BIT` and `GET BIT` (`bitpos`, `val`), which the keyword documentation makes numeric expression positions
+        of type `i`
+      - [ ] a template as an operand of a calculation or of a numeric function (`|12| + 1`, `abs( |12| )`)
+      - [ ] `WRITE` of a `string` declared inline (``DATA(v) = `abc`. WRITE v.``)
+      - forms the definition above did not name, part of the milestone since 2026-12-08:
+        - [ ] `FINAL( )`, the inline declaration of an immutable variable, wherever `DATA( )` is compiled
+        - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
+        - [ ] the literal operator `&` (`'abc' & 'def'`)
+        - [x] `FREE` of an elementary field, compiled as `CLEAR` (2026-12-08; `test/move.test.ts`)
+      - abaplint (valid code it rejects is fixed upstream, and the milestone waits for the fix): `REPLACE` does not
+        declare the variables of `REPLACEMENT COUNT`, `OFFSET` and `LENGTH DATA( )`, so their first use is not found
+        (arcanist123/abaplint#107)
+    - not part of the milestone (decided 2026-12-08): `LET` in `CONV` and `EXACT`; `COND`, `SWITCH` and `VALUE #( )`,
+      also of elementary types
+    - refused and outside the milestone by its definition: `IN`, `WRITE` of other than strings, the system fields
+      other than `sy-index`, `sy-fdpos` and `sy-subrc` as operands, `CATCH … INTO` a variable declared inline or of
+      a class with subclasses (references), method calls, `CLEAR … WITH NULL` and the other obsolete forms,
+      structures and tables
 
 ## The compiler (status 2026-11-28)
 

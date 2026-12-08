@@ -25,7 +25,8 @@ that `EXACT` refuses (below) is a syntax error: invalid ABAP, which abap2go does
 undefined ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"), and it is not run. A `p` field holding bytes that are no packed number (`@x1A2B3C`),
 or a negative zero, can only be written into a `p` by casting or overlaying bytes, which is outside the milestone
 ([storage.md](storage.md)): those 388 cells are not run, and an `EXACT` of a `p` in abap2go never meets an invalid
-value.
+value. End to end a valid `p` given as bytes is declared with its value; a declaration writes the sign C or D, so the
+28 cells of a zero with the sign F, which hold the value of the cells with C, are not run end to end.
 
 ## Pairs EXACT refuses
 

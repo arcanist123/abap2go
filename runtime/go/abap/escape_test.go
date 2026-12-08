@@ -130,6 +130,9 @@ func escapeCell(t *testing.T, cols []string, _ string) string {
 		typ := parseTypeName(t, m[2])
 		var v any
 		if isText(typ.Kind) {
+			if unprogrammable(escapeText(m[3])) {
+				panic(notRun("a text with U+0000, U+FEFF or half a pair of surrogates, which no text of a program holds"))
+			}
 			v = textLeft(escapeText(m[3]), typ.textLength(), ' ')
 			if typ.Kind == KindString {
 				v = escapeText(m[3])
@@ -149,6 +152,26 @@ func escapeCell(t *testing.T, cols []string, _ string) string {
 	}
 	checkValue(t, TypeString, r)
 	return escapeNotation(r)
+}
+
+// unprogrammable is whether a text, as UTF-16 code units, holds U+0000, U+FEFF or half a pair of surrogates. No text of
+// a program holds them, so a cell with such an operand is not run (docs/spec/functions.md, "Escaping").
+func unprogrammable(t string) bool {
+	for i := 0; i < len(t); i += 2 {
+		u := rune(t[i])<<8 | rune(t[i+1])
+		switch {
+		case u == 0 || u == 0xFEFF:
+			return true
+		case u >= 0xD800 && u <= 0xDBFF:
+			if i+3 >= len(t) || t[i+2]&0xFC != 0xDC {
+				return true
+			}
+			i += 2
+		case u >= 0xDC00 && u <= 0xDFFF:
+			return true
+		}
+	}
+	return false
 }
 
 // splitTop splits at the separator where it is outside of parentheses, quotes and a template.

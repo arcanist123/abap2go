@@ -877,9 +877,9 @@ kind of argument the other string functions take ([above](#calling-a-built-in-fu
 type `i`, also a constant such as `cl_abap_format=>e_url` (`abap.MustEscape`). The built-in library has the class
 `CL_ABAP_FORMAT` with its constants `E_*`. abaplint accepts an expression and an operand of another type as `format`
 (arcanist123/abaplint#105); the compiler takes these as it takes `off` of `substring( )`, converted to `i`. Every cell
-of `escape_functions.tsv` passes end to end but those whose operand holds U+0000, U+FEFF or half a pair of
-surrogates, which no text of a program holds (439 of 2,464); they run on the generic path only, as `escape_units.tsv`
-does.
+of `escape_functions.tsv` passes end to end and on the generic path but those whose operand holds U+0000, U+FEFF or
+half a pair of surrogates (439 of 2,464): no text of a program holds them, so they are not run on either path.
+`escape_units.tsv` gives the result for each code unit, those included, on the generic path.
 `test/string_functions.test.ts` runs the other kinds of argument and the exceptions.
 
 ## Bits
