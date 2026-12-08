@@ -313,8 +313,8 @@ program of cells.
 Defined 2026-11-28, narrowed 2026-12-04 (the static path is out of scope, below). **Every operation on elementary
 fields in a report's `START-OF-SELECTION` compiles, its results are those of the rule tables, and every cell of the
 tables is run on the generic path and end to end as a compiled program.** The milestone is reached when every exit
-criterion below holds. Steps 1 to 4 are done; steps 6 to 11 wait for the self-hosted compiler (above) and are built
-in ABAP. What does not affect the milestone is out of scope, abaplint work included, whether it is invalid code that
+criterion below holds. **Reached 2026-12-08**: every step is done and every exit criterion holds. Steps 6 to 11
+waited for the self-hosted compiler (above) and are built in ABAP. What does not affect the milestone is out of scope, abaplint work included, whether it is invalid code that
 is accepted or valid code that is rejected (2026-11-28). Valid code of the milestone that abaplint rejects is an issue
 on the fork and a PR upstream (2026-12-08).
 
@@ -381,7 +381,7 @@ results of a `p` calculation as 128-bit decimals without allocation, today's `bi
 and, with the static path, no rounding where the types prove a result exact. Same results, every cell unchanged.
 
 Exit criteria:
-- [ ] every cell of every rule table in `runtime/go/abap/testdata` (other than `IN`) is run against
+- [x] every cell of every rule table in `runtime/go/abap/testdata` (other than `IN`) is run against
   the generic path, and end to end as a compiled program with static operands; the two agree, also in the exception
   and in the value the target is left with, except where the specifications say they differ by design: what is a
   syntax error with static types (a pair without a comparison type, `COMPARE_NOT_SUPPORTED` on the generic path; a
@@ -390,28 +390,36 @@ Exit criteria:
   with static operands. Not run on either path (2026-12-08): cells no valid program can reach, an operand text
   with U+0000, U+FEFF or half a pair of surrogates (439 of `escape_functions.tsv`) and a `p` holding bytes that are
   no packed number or a negative zero (388 of `exact_extra.tsv` and `exact_target.tsv`). Not run end to end: syntax
-  errors with static types, also those abaplint does not report (invalid ABAP is undefined)
-- [ ] the memory layout written down per kind, its invariants checked by the tests
-- [ ] the built-in functions and the string and byte processing statements of the milestone specified as a rule
+  errors with static types, also those abaplint does not report (invalid ABAP is undefined); an operand text with
+  U+0000, U+FEFF or half a pair of surrogates in the other tables (9 of `template_xsd_alpha.tsv` and `datasets.tsv`),
+  and an operand that is a field symbol of a generic type (145 of `calculation.tsv`, 20 of
+  `special_calculation.tsv`), outside milestone 1 (field symbols). Both pass on the generic path. Done 2026-12-08:
+  every table passes end to end, no cell differs and none is refused as not compiled
+- [x] the memory layout written down per kind, its invariants checked by the tests (2026-11-28,
+  [spec/storage.md](spec/storage.md), `runtime/go/abap/invariants.go`, see "The compiler")
+- [x] the built-in functions and the string and byte processing statements of the milestone specified as a rule
   table (`spec/functions.md` and its test cases): per function or statement form and operand kind the result type
   and value, the exceptions, `sy-subrc` and `sy-fdpos`, the trailing blanks of `c` operands, a target too short for
   the result, and the boundaries (offsets and lengths at and beyond the end, empty operands, characters outside the
   Basic Multilingual Plane); a statement and the function that does the same give the same result where the keyword
-  documentation says they do; each cell run on both paths as above
+  documentation says they do; each cell run on both paths as above (specified in step 4, compiled in step 9, every
+  cell end to end since 2026-12-08)
 - [x] `DESCRIBE FIELD` specified per kind (`spec/describe.md` and its test cases): the type code, the length in
   both modes and the decimals, for every kind and length, also for fields typed through a data element
   (2026-12-03: specified and run on the generic path for every kind and length; 2026-12-07: compiled, every dictionary
   type through a data element in `test/ddic.test.ts`)
-- [ ] the checks of layer 2 that exist keep passing (no new ones since 2026-11-29: invalid code is undefined); the
+- [x] the checks of layer 2 that exist keep passing (no new ones since 2026-11-29: invalid code is undefined); the
   scope pass refuses a program without the Unicode
   flag or without fixed-point arithmetic; `COMPUTE` is typed by abaplint (PR abaplint#4844, in 2.120.125)
+  (2026-12-08: `npm run test:check`, 536 tests)
 - [x] the lowering and the emitter read only the dump ([dump_format.md](dump_format.md)), never abaplint's objects
   (2026-11-29)
-- [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
-  milestone (inventory of what is left under step 11, 2026-12-08)
-- [ ] the transpiler fixtures within the milestone run end to end, the five literal moves into elementary fields as
+- [x] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
+  milestone (inventory of what is left under step 11, 2026-12-08; every item of it done the same day)
+- [x] the transpiler fixtures within the milestone run end to end, the five literal moves into elementary fields as
   written (they do since 2026-12-06; the sixth, a text key of an `n` component, needs internal tables and is
-  outside the milestone since 2026-12-06)
+  outside the milestone since 2026-12-06). Done 2026-12-08: 149 of 163, the other 14 need structures, internal
+  tables or field symbols
 - [x] the data-dependent items on elementary fields are settled (see "Data-dependent differences"): `**`, `exp`,
   `log` on `f`, case mapping, `DO n TIMES` and subfield bounds beyond the range of `i` (2026-12-04)
 - [x] CI runs `npm test`
@@ -956,7 +964,8 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
       (arcanist123/abaplint#106), are not run end to end since 2026-12-08: invalid ABAP is undefined, so they are no
       defect of the compiler. `test/describe.test.ts` runs the system fields in character mode and with inline
       declarations
-11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
+11. [x] **Close** (done 2026-12-08): every transpiler fixture within the milestone runs and every exit criterion is
+    checked off
     - inventory of the refusals (2026-12-08): reports of the milestone's operations in each position (a statement,
       an operand of a calculation, a comparison, a template, an argument of a function, an operand of a string
       statement) built one by one; what the lowering still refuses, or compiles wrongly:
@@ -1252,12 +1261,14 @@ Done:
     with the same result as through the variable. Since 2026-12-06 five of them run as written; the key of the `n`
     component waits for internal tables, outside milestone 1, and none has the status "syntax error" any more
   - a snippet runs to its end (every `ASSERT` holds), or ends with the runtime error or exception its status line
-    names (`int` overflow, `100 MOD 0`). 118 of 163 cases run end to end (79 before control flow, 93 before `TRY`,
-    94 before the ABAP compiler); the other 45 are marked as waiting for what the compiler refuses first (2026-12-06):
-    format options of string templates 14, structures and internal tables 12, `ADD`/`SUBTRACT`/`MULTIPLY`/`DIVIDE`
-    6, the numeric functions `sign( )`, `exp( )`, `log( )` and `cos( )` 9, field symbols 2, a calculation embedded
-    in a string template 1, `CO` 1. A waiting case runs as a todo, so it shows once it passes
-  - no compiled snippet gave a value other than the expected one
+    names (`int` overflow, `100 MOD 0`). 149 of 163 cases run end to end (2026-12-08; 79 before control flow, 93
+    before `TRY`, 94 before the ABAP compiler, 118 on 2026-12-06); the other 14 wait for structures and internal
+    tables (12) and field symbols (2), outside milestone 1. A waiting case runs as a todo, so it shows once it passes
+  - three snippets expected other values than the specifications give, and their expected values are those of the
+    specifications now (2026-12-08): `log( 0 )` raises `CX_SY_ARG_OUT_OF_DOMAIN`, as for every argument outside the
+    definition range ([spec/calculation.md](spec/calculation.md)), and `DECIMALS` on an `f` takes at most 16 decimal
+    places and appends zeros after the 17 digits of the `f` (`1E16` with `DECIMALS = 2` is `10000000000000000.00`,
+    [spec/templates.md](spec/templates.md)). No other compiled snippet gave a value other than the expected one
 - leaving the processing block (2026-11-26, `src/lower_block.ts`, `test/control_flow.test.ts`): `RETURN` anywhere,
   and outside a loop `EXIT` and `CHECK <condition>`. In a method the method ends; in a report the list is still
   written

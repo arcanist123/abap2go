@@ -15,10 +15,12 @@ Status: early. Programs compile as a report or as an `if_oo_adt_classrun` consol
 static methods and class-based exceptions (`RAISE EXCEPTION`, `TRY`, `CATCH`). Compiled are: `DATA`, `CONSTANTS` and
 `TYPES` of elementary types, flat structures and standard and sorted tables; moves, inline declarations `DATA( )`,
 `CONV` and `EXACT`, arithmetic, offset/length access; `IF`, `CASE`, `DO`, `WHILE`, `ASSERT`; the table statements
-`APPEND`, `INSERT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP` and `lines( )`; string templates, `&&`, `SPLIT … INTO TABLE`,
-`concat_lines_of( )` and a few string functions; the dataset statements; `WRITE` of strings and `out->write( )`. Each
-in the forms listed in [docs/compiler_roadmap.md](docs/compiler_roadmap.md); every other construct is refused at build
-time. The next step is milestone 1: every operation on elementary fields, with the results of ABAP's rule tables.
+`APPEND`, `INSERT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP` and `lines( )`; string templates with their format
+options, `&&`, `SPLIT … INTO TABLE` and `concat_lines_of( )`; the built-in functions and the string and byte statements
+of elementary fields, bit expressions and `DESCRIBE FIELD`; the dataset statements; `WRITE` of strings and
+`out->write( )`. Each in the forms listed in [docs/compiler_roadmap.md](docs/compiler_roadmap.md); every other
+construct is refused at build time. Milestone 1 is reached: every operation on elementary fields compiles, with the
+results of ABAP's rule tables.
 
 ## Motivation
 

@@ -155,7 +155,7 @@ const calculation: Table = {
         continue;
       }
       if (column.startsWith("<")) {
-        return { unsupported: "a field symbol of a generic type" };
+        return { notRun: "a field symbol of a generic type, outside milestone 1 (field symbols)" };
       }
       const { type, value } = typed(column);
       setup.push(...operand(`${name}_${n}`, type, type === "utclong" ? "" : value!));
@@ -349,12 +349,19 @@ const INVALID_TEMPLATE = "a syntax error with the static type: invalid ABAP, und
 const TEMPLATE_USER = "u1";
 
 // type, value, format options, expected
+/** U+0000, U+FEFF and half a pair of surrogates are in no text of a program, so a cell with one is not run. */
+const NO_PROGRAM_TEXT = /[\u0000﻿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+const NOT_A_PROGRAM_TEXT = "a text with U+0000, U+FEFF or half a pair of surrogates, which no text of a program holds";
+
 const template: Table = {
   columns: 4,
   expected: 1,
   cell([type, value, options], want, n): Cell {
     if (want === "SYNTAX") {
       return { notRun: INVALID_TEMPLATE };
+    }
+    if (NO_PROGRAM_TEXT.test(unbracket(value))) {
+      return { notRun: NOT_A_PROGRAM_TEXT };
     }
     const setup = operand(`a_${n}`, type, unbracket(value));
     const r = `r_${n}`;
@@ -695,8 +702,8 @@ const escapeFunction: Table = {
         continue;
       }
       assert.equal(type, "string", `the unit notation in ${operandColumn}`);
-      if (/[\u0000﻿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text)) {
-        return { notRun: "a text with U+0000, U+FEFF or half a pair of surrogates, which no text of a program holds" };
+      if (NO_PROGRAM_TEXT.test(text)) {
+        return { notRun: NOT_A_PROGRAM_TEXT };
       }
       setup.push(declare(`${name}_${n}`, "string"), `${name}_${n} = |${templateBody(text)}|.`);
     }
@@ -972,8 +979,8 @@ const datasetStatements: Table = {
       const m = /^(\w+)=string\[(.*)\]$/.exec(op);
       assert.ok(m !== null, `operand ${op}`);
       const text = unescapeBytes(m[2]).toString("utf-8");
-      if (text.includes("﻿")) {
-        return { unsupported: "a text with U+FEFF, which no literal of a program holds" };
+      if (NO_PROGRAM_TEXT.test(text)) {
+        return { notRun: NOT_A_PROGRAM_TEXT };
       }
       names.push(m[1]);
       setup.push(`DATA ${m[1]}_${n} TYPE string.`, `${m[1]}_${n} = |${templateBody(text)}|.`);
