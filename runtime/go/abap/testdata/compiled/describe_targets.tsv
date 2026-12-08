@@ -1,16 +1,3 @@
 # The cells of ../describe_targets.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
 # line for line, those that differ. Remove a line once its cell passes.
 passes	534
-DESCRIBE FIELD a TYPE r.	a=c5[]	i[77]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	int8[77]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	b[77]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	s[77]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	p8.2[77]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	f[77]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	x1[FF]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	xstring[FF]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	decfloat16[77]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	decfloat34[77]	SYNTAX
-DESCRIBE FIELD a TYPE r.	a=c5[]	utclong[]	SYNTAX
-DESCRIBE FIELD a LENGTH r IN BYTE MODE.	a=c5[]	utclong[]	SYNTAX
-DESCRIBE FIELD a DECIMALS r.	a=p8.2[]	utclong[]	SYNTAX

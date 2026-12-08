@@ -46,6 +46,20 @@ for (const [name, body] of outOfBounds) {
   });
 }
 
+// The cells describe these in byte mode; these are the inline declarations and the character mode.
+test("describe: sy-tabix, sy-datum, sy-uzeit, sy-langu and sy-mandt by their type", () => {
+  const body = "DESCRIBE FIELD sy-tabix TYPE DATA(it) LENGTH DATA(il) IN BYTE MODE DECIMALS DATA(id).\n"
+    + "out->write( |{ it } { il } { id }| ).\n"
+    + ["datum", "uzeit", "langu", "mandt"]
+      .map(f => `DESCRIBE FIELD sy-${f} TYPE t LENGTH l IN CHARACTER MODE. out->write( |{ t } { l }| ).`).join("\n");
+  assert.deepEqual(run("clas", classrun(DECLARATIONS + body)), { stdout: "I 4 0\nD 8\nT 6\nC 1\nC 3\n" });
+});
+
+test("describe: the value of sy-tabix is still not compiled", () => {
+  const result = run("clas", classrun(DECLARATIONS + "r = sy-tabix."));
+  assert.notEqual(result.refused, undefined);
+});
+
 test("describe: the other additions are not compiled yet", () => {
   const result = run("clas", classrun(DECLARATIONS + "DESCRIBE FIELD c5 OUTPUT-LENGTH l."));
   assert.match(result.refused ?? "", /only DESCRIBE FIELD with TYPE, LENGTH and DECIMALS is compiled yet/);

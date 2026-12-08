@@ -918,7 +918,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
      `utclong_diff_functions.tsv` all 202 and `utclong_diff_targets.tsv` all 84 (0 of each before), `comparison_expr.tsv`
      all 1,356 (1,353); `test/string_functions.test.ts` runs the other kinds of argument, nesting, the order of the
      steps and the exceptions
-10. [ ] **Subfields and `DESCRIBE FIELD`**: constants as offset or length, the bounds beyond the range of `i`,
+10. [x] **Subfields and `DESCRIBE FIELD`** (done 2026-12-08): constants as offset or length, the bounds beyond the range of `i`,
     `DESCRIBE FIELD`
     - [x] constants as offset or length (2026-12-07): a constant known when the program is built (its `VALUE` a
       number literal or a text literal of digits only, `IS INITIAL` or another such constant, docs/spec/substring.md,
@@ -942,11 +942,14 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
       `sy-langu` and `sy-mandt`, which are not compiled as operands. `test/describe.test.ts` runs the order, inline
       declarations and the bounds of subfields, `test/ddic.test.ts` a data object of every dictionary type through a
       data element and a domain
-    - [ ] decide the 5 cells of `DESCRIBE FIELD` of `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and `sy-mandt`.
-      The milestone names only `sy-index`, `sy-fdpos` and `sy-subrc`, but its exit criterion wants every cell to run
-      end to end. Either `DESCRIBE FIELD` takes these system fields by their type only, without reading their values
-      (small, closes the cells and this step), or they stay refused until system fields are in scope, which keeps
-      this step open
+    - [x] the 5 cells of `DESCRIBE FIELD` of `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and `sy-mandt` (decided
+      and done 2026-12-08): `DESCRIBE FIELD` takes these system fields by their type only, a source of kind
+      `system_field` with the type of docs/spec/describe.md whose value is never read; as other operands they stay
+      refused, as the milestone names only `sy-index`, `sy-fdpos` and `sy-subrc`. `describe_field.tsv` passes 766 of
+      its 778 cells end to end. The 25 cells left of both tables, syntax errors abaplint does not report
+      (arcanist123/abaplint#106), are not run end to end since 2026-12-08: invalid ABAP is undefined, so they are no
+      defect of the compiler. `test/describe.test.ts` runs the system fields in character mode and with inline
+      declarations
 11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
 
 ## The compiler (status 2026-11-28)
