@@ -748,12 +748,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(id) TYPE i.
 
     "! The source of MOVE EXACT node TO target, as EXACT #( node ) with the type of target: a source of kind
-    "! conversion; 0 with the findings at the statement when it is not compiled. node is a data object.
+    "! conversion; 0 with the findings at the statement when it is not compiled. node is a data object. With
+    "! calculation set, the source of COMPUTE EXACT target = node, which is the lossless calculation EXACT #( node ),
+    "! node an arithmetic expression or a single operand of one (the keyword documentation, "COMPUTE").
     CLASS-METHODS exact_move
-      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
-                statement TYPE i
-                node      TYPE i
-                target    TYPE i
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                statement   TYPE i
+                node        TYPE i
+                target      TYPE i
+                calculation TYPE abap_bool
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
@@ -913,7 +916,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! target = source. with a variable as target and a literal, a variable, sy-index or an arithmetic expression as
     "! source, and target += -= *= /= source (lowerMove in src/lower_common.ts). The assignment operators are lowered
-    "! to target = target op ( source ). A structure takes a structure of a compatible type only. The multiple
+    "! to target = target op ( source ). A structure takes a structure of a compatible type only. COMPUTE target =
+    "! source is target = source, COMPUTE EXACT target = source the lossless calculation target = EXACT #( source ),
+    "! also of a single operand (the keyword documentation, "COMPUTE"). The multiple
     "! assignment target1 = target2 = ... = source is targetN = source, then each target = the target after it, from
     "! right to left (the keyword documentation, "destination1 = destination2 = ...").
     CLASS-METHODS move
@@ -924,7 +929,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context TYPE ty_context.
 
     "! One assignment of move: target_node op source_node, the target declared inline when inline_node is not 0, the
-    "! source converted exactly when exact is set.
+    "! source converted exactly when exact is set, as a lossless calculation when calculation is set too.
     CLASS-METHODS assign
       IMPORTING dump        TYPE zabap2g_dump=>ty_dump
                 node        TYPE i
@@ -933,6 +938,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 inline_node TYPE i
                 operator    TYPE string
                 exact       TYPE abap_bool
+                calculation TYPE abap_bool
                 list        TYPE i
       CHANGING  ir          TYPE zabap2g_ir=>ty_ir
                 context     TYPE ty_context.
@@ -2068,7 +2074,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                          CHANGING ir = ir context = context ).
       WHEN `Data`.
         data( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
-      WHEN `Move`.
+      WHEN `Move` OR `Compute`.
         move( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Add`.
         calculation_statement( EXPORTING dump = dump node = node list = list op = `+` words = ` ADD TO`
@@ -3555,13 +3561,31 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = 0.
     text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
     message = |{ text }: only MOVE EXACT of a data object into an elementary type is compiled yet|.
-    IF target = 0.
+    IF calculation = abap_true.
+      what = `COMPUTE EXACT of`.
+    ENDIF.
+    IF target = 0 AND calculation = abap_true.
+      " the target is not compiled: its findings are reported, the source is lowered for its own
+      source_id = arithmetic( EXPORTING dump = dump statement = statement node = node
+                              CHANGING ir = ir context = context ).
+      RETURN.
+    ELSEIF target = 0.
       " the target is not compiled: its findings are reported, the source is lowered for its own
       source_id = source( EXPORTING dump = dump statement = statement node = node what = what
                           CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO target_source INDEX target.
+    IF calculation = abap_true.
+      " the result of a lossless calculation goes into a text or byte target by rules not specified yet
+      message = |{ text }: only COMPUTE EXACT into a numeric type is compiled yet|.
+      CASE target_source-type.
+        WHEN `p` OR `i` OR `int8` OR `b` OR `s` OR `decfloat16` OR `decfloat34`.
+        WHEN OTHERS.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          RETURN.
+      ENDCASE.
+    ENDIF.
     CASE target_source-type.
       WHEN `c` OR `n` OR `x` OR `p` OR `d` OR `t` OR `i` OR `int8` OR `b` OR `s` OR `f` OR `decfloat16`
           OR `decfloat34` OR `string` OR `xstring` OR `utclong`.
@@ -3569,6 +3593,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
     ENDCASE.
+    result-kind = `conversion`.
+    result-value = `EXACT`.
+    result-type = target_source-type.
+    result-length = target_source-length.
+    result-decimals = target_source-decimals.
+    IF calculation = abap_true.
+      " a lossless calculation also of a single operand, as EXACT #( + node ): its calculation type is that of the
+      " operands and the target
+      result-value = `EXACT_CALCULATION`.
+      result-expression = arithmetic( EXPORTING dump = dump statement = statement node = node
+                                      CHANGING ir = ir context = context ).
+      IF result-expression <> 0.
+        id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+      ENDIF.
+      RETURN.
+    ENDIF.
     IF is_arithmetic( dump = dump node = node ) = abap_true OR function_name( dump = dump node = node ) IS NOT INITIAL.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -3583,11 +3623,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
-    result-kind = `conversion`.
-    result-value = `EXACT`.
-    result-type = target_source-type.
-    result-length = target_source-length.
-    result-decimals = target_source-decimals.
     result-expression = operand_expression( EXPORTING source = source_id CHANGING ir = ir ).
     id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
   ENDMETHOD.
@@ -4196,6 +4231,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA first TYPE zabap2g_dump=>ty_token.
     DATA words TYPE string.
     DATA exact TYPE abap_bool.
+    DATA calculation TYPE abap_bool.
     DATA target_nodes TYPE zabap2g_ir=>ty_ids.
 
     children = zabap2g_cst=>children( dump = dump node = node ).
@@ -4213,7 +4249,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         sources = sources + 1.
         source_node = child.
       ELSE.
-        " the words of MOVE [EXACT] source TO target
+        " the words of MOVE [EXACT] source TO target and COMPUTE [EXACT] target = source
         text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
         text = to_upper( text ).
         IF text <> `.`.
@@ -4237,6 +4273,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
           exact = abap_true.
         WHEN OTHERS.
           message = |{ text }: only MOVE [EXACT] source TO target is compiled yet|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+      ENDCASE.
+    ENDIF.
+    " COMPUTE target = source is target = source; COMPUTE EXACT target = source is target = EXACT #( source ) as a
+    " lossless calculation, of a single operand too
+    IF to_upper( first-text ) = `COMPUTE`.
+      CASE words.
+        WHEN ` COMPUTE =`.
+          operator = `=`.
+        WHEN ` COMPUTE EXACT =`.
+          operator = `=`.
+          exact = abap_true.
+          calculation = abap_true.
+        WHEN OTHERS.
+          message = |{ text }: only COMPUTE [EXACT] target = source is compiled yet|.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
           RETURN.
       ENDCASE.
@@ -4266,7 +4318,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDCASE.
 
     assign( EXPORTING dump = dump node = node target_node = target_node source_node = source_node
-                      inline_node = inline_node operator = operator exact = exact list = list
+                      inline_node = inline_node operator = operator exact = exact calculation = calculation
+                      list = list
             CHANGING ir = ir context = context ).
     IF targets > 1.
       chained_moves( EXPORTING dump = dump node = node targets = target_nodes list = list
@@ -4322,7 +4375,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF exact = abap_true.
       statement-value = exact_move( EXPORTING dump = dump statement = node node = source_node
-                                              target = statement-variable
+                                              target = statement-variable calculation = calculation
                                     CHANGING ir = ir context = context ).
       IF statement-variable = 0 OR statement-value = 0.
         RETURN.

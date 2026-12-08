@@ -109,7 +109,7 @@ export function findVariable(token: abaplint.Token, input: CheckInput): abaplint
 }
 
 /** The type a type name stands for: a built-in type whose length does not matter here, or a type of the program. */
-function namedType(name: string, node: ExpressionNode, input: CheckInput): abaplint.AbstractType | undefined {
+export function namedType(name: string, node: ExpressionNode, input: CheckInput): abaplint.AbstractType | undefined {
   switch (name.toLowerCase()) {
     case "c": return new BasicTypes.CharacterType(1);
     case "n": return new BasicTypes.NumericType(1);

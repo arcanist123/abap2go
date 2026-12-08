@@ -280,6 +280,9 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
 3. [ ] [arcanist123/abaplint#24](https://github.com/arcanist123/abaplint/issues/24) a constant with `VALUE IS INITIAL`
    is not read as 0: `s = i+lc_i.` is rejected
 4. [ ] `CLEAR c WITH NULL.` is reported as `"NULL" not found` (not raised yet)
+5. [ ] `COMPUTE` with a multiple assignment, `COMPUTE x = y = 3.`, does not parse (found 2026-12-08, not raised yet):
+   the keyword documentation ("COMPUTE") allows it without `EXACT`, the statement matching only `Target = Source`.
+   `test/move.test.ts` expects the parser error until the fix is in the patch
 
 Looked at and found nothing else rejected: a sample of the other built-in functions of milestone 1, the string and byte
 processing statements, `DESCRIBE FIELD`, the string, byte and bit operators and the template options which read the
@@ -805,6 +808,10 @@ abaplint (main `af7440a`, default config, `v757`).
 ### Invalid ABAP accepted
 
 No error from check_syntax where ABAP is expected to give one:
+- [ ] the lossless calculation (found 2026-12-08, layer 2 check `src/check/exact.ts`): `EXACT type( arith_exp )` and
+  `COMPUTE EXACT` with `**`, `DIV`, `MOD`, a function other than `abs`, `sign`, `ceil`, `floor`, `trunc`, `frac`,
+  `round`, `rescale`, `nmax` and `nmin`, a constructor expression, an operand of type `f`, `x` or `xstring`, or the type `f`
+  (keyword documentation, "arith_exp - Lossless Calculations"); and `COMPUTE` with an inline declaration
 - [ ] [arcanist123/abaplint#96](https://github.com/arcanist123/abaplint/issues/96) operands of the wrong kind of the
   length functions, `cmax( )`, `cmin( )` and `distance( )`
 - [ ] [arcanist123/abaplint#95](https://github.com/arcanist123/abaplint/issues/95) operands of the case functions that

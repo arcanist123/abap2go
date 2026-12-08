@@ -124,3 +124,66 @@ START-OF-SELECTION.
   WRITE / |{ p1 } { i2 }|.`);
   assert.deepEqual(result, { stdout: "Hugo Hugo Hugo\nabc\n0042\n2.51 3\naxydef xy xy\n7\n2.5 3\n" });
 });
+
+// COMPUTE target = source works as target = source. COMPUTE EXACT target = source is the lossless calculation
+// target = EXACT #( source ), also of a single operand, which is calculated as an arithmetic expression, so a text is
+// read as a number and a rounding raises CX_SY_CONVERSION_ROUNDING, the target left as it was (per the ABAP keyword
+// documentation, "COMPUTE" and "arith_exp - Lossless Calculations")
+test("COMPUTE and COMPUTE EXACT", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA x TYPE i VALUE 1.
+DATA p TYPE p LENGTH 8 DECIMALS 2.
+DATA s TYPE string.
+
+START-OF-SELECTION.
+  COMPUTE x = \`42\`.
+  COMPUTE p = 1 / 3.
+  WRITE / |{ x } { p }|.
+  x = 1.
+  TRY.
+      COMPUTE EXACT x = \`7.5\`.
+    CATCH cx_sy_conversion_rounding.
+      WRITE / |rounding, kept { x }|.
+  ENDTRY.
+  COMPUTE EXACT x = \`12\`.
+  WRITE / |{ x }|.
+  TRY.
+      COMPUTE EXACT x = 7 / 2.
+    CATCH cx_sy_conversion_rounding.
+      WRITE / |rounding, kept { x }|.
+  ENDTRY.
+  COMPUTE EXACT p = 1 / 4.
+  WRITE / |{ p }|.
+  TRY.
+      COMPUTE EXACT x = \`abc\`.
+    CATCH cx_sy_conversion_no_number.
+      WRITE / |no number, kept { x }|.
+  ENDTRY.`);
+  assert.deepEqual(result, {
+    stdout: "42 0.33\nrounding, kept 1\n12\nrounding, kept 12\n0.25\nno number, kept 12\n",
+  });
+});
+
+// The result of a lossless calculation goes into a text target by rules that are not specified yet
+test("COMPUTE the compiler does not compile yet", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA c TYPE c LENGTH 3.
+
+START-OF-SELECTION.
+  COMPUTE EXACT c = 7.`);
+  assert.equal(result.stdout, undefined);
+  assert.match(result.refused ?? "", /:5:\d+: COMPUTE EXACT c = 7\.?: only COMPUTE EXACT into a numeric type is compiled yet/);
+});
+
+// COMPUTE with a multiple assignment is valid ABAP, as far as the keyword documentation goes ("COMPUTE"), but abaplint
+// does not parse it yet: the build refuses it with abaplint's finding until the fix is in the abaplint patch
+test("COMPUTE with a multiple assignment", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA x TYPE i.
+DATA y TYPE i.
+
+START-OF-SELECTION.
+  COMPUTE x = y = 3.`);
+  assert.equal(result.stdout, undefined);
+  assert.match(result.refused ?? "", /:6:\d+: .*\[parser_error\]/);
+});

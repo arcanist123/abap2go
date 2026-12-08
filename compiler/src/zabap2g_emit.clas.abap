@@ -559,7 +559,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! CONV or EXACT, a source of kind conversion, computed ahead of its use into a temporary of its Go type: the
     "! move of a data object (abap.MustConvert, abap.MustConvertExact) or the calculation of an arithmetic
-    "! expression with its type as the result (abap.MustCalculate, abap.MustCalculateExact).
+    "! expression with its type as the result (abap.MustCalculate, abap.MustCalculateExact), as is a single operand
+    "! of EXACT_CALCULATION.
     CLASS-METHODS conversion
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
                 id    TYPE i
@@ -3652,11 +3653,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
     hoist_expr( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
     type = go_type( source ).
     to = go_type_value( source ).
-    IF source-value = `EXACT`.
+    IF source-value = `EXACT` OR source-value = `EXACT_CALCULATION`.
       exact = `Exact`.
     ENDIF.
     READ TABLE ir-expressions INTO row INDEX source-expression.
-    IF row-kind = `operand`.
+    IF row-kind = `operand` AND source-value <> `EXACT_CALCULATION`.
       from = type_value( EXPORTING ir = ir id = row-source CHANGING state = state ).
       value = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
       line = |abap.MustConvert{ exact }[{ type }]({ from }, { value }, { to })|.
