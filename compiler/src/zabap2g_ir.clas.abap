@@ -36,8 +36,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! an arithmetic expression (IRResult): expression the expression. Both are calculated ahead of their use.
     "! A conversion is CONV type( x ) or EXACT type( x ) (kind conversion), value CONV or EXACT, of the elementary
     "! type type: expression x, an operand for a data object, otherwise an arithmetic expression calculated with type
-    "! as its result. Value EXACT_CALCULATION is the lossless calculation of COMPUTE EXACT, whose expression is
-    "! calculated also when it is a single operand. It is calculated ahead of its use.
+    "! as its result. Value EXACT_CALCULATION is the lossless calculation, of EXACT type( x ) with x an arithmetic
+    "! expression and of COMPUTE EXACT, whose expression is calculated also when it is a single operand. It is
+    "! calculated ahead of its use.
     "! A template is a string template or a chain of operands joined by && (kind template), of type string: arguments
     "! the first of its parts, at least two, whose texts it joins. A literal of type string, a literal part, stands for
     "! its characters; any other part gives the text of |{ x }| (docs/spec/templates.md). Each part is a literal, a

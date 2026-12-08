@@ -12,7 +12,7 @@ func ValueOf(f Expr) (Type, any, error) {
 	}
 	arg := f.(unary).x.(operand)
 	ct := calculationTypeOf(f)
-	n, err := evaluate(f, ct, false)
+	n, err := evaluate(f, ct)
 	if err != nil {
 		return Type{}, nil, err
 	}
@@ -27,7 +27,7 @@ func ValueOf(f Expr) (Type, any, error) {
 // *Exception.
 func CaseValue(e Expr) (Type, any, error) {
 	ct := calculationTypeOf(e)
-	n, err := evaluate(e, ct, false)
+	n, err := evaluate(e, ct)
 	if err != nil {
 		return Type{}, nil, err
 	}

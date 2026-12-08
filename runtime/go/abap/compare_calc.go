@@ -60,7 +60,7 @@ func calculateTogether(es ...Expr) ([]num, CalcType, error) {
 
 // comparand is the value of e in the calculation type ct, as a comparison compares it.
 func comparand(e Expr, ct CalcType) (num, error) {
-	n, err := evaluate(e, ct, false)
+	n, err := evaluate(e, ct)
 	if err != nil {
 		return n, err
 	}

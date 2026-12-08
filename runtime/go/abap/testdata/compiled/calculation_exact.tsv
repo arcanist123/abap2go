@@ -1,0 +1,10 @@
+# The cells of ../calculation_exact.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
+# line for line, those that differ. Remove a line once its cell passes.
+passes	1478
+int8[5]	EXACT #( a + 1 )	p16.0[9999999999999999999999999999999]	-	-	0
+int8[5]	EXACT #( a + 0 )	decfloat34[1E+31]	-	-	0
+int8[5]	EXACT #( a + 0 )	decfloat34[10000000000000000000000000000000]	-	-	0
+int8[5]	EXACT #( a + 0 )	decfloat34[1E+30]	-	-	0
+int8[5]	EXACT #( a + 0 )	decfloat34[-1E+31]	-	-	0
+int8[5]	EXACT #( a + 0 )	decfloat34[1E+32]	-	-	0
+int8[5]	EXACT #( a + 0 )	decfloat34[5E+31]	-	-	0

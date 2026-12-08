@@ -23,7 +23,9 @@ format, which reads values as [`conversion.tsv`](../../runtime/go/abap/testdata/
 Priority and the sign, and overflow in every place an expression is calculated (assignment operators, `ADD` and
 its siblings, string templates, `CONV`, `EXACT`, inline declarations, the result field after an exception), are in
 [`testdata/calculation_contexts.tsv`](../../runtime/go/abap/testdata/calculation_contexts.tsv) (699 cells; the Go
-tests run them on the generic path, those with string templates waiting for the templates).
+tests run them on the generic path, those with string templates waiting for the templates). `EXACT` of an arithmetic
+expression into every kind of target is in
+[`testdata/calculation_exact.tsv`](../../runtime/go/abap/testdata/calculation_exact.tsv) (1,485 cells, see "EXACT").
 
 Throughout, **rounding** is half away from zero (commercial rounding), as in [conversion.md](conversion.md). The
 rules below are for finite operands; what the operators do with an infinity or a NaN is in
@@ -482,7 +484,8 @@ calculation type taken from the operands and from what the result goes into:
 |---|---|
 | `result = expression`, assignment operators, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` | the result field |
 | `DATA(result) = expression` | none (section 1) |
-| `CONV type( expression )`, `EXACT type( expression )` | `type` |
+| `CONV type( expression )` | `type` |
+| `EXACT type( expression )` | none: always `decfloat34` (see "EXACT") |
 | an embedded expression of a string template, `|{ expression }|` | none: `|{ i_7 / 2 }|` is `4`, `|{ c_7 / 2 }|` is `3.5` |
 | an operand of a relational expression | the operands of the whole comparison, see [comparison.md](comparison.md) |
 | the operand of `CASE` | none: the values after `WHEN` take no part, see [comparison.md](comparison.md), "CASE" |
@@ -501,10 +504,37 @@ field (`CX_SY_CONVERSION_OVERFLOW`, and `CX_SY_ARITHMETIC_OVERFLOW` of a `p` cal
 can be left with a value: see [conversion.md](conversion.md), "The target after an exception". An `int8` result
 keeps an `i` result field, unlike the conversion of an `int8` data object.
 
-**EXACT.** `EXACT type( arithmetic expression )` calculates as above and raises `CX_SY_CONVERSION_ROUNDING` instead of
-rounding, in an interim result or when the result is moved into `type`: `EXACT p8_2( p 1 / 4 )` is 0.25,
-`EXACT p8_2( 1 / 8 )`, `EXACT i( 1 / 4 )` and `EXACT decfloat34( 1 / 3 )` raise it, `EXACT i( 4 / 2 )` is 2. An `f`
-anywhere in the expression or as the type is a syntax error.
+**EXACT.** `EXACT type( arithmetic expression )` is the lossless calculation (keyword documentation, *arith_exp -
+Lossless Calculations*); `COMPUTE EXACT result = expression` is the same, also of a single operand, which is calculated
+as `+ operand`. Only `+ - * /` and the functions `abs`, `sign`, `ceil`, `floor`, `trunc`, `frac`, `round`, `rescale`,
+`nmax` and `nmin` are allowed, and an `f` anywhere in the expression or as the type is a syntax error.
+
+- **The calculation type is `decfloat34`**, whatever the operands and `type` are: `EXACT int8( i_max + 1 )` is
+  2147483648 and `EXACT i( i_max + 1 )` raises `CX_SY_CONVERSION_OVERFLOW`, not `CX_SY_ARITHMETIC_OVERFLOW`, as no
+  `i` calculation takes place. Each operand is converted to `decfloat34` by the conversion rules, and each operation
+  follows the rules of *Calculation type decfloat34*, scale included (`p8_2 2.50 * 1` is `2.50`, `1 / 4` is `0.25`).
+- **The result goes into `type` as `EXACT type( d )` of a `decfloat34` data object `d`** holding it would put it
+  ([exact.md](exact.md), "Suitable values for the target"). Into a text the number is right-aligned with its sign in
+  front: `EXACT c3( 7 + 0 )` is `  7`, `EXACT c3( -7 + 0 )` ` -7`, `EXACT string( 1 / 4 )` `0.25`, `EXACT n4( 12 + 0 )`
+  `0012`, while `EXACT c3( 1234 + 0 )` raises `CX_SY_CONVERSION_OVERFLOW` and `EXACT c3( 1 / 4 )`
+  `CX_SY_CONVERSION_ROUNDING`, as the text would need `0.3`. Into `d` and `t` a number is a day or second count
+  (`EXACT d( 7 + 0 )` is `00010108`).
+- **A text operand that is no number** raises `CX_SY_CONVERSION_NO_NUMBER` when it is converted: `EXACT c3( + text )`
+  with `abcdef` raises it, where the lossless assignment `EXACT c3( text )` raises `CX_SY_CONVERSION_DATA_LOSS`. A
+  blank text is 0.
+- **A rounding raises `CX_SY_CONVERSION_ROUNDING` last.** A rounding of an operand on its way into `decfloat34` (a text
+  with 35 digits) or of an operation (an inexact quotient, a product of more than 34 digits) does not stop the
+  calculation. Every other exception comes first: a later zero division (`1 / 3 / 0` raises `CX_SY_ZERODIVIDE`), an
+  arithmetic overflow, or an overflow when the result goes into `type` (`EXACT i( 1 / 3 * decfloat34 1E40 )` raises
+  `CX_SY_CONVERSION_OVERFLOW`, the same into `string` raises `CX_SY_CONVERSION_ROUNDING`). Only when nothing else is
+  raised does the rounding raise, also when the result itself is exact (`0 / ( 1 / 3 )` and `1 / 3 * 3 * 0 + 1`
+  raise it). The rounding of `round( )` and `rescale( )` is what they are called for and is not one.
+- The result field keeps its value on every exception.
+
+`EXACT p8_2( p 1 / 4 )` is 0.25, `EXACT p8_2( 1 / 8 )`, `EXACT i( 1 / 4 )` and `EXACT decfloat34( 1 / 3 )` raise
+`CX_SY_CONVERSION_ROUNDING`, `EXACT i( 4 / 2 )` is 2. The cells are in `calculation_exact.tsv` (every kind of target
+from operands of every kind, and which exception comes first) and in `calculation.tsv` and
+`calculation_contexts.tsv` (the functions).
 
 ## Exceptions
 
@@ -516,7 +546,7 @@ anywhere in the expression or as the type is a syntax error.
 | `CX_SY_ARG_OUT_OF_DOMAIN` | `**` with a negative base and a non-integer exponent; `0 ** negative` in `decfloat34`; an argument of a floating point function outside its definition range (`sqrt`, `log`, `log10`, `asin`, `acos`) |
 | `CX_SY_UNSUPPORTED_FUNCTION` | a trigonometric or hyperbolic function whose calculation type is `decfloat34` at run time |
 | `CX_SY_CONVERSION_NO_NUMBER` | a text operand that is not a number by the rules of the calculation type |
-| `CX_SY_CONVERSION_ROUNDING` | `EXACT` when a value would be rounded |
+| `CX_SY_CONVERSION_ROUNDING` | `EXACT` when a value would be rounded, after every other exception |
 | `CX_SY_OPERATION_FAILURE` | an argument of `round( )` or `rescale( )` out of its range; a rescaled value of more than 34 digits |
 
 ## Open points

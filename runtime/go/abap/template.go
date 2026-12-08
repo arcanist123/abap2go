@@ -214,7 +214,7 @@ func calculatedOperand(e Expr) (templateOperand, error) {
 	var s scanState
 	e.scan(&s)
 	ct := s.calcType()
-	n, err := evaluate(e, ct, false)
+	n, err := evaluate(e, ct)
 	if err != nil {
 		return templateOperand{}, err
 	}

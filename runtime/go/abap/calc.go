@@ -165,10 +165,35 @@ func Tanh(x Expr) Expr { return unary{fn: fnTanh, x: x} }
 func Ipow(base, exp Expr) Expr { return ipow{base: base, exp: exp} }
 
 // Calculate is result = e. for a result field of type dst: the value to store in it.
-func Calculate(e Expr, dst Type) (any, error) { return textResult(dst)(calculate(e, dst, false)) }
+func Calculate(e Expr, dst Type) (any, error) { return textResult(dst)(calculate(e, dst)) }
 
-// CalculateExact is EXACT dst( e ): as Calculate, but any rounding raises CX_SY_CONVERSION_ROUNDING.
-func CalculateExact(e Expr, dst Type) (any, error) { return textResult(dst)(calculate(e, dst, true)) }
+// CalculateExact is EXACT dst( e ), the lossless calculation: e is calculated in decfloat34 whatever its operands,
+// any rounding of an operation raises CX_SY_CONVERSION_ROUNDING, and the result goes into dst as EXACT of a
+// decfloat34 data object puts it. A rounding, of an operand on its way into decfloat34 or of an operation, does not
+// stop the calculation: it raises CX_SY_CONVERSION_ROUNDING at the end, when neither the calculation nor the move
+// into dst raises another exception (a zero division, an overflow).
+func CalculateExact(e Expr, dst Type) (any, error) {
+	c := &calc{ct: CalcDecfloat34, digits: 31, exact: true}
+	n, err, _ := c.run(e)
+	if err != nil {
+		return nil, err
+	}
+	if n.d.special() {
+		// an infinity or a NaN is a value of decfloat34 only
+		if dst.Kind != KindDecfloat34 {
+			return nil, errNoNumber
+		}
+		return decfloatFromDecimal(n.d), nil
+	}
+	r, err := ConvertExact(TypeDecfloat34, decfloatFromDecimal(n.d), dst)
+	if err != nil {
+		return nil, err
+	}
+	if c.lost {
+		return nil, errRounding
+	}
+	return r, nil
+}
 
 // textResult turns a result for a text field into ABAP text; the calculation writes UTF-8 (see text.go).
 func textResult(dst Type) func(r any, err error) (any, error) {
@@ -220,7 +245,7 @@ func CalculateInline(e Expr) (Type, any, error) {
 	var s scanState
 	e.scan(&s)
 	t := s.declared()
-	n, err := evaluate(e, s.calcType(), false)
+	n, err := evaluate(e, s.calcType())
 	if err != nil {
 		return t, nil, err
 	}
@@ -228,35 +253,16 @@ func CalculateInline(e Expr) (Type, any, error) {
 	return t, r, err
 }
 
-func calculate(e Expr, dst Type, exact bool) (any, error) {
+func calculate(e Expr, dst Type) (any, error) {
 	var s scanState
 	e.scan(&s)
 	s.add(dst, false)
 	ct := s.calcType()
-	n, err := evaluate(e, ct, exact)
+	n, err := evaluate(e, ct)
 	if err != nil {
 		return nil, err
 	}
-	if exact && specialResult(ct, n) {
-		if err := exactSpecial(ct, dst); err != nil {
-			return nil, err
-		}
-	}
-	r, err := moveResult(ct, n, dst)
-	if err != nil && exact {
-		return nil, err // EXACT keeps the result field
-	}
-	if exact && specialResult(ct, n) {
-		return r, err
-	}
-	if err == nil && exact {
-		if want, ok := resultDecimal(ct, n); ok {
-			if got, ok := numericDecimal(dst, r); ok && decCompare(got, want) != 0 {
-				return nil, errRounding
-			}
-		}
-	}
-	return r, err
+	return moveResult(ct, n, dst)
 }
 
 // scanState collects the types involved in an expression.
@@ -315,18 +321,20 @@ type num struct {
 }
 
 // calc is one evaluation: the calculation type, the precision of p (31 significant digits, or 63 once an interim
-// result needs more than 31 digits before the point) and whether rounding is an error (EXACT).
+// result needs more than 31 digits before the point), whether it is EXACT (always in decfloat34) and, for EXACT,
+// whether an operand or an operation was rounded.
 type calc struct {
 	ct     CalcType
 	digits int
 	exact  bool
+	lost   bool
 }
 
 // needMoreDigits restarts a p calculation with 63 digits.
 type needMoreDigits struct{}
 
-func evaluate(e Expr, ct CalcType, exact bool) (num, error) {
-	c := &calc{ct: ct, digits: 31, exact: exact}
+func evaluate(e Expr, ct CalcType) (num, error) {
+	c := &calc{ct: ct, digits: 31}
 	for {
 		n, err, retry := c.run(e)
 		if !retry {
@@ -384,40 +392,6 @@ func moveResult(ct CalcType, n num, dst Type) (any, error) {
 	return pResult(n.d, dst)
 }
 
-// specialResult reports an infinity or a NaN as the result.
-func specialResult(ct CalcType, n num) bool {
-	switch ct {
-	case CalcF:
-		return isSpecialFloat(n.f)
-	case CalcDecfloat34:
-		return n.d.special()
-	}
-	return false
-}
-
-// exactSpecial is the exception of EXACT with a special result: from decfloat34 into any other type, and from f into
-// a decimal floating point type, CX_SY_CONVERSION_NO_NUMBER; from f into any other type CX_SY_CONVERSION_OVERFLOW.
-func exactSpecial(ct CalcType, dst Type) error {
-	switch {
-	case ct == CalcDecfloat34 && dst.Kind == KindDecfloat34:
-		return nil
-	case ct == CalcDecfloat34, dst.Kind == KindDecfloat16, dst.Kind == KindDecfloat34:
-		return errNoNumber
-	}
-	return errOverflow
-}
-
-// resultDecimal is the exact value of a result, for EXACT.
-func resultDecimal(ct CalcType, n num) (decimal, bool) {
-	switch ct {
-	case CalcI, CalcInt8:
-		return decimalFromInt64(n.i), true
-	case CalcF:
-		return exactFloat(n.f), true
-	}
-	return n.d, true
-}
-
 // numericDecimal is the exact value of a numeric data object.
 func numericDecimal(t Type, v any) (decimal, bool) {
 	switch t.Kind {
@@ -459,6 +433,18 @@ func (o operand) eval(c *calc) num {
 		return num{f: mustConvert(o.t, o.v, TypeF).(float64)}
 	case CalcDecfloat34:
 		d := mustConvert(o.t, o.v, TypeDecfloat34).(Decfloat).decimal()
+		if c.exact && !d.special() {
+			// EXACT: an operand that does not convert raises at once, a rounded one is noted (see CalculateExact)
+			v := o.v
+			if isText(o.t.Kind) {
+				v = FromUTF8(v.(string)) // the calculation reads text as UTF-8, ConvertExact as ABAP text
+			}
+			if _, err := ConvertExact(o.t, v, TypeDecfloat34); err == errRounding {
+				c.lost = true
+			} else if err != nil {
+				raise(err)
+			}
+		}
 		if f, ok := o.v.(float64); ok && o.t.Kind == KindF && f == 0 && math.Signbit(f) {
 			d.neg = true // an f operand keeps the sign of a zero in the calculation, unlike the move of the data object
 		}
@@ -788,7 +774,7 @@ func integerArgument(e Expr) int32 {
 	e.scan(&s)
 	s.add(TypeI, false)
 	ct := s.calcType()
-	v, err := evaluate(e, ct, false)
+	v, err := evaluate(e, ct)
 	if err != nil {
 		raise(err)
 	}
@@ -882,9 +868,6 @@ func (c *calc) intOp(op Op, a, b int64) int64 {
 	case OpDivide:
 		q, m := new(big.Int).QuoRem(x, y, new(big.Int))
 		if m.Sign() != 0 {
-			if c.exact {
-				raise(errRounding)
-			}
 			if new(big.Int).Lsh(new(big.Int).Abs(m), 1).Cmp(new(big.Int).Abs(y)) >= 0 {
 				if (a < 0) != (b < 0) {
 					q.Sub(q, bigOne)
@@ -1005,10 +988,7 @@ func (c *calc) pFit(d decimal) decimal {
 	if d.isZero() {
 		return decimal{coef: new(big.Int)}
 	}
-	r, rounded := d.roundSignificant(c.digits)
-	if rounded && c.exact {
-		raise(errRounding)
-	}
+	r, _ := d.roundSignificant(c.digits)
 	if r.integerDigits() > c.digits {
 		if c.digits == 31 {
 			panic(needMoreDigits{})
@@ -1036,10 +1016,7 @@ func (c *calc) pOp(op Op, a, b decimal) decimal {
 	}
 	switch op {
 	case OpDivide:
-		q, exact := decQuotient(a, b, c.digits)
-		if !exact && c.exact {
-			raise(errRounding)
-		}
+		q, _ := decQuotient(a, b, c.digits)
 		return c.pFit(integral(q))
 	case OpDiv:
 		q, _ := decEuclid(a, b)
@@ -1203,7 +1180,7 @@ func (c *calc) dfFit(d decimal) decimal {
 	}
 	r := v.decimal()
 	if c.exact && decCompare(r, d) != 0 {
-		raise(errRounding)
+		c.lost = true // EXACT: raised once the result is in its target, if nothing else is raised first
 	}
 	return r
 }
@@ -1246,9 +1223,7 @@ func (c *calc) dfOp(op Op, a, b decimal) decimal {
 func (c *calc) dfDivide(a, b decimal) decimal {
 	q, exact := decQuotient(a, b, 34)
 	if !exact {
-		if c.exact {
-			raise(errRounding)
-		}
+		c.lost = c.lost || c.exact
 		return c.dfFit(q)
 	}
 	ideal := a.exp - b.exp
@@ -1332,8 +1307,5 @@ func (c *calc) dfSqrt(a decimal) decimal {
 	k := max(0, 40-len(m.String())/2)
 	s = new(big.Int).Sqrt(new(big.Int).Mul(m, pow10(2*k)))
 	r, _ := decimal{coef: s, exp: ideal - k}.roundSignificant(34)
-	if c.exact {
-		raise(errRounding)
-	}
 	return c.dfFit(r)
 }
