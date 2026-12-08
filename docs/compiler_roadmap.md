@@ -1012,7 +1012,12 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         functions are, after the subfields of the statement, so a subfield out of range comes before an overflow;
         `strlen( )` and the other numeric functions as calculations, `find( )` and the other functions of a numeric
         result also alone in `SET BIT` and `GET BIT`; `test/string_functions.test.ts`)
-      - [ ] a template as an operand of a calculation or of a numeric function (`|12| + 1`, `abs( |12| )`)
+      - [x] a template as an operand of a calculation or of a numeric function (`|12| + 1`, `abs( |12| )`)
+        (2026-12-08: invalid code, nothing to compile. Per the ABAP keyword documentation a string expression is an
+        operand of an arithmetic expression only as the argument of a description function, so `|12| + 1`,
+        `abs( |12| )`, `- |12|`, a template as an argument of `ipow( )`, `nmax( )` or `round( )` and `DO |3| TIMES`
+        are expected to be syntax errors, which abaplint does not report; invalid code, so not checked here. The
+        valid form, `strlen( |abc| ) + 1`, compiled already; `test/string_functions.test.ts`)
       - [ ] `WRITE` of a `string` declared inline (``DATA(v) = `abc`. WRITE v.``)
       - forms the definition above did not name, part of the milestone since 2026-12-08:
         - [ ] `FINAL( )`, the inline declaration of an immutable variable, wherever `DATA( )` is compiled

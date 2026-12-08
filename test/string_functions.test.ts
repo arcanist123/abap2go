@@ -1593,3 +1593,30 @@ TRY.
 ENDTRY.`));
   assert.deepEqual(result, { stdout: "aaa\naa\na\ncompared\ndo\ndo\ndo\ncase\n5/2\ncb\noff beyond the text\n" });
 });
+
+// A string expression is an operand of an arithmetic expression only as the argument of a description function, per
+// the ABAP keyword documentation: |12| + 1 and abs( |12| ) are invalid code, strlen( |abc| ) + 1 is valid.
+test("a template as the argument of a description function in a calculation", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA i TYPE i.
+DATA r TYPE string.
+DATA s TYPE string VALUE \`12\`.
+
+START-OF-SELECTION.
+  i = strlen( |abc| ) + 1.
+  r = i.
+  WRITE / r.
+  i = numofchar( |a{ s }  | ) * 2.
+  r = i.
+  WRITE / r.
+  i = abs( strlen( |{ s }{ s }| ) - 9 ).
+  r = i.
+  WRITE / r.
+  DO strlen( |ab| ) + 1 TIMES.
+    WRITE / |do|.
+  ENDDO.
+  IF xstrlen( CONV xstring( |AB| ) ) + 1 = 2.
+    WRITE / |x|.
+  ENDIF.`);
+  assert.deepEqual(result, { stdout: "4\n6\n5\ndo\ndo\ndo\nx\n" });
+});
