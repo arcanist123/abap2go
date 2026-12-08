@@ -510,8 +510,8 @@ number of places is converted after the subfields (`abap.MustStatementInteger`).
 The statements `CONCATENATE` and `SPLIT` and the function `segment` (`abapconcatenate`, `abapsplit`,
 `abensegment_functions`), in character mode and, for the statements, in byte mode. `concat_lines_of( )` and
 `SPLIT ... INTO TABLE` with tables of `string`, as far as the bootstrap subset uses them, are in [tables.md](tables.md);
-`CONCATENATE LINES OF` and the other forms with an internal table wait for the internal tables, the inline
-declarations of the targets (`INTO DATA(r)`) for the declarations of step 6.
+`CONCATENATE LINES OF` and the other forms with an internal table wait for the internal tables. An inline declaration
+of a result (`INTO DATA(r)`) declares a `string`, in byte mode an `xstring`.
 
 ### Test cases
 
@@ -610,8 +610,9 @@ operands, in character and in byte mode. `CONCATENATE` checks its subfields befo
 then the separator, then the operands in the order written; `SPLIT` takes its text and its separator in the order of
 [`FIND` and `REPLACE`](#the-order-of-the-operands-of-find-and-replace), its results that are subfields bound after every
 call. The operands are then read one by one and the results assigned in the order written, so that a result named twice
-keeps its last segment (`abap.ConcatenateInto`, `abap.SplitInto`, which set `sy-subrc`). `CONCATENATE LINES OF` and the inline
-declaration of a result are not compiled yet. Every cell of the three tables passes end to end;
+keeps its last segment (`abap.ConcatenateInto`, `abap.SplitInto`, which set `sy-subrc`). A result can be declared
+inline, with `DATA( )`, as a `string` or, in byte mode, an `xstring`. `CONCATENATE LINES OF` is not compiled yet. Every
+cell of the three tables passes end to end;
 `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions.
 
 ## Search and replace
@@ -786,7 +787,8 @@ argument, as the other string functions do ([above](#calling-a-built-in-function
 and `boolc( )` (`abap.MustContains`). `FIND` with a substring, `REPLACE` with a substring and `REPLACE SECTION` take
 every addition above in character and in byte mode; the data object of `REPLACE` is a variable, a component or a
 subfield, the results of `MATCH` and `REPLACEMENT` are elementary and take the number by the conversion table
-(`abap.FindInto`, `abap.ReplaceInto`, `abap.ReplaceSectionInto`, which set `sy-subrc`). `OFFSET` and `LENGTH` also
+(`abap.FindInto`, `abap.ReplaceInto`, `abap.ReplaceSectionInto`, which set `sy-subrc`), or are declared inline with
+`DATA( )` as an `i`, which keeps its value where the statement leaves the result unchanged. `OFFSET` and `LENGTH` also
 take a calculation, of type `i`. The operands are evaluated in [their order](#the-order-of-the-operands-of-find-and-replace),
 a template of one part included (which elsewhere is compiled as that part). `REGEX`, `PCRE`, `IN TABLE`, `RESULTS`,
 `SUBMATCHES` and the obsolete forms are not compiled. Every cell of the six tables passes end to end;
@@ -955,9 +957,9 @@ fields, the one checked first is that of the sources, in the order written, then
 
 ### Open points
 
-- An argument that is an expression (a calculation, a nested function) and the inline declarations of `GET BIT` are not
-  part of the cells. The arguments of `bit-set` and `boolx` are evaluated as [the call of a built-in
-  function](#the-order-of-evaluation) says: the condition of `boolx` before `bit`. The order of the operands of
+- An argument that is an expression (a calculation, a nested function) and the inline declaration of `GET BIT` are not
+  part of the cells; the declaration (an `i`) is run by `test/string_functions.test.ts`. The arguments of `bit-set`
+  and `boolx` are evaluated as [the call of a built-in function](#the-order-of-evaluation) says: the condition of `boolx` before `bit`. The order of the operands of
   `SET BIT` and `GET BIT` is [above](#the-order-of-the-operands-of-set-bit-and-get-bit); an operand of theirs that is
   a call or a calculation is not compiled yet.
 - `bit-set( )` and `boolx( )` as operands of the bit operators `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` are
@@ -970,7 +972,7 @@ position of one, `bit` a literal, a constant, a data object or a subfield of an 
 evaluated before `bit` is read (`abap.MustBitSet`, `abap.MustBoolx`). `SET BIT` and `GET BIT` take a variable, a
 component or a subfield of type `x` or `xstring` as `byte_string`, `pos` and the `val` of `SET BIT` a data object or a
 subfield of an elementary type, and as the `val` of `GET BIT` a variable, a component or a subfield of an elementary
-type, as statements of kind `set_bit` and `get_bit` (`ZABAP2G_IR`; `abap.MustSetBit`, `abap.MustGetBit`, which set
+type or `DATA( )`, which declares an `i`, as statements of kind `set_bit` and `get_bit` (`ZABAP2G_IR`; `abap.MustSetBit`, `abap.MustGetBit`, which set
 `sy-subrc`). Every cell of `bit_functions.tsv` (155) and `bit_statement.tsv` (743) passes end to end;
 `test/string_functions.test.ts` runs the other kinds of operand, the order of the subfields and the runtime errors.
 

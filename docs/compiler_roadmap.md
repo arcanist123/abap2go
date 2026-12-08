@@ -983,9 +983,12 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         the initial value of its type, `WITH` fills the field or the subfield with one character or, `IN BYTE MODE`, one
         byte, a value of another length ending the program; docs/spec/functions.md, "CLEAR … WITH val". All 417 cells
         of `clear_statement.tsv` pass end to end; `test/clear.test.ts`)
-      - [ ] inline declarations as results of the string statements: `FIND … MATCH COUNT|OFFSET|LENGTH DATA( )`,
+      - [x] inline declarations as results of the string statements: `FIND … MATCH COUNT|OFFSET|LENGTH DATA( )`,
         `SPLIT … INTO DATA( ) …`, `CONCATENATE … INTO DATA( )`, `GET BIT … INTO DATA( )` and the other results that
-        take a declaration
+        take a declaration (2026-12-08: also `REPLACE … REPLACEMENT COUNT|OFFSET|LENGTH DATA( )`; an `i`, a `string` or,
+        in byte mode, an `xstring`, as the keyword documentation gives them, declared for the whole procedure, so a
+        result the statement leaves unchanged keeps its value; `test/string_functions.test.ts`. `RESULTS`,
+        `SUBMATCHES` and `INTO TABLE` wait for tables, `FINAL( )` is the item below)
       - [ ] `CONV` and `EXACT` as an embedded expression of a template (`|{ CONV i( p ) }|`) and as the value of a
         format option (`DECIMALS = CONV i( f )`)
       - [ ] the built-in functions that are not numeric functions inside a calculation: `find( )`, `find_end( )`,

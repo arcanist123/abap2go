@@ -916,6 +916,46 @@ ENDTRY.`));
   });
 });
 
+// The results that take an inline declaration: i for the counts, offsets and lengths and for GET BIT, string or, in
+// byte mode, xstring for CONCATENATE and SPLIT. The variable belongs to the whole method, so in a loop a MATCH OFFSET
+// that finds nothing keeps the value of the round before.
+test("inline declarations as the results of FIND, REPLACE, CONCATENATE, SPLIT and GET BIT", () => {
+  const result = run("clas", classrun(`DATA s TYPE string VALUE \`a,b,c\`.
+DATA x TYPE xstring VALUE 'AABBCC'.
+DATA sep TYPE x LENGTH 1 VALUE 'BB'.
+DATA t TYPE c LENGTH 1.
+FIND ALL OCCURRENCES OF \`,\` IN s MATCH COUNT DATA(cnt) MATCH OFFSET DATA(off) MATCH LENGTH DATA(len).
+DESCRIBE FIELD off TYPE t.
+out->write( |{ cnt } { off } { len } { t }| ).
+REPLACE ALL OCCURRENCES OF \`,\` IN s WITH \`;;\` REPLACEMENT COUNT DATA(rcnt) REPLACEMENT OFFSET DATA(roff)
+  REPLACEMENT LENGTH DATA(rlen).
+DESCRIBE FIELD rlen TYPE t.
+out->write( |{ s } { rcnt } { roff } { rlen } { t }| ).
+CONCATENATE s \`!\` INTO DATA(joined).
+DESCRIBE FIELD joined TYPE t.
+out->write( |{ joined } { t }| ).
+CONCATENATE x x INTO DATA(xjoined) IN BYTE MODE.
+DESCRIBE FIELD xjoined TYPE t.
+out->write( |{ xjoined } { t }| ).
+SPLIT \`a-b-c\` AT \`-\` INTO DATA(p1) DATA(p2).
+DESCRIBE FIELD p2 TYPE t.
+out->write( |[{ p1 }] [{ p2 }] { t }| ).
+SPLIT x AT sep INTO DATA(x1) DATA(x2) IN BYTE MODE.
+DESCRIBE FIELD x2 TYPE t.
+out->write( |{ x1 } { x2 } { t }| ).
+GET BIT 7 OF x INTO DATA(bit).
+DESCRIBE FIELD bit TYPE t.
+out->write( |{ bit } { t }| ).
+DO 2 TIMES.
+  FIND \`b\` IN s MATCH OFFSET DATA(found) MATCH COUNT DATA(fcnt).
+  out->write( |{ found } { fcnt } { sy-subrc }| ).
+  s = \`xyz\`.
+ENDDO.`));
+  assert.deepEqual(result, {
+    stdout: "2 3 1 I\na;;b;;c 2 4 2 I\na;;b;;c! g\nAABBCCAABBCC y\n[a] [b-c] g\nAA CC y\n1 I\n3 1 0\n3 0 4\n",
+  });
+});
+
 test("the order of the operands of FIND and REPLACE: calls and subfields where they stand, expressions waiting", () => {
   // rx( ) raises ZCX_PROBE ("call"); c+o(1), n+o(1) and c+p(1) are beyond their fields; z is 0; bad is no number;
   // big does not fit into an i
