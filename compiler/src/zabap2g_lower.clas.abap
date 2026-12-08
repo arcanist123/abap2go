@@ -210,7 +210,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! CONDENSE, SHIFT, OVERLAY and TRANSLATE ... USING (docs/spec/functions.md, "Moving and exchanging characters"):
     "! the data object a variable, a component or a subfield of type c, n, d, t or string, for SHIFT ... IN BYTE MODE of
     "! type x or xstring; the other operands character-like, byte-like in byte mode, the number of places of SHIFT ...
-    "! BY elementary. The operands are lowered in the order written.
+    "! BY elementary or a calculation of type i. The operands are lowered in the order written.
     CLASS-METHODS characters_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -220,8 +220,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! SET BIT pos OF byte_string [TO val] and GET BIT pos OF byte_string INTO val (docs/spec/functions.md, "Bits"):
     "! byte_string a variable, a component or a subfield of type x or xstring; pos and the val of SET BIT a literal, a
-    "! constant, a data object or a subfield of an elementary type; the val of GET BIT a variable, a component or a
-    "! subfield of an elementary type, or DATA( ), of type i. Other operands are not compiled yet.
+    "! constant, a data object or a subfield of an elementary type, a calculation of type i or a function; the val of
+    "! GET BIT a variable, a component or a subfield of an elementary type, or DATA( ), of type i. Other operands are not
+    "! compiled yet.
     CLASS-METHODS bit_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -698,6 +699,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! arithmetic Source right-recursively: sign* operand [operator Source], where an operand may be ( Source ). The
     "! chain is flattened into signs, operands and operators and grouped again by ABAP's priorities.
     CLASS-METHODS arithmetic
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! A calculation in a numeric expression position of type i (the places of SHIFT, pos and val of SET BIT, pos of
+    "! GET BIT): the arithmetic expression at node as a source of kind calculation and type i, calculated with the i the
+    "! value is converted to; 0 with the findings at the statement when a part is not compiled.
+    CLASS-METHODS int_calculation
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 node      TYPE i
@@ -4858,8 +4870,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                      CHANGING ir = ir context = context ).
         id = statement-variable.
       ELSE.
-        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
-                     CHANGING ir = ir context = context ).
+        IF previous = `BY` AND is_arithmetic( dump = dump node = child ) = abap_true.
+          " the places of SHIFT: a numeric expression position of type i
+          id = int_calculation( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        ELSE.
+          id = source( EXPORTING dump = dump statement = node node = child what = `operand`
+                       CHANGING ir = ir context = context ).
+        ENDIF.
         IF previous = `ONLY`.
           statement-target = id.
         ELSE.
@@ -5240,6 +5257,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-kind = `Target`.
         id = result_target( EXPORTING dump = dump statement = node node = child list = list
                             CHANGING ir = ir context = context ).
+      ELSEIF previous <> `OF` AND is_arithmetic( dump = dump node = child ) = abap_true.
+        " pos and the val of SET BIT: numeric expression positions of type i
+        id = int_calculation( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
       ELSE.
         id = source( EXPORTING dump = dump statement = node node = child what = `operand`
                      CHANGING ir = ir context = context ).
@@ -5272,9 +5292,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDCASE.
       ENDIF.
       CASE operand-kind.
-        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
+        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`
+            OR `calculation` OR `string_function`.
         WHEN OTHERS.
-          message = |{ text }: an operand that is not a data object is not compiled yet|.
+          message = |{ text }: an operand that is not a data object, a calculation or a function is not compiled yet|.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
           RETURN.
       ENDCASE.
@@ -7414,6 +7435,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF function_name( dump = dump node = node ) IS NOT INITIAL.
       arithmetic = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD int_calculation.
+    DATA calculation TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    calculation-expression = arithmetic( EXPORTING dump = dump statement = statement node = node
+                                         CHANGING ir = ir context = context ).
+    IF calculation-expression <> 0.
+      calculation-kind = `calculation`.
+      calculation-type = `i`.
+      id = zabap2g_ir=>add_source( EXPORTING source = calculation CHANGING ir = ir ).
     ENDIF.
   ENDMETHOD.
 

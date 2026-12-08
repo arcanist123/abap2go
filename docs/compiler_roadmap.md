@@ -1006,9 +1006,12 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         type `int8` and `decfloat34` per the keyword documentation, so the calculation is calculated in that type, as
         `days` and `hours` are in `i`: `minutes = k * 50000000` beyond the range of `i` and `seconds = k / 3` with its
         fraction; `test/string_functions.test.ts`)
-      - [ ] a calculation or a function in the numeric expression positions of `SHIFT … BY num PLACES` and of
+      - [x] a calculation or a function in the numeric expression positions of `SHIFT … BY num PLACES` and of
         `SET BIT` and `GET BIT` (`bitpos`, `val`), which the keyword documentation makes numeric expression positions
-        of type `i`
+        of type `i` (2026-12-08: calculated with the `i` the value is converted to, as the numbers of `FIND` and the
+        functions are, after the subfields of the statement, so a subfield out of range comes before an overflow;
+        `strlen( )` and the other numeric functions as calculations, `find( )` and the other functions of a numeric
+        result also alone in `SET BIT` and `GET BIT`; `test/string_functions.test.ts`)
       - [ ] a template as an operand of a calculation or of a numeric function (`|12| + 1`, `abs( |12| )`)
       - [ ] `WRITE` of a `string` declared inline (``DATA(v) = `abc`. WRITE v.``)
       - forms the definition above did not name, part of the milestone since 2026-12-08:

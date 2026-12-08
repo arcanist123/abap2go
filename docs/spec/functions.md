@@ -953,7 +953,9 @@ Every subfield of the statement is checked before anything is converted or check
 `CX_SY_RANGE_OUT_OF_BOUNDS` even where `pos` is not a number, is 0 or is beyond the bits. Of two subfields beyond their
 fields, the one checked first is that of the sources, in the order written, then that of the target: for `SET BIT`
 `pos`, then `val`, then `byte_string` (the target, although it is written before `val`); for `GET BIT` `pos`, then
-`byte_string`, then `val`. Then `pos` and `val` are converted and checked as above.
+`byte_string`, then `val`. A calculation as `pos` or `val` (a numeric expression position of type `i`) is calculated
+after every subfield, its own operands included, so a subfield beyond its field comes before an overflow of the
+calculation. Then `pos` and `val` are converted and checked as above.
 
 ### Open points
 
@@ -961,7 +963,7 @@ fields, the one checked first is that of the sources, in the order written, then
   part of the cells; the declaration (an `i`) is run by `test/string_functions.test.ts`. The arguments of `bit-set`
   and `boolx` are evaluated as [the call of a built-in function](#the-order-of-evaluation) says: the condition of `boolx` before `bit`. The order of the operands of
   `SET BIT` and `GET BIT` is [above](#the-order-of-the-operands-of-set-bit-and-get-bit); an operand of theirs that is
-  a call or a calculation is not compiled yet.
+  a method call is not compiled yet.
 - `bit-set( )` and `boolx( )` as operands of the bit operators `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` are
   specified with those operators.
 
