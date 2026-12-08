@@ -130,8 +130,9 @@ the patch has it at once. Checks for invalid code are no longer waiting PRs: the
 
 `@abaplint/core` is pinned to an upstream release, and while abap2go needs PRs the release does not contain,
 `patch-package` applies `patches/@abaplint+core+<version>.patch` on `npm install` (the `postinstall` hook). Without
-such PRs there is no patch, and `package.json` has neither the hook nor `patch-package`. `scripts/abaplint-patch.sh <abaplint checkout>` builds that patch: it checks out the release tag in
-a scratch worktree and merges into it
+such PRs there is no patch, and `package.json` has neither the hook nor `patch-package`. `scripts/abaplint-patch.sh` builds that patch: it clones abaplint into a scratch directory (or, given a
+local abaplint checkout as its argument, uses that to save the download), checks out the release tag in a scratch
+worktree and merges into it
 
 1. every upstream PR by the author that the release does not contain: open (draft or not), or merged but not
    released, in PR number order, fetched from `abaplint/abaplint`; a merged one as its commit on `main`, then

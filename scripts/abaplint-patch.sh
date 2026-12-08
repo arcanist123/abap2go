@@ -3,27 +3,35 @@
 # abaplint PR by the abap2go author that the release does not contain yet (open PRs, and merged PRs that are
 # not released), plus the open waiting PRs on the author's fork (fixes that need the code of an open upstream PR
 # and so cannot go upstream yet, see docs/abaplint_roadmap.md, "Waiting PRs on the fork"). Each one is merged into
-# a scratch worktree of the abaplint checkout, so the checkout itself is left alone. The upstream PRs are merged
+# a scratch worktree of a throwaway clone of abaplint, or of the given abaplint checkout, which then only saves
+# downloading the history and is otherwise left alone. The upstream PRs are merged
 # first, then the waiting PRs in the order they were opened. A PR listed in patches/abaplint-skipped.txt is left
 # out. When both lists come out empty, the patch and the list are deleted, and package.json needs neither the
 # postinstall hook nor patch-package; when a patch is needed again, add them back.
 #
-# usage: scripts/abaplint-patch.sh <abaplint checkout> [<version>]
+# usage: scripts/abaplint-patch.sh [<abaplint checkout>] [<version>]
+#   <abaplint checkout> is optional: without it the script clones abaplint into its scratch directory.
 #   <version> defaults to the @abaplint/core version in package.json; to move to a newer release,
 #   set it in package.json first (exact version), run npm install, then run this script.
 # needs: git, gh, node, npm
 set -e
 author=arcanist123
 root=$(cd "$(dirname "$0")/.." && pwd)
-repo=$(cd "$1" && pwd)
-version=${2:-$(cd "$root" && node -p "require('./package.json').dependencies['@abaplint/core']")}
 work=$(mktemp -d)
-trap 'git -C "$repo" worktree remove --force "$work/abl" 2>/dev/null; rm -rf "$work"' EXIT
+repo=
+if [ -n "$1" ] && [ -d "$1" ]; then repo=$(cd "$1" && pwd); shift; fi
+version=${1:-$(cd "$root" && node -p "require('./package.json').dependencies['@abaplint/core']")}
+trap '[ -z "$repo" ] || git -C "$repo" worktree remove --force "$work/abl" 2>/dev/null; rm -rf "$work"' EXIT
 
 # whether patches/abaplint-skipped.txt names the PR, as the first word of a line
 skipped() { grep -qE "^$1([[:space:]]|$)" "$root/patches/abaplint-skipped.txt"; }
 
 upstream=https://github.com/abaplint/abaplint.git
+if [ -z "$repo" ]; then
+  # blobless: the full commit history (to merge PRs and test ancestry), file contents fetched as needed
+  git clone -q --bare --filter=blob:none "$upstream" "$work/clone"
+  repo=$work/clone
+fi
 git -C "$repo" fetch -q "$upstream" --tags
 git -C "$repo" worktree add -q --detach "$work/abl" "v$version"
 cd "$work/abl/packages/core"
