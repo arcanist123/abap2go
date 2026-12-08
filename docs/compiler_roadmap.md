@@ -1002,7 +1002,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         only the functions of a numeric result are operands of a calculation in ABAP; those of a character-like
         result and `boolc( )` and `xsdbool( )` are not, which abaplint does not report, arcanist123/abaplint#109;
         invalid code, so not checked here)
-      - [ ] a calculation as `minutes` or `seconds` of `utclong_add( )`
+      - [x] a calculation as `minutes` or `seconds` of `utclong_add( )` (2026-12-08: numeric expression positions of
+        type `int8` and `decfloat34` per the keyword documentation, so the calculation is calculated in that type, as
+        `days` and `hours` are in `i`: `minutes = k * 50000000` beyond the range of `i` and `seconds = k / 3` with its
+        fraction; `test/string_functions.test.ts`)
       - [ ] a calculation or a function in the numeric expression positions of `SHIFT … BY num PLACES` and of
         `SET BIT` and `GET BIT` (`bitpos`, `val`), which the keyword documentation makes numeric expression positions
         of type `i`

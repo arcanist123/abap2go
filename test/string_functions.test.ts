@@ -1415,18 +1415,37 @@ out->write( |{ w }| ).`));
   });
 });
 
-test("utclong_add( ): a calculation as minutes or seconds is not compiled yet", () => {
-  const result = run("prog", `REPORT zprobe.
-DATA u TYPE utclong.
-DATA k TYPE i.
-
-START-OF-SELECTION.
-  u = utclong_add( val = u minutes = k + 1 ).
-  u = utclong_add( val = u seconds = k * 2 ).`);
-  assert.equal(result.stdout, undefined);
-  const refused = result.refused ?? "";
-  assert.match(refused, /:6:\d+: k \+ 1: a calculation as the minutes of utclong_add\( \) is not compiled yet/);
-  assert.match(refused, /:7:\d+: k \* 2: a calculation as the seconds of utclong_add\( \) is not compiled yet/);
+// minutes and seconds are numeric expression positions of type int8 and decfloat34 (keyword documentation,
+// "utclong_add"): a calculation there is calculated in int8 or decfloat34, so 60 * 50000000 minutes do not overflow
+// and 1 / 3 seconds keep their fraction, rounded to seven decimals
+test("utclong_add( ): a calculation as minutes is calculated as int8, as seconds as decfloat34", () => {
+  const result = run("clas", classrun(`DATA u TYPE utclong.
+DATA w TYPE utclong.
+DATA k TYPE i VALUE 60.
+DATA one TYPE i VALUE 1.
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '1.25'.
+DATA hs TYPE string VALUE \`2024-02-29 12:00:00\`.
+u = hs.
+w = utclong_add( val = u minutes = k * 50000000 ).
+out->write( |{ w }| ).
+w = utclong_add( val = u seconds = one / 3 ).
+out->write( |{ w }| ).
+w = utclong_add( val = u seconds = one / 4 + p * 2 minutes = - k * 24 ).
+out->write( |{ w }| ).
+w = utclong_add( val = u seconds = 2 / 3 * 3 ).
+out->write( |{ w }| ).
+w = utclong_add( val = u minutes = 7 / 2 ).
+out->write( |{ w }| ).
+TRY.
+    w = utclong_add( val = u minutes = k * 50000000 * 1000 ).
+    out->write( |{ w }| ).
+  CATCH cx_sy_arithmetic_overflow.
+    out->write( \`overflow\` ).
+ENDTRY.`));
+  assert.deepEqual(result, {
+    stdout: "7728-02-19 20:00:00.0000000\n2024-02-29 12:00:00.3333333\n2024-02-28 12:00:02.7500000\n"
+      + "2024-02-29 12:00:02.0000000\n2024-02-29 12:04:00.0000000\noverflow\n",
+  });
 });
 
 test("the search, count and distance functions and utclong_diff( ) as operands of a calculation", () => {
