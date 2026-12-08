@@ -64,7 +64,6 @@ lv_r = ipow( base = lv_a exp = 10 ).
 ASSERT lv_r = 1024.
 
 *** decfloat16: abs, sign, ceil, floor, trunc, frac, round with dec and prec, nmax and nmin
-* waits: the built-in function sign( )
 DATA lv_a TYPE decfloat16.
 DATA lv_b TYPE decfloat16.
 DATA lv_r TYPE decfloat16.
@@ -97,7 +96,6 @@ lv_r = nmin( val1 = lv_a val2 = lv_b ).
 ASSERT lv_r = -3.
 
 *** decfloat34: abs, sign, ceil, floor, trunc, frac, round with dec and prec, nmax and nmin
-* waits: the built-in function sign( )
 DATA lv_a TYPE decfloat34.
 DATA lv_b TYPE decfloat34.
 DATA lv_r TYPE decfloat34.
@@ -236,7 +234,6 @@ lv_a = '-0.01'.
 ASSERT lv_a < 0.
 
 *** decfloat16: ADD, SUBTRACT, MULTIPLY, DIVIDE and +=, -=, *=, /=
-* waits: ADD, SUBTRACT, MULTIPLY, DIVIDE
 DATA lv_r TYPE decfloat16.
 lv_r = 10.
 ADD '2.5' TO lv_r.
@@ -257,7 +254,6 @@ lv_r /= 4.
 ASSERT lv_r = '1.953125'.
 
 *** decfloat34: ADD, SUBTRACT, MULTIPLY, DIVIDE and +=, -=, *=, /=
-* waits: ADD, SUBTRACT, MULTIPLY, DIVIDE
 DATA lv_r TYPE decfloat34.
 lv_r = 10.
 ADD '2.5' TO lv_r.
@@ -314,7 +310,6 @@ lv_r = lv_a / lv_b.
 ASSERT lv_r = 0.
 
 *** decfloat16: string templates: DECIMALS, STYLE = SIMPLE, NUMBER = RAW, trailing zeros, large and small values
-* waits: format options of string templates
 DATA lv_a TYPE decfloat16.
 lv_a = '-1234.5'.
 ASSERT |{ lv_a DECIMALS = 2 }| = `-1234.50`.
@@ -328,7 +323,6 @@ lv_a = '1E-10'.
 ASSERT |{ lv_a }| = `0.0000000001`.
 
 *** decfloat34: string templates: DECIMALS, STYLE = SIMPLE, NUMBER = RAW, trailing zeros, large and small values
-* waits: format options of string templates
 DATA lv_a TYPE decfloat34.
 lv_a = '-1234.5'.
 ASSERT |{ lv_a DECIMALS = 2 }| = `-1234.50`.

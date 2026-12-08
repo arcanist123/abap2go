@@ -123,7 +123,6 @@ lv_p16 = lv_n20.
 ASSERT lv_p16 = '12345678901234567890'.
 
 *** arithmetic: calculation type p, the result rounded into i, the left end cut off in n
-* waits: ADD, SUBTRACT, MULTIPLY, DIVIDE
 DATA lv_n3 TYPE n LENGTH 3.
 DATA lv_n5 TYPE n LENGTH 5.
 DATA lv_n20 TYPE n LENGTH 20.
@@ -185,7 +184,6 @@ ENDTRY.
 ASSERT lv_caught = abap_true.
 
 *** compare with i, p, f, a string of the same digits, BETWEEN and CO
-* waits: CO in conditions
 DATA lv_n TYPE n LENGTH 5 VALUE '00010'.
 DATA lv_p TYPE p LENGTH 10 DECIMALS 2 VALUE '10.5'.
 DATA lv_f TYPE f VALUE '9.5'.
@@ -276,7 +274,6 @@ LOOP AT lt INTO ls WHERE k = 'x10'.
 ENDLOOP.
 
 *** string templates
-* waits: format options of string templates
 DATA lv_n TYPE n LENGTH 5 VALUE '00123'.
 DATA lv_n3 TYPE n LENGTH 3 VALUE '012'.
 ASSERT |[{ lv_n }]| = `[00123]`.

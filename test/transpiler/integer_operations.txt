@@ -28,7 +28,6 @@ lv_r = lv_a MOD lv_b.
 ASSERT lv_r = 1.
 
 *** **, ipow, abs, sign, nmax and nmin
-* waits: the built-in function sign( )
 DATA lv_a TYPE i.
 DATA lv_r TYPE i.
 lv_a = 2.
@@ -162,7 +161,6 @@ lv_r = ''.
 ASSERT lv_r = 0.
 
 *** to c with the sign last, string, f, p, decfloat34, and to a short n
-* waits: format options of string templates
 DATA lv_a TYPE i VALUE -15.
 DATA lv_c TYPE c LENGTH 6.
 DATA lv_n TYPE n LENGTH 4.
@@ -186,7 +184,6 @@ lv_n = lv_a.
 ASSERT lv_n = '3456'.
 
 *** string templates: DECIMALS, WIDTH, NUMBER = RAW, STYLE = SIMPLE, SIGN = LEFT, ALIGN = LEFT, PAD
-* waits: format options of string templates
 DATA lv_a TYPE i VALUE -1234.
 ASSERT |{ lv_a }| = `-1234`.
 ASSERT |{ lv_a DECIMALS = 2 }| = `-1234.00`.

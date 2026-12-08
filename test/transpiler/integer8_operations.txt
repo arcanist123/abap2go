@@ -25,7 +25,6 @@ lv_r = lv_a / lv_b.
 ASSERT lv_r = -4.
 
 *** sign, nmax and nmin above 2^53
-* waits: the built-in function sign( )
 DATA lv_a TYPE int8.
 DATA lv_b TYPE int8.
 DATA lv_r TYPE int8.
@@ -55,7 +54,6 @@ ASSERT lv_a > lv_c.
 ASSERT NOT lv_a = lv_c.
 
 *** ADD, SUBTRACT, MULTIPLY, DIVIDE and +=, -=, *=, /= above 2^53
-* waits: ADD, SUBTRACT, MULTIPLY, DIVIDE
 DATA lv_r TYPE int8.
 lv_r = 9007199254740990.
 ADD 3 TO lv_r.
@@ -164,7 +162,6 @@ lv_r = ''.
 ASSERT lv_r = 0.
 
 *** to c with the sign last, string, p, decfloat34 and f above 2^53
-* waits: format options of string templates
 DATA lv_a TYPE int8.
 DATA lv_c TYPE c LENGTH 24.
 DATA lv_s TYPE string.
@@ -184,7 +181,6 @@ lv_f = lv_a.
 ASSERT |{ lv_f STYLE = SCIENTIFIC }| = `-9.007199254740992E+15`.
 
 *** string templates: WIDTH, NUMBER = RAW, above 2^53
-* waits: format options of string templates
 DATA lv_a TYPE int8 VALUE -1234.
 ASSERT |{ lv_a }| = `-1234`.
 ASSERT |[{ lv_a WIDTH = 8 }]| = `[-1234   ]`.

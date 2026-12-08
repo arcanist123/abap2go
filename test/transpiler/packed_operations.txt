@@ -79,7 +79,6 @@ lv_a = '-0.01'.
 ASSERT lv_a < 0.
 
 *** ADD, SUBTRACT, MULTIPLY, DIVIDE and +=, -=, *=, /=, rounded after each step
-* waits: ADD, SUBTRACT, MULTIPLY, DIVIDE
 DATA lv_r TYPE p LENGTH 8 DECIMALS 2.
 lv_r = '10.00'.
 ADD '2.5' TO lv_r.
