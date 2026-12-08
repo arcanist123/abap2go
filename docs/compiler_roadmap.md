@@ -942,6 +942,11 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
       `sy-langu` and `sy-mandt`, which are not compiled as operands. `test/describe.test.ts` runs the order, inline
       declarations and the bounds of subfields, `test/ddic.test.ts` a data object of every dictionary type through a
       data element and a domain
+    - [ ] decide the 5 cells of `DESCRIBE FIELD` of `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and `sy-mandt`.
+      The milestone names only `sy-index`, `sy-fdpos` and `sy-subrc`, but its exit criterion wants every cell to run
+      end to end. Either `DESCRIBE FIELD` takes these system fields by their type only, without reading their values
+      (small, closes the cells and this step), or they stay refused until system fields are in scope, which keeps
+      this step open
 11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
 
 ## The compiler (status 2026-11-28)
