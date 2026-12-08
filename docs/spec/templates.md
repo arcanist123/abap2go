@@ -1,7 +1,7 @@
 # String templates
 
 The string template part of the output formatting table of the rule-table specification
-([compiler_roadmap.md](../compiler_roadmap.md), milestone 1, step 4): the text a string template `|…|` gives for
+([compiler_history.md](../compiler_history.md), milestone 1, step 4): the text a string template `|…|` gives for
 its literal parts and for an embedded expression `{ x }` of each elementary kind, with and without format options,
 and the chaining operator `&&`. The structure follows the ABAP keyword documentation, *String Templates*, *Embedded
 Expressions* and *Formatting Options*.
@@ -31,7 +31,7 @@ The special values in templates are specified in
 arithmetic expressions in [calculation.md](calculation.md) (calculation type, 77 cells of
 `calculation_contexts.tsv`). The runtime has what is specified here (`runtime/go/abap/template.go`,
 `template_number.go`, `template_text.go`, `template_session.go`), and the compiler compiles string templates
-([compiler_roadmap.md](../compiler_roadmap.md), step 7).
+([compiler_history.md](../compiler_history.md), milestone 1, step 7).
 
 `WRITE` takes strings only ([compiler_roadmap.md](../compiler_roadmap.md), "Purpose"), so string templates are
 where a program formats a value. The user settings that the options follow are given in
@@ -51,7 +51,7 @@ where a program formats a value. The user settings that the options follow are g
   value of each format (the numbering differs between options: `D_ISO` is 2, `T_ISO` is 1), the type the data
   object is converted to (`i`, `OUTPUTSTYLE` for `STYLE`), and what a value that names no format does. That value is
   known only at run time, so it has cells of its own. The same holds for `escape( … format = … )`
-  ([compiler_roadmap.md](../compiler_roadmap.md), `spec/functions.md`).
+  ([compiler_history.md](../compiler_history.md), `spec/functions.md`).
 
 ## Literal parts
 

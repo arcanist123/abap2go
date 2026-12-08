@@ -1,6 +1,6 @@
 # The bootstrap subset
 
-**Set 2026-12-04**, step 1 of "The self-hosted compiler" in [compiler_roadmap.md](compiler_roadmap.md). This is the
+**Set 2026-12-04**, step 1 of "The self-hosted compiler" in [compiler_history.md](compiler_history.md). This is the
 ABAP that the source of the compiler written in ABAP may use. The compiler is written in this subset, ran on the
 open-abap transpiler until abap2go compiled it, and compiles itself since 2026-12-06 (below, "The seed"). abap2go has to compile the subset and
 nothing more before the fixed point, so every item below costs work in the runtime, the dump and the compiler, and

@@ -10,7 +10,7 @@ import { BuildError } from "../src/errors";
 import { tmp } from "./harness";
 
 // The compiler written in ABAP (compiler/), built from its seed (compiler/seed), "The self-hosted compiler" in
-// docs/compiler_roadmap.md. What it writes for each root below, the Go source or the
+// docs/compiler_history.md. What it writes for each root below, the Go source or the
 // refusal, is kept in test/abap_compiler/<case>.txt, as the TypeScript compiler it replaced wrote it. After a change
 // of the compiler, `UPDATE_GOLDEN=1 npm test` rewrites the files; read what it changed.
 
