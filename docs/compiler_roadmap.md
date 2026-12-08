@@ -965,7 +965,9 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         operand of `&&` other than the last they were refused (2026-12-08: their text is passed, and the chain is
         found also where abaplint puts the condition and `&&` in one Source; `test/operators.test.ts`)
       - [ ] `COMPUTE` and `COMPUTE EXACT`: the statement is not compiled, though abaplint types it since 2.120.125
-      - [ ] the chained assignment `a = b = c.`
+      - [x] the chained assignment `a = b = c.` (2026-12-08: the source assigned to the last target, then each target
+        the target after it, from right to left, converted at each step as the keyword documentation describes;
+        elementary fields only, an inline declaration refused; `test/move.test.ts`)
       - [ ] `CLEAR` of a subfield (`CLEAR c+1(2).`) and `CLEAR … WITH val`
       - [ ] inline declarations as results of the string statements: `FIND … MATCH COUNT|OFFSET|LENGTH DATA( )`,
         `SPLIT … INTO DATA( ) …`, `CONCATENATE … INTO DATA( )`, `GET BIT … INTO DATA( )` and the other results that

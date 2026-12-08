@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:6:1: s: a structure is compiled only as a whole in moves and CLEAR yet

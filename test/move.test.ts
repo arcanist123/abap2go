@@ -83,3 +83,44 @@ START-OF-SELECTION.
   WRITE / |{ i }/{ p }/[{ c }]/[{ s }]|.`);
   assert.equal(result.stdout, "0/0.00/[]/[]\n", JSON.stringify(result));
 });
+
+// target1 = target2 = ... = source: per the ABAP keyword documentation the source is assigned to the last target,
+// then each target takes the target after it, from right to left, converted again at each step
+test("multiple assignment", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA s1 TYPE string.
+DATA s2 TYPE string.
+DATA s3 TYPE string.
+DATA s TYPE string.
+DATA c3 TYPE c LENGTH 3.
+DATA c6 TYPE c LENGTH 6 VALUE 'abcdef'.
+DATA n TYPE n LENGTH 4.
+DATA i TYPE i.
+DATA p TYPE p LENGTH 8 DECIMALS 2.
+TYPES BEGIN OF ty_st.
+TYPES a TYPE i.
+TYPES t TYPE string.
+TYPES END OF ty_st.
+DATA st TYPE ty_st.
+DATA p1 TYPE p LENGTH 8 DECIMALS 1.
+DATA i2 TYPE i.
+DATA t TYPE string VALUE \`2.45\`.
+
+START-OF-SELECTION.
+  s3 = s2 = s1 = \`Hugo\`.
+  WRITE / |{ s1 } { s2 } { s3 }|.
+  s = c3 = 'abcdef'.
+  WRITE / s.
+  s = n = i = 42.
+  WRITE / s.
+  i = p = '2.51'.
+  WRITE / |{ p } { i }|.
+  s = c6+1(2) = st-t = \`xy\`.
+  WRITE / |{ c6 } { s } { st-t }|.
+  st-a = i = 7.
+  WRITE / |{ st-a }|.
+  " i2 takes p1 after its rounding to 2.5, so 3, where i2 = t alone would be 2
+  i2 = p1 = t.
+  WRITE / |{ p1 } { i2 }|.`);
+  assert.deepEqual(result, { stdout: "Hugo Hugo Hugo\nabc\n0042\n2.51 3\naxydef xy xy\n7\n2.5 3\n" });
+});
