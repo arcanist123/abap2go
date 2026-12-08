@@ -85,3 +85,34 @@ START-OF-SELECTION.
     stdout: "[X]\nboolc of false has length 1\n[X]\ncompared\n[X][ ]\n[]\n",
   });
 });
+
+test("boolc( ) and xsdbool( ) as arguments of functions and operands of &&", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA c TYPE c LENGTH 4 VALUE 'abcd'.
+DATA s TYPE string.
+DATA k TYPE i.
+
+START-OF-SELECTION.
+  s = to_upper( boolc( c CS 'B' ) ).
+  WRITE / |[{ s }]|.
+  s = to_lower( boolc( c CS 'x' ) ).
+  WRITE / |[{ s }]|.
+  s = condense( xsdbool( c CO 'x' ) ).
+  WRITE / |[{ s }]|.
+  s = condense( val = boolc( c CO 'x' ) del = \`\` ).
+  WRITE / |[{ s }]|.
+  k = strlen( boolc( 1 = 2 ) ).
+  s = k.
+  WRITE / s.
+  k = strlen( xsdbool( 1 = 2 ) ).
+  s = k.
+  WRITE / s.
+  s = repeat( val = xsdbool( 1 = 1 ) occ = 3 ).
+  WRITE / s.
+  s = boolc( 1 = 2 ) && \`a\` && xsdbool( 1 = 2 ) && \`b\` && xsdbool( 1 = 1 ).
+  WRITE / |[{ s }]|.`);
+  assert.deepEqual(result, {
+    // the c of length 1 of xsdbool( ) loses its trailing blank where a string is taken, the string of boolc( ) keeps it
+    stdout: "[X]\n[ ]\n[]\n[ ]\n1\n0\nXXX\n[ abX]\n",
+  });
+});
