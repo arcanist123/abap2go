@@ -283,6 +283,11 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
 5. [ ] `COMPUTE` with a multiple assignment, `COMPUTE x = y = 3.`, does not parse (found 2026-12-08, not raised yet):
    the keyword documentation ("COMPUTE") allows it without `EXACT`, the statement matching only `Target = Source`.
    `test/move.test.ts` expects the parser error until the fix is in the patch
+6. [ ] [arcanist123/abaplint#110](https://github.com/arcanist123/abaplint/issues/110) `final(len) = 'xy'.` and
+   `data(len) = 'xy'.`, where a data object called `final` or `data` and a data object `len` exist, are expected to
+   be subfield accesses (keyword documentation, "FINAL, Inline Declaration for Immutable Variables" and "DATA, Inline
+   Declaration"); the parser reads them as `InlineData` and the check reports `Variable name "len" already defined`.
+   Found 2026-12-08 with compiler step 11 (`FINAL( )`)
 
 Looked at and found nothing else rejected: a sample of the other built-in functions of milestone 1, the string and byte
 processing statements, `DESCRIBE FIELD`, the string, byte and bit operators and the template options which read the
