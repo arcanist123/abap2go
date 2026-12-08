@@ -1218,6 +1218,11 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING name          TYPE string
       RETURNING VALUE(result) TYPE abap_bool.
 
+    "! Whether a built-in function, lower case, is one that string_function lowers.
+    CLASS-METHODS is_string_function
+      IMPORTING name          TYPE string
+      RETURNING VALUE(result) TYPE abap_bool.
+
     "! The name of the function or method a node calls and nothing else, f( ... ) alone, lower case; "" for none.
     CLASS-METHODS call_name
       IMPORTING dump        TYPE zabap2g_dump=>ty_dump
@@ -3664,6 +3669,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = 0.
     name = function_name( dump = dump node = node ).
     IF name IS INITIAL.
+      " a function that is no numeric function: an operand of the calculation, computed ahead as a source
+      name = call_name( dump = dump node = node ).
+      IF is_string_function( name ) = abap_true.
+        param = string_function( EXPORTING dump = dump statement = statement node = node name = name
+                                 CHANGING ir = ir context = context ).
+        IF param <> 0.
+          id = operand_expression( EXPORTING source = param CHANGING ir = ir ).
+        ENDIF.
+        RETURN.
+      ENDIF.
       text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
       message = |{ text }: method calls are not compiled in arithmetic expressions yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
@@ -6833,17 +6848,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     name = call_name( dump = dump node = inner ).
-    CASE name.
-      WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
-          OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
-          OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
-            OR `shift_right` OR `translate` OR `segment` OR `find_end` OR `find_any_of` OR `find_any_not_of`
-            OR `count` OR `count_any_of` OR `count_any_not_of` OR `escape` OR `utclong_add` OR `utclong_diff`
-            OR `utclong_current`.
-        id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
-                              CHANGING ir = ir context = context ).
-        RETURN.
-    ENDCASE.
+    IF is_string_function( name ) = abap_true.
+      id = string_function( EXPORTING dump = dump statement = statement node = inner name = name
+                            CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
     IF lines( children ) = 5 AND is_constructor( dump = dump children = children index = 1 ) = abap_true.
       id = constructor( EXPORTING dump = dump statement = statement children = children index = 1
                         CHANGING ir = ir context = context ).
@@ -7417,6 +7426,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF floating_point( name ) = abap_false.
           name = ``.
         ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD is_string_function.
+    CASE name.
+      WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
+          OR `distance` OR `substring` OR `substring_from` OR `substring_after` OR `substring_before`
+          OR `substring_to` OR `repeat` OR `reverse` OR `insert` OR `condense` OR `shift_left`
+          OR `shift_right` OR `translate` OR `segment` OR `find_end` OR `find_any_of` OR `find_any_not_of`
+          OR `count` OR `count_any_of` OR `count_any_not_of` OR `escape` OR `utclong_add` OR `utclong_diff`
+          OR `utclong_current`.
+        result = abap_true.
+      WHEN OTHERS.
+        result = abap_false.
     ENDCASE.
   ENDMETHOD.
 

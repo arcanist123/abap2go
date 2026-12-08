@@ -993,9 +993,15 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         format option (`DECIMALS = CONV i( f )`) (2026-12-08: computed ahead of the template as other conversions are,
         then formatted as a data object of their type, with or without options; `test/templates.test.ts`. `CONV #( )`
         in a template has no type to derive and is a syntax error)
-      - [ ] the built-in functions that are not numeric functions inside a calculation: `find( )`, `find_end( )`,
+      - [x] the built-in functions that are not numeric functions inside a calculation: `find( )`, `find_end( )`,
         `find_any_of( )`, `count( )`, `distance( )`, `utclong_diff( )`, … as an operand of `+`, `*`, … (`i = find( val
         = s sub = 'b' ) + 1.`); alone as a source, in a comparison, in a template and as an argument they compile
+        (2026-12-08: a call of a function the string functions compile is an operand of a calculation, computed ahead
+        as a source and calculated as a data object of the type of its result, also inside numeric functions, in
+        conditions, `DO n TIMES`, templates and numeric arguments; `test/string_functions.test.ts`. As far as we know,
+        only the functions of a numeric result are operands of a calculation in ABAP; those of a character-like
+        result and `boolc( )` and `xsdbool( )` are not, which abaplint does not report, arcanist123/abaplint#109;
+        invalid code, so not checked here)
       - [ ] a calculation as `minutes` or `seconds` of `utclong_add( )`
       - [ ] a calculation or a function in the numeric expression positions of `SHIFT … BY num PLACES` and of
         `SET BIT` and `GET BIT` (`bitpos`, `val`), which the keyword documentation makes numeric expression positions
