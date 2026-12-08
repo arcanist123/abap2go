@@ -1,0 +1,17 @@
+# The cells of ../bit_expression.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
+# line for line, those that differ. Remove a line once its cell passes.
+passes	946
+BIT-NOT BIT-NOT a	a=x1[3C]	xstring	3C
+BIT-NOT BIT-NOT BIT-NOT a	a=x1[3C]	xstring	C3
+BIT-NOT BIT-NOT a	a=x2[F0F0]	xstring	F0F0
+BIT-NOT BIT-NOT BIT-NOT a	a=x2[F0F0]	xstring	0F0F
+BIT-NOT BIT-NOT a	a=x4[0123ABCD]	xstring	0123ABCD
+BIT-NOT BIT-NOT BIT-NOT a	a=x4[0123ABCD]	xstring	FEDC5432
+BIT-NOT BIT-NOT a	a=xstring[]	xstring	
+BIT-NOT BIT-NOT BIT-NOT a	a=xstring[]	xstring	
+BIT-NOT BIT-NOT a	a=xstring[0F]	xstring	0F
+BIT-NOT BIT-NOT BIT-NOT a	a=xstring[0F]	xstring	F0
+BIT-NOT BIT-NOT a	a=xstring[55AA55]	xstring	55AA55
+BIT-NOT BIT-NOT BIT-NOT a	a=xstring[55AA55]	xstring	AA55AA
+BIT-NOT BIT-NOT a	a=xstring[FF00FF00FF]	xstring	FF00FF00FF
+BIT-NOT BIT-NOT BIT-NOT a	a=xstring[FF00FF00FF]	xstring	00FF00FF00

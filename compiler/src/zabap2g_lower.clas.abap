@@ -638,6 +638,59 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! bit_function of the children of a Source that stand for the call: the name's tokens, the parenthesis and the
+    "! arguments, up to the closing parenthesis; text is the call, for the findings.
+    CLASS-METHODS bit_function_of
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                children  TYPE zabap2g_ir=>ty_ids
+                text      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! Whether the Source at node is a bit expression: one with BIT-AND, BIT-OR or BIT-XOR, or BIT-NOT before its
+    "! first operand, also inside parentheses.
+    CLASS-METHODS is_bit_expression
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                node       TYPE i
+      RETURNING VALUE(bit) TYPE abap_bool.
+
+    "! The bit expression at node (docs/spec/functions.md, "Bit expressions") as a source of kind bit_expression and
+    "! type xstring, its expression a tree of the operators BIT-NOT, BIT-AND, BIT-XOR and BIT-OR by their priorities;
+    "! 0 with the findings at the statement when a part is not compiled. abaplint parses it as an arithmetic Source,
+    "! right-recursively: BIT-NOT* operand [operator Source], an operand ( Source ) or bit-set( ) and boolx( ) as tokens
+    "! of the Source; the chain is flattened and grouped again, as arithmetic does.
+    CLASS-METHODS bit_expression
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The chain of the bit expression at node, flattened into items: not for each BIT-NOT, operand with the
+    "! expression of an operand (a group in parentheses as its tree), operator with BIT-AND, BIT-OR or BIT-XOR. false
+    "! with a finding when a part is not compiled.
+    CLASS-METHODS bit_items
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+                items     TYPE ty_items
+      RETURNING VALUE(ok) TYPE abap_bool.
+
+    "! The items from position on grouped by the priorities of the bit operators, as rows of the expressions: level 1
+    "! BIT-OR, 2 BIT-XOR, 3 BIT-AND, 4 BIT-NOT and the operands. Binary operators group from left to right; position
+    "! ends after the items taken.
+    CLASS-METHODS bit_tree
+      IMPORTING items     TYPE ty_items
+                level     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                position  TYPE i
+      RETURNING VALUE(id) TYPE i.
+
     "! The number of NOT in front of a relational expression or a parenthesized condition.
     CLASS-METHODS leading_nots
       IMPORTING dump         TYPE zabap2g_dump=>ty_dump
@@ -3011,11 +3064,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD bit_function.
     DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA text TYPE string.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    id = bit_function_of( EXPORTING dump = dump statement = statement children = children text = text
+                          CHANGING ir = ir context = context ).
+  ENDMETHOD.
+
+  METHOD bit_function_of.
     DATA child TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA word TYPE string.
     DATA parameter_name TYPE string.
-    DATA text TYPE string.
     DATA message TYPE string.
     DATA value TYPE i.
     DATA operand TYPE zabap2g_ir=>ty_source.
@@ -3026,8 +3087,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA entry TYPE zabap2g_ir=>ty_argument.
 
     id = 0.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = node ).
     READ TABLE children INTO child INDEX 1.
     IF upper_text( dump = dump node = child ) = `BIT`.
       result-name = `bit_set`.
@@ -3089,6 +3148,284 @@ CLASS zabap2g_lower IMPLEMENTATION.
     result-type = `xstring`.
     result-arguments = link.
     id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD is_bit_expression.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA inner TYPE i.
+    DATA third TYPE i.
+    DATA count TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA inner_row TYPE zabap2g_dump=>ty_node.
+    DATA text TYPE string.
+
+    bit = abap_false.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    count = lines( children ).
+    IF count = 3.
+      " ( Source )
+      READ TABLE children INTO child INDEX 1.
+      READ TABLE children INTO inner INDEX 2.
+      READ TABLE dump-nodes INTO inner_row INDEX inner.
+      IF zabap2g_cst=>concat_tokens( dump = dump node = child ) = `(` AND inner_row-level = `expression`
+          AND inner_row-kind = `Source`.
+        bit = is_bit_expression( dump = dump node = inner ).
+        RETURN.
+      ENDIF.
+    ENDIF.
+    IF count >= 4.
+      " BIT-NOT before the first operand: the tokens BIT, - and NOT
+      READ TABLE children INTO child INDEX 1.
+      READ TABLE children INTO third INDEX 3.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token` AND upper_text( dump = dump node = child ) = `BIT`
+          AND upper_text( dump = dump node = third ) = `NOT`.
+        bit = abap_true.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `expression` AND row-kind = `ArithOperator`.
+        text = upper_text( dump = dump node = child ).
+        IF text = `BIT-AND` OR text = `BIT-OR` OR text = `BIT-XOR`.
+          bit = abap_true.
+        ENDIF.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD bit_expression.
+    DATA items TYPE ty_items.
+    DATA position TYPE i.
+    DATA result TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    IF bit_items( EXPORTING dump = dump statement = statement node = node
+                  CHANGING ir = ir context = context items = items ) = abap_false.
+      RETURN.
+    ENDIF.
+    position = 1.
+    result-expression = bit_tree( EXPORTING items = items level = 1 CHANGING ir = ir position = position ).
+    result-kind = `bit_expression`.
+    result-type = `xstring`.
+    id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD bit_items.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA call TYPE zabap2g_ir=>ty_ids.
+    DATA group TYPE ty_items.
+    DATA child TYPE i.
+    DATA third TYPE i.
+    DATA inner TYPE i.
+    DATA close TYPE i.
+    DATA rest TYPE i.
+    DATA count TYPE i.
+    DATA index TYPE i.
+    DATA next TYPE i.
+    DATA position TYPE i.
+    DATA source_id TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA rest_row TYPE zabap2g_dump=>ty_node.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA item TYPE ty_item.
+    DATA word TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA nots TYPE abap_bool.
+    DATA operand_ok TYPE abap_bool.
+    DATA rest_ok TYPE abap_bool.
+
+    ok = abap_false.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    count = lines( children ).
+
+    " BIT-NOT before the operand, any number of times: the tokens BIT, - and NOT
+    index = 1.
+    nots = abap_true.
+    WHILE nots = abap_true AND index + 2 <= count.
+      READ TABLE children INTO child INDEX index.
+      next = index + 2.
+      READ TABLE children INTO third INDEX next.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token` AND upper_text( dump = dump node = child ) = `BIT`
+          AND upper_text( dump = dump node = third ) = `NOT`.
+        CLEAR item.
+        item-kind = `not`.
+        APPEND item TO items.
+        index = index + 3.
+      ELSE.
+        nots = abap_false.
+      ENDIF.
+    ENDWHILE.
+    IF index > count.
+      internal_error( dump = dump node = statement message = |{ text }: a bit expression without an operand| ).
+    ENDIF.
+
+    " the operand: ( Source ), bit-set( ) or boolx( ), or a data object; lowered first, so that its findings come
+    " before those of what follows it
+    operand_ok = abap_false.
+    READ TABLE children INTO child INDEX index.
+    READ TABLE dump-nodes INTO row INDEX child.
+    word = upper_text( dump = dump node = child ).
+    IF row-level = `token` AND word = `(`.
+      next = index + 1.
+      READ TABLE children INTO inner INDEX next.
+      next = index + 2.
+      close = 0.
+      READ TABLE children INTO close INDEX next.
+      IF close = 0 OR zabap2g_cst=>concat_tokens( dump = dump node = close ) <> `)`.
+        internal_error( dump = dump node = statement message = |{ text }: unexpected parentheses| ).
+      ENDIF.
+      index = index + 3.
+      CLEAR group.
+      IF bit_items( EXPORTING dump = dump statement = statement node = inner
+                    CHANGING ir = ir context = context items = group ) = abap_true.
+        position = 1.
+        CLEAR item.
+        item-kind = `operand`.
+        item-expression = bit_tree( EXPORTING items = group level = 1 CHANGING ir = ir position = position ).
+        APPEND item TO items.
+        operand_ok = abap_true.
+      ENDIF.
+    ELSEIF row-level = `token` AND ( word = `BIT` OR word = `BOOLX` ).
+      " bit-set( n ) or boolx( ... ): the children up to the closing parenthesis of the call
+      CLEAR call.
+      close = 0.
+      WHILE index <= count AND close = 0.
+        READ TABLE children INTO child INDEX index.
+        APPEND child TO call.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        READ TABLE dump-nodes INTO row INDEX child.
+        IF row-level = `token` AND word = `)`.
+          close = child.
+        ENDIF.
+        index = index + 1.
+      ENDWHILE.
+      source_id = bit_function_of( EXPORTING dump = dump statement = statement children = call text = text
+                                   CHANGING ir = ir context = context ).
+      IF source_id <> 0.
+        CLEAR item.
+        item-kind = `operand`.
+        item-expression = operand_expression( EXPORTING source = source_id CHANGING ir = ir ).
+        APPEND item TO items.
+        operand_ok = abap_true.
+      ENDIF.
+    ELSEIF row-level = `expression` AND row-kind = `FieldChain`.
+      index = index + 1.
+      word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+      source_id = field_chain( EXPORTING dump = dump statement = statement chain = child
+                               CHANGING ir = ir context = context ).
+      IF source_id = -1.
+        message = |{ word }: only variables, components and their subfields are compiled as operands yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      ELSEIF source_id <> 0.
+        READ TABLE ir-sources INTO operand INDEX source_id.
+        IF operand-type = `x` OR operand-type = `xstring`.
+          CLEAR item.
+          item-kind = `operand`.
+          item-expression = operand_expression( EXPORTING source = source_id CHANGING ir = ir ).
+          APPEND item TO items.
+          operand_ok = abap_true.
+        ELSE.
+          " a syntax error, which abaplint does not report everywhere
+          message = |{ word }: only operands of type x or xstring are compiled in a bit expression|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        ENDIF.
+      ENDIF.
+    ELSE.
+      word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+      message = |{ word }: not compiled as an operand of a bit expression yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+
+    IF index > count.
+      ok = operand_ok.
+      RETURN.
+    ENDIF.
+    " the operator and the rest of the chain
+    READ TABLE children INTO child INDEX index.
+    READ TABLE dump-nodes INTO row INDEX child.
+    word = upper_text( dump = dump node = child ).
+    next = index + 1.
+    rest = 0.
+    CLEAR rest_row.
+    IF next <= count.
+      READ TABLE children INTO rest INDEX next.
+      READ TABLE dump-nodes INTO rest_row INDEX rest.
+    ENDIF.
+    IF row-level <> `expression` OR row-kind <> `ArithOperator`
+        OR ( word <> `BIT-AND` AND word <> `BIT-OR` AND word <> `BIT-XOR` )
+        OR rest_row-level <> `expression` OR rest_row-kind <> `Source` OR next <> count.
+      " a bit operator next to an arithmetic one is a syntax error
+      message = |{ text }: only BIT-AND, BIT-OR, BIT-XOR and BIT-NOT are compiled in a bit expression|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    CLEAR item.
+    item-kind = `operator`.
+    item-op = word.
+    APPEND item TO items.
+    rest_ok = bit_items( EXPORTING dump = dump statement = statement node = rest
+                         CHANGING ir = ir context = context items = items ).
+    IF operand_ok = abap_true AND rest_ok = abap_true.
+      ok = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD bit_tree.
+    DATA item TYPE ty_item.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA op TYPE string.
+    DATA next_level TYPE i.
+    DATA right TYPE i.
+    DATA more TYPE abap_bool.
+
+    IF level = 4.
+      READ TABLE items INTO item INDEX position.
+      position = position + 1.
+      IF item-kind = `not`.
+        " BIT-NOT from right to left: it takes what stands to its right
+        CLEAR row.
+        row-kind = `bit_not`.
+        row-left = bit_tree( EXPORTING items = items level = 4 CHANGING ir = ir position = position ).
+        id = zabap2g_ir=>add_expression( EXPORTING expression = row CHANGING ir = ir ).
+      ELSE.
+        id = item-expression.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    CASE level.
+      WHEN 1.
+        op = `BIT-OR`.
+      WHEN 2.
+        op = `BIT-XOR`.
+      WHEN OTHERS.
+        op = `BIT-AND`.
+    ENDCASE.
+    next_level = level + 1.
+    id = bit_tree( EXPORTING items = items level = next_level CHANGING ir = ir position = position ).
+    more = abap_true.
+    WHILE more = abap_true AND position <= lines( items ).
+      READ TABLE items INTO item INDEX position.
+      IF item-kind <> `operator` OR item-op <> op.
+        more = abap_false.
+      ELSE.
+        position = position + 1.
+        right = bit_tree( EXPORTING items = items level = next_level CHANGING ir = ir position = position ).
+        CLEAR row.
+        row-kind = `bit`.
+        row-op = op.
+        row-left = id.
+        row-right = right.
+        id = zabap2g_ir=>add_expression( EXPORTING expression = row CHANGING ir = ir ).
+      ENDIF.
+    ENDWHILE.
   ENDMETHOD.
 
   METHOD leading_nots.
@@ -4441,6 +4778,18 @@ CLASS zabap2g_lower IMPLEMENTATION.
       zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
       RETURN.
     ENDIF.
+    " a bit expression: an xstring in the calculation length, moved as one (docs/spec/functions.md, "Bit expressions")
+    IF operator = `=` AND is_bit_expression( dump = dump node = source_node ) = abap_true.
+      statement-value = bit_expression( EXPORTING dump = dump statement = node node = source_node
+                                        CHANGING ir = ir context = context ).
+      IF inline_node <> 0.
+        inline_from( EXPORTING ir = ir variable = statement-variable value = statement-value CHANGING context = context ).
+      ENDIF.
+      IF statement-variable <> 0 AND statement-value <> 0.
+        zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      ENDIF.
+      RETURN.
+    ENDIF.
     function = function_name( dump = dump node = source_node ).
     IF operator <> `=` OR is_arithmetic( dump = dump node = source_node ) = abap_true OR function IS NOT INITIAL.
       statement-kind = `calculate`.
@@ -4668,7 +5017,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         value_source = base_source.
       ENDIF.
       CASE value_source-kind.
-        WHEN `literal` OR `template` OR `embedded` OR `string_function` OR `truth`.
+        WHEN `literal` OR `template` OR `embedded` OR `string_function` OR `truth` OR `bit_expression`.
           builtin = abap_true.
         WHEN `variable`.
           entry-name = to_lower( value_source-name ).
@@ -6871,6 +7220,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA field TYPE zabap2g_ir=>ty_source.
 
     id = 0.
+    IF is_bit_expression( dump = dump node = node ) = abap_true.
+      " elsewhere, a comparison above all, the lengths follow other rules
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |{ what } { text }: a bit expression is compiled only as the source of = yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
     inner = unparenthesized( dump = dump node = node ).
     text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
     children = zabap2g_cst=>children( dump = dump node = inner ).

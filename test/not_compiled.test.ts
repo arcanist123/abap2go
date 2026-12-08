@@ -176,7 +176,7 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
     "DATA x TYPE x LENGTH 2.",
     "ref->* = dbmaxlen( `i` ).",
     "i = dbmaxlen( `1` ) + i * dbmaxlen( `2` ) - ipow( base = dbmaxlen( `3` ) exp = dbmaxlen( `4` ) ).",
-    "x = x BIT-AND x.",
+    "CHECK x BIT-AND x = x.",
     "c+sy-subrc = c(sy-fdpos).",
   ), [
     [4, /ref: type .* is not compiled yet/],

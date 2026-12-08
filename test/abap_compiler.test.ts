@@ -496,7 +496,7 @@ for (const [name, source, refused] of [
   ["another system field in an expression", "REPORT zprobe.\nDATA i TYPE i.\ni = sy-tabix * 2.", true],
   ["another built-in function in an expression", "REPORT zprobe.\nDATA i TYPE i.\ni = dbmaxlen( `a` ) + 1.", true],
   ["a string function in an expression", "REPORT zprobe.\nDATA i TYPE i.\nDATA s TYPE string.\ni = dbmaxlen( s ) + 1.", true],
-  ["a bit operator", "REPORT zprobe.\nDATA x TYPE x LENGTH 1.\nx = x BIT-AND x.", true],
+  ["a bit operator", "REPORT zprobe.\nDATA x TYPE x LENGTH 1.\nx = x BIT-AND x.", false],
   ["strlen( ) of a chain", "REPORT zprobe.\nDATA i TYPE i.\nDATA s TYPE string.\ni = strlen( s && s ).", false],
   ["findings in both sides of an expression",
     "REPORT zprobe.\nCONSTANTS k TYPE i VALUE 1.\nDATA i TYPE i.\ni = sy-tabix + k * abs( space ) + ipow( base = k exp = sy-tabix ).", true],

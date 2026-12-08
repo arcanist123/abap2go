@@ -1044,6 +1044,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "utclong_diff_functions.tsv": builtInFunction("decfloat34"),
     "utclong_diff_targets.tsv": typedFunction,
     "bit_statement.tsv": searchStatement,
+    "bit_expression.tsv": typedFunction,
     "describe_field.tsv": describeStatement,
     "describe_targets.tsv": describeTarget,
     "find_statement.tsv": searchStatement,
