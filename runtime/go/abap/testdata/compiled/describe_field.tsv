@@ -1,15 +1,3 @@
 # The cells of ../describe_field.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
 # line for line, those that differ. Remove a line once its cell passes.
 passes	766
-DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=string[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a+0 TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a(*) TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a+0(*) TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a+1 TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a(2) TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX
-DESCRIBE FIELD a+1(2) TYPE t LENGTH l IN BYTE MODE.	a=xstring[abc] t=c1[x] l=i[77]	SYNTAX

@@ -176,6 +176,7 @@ variable offset or length is described as it turns out when the statement runs. 
 "Targets" says (`abap.DescribeMove`), in the order of "Order".
 
 End to end, 766 of the 778 cells of `describe_field.tsv` pass and 534 of the 547 of `describe_targets.tsv`. The
-others are 25 syntax errors that abaplint does not report yet (arcanist123/abaplint#106): an offset or length on a
-`string` or an `xstring`, and a target of `TYPE` that is not character-like or of `LENGTH` or `DECIMALS` of type
-`utclong`.
+other 25 are syntax errors that abaplint does not report (arcanist123/abaplint#106): an offset or length on a `string`
+or an `xstring`, and a target of `TYPE` that is not character-like or of `LENGTH` or `DECIMALS` of type `utclong`.
+They are invalid ABAP, whose result is undefined ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"), so
+they are not run end to end.

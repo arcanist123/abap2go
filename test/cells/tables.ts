@@ -577,14 +577,34 @@ function statementShowing(setsSubrc: boolean): Table {
   };
 }
 const searchStatement = statementShowing(true);
-const describeStatement = statementShowing(false);
+const describeShowing = statementShowing(false);
+
+/** Why a cell of DESCRIBE FIELD that is a syntax error abaplint does not report is not run. */
+const INVALID_DESCRIBE = "a syntax error of DESCRIBE FIELD abaplint does not report: invalid ABAP, undefined (docs/aot_for_abap.md)";
+
+// DESCRIBE FIELD, as the string statements: an offset or length on a string or an xstring is a syntax error abaplint
+// does not report, so its cells are not run
+const describeStatement: Table = {
+  ...describeShowing,
+  cell(columns, want, n): Cell {
+    const [statement, operandColumn] = columns;
+    if (want === "SYNTAX" && /\ba[+(]/.test(statement) && /\ba=x?string\[/.test(operandColumn)) {
+      return { notRun: INVALID_DESCRIBE };
+    }
+    return describeShowing.cell(columns, want, n);
+  },
+};
 
 // statement, operands, the type of r with its start value, expected: r after the statement; the end of the program by a
-// runtime error is DUMP:<name>. The operand - leaves r the data object the statement describes.
+// runtime error is DUMP:<name>. The operand - leaves r the data object the statement describes. A target of a type the
+// addition does not take is a syntax error abaplint does not report, so those cells are not run.
 const describeTarget: Table = {
   columns: 4,
   expected: 1,
-  cell([statement, operandColumn, target], _, n): Cell {
+  cell([statement, operandColumn, target], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: INVALID_DESCRIBE };
+    }
     const { setup, names } = operandColumn === "-" ? { setup: [] as string[], names: [] as string[] } : namedOperands(operandColumn, n);
     const r = `r_${n}`;
     const { type, value: start } = typed(target);

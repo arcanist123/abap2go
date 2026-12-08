@@ -946,8 +946,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
       and done 2026-12-08): `DESCRIBE FIELD` takes these system fields by their type only, a source of kind
       `system_field` with the type of docs/spec/describe.md whose value is never read; as other operands they stay
       refused, as the milestone names only `sy-index`, `sy-fdpos` and `sy-subrc`. `describe_field.tsv` passes 766 of
-      its 778 cells end to end; the 25 cells left of both tables are the syntax errors of arcanist123/abaplint#106.
-      `test/describe.test.ts` runs them in character mode and with inline declarations
+      its 778 cells end to end. The 25 cells left of both tables, syntax errors abaplint does not report
+      (arcanist123/abaplint#106), are not run end to end since 2026-12-08: invalid ABAP is undefined, so they are no
+      defect of the compiler. `test/describe.test.ts` runs the system fields in character mode and with inline
+      declarations
 11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
 
 ## The compiler (status 2026-11-28)
