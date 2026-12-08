@@ -5797,9 +5797,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO setting INDEX value.
       CASE setting-kind.
         WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `calculation`
-            OR `substring` OR `call`.
+            OR `substring` OR `call` OR `conversion`.
         WHEN OTHERS.
-          message = |{ what } { text }: only a keyword, a literal, a data object or a call is compiled yet|.
+          message = |{ what } { text }: only a keyword, a literal, a data object, a call, CONV or EXACT is compiled yet|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
           failed = abap_true.
           CONTINUE.
@@ -6144,7 +6144,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO value INDEX part.
     CASE value-kind.
       WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `template` OR `embedded`
-          OR `substring` OR `string_function` OR `call` OR `truth`.
+          OR `substring` OR `string_function` OR `call` OR `truth` OR `conversion`.
       WHEN OTHERS.
         fits = abap_false.
     ENDCASE.
@@ -6154,7 +6154,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDCASE.
     IF fits = abap_false.
       text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-      message = |{ text }: only a literal, an elementary data object, a function, a call or a template is compiled as a part yet|.
+      message = |{ text }: only a literal, an elementary data object, a function, a call, CONV, EXACT or a template is compiled as a part yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
   ENDMETHOD.

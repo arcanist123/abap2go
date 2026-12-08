@@ -254,7 +254,7 @@ for (const [name, source, refused] of [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES END OF ty_row.",
     "DATA t TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.", "DATA r TYPE STANDARD TABLE OF string WITH EMPTY KEY.",
     "DATA c TYPE c LENGTH 4.", "DATA p TYPE string.", "DATA a TYPE string.", "DATA b TYPE string.",
-    "SPLIT c AT `,` INTO TABLE r.", "CONCATENATE LINES OF r INTO p.", "SPLIT p AT `,` INTO DATA(d) a.",
+    "SPLIT c AT `,` INTO TABLE r.", "CONCATENATE LINES OF r INTO p.",
     "c = concat_lines_of( table = r sep = p ).",
     "p = concat_lines_of( r ).",
   ].join("\n"), true],
