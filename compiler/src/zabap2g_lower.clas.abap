@@ -240,6 +240,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! The data object node of DESCRIBE FIELD where it is sy-tabix, sy-datum, sy-uzeit, sy-langu or sy-mandt, which are
+    "! not compiled as operands: a source of kind system_field with the field's type (docs/spec/describe.md), which
+    "! DESCRIBE FIELD needs alone, its value never read. Of any other node a source of no kind.
+    CLASS-METHODS described_system_field
+      IMPORTING dump         TYPE zabap2g_dump=>ty_dump
+                node         TYPE i
+      RETURNING VALUE(field) TYPE zabap2g_ir=>ty_source.
+
     "! CONCATENATE dobj1 dobj2 ... INTO result and SPLIT dobj AT sep INTO result1 result2 ... (docs/spec/functions.md,
     "! "Joining and splitting"), in character and in byte mode: the operands, the separator and the results character-like,
     "! c, n, d, t or string, in byte mode x or xstring; each result a variable, a component or a subfield. The operands
@@ -5129,8 +5137,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       IF addition = `field`.
-        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
-                     CHANGING ir = ir context = context ).
+        operand = described_system_field( dump = dump node = child ).
+        IF operand-kind IS NOT INITIAL.
+          id = zabap2g_ir=>add_source( EXPORTING source = operand CHANGING ir = ir ).
+        ELSE.
+          id = source( EXPORTING dump = dump statement = node node = child what = `operand`
+                       CHANGING ir = ir context = context ).
+        ENDIF.
         IF id = 0.
           RETURN.
         ENDIF.
@@ -5171,6 +5184,31 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     statement-arguments = link.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD described_system_field.
+    DATA text TYPE string.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    text = to_upper( text ).
+    CASE text.
+      WHEN `SY-TABIX`.
+        field-type = `i`.
+      WHEN `SY-DATUM`.
+        field-type = `d`.
+      WHEN `SY-UZEIT`.
+        field-type = `t`.
+      WHEN `SY-LANGU`.
+        field-type = `c`.
+        field-length = 1.
+      WHEN `SY-MANDT`.
+        field-type = `c`.
+        field-length = 3.
+      WHEN OTHERS.
+        RETURN.
+    ENDCASE.
+    field-kind = `system_field`.
+    field-name = to_lower( text+3 ).
   ENDMETHOD.
 
   METHOD dataset_statement.

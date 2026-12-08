@@ -3729,8 +3729,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = `session.Sy.Subrc`.
         ELSEIF source-name = `fdpos`.
           go = `session.Sy.Fdpos`.
-        ELSE.
+        ELSEIF source-name = `index`.
           go = `session.Sy.Index`.
+        ELSE.
+          " the system fields DESCRIBE FIELD describes by their type only
+          internal_error( |the value of sy-{ source-name } is not compiled| ).
         ENDIF.
       WHEN OTHERS.
         IF source-type = `i`.

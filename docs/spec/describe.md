@@ -167,14 +167,15 @@ it builds the program and the statement is a constant move.
 ## Compiler status
 
 Compiled (step 10 of the milestone): `DESCRIBE FIELD` with `TYPE`, `LENGTH … IN BYTE MODE` or `IN CHARACTER MODE` and
-`DECIMALS`, of a literal, a constant, a variable, a component, `sy-subrc`, `sy-index` or a subfield, into variables,
-components, subfields and inline declarations. Each result is that of the type of the data object (`abap.TypeID`,
+`DECIMALS`, of a literal, a constant, a variable, a component, a system field of the table above or a subfield, into
+variables, components, subfields and inline declarations. `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and
+`sy-mandt` are described by their type only: they are not compiled as operands anywhere else, and `DESCRIBE FIELD`
+never reads their values. Each result is that of the type of the data object (`abap.TypeID`,
 `abap.FieldLength`, `abap.FieldDecimals`), with a static type fixed when the program is built; a subfield with a
 variable offset or length is described as it turns out when the statement runs. Each result is stored as
 "Targets" says (`abap.DescribeMove`), in the order of "Order".
 
-End to end, 761 of the 778 cells of `describe_field.tsv` pass and 534 of the 547 of `describe_targets.tsv`. The others:
-
-- 25 syntax errors that abaplint does not report yet (arcanist123/abaplint#106): an offset or length on a `string` or
-  an `xstring`, and a target of `TYPE` that is not character-like or of `LENGTH` or `DECIMALS` of type `utclong`
-- 5 system fields that are not compiled as operands: `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and `sy-mandt`
+End to end, 766 of the 778 cells of `describe_field.tsv` pass and 534 of the 547 of `describe_targets.tsv`. The
+others are 25 syntax errors that abaplint does not report yet (arcanist123/abaplint#106): an offset or length on a
+`string` or an `xstring`, and a target of `TYPE` that is not character-like or of `LENGTH` or `DECIMALS` of type
+`utclong`.
