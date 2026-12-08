@@ -60,7 +60,7 @@ The design follows from this:
 - `patches/`, `scripts/` - the abaplint fixes that are not released yet, and the script that collects them
 - `docs/` - design, specification and status:
   - [aot_for_abap.md](docs/aot_for_abap.md): the design, its guiding principle and its decisions
-  - [compiler_roadmap.md](docs/compiler_roadmap.md): the critical path (the specification of ABAP's conversion,
+  - [compiler_roadmap.md](docs/compiler_roadmap.md): the next milestone, the critical path (the specification of ABAP's conversion,
     comparison and calculation rules) and the compiler's status
   - [bootstrap_subset.md](docs/bootstrap_subset.md): the subset of ABAP the compiler's own source is written in
   - [dump_format.md](docs/dump_format.md): the files between the frontend and the compiler

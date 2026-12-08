@@ -34,7 +34,7 @@ Go microbenchmarks of the runtime (`BenchmarkPMultiply`, `BenchmarkPCalculate` i
 
 For comparison, in a microbenchmark of the same kind, `i = i + 1` takes about 600 ns on the generic path today
 (`abap.Compute` of an expression tree) and 2.5 ns as native Go with its overflow check, the code the static path
-([compiler_roadmap.md](compiler_roadmap.md), "Out of scope since 2026-12-04") would write.
+([compiler_roadmap.md](compiler_roadmap.md), "Decisions that stay") would write.
 
 ## The proposal
 

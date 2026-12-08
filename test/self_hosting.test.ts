@@ -7,7 +7,7 @@ import { dump } from "../src/build";
 import { BuildError } from "../src/errors";
 import { classrun, run, tmp } from "./harness";
 
-// The compiler compiling its own source (docs/compiler_roadmap.md, "The self-hosted compiler", steps 4 and 5): the
+// The compiler compiling its own source (docs/compiler_history.md, "The self-hosted compiler", steps 4 and 5): the
 // report ZABAP2G_MAIN and the classes of compiler/src compiled into one executable, which compiles a root of a dump in
 // its working directory (docs/bootstrap_subset.md, "The entry point"). The first tests run the features its source needed
 // last: IS INITIAL, the result of READ TABLE after the key, and templates and chains as actual parameters.

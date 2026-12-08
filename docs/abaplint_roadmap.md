@@ -28,24 +28,27 @@ copy of their state. The status entries below are as they stood on 2026-11-29.
   `TOP-OF-PAGE` and the others are not picked up or raised. Of `WRITE`, only strings are (2026-11-27): issues about its
   positions and lengths, its formatting additions, `WRITE … TO` and the output lengths of dictionary types are not
   picked up or raised either
-- **the syntax check has two layers** (2026-11-27, see "Two layers" below): abaplint is layer 1, abap2go's own
-  checks are layer 2. Work here is layer 1 only: valid ABAP that abaplint fails to parse, rejects or mistypes, and
-  a concrete syntax tree that abaplint builds wrongly, for valid or invalid code. Invalid ABAP that abaplint parses
-  into the right tree but accepts is checked in layer 2, in abap2go, and is not fixed here any more; what no check
-  covers yet is recorded as an issue on the fork (see "Where issues go")
-- what the compiler runs into, within the scope it compiles, is fixed right away, before the other work: the
-  compiler's types come from abaplint, so a mistyped expression becomes wrong native code
-- **until the compiler reaches milestone 1** ([compiler_roadmap.md](compiler_roadmap.md)), **only what affects it is
-  worked on** (2026-11-28). A case that no program of the milestone can run into, valid code that abaplint rejects
-  included, is out of scope: it may be recorded as an issue, but gets no test, fix or PR. The other rules here apply
-  within that scope
+- **only valid ABAP that abaplint does not parse correctly is fixed, and only where it affects the current milestone**
+  (2026-12-08, replacing the rule "until the compiler reaches milestone 1" of 2026-11-28; the milestone is in
+  [compiler_roadmap.md](compiler_roadmap.md)). Parsed correctly means: abaplint parses the code, accepts it, builds
+  the concrete syntax tree as ABAP reads it and gives it the right types; the compiler takes its types and its tree
+  from abaplint, so a wrong one becomes wrong native code. A case that no program of the milestone can run into is
+  out of scope: it may be recorded as an issue on the fork, but gets no test, fix or PR. What the compiler runs into
+  within the milestone is fixed right away, before the other work. The other rules here apply within that scope
+- **the input is assumed to be valid ABAP** ("Valid input is assumed" in [aot_for_abap.md](aot_for_abap.md)):
+  invalid code is undefined, whatever abaplint does with it. Invalid code that abaplint accepts, or parses into a
+  wrong tree, is not fixed here, and abap2go implements no syntax validation of its own: no new check in layer 2,
+  the compiler or anywhere else (see "Two layers"). Every case of invalid ABAP that abaplint accepts, in or out of
+  the milestone, is recorded as an issue on the fork (see "Where issues go"), grouped so that there are no more
+  issues than needed
 
 ## Two layers
 
 **Since 2026-11-29 invalid code that abaplint accepts is undefined** ("Valid input is assumed" in
 [aot_for_abap.md](aot_for_abap.md)): it gets no abaplint PR and no new layer 2 check, and the waiting PRs that only add
-checks are no longer ported. The layer 2 checks that exist stay while they cost nothing. Layer 1 work is unchanged:
-valid code that abaplint fails to parse, rejects or mistypes is fixed here. What follows describes the two layers as
+checks are no longer ported. The layer 2 checks that exist stay while they cost nothing; since 2026-12-08 no syntax
+validation is implemented anywhere in abap2go, the compiler included. Layer 1 work is unchanged: valid code that
+abaplint fails to parse, rejects or mistypes is fixed here. What follows describes the two layers as
 they stand.
 
 Decided 2026-11-27.
@@ -56,9 +59,9 @@ release and the patch. What it reports is accepted as reported. Raised and fixed
 - valid ABAP that check_syntax rejects
 - valid ABAP that is typed wrongly: a wrong built-in type, a lost length or size, `VoidType` where a type is known,
   or no types and references at all, where the syntax check skips a statement
-- a concrete syntax tree built wrongly, for valid or invalid code: a statement or expression parsed as the wrong
-  node, or with its parts in the wrong place. Layer 2 and the compiler both read the tree, so it has to describe the
-  code as ABAP reads it; a check in layer 2 cannot make up for a wrong tree
+- a concrete syntax tree of valid code built wrongly: a statement or expression parsed as the wrong node, or with
+  its parts in the wrong place. The compiler reads the tree, so it has to describe the code as ABAP reads it. A
+  wrong tree of invalid code is not fixed (2026-12-08)
 
 A type fix is kept as small as it can be and
 comes with what keeps valid code valid; it does not add checks of its own. The patch holds such fixes only until a
@@ -358,7 +361,7 @@ undefined (see "Two layers"). The issues stay open, as the record of the cases. 
 so valid code in it got no types or references (see "Open, layer 1" under "Syntax checks to move out of the
 compiler"). [PR #4844](https://github.com/abaplint/abaplint/pull/4844) adds a `Compute` handler that checks the
 statement as the assignment it stands for; merged 2026-11-28, in 2.120.125, the pin since then. The compiler's own
-items are next (see [compiler_roadmap.md](compiler_roadmap.md), "Next").
+items are next (see [compiler_roadmap.md](compiler_roadmap.md), "Milestone 2").
 
 **Done 2026-11-28: the compiler's last syntax checks are in layer 2 or gone** (priority set 2026-11-27, revised the
 same day by "Two layers"; see "Syntax checks to move out of the compiler"). Three moved to `src/check/`:
@@ -633,7 +636,7 @@ to accept it. The refusal in `src/lower_cond.ts` is a form the compiler does not
 
 ## Later: with the compiler step that needs it
 
-The compiler steps are in [compiler_roadmap.md](compiler_roadmap.md), "Next". When a step starts, its valid ABAP comes
+The compiler steps are in [compiler_roadmap.md](compiler_roadmap.md), "Milestone 2". When a step starts, its valid ABAP comes
 first.
 
 Valid ABAP that abaplint mistypes, fails to parse or rejects:

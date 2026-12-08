@@ -1,6 +1,6 @@
 # Storage: how each elementary kind is held
 
-Part of the rule-table specification ([compiler_roadmap.md](../compiler_roadmap.md), milestone 1, "The memory
+Part of the rule-table specification ([compiler_history.md](../compiler_history.md), milestone 1, "The memory
 layout"): for each of the 16 elementary kinds the Go representation, its size, the lengths and values it can have, the
 initial value and the invariants every operation keeps; and the same for structures (below, "Structures"). Why values are native values and text is UTF-16 is decided in
 [aot_for_abap.md](../aot_for_abap.md), "Storage".

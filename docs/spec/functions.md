@@ -1,7 +1,7 @@
 # Built-in functions and string statements
 
 The text, byte, length, bit and `utclong` functions of milestone 1 and the string and byte processing statements, one
-section per subject in the order of the [compiler roadmap](../compiler_roadmap.md): what a function or statement form
+section per subject in the order of milestone 1 ([compiler_history.md](../compiler_history.md)): what a function or statement form
 takes, the type and value of its result, its exceptions and what else it sets. The keyword documentation is the
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
