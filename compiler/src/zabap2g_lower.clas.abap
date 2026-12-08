@@ -1251,8 +1251,18 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING digits      TYPE string
       RETURNING VALUE(rest) TYPE string.
 
-    "! A Constant: a text field literal, a string literal (no &amp; chains) or a number literal (i, or p beyond i);
-    "! 0 with a finding at the statement for any other.
+    "! A ConcatenatedConstant, literals joined with the literal operator &amp;: one literal of their kind, the parts
+    "! with their trailing blanks; 0 with a finding at the statement for a text symbol.
+    CLASS-METHODS concatenated_constant
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! A Constant: a text field literal, a string literal, literals joined with &amp; or a number literal (i, or p
+    "! beyond i); 0 with a finding at the statement for any other.
     CLASS-METHODS constant
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -6455,8 +6465,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         READ TABLE children INTO operator INDEX 5.
       ENDIF.
     ENDIF.
+    " & between templates concatenates them as && does
     IF operator <> 0.
-      IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&&`.
+      IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&&`
+          AND zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&`.
         operator = 0.
       ENDIF.
     ENDIF.
@@ -7753,7 +7765,60 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDWHILE.
   ENDMETHOD.
 
+  METHOD concatenated_constant.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA index TYPE i.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA quote TYPE string.
+    DATA part TYPE string.
+    DATA length TYPE i.
+    DATA literal TYPE zabap2g_ir=>ty_source.
+    DATA message TYPE string.
+
+    id = 0.
+    READ TABLE dump-nodes INTO row INDEX node.
+    index = row-first.
+    WHILE index <= row-last.
+      READ TABLE dump-tokens INTO token INDEX index.
+      index = index + 1.
+      IF token-text = `&`.
+        CONTINUE.
+      ENDIF.
+      " a text symbol, 'abc'(001), has more tokens than the literal
+      IF token-text IS INITIAL OR ( token-text(1) <> `'` AND token-text(1) <> |`| ).
+        message = |{ zabap2g_cst=>concat_tokens( dump = dump node = node ) }: a text symbol is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      quote = token-text(1).
+      length = strlen( token-text ).
+      length = length - 2.
+      part = token-text+1(length).
+      IF quote = `'`.
+        part = replace( val = part sub = `''` with = `'` occ = 0 ).
+      ELSE.
+        part = replace( val = part sub = |``| with = |`| occ = 0 ).
+      ENDIF.
+      " the parts keep their trailing blanks, and '' adds nothing
+      literal-value = literal-value && part.
+    ENDWHILE.
+    literal-kind = `literal`.
+    IF quote = `'`.
+      " joined to nothing, the parts give the text field literal '', one blank
+      IF literal-value IS INITIAL.
+        literal-value = ` `.
+        literal-empty = abap_true.
+      ENDIF.
+      literal-type = `c`.
+      literal-length = strlen( literal-value ).
+    ELSE.
+      literal-type = `string`.
+    ENDIF.
+    id = zabap2g_ir=>add_source( EXPORTING source = literal CHANGING ir = ir ).
+  ENDMETHOD.
+
   METHOD constant.
+    DATA concatenated_node TYPE i.
     DATA text_node TYPE i.
     DATA integer_node TYPE i.
     DATA children TYPE zabap2g_ir=>ty_ids.
@@ -7764,6 +7829,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
 
     id = 0.
+    concatenated_node = zabap2g_cst=>direct_child( dump = dump node = constant level = `expression`
+                                                   kind = `ConcatenatedConstant` ).
+    IF concatenated_node <> 0.
+      id = concatenated_constant( EXPORTING dump = dump statement = statement node = concatenated_node
+                                  CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
     text_node = zabap2g_cst=>direct_child( dump = dump node = constant level = `expression` kind = `ConstantString` ).
     IF text_node <> 0.
       children = zabap2g_cst=>children( dump = dump node = text_node ).

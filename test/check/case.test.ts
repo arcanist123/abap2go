@@ -118,8 +118,8 @@ refuseByAbaplint("Arithmetic expression not allowed after WHEN", "b + 1", "b - 1
 refuse("Parentheses not allowed after WHEN", "( b )", "( ( b ) )", "( 1 )", "( lcl=>get( ) )", "( abs( b ) )",
   "( CONV i( b ) )", "2 OR ( b )", "( b ) OR 2", "1 OR ( ( b ) ) OR 3", "( abs( lcl=>get( ) ) )", "( 'a' & 'b' )",
   "( c && s )");
-refuse("String expression not allowed after WHEN", "s && `a`", "c && s && `a`", "|a|", "|a{ s }|",
-  "`a` OR s && `b`");
+refuse("String expression not allowed after WHEN", "s && `a`", "c && s && `a`", "`a` OR s && `b`");
+refuseByAbaplint("String calculation not permitted here", "|a|", "|a{ s }|");
 refuse("Bit expression not allowed after WHEN", "x BIT-AND x", "x BIT-OR x", "x BIT-XOR x", "BIT-NOT x");
 refuse("Table expression not allowed after WHEN", "tab[ 1 ]", "rows[ 1 ]-f", "1 OR tab[ 1 ]");
 for (const [value, name] of [["condense( s )", "condense"], ["to_upper( s )", "to_upper"],

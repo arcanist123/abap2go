@@ -297,6 +297,11 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
    boolx( )` next to another operand (`BIT-NOT bit-set( 4 ) BIT-AND a`, `a BIT-AND ( BIT-NOT bit-set( 3 ) )`) are
    reported as "Operator only valid for XSTRING or HEX"; alone they are accepted. `test/bit_expressions.test.ts` leaves
    the form out until the fix is in the patch. Found 2026-12-08 with compiler step 11 (bit expressions)
+9. [ ] [arcanist123/abaplint#113](https://github.com/arcanist123/abaplint/issues/113) a text field literal is typed by
+   its first token: `DATA(x) = 'it''s'.` is `c LENGTH 5` (expected 4, a doubled quote is one quote) and
+   `DATA(x) = 'ab ' & 'c'.` is `c LENGTH 3` (expected 4, the parts joined with the literal operator). Found 2026-12-08
+   with compiler step 11 (the literal operator). [PR #5019](https://github.com/abaplint/abaplint/pull/5019), in the
+   patch; `test/literal_operator.test.ts` expects the declared length
 
 Looked at and found nothing else rejected: a sample of the other built-in functions of milestone 1, the string and byte
 processing statements, `DESCRIBE FIELD`, the string, byte and bit operators and the template options which read the
@@ -728,10 +733,18 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-There is no patch at present: the pinned release, 2.120.137 (2026-12-07), contains every abap2go PR to abaplint, and
-there are no waiting PRs on the fork. `patches/abaplint-skipped.txt` lists what a new patch would leave out.
+The pinned release is 2.120.138 (2026-12-08). The patch holds
+[#5018](https://github.com/abaplint/abaplint/pull/5018) (`DATA(var)` and `FINAL(var)` as subfields,
+arcanist123/abaplint#110) and [#5019](https://github.com/abaplint/abaplint/pull/5019) (the type of a text literal
+with doubled quotes or parts joined with `&`, arcanist123/abaplint#113). Their branches are based on upstream `main`, so
+the patch also carries the upstream commits after 2.120.138 (a rename, `abapdoc_html_tag` and `downport`, none of them
+in the syntax check) until the branches are rebased onto the release or the next release has them. There are no
+waiting PRs on the fork. `patches/abaplint-skipped.txt` lists what the patch leaves out.
 
 Released and out of the patch:
+- in 2.120.138: #4996 (`OVERLAY`), #5002 (`FIND … MATCH LENGTH` after `SECTION LENGTH`) and #5005 (`REPLACE` inline
+  declarations, arcanist123/abaplint#107), and [#5007](https://github.com/abaplint/abaplint/pull/5007) of another
+  author (a string template after `WHEN`, reported before the layer 2 check of `src/check/case.ts`)
 - in 2.120.137: #4882 (`sy` components typed with data elements), #4967 and #4968 (inline declarations), #4970 and
   #4978 (dictionary types, arcanist123/abaplint#101), #4984, #4986, #4991 and #4992
 - in 2.120.128: #4874, #4892, #4895, #4896, #4897, #4900, #4903 and #4908
