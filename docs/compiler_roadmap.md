@@ -1036,12 +1036,17 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
           others wait for abaplint, which does not parse `BIT-NOT` written twice in a row, arcanist123/abaplint#111;
           `test/bit_expressions.test.ts`. In a comparison, a template, `CASE` and `CONV` they stay refused: a
           comparison takes the length of all its operands, docs/spec/functions.md, "Bit expressions")
-        - [ ] the literal operator `&` (`'abc' & 'def'`)
+        - [x] the literal operator `&` (`'abc' & 'def'`) (2026-12-08: per the keyword documentation, "Literal Operator",
+          the parts form one literal of their kind when the program is compiled, so the compiler joins them into one
+          literal: each part keeps its trailing blanks and a doubled quote is one quote. As far as we know the empty
+          literal `''` adds nothing, and parts that join to nothing are the literal `''`, one blank. Between string
+          templates `&` concatenates as `&&` does. A text symbol as a part stays refused; `test/literal_operator.test.ts`.
+          abaplint typed `DATA( )` of joined text field literals, and of a literal with a doubled quote, by the first
+          token only, arcanist123/abaplint#113, fixed by abaplint#5019, carried in the abaplint patch)
         - [x] `FREE` of an elementary field, compiled as `CLEAR` (2026-12-08; `test/move.test.ts`)
       - [x] abaplint (valid code it rejects is fixed upstream, and the milestone waits for the fix): `REPLACE` did not
         declare the variables of `REPLACEMENT COUNT`, `OFFSET` and `LENGTH DATA( )`, so their first use was not found
-        (arcanist123/abaplint#107; 2026-12-08: fixed by abaplint#5005, merged and carried in the abaplint patch until
-        it is released)
+        (arcanist123/abaplint#107; 2026-12-08: fixed by abaplint#5005, released in 2.120.138)
     - not part of the milestone (decided 2026-12-08): `LET` in `CONV` and `EXACT`; `COND`, `SWITCH` and `VALUE #( )`,
       also of elementary types
     - refused and outside the milestone by its definition: `IN`, `WRITE` of other than strings, the system fields
@@ -1084,9 +1089,9 @@ Done:
   `patches/@abaplint+core+<version>.patch` on `npm install`. The patch holds the abap2go PRs to abaplint that the
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
-  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.137 since 2026-12-07, which contains every abap2go PR,
-  so there is no patch at present, and no `postinstall` hook or `patch-package` until one is needed again (#4633 and
-  #4635 left the patch when they were closed on 2026-11-29). The PRs that only add
+  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.138 since 2026-12-08, with a patch of the open PRs
+  (listed in [abaplint_roadmap.md](abaplint_roadmap.md), "In the patch"; #4633 and #4635 left the patch when they were
+  closed on 2026-11-29). The PRs that only add
   checks leave the patch as layer 2 takes them over, and #4684 (EXEC SQL and AMDP, which the compiler does not
   compile) is dropped. The fixes the compiler's
   features rest on (all work in abaplint: [abaplint_roadmap.md](abaplint_roadmap.md)):
