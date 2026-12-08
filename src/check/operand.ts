@@ -40,7 +40,15 @@ export function withoutParentheses(source: ExpressionNode): ExpressionNode {
  */
 export function builtInCall(source: ExpressionNode, input: CheckInput): BuiltInCall | undefined {
   const [chain, ...rest] = source.getChildren();
-  if (rest.length > 0 || !(chain instanceof Nodes.ExpressionNode) || !(chain.get() instanceof Expressions.MethodCallChain)) {
+  if (rest.length > 0 || !(chain instanceof Nodes.ExpressionNode)) {
+    return undefined;
+  }
+  return builtInCallOf(chain, input);
+}
+
+/** The call of a built-in function when the MethodCallChain is exactly that one call, as builtInCall. */
+export function builtInCallOf(chain: ExpressionNode, input: CheckInput): BuiltInCall | undefined {
+  if (!(chain.get() instanceof Expressions.MethodCallChain)) {
     return undefined;
   }
   const [node, ...more] = chain.getChildren();
