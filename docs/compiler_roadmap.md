@@ -1018,7 +1018,12 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         `abs( |12| )`, `- |12|`, a template as an argument of `ipow( )`, `nmax( )` or `round( )` and `DO |3| TIMES`
         are expected to be syntax errors, which abaplint does not report; invalid code, so not checked here. The
         valid form, `strlen( |abc| ) + 1`, compiled already; `test/string_functions.test.ts`)
-      - [ ] `WRITE` of a `string` declared inline (``DATA(v) = `abc`. WRITE v.``)
+      - [x] `WRITE` of a `string` declared inline (``DATA(v) = `abc`. WRITE v.``) (2026-12-08: `DATA(v) = source`
+        declares `v` with the type of its source, so `v` is a variable of the built-in type `string` where the source
+        is a string literal, a template, a chain of `&&`, a string function, `boolc( )`, a variable of the built-in
+        type `string` or a subfield of one; `SPLIT` and `CONCATENATE … INTO DATA( )` declare a `string`. A call, a
+        conversion or a component may carry a type of the dictionary or of the program and stays refused;
+        `test/inline.test.ts`)
       - forms the definition above did not name, part of the milestone since 2026-12-08:
         - [ ] `FINAL( )`, the inline declaration of an immutable variable, wherever `DATA( )` is compiled
         - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
