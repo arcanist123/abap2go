@@ -407,7 +407,7 @@ Exit criteria:
 - [x] the lowering and the emitter read only the dump ([dump_format.md](dump_format.md)), never abaplint's objects
   (2026-11-29)
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
-  milestone
+  milestone (inventory of what is left under step 11, 2026-12-08)
 - [ ] the transpiler fixtures within the milestone run end to end, the five literal moves into elementary fields as
   written (they do since 2026-12-06; the sixth, a text key of an `n` component, needs internal tables and is
   outside the milestone since 2026-12-06)
@@ -956,6 +956,42 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
       defect of the compiler. `test/describe.test.ts` runs the system fields in character mode and with inline
       declarations
 11. [ ] **Close**: every transpiler fixture within the milestone runs and every exit criterion is checked off
+    - inventory of the refusals (2026-12-08): reports of the milestone's operations in each position (a statement,
+      an operand of a calculation, a comparison, a template, an argument of a function, an operand of a string
+      statement) built one by one; what the lowering still refuses, or compiles wrongly:
+      - [ ] **a defect**: `boolc( )` and `xsdbool( )` as the argument of a string function (`to_upper( boolc( … ) )`,
+        `condense( xsdbool( … ) )`) emit Go that does not build, a `bool` where the function takes a text; as an
+        operand of `&&` they are refused
+      - [ ] `COMPUTE` and `COMPUTE EXACT`: the statement is not compiled, though abaplint types it since 2.120.125
+      - [ ] the chained assignment `a = b = c.`
+      - [ ] `CLEAR` of a subfield (`CLEAR c+1(2).`) and `CLEAR … WITH val`
+      - [ ] inline declarations as results of the string statements: `FIND … MATCH COUNT|OFFSET|LENGTH DATA( )`,
+        `SPLIT … INTO DATA( ) …`, `CONCATENATE … INTO DATA( )`, `GET BIT … INTO DATA( )` and the other results that
+        take a declaration
+      - [ ] `CONV` and `EXACT` as an embedded expression of a template (`|{ CONV i( p ) }|`) and as the value of a
+        format option (`DECIMALS = CONV i( f )`)
+      - [ ] the built-in functions that are not numeric functions inside a calculation: `find( )`, `find_end( )`,
+        `find_any_of( )`, `count( )`, `distance( )`, `utclong_diff( )`, … as an operand of `+`, `*`, … (`i = find( val
+        = s sub = 'b' ) + 1.`); alone as a source, in a comparison, in a template and as an argument they compile
+      - [ ] a calculation as `minutes` or `seconds` of `utclong_add( )`
+      - [ ] a calculation or a function in the numeric expression positions of `SHIFT … BY num PLACES` and of
+        `SET BIT` and `GET BIT` (`bitpos`, `val`), which the keyword documentation makes numeric expression positions
+        of type `i`
+      - [ ] a template as an operand of a calculation or of a numeric function (`|12| + 1`, `abs( |12| )`)
+      - [ ] `WRITE` of a `string` declared inline (``DATA(v) = `abc`. WRITE v.``)
+    - to decide, in or out of the milestone, as the definition above does not name them:
+      - [ ] `FINAL( )`, the inline declaration of an immutable variable
+      - [ ] `LET` in `CONV` and `EXACT`
+      - [ ] `COND`, `SWITCH` and `VALUE #( )` of an elementary type, also in templates and as arguments
+      - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands (the
+        milestone names the bit operators `O`, `Z` and `M` only)
+      - [ ] the literal operator `&` (`'abc' & 'def'`)
+      - [ ] `FREE` of an elementary field, which works as `CLEAR`
+    - refused and outside the milestone by its definition: `IN`, `WRITE` of other than strings, the system fields
+      other than `sy-index`, `sy-fdpos` and `sy-subrc` as operands, `CATCH … INTO` a variable declared inline or of
+      a class with subclasses (references), method calls, `CLEAR … WITH NULL` and the other obsolete forms,
+      structures and tables. abaplint rejects `REPLACE … REPLACEMENT COUNT DATA( )`; valid code abaplint rejects is
+      out of scope (2026-11-28)
 
 ## The compiler (status 2026-11-28)
 
