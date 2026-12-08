@@ -221,7 +221,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! SET BIT pos OF byte_string [TO val] and GET BIT pos OF byte_string INTO val (docs/spec/functions.md, "Bits"):
     "! byte_string a variable, a component or a subfield of type x or xstring; pos and the val of SET BIT a literal, a
     "! constant, a data object or a subfield of an elementary type; the val of GET BIT a variable, a component or a
-    "! subfield of an elementary type. Other operands are not compiled yet.
+    "! subfield of an elementary type, or DATA( ), of type i. Other operands are not compiled yet.
     CLASS-METHODS bit_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -250,8 +250,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! CONCATENATE dobj1 dobj2 ... INTO result and SPLIT dobj AT sep INTO result1 result2 ... (docs/spec/functions.md,
     "! "Joining and splitting"), in character and in byte mode: the operands, the separator and the results character-like,
-    "! c, n, d, t or string, in byte mode x or xstring; each result a variable, a component or a subfield. The operands
-    "! are lowered in the order written. CONCATENATE LINES OF and inline declarations are not compiled yet.
+    "! c, n, d, t or string, in byte mode x or xstring; each result a variable, a component, a subfield or DATA( ), of
+    "! type string, in byte mode xstring. The operands are lowered in the order written. CONCATENATE LINES OF is not
+    "! compiled yet.
     CLASS-METHODS joining_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -264,8 +265,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! and REPLACE SECTION [OFFSET off] [LENGTH len] OF dobj WITH new (docs/spec/functions.md, "Search and replace"), in
     "! character and in byte mode, with IGNORING CASE: statements of kind find, replace and replace_section. sub, new and
     "! dobj are character-like, c, n, d, t or string, in byte mode x or xstring; the dobj of REPLACE is a variable, a
-    "! component or a subfield; off, len and the results are elementary, off and len also a calculation, of type i. The
-    "! operands are lowered in the order written.
+    "! component or a subfield; off, len and the results are elementary, off and len also a calculation, of type i, the
+    "! results also DATA( ), of type i. The operands are lowered in the order written.
     "! REGEX, PCRE, IN TABLE, RESULTS, SUBMATCHES and the obsolete forms are not compiled.
     CLASS-METHODS search_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
@@ -1025,6 +1026,18 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The variable an inline declaration DATA(x), the InlineData node, declares, with the type the dump gives it,
     "! and its DATA statement appended to list; 0 with a finding at the statement for FINAL(x).
     CLASS-METHODS inline_variable
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The Target of a declaration position of a statement (keyword documentation, "Declaration Positions"): the
+    "! variable DATA(x) declares, with the type the dump gives it and its DATA statement appended to list, or else the
+    "! target. The variable belongs to the whole procedure, so a result the statement leaves unchanged keeps its value.
+    CLASS-METHODS result_target
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 node      TYPE i
@@ -4575,6 +4588,18 @@ CLASS zabap2g_lower IMPLEMENTATION.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD result_target.
+    DATA inline_node TYPE i.
+
+    inline_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `InlineData` ).
+    IF inline_node <> 0.
+      id = inline_variable( EXPORTING dump = dump statement = statement node = inline_node list = list
+                            CHANGING ir = ir context = context ).
+    ELSE.
+      id = target( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+    ENDIF.
+  ENDMETHOD.
+
   METHOD whole_source.
     DATA inner TYPE i.
     DATA children TYPE zabap2g_ir=>ty_ids.
@@ -4924,11 +4949,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       IF keyword = `CONCATENATE` AND after_into = abap_true AND previous = `INTO`.
-        statement-variable = target( EXPORTING dump = dump statement = node node = child
-                                     CHANGING ir = ir context = context ).
+        statement-variable = result_target( EXPORTING dump = dump statement = node node = child list = list
+                                            CHANGING ir = ir context = context ).
         id = statement-variable.
       ELSEIF keyword = `SPLIT` AND after_into = abap_true.
-        id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        id = result_target( EXPORTING dump = dump statement = node node = child list = list
+                            CHANGING ir = ir context = context ).
         APPEND id TO ids.
       ELSE.
         id = source( EXPORTING dump = dump statement = node node = child what = `operand`
@@ -5094,7 +5120,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF role = `sub`.
         has_sub = abap_true.
       ENDIF.
-      IF role = `count` OR role = `offset` OR role = `length` OR ( role = `object` AND keyword = `REPLACE` ).
+      IF role = `count` OR role = `offset` OR role = `length`.
+        id = result_target( EXPORTING dump = dump statement = node node = child list = list
+                            CHANGING ir = ir context = context ).
+      ELSEIF role = `object` AND keyword = `REPLACE`.
         id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
       ELSEIF ( role = `off` OR role = `len` ) AND is_arithmetic( dump = dump node = child ) = abap_true.
         " a numeric expression position: calculated with the i the value is converted to
@@ -5194,7 +5223,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       IF row-kind = `Target`.
-        id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        id = result_target( EXPORTING dump = dump statement = node node = child list = list
+                            CHANGING ir = ir context = context ).
       ELSE.
         id = source( EXPORTING dump = dump statement = node node = child what = `operand`
                      CHANGING ir = ir context = context ).
@@ -5253,7 +5283,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
     DATA id TYPE i.
-    DATA inline_node TYPE i.
     DATA operand TYPE zabap2g_ir=>ty_source.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA link TYPE i.
@@ -5311,13 +5340,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
             RETURN.
         ENDCASE.
       ELSE.
-        inline_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `InlineData` ).
-        IF inline_node <> 0.
-          id = inline_variable( EXPORTING dump = dump statement = node node = inline_node list = list
-                                CHANGING ir = ir context = context ).
-        ELSE.
-          id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
-        ENDIF.
+        id = result_target( EXPORTING dump = dump statement = node node = child list = list
+                            CHANGING ir = ir context = context ).
         IF id = 0.
           RETURN.
         ENDIF.
