@@ -1428,3 +1428,79 @@ START-OF-SELECTION.
   assert.match(refused, /:6:\d+: k \+ 1: a calculation as the minutes of utclong_add\( \) is not compiled yet/);
   assert.match(refused, /:7:\d+: k \* 2: a calculation as the seconds of utclong_add\( \) is not compiled yet/);
 });
+
+test("the search, count and distance functions and utclong_diff( ) as operands of a calculation", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA s TYPE string VALUE \`abcb\`.
+DATA i TYPE i.
+DATA p TYPE p LENGTH 8 DECIMALS 2.
+DATA f TYPE f.
+DATA d TYPE decfloat34.
+DATA r TYPE string.
+DATA t1 TYPE utclong VALUE '2024-01-01 00:00:00'.
+DATA t2 TYPE utclong VALUE '2024-01-01 00:01:30.5'.
+
+START-OF-SELECTION.
+  i = find( val = s sub = 'b' ) + 1.
+  r = i.
+  WRITE / r.
+  i = count( val = s sub = 'b' ) * 2 + strlen( s ).
+  r = i.
+  WRITE / r.
+  i = - find( val = s sub = \`c\` ) * 3.
+  r = i.
+  WRITE / r.
+  i = abs( find( val = s sub = \`z\` ) ) + count_any_of( val = s sub = \`ab\` ).
+  r = i.
+  WRITE / r.
+  i = 7 DIV ( find_any_not_of( val = s sub = \`a\` ) + 1 ).
+  r = i.
+  WRITE / r.
+  i = find_end( val = s sub = \`bc\` ) ** 2 - distance( val1 = s val2 = \`abc\` ).
+  r = i.
+  WRITE / r.
+  i = ipow( base = find( val = s sub = \`c\` ) exp = count( val = s sub = \`b\` ) + 1 ).
+  r = i.
+  WRITE / r.
+  f = sqrt( distance( val1 = s val2 = \`xyz\` ) * 4 ).
+  r = |{ f NUMBER = RAW }|.
+  WRITE / r.
+  d = utclong_diff( high = t2 low = t1 ) * 2.
+  r = d.
+  WRITE / r.
+  p = utclong_diff( high = t2 low = t1 ) / 7.
+  r = p.
+  WRITE / r.
+  i = 1.
+  i += count( val = s sub = \`b\` ).
+  r = i.
+  WRITE / r.`);
+  assert.deepEqual(result, { stdout: "2\n8\n6-\n4\n3\n8\n8\n4\n181.0\n12.93\n3\n" });
+});
+
+test("built-in functions in calculations of conditions, loops, templates and arguments", () => {
+  const result = run("clas", classrun(`DATA s TYPE string VALUE \`aaaa\`.
+DATA i TYPE i.
+WHILE count( val = s sub = \`a\` ) * 2 > 2.
+  s = s+1.
+  out->write( s ).
+ENDWHILE.
+IF find( val = \`abcb\` sub = \`b\` off = 2 ) - 1 = 2.
+  out->write( \`compared\` ).
+ENDIF.
+DO find( val = \`abc\` sub = \`c\` ) + 1 TIMES.
+  out->write( \`do\` ).
+ENDDO.
+CASE find( val = s sub = \`a\` ) + 1.
+  WHEN 1.
+    out->write( \`case\` ).
+ENDCASE.
+out->write( |{ find( val = s sub = \`a\` ) + 5 }/{ strlen( s ) + count( val = s sub = \`a\` ) }| ).
+out->write( substring( val = \`abcb\` off = find( val = \`abcb\` sub = \`b\` ) + 1 len = 2 ) ).
+TRY.
+    i = find( val = s sub = \`a\` off = 9 ) + 1.
+  CATCH cx_sy_range_out_of_bounds.
+    out->write( \`off beyond the text\` ).
+ENDTRY.`));
+  assert.deepEqual(result, { stdout: "aaa\naa\na\ncompared\ndo\ndo\ndo\ncase\n5/2\ncb\noff beyond the text\n" });
+});
