@@ -7,12 +7,16 @@ import (
 )
 
 // The cells of the calculation type table, from testdata/calculation.tsv (its header explains the format), those on
-// precedence and on overflow in every context, from calculation_contexts.tsv, and those of the special values, from
-// special_calculation.tsv.
+// precedence and on overflow in every context, from calculation_contexts.tsv, those of the lossless calculation, from
+// calculation_exact.tsv, and those of the special values, from special_calculation.tsv.
 func TestCalculationTable(t *testing.T) { runTable(t, "calculation.tsv", 6, 1, calculationCell) }
 
 func TestCalculationContextsTable(t *testing.T) {
 	runTable(t, "calculation_contexts.tsv", 6, 1, calculationCell)
+}
+
+func TestCalculationExactTable(t *testing.T) {
+	runTable(t, "calculation_exact.tsv", 6, 1, calculationCell)
 }
 
 func TestSpecialCalculationTable(t *testing.T) {

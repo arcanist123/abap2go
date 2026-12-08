@@ -164,15 +164,45 @@ START-OF-SELECTION.
   });
 });
 
-// The result of a lossless calculation goes into a text target by rules that are not specified yet
-test("COMPUTE the compiler does not compile yet", () => {
+// The lossless calculation is expected to calculate in decfloat34, whatever its operands, and to move the result into
+// the target as EXACT of a decfloat34 data object does (the ABAP keyword documentation, "arith_exp - Lossless
+// Calculations"): into a text the number is right-aligned with its sign in front, a value the text cannot hold without
+// rounding raises CX_SY_CONVERSION_ROUNDING, one too long CX_SY_CONVERSION_OVERFLOW, and the target keeps its value
+test("COMPUTE EXACT into text targets", () => {
   const result = run("prog", `REPORT zprobe.
-DATA c TYPE c LENGTH 3.
+DATA c TYPE c LENGTH 3 VALUE 'q'.
+DATA n TYPE n LENGTH 4.
+DATA s TYPE string.
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '2.50'.
 
 START-OF-SELECTION.
-  COMPUTE EXACT c = 7.`);
-  assert.equal(result.stdout, undefined);
-  assert.match(result.refused ?? "", /:5:\d+: COMPUTE EXACT c = 7\.?: only COMPUTE EXACT into a numeric type is compiled yet/);
+  COMPUTE EXACT c = 7.
+  WRITE / |[{ c }]|.
+  COMPUTE EXACT c = -7 + 0.
+  WRITE / |[{ c }]|.
+  COMPUTE EXACT n = 12.
+  COMPUTE EXACT s = 1 / 4.
+  WRITE / |{ n } [{ s }]|.
+  COMPUTE EXACT s = p * 1.
+  WRITE / |[{ s }]|.
+  TRY.
+      COMPUTE EXACT c = 1234 + 0.
+    CATCH cx_sy_conversion_overflow.
+      WRITE / |overflow, kept [{ c }]|.
+  ENDTRY.
+  TRY.
+      COMPUTE EXACT c = 1 / 4.
+    CATCH cx_sy_conversion_rounding.
+      WRITE / |rounding, kept [{ c }]|.
+  ENDTRY.
+  TRY.
+      COMPUTE EXACT c = \`abcdef\`.
+    CATCH cx_sy_conversion_no_number.
+      WRITE / |no number, kept [{ c }]|.
+  ENDTRY.`);
+  assert.deepEqual(result, {
+    stdout: "[  7]\n[ -7]\n0012 [0.25]\n[2.50]\noverflow, kept [ -7]\nrounding, kept [ -7]\nno number, kept [ -7]\n",
+  });
 });
 
 // COMPUTE with a multiple assignment is valid ABAP, as far as the keyword documentation goes ("COMPUTE"), but abaplint

@@ -1063,6 +1063,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
   calculation: {
     "calculation.tsv": calculation,
     "calculation_contexts.tsv": calculation,
+    "calculation_exact.tsv": calculation,
     "special_calculation.tsv": calculation,
   },
   comparison: {

@@ -966,17 +966,16 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         found also where abaplint puts the condition and `&&` in one Source; `test/operators.test.ts`)
       - [x] `COMPUTE` and `COMPUTE EXACT` (2026-12-08: `COMPUTE` as the assignment `=`; `COMPUTE EXACT` as the lossless
         calculation `EXACT #( + source )`, also of a single operand, which is calculated (IR conversion
-        `EXACT_CALCULATION`), into numeric targets only; `test/move.test.ts`. Layer 2 checks the simplified expression
+        `EXACT_CALCULATION`); `test/move.test.ts`. Layer 2 checks the simplified expression
         of every lossless calculation and `COMPUTE` with an inline declaration, `src/check/exact.ts`. `COMPUTE` with a
         multiple assignment waits for abaplint, which does not parse it, docs/abaplint_roadmap.md, "Now")
-      - [ ] **a defect**: the lossless calculation is expected to calculate in `decfloat34` whatever its operands are
+      - [x] **a defect**: the lossless calculation is expected to calculate in `decfloat34` whatever its operands are
         (keyword documentation, "arith_exp - Lossless Calculations"), while docs/spec/calculation.md, "EXACT", and
-        `abap.MustCalculateExact` use the calculation type of the operands and the target. Into a numeric target the
-        results agree as far as known; into a text target they differ: `c3 = EXACT #( 7 + 0 )` is expected to be `  7`
-        and `EXACT #( -7 + 0 )` ` -7` (abap2go: ` 7 `, ` 7-`), `EXACT #( 1234 + 0 )` into a `c3` to raise
-        `CX_SY_CONVERSION_OVERFLOW`, a `string` to get `0.25` from `1 / 4` (abap2go: `0.25 `), and `EXACT #( + text )`
-        to raise `CX_SY_CONVERSION_NO_NUMBER` for a text that is no number. The spec is corrected and its cells
-        written first; then `COMPUTE EXACT` takes text targets too
+        `abap.MustCalculateExact` used the calculation type of the operands and the target, so that into a text target
+        `c3 = EXACT #( 7 + 0 )` gave ` 7 ` instead of `  7` (2026-12-08: the spec rewritten, "EXACT", with 1,485 cells in
+        `calculation_exact.tsv`, every kind of target from operands of every kind; `abap.CalculateExact` calculates in
+        `decfloat34` and moves the result as `EXACT` of a `decfloat34` data object, a rounding raised after every other
+        exception; `COMPUTE EXACT` takes every elementary target, `test/move.test.ts`)
       - [x] the chained assignment `a = b = c.` (2026-12-08: the source assigned to the last target, then each target
         the target after it, from right to left, converted at each step as the keyword documentation describes;
         elementary fields only, an inline declaration refused; `test/move.test.ts`)

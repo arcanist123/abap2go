@@ -3529,6 +3529,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF is_arithmetic( dump = dump node = argument ) = abap_true.
       result-expression = arithmetic( EXPORTING dump = dump statement = statement node = argument
                                       CHANGING ir = ir context = context ).
+      IF result-value = `EXACT`.
+        " the lossless calculation, also of a single operand with a sign (EXACT #( + a )), which is calculated
+        result-value = `EXACT_CALCULATION`.
+      ENDIF.
     ELSE.
       what = |{ result-value } of|.
       source_id = source( EXPORTING dump = dump statement = statement node = argument what = what
@@ -3576,16 +3580,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO target_source INDEX target.
-    IF calculation = abap_true.
-      " the result of a lossless calculation goes into a text or byte target by rules not specified yet
-      message = |{ text }: only COMPUTE EXACT into a numeric type is compiled yet|.
-      CASE target_source-type.
-        WHEN `p` OR `i` OR `int8` OR `b` OR `s` OR `decfloat16` OR `decfloat34`.
-        WHEN OTHERS.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-          RETURN.
-      ENDCASE.
-    ENDIF.
     CASE target_source-type.
       WHEN `c` OR `n` OR `x` OR `p` OR `d` OR `t` OR `i` OR `int8` OR `b` OR `s` OR `f` OR `decfloat16`
           OR `decfloat34` OR `string` OR `xstring` OR `utclong`.
@@ -3599,8 +3593,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     result-length = target_source-length.
     result-decimals = target_source-decimals.
     IF calculation = abap_true.
-      " a lossless calculation also of a single operand, as EXACT #( + node ): its calculation type is that of the
-      " operands and the target
+      " a lossless calculation also of a single operand, as EXACT #( + node ): calculated in decfloat34, the result
+      " moved into the target as EXACT of a decfloat34 data object
       result-value = `EXACT_CALCULATION`.
       result-expression = arithmetic( EXPORTING dump = dump statement = statement node = node
                                       CHANGING ir = ir context = context ).
