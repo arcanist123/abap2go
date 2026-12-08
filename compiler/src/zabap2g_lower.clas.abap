@@ -1045,10 +1045,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 value    TYPE i
       CHANGING  context  TYPE ty_context.
 
-    "! The variable an inline declaration DATA(x), the InlineData node, declares, with the type the dump gives it,
-    "! and its DATA statement appended to list; 0 with a finding at the statement for FINAL(x). builtin: the type is
-    "! a built-in one (context-builtin), as the statements other than DATA(x) = source declare it (SPLIT and
-    "! CONCATENATE a string, FIND and GET BIT an i); that assignment tells it from its source (inline_from).
+    "! The variable an inline declaration DATA(x) or FINAL(x), the InlineData node, declares, with the type the dump
+    "! gives it, and its DATA statement appended to list. FINAL(x) declares an immutable variable, which is written
+    "! only where it is declared (keyword documentation, "FINAL, Inline Declaration for Immutable Variables"); as the
+    "! source is valid code, it is compiled as DATA(x). builtin: the type is a built-in one (context-builtin), as the
+    "! statements other than DATA(x) = source declare it (SPLIT and CONCATENATE a string, FIND and GET BIT an i);
+    "! that assignment tells it from its source (inline_from).
     CLASS-METHODS inline_variable
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -1060,8 +1062,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(id) TYPE i.
 
     "! The Target of a declaration position of a statement (keyword documentation, "Declaration Positions"): the
-    "! variable DATA(x) declares, with the type the dump gives it and its DATA statement appended to list, or else the
-    "! target. The variable belongs to the whole procedure, so a result the statement leaves unchanged keeps its value.
+    "! variable DATA(x) or FINAL(x) declares, with the type the dump gives it and its DATA statement appended to list,
+    "! or else the target. The variable belongs to the whole procedure, so a result the statement leaves unchanged keeps its value.
     CLASS-METHODS result_target
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -4623,9 +4625,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-tokens INTO keyword INDEX row-first.
     text = to_upper( keyword-text ).
     field_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `TargetField` ).
-    IF text <> `DATA` OR field_node = 0.
+    IF ( text <> `DATA` AND text <> `FINAL` ) OR field_node = 0.
       text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-      message = |{ text }: only DATA( ) is compiled as an inline declaration yet|.
+      message = |{ text }: only DATA( ) and FINAL( ) are compiled as an inline declaration yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.

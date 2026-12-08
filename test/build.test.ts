@@ -71,7 +71,6 @@ test("classrun: out->write of b and s converts to string", () => {
 
 const reportRefusals: [string, string, RegExp][] = [
   ["DATA of a reference", "REPORT zprobe.\nDATA x TYPE REF TO object.", /:2:1: x: type .* is not compiled yet/],
-  ["inline declaration with FINAL", "REPORT zprobe.\nDATA x TYPE i.\nFINAL(y) = x + 1.", /:3:1: FINAL\(y\): only DATA\( \) is compiled as an inline declaration yet/],
   ["utclong operand", "REPORT zprobe.\nDATA u TYPE utclong.\nDATA x TYPE i.\nx = u + 1.", /"u" is a time stamp of type utclong, it cannot be used in a calculation \[check_syntax\]/],
   ["abs( ) without its argument", "REPORT zprobe.\nDATA x TYPE i.\nx = abs( ).", /syntax check/],
   ["ipow( ) without exp", "REPORT zprobe.\nDATA x TYPE i.\nx = ipow( base = 2 ).", /syntax check/],

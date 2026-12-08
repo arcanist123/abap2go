@@ -1025,7 +1025,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         conversion or a component may carry a type of the dictionary or of the program and stays refused;
         `test/inline.test.ts`)
       - forms the definition above did not name, part of the milestone since 2026-12-08:
-        - [ ] `FINAL( )`, the inline declaration of an immutable variable, wherever `DATA( )` is compiled
+        - [x] `FINAL( )`, the inline declaration of an immutable variable, wherever `DATA( )` is compiled (2026-12-08:
+          per the keyword documentation `FINAL(x)` works as `DATA(x)` except that `x` is written only where it is
+          declared, which valid code keeps to, so it is compiled as `DATA(x)`: as the target of `=` and as a result of
+          `FIND`, `REPLACE`, `SPLIT`, `CONCATENATE` and `GET BIT`; `test/inline.test.ts`)
         - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
         - [ ] the literal operator `&` (`'abc' & 'def'`)
         - [x] `FREE` of an elementary field, compiled as `CLEAR` (2026-12-08; `test/move.test.ts`)

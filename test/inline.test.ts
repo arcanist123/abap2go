@@ -35,13 +35,38 @@ START-OF-SELECTION.
   assert.deepEqual(result, { stdout: "8 3 xyz v7 bc 1 5 2\n" });
 });
 
-test("inline declarations the compiler does not compile yet", () => {
+// FINAL(x) declares an immutable variable: it is written only where it is declared and otherwise works as DATA(x)
+// (keyword documentation, "FINAL, Inline Declaration for Immutable Variables"), so it is compiled as DATA(x) in every
+// position DATA(x) is. Inside a loop the declaring position runs more than once and assigns each time.
+test("FINAL( ) wherever DATA( ) is compiled", () => {
   const result = run("prog", `REPORT zprobe.
-DATA x TYPE i.
+DATA x TYPE i VALUE 7.
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '1.25'.
+DATA c TYPE c LENGTH 6 VALUE 'abcdef'.
+DATA s TYPE string VALUE \`a,b,a\`.
+DATA h TYPE xstring VALUE '0F'.
+DATA o TYPE string.
 
 START-OF-SELECTION.
-  FINAL(f) = x.`);
-  assert.match(result.refused ?? "", /FINAL\(f\): only DATA\( \) is compiled as an inline declaration yet/);
+  FINAL(a) = x + 1.
+  FINAL(b) = p * 2.
+  FINAL(t) = 'xyz'.
+  FINAL(u) = c+1(2).
+  FINAL(v) = |v{ x }|.
+  DO 2 TIMES.
+    FINAL(k) = sy-index.
+  ENDDO.
+  FIND ALL OCCURRENCES OF \`a\` IN s MATCH COUNT FINAL(fc) MATCH OFFSET FINAL(fo).
+  SPLIT s AT \`,\` INTO FINAL(s1) FINAL(s2) FINAL(s3).
+  CONCATENATE s1 s2 INTO FINAL(cc).
+  GET BIT 5 OF h INTO FINAL(bit).
+  DATA(r) = s.
+  REPLACE ALL OCCURRENCES OF \`a\` IN r WITH \`z\` REPLACEMENT COUNT FINAL(rc) REPLACEMENT OFFSET FINAL(ro).
+  o = |{ a } { b } { t } { u } { v } { k } { fc } { fo } { s1 }{ s2 }{ s3 } { cc } { bit } { r } { rc } { ro }|.
+  WRITE o.
+  FINAL(w) = \`abc\`.
+  WRITE / w.`);
+  assert.deepEqual(result, { stdout: "8 3 xyz bc v7 2 2 4 aba ab 1 z,b,z 2 4\nabc\n" });
 });
 
 // WRITE takes a variable of the built-in type string. DATA(v) = source declares v with the type of the source, so v
