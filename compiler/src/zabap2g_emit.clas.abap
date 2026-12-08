@@ -3003,17 +3003,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND argument-kind TO kinds.
       APPEND argument-source TO ids.
       go_value = ``.
+      IF value-kind = `truth` AND argument-kind = `bool`.
+        " the condition of boolx( ), a Go bool; boolc( ) and xsdbool( ) elsewhere are texts, as the others below
+        state-count = state-count + 1.
+        go_value = |fa{ state-count }|.
+        line = condition( EXPORTING ir = ir id = value-condition CHANGING state = state ).
+        line = |{ go_value } := { line }|.
+        APPEND line TO body.
+        APPEND go_value TO values.
+        next = argument-next.
+        CONTINUE.
+      ENDIF.
       CASE value-kind.
         WHEN `calculation`.
           hoist_calls( EXPORTING ir = ir id = value-expression CHANGING state = state lines = body ).
         WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
-        WHEN `truth`.
-          " the condition of boolx( ), a Go bool
-          state-count = state-count + 1.
-          go_value = |fa{ state-count }|.
-          line = condition( EXPORTING ir = ir id = value-condition CHANGING state = state ).
-          line = |{ go_value } := { line }|.
-          APPEND line TO body.
         WHEN OTHERS.
           hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = body ).
           state-count = state-count + 1.

@@ -960,9 +960,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
     - inventory of the refusals (2026-12-08): reports of the milestone's operations in each position (a statement,
       an operand of a calculation, a comparison, a template, an argument of a function, an operand of a string
       statement) built one by one; what the lowering still refuses, or compiles wrongly:
-      - [ ] **a defect**: `boolc( )` and `xsdbool( )` as the argument of a string function (`to_upper( boolc( … ) )`,
-        `condense( xsdbool( … ) )`) emit Go that does not build, a `bool` where the function takes a text; as an
-        operand of `&&` they are refused
+      - [x] **a defect**: `boolc( )` and `xsdbool( )` as the argument of a string function (`to_upper( boolc( … ) )`,
+        `condense( xsdbool( … ) )`) emitted Go that did not build, a `bool` where the function takes a text; as an
+        operand of `&&` other than the last they were refused (2026-12-08: their text is passed, and the chain is
+        found also where abaplint puts the condition and `&&` in one Source; `test/operators.test.ts`)
       - [ ] `COMPUTE` and `COMPUTE EXACT`: the statement is not compiled, though abaplint types it since 2.120.125
       - [ ] the chained assignment `a = b = c.`
       - [ ] `CLEAR` of a subfield (`CLEAR c+1(2).`) and `CLEAR … WITH val`

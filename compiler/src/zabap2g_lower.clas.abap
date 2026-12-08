@@ -365,9 +365,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node       TYPE i
       RETURNING VALUE(yes) TYPE abap_bool.
 
+    "! The && of a Source node that joins an operand to the rest of a chain, 0 when it is no chain: abaplint gives
+    "! the Source three children, the operand, && and the Source of the rest, or, for boolc( ) and xsdbool( ), six:
+    "! the name, the parenthesis, the condition, the closing parenthesis, && and the Source of the rest.
+    CLASS-METHODS chain_operator
+      IMPORTING dump            TYPE zabap2g_dump=>ty_dump
+                node            TYPE i
+      RETURNING VALUE(operator) TYPE i.
+
     "! A Source node of operands joined by &&, a && b && ..., as a source of type string; abaplint nests the chain to
-    "! the right, each Source holding an operand, && and the Source of the rest. 0 with a finding at the statement
-    "! where an operand is not compiled.
+    "! the right, each Source holding an operand, && and the Source of the rest (chain_operator). 0 with a finding at
+    "! the statement where an operand is not compiled.
     CLASS-METHODS string_chain
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -5810,6 +5818,29 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD chain_operator.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA first TYPE i.
+    DATA upper TYPE string.
+
+    operator = 0.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    IF lines( children ) = 3.
+      READ TABLE children INTO operator INDEX 2.
+    ELSEIF lines( children ) = 6.
+      READ TABLE children INTO first INDEX 1.
+      upper = upper_text( dump = dump node = first ).
+      IF upper = `BOOLC` OR upper = `XSDBOOL`.
+        READ TABLE children INTO operator INDEX 5.
+      ENDIF.
+    ENDIF.
+    IF operator <> 0.
+      IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&&`.
+        operator = 0.
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD string_chain.
     DATA current TYPE i.
     DATA children TYPE zabap2g_ir=>ty_ids.
@@ -5819,25 +5850,29 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA parts TYPE zabap2g_ir=>ty_ids.
     DATA pending TYPE string.
     DATA failed TYPE abap_bool.
+    DATA first TYPE i.
+    DATA name TYPE string.
 
     id = 0.
     failed = abap_false.
     current = node.
     WHILE current <> 0.
       children = zabap2g_cst=>children( dump = dump node = current ).
-      operator = 0.
-      IF lines( children ) = 3.
-        READ TABLE children INTO operator INDEX 2.
-        IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&&`.
-          operator = 0.
-        ENDIF.
-      ENDIF.
+      operator = chain_operator( dump = dump node = current ).
       IF operator = 0.
         " the last operand, a Source of its own
         operand = current.
         part = source( EXPORTING dump = dump statement = statement node = current what = `operand of &&`
                        CHANGING ir = ir context = context ).
         current = 0.
+      ELSEIF lines( children ) = 6.
+        " boolc( cond ) or xsdbool( cond ): the name, the parenthesis and the condition before &&
+        operand = current.
+        READ TABLE children INTO first INDEX 1.
+        name = upper_text( dump = dump node = first ).
+        part = truth( EXPORTING dump = dump statement = statement node = current name = name
+                      CHANGING ir = ir context = context ).
+        READ TABLE children INTO current INDEX 6.
       ELSE.
         READ TABLE children INTO operand INDEX 1.
         part = chain_operand( EXPORTING dump = dump statement = statement node = operand
@@ -6564,13 +6599,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDIF.
-    IF lines( children ) = 3.
-      READ TABLE children INTO operator INDEX 2.
-      IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) = `&&`.
-        id = string_chain( EXPORTING dump = dump statement = statement node = inner
-                             CHANGING ir = ir context = context ).
-        RETURN.
-      ENDIF.
+    IF chain_operator( dump = dump node = inner ) <> 0.
+      id = string_chain( EXPORTING dump = dump statement = statement node = inner
+                         CHANGING ir = ir context = context ).
+      RETURN.
     ENDIF.
     IF is_simple_name( text ) = abap_true.
       READ TABLE dump-nodes INTO row INDEX inner.
@@ -8384,7 +8416,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA constant_node TYPE i.
     DATA template_node TYPE i.
-    DATA operator TYPE i.
     DATA chain TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA text TYPE string.
@@ -8409,13 +8440,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
                      CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
-    IF lines( children ) = 3.
-      READ TABLE children INTO operator INDEX 2.
-      IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) = `&&`.
-        id = string_chain( EXPORTING dump = dump statement = statement node = inner
-                           CHANGING ir = ir context = context ).
-        RETURN.
-      ENDIF.
+    IF chain_operator( dump = dump node = inner ) <> 0.
+      id = string_chain( EXPORTING dump = dump statement = statement node = inner
+                         CHANGING ir = ir context = context ).
+      RETURN.
     ENDIF.
     IF constant_node <> 0.
       id = constant( EXPORTING dump = dump statement = statement constant = constant_node
