@@ -986,9 +986,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
         - [ ] the literal operator `&` (`'abc' & 'def'`)
         - [x] `FREE` of an elementary field, compiled as `CLEAR` (2026-12-08; `test/move.test.ts`)
-      - abaplint (valid code it rejects is fixed upstream, and the milestone waits for the fix): `REPLACE` does not
-        declare the variables of `REPLACEMENT COUNT`, `OFFSET` and `LENGTH DATA( )`, so their first use is not found
-        (arcanist123/abaplint#107)
+      - [x] abaplint (valid code it rejects is fixed upstream, and the milestone waits for the fix): `REPLACE` did not
+        declare the variables of `REPLACEMENT COUNT`, `OFFSET` and `LENGTH DATA( )`, so their first use was not found
+        (arcanist123/abaplint#107; 2026-12-08: fixed by abaplint#5005, merged and carried in the abaplint patch until
+        it is released)
     - not part of the milestone (decided 2026-12-08): `LET` in `CONV` and `EXACT`; `COND`, `SWITCH` and `VALUE #( )`,
       also of elementary types
     - refused and outside the milestone by its definition: `IN`, `WRITE` of other than strings, the system fields
