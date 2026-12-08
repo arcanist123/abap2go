@@ -29,9 +29,9 @@ expression (`i + 1`) and a function call are not data objects and are syntax err
 
 A data object typed through a data element has the type the data element resolves to, and every result below is that of
 the type: `DESCRIBE` sees `sy-datum` as a `d` and a data element of type `CHAR` and length 20 as a `c` of length 20.
-The cells with data elements come with the compiled statement (step 10 of the milestone): to the compiler a data
-element is only its type (step 6), and `HELP-ID` and `EDIT MASK`, which are what tell a data element from its type, are
-not part of the milestone.
+To the compiler a data element is only its type, and `HELP-ID` and `EDIT MASK`, which are what tell a data element
+from its type, are not part of the milestone. `test/ddic.test.ts` describes a data object of every dictionary type,
+through a data element and through a domain.
 
 The value of the data object makes no difference to any result, neither does the length of a `string` or an `xstring`.
 
@@ -122,7 +122,8 @@ run end to end only.
 
 ## Targets
 
-Each addition has a target, a data object the result can be converted to, or an inline declaration (see "Open points").
+Each addition has a target, a data object the result can be converted to, or an inline declaration (see "Inline
+declarations").
 The result of `TYPE` is a `c` of length 1, that of `LENGTH` and `DECIMALS` an `i`, and it is stored as an assignment of
 that value stores it, by the conversion table ([conversion.md](conversion.md)): `c5` takes `  10 ` for the length 10,
 `n5` takes `00010`, `d` takes `00010109` for the length 8, a `string` takes `10 `, `f` the number 10 and `x4` the bytes
@@ -140,6 +141,14 @@ that value stores it, by the conversion table ([conversion.md](conversion.md)): 
 - A target that is not touched keeps its value: `DESCRIBE FIELD a TYPE t` leaves the targets of the other additions
   alone.
 
+## Order
+
+The additions can be written in any order, but the results are stored in one order whatever the order written:
+`LENGTH`, then `TYPE`, then `DECIMALS`. It shows where one data object is the target of two additions: after
+`DESCRIBE FIELD p DECIMALS r LENGTH r IN BYTE MODE` for a `p LENGTH 6 DECIMALS 3`, `r` is expected to hold 3, and
+after `DESCRIBE FIELD p TYPE c LENGTH c IN BYTE MODE` `c` is expected to hold `P`. A subfield with a variable offset or
+length, of the data object or of a target, is checked before any result is stored.
+
 ## sy-subrc
 
 `DESCRIBE FIELD` leaves `sy-subrc` as it is.
@@ -150,15 +159,22 @@ that value stores it, by the conversion table ([conversion.md](conversion.md)): 
 time, `StatementStore` stores one into a target as above. With static types the compiler computes each result when
 it builds the program and the statement is a constant move.
 
-## Open points
+## Inline declarations
 
-- Inline declarations, `DESCRIBE FIELD a TYPE FINAL(t)`, `LENGTH DATA(l) IN BYTE MODE`, `DECIMALS FINAL(d)`: they
-  declare a `c` of length 1 for `TYPE` and an `i` for the others. They come with the declarations (step 6 of the
-  milestone) and are not part of the cells.
-- The types of data elements (see "The data object"): the cells come with the compiled statement.
+`DESCRIBE FIELD a TYPE DATA(t)`, `LENGTH DATA(l) IN BYTE MODE` and `DECIMALS DATA(d)` declare a `c` of length 1 for
+`TYPE` and an `i` for the others. They are not part of the cells: `test/describe.test.ts` runs them.
 
 ## Compiler status
 
-Not compiled yet (step 10 of the milestone: `DESCRIBE FIELD` as constants of the build). The cells are run on the generic
-path. End to end 110 cells pass, all of them syntax errors that abaplint reports, and every other cell is unsupported until
-the statement is compiled.
+Compiled (step 10 of the milestone): `DESCRIBE FIELD` with `TYPE`, `LENGTH … IN BYTE MODE` or `IN CHARACTER MODE` and
+`DECIMALS`, of a literal, a constant, a variable, a component, `sy-subrc`, `sy-index` or a subfield, into variables,
+components, subfields and inline declarations. Each result is that of the type of the data object (`abap.TypeID`,
+`abap.FieldLength`, `abap.FieldDecimals`), with a static type fixed when the program is built; a subfield with a
+variable offset or length is described as it turns out when the statement runs. Each result is stored as
+"Targets" says (`abap.DescribeMove`), in the order of "Order".
+
+End to end, 761 of the 778 cells of `describe_field.tsv` pass and 534 of the 547 of `describe_targets.tsv`. The others:
+
+- 25 syntax errors that abaplint does not report yet (arcanist123/abaplint#106): an offset or length on a `string` or
+  an `xstring`, and a target of `TYPE` that is not character-like or of `LENGTH` or `DECIMALS` of type `utclong`
+- 5 system fields that are not compiled as operands: `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and `sy-mandt`

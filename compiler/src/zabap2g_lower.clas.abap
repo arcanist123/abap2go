@@ -229,6 +229,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! DESCRIBE FIELD dobj with TYPE, LENGTH ... IN BYTE MODE or IN CHARACTER MODE and DECIMALS (docs/spec/describe.md):
+    "! dobj a literal, a constant, a data object or a subfield of an elementary type; the targets variables,
+    "! components, subfields or inline declarations of an elementary type. The other additions and DESCRIBE TABLE,
+    "! DISTANCE and LIST are not compiled yet.
+    CLASS-METHODS describe_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
     "! CONCATENATE dobj1 dobj2 ... INTO result and SPLIT dobj AT sep INTO result1 result2 ... (docs/spec/functions.md,
     "! "Joining and splitting"), in character and in byte mode: the operands, the separator and the results character-like,
     "! c, n, d, t or string, in byte mode x or xstring; each result a variable, a component or a subfield. The operands
@@ -1056,6 +1067,20 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS bound_text
       IMPORTING dump        TYPE zabap2g_dump=>ty_dump
                 node        TYPE i
+      RETURNING VALUE(text) TYPE string.
+
+    "! The value of a FieldOffset or FieldLength known when the program is built, as digits without leading zeros:
+    "! a number literal, or a constant whose VALUE is a literal of digits only, IS INITIAL (0) or another such
+    "! constant (docs/spec/substring.md, "The whole field"). "" for any other, and for no node and *.
+    CLASS-METHODS bound_static
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+      RETURNING VALUE(text) TYPE string.
+
+    "! The value of a constant as bound_static gives it, given the token of its name.
+    CLASS-METHODS constant_digits
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                token       TYPE i
       RETURNING VALUE(text) TYPE string.
 
     "! The offset or length of a subfield: an i literal or a variable; 0 for no node and for * as length, -1 with a
@@ -1984,6 +2009,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         characters_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `SetBit` OR `GetBit`.
         bit_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `Describe`.
+        describe_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Concatenate`.
         joining_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Find` OR `Replace`.
@@ -5055,6 +5082,97 @@ CLASS zabap2g_lower IMPLEMENTATION.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD describe_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA addition TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA id TYPE i.
+    DATA inline_node TYPE i.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA link TYPE i.
+    DATA last TYPE i.
+    DATA entry TYPE zabap2g_ir=>ty_argument.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    statement-kind = `describe`.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    " the words of the statement: DESCRIBE FIELD, then the additions, each with its target
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        CASE word.
+          WHEN `DESCRIBE` OR `IN` OR `MODE` OR `.`.
+          WHEN `FIELD`.
+            addition = `field`.
+          WHEN `TYPE`.
+            addition = `type`.
+          WHEN `LENGTH`.
+            addition = `length`.
+          WHEN `DECIMALS`.
+            addition = `decimals`.
+          WHEN `BYTE`.
+            statement-options = ` byte `.
+          WHEN `CHARACTER`.
+            statement-options = ` character `.
+          WHEN OTHERS.
+            message = |{ text }: only DESCRIBE FIELD with TYPE, LENGTH and DECIMALS is compiled yet|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+        CONTINUE.
+      ENDIF.
+      IF addition = `field`.
+        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
+                     CHANGING ir = ir context = context ).
+        IF id = 0.
+          RETURN.
+        ENDIF.
+        statement-value = id.
+        READ TABLE ir-sources INTO operand INDEX id.
+        CASE operand-kind.
+          WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
+          WHEN OTHERS.
+            message = |{ text }: an operand that is not a data object is not compiled yet|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+      ELSE.
+        inline_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `InlineData` ).
+        IF inline_node <> 0.
+          id = inline_variable( EXPORTING dump = dump statement = node node = inline_node list = list
+                                CHANGING ir = ir context = context ).
+        ELSE.
+          id = target( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        ENDIF.
+        IF id = 0.
+          RETURN.
+        ENDIF.
+        READ TABLE ir-sources INTO operand INDEX id.
+        zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link ).
+        last = lines( ir-arguments ).
+        READ TABLE ir-arguments INTO entry INDEX last.
+        entry-kind = addition.
+        MODIFY ir-arguments FROM entry INDEX last.
+      ENDIF.
+      " every operand elementary
+      CASE operand-type.
+        WHEN `structure` OR `table` OR `ref` OR ``.
+          message = |{ text }: an operand that is not elementary is not compiled here|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+      ENDCASE.
+    ENDLOOP.
+    statement-arguments = link.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
   METHOD dataset_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA child TYPE i.
@@ -6611,7 +6729,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
     DATA offset TYPE i.
     DATA length TYPE i.
-    DATA bound_source TYPE zabap2g_ir=>ty_source.
     DATA static_offset TYPE i.
     DATA offset_known TYPE abap_bool.
     DATA static_length TYPE i.
@@ -6633,19 +6750,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
       part = zabap2g_cst=>concat_tokens( dump = dump node = node ).
       text = text && part.
     ENDLOOP.
-    offset_text = bound_text( dump = dump node = offset_node ).
+    " the offset and length known when the program is built: literals and constants
+    offset_text = bound_static( dump = dump node = offset_node ).
     length_text = bound_text( dump = dump node = length_node ).
+    IF length_text <> `*`.
+      length_text = bound_static( dump = dump node = length_node ).
+    ENDIF.
     size = flat_length( base_source ).
     field_size = field_length( base_source ).
 
     " the whole field: an offset of 0 or none, and no length, * or the length of the field
     whole = abap_false.
-    IF offset_node = 0 OR ( offset_text IS NOT INITIAL AND is_digits( offset_text ) = abap_true
-        AND without_zeros( offset_text ) = `0` ).
+    IF offset_node = 0 OR offset_text = `0`.
       IF length_node = 0 OR length_text = `*`.
         whole = abap_true.
-      ELSEIF length_text IS NOT INITIAL AND is_digits( length_text ) = abap_true AND field_size <> -1
-          AND without_zeros( length_text ) = |{ field_size }|.
+      ELSEIF length_text IS NOT INITIAL AND field_size <> -1 AND length_text = |{ field_size }|.
         whole = abap_true.
       ENDIF.
     ENDIF.
@@ -6678,20 +6797,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF offset = 0.
       offset_known = abap_true.
       static_offset = 0.
-    ELSE.
-      READ TABLE ir-sources INTO bound_source INDEX offset.
-      IF bound_source-kind = `literal` AND flat = abap_true.
-        offset_known = abap_true.
-        static_offset = bound_source-value.
-      ENDIF.
+    ELSEIF offset_text IS NOT INITIAL AND flat = abap_true.
+      offset_known = abap_true.
+      static_offset = offset_text.
     ENDIF.
     length_known = abap_false.
-    IF length <> 0.
-      READ TABLE ir-sources INTO bound_source INDEX length.
-      IF bound_source-kind = `literal` AND flat = abap_true.
-        length_known = abap_true.
-        static_length = bound_source-value.
-      ENDIF.
+    IF length <> 0 AND length_text IS NOT INITIAL AND flat = abap_true.
+      length_known = abap_true.
+      static_length = length_text.
     ENDIF.
 
     " only the rest of a field from a static offset has a length of its own that is known here
@@ -6735,6 +6848,93 @@ CLASS zabap2g_lower IMPLEMENTATION.
         APPEND child TO ids.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD bound_static.
+    DATA values TYPE zabap2g_ir=>ty_ids.
+    DATA value TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+
+    text = bound_text( dump = dump node = node ).
+    IF text IS INITIAL OR text = `*`.
+      text = ``.
+      RETURN.
+    ENDIF.
+    IF is_digits( text ) = abap_true.
+      text = without_zeros( text ).
+      RETURN.
+    ENDIF.
+    values = bound_values( dump = dump node = node ).
+    IF lines( values ) <> 1 OR is_simple_name( text ) = abap_false.
+      text = ``.
+      RETURN.
+    ENDIF.
+    READ TABLE values INTO value INDEX 1.
+    READ TABLE dump-nodes INTO row INDEX value.
+    text = constant_digits( dump = dump token = row-first ).
+  ENDMETHOD.
+
+  METHOD constant_digits.
+    DATA name_token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA value_node TYPE i.
+    DATA value_row TYPE zabap2g_dump=>ty_node.
+    DATA last TYPE zabap2g_dump=>ty_token.
+    DATA tokens TYPE i.
+    DATA raw TYPE string.
+    DATA length TYPE i.
+
+    text = ``.
+    READ TABLE dump-tokens INTO name_token INDEX token.
+    IF name_token-definition = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-definitions INTO definition INDEX name_token-definition.
+    IF definition-token = 0.
+      RETURN.
+    ENDIF.
+    " the CONSTANTS statement: the token, in DefinitionName, in the statement
+    node = zabap2g_cst=>token_node( dump = dump token = definition-token ).
+    IF node = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX node.
+    node = row-parent.
+    READ TABLE dump-nodes INTO row INDEX node.
+    node = row-parent.
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF node = 0 OR row-level <> `statement` OR row-kind <> `Constant`.
+      RETURN.
+    ENDIF.
+    value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Value` ).
+    IF value_node = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO value_row INDEX value_node.
+    READ TABLE dump-tokens INTO last INDEX value_row-last.
+    tokens = value_row-last - value_row-first.
+    IF tokens = 2 AND to_upper( last-text ) = `INITIAL`.
+      text = `0`.
+      RETURN.
+    ENDIF.
+    IF tokens <> 1.
+      RETURN.
+    ENDIF.
+    " VALUE followed by one token: a number literal, a text literal or another constant
+    raw = last-text.
+    length = strlen( raw ).
+    IF length > 2 AND ( raw(1) = `'` OR raw(1) = |`| ).
+      length = length - 2.
+      raw = raw+1(length).
+    ELSEIF last-definition <> 0 AND is_digits( raw ) = abap_false.
+      text = constant_digits( dump = dump token = value_row-last ).
+      RETURN.
+    ENDIF.
+    IF raw IS NOT INITIAL AND is_digits( raw ) = abap_true.
+      text = without_zeros( raw ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD bound_text.

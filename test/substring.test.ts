@@ -132,10 +132,47 @@ for (const [name, body, stdout] of calculated) {
   });
 }
 
+// Constants as offset and length. They are known when the program is built, so they give the subfield its length,
+// and per the ABAP keyword documentation a constant of the value 0 as offset, or of the length of the field as
+// length, gives the field itself, also on a numeric field. ABAP is expected to read a constant so only where its
+// VALUE is a literal of digits, IS INITIAL or another such constant (docs/spec/substring.md, "The whole field").
+const CONSTANTS = `CONSTANTS zero TYPE i VALUE 0.
+CONSTANTS one_c TYPE c LENGTH 1 VALUE '1'.
+CONSTANTS three_n TYPE n LENGTH 1 VALUE '3'.
+CONSTANTS four TYPE i VALUE 4.
+CONSTANTS eight TYPE i VALUE 8.
+CONSTANTS zero_n TYPE n LENGTH 3 VALUE '000'.
+CONSTANTS four_c TYPE c LENGTH 2 VALUE '04'.
+CONSTANTS zero_s TYPE string VALUE \`0\`.
+CONSTANTS zero_init TYPE i VALUE IS INITIAL.
+CONSTANTS zero_too TYPE i VALUE zero.
+DATA p8 TYPE p LENGTH 8 VALUE 7.
+DATA i8 TYPE int8 VALUE 7.
+`;
+const constants: [string, string, string][] = [
+  ["a subfield by constants", "r = rc+one_c(three_n). out->write( r ).\nrc+one_c(three_n) = 'WXYZ'. out->write( rc ).",
+    "bcd\naWXYefghij\n"],
+  ["an inline declaration takes the length of the constants", "DATA(z) = rc+one_c(three_n). z = 'WXYZ'. out->write( z ).",
+    "WXY\n"],
+  ["the whole of a numeric field by constants", "i = 7. r = i+zero. out->write( r ).\nr = i(four). out->write( r ).\nr = i+zero_n(four_c). out->write( r ).\nr = i+zero_s. out->write( r ).\nr = i+zero_init. out->write( r ).\nr = i+zero_too. out->write( r ).",
+    "7 \n7 \n7 \n7 \n7 \n7 \n"],
+  ["the whole of a numeric field by constants as a target and in a calculation", "i+zero(four) = 9. out->write( i ).\ni = i+zero(four) + 1. out->write( i ).\nr = p8+zero(eight). out->write( r ).\nr = i8(eight). out->write( r ).",
+    "9 \n10 \n7 \n7 \n"],
+  ["the whole of a d by constants is a date", "i = d+zero(eight) - d. out->write( i ).\nDATA(z) = d(eight). i = z - d. out->write( i ).",
+    "0 \n0 \n"],
+];
+for (const [name, body, stdout] of constants) {
+  test(`substring: ${name}`, () => {
+    assert.deepEqual(run("clas", classrun(DECLARATIONS + CONSTANTS + body)), { stdout });
+  });
+}
+
 // Anything but the whole field is a syntax error on a numeric field.
-for (const body of ["r = i+1.", "r = i(2).", "off = 0. r = i+off."]) {
+for (const body of ["r = i+1.", "r = i(2).", "off = 0. r = i+off.", "r = i+four.",
+  "CONSTANTS zero_p TYPE p LENGTH 8 DECIMALS 1 VALUE '0.0'.\nr = i+zero_p.",
+  "CONSTANTS blank TYPE c LENGTH 1 VALUE ' '.\nr = i+blank."]) {
   test(`substring refused: ${body}`, () => {
-    const result = run("clas", classrun(DECLARATIONS + body));
+    const result = run("clas", classrun(DECLARATIONS + CONSTANTS + body));
     assert.ok(result.refused !== undefined, `built, stdout ${JSON.stringify(result.stdout)}`);
   });
 }

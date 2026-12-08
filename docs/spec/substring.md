@@ -127,8 +127,13 @@ is a `d`). A subfield of a `string` or `xstring` declares a `string` or `xstring
 
 ## Compiler status
 
-Compiled: literals and variables as offset and length, `*`, the whole-field forms with literals and inline
-declarations from a subfield. Not compiled yet: constants as offset or length.
+Compiled: literals, constants and variables as offset and length, `*`, the whole-field forms with literals and
+constants, and inline declarations from a subfield. A constant is known when the program is built where ABAP is
+expected to know it: its `VALUE` a number literal or a text literal of digits only, `IS INITIAL`, or another such
+constant. Only such a constant gives the whole field of a numeric field or the length of a subfield; any other
+constant is read when the statement runs, as a variable is. With a value of 0 written otherwise (`VALUE '0.0'` of a
+`p`, `VALUE ' '` of a `c`), the whole-field form of a numeric field is expected to be a syntax error, although the
+keyword documentation speaks of the value.
 
 In the patch, not released yet: an inline declaration from `d+0(8)`, `d(8)` or `t+0(6)` typed `n` instead of the type
 of the field (arcanist123/abaplint#100, PR abaplint#4968), and `u(8)` and `u+0(8)` of a `utclong` reported although

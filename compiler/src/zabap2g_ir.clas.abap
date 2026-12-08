@@ -140,6 +140,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   variable. variable of set_bit and target of get_bit (the byte string) of type x or xstring; value and the
     "!   target of set_bit data objects of an elementary type, the variable of get_bit elementary. Set sy-subrc
     "!   (docs/spec/functions.md, "Bits").
+    "! - describe: DESCRIBE FIELD value with the additions as the chain of arguments in the order written, each a
+    "!   target with its addition as its kind: type, length or decimals; options byte or character for the mode of
+    "!   LENGTH. value is a data object of an elementary type, the targets elementary (docs/spec/describe.md).
     "! - shift: SHIFT variable, by options: by for BY value PLACES (value 0 for none, one place), up_to for UP TO value,
     "!   deleting for LEFT DELETING LEADING value or RIGHT DELETING TRAILING value; and right, circular and byte for
     "!   RIGHT, CIRCULAR and IN BYTE MODE. variable as for condense, or of type x or xstring with byte; value of

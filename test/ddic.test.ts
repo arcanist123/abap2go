@@ -95,6 +95,35 @@ for (const t of types) {
   });
 }
 
+// DESCRIBE FIELD sees a data object typed through a data element as one of the type the data element resolves to
+// (docs/spec/describe.md, "The data object"): the type ID, the length in bytes, the decimals, which only a p has, and
+// the length in characters of a character-like type.
+const described: Record<string, string> = {
+  INT1: "b 1 0", INT2: "s 2 0", INT4: "I 4 0", INT8: "8 8 0", DEC: "P 4 2",
+  DECFLOAT16: "a 8 0", DF16_DEC: "a 8 0", DF16_RAW: "a 8 0", DECFLOAT34: "e 16 0", DF34_DEC: "e 16 0", DF34_RAW: "e 16 0",
+  FLTP: "F 8 0", CHAR: "C 20 0 10", LCHR: "C 512 0 256", SSTRING: "g 8 0", STRING: "g 8 0", RAW: "X 4 0",
+  LRAW: "X 256 0", RAWSTRING: "y 8 0", DATN: "D 16 0 8", DATS: "D 16 0 8", TIMN: "T 12 0 6", TIMS: "T 12 0 6",
+  ACCP: "N 12 0 6", UTCLONG: "p 8 0", NUMC: "N 12 0 6", CLNT: "C 6 0 3", LANG: "C 2 0 1", CURR: "P 5 2",
+  CUKY: "C 10 0 5", QUAN: "P 7 3", UNIT: "C 6 0 3", GEOM_EWKB: "y 8 0",
+};
+for (const t of types) {
+  test(`DESCRIBE FIELD of a data element and a domain of ${t.code}`, () => {
+    const characters = described[t.code].split(" ").length === 4;
+    const source = (type: string) => `REPORT zprobe.
+DATA a TYPE ${type}.
+DATA t TYPE c LENGTH 1.
+DATA l TYPE i.
+DATA d TYPE i.
+DATA n TYPE i.
+DATA s TYPE string.
+DESCRIBE FIELD a TYPE t LENGTH l IN BYTE MODE DECIMALS d.
+s = |{ t } { l } { d }|.${characters ? "\nDESCRIBE FIELD a LENGTH n IN CHARACTER MODE.\ns = |{ s } { n }|." : ""}
+WRITE s.`;
+    assert.deepEqual(run("prog", source("zdt"), undefined, ddic(t)), { stdout: `${described[t.code]}\n` });
+    assert.deepEqual(run("prog", source("zdv"), undefined, ddic(t)), { stdout: `${described[t.code]}\n` }, "through the domain");
+  });
+}
+
 test("the obsolete dictionary types are refused", () => {
   for (const code of ["DF16_SCL", "DF34_SCL", "PREC", "VARC"]) {
     const t: DictionaryType = { code, length: 2, literal: "'1'", expected: "", initial: "" };
