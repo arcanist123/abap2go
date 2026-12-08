@@ -1029,7 +1029,13 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
           per the keyword documentation `FINAL(x)` works as `DATA(x)` except that `x` is written only where it is
           declared, which valid code keeps to, so it is compiled as `DATA(x)`: as the target of `=` and as a result of
           `FIND`, `REPLACE`, `SPLIT`, `CONCATENATE` and `GET BIT`; `test/inline.test.ts`)
-        - [ ] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
+        - [x] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
+          (2026-12-08: as the source of `=`, `COMPUTE` and a chained assignment, into `x`, `xstring`, `c`, `string`,
+          a subfield, `DATA( )` and `FINAL( )`; the operands padded to the longest, the operators by their priorities;
+          docs/spec/functions.md, "Bit expressions", 946 of the 960 cells of `bit_expression.tsv` pass end to end, the
+          others wait for abaplint, which does not parse `BIT-NOT` written twice in a row, arcanist123/abaplint#111;
+          `test/bit_expressions.test.ts`. In a comparison, a template, `CASE` and `CONV` they stay refused: a
+          comparison takes the length of all its operands, docs/spec/functions.md, "Bit expressions")
         - [ ] the literal operator `&` (`'abc' & 'def'`)
         - [x] `FREE` of an elementary field, compiled as `CLEAR` (2026-12-08; `test/move.test.ts`)
       - [x] abaplint (valid code it rejects is fixed upstream, and the milestone waits for the fix): `REPLACE` did not

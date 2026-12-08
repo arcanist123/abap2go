@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [the call of a built-in function](#calling-a-built-in-function), [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits), [time stamps](#time-stamps), [`CLEAR … WITH val`](#clear--with-val).
+Specified so far: [the call of a built-in function](#calling-a-built-in-function), [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits), [bit expressions](#bit-expressions), [time stamps](#time-stamps), [`CLEAR … WITH val`](#clear--with-val).
 
 ## Calling a built-in function
 
@@ -965,7 +965,7 @@ calculation. Then `pos` and `val` are converted and checked as above.
   `SET BIT` and `GET BIT` is [above](#the-order-of-the-operands-of-set-bit-and-get-bit); an operand of theirs that is
   a method call is not compiled yet.
 - `bit-set( )` and `boolx( )` as operands of the bit operators `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` are
-  specified with those operators.
+  specified with those operators ([bit expressions](#bit-expressions)).
 
 ### Compiler status
 
@@ -977,6 +977,64 @@ subfield of an elementary type, and as the `val` of `GET BIT` a variable, a comp
 type or `DATA( )`, which declares an `i`, as statements of kind `set_bit` and `get_bit` (`ZABAP2G_IR`; `abap.MustSetBit`, `abap.MustGetBit`, which set
 `sy-subrc`). Every cell of `bit_functions.tsv` (155) and `bit_statement.tsv` (743) passes end to end;
 `test/string_functions.test.ts` runs the other kinds of operand, the order of the subfields and the runtime errors.
+
+## Bit expressions
+
+The bit operators `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` (`abapcompute_bit`, `abenbit_operators`,
+`abenbit_brackets`, `abenbitexp_length`) on the right of `=` (`abenequals_bit_expr`). A bit expression in a comparison
+(`abenlogexp_rules_expr_bit`), in a template and as the argument of a constructor expression follows other rules for
+its length and is specified with those positions.
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`bit_expression.tsv`](../../runtime/go/abap/testdata/bit_expression.tsv) | 960 | `BIT-NOT` once to three times and each binary operator with and without `BIT-NOT` on either side, for every pair of `x` and `xstring` operands of several lengths, the empty `xstring` among them; the 9 pairs of binary operators with and without parentheses and `BIT-NOT`, and longer chains; every kind of target, `x` and `c` of several lengths, `xstring` and `string`; subfields of `x` and `xstring` operands within and beyond their fields |
+
+They run on the generic path (`runtime/go/abap/bitexp_test.go`) and end to end (`test/cells/`).
+
+### Operands and targets
+
+| | Valid | Taken as |
+|---|---|---|
+| an operand | a data object of type `x` or `xstring`, a subfield of one, a constant, `bit-set( )`, `boolx( )`, a functional method with a byte-like result, a bit expression in parentheses | its bytes |
+| the target | a variable of type `x`, `xstring`, `c` or `string`, a subfield of one, `DATA( )` or `FINAL( )`, which declare an `xstring` | the result, moved as an `xstring` |
+
+An operand of another type, a text literal (`'0F'`), a number, an arithmetic operator next to a bit operator (`a BIT-AND
+b + 1`), a target of another type, an assignment operator (`s += a BIT-AND b`), `COMPUTE EXACT` and a bit expression
+as the operand of a numeric function (`xstrlen( a BIT-AND b )`), of `IS INITIAL`, of a string function, of `&&`, as
+`n` of `DO n TIMES`, after `WHEN`, in `WRITE` and in `SET BIT` are syntax errors.
+
+### The value
+
+1. Every subfield of the expression is checked, in the order written, before any operand is read: one beyond its field
+   raises `CX_SY_RANGE_OUT_OF_BOUNDS` even where `bit-set( )` would raise a conversion error. A subfield of an `x`
+   field of length 0 or ending at the end of the field without a length is beyond it; one of an `xstring` is not.
+2. The calculation length is the length of the longest operand of the whole expression, in parentheses or not. Every
+   operand is padded with zero bytes on the right to that length before any operator is applied: `BIT-NOT b` of a
+   one-byte `3C` next to a two-byte operand is `C3FF`.
+3. The operators apply by their priority, `BIT-NOT` first, then `BIT-AND`, `BIT-XOR` and `BIT-OR`, binary operators of
+   the same priority from left to right; `BIT-NOT` written several times applies to what stands to its right, so an
+   even number leaves the operand unchanged. Parentheses group as usual.
+4. The result is a byte string of the calculation length, empty when every operand is empty, and is moved to the
+   target as an `xstring` by the conversion table ([conversion.md](conversion.md)): cut or padded with zero bytes on
+   the right into an `x`, two hex digits per byte into a `c`, left-justified and cut or padded with blanks, or a
+   `string`. A subfield target takes it in its own length. `DATA(r)` and `FINAL(r)` declare an `xstring` of the
+   calculation length.
+
+There is no exception other than that of a subfield and those of `bit-set( )` and `boolx( )`.
+
+### Compiler status
+
+Compiled as the source of `=`, also of `COMPUTE` and of a chained assignment: a source of kind `bit_expression` and type
+`xstring` (`ZABAP2G_IR`), computed ahead of the move: the subfields of its operands, then each operand once in the order
+written, then the calculation length (`abap.BitLength`) and the operators on the operands padded to it
+(`abap.BitPad`, `abap.BitNot`, `abap.BitAnd`, `abap.BitXor`, `abap.BitOr`). Operands are data objects, components,
+constants and subfields of type `x` or `xstring`, `bit-set( )` and `boolx( )`; a functional method is not compiled
+yet. A bit expression in a comparison, in a template, as the operand of `CASE` and in `CONV` or `EXACT` is refused as
+not compiled yet. 946 of the 960 cells of `bit_expression.tsv` pass end to end; the 14 others write `BIT-NOT` more than
+once in a row, which abaplint does not parse (arcanist123/abaplint#111). `test/bit_expressions.test.ts` runs the other
+kinds of operand and target and the order of the checks.
 
 ## Time stamps
 

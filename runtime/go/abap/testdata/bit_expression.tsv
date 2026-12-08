@@ -1,0 +1,964 @@
+# The bit expressions BIT-AND, BIT-OR, BIT-XOR and BIT-NOT on the right of =, see docs/spec/functions.md, "Bit expressions".
+# Columns: expression, operands, the type of r, expected: what r holds after `r = <expression>.` in the notation of
+# conversion.tsv (x and xstring in hex digits, c and string as [text]), or EXC:<class>.
+# Operands: name=type[value], set as in conversion.tsv; o and l are the offset and length of a subfield.
+BIT-NOT a	a=x1[3C]	xstring	C3
+BIT-NOT BIT-NOT a	a=x1[3C]	xstring	3C
+BIT-NOT BIT-NOT BIT-NOT a	a=x1[3C]	xstring	C3
+( BIT-NOT a )	a=x1[3C]	xstring	C3
+BIT-NOT ( a )	a=x1[3C]	xstring	C3
+BIT-NOT a	a=x2[F0F0]	xstring	0F0F
+BIT-NOT BIT-NOT a	a=x2[F0F0]	xstring	F0F0
+BIT-NOT BIT-NOT BIT-NOT a	a=x2[F0F0]	xstring	0F0F
+( BIT-NOT a )	a=x2[F0F0]	xstring	0F0F
+BIT-NOT ( a )	a=x2[F0F0]	xstring	0F0F
+BIT-NOT a	a=x4[0123ABCD]	xstring	FEDC5432
+BIT-NOT BIT-NOT a	a=x4[0123ABCD]	xstring	0123ABCD
+BIT-NOT BIT-NOT BIT-NOT a	a=x4[0123ABCD]	xstring	FEDC5432
+( BIT-NOT a )	a=x4[0123ABCD]	xstring	FEDC5432
+BIT-NOT ( a )	a=x4[0123ABCD]	xstring	FEDC5432
+BIT-NOT a	a=xstring[]	xstring	
+BIT-NOT BIT-NOT a	a=xstring[]	xstring	
+BIT-NOT BIT-NOT BIT-NOT a	a=xstring[]	xstring	
+( BIT-NOT a )	a=xstring[]	xstring	
+BIT-NOT ( a )	a=xstring[]	xstring	
+BIT-NOT a	a=xstring[0F]	xstring	F0
+BIT-NOT BIT-NOT a	a=xstring[0F]	xstring	0F
+BIT-NOT BIT-NOT BIT-NOT a	a=xstring[0F]	xstring	F0
+( BIT-NOT a )	a=xstring[0F]	xstring	F0
+BIT-NOT ( a )	a=xstring[0F]	xstring	F0
+BIT-NOT a	a=xstring[55AA55]	xstring	AA55AA
+BIT-NOT BIT-NOT a	a=xstring[55AA55]	xstring	55AA55
+BIT-NOT BIT-NOT BIT-NOT a	a=xstring[55AA55]	xstring	AA55AA
+( BIT-NOT a )	a=xstring[55AA55]	xstring	AA55AA
+BIT-NOT ( a )	a=xstring[55AA55]	xstring	AA55AA
+BIT-NOT a	a=xstring[FF00FF00FF]	xstring	00FF00FF00
+BIT-NOT BIT-NOT a	a=xstring[FF00FF00FF]	xstring	FF00FF00FF
+BIT-NOT BIT-NOT BIT-NOT a	a=xstring[FF00FF00FF]	xstring	00FF00FF00
+( BIT-NOT a )	a=xstring[FF00FF00FF]	xstring	00FF00FF00
+BIT-NOT ( a )	a=xstring[FF00FF00FF]	xstring	00FF00FF00
+a BIT-AND b	a=x1[3C] b=x1[3C]	xstring	3C
+a BIT-AND BIT-NOT b	a=x1[3C] b=x1[3C]	xstring	00
+BIT-NOT a BIT-AND b	a=x1[3C] b=x1[3C]	xstring	00
+a BIT-OR b	a=x1[3C] b=x1[3C]	xstring	3C
+a BIT-OR BIT-NOT b	a=x1[3C] b=x1[3C]	xstring	FF
+BIT-NOT a BIT-OR b	a=x1[3C] b=x1[3C]	xstring	FF
+a BIT-XOR b	a=x1[3C] b=x1[3C]	xstring	00
+a BIT-XOR BIT-NOT b	a=x1[3C] b=x1[3C]	xstring	FF
+BIT-NOT a BIT-XOR b	a=x1[3C] b=x1[3C]	xstring	FF
+a BIT-AND b	a=x1[3C] b=x2[F0F0]	xstring	3000
+a BIT-AND BIT-NOT b	a=x1[3C] b=x2[F0F0]	xstring	0C00
+BIT-NOT a BIT-AND b	a=x1[3C] b=x2[F0F0]	xstring	C0F0
+a BIT-OR b	a=x1[3C] b=x2[F0F0]	xstring	FCF0
+a BIT-OR BIT-NOT b	a=x1[3C] b=x2[F0F0]	xstring	3F0F
+BIT-NOT a BIT-OR b	a=x1[3C] b=x2[F0F0]	xstring	F3FF
+a BIT-XOR b	a=x1[3C] b=x2[F0F0]	xstring	CCF0
+a BIT-XOR BIT-NOT b	a=x1[3C] b=x2[F0F0]	xstring	330F
+BIT-NOT a BIT-XOR b	a=x1[3C] b=x2[F0F0]	xstring	330F
+a BIT-AND b	a=x1[3C] b=x4[0123ABCD]	xstring	00000000
+a BIT-AND BIT-NOT b	a=x1[3C] b=x4[0123ABCD]	xstring	3C000000
+BIT-NOT a BIT-AND b	a=x1[3C] b=x4[0123ABCD]	xstring	0123ABCD
+a BIT-OR b	a=x1[3C] b=x4[0123ABCD]	xstring	3D23ABCD
+a BIT-OR BIT-NOT b	a=x1[3C] b=x4[0123ABCD]	xstring	FEDC5432
+BIT-NOT a BIT-OR b	a=x1[3C] b=x4[0123ABCD]	xstring	C3FFFFFF
+a BIT-XOR b	a=x1[3C] b=x4[0123ABCD]	xstring	3D23ABCD
+a BIT-XOR BIT-NOT b	a=x1[3C] b=x4[0123ABCD]	xstring	C2DC5432
+BIT-NOT a BIT-XOR b	a=x1[3C] b=x4[0123ABCD]	xstring	C2DC5432
+a BIT-AND b	a=x1[3C] b=xstring[]	xstring	00
+a BIT-AND BIT-NOT b	a=x1[3C] b=xstring[]	xstring	3C
+BIT-NOT a BIT-AND b	a=x1[3C] b=xstring[]	xstring	00
+a BIT-OR b	a=x1[3C] b=xstring[]	xstring	3C
+a BIT-OR BIT-NOT b	a=x1[3C] b=xstring[]	xstring	FF
+BIT-NOT a BIT-OR b	a=x1[3C] b=xstring[]	xstring	C3
+a BIT-XOR b	a=x1[3C] b=xstring[]	xstring	3C
+a BIT-XOR BIT-NOT b	a=x1[3C] b=xstring[]	xstring	C3
+BIT-NOT a BIT-XOR b	a=x1[3C] b=xstring[]	xstring	C3
+a BIT-AND b	a=x1[3C] b=xstring[0F]	xstring	0C
+a BIT-AND BIT-NOT b	a=x1[3C] b=xstring[0F]	xstring	30
+BIT-NOT a BIT-AND b	a=x1[3C] b=xstring[0F]	xstring	03
+a BIT-OR b	a=x1[3C] b=xstring[0F]	xstring	3F
+a BIT-OR BIT-NOT b	a=x1[3C] b=xstring[0F]	xstring	FC
+BIT-NOT a BIT-OR b	a=x1[3C] b=xstring[0F]	xstring	CF
+a BIT-XOR b	a=x1[3C] b=xstring[0F]	xstring	33
+a BIT-XOR BIT-NOT b	a=x1[3C] b=xstring[0F]	xstring	CC
+BIT-NOT a BIT-XOR b	a=x1[3C] b=xstring[0F]	xstring	CC
+a BIT-AND b	a=x1[3C] b=xstring[55AA55]	xstring	140000
+a BIT-AND BIT-NOT b	a=x1[3C] b=xstring[55AA55]	xstring	280000
+BIT-NOT a BIT-AND b	a=x1[3C] b=xstring[55AA55]	xstring	41AA55
+a BIT-OR b	a=x1[3C] b=xstring[55AA55]	xstring	7DAA55
+a BIT-OR BIT-NOT b	a=x1[3C] b=xstring[55AA55]	xstring	BE55AA
+BIT-NOT a BIT-OR b	a=x1[3C] b=xstring[55AA55]	xstring	D7FFFF
+a BIT-XOR b	a=x1[3C] b=xstring[55AA55]	xstring	69AA55
+a BIT-XOR BIT-NOT b	a=x1[3C] b=xstring[55AA55]	xstring	9655AA
+BIT-NOT a BIT-XOR b	a=x1[3C] b=xstring[55AA55]	xstring	9655AA
+a BIT-AND b	a=x1[3C] b=xstring[FF00FF00FF]	xstring	3C00000000
+a BIT-AND BIT-NOT b	a=x1[3C] b=xstring[FF00FF00FF]	xstring	0000000000
+BIT-NOT a BIT-AND b	a=x1[3C] b=xstring[FF00FF00FF]	xstring	C300FF00FF
+a BIT-OR b	a=x1[3C] b=xstring[FF00FF00FF]	xstring	FF00FF00FF
+a BIT-OR BIT-NOT b	a=x1[3C] b=xstring[FF00FF00FF]	xstring	3CFF00FF00
+BIT-NOT a BIT-OR b	a=x1[3C] b=xstring[FF00FF00FF]	xstring	FFFFFFFFFF
+a BIT-XOR b	a=x1[3C] b=xstring[FF00FF00FF]	xstring	C300FF00FF
+a BIT-XOR BIT-NOT b	a=x1[3C] b=xstring[FF00FF00FF]	xstring	3CFF00FF00
+BIT-NOT a BIT-XOR b	a=x1[3C] b=xstring[FF00FF00FF]	xstring	3CFF00FF00
+a BIT-AND b	a=x2[F0F0] b=x1[3C]	xstring	3000
+a BIT-AND BIT-NOT b	a=x2[F0F0] b=x1[3C]	xstring	C0F0
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	xstring	0C00
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	xstring	FCF0
+a BIT-OR BIT-NOT b	a=x2[F0F0] b=x1[3C]	xstring	F3FF
+BIT-NOT a BIT-OR b	a=x2[F0F0] b=x1[3C]	xstring	3F0F
+a BIT-XOR b	a=x2[F0F0] b=x1[3C]	xstring	CCF0
+a BIT-XOR BIT-NOT b	a=x2[F0F0] b=x1[3C]	xstring	330F
+BIT-NOT a BIT-XOR b	a=x2[F0F0] b=x1[3C]	xstring	330F
+a BIT-AND b	a=x2[F0F0] b=x2[F0F0]	xstring	F0F0
+a BIT-AND BIT-NOT b	a=x2[F0F0] b=x2[F0F0]	xstring	0000
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x2[F0F0]	xstring	0000
+a BIT-OR b	a=x2[F0F0] b=x2[F0F0]	xstring	F0F0
+a BIT-OR BIT-NOT b	a=x2[F0F0] b=x2[F0F0]	xstring	FFFF
+BIT-NOT a BIT-OR b	a=x2[F0F0] b=x2[F0F0]	xstring	FFFF
+a BIT-XOR b	a=x2[F0F0] b=x2[F0F0]	xstring	0000
+a BIT-XOR BIT-NOT b	a=x2[F0F0] b=x2[F0F0]	xstring	FFFF
+BIT-NOT a BIT-XOR b	a=x2[F0F0] b=x2[F0F0]	xstring	FFFF
+a BIT-AND b	a=x2[F0F0] b=x4[0123ABCD]	xstring	00200000
+a BIT-AND BIT-NOT b	a=x2[F0F0] b=x4[0123ABCD]	xstring	F0D00000
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x4[0123ABCD]	xstring	0103ABCD
+a BIT-OR b	a=x2[F0F0] b=x4[0123ABCD]	xstring	F1F3ABCD
+a BIT-OR BIT-NOT b	a=x2[F0F0] b=x4[0123ABCD]	xstring	FEFC5432
+BIT-NOT a BIT-OR b	a=x2[F0F0] b=x4[0123ABCD]	xstring	0F2FFFFF
+a BIT-XOR b	a=x2[F0F0] b=x4[0123ABCD]	xstring	F1D3ABCD
+a BIT-XOR BIT-NOT b	a=x2[F0F0] b=x4[0123ABCD]	xstring	0E2C5432
+BIT-NOT a BIT-XOR b	a=x2[F0F0] b=x4[0123ABCD]	xstring	0E2C5432
+a BIT-AND b	a=x2[F0F0] b=xstring[]	xstring	0000
+a BIT-AND BIT-NOT b	a=x2[F0F0] b=xstring[]	xstring	F0F0
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=xstring[]	xstring	0000
+a BIT-OR b	a=x2[F0F0] b=xstring[]	xstring	F0F0
+a BIT-OR BIT-NOT b	a=x2[F0F0] b=xstring[]	xstring	FFFF
+BIT-NOT a BIT-OR b	a=x2[F0F0] b=xstring[]	xstring	0F0F
+a BIT-XOR b	a=x2[F0F0] b=xstring[]	xstring	F0F0
+a BIT-XOR BIT-NOT b	a=x2[F0F0] b=xstring[]	xstring	0F0F
+BIT-NOT a BIT-XOR b	a=x2[F0F0] b=xstring[]	xstring	0F0F
+a BIT-AND b	a=x2[F0F0] b=xstring[0F]	xstring	0000
+a BIT-AND BIT-NOT b	a=x2[F0F0] b=xstring[0F]	xstring	F0F0
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=xstring[0F]	xstring	0F00
+a BIT-OR b	a=x2[F0F0] b=xstring[0F]	xstring	FFF0
+a BIT-OR BIT-NOT b	a=x2[F0F0] b=xstring[0F]	xstring	F0FF
+BIT-NOT a BIT-OR b	a=x2[F0F0] b=xstring[0F]	xstring	0F0F
+a BIT-XOR b	a=x2[F0F0] b=xstring[0F]	xstring	FFF0
+a BIT-XOR BIT-NOT b	a=x2[F0F0] b=xstring[0F]	xstring	000F
+BIT-NOT a BIT-XOR b	a=x2[F0F0] b=xstring[0F]	xstring	000F
+a BIT-AND b	a=x2[F0F0] b=xstring[55AA55]	xstring	50A000
+a BIT-AND BIT-NOT b	a=x2[F0F0] b=xstring[55AA55]	xstring	A05000
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=xstring[55AA55]	xstring	050A55
+a BIT-OR b	a=x2[F0F0] b=xstring[55AA55]	xstring	F5FA55
+a BIT-OR BIT-NOT b	a=x2[F0F0] b=xstring[55AA55]	xstring	FAF5AA
+BIT-NOT a BIT-OR b	a=x2[F0F0] b=xstring[55AA55]	xstring	5FAFFF
+a BIT-XOR b	a=x2[F0F0] b=xstring[55AA55]	xstring	A55A55
+a BIT-XOR BIT-NOT b	a=x2[F0F0] b=xstring[55AA55]	xstring	5AA5AA
+BIT-NOT a BIT-XOR b	a=x2[F0F0] b=xstring[55AA55]	xstring	5AA5AA
+a BIT-AND b	a=x2[F0F0] b=xstring[FF00FF00FF]	xstring	F000000000
+a BIT-AND BIT-NOT b	a=x2[F0F0] b=xstring[FF00FF00FF]	xstring	00F0000000
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=xstring[FF00FF00FF]	xstring	0F00FF00FF
+a BIT-OR b	a=x2[F0F0] b=xstring[FF00FF00FF]	xstring	FFF0FF00FF
+a BIT-OR BIT-NOT b	a=x2[F0F0] b=xstring[FF00FF00FF]	xstring	F0FF00FF00
+BIT-NOT a BIT-OR b	a=x2[F0F0] b=xstring[FF00FF00FF]	xstring	FF0FFFFFFF
+a BIT-XOR b	a=x2[F0F0] b=xstring[FF00FF00FF]	xstring	0FF0FF00FF
+a BIT-XOR BIT-NOT b	a=x2[F0F0] b=xstring[FF00FF00FF]	xstring	F00F00FF00
+BIT-NOT a BIT-XOR b	a=x2[F0F0] b=xstring[FF00FF00FF]	xstring	F00F00FF00
+a BIT-AND b	a=x4[0123ABCD] b=x1[3C]	xstring	00000000
+a BIT-AND BIT-NOT b	a=x4[0123ABCD] b=x1[3C]	xstring	0123ABCD
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=x1[3C]	xstring	3C000000
+a BIT-OR b	a=x4[0123ABCD] b=x1[3C]	xstring	3D23ABCD
+a BIT-OR BIT-NOT b	a=x4[0123ABCD] b=x1[3C]	xstring	C3FFFFFF
+BIT-NOT a BIT-OR b	a=x4[0123ABCD] b=x1[3C]	xstring	FEDC5432
+a BIT-XOR b	a=x4[0123ABCD] b=x1[3C]	xstring	3D23ABCD
+a BIT-XOR BIT-NOT b	a=x4[0123ABCD] b=x1[3C]	xstring	C2DC5432
+BIT-NOT a BIT-XOR b	a=x4[0123ABCD] b=x1[3C]	xstring	C2DC5432
+a BIT-AND b	a=x4[0123ABCD] b=x2[F0F0]	xstring	00200000
+a BIT-AND BIT-NOT b	a=x4[0123ABCD] b=x2[F0F0]	xstring	0103ABCD
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=x2[F0F0]	xstring	F0D00000
+a BIT-OR b	a=x4[0123ABCD] b=x2[F0F0]	xstring	F1F3ABCD
+a BIT-OR BIT-NOT b	a=x4[0123ABCD] b=x2[F0F0]	xstring	0F2FFFFF
+BIT-NOT a BIT-OR b	a=x4[0123ABCD] b=x2[F0F0]	xstring	FEFC5432
+a BIT-XOR b	a=x4[0123ABCD] b=x2[F0F0]	xstring	F1D3ABCD
+a BIT-XOR BIT-NOT b	a=x4[0123ABCD] b=x2[F0F0]	xstring	0E2C5432
+BIT-NOT a BIT-XOR b	a=x4[0123ABCD] b=x2[F0F0]	xstring	0E2C5432
+a BIT-AND b	a=x4[0123ABCD] b=x4[0123ABCD]	xstring	0123ABCD
+a BIT-AND BIT-NOT b	a=x4[0123ABCD] b=x4[0123ABCD]	xstring	00000000
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=x4[0123ABCD]	xstring	00000000
+a BIT-OR b	a=x4[0123ABCD] b=x4[0123ABCD]	xstring	0123ABCD
+a BIT-OR BIT-NOT b	a=x4[0123ABCD] b=x4[0123ABCD]	xstring	FFFFFFFF
+BIT-NOT a BIT-OR b	a=x4[0123ABCD] b=x4[0123ABCD]	xstring	FFFFFFFF
+a BIT-XOR b	a=x4[0123ABCD] b=x4[0123ABCD]	xstring	00000000
+a BIT-XOR BIT-NOT b	a=x4[0123ABCD] b=x4[0123ABCD]	xstring	FFFFFFFF
+BIT-NOT a BIT-XOR b	a=x4[0123ABCD] b=x4[0123ABCD]	xstring	FFFFFFFF
+a BIT-AND b	a=x4[0123ABCD] b=xstring[]	xstring	00000000
+a BIT-AND BIT-NOT b	a=x4[0123ABCD] b=xstring[]	xstring	0123ABCD
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[]	xstring	00000000
+a BIT-OR b	a=x4[0123ABCD] b=xstring[]	xstring	0123ABCD
+a BIT-OR BIT-NOT b	a=x4[0123ABCD] b=xstring[]	xstring	FFFFFFFF
+BIT-NOT a BIT-OR b	a=x4[0123ABCD] b=xstring[]	xstring	FEDC5432
+a BIT-XOR b	a=x4[0123ABCD] b=xstring[]	xstring	0123ABCD
+a BIT-XOR BIT-NOT b	a=x4[0123ABCD] b=xstring[]	xstring	FEDC5432
+BIT-NOT a BIT-XOR b	a=x4[0123ABCD] b=xstring[]	xstring	FEDC5432
+a BIT-AND b	a=x4[0123ABCD] b=xstring[0F]	xstring	01000000
+a BIT-AND BIT-NOT b	a=x4[0123ABCD] b=xstring[0F]	xstring	0023ABCD
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[0F]	xstring	0E000000
+a BIT-OR b	a=x4[0123ABCD] b=xstring[0F]	xstring	0F23ABCD
+a BIT-OR BIT-NOT b	a=x4[0123ABCD] b=xstring[0F]	xstring	F1FFFFFF
+BIT-NOT a BIT-OR b	a=x4[0123ABCD] b=xstring[0F]	xstring	FFDC5432
+a BIT-XOR b	a=x4[0123ABCD] b=xstring[0F]	xstring	0E23ABCD
+a BIT-XOR BIT-NOT b	a=x4[0123ABCD] b=xstring[0F]	xstring	F1DC5432
+BIT-NOT a BIT-XOR b	a=x4[0123ABCD] b=xstring[0F]	xstring	F1DC5432
+a BIT-AND b	a=x4[0123ABCD] b=xstring[55AA55]	xstring	01220100
+a BIT-AND BIT-NOT b	a=x4[0123ABCD] b=xstring[55AA55]	xstring	0001AACD
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[55AA55]	xstring	54885400
+a BIT-OR b	a=x4[0123ABCD] b=xstring[55AA55]	xstring	55ABFFCD
+a BIT-OR BIT-NOT b	a=x4[0123ABCD] b=xstring[55AA55]	xstring	AB77ABFF
+BIT-NOT a BIT-OR b	a=x4[0123ABCD] b=xstring[55AA55]	xstring	FFFE5532
+a BIT-XOR b	a=x4[0123ABCD] b=xstring[55AA55]	xstring	5489FECD
+a BIT-XOR BIT-NOT b	a=x4[0123ABCD] b=xstring[55AA55]	xstring	AB760132
+BIT-NOT a BIT-XOR b	a=x4[0123ABCD] b=xstring[55AA55]	xstring	AB760132
+a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	0100AB0000
+a BIT-AND BIT-NOT b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	002300CD00
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	FE005400FF
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	FF23FFCDFF
+a BIT-OR BIT-NOT b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	01FFABFF00
+BIT-NOT a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	FFDCFF32FF
+a BIT-XOR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	FE2354CDFF
+a BIT-XOR BIT-NOT b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	01DCAB3200
+BIT-NOT a BIT-XOR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	01DCAB3200
+a BIT-AND b	a=xstring[] b=x1[3C]	xstring	00
+a BIT-AND BIT-NOT b	a=xstring[] b=x1[3C]	xstring	00
+BIT-NOT a BIT-AND b	a=xstring[] b=x1[3C]	xstring	3C
+a BIT-OR b	a=xstring[] b=x1[3C]	xstring	3C
+a BIT-OR BIT-NOT b	a=xstring[] b=x1[3C]	xstring	C3
+BIT-NOT a BIT-OR b	a=xstring[] b=x1[3C]	xstring	FF
+a BIT-XOR b	a=xstring[] b=x1[3C]	xstring	3C
+a BIT-XOR BIT-NOT b	a=xstring[] b=x1[3C]	xstring	C3
+BIT-NOT a BIT-XOR b	a=xstring[] b=x1[3C]	xstring	C3
+a BIT-AND b	a=xstring[] b=x2[F0F0]	xstring	0000
+a BIT-AND BIT-NOT b	a=xstring[] b=x2[F0F0]	xstring	0000
+BIT-NOT a BIT-AND b	a=xstring[] b=x2[F0F0]	xstring	F0F0
+a BIT-OR b	a=xstring[] b=x2[F0F0]	xstring	F0F0
+a BIT-OR BIT-NOT b	a=xstring[] b=x2[F0F0]	xstring	0F0F
+BIT-NOT a BIT-OR b	a=xstring[] b=x2[F0F0]	xstring	FFFF
+a BIT-XOR b	a=xstring[] b=x2[F0F0]	xstring	F0F0
+a BIT-XOR BIT-NOT b	a=xstring[] b=x2[F0F0]	xstring	0F0F
+BIT-NOT a BIT-XOR b	a=xstring[] b=x2[F0F0]	xstring	0F0F
+a BIT-AND b	a=xstring[] b=x4[0123ABCD]	xstring	00000000
+a BIT-AND BIT-NOT b	a=xstring[] b=x4[0123ABCD]	xstring	00000000
+BIT-NOT a BIT-AND b	a=xstring[] b=x4[0123ABCD]	xstring	0123ABCD
+a BIT-OR b	a=xstring[] b=x4[0123ABCD]	xstring	0123ABCD
+a BIT-OR BIT-NOT b	a=xstring[] b=x4[0123ABCD]	xstring	FEDC5432
+BIT-NOT a BIT-OR b	a=xstring[] b=x4[0123ABCD]	xstring	FFFFFFFF
+a BIT-XOR b	a=xstring[] b=x4[0123ABCD]	xstring	0123ABCD
+a BIT-XOR BIT-NOT b	a=xstring[] b=x4[0123ABCD]	xstring	FEDC5432
+BIT-NOT a BIT-XOR b	a=xstring[] b=x4[0123ABCD]	xstring	FEDC5432
+a BIT-AND b	a=xstring[] b=xstring[]	xstring	
+a BIT-AND BIT-NOT b	a=xstring[] b=xstring[]	xstring	
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	xstring	
+a BIT-OR b	a=xstring[] b=xstring[]	xstring	
+a BIT-OR BIT-NOT b	a=xstring[] b=xstring[]	xstring	
+BIT-NOT a BIT-OR b	a=xstring[] b=xstring[]	xstring	
+a BIT-XOR b	a=xstring[] b=xstring[]	xstring	
+a BIT-XOR BIT-NOT b	a=xstring[] b=xstring[]	xstring	
+BIT-NOT a BIT-XOR b	a=xstring[] b=xstring[]	xstring	
+a BIT-AND b	a=xstring[] b=xstring[0F]	xstring	00
+a BIT-AND BIT-NOT b	a=xstring[] b=xstring[0F]	xstring	00
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[0F]	xstring	0F
+a BIT-OR b	a=xstring[] b=xstring[0F]	xstring	0F
+a BIT-OR BIT-NOT b	a=xstring[] b=xstring[0F]	xstring	F0
+BIT-NOT a BIT-OR b	a=xstring[] b=xstring[0F]	xstring	FF
+a BIT-XOR b	a=xstring[] b=xstring[0F]	xstring	0F
+a BIT-XOR BIT-NOT b	a=xstring[] b=xstring[0F]	xstring	F0
+BIT-NOT a BIT-XOR b	a=xstring[] b=xstring[0F]	xstring	F0
+a BIT-AND b	a=xstring[] b=xstring[55AA55]	xstring	000000
+a BIT-AND BIT-NOT b	a=xstring[] b=xstring[55AA55]	xstring	000000
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[55AA55]	xstring	55AA55
+a BIT-OR b	a=xstring[] b=xstring[55AA55]	xstring	55AA55
+a BIT-OR BIT-NOT b	a=xstring[] b=xstring[55AA55]	xstring	AA55AA
+BIT-NOT a BIT-OR b	a=xstring[] b=xstring[55AA55]	xstring	FFFFFF
+a BIT-XOR b	a=xstring[] b=xstring[55AA55]	xstring	55AA55
+a BIT-XOR BIT-NOT b	a=xstring[] b=xstring[55AA55]	xstring	AA55AA
+BIT-NOT a BIT-XOR b	a=xstring[] b=xstring[55AA55]	xstring	AA55AA
+a BIT-AND b	a=xstring[] b=xstring[FF00FF00FF]	xstring	0000000000
+a BIT-AND BIT-NOT b	a=xstring[] b=xstring[FF00FF00FF]	xstring	0000000000
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[FF00FF00FF]	xstring	FF00FF00FF
+a BIT-OR b	a=xstring[] b=xstring[FF00FF00FF]	xstring	FF00FF00FF
+a BIT-OR BIT-NOT b	a=xstring[] b=xstring[FF00FF00FF]	xstring	00FF00FF00
+BIT-NOT a BIT-OR b	a=xstring[] b=xstring[FF00FF00FF]	xstring	FFFFFFFFFF
+a BIT-XOR b	a=xstring[] b=xstring[FF00FF00FF]	xstring	FF00FF00FF
+a BIT-XOR BIT-NOT b	a=xstring[] b=xstring[FF00FF00FF]	xstring	00FF00FF00
+BIT-NOT a BIT-XOR b	a=xstring[] b=xstring[FF00FF00FF]	xstring	00FF00FF00
+a BIT-AND b	a=xstring[0F] b=x1[3C]	xstring	0C
+a BIT-AND BIT-NOT b	a=xstring[0F] b=x1[3C]	xstring	03
+BIT-NOT a BIT-AND b	a=xstring[0F] b=x1[3C]	xstring	30
+a BIT-OR b	a=xstring[0F] b=x1[3C]	xstring	3F
+a BIT-OR BIT-NOT b	a=xstring[0F] b=x1[3C]	xstring	CF
+BIT-NOT a BIT-OR b	a=xstring[0F] b=x1[3C]	xstring	FC
+a BIT-XOR b	a=xstring[0F] b=x1[3C]	xstring	33
+a BIT-XOR BIT-NOT b	a=xstring[0F] b=x1[3C]	xstring	CC
+BIT-NOT a BIT-XOR b	a=xstring[0F] b=x1[3C]	xstring	CC
+a BIT-AND b	a=xstring[0F] b=x2[F0F0]	xstring	0000
+a BIT-AND BIT-NOT b	a=xstring[0F] b=x2[F0F0]	xstring	0F00
+BIT-NOT a BIT-AND b	a=xstring[0F] b=x2[F0F0]	xstring	F0F0
+a BIT-OR b	a=xstring[0F] b=x2[F0F0]	xstring	FFF0
+a BIT-OR BIT-NOT b	a=xstring[0F] b=x2[F0F0]	xstring	0F0F
+BIT-NOT a BIT-OR b	a=xstring[0F] b=x2[F0F0]	xstring	F0FF
+a BIT-XOR b	a=xstring[0F] b=x2[F0F0]	xstring	FFF0
+a BIT-XOR BIT-NOT b	a=xstring[0F] b=x2[F0F0]	xstring	000F
+BIT-NOT a BIT-XOR b	a=xstring[0F] b=x2[F0F0]	xstring	000F
+a BIT-AND b	a=xstring[0F] b=x4[0123ABCD]	xstring	01000000
+a BIT-AND BIT-NOT b	a=xstring[0F] b=x4[0123ABCD]	xstring	0E000000
+BIT-NOT a BIT-AND b	a=xstring[0F] b=x4[0123ABCD]	xstring	0023ABCD
+a BIT-OR b	a=xstring[0F] b=x4[0123ABCD]	xstring	0F23ABCD
+a BIT-OR BIT-NOT b	a=xstring[0F] b=x4[0123ABCD]	xstring	FFDC5432
+BIT-NOT a BIT-OR b	a=xstring[0F] b=x4[0123ABCD]	xstring	F1FFFFFF
+a BIT-XOR b	a=xstring[0F] b=x4[0123ABCD]	xstring	0E23ABCD
+a BIT-XOR BIT-NOT b	a=xstring[0F] b=x4[0123ABCD]	xstring	F1DC5432
+BIT-NOT a BIT-XOR b	a=xstring[0F] b=x4[0123ABCD]	xstring	F1DC5432
+a BIT-AND b	a=xstring[0F] b=xstring[]	xstring	00
+a BIT-AND BIT-NOT b	a=xstring[0F] b=xstring[]	xstring	0F
+BIT-NOT a BIT-AND b	a=xstring[0F] b=xstring[]	xstring	00
+a BIT-OR b	a=xstring[0F] b=xstring[]	xstring	0F
+a BIT-OR BIT-NOT b	a=xstring[0F] b=xstring[]	xstring	FF
+BIT-NOT a BIT-OR b	a=xstring[0F] b=xstring[]	xstring	F0
+a BIT-XOR b	a=xstring[0F] b=xstring[]	xstring	0F
+a BIT-XOR BIT-NOT b	a=xstring[0F] b=xstring[]	xstring	F0
+BIT-NOT a BIT-XOR b	a=xstring[0F] b=xstring[]	xstring	F0
+a BIT-AND b	a=xstring[0F] b=xstring[0F]	xstring	0F
+a BIT-AND BIT-NOT b	a=xstring[0F] b=xstring[0F]	xstring	00
+BIT-NOT a BIT-AND b	a=xstring[0F] b=xstring[0F]	xstring	00
+a BIT-OR b	a=xstring[0F] b=xstring[0F]	xstring	0F
+a BIT-OR BIT-NOT b	a=xstring[0F] b=xstring[0F]	xstring	FF
+BIT-NOT a BIT-OR b	a=xstring[0F] b=xstring[0F]	xstring	FF
+a BIT-XOR b	a=xstring[0F] b=xstring[0F]	xstring	00
+a BIT-XOR BIT-NOT b	a=xstring[0F] b=xstring[0F]	xstring	FF
+BIT-NOT a BIT-XOR b	a=xstring[0F] b=xstring[0F]	xstring	FF
+a BIT-AND b	a=xstring[0F] b=xstring[55AA55]	xstring	050000
+a BIT-AND BIT-NOT b	a=xstring[0F] b=xstring[55AA55]	xstring	0A0000
+BIT-NOT a BIT-AND b	a=xstring[0F] b=xstring[55AA55]	xstring	50AA55
+a BIT-OR b	a=xstring[0F] b=xstring[55AA55]	xstring	5FAA55
+a BIT-OR BIT-NOT b	a=xstring[0F] b=xstring[55AA55]	xstring	AF55AA
+BIT-NOT a BIT-OR b	a=xstring[0F] b=xstring[55AA55]	xstring	F5FFFF
+a BIT-XOR b	a=xstring[0F] b=xstring[55AA55]	xstring	5AAA55
+a BIT-XOR BIT-NOT b	a=xstring[0F] b=xstring[55AA55]	xstring	A555AA
+BIT-NOT a BIT-XOR b	a=xstring[0F] b=xstring[55AA55]	xstring	A555AA
+a BIT-AND b	a=xstring[0F] b=xstring[FF00FF00FF]	xstring	0F00000000
+a BIT-AND BIT-NOT b	a=xstring[0F] b=xstring[FF00FF00FF]	xstring	0000000000
+BIT-NOT a BIT-AND b	a=xstring[0F] b=xstring[FF00FF00FF]	xstring	F000FF00FF
+a BIT-OR b	a=xstring[0F] b=xstring[FF00FF00FF]	xstring	FF00FF00FF
+a BIT-OR BIT-NOT b	a=xstring[0F] b=xstring[FF00FF00FF]	xstring	0FFF00FF00
+BIT-NOT a BIT-OR b	a=xstring[0F] b=xstring[FF00FF00FF]	xstring	FFFFFFFFFF
+a BIT-XOR b	a=xstring[0F] b=xstring[FF00FF00FF]	xstring	F000FF00FF
+a BIT-XOR BIT-NOT b	a=xstring[0F] b=xstring[FF00FF00FF]	xstring	0FFF00FF00
+BIT-NOT a BIT-XOR b	a=xstring[0F] b=xstring[FF00FF00FF]	xstring	0FFF00FF00
+a BIT-AND b	a=xstring[55AA55] b=x1[3C]	xstring	140000
+a BIT-AND BIT-NOT b	a=xstring[55AA55] b=x1[3C]	xstring	41AA55
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=x1[3C]	xstring	280000
+a BIT-OR b	a=xstring[55AA55] b=x1[3C]	xstring	7DAA55
+a BIT-OR BIT-NOT b	a=xstring[55AA55] b=x1[3C]	xstring	D7FFFF
+BIT-NOT a BIT-OR b	a=xstring[55AA55] b=x1[3C]	xstring	BE55AA
+a BIT-XOR b	a=xstring[55AA55] b=x1[3C]	xstring	69AA55
+a BIT-XOR BIT-NOT b	a=xstring[55AA55] b=x1[3C]	xstring	9655AA
+BIT-NOT a BIT-XOR b	a=xstring[55AA55] b=x1[3C]	xstring	9655AA
+a BIT-AND b	a=xstring[55AA55] b=x2[F0F0]	xstring	50A000
+a BIT-AND BIT-NOT b	a=xstring[55AA55] b=x2[F0F0]	xstring	050A55
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=x2[F0F0]	xstring	A05000
+a BIT-OR b	a=xstring[55AA55] b=x2[F0F0]	xstring	F5FA55
+a BIT-OR BIT-NOT b	a=xstring[55AA55] b=x2[F0F0]	xstring	5FAFFF
+BIT-NOT a BIT-OR b	a=xstring[55AA55] b=x2[F0F0]	xstring	FAF5AA
+a BIT-XOR b	a=xstring[55AA55] b=x2[F0F0]	xstring	A55A55
+a BIT-XOR BIT-NOT b	a=xstring[55AA55] b=x2[F0F0]	xstring	5AA5AA
+BIT-NOT a BIT-XOR b	a=xstring[55AA55] b=x2[F0F0]	xstring	5AA5AA
+a BIT-AND b	a=xstring[55AA55] b=x4[0123ABCD]	xstring	01220100
+a BIT-AND BIT-NOT b	a=xstring[55AA55] b=x4[0123ABCD]	xstring	54885400
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=x4[0123ABCD]	xstring	0001AACD
+a BIT-OR b	a=xstring[55AA55] b=x4[0123ABCD]	xstring	55ABFFCD
+a BIT-OR BIT-NOT b	a=xstring[55AA55] b=x4[0123ABCD]	xstring	FFFE5532
+BIT-NOT a BIT-OR b	a=xstring[55AA55] b=x4[0123ABCD]	xstring	AB77ABFF
+a BIT-XOR b	a=xstring[55AA55] b=x4[0123ABCD]	xstring	5489FECD
+a BIT-XOR BIT-NOT b	a=xstring[55AA55] b=x4[0123ABCD]	xstring	AB760132
+BIT-NOT a BIT-XOR b	a=xstring[55AA55] b=x4[0123ABCD]	xstring	AB760132
+a BIT-AND b	a=xstring[55AA55] b=xstring[]	xstring	000000
+a BIT-AND BIT-NOT b	a=xstring[55AA55] b=xstring[]	xstring	55AA55
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	xstring	000000
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	xstring	55AA55
+a BIT-OR BIT-NOT b	a=xstring[55AA55] b=xstring[]	xstring	FFFFFF
+BIT-NOT a BIT-OR b	a=xstring[55AA55] b=xstring[]	xstring	AA55AA
+a BIT-XOR b	a=xstring[55AA55] b=xstring[]	xstring	55AA55
+a BIT-XOR BIT-NOT b	a=xstring[55AA55] b=xstring[]	xstring	AA55AA
+BIT-NOT a BIT-XOR b	a=xstring[55AA55] b=xstring[]	xstring	AA55AA
+a BIT-AND b	a=xstring[55AA55] b=xstring[0F]	xstring	050000
+a BIT-AND BIT-NOT b	a=xstring[55AA55] b=xstring[0F]	xstring	50AA55
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[0F]	xstring	0A0000
+a BIT-OR b	a=xstring[55AA55] b=xstring[0F]	xstring	5FAA55
+a BIT-OR BIT-NOT b	a=xstring[55AA55] b=xstring[0F]	xstring	F5FFFF
+BIT-NOT a BIT-OR b	a=xstring[55AA55] b=xstring[0F]	xstring	AF55AA
+a BIT-XOR b	a=xstring[55AA55] b=xstring[0F]	xstring	5AAA55
+a BIT-XOR BIT-NOT b	a=xstring[55AA55] b=xstring[0F]	xstring	A555AA
+BIT-NOT a BIT-XOR b	a=xstring[55AA55] b=xstring[0F]	xstring	A555AA
+a BIT-AND b	a=xstring[55AA55] b=xstring[55AA55]	xstring	55AA55
+a BIT-AND BIT-NOT b	a=xstring[55AA55] b=xstring[55AA55]	xstring	000000
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[55AA55]	xstring	000000
+a BIT-OR b	a=xstring[55AA55] b=xstring[55AA55]	xstring	55AA55
+a BIT-OR BIT-NOT b	a=xstring[55AA55] b=xstring[55AA55]	xstring	FFFFFF
+BIT-NOT a BIT-OR b	a=xstring[55AA55] b=xstring[55AA55]	xstring	FFFFFF
+a BIT-XOR b	a=xstring[55AA55] b=xstring[55AA55]	xstring	000000
+a BIT-XOR BIT-NOT b	a=xstring[55AA55] b=xstring[55AA55]	xstring	FFFFFF
+BIT-NOT a BIT-XOR b	a=xstring[55AA55] b=xstring[55AA55]	xstring	FFFFFF
+a BIT-AND b	a=xstring[55AA55] b=xstring[FF00FF00FF]	xstring	5500550000
+a BIT-AND BIT-NOT b	a=xstring[55AA55] b=xstring[FF00FF00FF]	xstring	00AA000000
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[FF00FF00FF]	xstring	AA00AA00FF
+a BIT-OR b	a=xstring[55AA55] b=xstring[FF00FF00FF]	xstring	FFAAFF00FF
+a BIT-OR BIT-NOT b	a=xstring[55AA55] b=xstring[FF00FF00FF]	xstring	55FF55FF00
+BIT-NOT a BIT-OR b	a=xstring[55AA55] b=xstring[FF00FF00FF]	xstring	FF55FFFFFF
+a BIT-XOR b	a=xstring[55AA55] b=xstring[FF00FF00FF]	xstring	AAAAAA00FF
+a BIT-XOR BIT-NOT b	a=xstring[55AA55] b=xstring[FF00FF00FF]	xstring	555555FF00
+BIT-NOT a BIT-XOR b	a=xstring[55AA55] b=xstring[FF00FF00FF]	xstring	555555FF00
+a BIT-AND b	a=xstring[FF00FF00FF] b=x1[3C]	xstring	3C00000000
+a BIT-AND BIT-NOT b	a=xstring[FF00FF00FF] b=x1[3C]	xstring	C300FF00FF
+BIT-NOT a BIT-AND b	a=xstring[FF00FF00FF] b=x1[3C]	xstring	0000000000
+a BIT-OR b	a=xstring[FF00FF00FF] b=x1[3C]	xstring	FF00FF00FF
+a BIT-OR BIT-NOT b	a=xstring[FF00FF00FF] b=x1[3C]	xstring	FFFFFFFFFF
+BIT-NOT a BIT-OR b	a=xstring[FF00FF00FF] b=x1[3C]	xstring	3CFF00FF00
+a BIT-XOR b	a=xstring[FF00FF00FF] b=x1[3C]	xstring	C300FF00FF
+a BIT-XOR BIT-NOT b	a=xstring[FF00FF00FF] b=x1[3C]	xstring	3CFF00FF00
+BIT-NOT a BIT-XOR b	a=xstring[FF00FF00FF] b=x1[3C]	xstring	3CFF00FF00
+a BIT-AND b	a=xstring[FF00FF00FF] b=x2[F0F0]	xstring	F000000000
+a BIT-AND BIT-NOT b	a=xstring[FF00FF00FF] b=x2[F0F0]	xstring	0F00FF00FF
+BIT-NOT a BIT-AND b	a=xstring[FF00FF00FF] b=x2[F0F0]	xstring	00F0000000
+a BIT-OR b	a=xstring[FF00FF00FF] b=x2[F0F0]	xstring	FFF0FF00FF
+a BIT-OR BIT-NOT b	a=xstring[FF00FF00FF] b=x2[F0F0]	xstring	FF0FFFFFFF
+BIT-NOT a BIT-OR b	a=xstring[FF00FF00FF] b=x2[F0F0]	xstring	F0FF00FF00
+a BIT-XOR b	a=xstring[FF00FF00FF] b=x2[F0F0]	xstring	0FF0FF00FF
+a BIT-XOR BIT-NOT b	a=xstring[FF00FF00FF] b=x2[F0F0]	xstring	F00F00FF00
+BIT-NOT a BIT-XOR b	a=xstring[FF00FF00FF] b=x2[F0F0]	xstring	F00F00FF00
+a BIT-AND b	a=xstring[FF00FF00FF] b=x4[0123ABCD]	xstring	0100AB0000
+a BIT-AND BIT-NOT b	a=xstring[FF00FF00FF] b=x4[0123ABCD]	xstring	FE005400FF
+BIT-NOT a BIT-AND b	a=xstring[FF00FF00FF] b=x4[0123ABCD]	xstring	002300CD00
+a BIT-OR b	a=xstring[FF00FF00FF] b=x4[0123ABCD]	xstring	FF23FFCDFF
+a BIT-OR BIT-NOT b	a=xstring[FF00FF00FF] b=x4[0123ABCD]	xstring	FFDCFF32FF
+BIT-NOT a BIT-OR b	a=xstring[FF00FF00FF] b=x4[0123ABCD]	xstring	01FFABFF00
+a BIT-XOR b	a=xstring[FF00FF00FF] b=x4[0123ABCD]	xstring	FE2354CDFF
+a BIT-XOR BIT-NOT b	a=xstring[FF00FF00FF] b=x4[0123ABCD]	xstring	01DCAB3200
+BIT-NOT a BIT-XOR b	a=xstring[FF00FF00FF] b=x4[0123ABCD]	xstring	01DCAB3200
+a BIT-AND b	a=xstring[FF00FF00FF] b=xstring[]	xstring	0000000000
+a BIT-AND BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[]	xstring	FF00FF00FF
+BIT-NOT a BIT-AND b	a=xstring[FF00FF00FF] b=xstring[]	xstring	0000000000
+a BIT-OR b	a=xstring[FF00FF00FF] b=xstring[]	xstring	FF00FF00FF
+a BIT-OR BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[]	xstring	FFFFFFFFFF
+BIT-NOT a BIT-OR b	a=xstring[FF00FF00FF] b=xstring[]	xstring	00FF00FF00
+a BIT-XOR b	a=xstring[FF00FF00FF] b=xstring[]	xstring	FF00FF00FF
+a BIT-XOR BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[]	xstring	00FF00FF00
+BIT-NOT a BIT-XOR b	a=xstring[FF00FF00FF] b=xstring[]	xstring	00FF00FF00
+a BIT-AND b	a=xstring[FF00FF00FF] b=xstring[0F]	xstring	0F00000000
+a BIT-AND BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[0F]	xstring	F000FF00FF
+BIT-NOT a BIT-AND b	a=xstring[FF00FF00FF] b=xstring[0F]	xstring	0000000000
+a BIT-OR b	a=xstring[FF00FF00FF] b=xstring[0F]	xstring	FF00FF00FF
+a BIT-OR BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[0F]	xstring	FFFFFFFFFF
+BIT-NOT a BIT-OR b	a=xstring[FF00FF00FF] b=xstring[0F]	xstring	0FFF00FF00
+a BIT-XOR b	a=xstring[FF00FF00FF] b=xstring[0F]	xstring	F000FF00FF
+a BIT-XOR BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[0F]	xstring	0FFF00FF00
+BIT-NOT a BIT-XOR b	a=xstring[FF00FF00FF] b=xstring[0F]	xstring	0FFF00FF00
+a BIT-AND b	a=xstring[FF00FF00FF] b=xstring[55AA55]	xstring	5500550000
+a BIT-AND BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[55AA55]	xstring	AA00AA00FF
+BIT-NOT a BIT-AND b	a=xstring[FF00FF00FF] b=xstring[55AA55]	xstring	00AA000000
+a BIT-OR b	a=xstring[FF00FF00FF] b=xstring[55AA55]	xstring	FFAAFF00FF
+a BIT-OR BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[55AA55]	xstring	FF55FFFFFF
+BIT-NOT a BIT-OR b	a=xstring[FF00FF00FF] b=xstring[55AA55]	xstring	55FF55FF00
+a BIT-XOR b	a=xstring[FF00FF00FF] b=xstring[55AA55]	xstring	AAAAAA00FF
+a BIT-XOR BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[55AA55]	xstring	555555FF00
+BIT-NOT a BIT-XOR b	a=xstring[FF00FF00FF] b=xstring[55AA55]	xstring	555555FF00
+a BIT-AND b	a=xstring[FF00FF00FF] b=xstring[FF00FF00FF]	xstring	FF00FF00FF
+a BIT-AND BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[FF00FF00FF]	xstring	0000000000
+BIT-NOT a BIT-AND b	a=xstring[FF00FF00FF] b=xstring[FF00FF00FF]	xstring	0000000000
+a BIT-OR b	a=xstring[FF00FF00FF] b=xstring[FF00FF00FF]	xstring	FF00FF00FF
+a BIT-OR BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[FF00FF00FF]	xstring	FFFFFFFFFF
+BIT-NOT a BIT-OR b	a=xstring[FF00FF00FF] b=xstring[FF00FF00FF]	xstring	FFFFFFFFFF
+a BIT-XOR b	a=xstring[FF00FF00FF] b=xstring[FF00FF00FF]	xstring	0000000000
+a BIT-XOR BIT-NOT b	a=xstring[FF00FF00FF] b=xstring[FF00FF00FF]	xstring	FFFFFFFFFF
+BIT-NOT a BIT-XOR b	a=xstring[FF00FF00FF] b=xstring[FF00FF00FF]	xstring	FFFFFFFFFF
+a BIT-AND b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	100000
+( a BIT-AND b ) BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	100000
+a BIT-AND ( b BIT-AND c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	100000
+BIT-NOT a BIT-AND b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	40A000
+a BIT-AND BIT-NOT b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	040000
+a BIT-AND b BIT-AND BIT-NOT c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	200000
+BIT-NOT ( a BIT-AND b ) BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	45AA55
+a BIT-AND BIT-NOT ( b BIT-AND c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	2C0000
+a BIT-AND b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	75AA55
+( a BIT-AND b ) BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	75AA55
+a BIT-AND ( b BIT-OR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	340000
+BIT-NOT a BIT-AND b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	D5FA55
+a BIT-AND BIT-NOT b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	5DAA55
+a BIT-AND b BIT-OR BIT-NOT c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	BA55AA
+BIT-NOT ( a BIT-AND b ) BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	DFFFFF
+a BIT-AND BIT-NOT ( b BIT-OR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	080000
+a BIT-AND b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	65AA55
+( a BIT-AND b ) BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	65AA55
+a BIT-AND ( b BIT-XOR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	240000
+BIT-NOT a BIT-AND b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	955A55
+a BIT-AND BIT-NOT b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	59AA55
+a BIT-AND b BIT-XOR BIT-NOT c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	9A55AA
+BIT-NOT ( a BIT-AND b ) BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	9A55AA
+a BIT-AND BIT-NOT ( b BIT-XOR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	180000
+a BIT-OR b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	7CA000
+( a BIT-OR b ) BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	54A000
+a BIT-OR ( b BIT-AND c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	7CA000
+BIT-NOT a BIT-OR b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	D3FFFF
+a BIT-OR BIT-NOT b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	3D0A55
+a BIT-OR b BIT-AND BIT-NOT c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	BC5000
+BIT-NOT ( a BIT-OR b ) BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	010A55
+a BIT-OR BIT-NOT ( b BIT-AND c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	BF5FFF
+a BIT-OR b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	FDFA55
+( a BIT-OR b ) BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	FDFA55
+a BIT-OR ( b BIT-OR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	FDFA55
+BIT-NOT a BIT-OR b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	F7FFFF
+a BIT-OR BIT-NOT b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	7FAFFF
+a BIT-OR b BIT-OR BIT-NOT c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	FEF5AA
+BIT-NOT ( a BIT-OR b ) BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	57AFFF
+a BIT-OR BIT-NOT ( b BIT-OR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	3E05AA
+a BIT-OR b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	BD5A55
+( a BIT-OR b ) BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	A95A55
+a BIT-OR ( b BIT-XOR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	BD5A55
+BIT-NOT a BIT-OR b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	E7FFFF
+a BIT-OR BIT-NOT b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	7EA5AA
+a BIT-OR b BIT-XOR BIT-NOT c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	7EA5AA
+BIT-NOT ( a BIT-OR b ) BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	56A5AA
+a BIT-OR BIT-NOT ( b BIT-XOR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	7EA5AA
+a BIT-XOR b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	6CA000
+( a BIT-XOR b ) BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	44A000
+a BIT-XOR ( b BIT-AND c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	6CA000
+BIT-NOT a BIT-XOR b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	935FFF
+a BIT-XOR BIT-NOT b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	390A55
+a BIT-XOR b BIT-AND BIT-NOT c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	9C5000
+BIT-NOT ( a BIT-XOR b ) BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	110A55
+a BIT-XOR BIT-NOT ( b BIT-AND c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	935FFF
+a BIT-XOR b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	DDFA55
+( a BIT-XOR b ) BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	DDFA55
+a BIT-XOR ( b BIT-OR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	C9FA55
+BIT-NOT a BIT-XOR b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	77AFFF
+a BIT-XOR BIT-NOT b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	77AFFF
+a BIT-XOR b BIT-OR BIT-NOT c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	EEF5AA
+BIT-NOT ( a BIT-XOR b ) BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	77AFFF
+a BIT-XOR BIT-NOT ( b BIT-OR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	3605AA
+a BIT-XOR b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	995A55
+( a BIT-XOR b ) BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	995A55
+a BIT-XOR ( b BIT-XOR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	995A55
+BIT-NOT a BIT-XOR b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	66A5AA
+a BIT-XOR BIT-NOT b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	66A5AA
+a BIT-XOR b BIT-XOR BIT-NOT c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	66A5AA
+BIT-NOT ( a BIT-XOR b ) BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	66A5AA
+a BIT-XOR BIT-NOT ( b BIT-XOR c )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	66A5AA
+a BIT-AND b BIT-AND c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	100000
+a BIT-OR b BIT-OR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	FDFA55
+a BIT-XOR b BIT-XOR c	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	995A55
+( ( a ) )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	3C
+( ( a BIT-AND b ) )	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	3000
+a BIT-XOR b BIT-AND c BIT-OR a	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	7CA000
+a BIT-OR b BIT-AND c BIT-XOR a	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	7CA000
+a BIT-AND b BIT-OR c BIT-AND a BIT-XOR b	a=x1[3C] b=x2[F0F0] c=xstring[55AA55]	xstring	F4F000
+a BIT-AND b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0300
+( a BIT-AND b ) BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0300
+a BIT-AND ( b BIT-AND c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0300
+BIT-NOT a BIT-AND b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3000
+a BIT-AND BIT-NOT b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0005
+a BIT-AND b BIT-AND BIT-NOT c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0C00
+BIT-NOT ( a BIT-AND b ) BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3055
+a BIT-AND BIT-NOT ( b BIT-AND c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0C0F
+a BIT-AND b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3F55
+( a BIT-AND b ) BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3F55
+a BIT-AND ( b BIT-OR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0F05
+BIT-NOT a BIT-AND b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	F355
+a BIT-AND BIT-NOT b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	335F
+a BIT-AND b BIT-OR BIT-NOT c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	CFAA
+BIT-NOT ( a BIT-AND b ) BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	F3FF
+a BIT-AND BIT-NOT ( b BIT-OR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	000A
+a BIT-AND b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3C55
+( a BIT-AND b ) BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3C55
+a BIT-AND ( b BIT-XOR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0C05
+BIT-NOT a BIT-AND b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C355
+a BIT-AND BIT-NOT b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	335A
+a BIT-AND b BIT-XOR BIT-NOT c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C3AA
+BIT-NOT ( a BIT-AND b ) BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C3AA
+a BIT-AND BIT-NOT ( b BIT-XOR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	030A
+a BIT-OR b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3F0F
+( a BIT-OR b ) BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3305
+a BIT-OR ( b BIT-AND c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3F0F
+BIT-NOT a BIT-OR b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	F3F0
+a BIT-OR BIT-NOT b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0F5F
+a BIT-OR b BIT-AND BIT-NOT c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	CF0F
+BIT-NOT ( a BIT-OR b ) BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0050
+a BIT-OR BIT-NOT ( b BIT-AND c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	CFFF
+a BIT-OR b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	FF5F
+( a BIT-OR b ) BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	FF5F
+a BIT-OR ( b BIT-OR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	FF5F
+BIT-NOT a BIT-OR b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	FFF5
+a BIT-OR BIT-NOT b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3FFF
+a BIT-OR b BIT-OR BIT-NOT c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	FFAF
+BIT-NOT ( a BIT-OR b ) BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	33F5
+a BIT-OR BIT-NOT ( b BIT-OR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0FAF
+a BIT-OR b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	CF5F
+( a BIT-OR b ) BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	CC5A
+a BIT-OR ( b BIT-XOR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	CF5F
+BIT-NOT a BIT-OR b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	FCF5
+a BIT-OR BIT-NOT b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3FAF
+a BIT-OR b BIT-XOR BIT-NOT c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3FAF
+BIT-NOT ( a BIT-OR b ) BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	33A5
+a BIT-OR BIT-NOT ( b BIT-XOR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3FAF
+a BIT-XOR b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3C0F
+( a BIT-XOR b ) BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3005
+a BIT-XOR ( b BIT-AND c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3C0F
+BIT-NOT a BIT-XOR b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C3F0
+a BIT-XOR BIT-NOT b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0F5A
+a BIT-XOR b BIT-AND BIT-NOT c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C30F
+BIT-NOT ( a BIT-XOR b ) BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0350
+a BIT-XOR BIT-NOT ( b BIT-AND c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C3F0
+a BIT-XOR b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	F35F
+( a BIT-XOR b ) BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	F35F
+a BIT-XOR ( b BIT-OR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	F05A
+BIT-NOT a BIT-XOR b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3FF5
+a BIT-XOR BIT-NOT b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3FF5
+a BIT-XOR b BIT-OR BIT-NOT c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	FCAF
+BIT-NOT ( a BIT-XOR b ) BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3FF5
+a BIT-XOR BIT-NOT ( b BIT-OR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0FA5
+a BIT-XOR b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C35A
+( a BIT-XOR b ) BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C35A
+a BIT-XOR ( b BIT-XOR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C35A
+BIT-NOT a BIT-XOR b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3CA5
+a BIT-XOR BIT-NOT b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3CA5
+a BIT-XOR b BIT-XOR BIT-NOT c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3CA5
+BIT-NOT ( a BIT-XOR b ) BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3CA5
+a BIT-XOR BIT-NOT ( b BIT-XOR c )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3CA5
+a BIT-AND b BIT-AND c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0300
+a BIT-OR b BIT-OR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	FF5F
+a BIT-XOR b BIT-XOR c	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	C35A
+( ( a ) )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0F0F
+( ( a BIT-AND b ) )	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	0F00
+a BIT-XOR b BIT-AND c BIT-OR a	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3F0F
+a BIT-OR b BIT-AND c BIT-XOR a	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	3F0F
+a BIT-AND b BIT-OR c BIT-AND a BIT-XOR b	a=xstring[0F0F] b=x1[FF] c=x2[3355]	xstring	FF05
+a BIT-AND b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	0180
+( a BIT-AND b ) BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	0180
+a BIT-AND ( b BIT-AND c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	0180
+BIT-NOT a BIT-AND b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	0240
+a BIT-AND BIT-NOT b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	8001
+a BIT-AND b BIT-AND BIT-NOT c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	0420
+BIT-NOT ( a BIT-AND b ) BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	C243
+a BIT-AND BIT-NOT ( b BIT-AND c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	A425
+a BIT-AND b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	C7E3
+( a BIT-AND b ) BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	C7E3
+a BIT-AND ( b BIT-OR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	85A1
+BIT-NOT a BIT-AND b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	CBD3
+a BIT-AND BIT-NOT b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	E3C7
+a BIT-AND b BIT-OR BIT-NOT c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	3DBC
+BIT-NOT ( a BIT-AND b ) BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	FBDF
+a BIT-AND BIT-NOT ( b BIT-OR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	2004
+a BIT-AND b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	C663
+( a BIT-AND b ) BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	C663
+a BIT-AND ( b BIT-XOR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	8421
+BIT-NOT a BIT-AND b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	C993
+a BIT-AND BIT-NOT b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	63C6
+a BIT-AND b BIT-XOR BIT-NOT c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	399C
+BIT-NOT ( a BIT-AND b ) BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	399C
+a BIT-AND BIT-NOT ( b BIT-XOR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	2184
+a BIT-OR b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	A7E5
+( a BIT-OR b ) BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	83C1
+a BIT-OR ( b BIT-AND c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	A7E5
+BIT-NOT a BIT-OR b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	5BDA
+a BIT-OR BIT-NOT b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	E5A7
+a BIT-OR b BIT-AND BIT-NOT c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	ADB5
+BIT-NOT ( a BIT-OR b ) BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	4002
+a BIT-OR BIT-NOT ( b BIT-AND c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	FDBF
+a BIT-OR b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	EFF7
+( a BIT-OR b ) BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	EFF7
+a BIT-OR ( b BIT-OR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	EFF7
+BIT-NOT a BIT-OR b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	DFFB
+a BIT-OR BIT-NOT b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	F7EF
+a BIT-OR b BIT-OR BIT-NOT c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	BFFD
+BIT-NOT ( a BIT-OR b ) BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	D3CB
+a BIT-OR BIT-NOT ( b BIT-OR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	B5AD
+a BIT-OR b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	EDB7
+( a BIT-OR b ) BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	6C36
+a BIT-OR ( b BIT-XOR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	EDB7
+BIT-NOT a BIT-OR b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	DE7B
+a BIT-OR BIT-NOT b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	B7ED
+a BIT-OR b BIT-XOR BIT-NOT c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	B7ED
+BIT-NOT ( a BIT-OR b ) BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	93C9
+a BIT-OR BIT-NOT ( b BIT-XOR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	B7ED
+a BIT-XOR b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	A665
+( a BIT-XOR b ) BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	8241
+a BIT-XOR ( b BIT-AND c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	A665
+BIT-NOT a BIT-XOR b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	599A
+a BIT-XOR BIT-NOT b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	65A6
+a BIT-XOR b BIT-AND BIT-NOT c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	A995
+BIT-NOT ( a BIT-XOR b ) BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	4182
+a BIT-XOR BIT-NOT ( b BIT-AND c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	599A
+a BIT-XOR b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	EBD7
+( a BIT-XOR b ) BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	EBD7
+a BIT-XOR ( b BIT-OR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	6A56
+BIT-NOT a BIT-XOR b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	D7EB
+a BIT-XOR BIT-NOT b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	D7EB
+a BIT-XOR b BIT-OR BIT-NOT c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	BE7D
+BIT-NOT ( a BIT-XOR b ) BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	D7EB
+a BIT-XOR BIT-NOT ( b BIT-OR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	95A9
+a BIT-XOR b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	6996
+( a BIT-XOR b ) BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	6996
+a BIT-XOR ( b BIT-XOR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	6996
+BIT-NOT a BIT-XOR b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	9669
+a BIT-XOR BIT-NOT b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	9669
+a BIT-XOR b BIT-XOR BIT-NOT c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	9669
+BIT-NOT ( a BIT-XOR b ) BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	9669
+a BIT-XOR BIT-NOT ( b BIT-XOR c )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	9669
+a BIT-AND b BIT-AND c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	0180
+a BIT-OR b BIT-OR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	EFF7
+a BIT-XOR b BIT-XOR c	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	6996
+( ( a ) )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	A5A5
+( ( a BIT-AND b ) )	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	05A0
+a BIT-XOR b BIT-AND c BIT-OR a	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	A7E5
+a BIT-OR b BIT-AND c BIT-XOR a	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	A7E5
+a BIT-AND b BIT-OR c BIT-AND a BIT-XOR b	a=x2[A5A5] b=xstring[0FF0] c=x2[C3C3]	xstring	8FF1
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	xstring	FCF0
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	xstring	0C00
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	x1	FC
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	x1	0C
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	x2	FCF0
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	x2	0C00
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	x3	FCF000
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	x3	0C0000
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	x4	FCF00000
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	x4	0C000000
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	x8	FCF0000000000000
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	x8	0C00000000000000
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	c1	[F]
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	c1	[0]
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	c2	[FC]
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	c2	[0C]
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	c3	[FCF]
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	c3	[0C0]
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	c4	[FCF0]
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	c4	[0C00]
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	c5	[FCF0 ]
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	c5	[0C00 ]
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	c10	[FCF0      ]
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	c10	[0C00      ]
+a BIT-OR b	a=x2[F0F0] b=x1[3C]	string	[FCF0]
+BIT-NOT a BIT-AND b	a=x2[F0F0] b=x1[3C]	string	[0C00]
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	xstring	55AA55
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	xstring	000000
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	x1	55
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	x1	00
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	x2	55AA
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	x2	0000
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	x3	55AA55
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	x3	000000
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	x4	55AA5500
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	x4	00000000
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	x8	55AA550000000000
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	x8	0000000000000000
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	c1	[5]
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	c1	[0]
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	c2	[55]
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	c2	[00]
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	c3	[55A]
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	c3	[000]
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	c4	[55AA]
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	c4	[0000]
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	c5	[55AA5]
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	c5	[00000]
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	c10	[55AA55    ]
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	c10	[000000    ]
+a BIT-OR b	a=xstring[55AA55] b=xstring[]	string	[55AA55]
+BIT-NOT a BIT-AND b	a=xstring[55AA55] b=xstring[]	string	[000000]
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	FF23FFCDFF
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	xstring	FE005400FF
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x1	FF
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x1	FE
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x2	FF23
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x2	FE00
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x3	FF23FF
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x3	FE0054
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x4	FF23FFCD
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x4	FE005400
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x8	FF23FFCDFF000000
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	x8	FE005400FF000000
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c1	[F]
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c1	[F]
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c2	[FF]
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c2	[FE]
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c3	[FF2]
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c3	[FE0]
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c4	[FF23]
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c4	[FE00]
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c5	[FF23F]
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c5	[FE005]
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c10	[FF23FFCDFF]
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	c10	[FE005400FF]
+a BIT-OR b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	string	[FF23FFCDFF]
+BIT-NOT a BIT-AND b	a=x4[0123ABCD] b=xstring[FF00FF00FF]	string	[FE005400FF]
+a BIT-OR b	a=xstring[] b=xstring[]	xstring	
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	xstring	
+a BIT-OR b	a=xstring[] b=xstring[]	x1	00
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	x1	00
+a BIT-OR b	a=xstring[] b=xstring[]	x2	0000
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	x2	0000
+a BIT-OR b	a=xstring[] b=xstring[]	x3	000000
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	x3	000000
+a BIT-OR b	a=xstring[] b=xstring[]	x4	00000000
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	x4	00000000
+a BIT-OR b	a=xstring[] b=xstring[]	x8	0000000000000000
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	x8	0000000000000000
+a BIT-OR b	a=xstring[] b=xstring[]	c1	[ ]
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	c1	[ ]
+a BIT-OR b	a=xstring[] b=xstring[]	c2	[  ]
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	c2	[  ]
+a BIT-OR b	a=xstring[] b=xstring[]	c3	[   ]
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	c3	[   ]
+a BIT-OR b	a=xstring[] b=xstring[]	c4	[    ]
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	c4	[    ]
+a BIT-OR b	a=xstring[] b=xstring[]	c5	[     ]
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	c5	[     ]
+a BIT-OR b	a=xstring[] b=xstring[]	c10	[          ]
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	c10	[          ]
+a BIT-OR b	a=xstring[] b=xstring[]	string	[]
+BIT-NOT a BIT-AND b	a=xstring[] b=xstring[]	string	[]
+a BIT-OR b	a=x1[00] b=x1[0A]	xstring	0A
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	xstring	0A
+a BIT-OR b	a=x1[00] b=x1[0A]	x1	0A
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	x1	0A
+a BIT-OR b	a=x1[00] b=x1[0A]	x2	0A00
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	x2	0A00
+a BIT-OR b	a=x1[00] b=x1[0A]	x3	0A0000
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	x3	0A0000
+a BIT-OR b	a=x1[00] b=x1[0A]	x4	0A000000
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	x4	0A000000
+a BIT-OR b	a=x1[00] b=x1[0A]	x8	0A00000000000000
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	x8	0A00000000000000
+a BIT-OR b	a=x1[00] b=x1[0A]	c1	[0]
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	c1	[0]
+a BIT-OR b	a=x1[00] b=x1[0A]	c2	[0A]
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	c2	[0A]
+a BIT-OR b	a=x1[00] b=x1[0A]	c3	[0A ]
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	c3	[0A ]
+a BIT-OR b	a=x1[00] b=x1[0A]	c4	[0A  ]
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	c4	[0A  ]
+a BIT-OR b	a=x1[00] b=x1[0A]	c5	[0A   ]
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	c5	[0A   ]
+a BIT-OR b	a=x1[00] b=x1[0A]	c10	[0A        ]
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	c10	[0A        ]
+a BIT-OR b	a=x1[00] b=x1[0A]	string	[0A]
+BIT-NOT a BIT-AND b	a=x1[00] b=x1[0A]	string	[0A]
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[-1] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[-1] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[-1] l=i[1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[-1] l=i[2]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[-1] l=i[3]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[-1] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[-1] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[0] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[0] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[0] l=i[1]	xstring	FE
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[0] l=i[2]	xstring	FE23
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[0] l=i[3]	xstring	FE23AB
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[0] l=i[4]	xstring	FE23ABCD
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[0] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[1] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[1] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[1] l=i[1]	xstring	DC
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[1] l=i[2]	xstring	DCAB
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[1] l=i[3]	xstring	DCABCD
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[1] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[1] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[3] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[3] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[3] l=i[1]	xstring	32
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[3] l=i[2]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[3] l=i[3]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[3] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[3] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[4] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[4] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[4] l=i[1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[4] l=i[2]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[4] l=i[3]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[4] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[4] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[5] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[5] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[5] l=i[1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[5] l=i[2]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[5] l=i[3]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[5] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[5] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[0]	xstring	FE23ABCD
+a+o BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[3]	xstring	32
+a+o BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o BIT-XOR b	a=x4[0123ABCD] b=x1[FF] o=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] l=i[3]	xstring	FE23AB
+a(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] l=i[4]	xstring	FE23ABCD
+a(l) BIT-XOR b	a=x4[0123ABCD] b=x1[FF] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+b BIT-OR BIT-NOT a+1(l)	a=x4[0123ABCD] b=x1[FF] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+b BIT-OR BIT-NOT a+1(l)	a=x4[0123ABCD] b=x1[FF] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+b BIT-OR BIT-NOT a+1(l)	a=x4[0123ABCD] b=x1[FF] l=i[2]	xstring	FF54
+b BIT-OR BIT-NOT a+1(l)	a=x4[0123ABCD] b=x1[FF] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+1(2) BIT-AND a+2(2)	a=x4[0123ABCD]	xstring	2389
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[-1] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[-1] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[-1] l=i[1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[-1] l=i[2]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[-1] l=i[3]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[-1] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[-1] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[0] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[0] l=i[0]	xstring	FF
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[0] l=i[1]	xstring	FE
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[0] l=i[2]	xstring	FE23
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[0] l=i[3]	xstring	FE23AB
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[0] l=i[4]	xstring	FE23ABCD
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[0] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[1] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[1] l=i[0]	xstring	FF
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[1] l=i[1]	xstring	DC
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[1] l=i[2]	xstring	DCAB
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[1] l=i[3]	xstring	DCABCD
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[1] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[1] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[3] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[3] l=i[0]	xstring	FF
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[3] l=i[1]	xstring	32
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[3] l=i[2]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[3] l=i[3]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[3] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[3] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[4] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[4] l=i[0]	xstring	FF
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[4] l=i[1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[4] l=i[2]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[4] l=i[3]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[4] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[4] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[5] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[5] l=i[0]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[5] l=i[1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[5] l=i[2]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[5] l=i[3]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[5] l=i[4]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[5] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+o BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[0]	xstring	FE23ABCD
+a+o BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[3]	xstring	32
+a+o BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[4]	xstring	FF
+a+o BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] o=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] l=i[0]	xstring	FF
+a(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] l=i[3]	xstring	FE23AB
+a(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] l=i[4]	xstring	FE23ABCD
+a(l) BIT-XOR b	a=xstring[0123ABCD] b=x1[FF] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+b BIT-OR BIT-NOT a+1(l)	a=xstring[0123ABCD] b=x1[FF] l=i[-1]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+b BIT-OR BIT-NOT a+1(l)	a=xstring[0123ABCD] b=x1[FF] l=i[0]	xstring	FF
+b BIT-OR BIT-NOT a+1(l)	a=xstring[0123ABCD] b=x1[FF] l=i[2]	xstring	FF54
+b BIT-OR BIT-NOT a+1(l)	a=xstring[0123ABCD] b=x1[FF] l=i[5]	xstring	EXC:CX_SY_RANGE_OUT_OF_BOUNDS
+a+1(2) BIT-AND a+2(2)	a=xstring[0123ABCD]	xstring	2389

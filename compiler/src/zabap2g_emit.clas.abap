@@ -577,7 +577,43 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state TYPE ty_state
                 lines TYPE ty_strings.
 
-    "! The temporary of a subfield, a function, a result or a conversion.
+    "! A bit expression, a source of kind bit_expression, computed ahead of its use (docs/spec/functions.md, "Bit
+    "! expressions"): the subfields of its operands, then each operand once, in the order written, then the
+    "! calculation length (abap.BitLength) and the xstring of the operators applied to the operands padded to it
+    "! (abap.BitPad, abap.BitNot, abap.BitAnd, abap.BitXor, abap.BitOr).
+    CLASS-METHODS bit_expression
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
+    "! The subfields among the operands of the bit expression tree at id, hoisted in the order written.
+    CLASS-METHODS bit_subfields
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
+    "! Each operand of the bit expression tree at id read into a temporary, in the order written; names gets their
+    "! names.
+    CLASS-METHODS bit_operands
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings
+                names TYPE ty_strings.
+
+    "! The Go value of the bit expression tree at id over the temporaries names of its operands, each padded to
+    "! length; index counts the operands taken.
+    CLASS-METHODS bit_value
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                names     TYPE ty_strings
+                length    TYPE string
+      CHANGING  index     TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The temporary of a subfield, a function, a result, a conversion or a bit expression.
     CLASS-METHODS temporary
       IMPORTING id          TYPE i
                 state       TYPE ty_state
@@ -2259,7 +2295,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF source-kind = `substring` OR source-kind = `function` OR source-kind = `result`
-        OR source-kind = `conversion`.
+        OR source-kind = `conversion` OR source-kind = `bit_expression`.
       go = temporary( id = id state = state ).
     ELSEIF source-kind = `call`.
       go = call( EXPORTING ir = ir source = source CHANGING state = state ).
@@ -3637,11 +3673,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO source INDEX id.
     IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`
-        AND source-kind <> `conversion`.
+        AND source-kind <> `conversion` AND source-kind <> `bit_expression`.
       RETURN.
     ENDIF.
     READ TABLE state-temporaries WITH TABLE KEY source = id TRANSPORTING NO FIELDS.
     IF sy-subrc = 0.
+      RETURN.
+    ENDIF.
+    IF source-kind = `bit_expression`.
+      bit_expression( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
       RETURN.
     ENDIF.
     IF source-kind = `conversion`.
@@ -3732,6 +3772,109 @@ CLASS zabap2g_emit IMPLEMENTATION.
     INSERT entry INTO TABLE state-temporaries.
     line = |{ name } := { line }|.
     APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD bit_expression.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_temporary.
+    DATA names TYPE ty_strings.
+    DATA length TYPE string.
+    DATA name TYPE string.
+    DATA value TYPE string.
+    DATA index TYPE i.
+    DATA line TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    " the subfields first, every one before any operand is read (bit-set( ) converts its argument)
+    bit_subfields( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
+    bit_operands( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines names = names ).
+    state-count = state-count + 1.
+    length = |bn{ state-count }|.
+    name = |bx{ state-count }|.
+    line = concat_lines_of( table = names sep = `, ` ).
+    line = |{ length } := abap.BitLength({ line })|.
+    APPEND line TO lines.
+    index = 0.
+    value = bit_value( EXPORTING ir = ir id = source-expression names = names length = length
+                       CHANGING index = index ).
+    line = |{ name } := { value }|.
+    APPEND line TO lines.
+    entry-source = id.
+    entry-name = name.
+    INSERT entry INTO TABLE state-temporaries.
+  ENDMETHOD.
+
+  METHOD bit_subfields.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand`.
+        READ TABLE ir-sources INTO source INDEX row-source.
+        IF source-kind = `substring`.
+          hoist( EXPORTING ir = ir id = row-source CHANGING state = state lines = lines ).
+        ENDIF.
+      WHEN `bit`.
+        bit_subfields( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+        bit_subfields( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
+      WHEN `bit_not`.
+        bit_subfields( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD bit_operands.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA value TYPE string.
+    DATA name TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand`.
+        value = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        state-count = state-count + 1.
+        name = |bo{ state-count }|.
+        line = |{ name } := { value }|.
+        APPEND line TO lines.
+        APPEND name TO names.
+      WHEN `bit`.
+        bit_operands( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines names = names ).
+        bit_operands( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines names = names ).
+      WHEN `bit_not`.
+        bit_operands( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines names = names ).
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD bit_value.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA name TYPE string.
+    DATA left TYPE string.
+    DATA right TYPE string.
+
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand`.
+        index = index + 1.
+        READ TABLE names INTO name INDEX index.
+        go = |abap.BitPad({ name }, { length })|.
+      WHEN `bit_not`.
+        left = bit_value( EXPORTING ir = ir id = row-left names = names length = length CHANGING index = index ).
+        go = |abap.BitNot({ left })|.
+      WHEN `bit`.
+        left = bit_value( EXPORTING ir = ir id = row-left names = names length = length CHANGING index = index ).
+        right = bit_value( EXPORTING ir = ir id = row-right names = names length = length CHANGING index = index ).
+        CASE row-op.
+          WHEN `BIT-AND`.
+            go = |abap.BitAnd({ left }, { right })|.
+          WHEN `BIT-OR`.
+            go = |abap.BitOr({ left }, { right })|.
+          WHEN OTHERS.
+            go = |abap.BitXor({ left }, { right })|.
+        ENDCASE.
+      WHEN OTHERS.
+        internal_error( |bit expression of kind { row-kind }| ).
+    ENDCASE.
   ENDMETHOD.
 
   METHOD temporary.

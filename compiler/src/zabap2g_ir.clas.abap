@@ -74,6 +74,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! i, minutes and seconds elementary (docs/spec/functions.md, "Time stamps"); utclong_current( ) has no arguments.
     "! A truth value is boolc( cond ) (type string) or xsdbool( cond ) (type c of length 1), kind truth: X where the
     "! row condition of the conditions holds, a blank otherwise; value the name of the function.
+    "! A bit expression (kind bit_expression, type xstring) is expression, a tree of the expressions of kind bit and
+    "! bit_not over operands of type x or xstring: data objects, subfields, bit-set( ) and boolx( ). It is computed
+    "! ahead of its use in the length of its longest operand (docs/spec/functions.md, "Bit expressions").
     TYPES BEGIN OF ty_source.
       TYPES kind TYPE string.
       TYPES type TYPE string.
@@ -217,6 +220,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - binary: left op right, both expressions; op one of + - * / DIV MOD **.
     "! - unary: op of left, an expression; op - or a numeric function of one argument (abs, sqrt, exp, sin, …).
     "! - ipow: ipow( base = left exp = right ), both expressions.
+    "! - bit: left op right of a bit expression, both bit expressions or operands; op BIT-AND, BIT-OR or BIT-XOR.
+    "! - bit_not: BIT-NOT left, of a bit expression.
     TYPES BEGIN OF ty_expression.
       TYPES kind TYPE string.
       TYPES op TYPE string.

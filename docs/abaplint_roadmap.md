@@ -288,6 +288,15 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
    be subfield accesses (keyword documentation, "FINAL, Inline Declaration for Immutable Variables" and "DATA, Inline
    Declaration"); the parser reads them as `InlineData` and the check reports `Variable name "len" already defined`.
    Found 2026-12-08 with compiler step 11 (`FINAL( )`)
+7. [ ] [arcanist123/abaplint#111](https://github.com/arcanist123/abaplint/issues/111) `BIT-NOT` written more than once in
+   a row (`s = BIT-NOT BIT-NOT a.`, `a BIT-AND BIT-NOT BIT-NOT b`) does not parse: `Source` takes one prefix only.
+   The keyword documentation ("Bit Expressions (bit_exp)") allows it any number of times. 14 cells of
+   `bit_expression.tsv` are pending until the fix is in the patch. Found 2026-12-08 with compiler step 11 (bit
+   expressions)
+8. [ ] [arcanist123/abaplint#112](https://github.com/arcanist123/abaplint/issues/112) `BIT-NOT bit-set( )` and `BIT-NOT
+   boolx( )` next to another operand (`BIT-NOT bit-set( 4 ) BIT-AND a`, `a BIT-AND ( BIT-NOT bit-set( 3 ) )`) are
+   reported as "Operator only valid for XSTRING or HEX"; alone they are accepted. `test/bit_expressions.test.ts` leaves
+   the form out until the fix is in the patch. Found 2026-12-08 with compiler step 11 (bit expressions)
 
 Looked at and found nothing else rejected: a sample of the other built-in functions of milestone 1, the string and byte
 processing statements, `DESCRIBE FIELD`, the string, byte and bit operators and the template options which read the
