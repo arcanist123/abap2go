@@ -1238,9 +1238,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! function"), the call of the built-in function name at
     "! node, as a source of kind string_function: its arguments in the order written, each with its parameter as its
     "! kind; of type i, string, utclong, decfloat34 for utclong_diff( ), or bool for a predicate function. The val of
-    "! utclong_add( ) and high and low of utclong_diff( ) are a source of type utclong; days and hours an elementary
-    "! source or a calculation of type i, minutes and seconds an elementary source. val, sub, start, end, with, sep, space, del, from, to
-    "! and val1 to val9 are of type c, n, d, t or string, case too, and
+    "! utclong_add( ) and high and low of utclong_diff( ) are a source of type utclong; days, hours, minutes and
+    "! seconds an elementary source or a calculation, of type i, int8 for minutes and decfloat34 for seconds. val,
+    "! sub, start, end, with, sep, space, del, from, to and val1 to val9 are of type c, n, d, t or string, case too, and
     "! val1 to val9 of cmax( ) and cmin( ) also a constructor expression of another elementary type; off, len, occ, min,
     "! max, places, circular, index and format are an
     "! elementary source or a calculation of type i. 0 with a finding at the statement for regular
@@ -7648,23 +7648,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
       index = index + 1.
       READ TABLE nodes INTO argument INDEX index.
       argument_text = zabap2g_cst=>concat_tokens( dump = dump node = argument ).
-      IF ( parameter_name = `minutes` OR parameter_name = `seconds` )
+      IF find( val = numbers sub = | { parameter_name } | ) <> -1
           AND is_arithmetic( dump = dump node = argument ) = abap_true.
-        " a numeric expression position of type int8 or decfloat34
-        message = |{ argument_text }: a calculation as the { parameter_name } of { name }( ) is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-        failed = abap_true.
-        CONTINUE.
-      ELSEIF find( val = numbers sub = | { parameter_name } | ) <> -1
-          AND is_arithmetic( dump = dump node = argument ) = abap_true.
-        " a numeric expression position: calculated with the i the value is converted to
+        " a numeric expression position: calculated with the type the value is converted to, i, or for the minutes
+        " and seconds of utclong_add( ) int8 and decfloat34
         CLEAR calculation.
         calculation-expression = arithmetic( EXPORTING dump = dump statement = statement node = argument
                                              CHANGING ir = ir context = context ).
         value = 0.
         IF calculation-expression <> 0.
           calculation-kind = `calculation`.
-          calculation-type = `i`.
+          CASE parameter_name.
+            WHEN `minutes`.
+              calculation-type = `int8`.
+            WHEN `seconds`.
+              calculation-type = `decfloat34`.
+            WHEN OTHERS.
+              calculation-type = `i`.
+          ENDCASE.
           value = zabap2g_ir=>add_source( EXPORTING source = calculation CHANGING ir = ir ).
         ENDIF.
       ELSE.

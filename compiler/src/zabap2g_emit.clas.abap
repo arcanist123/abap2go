@@ -3054,7 +3054,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         hoist( EXPORTING ir = ir id = id CHANGING state = state lines = body ).
       ENDIF.
     ENDLOOP.
-    " 3. the calculations, in the order written, each into an i
+    " 3. the calculations, in the order written, each into its type: an i, or the int8 and decfloat34 of the minutes
+    " and seconds of utclong_add( )
     index = 0.
     LOOP AT ids INTO id.
       index = index + 1.
@@ -3064,7 +3065,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         state-count = state-count + 1.
         go_value = |fa{ state-count }|.
         line = expr( EXPORTING ir = ir id = value-expression CHANGING state = state ).
-        line = |{ go_value } := abap.MustCalculate[int32]({ line }, abap.TypeI)|.
+        line = |{ go_value } := abap.MustCalculate[{ go_type( value ) }]({ line }, { go_type_value( value ) })|.
         APPEND line TO body.
         MODIFY values FROM go_value INDEX index.
       ENDIF.
@@ -3077,7 +3078,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       READ TABLE values INTO go_value INDEX index.
       READ TABLE ir-sources INTO value INDEX id.
       IF value-kind = `calculation`.
-        type_value = `abap.TypeI`.
+        type_value = go_type_value( value ).
       ELSE.
         type_value = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
         IF go_value IS INITIAL.
@@ -3093,7 +3094,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           low = go_value.
         WHEN `off` OR `len` OR `occ` OR `min` OR `max` OR `places` OR `circular` OR `index` OR `format` OR `bit`
             OR `days` OR `hours` OR `minutes` OR `seconds`.
-          IF value-kind = `calculation` OR ( value-kind <> `substring` AND value-type = `i` ).
+          IF value-kind <> `calculation` AND value-kind <> `substring` AND value-type = `i`.
             go_value = |abap.IntArg(abap.TypeI, { go_value })|.
           ELSE.
             go_value = |abap.IntArg({ type_value }, { go_value })|.
