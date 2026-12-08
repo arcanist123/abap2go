@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [the call of a built-in function](#calling-a-built-in-function), [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits), [time stamps](#time-stamps).
+Specified so far: [the call of a built-in function](#calling-a-built-in-function), [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits), [time stamps](#time-stamps), [`CLEAR … WITH val`](#clear--with-val).
 
 ## Calling a built-in function
 
@@ -1075,3 +1075,55 @@ Compiled (step 9 of the milestone). `utclong_add( )` and `utclong_current( )` ar
 `seconds` an elementary data object or a subfield. Every cell of `utclong_add_functions.tsv` (1,537),
 `utclong_diff_functions.tsv` (202) and `utclong_diff_targets.tsv` (84) passes end to end;
 `test/string_functions.test.ts` runs the other kinds of argument, nesting, the order of the steps and the exceptions.
+
+## CLEAR … WITH val
+
+The statement `CLEAR dobj WITH val [IN {CHARACTER|BYTE} MODE]` (`abapclear`), which fills a data object with one
+character or one byte, and `CLEAR` and `FREE` of a subfield. `CLEAR` without the addition gives every other data object
+its initial value ([storage.md](storage.md)); a subfield is specified in [substring.md](substring.md), "Targets".
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`clear_statement.tsv`](../../runtime/go/abap/testdata/clear_statement.tsv) | 417 | `CLEAR` and `FREE` of `c`, `n`, `d`, `t` and `x` fields and their subfields with every bound around the borders; `CLEAR … WITH` in both modes on every character-like and byte-like kind, with values of length 1, of other lengths and empty, a character outside the Basic Multilingual Plane, subfields as target and as value, and the order of the checks |
+
+It runs on the generic path (`runtime/go/abap/clear_test.go`) and end to end (`test/cells/`).
+
+### Operands
+
+| Operand | Valid | Taken as |
+|---|---|---|
+| `dobj` | a variable, a component or a subfield of type `c`, `n`, `d`, `t` or `string`; in byte mode of type `x` or `xstring` | its characters or bytes, a `string` or `xstring` in its current length |
+| `val` | a data object, a subfield or a functional method call of type `c`, `n`, `d`, `t` or `string`; in byte mode of type `x` or `xstring` | its first and only character or byte, trailing blanks included |
+
+- Without `MODE`, `IN CHARACTER MODE` applies.
+- A `dobj` or `val` of the other kind, a numeric one or a structure, a `val` of a static length other than 1 (`'ab'`, a
+  `c` of length 2, a `d`) and a built-in function as `val` (`to_upper( … )`) are expected to be syntax errors. A
+  `string` or `xstring` has no static length, so a string literal such as `` `ab` `` is not.
+
+### Filling
+
+- Every character of `dobj`, or every byte in byte mode, is replaced by `val`; `dobj` keeps its length. A string is
+  filled in its current length, trailing blanks included (`` `ab  ` `` with `'q'` gives `` `qqqq` ``), and an empty
+  string stays empty.
+- `val` is used as it is: a blank of a `c` fills with blanks, and `n`, `d` and `t` take any character (`CLEAR n WITH
+  'a'` gives `aaaaa`), without a check of their contents.
+- A `val` that is not exactly one character (one UTF-16 code unit) ends the program with `CLEAR_VALUE_WRONG_LENGTH`:
+  a string of two characters, an empty one and a character outside the Basic Multilingual Plane, which is two code
+  units. In byte mode a `val` that is not one byte ends it with `CLEAR_VALUE_BYTEMODE_WRONG_LEN`.
+- `sy-subrc` is left as it is.
+
+### Order
+
+The subfield of `dobj` is checked first, then that of `val`, then the length of `val`: a subfield of `dobj` beyond the
+field raises `CX_SY_RANGE_OUT_OF_BOUNDS` and leaves it unchanged, also where `val` has the wrong length.
+
+### Compiler status
+
+Compiled. `CLEAR` and `FREE` of a variable, a component or a subfield, and `CLEAR … WITH val` in both modes, are
+statements of kind `clear` (`ZABAP2G_IR`); a subfield is cleared to the initial value of its type, a `d` or `t` that
+turns out to be the whole field included, and `WITH` fills the field or the subfield (`abap.MustClearWith`). The
+syntax errors above are reported by the syntax check (`src/check/string_operands.ts`). Every cell of
+`clear_statement.tsv` (417) passes end to end; `test/clear.test.ts` runs the forms, literals and the runtime errors.
+`CLEAR … WITH NULL` and the other obsolete forms are outside the milestone.

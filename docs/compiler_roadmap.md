@@ -968,7 +968,10 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
       - [x] the chained assignment `a = b = c.` (2026-12-08: the source assigned to the last target, then each target
         the target after it, from right to left, converted at each step as the keyword documentation describes;
         elementary fields only, an inline declaration refused; `test/move.test.ts`)
-      - [ ] `CLEAR` of a subfield (`CLEAR c+1(2).`) and `CLEAR … WITH val`
+      - [x] `CLEAR` of a subfield (`CLEAR c+1(2).`) and `CLEAR … WITH val` (2026-12-08: a subfield, also of `FREE`, gets
+        the initial value of its type, `WITH` fills the field or the subfield with one character or, `IN BYTE MODE`, one
+        byte, a value of another length ending the program; docs/spec/functions.md, "CLEAR … WITH val". All 417 cells
+        of `clear_statement.tsv` pass end to end; `test/clear.test.ts`)
       - [ ] inline declarations as results of the string statements: `FIND … MATCH COUNT|OFFSET|LENGTH DATA( )`,
         `SPLIT … INTO DATA( ) …`, `CONCATENATE … INTO DATA( )`, `GET BIT … INTO DATA( )` and the other results that
         take a declaration

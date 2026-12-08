@@ -102,7 +102,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - console_write: out->write( value ) of a class root onto the console, label the source of NAME, 0 when it is
     "!   not supplied (IRConsoleWrite).
     "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
-    "! - clear: CLEAR variable, a variable or a component: its initial value.
+    "! - clear: CLEAR variable, a variable, a component or a subfield: its initial value; with value, CLEAR variable
+    "!   WITH value, every character, or every byte for the option byte, replaced by value, of length 1.
     "! - move: variable = value, value converted to the type of variable (docs/spec/conversion.md); variable is a
     "!   variable, a component or a substring. Between structures, both are of compatible types and value is copied.
     "! - calculate: variable = expression, by the calculation type table of docs/spec/calculation.md (IRCalculate);

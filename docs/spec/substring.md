@@ -104,6 +104,10 @@ conversion table, as into a field of that type, with the same exceptions and the
 (`c+1(3) = -12345` stores `*5-`), and the other characters or bytes of the field stay. An assignment operator takes
 the subfield as both operand and target.
 
+`CLEAR` and `FREE` of a subfield give it the initial value of its type and leave the rest of the field: blanks of a
+`c` subfield, zeros of an `n` (also of a `d` or `t`), zero bytes of an `x` (`CLEAR d+4(2)` of `20261208` gives
+`20260008`). `CLEAR … WITH val` fills only the subfield ([functions.md](functions.md), "CLEAR … WITH val").
+
 A source that overlaps its target is read before the target is written: `c+1(5) = c+0(5)` shifts five characters one
 to the right.
 

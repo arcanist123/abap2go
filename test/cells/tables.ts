@@ -1031,6 +1031,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "translate_statement.tsv": statementOn(false),
     "overlay_statement.tsv": statementOn(true),
     "concatenate_statement.tsv": statementOn(true),
+    "clear_statement.tsv": statementOn(false),
     "split_statement.tsv": splitStatement,
     "segment_function.tsv": builtInFunction("string"),
     "find_functions.tsv": builtInFunction("i"),
