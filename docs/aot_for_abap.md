@@ -907,6 +907,26 @@ from the program.
   - *Order:* this comes after `ASSERT` and control flow (`IF`, `ELSEIF`, `ELSE`, `CASE`, `WHILE`, `DO`) are
     compiled. Those decide what programs can be written, and so what can be measured; specialising first would
     optimise a compiler that runs only straight-line code. Until then the run-time path is correct, only slower.
+  - *Postponed 2026-12-04, taken up again 2026-12-09:* the static path waited so that the compiler written in ABAP
+    could start as soon as possible. It is self-hosted since 2026-12-06, so that reason is gone, and the build time
+    of the rule tables now needs it ([compiler_performance.md](compiler_performance.md)): half of the ABAP compiler's
+    CPU is the garbage collector, and its allocations come from the generic arithmetic and from structures boxed
+    component by component. The static path is the first part of step 2 of milestone 2
+    ([compiler_roadmap.md](compiler_roadmap.md)), together with typed structures (next decision).
+
+- **Typed structures in compiled code (2026-12-09).** The static path applied to structured data. Compiled code holds
+  a structure of a structured type as a Go struct generated for that type, one field per component in its native
+  representation, and a table of a row type as a table of that Go type, so no component is boxed in an interface.
+  - *The generic path keeps `abap.Struct`:* the runtime's generic operations and the Go runners of the rule tables
+    build their types at run time, so they keep the `[]any` structure. What the compiled code does on a structure is
+    emitted from the static types, component by component (moves, `MOVE-CORRESPONDING`, comparisons, table keys).
+  - *One implementation per cell still holds:* the elementary cells stay one Go function each, called by both paths.
+    What is emitted per structure is the sequence of those calls over its components. The end-to-end cells run the
+    compiled form and the Go runners the generic one, so the two keep agreeing cell by cell.
+  - *Field symbols and references* to a component or a row become typed Go pointers into this storage
+    ([spec/storage.md](spec/storage.md)).
+  - *Measure after each part:* the elementary static operands go first, then typed structures, each followed by the
+    measurement of [compiler_performance.md](compiler_performance.md).
 
 ## What the static-name rule costs (measured 2026-11-24)
 

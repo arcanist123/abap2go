@@ -75,14 +75,69 @@ interface, a separate allocation for the collector to scan.
 The program a report is built into uses the same value model, so whatever is fixed there makes the cells and
 every compiled program faster, not only the compiler.
 
+## Allocation profile of the ABAP compiler (2026-12-09)
+
+The allocations (`pprof` `allocs`, sampled every 64 KB) of the seed on the dump of the largest report of
+`calculation.tsv` (19 MB of `nodes.tsv`, 6.7 s in a run of the table on 4 workers): 63 million objects, 2.95 GB in
+all. The collector's work follows the number of objects and the
+bytes it has to scan, so these two columns say where the other half of the CPU comes from:
+
+| Source | Objects | Bytes |
+|---|---|---|
+| copies of structures and tables (`copyValue`, `CopyStruct`, `CopyTable`) | 19% | 30% |
+| of them `READ TABLE … INDEX … INTO` (`TableReadIndex`) | 12% | |
+| initial values (`Initial`, `initialStruct`) | 12% | 17% |
+| arithmetic (`Calculate`: the expression tree, its operands, the result) | 23% | 13% |
+| of it a `big.Int` per integer result (`fromInteger` → `decimalFromInt64`) | 15% | 8% |
+| `SPLIT … INTO TABLE` (a boxed `string` per row) | 11% | 9% |
+| the rest: the dump reader's own work, text conversion, `Convert` | 34% | 32% |
+
+- **Structures**: about a third of the objects and half of the bytes are copies and initial values of `[]any`
+  structures. Most copies are rows read with `READ TABLE … INTO`, which `ASSIGNING` would not copy.
+- **A `big.Int` for every integer result.** `fromInteger` builds the decimal of the value before it looks at the
+  target type, also for an `i` result that goes into an `i`, which never uses it. That is 15% of all objects. It is a
+  fix of the generic path and changes no value.
+- **The expression trees** of `abap.Calculate` (`Operand`, `Binary`, `evaluate`), built and walked on every run of an
+  arithmetic expression, are what is left of the arithmetic after that fix: about 8% of the objects.
+- **`SPLIT … INTO TABLE`** boxes every row of a table of `string` in an interface, as every table row is an `any`
+  today.
+
+**How it was taken.** A copy of `compiler/seed` whose `main` sets `runtime.MemProfileRate`, copies the dump folder it
+runs in, runs the compiler and writes the `allocs` profile, built into `build/seed/abap2go_seed.exe` in place of the
+seed for one run of `CELLS_TABLES=calculation.tsv` and put back afterwards; then `go tool pprof -sample_index=
+alloc_objects` (and `alloc_space`) with `-top` and `-peek` on the largest report's profile. The CPU profile above
+was taken the same way with `pprof.StartCPUProfile`.
+
+## What follows: the static path (2026-12-09)
+
+The profiles answer what the build time is made of, and most of it is what the static path removes. It was out of
+scope since 2026-12-04 only so that the compiler written in ABAP could start sooner; with the compiler self-hosted it
+is taken up as step 2 of milestone 2 ([compiler_roadmap.md](compiler_roadmap.md), [aot_for_abap.md](aot_for_abap.md),
+"Static operands" and "Typed structures in compiled code"). The compiler is compiled by itself, so every part makes
+the ABAP compiler faster, the largest phase, and the programs of the cells with it.
+
+| Source in the profiles | What removes it |
+|---|---|
+| the expression trees of `abap.Calculate`, the dispatch of `Convert` and `Compare` (about 1 s of CPU, 8% of the objects after the `fromInteger` fix) | elementary static operands: cells called directly, calculation and comparison types fixed at build time, native `i`, `int8` and `f` arithmetic (step 2.1) |
+| a `big.Int` per integer result (15% of the objects) | for compiled code, step 2.1; for the generic path, which the Go runners keep, the `fromInteger` fix |
+| copies and initial values of `[]any` structures (31% of the objects, 47% of the bytes), every table row boxed | typed structures: a Go struct per structured type, tables of Go rows (step 2.2) |
+| rows copied by `READ TABLE … INTO` (12% of the objects) | `ASSIGNING` in the compiler's own ABAP, once field symbols compile (step 5) |
+| reading the dump (40% of the compiler's own CPU) | a faster reader; not part of the static path |
+
+Each part is measured with the two tables of *Measurement* before the next starts.
+
 ## Next
 
 - [x] a CPU profile of the seed (`pprof`) on the dump of one large report, to find what the ABAP compiler spends its
       time on
-- [ ] cheaper structures in the runtime: components that are not boxed one by one, or no copy where a row is only
-      read (`ASSIGNING` / `REFERENCE INTO` in the compiler's own ABAP where it reads the IR)
+- [ ] the static path for elementary operands (milestone 2, step 2.1)
+- [ ] typed structures in compiled code (milestone 2, step 2.2)
+- [ ] no copy where a row is only read: `ASSIGNING` / `REFERENCE INTO` in the compiler's own ABAP where it reads the
+      IR, once field symbols compile
 - [ ] a faster dump reader, or a dump that is cheaper to read than TSV
 - [x] fewer rebuilds: cells expected to be refused at compile time are not built, every report is built once
+- [x] an allocation profile of the seed, to see what the collector's half of the CPU is made of
+- [ ] `fromInteger` without a `big.Int` where the target does not need the decimal (15% of the objects)
 - [ ] measure again after each change, with the same two tables
 
 To check a change quickly, `CELLS_TABLES=<table>,<table>` runs only the given tables and `CELLS_MATCH=<regex>` only
