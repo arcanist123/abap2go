@@ -9,11 +9,12 @@ import { DDIC } from "./values";
 // of reports, many to a report, built as cells (BuildOptions.cells) and run. As on the generic path
 // (runtime/go/abap/table_test.go), a cell
 //   - passes, or
-//   - is pending: it runs, or is refused as a syntax error, and that differs. testdata/compiled/<table> lists these
-//     cells, line for line, or
-//   - is unsupported: the compiler refuses it as not compiled yet or out of its scope, or the runtime cannot hold a
-//     value of it, or
-//   - is not run: it says nothing about statically typed operands.
+//   - is pending: it runs, and that differs. testdata/compiled/<table> lists these cells, line for line, or
+//   - is unsupported: the runtime cannot hold a value of it, or
+//   - is not run: it says nothing about statically typed operands, or its expected outcome is a refusal at compile
+//     time (SYNTAX or SCOPE). Compile-time refusals are not tested end to end: a refused cell would refuse the whole
+//     program it is in, and building that program again without it costs the build of every other cell of it.
+// Every program is built once. A refusal of one fails the table with the cells it is about.
 // A test fails when a cell that is not listed differs, when a listed cell passes, when a listed line is no pending cell
 // any more, when the number of passing cells is not the one the list records (so that no compiled cell turns into a
 // refused one unnoticed), and when a data object of any cell breaks an invariant of docs/spec/storage.md. After a
@@ -31,6 +32,9 @@ const MATCH = process.env.CELLS_MATCH === undefined ? undefined : new RegExp(pro
 if (MATCH !== undefined && UPDATE) {
   throw new Error("CELLS_MATCH runs part of a table, UPDATE_CELLS needs all of it");
 }
+
+/** An expected outcome that is a refusal at compile time: a syntax error, or out of the compiler's scope. */
+const REFUSAL = /^(SYNTAX|SCOPE)\b/;
 
 /** The cells of one program: enough to keep builds short, few enough that a defect is found in good time. */
 const CELLS_PER_PROGRAM = 2000;
@@ -50,7 +54,7 @@ export interface CellRun {
 export interface CellCode {
   /** Declarations and the statements that give the operands their values. */
   setup: string[];
-  /** The statements the cell tests: a syntax error on one of them is an outcome of the cell, "SYNTAX". */
+  /** The statements the cell tests. */
   tested: string[];
   /** The outcome of a run, in the notation of the table's expected column. */
   outcome(run: CellRun): string;
@@ -150,6 +154,8 @@ export function runTable(name: string, table: Table): void {
         results.unsupported.add(cell.unsupported);
       } else if ("notRun" in cell) {
         results.notRun.add(cell.notRun);
+      } else if (REFUSAL.test(cell.want ?? want)) {
+        results.notRun.add(`a refusal at compile time (${REFUSAL.exec(cell.want ?? want)![1]}), not tested end to end`);
       } else {
         runnable.push({ line: i + 1, text, want, n, code: cell });
       }
@@ -192,60 +198,42 @@ function wrap(line: string): string[] {
   return out;
 }
 
-/** Builds one program of the cells, without those the compiler refuses, runs it and judges every cell. */
+/** Builds one program of the cells, runs it and judges every cell. A refusal of the program fails the table. */
 async function runProgram(cells: Runnable[], results: Results, user?: string): Promise<void> {
-  let left = cells;
-  let stdout: string | undefined;
-  let after: Record<string, string> = {};
-  for (let round = 1; stdout === undefined; round++) {
-    assert.ok(round <= 20, "the compiler still refuses cells after 20 builds");
-    // a program declares abap_bool, abap_true and abap_false itself (docs/bootstrap_subset.md, "Types")
-    const source = ["REPORT zprobe.", "TYPES abap_bool TYPE c LENGTH 1.", "CONSTANTS abap_true TYPE abap_bool VALUE `X`.",
-      "CONSTANTS abap_false TYPE abap_bool VALUE ` `."];
-    // per line of the source, from line 1: its cell, and whether it is one of the tested statements
-    const owners: ({ cell: Runnable; tested: boolean } | undefined)[] = source.map(() => undefined);
-    owners.unshift(undefined);
-    const add = (line: string, cell: Runnable, tested: boolean) => {
-      for (const l of wrap(line)) {
-        source.push(l);
-        owners.push({ cell, tested });
-      }
-    };
-    for (const cell of left) {
-      add("START-OF-SELECTION.", cell, false);
-      if (cell.code.country !== undefined) {
-        add(`SET COUNTRY '${cell.code.country}'.`, cell, false);
-      }
-      cell.code.setup.forEach(l => add(l, cell, false));
-      // set when the operands have their values, so that an exception of the setup is not taken for one of the cell
-      add(`DATA ready_${cell.n} TYPE c LENGTH 1.`, cell, false);
-      add(`ready_${cell.n} = 'X'.`, cell, false);
-      cell.code.tested.forEach(l => add(l, cell, true));
+  // a program declares abap_bool, abap_true and abap_false itself (docs/bootstrap_subset.md, "Types")
+  const source = ["REPORT zprobe.", "TYPES abap_bool TYPE c LENGTH 1.", "CONSTANTS abap_true TYPE abap_bool VALUE `X`.",
+    "CONSTANTS abap_false TYPE abap_bool VALUE ` `."];
+  // per line of the source, from line 1: its cell
+  const owners: (Runnable | undefined)[] = source.map(() => undefined);
+  owners.unshift(undefined);
+  const add = (line: string, cell: Runnable) => {
+    for (const l of wrap(line)) {
+      source.push(l);
+      owners.push(cell);
     }
-    const work = Object.assign({}, ...left.map(cell => cell.code.files ?? {})) as Record<string, string>;
-    const run = await pool.run(source.join("\n") + "\n", DDIC, work, user);
-    if ("stdout" in run) {
-      stdout = run.stdout;
-      after = run.work;
-    } else {
-      const refused = refusals(run.refused, run.notCompiled, owners);
-      for (const [cell, refusal] of refused) {
-        if (refusal.unsupported !== undefined) {
-          results.unsupported.add(refusal.unsupported);
-        } else if (refusal.scope !== undefined) {
-          results.judge(cell, "SCOPE", refusal.scope);
-        } else {
-          results.judge(cell, "SYNTAX", refusal.syntax);
-        }
-      }
-      left = left.filter(c => !refused.has(c));
+  };
+  for (const cell of cells) {
+    add("START-OF-SELECTION.", cell);
+    if (cell.code.country !== undefined) {
+      add(`SET COUNTRY '${cell.code.country}'.`, cell);
     }
+    cell.code.setup.forEach(l => add(l, cell));
+    // set when the operands have their values, so that an exception of the setup is not taken for one of the cell
+    add(`DATA ready_${cell.n} TYPE c LENGTH 1.`, cell);
+    add(`ready_${cell.n} = 'X'.`, cell);
+    cell.code.tested.forEach(l => add(l, cell));
   }
+  const work = Object.assign({}, ...cells.map(cell => cell.code.files ?? {})) as Record<string, string>;
+  const run = await pool.run(source.join("\n") + "\n", DDIC, work, user);
+  if (!("stdout" in run)) {
+    assert.fail(`a program of cells is refused:\n${refusal(run.refused, owners)}`);
+  }
+  const { stdout, work: after } = run;
 
   const lines = stdout.split("\n").filter(l => l !== "");
   // the first block holds the statements before the first START-OF-SELECTION, here none
-  assert.equal(lines.length, left.length + 1, "one line of output per cell");
-  left.forEach((cell, k) => {
+  assert.equal(lines.length, cells.length + 1, "one line of output per cell");
+  cells.forEach((cell, k) => {
     const report = JSON.parse(lines[k + 1]) as { end?: string; data: Record<string, [string, string]>; invalid?: string[] };
     for (const finding of report.invalid ?? []) {
       results.invalid.push(`line ${cell.line}: ${cell.text}: ${finding}`);
@@ -267,44 +255,13 @@ async function runProgram(cells: Runnable[], results: Results, user?: string): P
   });
 }
 
-/**
- * The cells a refusal is about, each with its outcome: unsupported when the compiler does not compile it, out of scope
- * ("SCOPE") when the scope pass refuses one of its tested statements, or the syntax error. Every finding must be about
- * a cell, and a syntax error about its tested statements: elsewhere it is a defect of the runner or of the compiler.
- */
-function refusals(message: string, notCompiled: boolean, owners: ({ cell: Runnable; tested: boolean } | undefined)[]) {
-  const out = new Map<Runnable, { syntax?: string; scope?: string; unsupported?: string }>();
-  let scope = false;
-  for (const text of message.split("\n")) {
-    // the headings of loadPackages: the findings of the syntax check come before those of the scope
-    if (text.startsWith("the packages ")) {
-      scope = text.includes("does not support");
-      continue;
-    }
+/** The findings of a refusal, each with the line and the text of the cell it is about. */
+function refusal(message: string, owners: (Runnable | undefined)[]): string {
+  return message.split("\n").map(text => {
     const finding = /zprobe\.prog\.abap:(\d+):\d+: (.*)$/i.exec(text);
-    if (finding === null) {
-      continue;
-    }
-    const owner = owners[Number(finding[1])];
-    assert.ok(owner !== undefined, `a finding outside the cells: ${text}`);
-    const { cell, tested } = owner;
-    if (scope && tested && !notCompiled) {
-      if (!out.has(cell)) {
-        out.set(cell, { scope: finding[2] });
-      }
-    } else if (notCompiled || scope) {
-      // without the statement it quotes and the names and numbers of the cell, so that the reasons can be counted
-      const reason = finding[2].replace(/^.*: (?=only |the operator )/, "").replace(/\b\w+_\d+\b/g, "x").replace(/\d+/g, "9");
-      out.set(cell, { unsupported: reason.length > 90 ? `${reason.slice(0, 90)}...` : reason });
-    } else {
-      assert.ok(tested, `line ${cell.line}: ${cell.text}: refused outside the tested statements: ${finding[2]}`);
-      if (!out.has(cell)) {
-        out.set(cell, { syntax: finding[2] });
-      }
-    }
-  }
-  assert.ok(out.size > 0, message);
-  return out;
+    const cell = finding === null ? undefined : owners[Number(finding[1])];
+    return cell === undefined ? text : `line ${cell.line}: ${cell.text}: ${finding![2]}`;
+  }).join("\n");
 }
 
 /** Compares the results with the list of the table, or rewrites the list. */
