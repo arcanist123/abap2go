@@ -722,6 +722,9 @@ const typedFunction: Table = {
   columns: 4,
   expected: 1,
   cell([expression, operandColumn, type], _, n): Cell {
+    if (/\bBIT-NOT\s+BIT-NOT\b/.test(expression)) {
+      return { notRun: "a repeated BIT-NOT, which abaplint does not parse yet (arcanist123/abaplint#111)" };
+    }
     const { setup, names } = namedOperands(operandColumn, n);
     const r = `r_${n}`;
     setup.push(declare(r, type));
