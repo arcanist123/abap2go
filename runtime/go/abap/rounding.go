@@ -199,5 +199,5 @@ func (e extreme) replaces(ct CalcType, r, v num) bool {
 	case CalcDecfloat34:
 		return compareCalculatedDecimal(v.d, r.d) > 0
 	}
-	return decCompare(v.d, r.d) > 0
+	return decCompare(v.p.dec(), r.p.dec()) > 0
 }

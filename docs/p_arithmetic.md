@@ -1,7 +1,9 @@
 # p arithmetic optimisation
 
-A proposal (2026-12-07), not scheduled: how calculations of type `p` could become an order of magnitude faster
-without changing a single result. The rules stay those of [spec/calculation.md](spec/calculation.md), "Calculation
+A proposal (2026-12-07), built on 2026-12-09 with the static path (step 2.1 of milestone 2): how calculations of type
+`p` become an order of magnitude faster without changing a single result. Every real program depends on `p`, so its
+speed counts beyond the build time of the compiler. What was built, and where it differs from the proposal, is in
+"As built" at the end. The rules stay those of [spec/calculation.md](spec/calculation.md), "Calculation
 type p"; every cell of the rule tables keeps its expected value.
 
 ## What `p` needs
@@ -76,7 +78,43 @@ The cells of `p` exist: `calculation.tsv`, `special_calculation.tsv` and the `p`
 template tables. Each runs on the fast and on the slow implementation, and a random comparison of the two covers the
 rounding edges: the 31st and 32nd digit, ties, exponents far apart, the switch to 63 digits, `EXACT`.
 
-## Place in the plan
+## As built (2026-12-09)
 
-Point 1 changes only the runtime, not the compiler, and does not compete with self-hosting; it waits for a decision
-to take it up. Point 3 belongs to the static path and waits with it.
+- **`abap.PInterim`** ([`runtime/go/abap/pinterim.go`](../runtime/go/abap/pinterim.go)) is an interim result: a
+  coefficient of 128 bits, an exponent and a sign, and a `big.Int` coefficient only where a result of the second run
+  needs more than 128 bits. Sums, products, quotients, `DIV`, `MOD` and the numeric functions calculate in 256 bits on
+  the stack, with a 64-bit lane first for coefficients below 2^64, which covers most amounts and quantities. The
+  generic path (`abap.Calculate`) and compiled code use the same functions, the methods of `abap.PCalc`.
+- **The `big.Int` arithmetic stays** for the second run with 63 digits and, in the first run, for what 256 bits do not
+  hold: operands whose exponents are more than 45 apart and a divisor of more than 64 bits. Instead of the sticky flag
+  of the proposal such an operation goes through `big.Int` as a whole; it is rare, and the result is the reference's
+  by construction.
+- **Exactness proved at build time**, narrower than proposed: the compiler bounds the digits before the point of
+  every interim result from the types of the operands (`p` by its length and decimals, an integer by its range, text
+  by the 31 digits it can give; one digit more for a carry wherever an operation rounds; a quotient as a divisor has
+  no bound). Where no interim result can need more than 31 digits before the point, no restart with 63 digits can
+  happen, and the compiler calls the methods of `abap.P31` directly instead of `abap.CalculateP`, which saves the
+  function value and the guard of the restart. The rounding of each operation to 31 significant digits stays, as it
+  costs a comparison where nothing is rounded.
+- **Correctness:** besides the cells, `TestPInterimAgainstBig` (`pinterim_test.go`) runs 300,000 random operand pairs
+  through every operation, the functions and the moves into `p`, `i` and `int8`, on both implementations, and compares
+  value, scale, sign, exception and restart. The operands are weighted towards the edges named above. A wrong rounding
+  digit or a wrong scale of a product, planted on purpose, fails it at once.
+
+Measured with the Go benchmarks of the runtime (`BenchmarkPStatic` and `BenchmarkPCalculate` in
+`runtime/go/abap/decarith_bench_test.go`), into `p LENGTH 16 DECIMALS 2`, operands `p LENGTH 8 DECIMALS 2`; "before"
+is the same statement on the `big.Int` arithmetic, on the same machine:
+
+| Statement | Before | `abap.CalculateP` | `abap.P31` (proved) |
+|---|---:|---:|---:|
+| `r = a + b` | 889 ns, 22 allocations | 77 ns | 58 ns |
+| `r = a * b` | 934 ns, 21 allocations | 76 ns | 56 ns |
+| `r = a / 3` (exact) | 3,146 ns, 82 allocations | 119 ns | 101 ns |
+| `r = a / 7` | | 273 ns | 252 ns |
+| `r = a * 119 / 100` | | 251 ns | 229 ns |
+| `r = a`, no operation | | 28 ns | 9 ns |
+
+None of them allocates. On the generic path, `abap.Calculate` of `2.00 * 2.00` went from 925 ns and 21 allocations to
+338 ns and 6, which are those of the expression tree. Where the time still goes: an inexact quotient divides in
+hardware several times (the quotient to 32 digits, then the rounding), and the move into the result field rounds to
+its decimals once more. `i = i + 1` takes about 2 ns for comparison.

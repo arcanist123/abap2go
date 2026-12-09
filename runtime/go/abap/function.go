@@ -97,6 +97,6 @@ func packedValue(arg Type, d decimal) (Type, any, error) {
 		}
 		t = TypeP(16, decimals)
 	}
-	v, err := pResult(d, t)
+	v, err := pResult(pinterimOf(d), t)
 	return t, v, err
 }

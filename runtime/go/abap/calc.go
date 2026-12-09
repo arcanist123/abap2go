@@ -294,10 +294,12 @@ func (s *scanState) declared() Type {
 	return TypeDecfloat34
 }
 
-// num is a value in the calculation type: i and int8 in i, f in f, p and decfloat34 in d.
+// num is a value in the calculation type: i and int8 in i, f in f, p in p and decfloat34 in d. evaluate gives the
+// result of a p calculation in d as well.
 type num struct {
 	i int64
 	f float64
+	p PInterim
 	d decimal
 }
 
@@ -319,6 +321,9 @@ func evaluate(e Expr, ct CalcType) (num, error) {
 	for {
 		n, err, retry := c.run(e)
 		if !retry {
+			if ct == CalcP && err == nil {
+				n.d = n.p.dec()
+			}
 			return n, err
 		}
 		c.digits = 63
@@ -364,7 +369,7 @@ func moveResult(ct CalcType, n num, dst Type) (any, error) {
 	case CalcDecfloat34:
 		return fromDecfloat(n.d, dst)
 	}
-	return pResult(n.d, dst)
+	return pResult(n.p, dst)
 }
 
 // numericDecimal is the exact value of a numeric data object.
@@ -421,7 +426,7 @@ func (o operand) eval(c *calc) num {
 		}
 		return num{d: d}
 	}
-	return num{d: pOperand(o.t, o.v)}
+	return num{p: pOperand(o.t, o.v)}
 }
 
 func mustConvert(src Type, v any, dst Type) any {
@@ -434,16 +439,16 @@ func mustConvert(src Type, v any, dst Type) any {
 
 // pOperand is an operand of a p calculation as an exact decimal with its scale: text read as a number, d and t as
 // their day and second counts, x and xstring as an i.
-func pOperand(t Type, v any) decimal {
+func pOperand(t Type, v any) PInterim {
 	switch t.Kind {
 	case KindC, KindN, KindString:
-		return textOperand(v.(string))
+		return TextOperand(v.(string))
 	case KindP:
-		return v.(Packed).decimal(t.Decimals)
+		return PackedOperand(v.(Packed), t.Decimals)
 	case KindInt8:
-		return decimalFromInt64(v.(int64))
+		return IntOperand(v.(int64))
 	}
-	return decimalFromInt64(int64(mustConvert(t, v, TypeI).(int32)))
+	return IntOperand(int64(mustConvert(t, v, TypeI).(int32)))
 }
 
 // textOperand is a text operand of a p calculation: the number it holds.
@@ -597,7 +602,7 @@ func (u unary) eval(c *calc) num {
 	case CalcDecfloat34:
 		return num{d: c.dfUnary(u.fn, x.d)}
 	}
-	return num{d: c.pUnary(u.fn, x.d)}
+	return num{p: c.pcalc().Unary(u.fn, x.p)}
 }
 
 // dfUnary is - x or a numeric or floating point function of x in a decfloat34 calculation.
@@ -675,61 +680,41 @@ func (p ipow) eval(c *calc) num {
 		return num{i: IpowInt8(base.i, exp)}
 	case CalcF:
 		return num{f: IpowF(base.f, exp)}
+	case CalcP:
+		return num{p: c.pcalc().Ipow(base.p, exp)}
 	}
-	return num{d: c.decIpow(base.d, exp)}
+	return num{d: c.dfIpow(base.d, exp)}
 }
 
-// decIpow is ipow( base = base exp = n ) in a p or decfloat34 calculation.
-func (c *calc) decIpow(base decimal, exp int32) decimal {
+// dfIpow is ipow( base = base exp = n ) in a decfloat34 calculation: multiplied out, a negative n as 1 divided by
+// the power.
+func (c *calc) dfIpow(base decimal, exp int32) decimal {
 	n := int64(exp)
 	if n == 0 {
 		return decimalFromInt64(1)
 	}
-	if c.ct == CalcDecfloat34 && base.special() {
+	if base.special() {
 		return dfSpecialBase(base, n)
 	}
 	if n < 0 && base.isZero() {
 		raise(errArithmeticOverflow)
-	}
-	if c.ct == CalcP && base.isZero() {
-		return base // with its decimals: ipow( 0.00, 2 ) is 0.00
 	}
 	k := n
 	if k < 0 {
 		k = -k
 	}
 	v := base
-	if c.ct == CalcP {
-		// square and multiply from a 1 without decimals, which decides the scale of the power (pProduct):
-		// ipow( 2.00, 1 ) is 1 * 2.00 = 2.000, ipow( 2.00, 3 ) is 2.000 * 4.000 = 8.0
-		v = decimalFromInt64(1)
-		for sq := base; ; {
-			if k&1 == 1 {
-				v = c.decOp(OpMultiply, v, sq)
-			}
-			if k >>= 1; k == 0 {
-				break
-			}
-			sq = c.decOp(OpMultiply, sq, sq)
-		}
-	} else {
-		for i := int64(1); i < k; i++ {
-			v = c.decOp(OpMultiply, v, base)
-		}
+	for i := int64(1); i < k; i++ {
+		v = c.dfOp(OpMultiply, v, base)
 	}
 	if n < 0 {
-		v = c.decOp(OpDivide, decimalFromInt64(1), v)
+		v = c.dfOp(OpDivide, decimalFromInt64(1), v)
 	}
 	return v
 }
 
-// decOp is one binary operation in a p or decfloat34 calculation.
-func (c *calc) decOp(op Op, x, y decimal) decimal {
-	if c.ct == CalcDecfloat34 {
-		return c.dfOp(op, x, y)
-	}
-	return c.pOp(op, x, y)
-}
+// pcalc is the p calculation of c in its precision.
+func (c *calc) pcalc() PCalc { return PCalc{digits: c.digits} }
 
 // integerArgument is an argument of a function that expects an i, such as the exponent of ipow( ): calculated on its
 // own, as for an i result field.
@@ -756,8 +741,10 @@ func (c *calc) op(op Op, x, y num) num {
 		return num{i: intOp(c.ct, op, x.i, y.i)}
 	case CalcF:
 		return num{f: floatOp(op, x.f, y.f)}
+	case CalcDecfloat34:
+		return num{d: c.dfOp(op, x.d, y.d)}
 	}
-	return num{d: c.decOp(op, x.d, y.d)}
+	return num{p: c.pcalc().op(op, x.p, y.p)}
 }
 
 // --- f
@@ -930,7 +917,7 @@ func integral(d decimal) decimal {
 // pResult moves the result of a p calculation into its result field. A result that does not fit raises
 // CX_SY_ARITHMETIC_OVERFLOW instead of the conversion's CX_SY_CONVERSION_OVERFLOW; c and string get their own
 // text (pToC, pToString).
-func pResult(d decimal, dst Type) (any, error) {
+func pResult(d PInterim, dst Type) (any, error) {
 	switch dst.Kind {
 	case KindC:
 		return boxed(ResultPC(d, dst))
