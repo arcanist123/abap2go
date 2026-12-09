@@ -19,7 +19,7 @@ func main() {
 		func() {
 			{
 				saved := session.Sy.Index
-				times := abap.MustCalculate[int32](abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
+				times := abap.AddI(v_i, int32(1))
 				for pass := int32(1); pass > 0 && pass <= times; pass++ {
 					session.Sy.Index = pass
 				}
@@ -27,7 +27,7 @@ func main() {
 			}
 			{
 				saved := session.Sy.Index
-				times := abap.MustCalculate[int32](abap.Abs(abap.Operand(abap.TypeI, v_i)), abap.TypeI)
+				times := abap.UnaryI(abap.FnAbs, v_i)
 				for pass := int32(1); pass > 0 && pass <= times; pass++ {
 					session.Sy.Index = pass
 				}
@@ -42,7 +42,7 @@ func main() {
 					session.Sy.Index = pass
 					{
 						saved := session.Sy.Index
-						times := abap.MustCalculate[int32](abap.Strlen(abap.TypeC(2), v_c), abap.TypeI)
+						times := abap.StrlenOf(abap.TypeC(2), v_c)
 						for pass := int32(1); pass > 0 && pass <= times; pass++ {
 							session.Sy.Index = pass
 						}

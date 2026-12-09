@@ -172,6 +172,59 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
+    "! The arithmetic expression at id calculated for a result field of type target, as a Go value of the target's Go
+    "! type: static_calculation where it gives one, abap.MustCalculate otherwise.
+    CLASS-METHODS calculated
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                target    TYPE zabap2g_ir=>ty_source
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The arithmetic expression at id calculated for a result field of type target on native Go values, when its
+    "! calculation type is i, int8 or f and every operand has its type at build time (docs/aot_for_abap.md, "Static
+    "! operands"); empty otherwise. go is of the target's Go type; with pair set, it is a value and an error, as a
+    "! cell of the conversion table gives them, for abap.To( ).Set or abap.Must.
+    CLASS-METHODS static_calculation
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                target    TYPE zabap2g_ir=>ty_source
+      CHANGING  state     TYPE ty_state
+                pair      TYPE abap_bool
+      RETURNING VALUE(go) TYPE string.
+
+    "! Raises rank to the calculation type the arithmetic expression at id asks for, as a rank (type_rank), f for **
+    "! and the floating point functions; clears static for an operand that has its type at run time only (a subfield,
+    "! a function, a CASE result) or of no rank, and for round( ), rescale( ), nmax( ) and nmin( ). The exponent of
+    "! ipow( ) does not count: it is calculated on its own.
+    CLASS-METHODS calculation_rank
+      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
+                id     TYPE i
+      CHANGING  rank   TYPE i
+                static TYPE abap_bool.
+
+    "! The calculation type a data type asks for (docs/spec/calculation.md) as a rank: 1 i (also b, s, d, t, x and
+    "! xstring), 2 int8, 3 p (also c, n and string), 4 f, 5 decfloat34 (also decfloat16); 0 for a type that is no
+    "! operand of an arithmetic expression.
+    CLASS-METHODS type_rank
+      IMPORTING type        TYPE string
+      RETURNING VALUE(rank) TYPE i.
+
+    "! The arithmetic expression at id in the calculation type of rank 1, 2 or 4, a Go value of int32, int64 or
+    "! float64: each operation a call of its function (abap.AddI, abap.UnaryF, abap.IpowInt8, ...), each operand
+    "! converted by its cell.
+    CLASS-METHODS static_expr
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                rank      TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The source of the type of a calculation type of rank 1, 2 or 4: i, int8 or f.
+    CLASS-METHODS rank_source
+      IMPORTING rank          TYPE i
+      RETURNING VALUE(source) TYPE zabap2g_ir=>ty_source.
+
     "! The expressions of a chain of arguments, starting at the argument id, separated by commas.
     CLASS-METHODS arguments
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
@@ -1082,6 +1135,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA none TYPE ty_strings.
     DATA before TYPE ty_strings.
     DATA start TYPE ty_strings.
+    DATA pair TYPE abap_bool.
+    DATA integer TYPE zabap2g_ir=>ty_source.
 
     CASE statement-kind.
       WHEN `list_write`.
@@ -1254,8 +1309,26 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
         APPEND line TO lines.
       WHEN `calculate`.
-        value = expr( EXPORTING ir = ir id = statement-expression CHANGING state = state ).
-        line = store( EXPORTING ir = ir target = statement-variable fn = `Compute` args = value CHANGING state = state ).
+        " into a variable on native values where the calculation type is known at build time; a component is an
+        " element of the Struct of its structure and a subfield has its type at run time only
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        value = ``.
+        pair = abap_false.
+        IF source-kind = `variable` OR source-kind = `attribute`.
+          value = static_calculation( EXPORTING ir = ir id = statement-expression target = source
+                                      CHANGING state = state pair = pair ).
+        ENDIF.
+        IF value IS INITIAL.
+          value = expr( EXPORTING ir = ir id = statement-expression CHANGING state = state ).
+          line = store( EXPORTING ir = ir target = statement-variable fn = `Compute` args = value
+                        CHANGING state = state ).
+        ELSEIF pair = abap_true.
+          go = go_name( source ).
+          line = |abap.To(&{ go }).Set({ value })|.
+        ELSE.
+          go = go_name( source ).
+          line = |{ go } = { value }|.
+        ENDIF.
         APPEND line TO lines.
       WHEN `assert`.
         value = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
@@ -1276,8 +1349,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         " data object that does not convert ends the program (docs/spec/special_values.md, "Other statements")
         READ TABLE ir-sources INTO source INDEX statement-value.
         IF statement-expression <> 0.
-          value = expr( EXPORTING ir = ir id = statement-expression CHANGING state = state ).
-          times = |abap.MustCalculate[int32]({ value }, abap.TypeI)|.
+          integer-type = `i`.
+          times = calculated( EXPORTING ir = ir id = statement-expression target = integer CHANGING state = state ).
         ELSEIF source-kind <> `substring` AND source-type = `i`.
           times = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
         ELSE.
@@ -1570,6 +1643,272 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN OTHERS.
         internal_error( |expression { row-kind } is not emitted| ).
     ENDCASE.
+  ENDMETHOD.
+
+  METHOD calculated.
+    DATA pair TYPE abap_bool.
+    DATA value TYPE string.
+
+    go = static_calculation( EXPORTING ir = ir id = id target = target CHANGING state = state pair = pair ).
+    IF go IS NOT INITIAL.
+      IF pair = abap_true.
+        go = |abap.Must({ go })|.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    value = expr( EXPORTING ir = ir id = id CHANGING state = state ).
+    go = |abap.MustCalculate[{ go_type( target ) }]({ value }, { go_type_value( target ) })|.
+  ENDMETHOD.
+
+  METHOD static_calculation.
+    DATA rank TYPE i.
+    DATA static TYPE abap_bool.
+    DATA value TYPE string.
+    DATA from TYPE string.
+    DATA to TYPE string.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    pair = abap_false.
+    rank = type_rank( target-type ).
+    IF rank = 0.
+      RETURN.
+    ENDIF.
+    static = abap_true.
+    calculation_rank( EXPORTING ir = ir id = id CHANGING rank = rank static = static ).
+    IF static = abap_false OR rank = 3 OR rank = 5.
+      RETURN.
+    ENDIF.
+    value = static_expr( EXPORTING ir = ir id = id rank = rank CHANGING state = state ).
+    source = rank_source( rank ).
+    IF target-type = source-type.
+      go = value.
+      RETURN.
+    ENDIF.
+    pair = abap_true.
+    " an int8 result outside the range of an i result field and an f result in an int8 result field do not go
+    " through their cells (docs/spec/calculation.md)
+    IF rank = 2 AND target-type = `i`.
+      go = |abap.ResultInt8I({ value })|.
+      RETURN.
+    ENDIF.
+    IF rank = 4 AND target-type = `int8`.
+      go = |abap.ResultFInt8({ value })|.
+      RETURN.
+    ENDIF.
+    from = go_type_value( source ).
+    to = go_type_value( target ).
+    go = go_cell( source = source target = target value = value from = from to = to ).
+  ENDMETHOD.
+
+  METHOD calculation_rank.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA operand TYPE i.
+
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand`.
+        READ TABLE ir-sources INTO source INDEX row-source.
+        IF source-kind = `substring` OR source-kind = `function` OR source-kind = `result`.
+          static = abap_false.
+        ENDIF.
+        operand = type_rank( source-type ).
+        IF operand = 0.
+          static = abap_false.
+        ELSEIF operand > rank.
+          rank = operand.
+        ENDIF.
+      WHEN `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
+        " an operand of type i, the lowest rank
+      WHEN `binary`.
+        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+        calculation_rank( EXPORTING ir = ir id = row-right CHANGING rank = rank static = static ).
+        IF row-op = `**` AND rank < 4.
+          rank = 4.
+        ENDIF.
+      WHEN `unary`.
+        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+        CASE row-op.
+          WHEN `-` OR `abs` OR `sign` OR `ceil` OR `floor` OR `trunc` OR `frac`.
+          WHEN OTHERS.
+            IF rank < 4.
+              rank = 4.
+            ENDIF.
+        ENDCASE.
+      WHEN `ipow`.
+        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+      WHEN OTHERS.
+        static = abap_false.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD type_rank.
+    CASE type.
+      WHEN `i` OR `b` OR `s` OR `d` OR `t` OR `x` OR `xstring`.
+        rank = 1.
+      WHEN `int8`.
+        rank = 2.
+      WHEN `p` OR `c` OR `n` OR `string`.
+        rank = 3.
+      WHEN `f`.
+        rank = 4.
+      WHEN `decfloat16` OR `decfloat34`.
+        rank = 5.
+      WHEN OTHERS.
+        rank = 0.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD rank_source.
+    CASE rank.
+      WHEN 1.
+        source-type = `i`.
+      WHEN 2.
+        source-type = `int8`.
+      WHEN OTHERS.
+        source-type = `f`.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD static_expr.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA exponent TYPE zabap2g_ir=>ty_source.
+    DATA suffix TYPE string.
+    DATA name TYPE string.
+    DATA a TYPE string.
+    DATA b TYPE string.
+    DATA widen TYPE abap_bool.
+
+    target = rank_source( rank ).
+    CASE rank.
+      WHEN 1.
+        suffix = `I`.
+      WHEN 2.
+        suffix = `Int8`.
+      WHEN OTHERS.
+        suffix = `F`.
+    ENDCASE.
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand`.
+        READ TABLE ir-sources INTO source INDEX row-source.
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        IF source-type = target-type.
+          go = b.
+        ELSEIF source-type = `i` OR source-type = `b` OR source-type = `s`
+            OR ( source-type = `int8` AND rank = 4 ).
+          " an integer into a wider integer or into f, exact
+          go = |{ go_type( target ) }({ b })|.
+        ELSE.
+          a = type_value( EXPORTING ir = ir id = row-source CHANGING state = state ).
+          name = go_type_value( target ).
+          go = go_cell( source = source target = target value = b from = a to = name ).
+          go = |abap.Must({ go })|.
+        ENDIF.
+      WHEN `strlen`.
+        a = type_value( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        go = |abap.StrlenOf({ a }, { b })|.
+        widen = abap_true.
+      WHEN `numofchar`.
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        go = |abap.Numofchar({ b })|.
+        widen = abap_true.
+      WHEN `charlen`.
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        go = |abap.Charlen({ b })|.
+        widen = abap_true.
+      WHEN `xstrlen`.
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        go = |abap.Xstrlen({ b })|.
+        widen = abap_true.
+      WHEN `lines`.
+        b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+        go = |abap.Lines({ b })|.
+        widen = abap_true.
+      WHEN `binary`.
+        CASE row-op.
+          WHEN `+`.
+            name = `Add`.
+          WHEN `-`.
+            name = `Subtract`.
+          WHEN `*`.
+            name = `Multiply`.
+          WHEN `/`.
+            name = `Divide`.
+          WHEN `DIV`.
+            name = `Div`.
+          WHEN `MOD`.
+            name = `Mod`.
+          WHEN `**`.
+            name = `Power`.
+          WHEN OTHERS.
+            internal_error( |operator { row-op } is not emitted| ).
+        ENDCASE.
+        a = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
+        b = static_expr( EXPORTING ir = ir id = row-right rank = rank CHANGING state = state ).
+        go = |abap.{ name }{ suffix }({ a }, { b })|.
+      WHEN `unary`.
+        CASE row-op.
+          WHEN `-`.
+            name = `Negate`.
+          WHEN `abs`.
+            name = `Abs`.
+          WHEN `sign`.
+            name = `Sign`.
+          WHEN `ceil`.
+            name = `Ceil`.
+          WHEN `floor`.
+            name = `Floor`.
+          WHEN `trunc`.
+            name = `Trunc`.
+          WHEN `frac`.
+            name = `Frac`.
+          WHEN `sqrt`.
+            name = `Sqrt`.
+          WHEN `exp`.
+            name = `Exp`.
+          WHEN `log`.
+            name = `Log`.
+          WHEN `log10`.
+            name = `Log10`.
+          WHEN `sin`.
+            name = `Sin`.
+          WHEN `cos`.
+            name = `Cos`.
+          WHEN `tan`.
+            name = `Tan`.
+          WHEN `asin`.
+            name = `Asin`.
+          WHEN `acos`.
+            name = `Acos`.
+          WHEN `atan`.
+            name = `Atan`.
+          WHEN `sinh`.
+            name = `Sinh`.
+          WHEN `cosh`.
+            name = `Cosh`.
+          WHEN `tanh`.
+            name = `Tanh`.
+          WHEN OTHERS.
+            internal_error( |function { row-op } is not emitted| ).
+        ENDCASE.
+        a = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
+        go = |abap.Unary{ suffix }(abap.Fn{ name }, { a })|.
+      WHEN `ipow`.
+        " the base, then the exponent, calculated on its own as for an i result field
+        a = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
+        exponent-type = `i`.
+        b = calculated( EXPORTING ir = ir id = row-right target = exponent CHANGING state = state ).
+        go = |abap.Ipow{ suffix }({ a }, { b })|.
+      WHEN OTHERS.
+        internal_error( |expression { row-kind } has no static form| ).
+    ENDCASE.
+    IF widen = abap_true AND rank <> 1.
+      go = |{ go_type( target ) }({ go })|.
+    ENDIF.
   ENDMETHOD.
 
   METHOD arguments.
@@ -2447,6 +2786,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA ordered TYPE abap_bool.
     DATA line TYPE string.
     DATA name TYPE string.
+    DATA integer TYPE zabap2g_ir=>ty_source.
 
     " a call as the operand or a value: each computed in turn, the operand first
     ordered = abap_false.
@@ -2487,8 +2827,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ELSE.
         IF setting-kind = `calculation`.
           hoist_expr( EXPORTING ir = ir id = setting-expression CHANGING state = state lines = hoisted ).
-          value = expr( EXPORTING ir = ir id = setting-expression CHANGING state = state ).
-          value = |abap.MustCalculate[int32]({ value }, abap.TypeI)|.
+          integer-type = `i`.
+          value = calculated( EXPORTING ir = ir id = setting-expression target = integer CHANGING state = state ).
           type_value = `abap.TypeI`.
         ELSE.
           hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = hoisted ).
@@ -2953,6 +3293,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA index TYPE i.
     DATA id TYPE i.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA integer TYPE zabap2g_ir=>ty_source.
     DATA name TYPE string.
     DATA value TYPE string.
     DATA line TYPE string.
@@ -2974,8 +3315,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       IF source-kind = `calculation`.
         hoist_calls( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
         hoist_expr( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
-        value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
-        value = |abap.MustCalculate[int32]({ value }, abap.TypeI)|.
+        integer-type = `i`.
+        value = calculated( EXPORTING ir = ir id = source-expression target = integer CHANGING state = state ).
       ELSE.
         hoist( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
         value = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
@@ -2990,6 +3331,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD hoist_with_calculations.
     DATA id TYPE i.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA integer TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE ty_temporary.
     DATA value TYPE string.
     DATA line TYPE string.
@@ -3020,12 +3362,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       READ TABLE ir-sources INTO source INDEX id.
       IF source-kind = `calculation`.
-        value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
+        integer-type = `i`.
+        value = calculated( EXPORTING ir = ir id = source-expression target = integer CHANGING state = state ).
         state-count = state-count + 1.
         entry-source = id.
         entry-name = |ca{ state-count }|.
         INSERT entry INTO TABLE state-temporaries.
-        line = |{ entry-name } := abap.MustCalculate[int32]({ value }, abap.TypeI)|.
+        line = |{ entry-name } := { value }|.
         APPEND line TO lines.
       ENDIF.
     ENDLOOP.
@@ -3185,8 +3528,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         hoist_expr( EXPORTING ir = ir id = value-expression CHANGING state = state lines = body ).
         state-count = state-count + 1.
         go_value = |fa{ state-count }|.
-        line = expr( EXPORTING ir = ir id = value-expression CHANGING state = state ).
-        line = |{ go_value } := abap.MustCalculate[{ go_type( value ) }]({ line }, { go_type_value( value ) })|.
+        line = calculated( EXPORTING ir = ir id = value-expression target = value CHANGING state = state ).
+        line = |{ go_value } := { line }|.
         APPEND line TO body.
         MODIFY values FROM go_value INDEX index.
       ENDIF.
@@ -3814,6 +4157,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ELSE.
         line = |abap.MustConvert{ exact }[{ type }]({ from }, { value }, { to })|.
       ENDIF.
+    ELSEIF exact IS INITIAL.
+      line = calculated( EXPORTING ir = ir id = source-expression target = source CHANGING state = state ).
     ELSE.
       value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
       line = |abap.MustCalculate{ exact }[{ type }]({ value }, { to })|.
