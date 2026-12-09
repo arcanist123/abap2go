@@ -351,3 +351,189 @@ func ResultFInt8(v float64) (int64, error) {
 	}
 	return r, nil
 }
+
+// --- p: on exact decimals, each interim result rounded to the precision of the calculation
+
+// Decimal is a value of a p or decfloat34 calculation in compiled code.
+type Decimal = decimal
+
+// PCalc is a p calculation in compiled code, run by CalculateP: its precision, 31 digits, or 63 in the second run.
+type PCalc struct{ digits int }
+
+func (p PCalc) calc() *calc { return &calc{ct: CalcP, digits: p.digits} }
+
+// CalculateP runs the p calculation f with 31 digits and, when an interim result needs more than 31 digits before
+// the point, again from the start with 63. The operands of f are read again in the second run, so they must not
+// change anything: compiled code passes data objects and literals only.
+func CalculateP(f func(PCalc) Decimal) Decimal {
+	if d, ok := tryP(f); ok {
+		return d
+	}
+	return f(PCalc{digits: 63})
+}
+
+func tryP(f func(PCalc) Decimal) (d Decimal, ok bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			if _, more := r.(needMoreDigits); !more {
+				panic(r)
+			}
+		}
+	}()
+	return f(PCalc{digits: 31}), true
+}
+
+// Add is a + b in a p calculation.
+func (p PCalc) Add(a, b Decimal) Decimal { return p.calc().pOp(OpAdd, a, b) }
+
+// Subtract is a - b in a p calculation.
+func (p PCalc) Subtract(a, b Decimal) Decimal { return p.calc().pOp(OpSubtract, a, b) }
+
+// Multiply is a * b in a p calculation.
+func (p PCalc) Multiply(a, b Decimal) Decimal { return p.calc().pOp(OpMultiply, a, b) }
+
+// Divide is a / b in a p calculation.
+func (p PCalc) Divide(a, b Decimal) Decimal { return p.calc().pOp(OpDivide, a, b) }
+
+// Div is a DIV b in a p calculation.
+func (p PCalc) Div(a, b Decimal) Decimal { return p.calc().pOp(OpDiv, a, b) }
+
+// Mod is a MOD b in a p calculation.
+func (p PCalc) Mod(a, b Decimal) Decimal { return p.calc().pOp(OpMod, a, b) }
+
+// Unary is - x, abs( ), sign( ), ceil( ), floor( ), trunc( ) or frac( ) in a p calculation.
+func (p PCalc) Unary(fn Func, x Decimal) Decimal { return p.calc().pUnary(fn, x) }
+
+// Ipow is ipow( base = base exp = n ) in a p calculation.
+func (p PCalc) Ipow(base Decimal, n int32) Decimal { return p.calc().decIpow(base, n) }
+
+// IntOperand is an operand of type i, int8, b or s in a p calculation, or one that went into i first (d, t, x,
+// xstring).
+func IntOperand(v int64) Decimal { return decimalFromInt64(v) }
+
+// PackedOperand is an operand of type p with the given decimals in a p calculation.
+func PackedOperand(v Packed, decimals int) Decimal { return v.decimal(decimals) }
+
+// TextOperand is an operand of type c, n or string in a p calculation: the number it holds, with at most 31
+// digits.
+func TextOperand(v string) Decimal { return textOperand(v) }
+
+// arithmeticOverflow is the result of a p calculation through a cell: an overflow of the cell is
+// CX_SY_ARITHMETIC_OVERFLOW (docs/spec/calculation.md).
+func arithmeticOverflow[T any](r T, err error) (T, error) {
+	if e, l := unwrapLeft(err); e == errOverflow {
+		if l {
+			return r, left(errArithmeticOverflow)
+		}
+		return r, errArithmeticOverflow
+	}
+	return r, err
+}
+
+// ResultPC to ResultPDecfloat34 move the result of a p calculation into its result field. c and string get the
+// text of the result (pToC, pToString), the others go through the cell of a p source.
+func ResultPC(d Decimal, to Type) (string, error) {
+	r, err := pToC(d, to.Length)
+	if err != nil {
+		return "", err
+	}
+	return FromUTF8(r), nil
+}
+func ResultPString(d Decimal, _ Type) (string, error) {
+	r, err := pToString(d)
+	if err != nil {
+		return "", err
+	}
+	return FromUTF8(r), nil
+}
+func ResultPN(d Decimal, to Type) (string, error) { return arithmeticOverflow(decimalPN(d, to)) }
+func ResultPD(d Decimal, to Type) (string, error) { return arithmeticOverflow(decimalPD(d, to)) }
+func ResultPT(d Decimal, to Type) (string, error) { return arithmeticOverflow(decimalPT(d, to)) }
+func ResultPX(d Decimal, to Type) (string, error) { return arithmeticOverflow(decimalPX(d, to)) }
+func ResultPXString(d Decimal, to Type) (string, error) {
+	return arithmeticOverflow(decimalPXString(d, to))
+}
+func ResultPI(d Decimal, to Type) (int32, error)    { return arithmeticOverflow(decimalPI(d, to)) }
+func ResultPInt8(d Decimal, to Type) (int64, error) { return arithmeticOverflow(decimalPInt8(d, to)) }
+func ResultPB(d Decimal, to Type) (uint8, error)    { return arithmeticOverflow(decimalPB(d, to)) }
+func ResultPS(d Decimal, to Type) (int16, error)    { return arithmeticOverflow(decimalPS(d, to)) }
+func ResultPP(d Decimal, to Type) (Packed, error)   { return arithmeticOverflow(decimalPP(d, to)) }
+func ResultPF(d Decimal, to Type) (float64, error)  { return arithmeticOverflow(decimalPF(d, to)) }
+func ResultPDecfloat16(d Decimal, _ Type) (Decfloat, error) {
+	return arithmeticOverflow(decimalPDecfloat(d, decfloat16Format))
+}
+func ResultPDecfloat34(d Decimal, _ Type) (Decfloat, error) {
+	return arithmeticOverflow(decimalPDecfloat(d, decfloat34Format))
+}
+
+// --- decfloat34: on exact decimals, each interim result rounded into decfloat34
+
+func dfCalc() *calc { return &calc{ct: CalcDecfloat34, digits: 31} }
+
+// AddDecfloat34 is a + b in a decfloat34 calculation.
+func AddDecfloat34(a, b Decimal) Decimal { return dfCalc().dfOp(OpAdd, a, b) }
+
+// SubtractDecfloat34 is a - b in a decfloat34 calculation.
+func SubtractDecfloat34(a, b Decimal) Decimal { return dfCalc().dfOp(OpSubtract, a, b) }
+
+// MultiplyDecfloat34 is a * b in a decfloat34 calculation.
+func MultiplyDecfloat34(a, b Decimal) Decimal { return dfCalc().dfOp(OpMultiply, a, b) }
+
+// DivideDecfloat34 is a / b in a decfloat34 calculation.
+func DivideDecfloat34(a, b Decimal) Decimal { return dfCalc().dfOp(OpDivide, a, b) }
+
+// DivDecfloat34 is a DIV b in a decfloat34 calculation.
+func DivDecfloat34(a, b Decimal) Decimal { return dfCalc().dfOp(OpDiv, a, b) }
+
+// ModDecfloat34 is a MOD b in a decfloat34 calculation.
+func ModDecfloat34(a, b Decimal) Decimal { return dfCalc().dfOp(OpMod, a, b) }
+
+// PowerDecfloat34 is a ** b in a decfloat34 calculation.
+func PowerDecfloat34(a, b Decimal) Decimal { return dfCalc().dfPow(a, b) }
+
+// UnaryDecfloat34 is - x or a numeric or floating point function of x in a decfloat34 calculation.
+func UnaryDecfloat34(fn Func, x Decimal) Decimal { return dfCalc().dfUnary(fn, x) }
+
+// IpowDecfloat34 is ipow( base = base exp = n ) in a decfloat34 calculation.
+func IpowDecfloat34(base Decimal, n int32) Decimal { return dfCalc().decIpow(base, n) }
+
+// DecfloatOperand is an operand of a decfloat34 calculation: a decfloat34, or another type converted into
+// decfloat34 by its cell. An f goes through FOperandDecfloat34.
+func DecfloatOperand(v Decfloat) Decimal { return v.decimal() }
+
+// FOperandDecfloat34 is an operand of type f in a decfloat34 calculation: converted by its cell, a zero keeping its
+// sign.
+func FOperandDecfloat34(v float64) Decimal {
+	return fZeroSign(v, Must(ConvFDecfloat34(v, TypeF, TypeDecfloat34)).decimal())
+}
+
+// fZeroSign is d, the value of the f operand v in decfloat34: an f operand keeps the sign of a zero in the
+// calculation, unlike the move of the data object.
+func fZeroSign(v float64, d decimal) decimal {
+	if v == 0 && math.Signbit(v) {
+		d.neg = true
+	}
+	return d
+}
+
+// ResultDecfloat34C to ResultDecfloat34Decfloat34 move the result of a decfloat34 calculation into its result field,
+// by the cell of a decfloat source.
+func ResultDecfloat34C(d Decimal, to Type) (string, error)       { return decfloatC(d, to) }
+func ResultDecfloat34N(d Decimal, to Type) (string, error)       { return decfloatN(d, to) }
+func ResultDecfloat34D(d Decimal, to Type) (string, error)       { return decfloatD(d, to) }
+func ResultDecfloat34T(d Decimal, to Type) (string, error)       { return decfloatT(d, to) }
+func ResultDecfloat34String(d Decimal, to Type) (string, error)  { return decfloatStr(d, to) }
+func ResultDecfloat34X(d Decimal, to Type) (string, error)       { return decfloatX(d, to) }
+func ResultDecfloat34XString(d Decimal, to Type) (string, error) { return decfloatXString(d, to) }
+func ResultDecfloat34I(d Decimal, to Type) (int32, error)        { return decfloatI(d, to) }
+func ResultDecfloat34Int8(d Decimal, to Type) (int64, error)     { return decfloatInt8(d, to) }
+func ResultDecfloat34B(d Decimal, to Type) (uint8, error)        { return decfloatB(d, to) }
+func ResultDecfloat34S(d Decimal, to Type) (int16, error)        { return decfloatS(d, to) }
+func ResultDecfloat34P(d Decimal, to Type) (Packed, error)       { return decfloatP(d, to) }
+func ResultDecfloat34F(d Decimal, to Type) (float64, error)      { return decfloatF(d, to) }
+func ResultDecfloat34Decfloat16(d Decimal, to Type) (Decfloat, error) {
+	return decfloat16(d, to)
+}
+func ResultDecfloat34Decfloat34(d Decimal, to Type) (Decfloat, error) {
+	return decfloat34(d, to)
+}
