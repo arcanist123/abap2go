@@ -80,6 +80,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES block_number TYPE i.
       TYPES block_last TYPE abap_bool.
       TYPES block_used TYPE abap_bool.
+      TYPES p_receiver TYPE string.
     TYPES END OF ty_state.
 
     "! main of a program: the processing blocks of a report write the basic list, the body of a classrun the
@@ -235,6 +236,17 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS kind_name
       IMPORTING type        TYPE string
       RETURNING VALUE(kind) TYPE string.
+
+    "! Bounds of the arithmetic expression at id in a p calculation: the digits before the point and the decimals its
+    "! value can have, an operation that may round counted with one more digit for a carry; the decimals bound the
+    "! smallest value that is not zero, 999 for none (a quotient). Clears bounded where there is no bound: ipow( ),
+    "! round( ) and the other functions that are not compiled on the static path.
+    CLASS-METHODS p_bounds
+      IMPORTING ir       TYPE zabap2g_ir=>ty_ir
+                id       TYPE i
+      CHANGING  digits   TYPE i
+                decimals TYPE i
+                bounded  TYPE abap_bool.
 
     "! The source of the type of a calculation type of rank 1, 2 or 4: i, int8 or f.
     CLASS-METHODS rank_source
@@ -1683,6 +1695,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA from TYPE string.
     DATA to TYPE string.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA receiver TYPE string.
+    DATA digits TYPE i.
+    DATA decimals TYPE i.
+    DATA bounded TYPE abap_bool.
 
     pair = abap_false.
     rank = type_rank( target-type ).
@@ -1694,18 +1710,36 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF static = abap_false.
       RETURN.
     ENDIF.
-    value = static_expr( EXPORTING ir = ir id = id rank = rank CHANGING state = state ).
-    IF rank = 3 OR rank = 5.
-      " a value of type abap.Decimal, moved into the field by the result cell of its calculation type; a p
-      " calculation runs as a function, which abap.CalculateP restarts with 63 digits when 31 do not suffice
+    IF rank = 3.
+      " a p calculation runs as a function, which abap.CalculateP restarts with 63 digits when an interim result
+      " needs more than 31 before the point; where the types prove that none can, it runs once, as abap.P31
+      " (docs/p_arithmetic.md)
+      receiver = state-p_receiver.
+      digits = 0.
+      decimals = 0.
+      bounded = abap_true.
+      p_bounds( EXPORTING ir = ir id = id CHANGING digits = digits decimals = decimals bounded = bounded ).
+      IF bounded = abap_true AND digits <= 31.
+        state-p_receiver = `abap.P31`.
+      ELSE.
+        state-p_receiver = `pc`.
+      ENDIF.
+      value = static_expr( EXPORTING ir = ir id = id rank = rank CHANGING state = state ).
       pair = abap_true.
       to = go_type_value( target ).
-      IF rank = 3.
-        go = |abap.ResultP{ kind_name( target-type ) }(abap.CalculateP(func(pc abap.PCalc) abap.Decimal \{ |
-          && |return { value } \}), { to })|.
-      ELSE.
-        go = |abap.ResultDecfloat34{ kind_name( target-type ) }({ value }, { to })|.
+      IF state-p_receiver = `pc`.
+        value = |abap.CalculateP(func(pc abap.PCalc) abap.PInterim \{ return { value } \})|.
       ENDIF.
+      state-p_receiver = receiver.
+      go = |abap.ResultP{ kind_name( target-type ) }({ value }, { to })|.
+      RETURN.
+    ENDIF.
+    value = static_expr( EXPORTING ir = ir id = id rank = rank CHANGING state = state ).
+    IF rank = 5.
+      " a value of type abap.Decimal, moved into the field by the result cell of decfloat34
+      pair = abap_true.
+      to = go_type_value( target ).
+      go = |abap.ResultDecfloat34{ kind_name( target-type ) }({ value }, { to })|.
       RETURN.
     ENDIF.
     source = rank_source( rank ).
@@ -1886,7 +1920,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         a = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
         b = static_expr( EXPORTING ir = ir id = row-right rank = rank CHANGING state = state ).
         IF rank = 3.
-          go = |pc.{ name }({ a }, { b })|.
+          go = |{ state-p_receiver }.{ name }({ a }, { b })|.
         ELSE.
           go = |abap.{ name }{ suffix }({ a }, { b })|.
         ENDIF.
@@ -1937,7 +1971,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDCASE.
         a = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
         IF rank = 3.
-          go = |pc.Unary(abap.Fn{ name }, { a })|.
+          go = |{ state-p_receiver }.Unary(abap.Fn{ name }, { a })|.
         ELSE.
           go = |abap.Unary{ suffix }(abap.Fn{ name }, { a })|.
         ENDIF.
@@ -1947,15 +1981,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
         exponent-type = `i`.
         b = calculated( EXPORTING ir = ir id = row-right target = exponent CHANGING state = state ).
         IF rank = 3.
-          go = |pc.Ipow({ a }, { b })|.
+          go = |{ state-p_receiver }.Ipow({ a }, { b })|.
         ELSE.
           go = |abap.Ipow{ suffix }({ a }, { b })|.
         ENDIF.
       WHEN OTHERS.
         internal_error( |expression { row-kind } has no static form| ).
     ENDCASE.
-    IF widen = abap_true AND ( rank = 3 OR rank = 5 ).
+    IF widen = abap_true AND rank = 3.
       go = |abap.IntOperand(int64({ go }))|.
+    ELSEIF widen = abap_true AND rank = 5.
+      go = |abap.IntOperandDecfloat34(int64({ go }))|.
     ELSEIF widen = abap_true AND rank <> 1.
       go = |{ go_type( target ) }({ go })|.
     ENDIF.
@@ -1968,9 +2004,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     CASE source-type.
       WHEN `i` OR `b` OR `s`.
-        go = |abap.IntOperand(int64({ b }))|.
+        IF rank = 3.
+          go = |abap.IntOperand(int64({ b }))|.
+        ELSE.
+          go = |abap.IntOperandDecfloat34(int64({ b }))|.
+        ENDIF.
       WHEN `int8`.
-        go = |abap.IntOperand({ b })|.
+        IF rank = 3.
+          go = |abap.IntOperand({ b })|.
+        ELSE.
+          go = |abap.IntOperandDecfloat34({ b })|.
+        ENDIF.
       WHEN OTHERS.
         IF rank = 3.
           CASE source-type.
@@ -1993,6 +2037,84 @@ CLASS zabap2g_emit IMPLEMENTATION.
           value = go_cell( source = source target = decfloat value = b from = a to = `abap.TypeDecfloat34` ).
           go = |abap.DecfloatOperand(abap.Must({ value }))|.
         ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD p_bounds.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA left_digits TYPE i.
+    DATA left_decimals TYPE i.
+    DATA right_digits TYPE i.
+    DATA right_decimals TYPE i.
+
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand`.
+        READ TABLE ir-sources INTO source INDEX row-source.
+        CASE source-type.
+          WHEN `p`.
+            digits = 2 * source-length - 1 - source-decimals.
+            decimals = source-decimals.
+          WHEN `int8`.
+            digits = 19.
+            decimals = 0.
+          WHEN `c` OR `n` OR `string`.
+            " a number of at most 31 digits (pText), anywhere around the point
+            digits = 31.
+            decimals = 31.
+          WHEN OTHERS.
+            " i, b, s and what goes into i first
+            digits = 10.
+            decimals = 0.
+        ENDCASE.
+      WHEN `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
+        digits = 10.
+        decimals = 0.
+      WHEN `binary`.
+        p_bounds( EXPORTING ir = ir id = row-left
+                  CHANGING digits = left_digits decimals = left_decimals bounded = bounded ).
+        p_bounds( EXPORTING ir = ir id = row-right
+                  CHANGING digits = right_digits decimals = right_decimals bounded = bounded ).
+        CASE row-op.
+          WHEN `+` OR `-`.
+            digits = nmax( val1 = left_digits val2 = right_digits ) + 1.
+            decimals = nmax( val1 = left_decimals val2 = right_decimals ).
+          WHEN `*`.
+            digits = left_digits + right_digits + 1.
+            decimals = left_decimals + right_decimals + 1.
+          WHEN `/` OR `DIV`.
+            " the smallest divisor that is not zero is one in its last decimal; a quotient has 31 digits after its
+            " first one, so it has no such bound and makes a quotient it divides unbounded
+            digits = left_digits + right_decimals + 1.
+            IF row-op = `DIV`.
+              decimals = 0.
+            ELSE.
+              decimals = 999.
+            ENDIF.
+          WHEN `MOD`.
+            digits = right_digits.
+            decimals = nmax( val1 = left_decimals val2 = right_decimals ).
+          WHEN OTHERS.
+            bounded = abap_false.
+        ENDCASE.
+      WHEN `unary`.
+        p_bounds( EXPORTING ir = ir id = row-left CHANGING digits = digits decimals = decimals bounded = bounded ).
+        CASE row-op.
+          WHEN `-` OR `abs`.
+          WHEN `sign`.
+            digits = 1.
+            decimals = 0.
+          WHEN `ceil` OR `floor` OR `trunc`.
+            digits = digits + 1.
+            decimals = 0.
+          WHEN `frac`.
+            digits = 0.
+          WHEN OTHERS.
+            bounded = abap_false.
+        ENDCASE.
+      WHEN OTHERS.
+        bounded = abap_false.
     ENDCASE.
   ENDMETHOD.
 

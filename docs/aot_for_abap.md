@@ -922,19 +922,22 @@ from the program.
     through a cell). `x = x + 1` becomes `v_x = abap.AddI(v_x, int32(1))`. An operand that is a subfield, a function
     or a CASE result, a result field that is a component or a subfield, `round( )`, `rescale( )`, `nmax( )`,
     `nmin( )` keep `abap.Calculate` for now.
-  - *The arithmetic as built (2026-12-09), for `p` and `decfloat34`:* the value of both is `abap.Decimal`, the exact
-    decimal of the generic path, so they still calculate in `math/big`; what goes is the expression tree, its scan
-    and the dispatch on the operand types. `decfloat34` has a function per operation (`abap.AddDecfloat34`,
-    `abap.UnaryDecfloat34`, `abap.PowerDecfloat34`, `abap.IpowDecfloat34`). A `p` calculation restarts with 63
-    digits once an interim result needs more than 31 before the point, which is a property of the whole expression,
-    so it is emitted as a function: `abap.CalculateP(func(pc abap.PCalc) abap.Decimal { return pc.Add(...) })` runs
-    it with 31 digits and, on that restart, again with 63; its operands are data objects and literals only, so
-    reading them twice changes nothing. Each operand goes in through `abap.IntOperand`, `abap.PackedOperand`,
-    `abap.TextOperand`, `abap.DecfloatOperand` or `abap.FOperandDecfloat34`, after the cell into `i` or `decfloat34`
-    where the generic path converts too, and the result into its field by a result cell (`abap.ResultP<target>`,
-    `abap.ResultDecfloat34<target>`), which the generic path calls as well. `x = x / 3` into a `p` becomes
-    `abap.To(&v_x).Set(abap.ResultPP(abap.CalculateP(func(pc abap.PCalc) abap.Decimal { return
-    pc.Divide(abap.PackedOperand(v_x, 2), abap.IntOperand(int64(int32(3)))) }), abap.TypeP(8, 2)))`.
+  - *The arithmetic as built (2026-12-09), for `p` and `decfloat34`:* `decfloat34` calculates on `abap.Decimal`, the
+    exact decimal of the generic path, in `math/big`, with a function per operation (`abap.AddDecfloat34`,
+    `abap.UnaryDecfloat34`, `abap.PowerDecfloat34`, `abap.IpowDecfloat34`); what goes is the expression tree, its scan
+    and the dispatch on the operand types. `p` calculates on `abap.PInterim`, an interim result of at most 128 bits
+    without allocation ([p_arithmetic.md](p_arithmetic.md)). A `p` calculation restarts with 63 digits once an
+    interim result needs more than 31 before the point, which is a property of the whole expression, so it is
+    emitted as a function: `abap.CalculateP(func(pc abap.PCalc) abap.PInterim { return pc.Add(...) })` runs it with
+    31 digits and, on that restart, again with 63; its operands are data objects and literals only, so reading them
+    twice changes nothing. Where the types of the operands prove that no interim result can need more than 31 digits
+    before the point, the compiler calls the methods of `abap.P31` directly instead, without the function and the
+    restart. Each operand goes in through `abap.IntOperand`, `abap.PackedOperand` or `abap.TextOperand` (`p`),
+    `abap.IntOperandDecfloat34`, `abap.DecfloatOperand` or `abap.FOperandDecfloat34` (`decfloat34`), after the cell
+    into `i` or `decfloat34` where the generic path converts too, and the result into its field by a result cell
+    (`abap.ResultP<target>`, `abap.ResultDecfloat34<target>`), which the generic path calls as well. `x = x / 3` into
+    a `p LENGTH 8 DECIMALS 2` becomes `abap.To(&v_x).Set(abap.ResultPP(abap.P31.Divide(abap.PackedOperand(v_x, 2),
+    abap.IntOperand(int64(int32(3)))), abap.TypeP(8, 2)))`.
   - *Same results on both paths:* every test case of the rule tables (the TSV files) is run against `abap.Convert`,
     `abap.Calculate` and `abap.Compare`, and end to end against compiled code with static operands; the two must
     agree, including the exception and the value a target is left with after it.

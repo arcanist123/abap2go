@@ -7,6 +7,7 @@ package abap
 
 import (
 	"cmp"
+	"fmt"
 	"math"
 	"math/bits"
 )
@@ -352,27 +353,34 @@ func ResultFInt8(v float64) (int64, error) {
 	return r, nil
 }
 
-// --- p: on exact decimals, each interim result rounded to the precision of the calculation
+// --- p: interim results of 31 significant digits, without allocation where they fit 128 bits (pinterim.go)
 
-// Decimal is a value of a p or decfloat34 calculation in compiled code.
+// Decimal is a value of a decfloat34 calculation in compiled code.
 type Decimal = decimal
 
 // PCalc is a p calculation in compiled code, run by CalculateP: its precision, 31 digits, or 63 in the second run.
 type PCalc struct{ digits int }
 
+// P31 is the first run of a p calculation, for an expression whose interim results the compiler has proved to
+// need no more than 31 digits, so that CalculateP is not needed.
+var P31 = PCalc{digits: 31}
+
 func (p PCalc) calc() *calc { return &calc{ct: CalcP, digits: p.digits} }
+
+// fast is true where the operation runs on 128 bits: in the first run, with operands of at most 128 bits.
+func (p PCalc) fast(a, b PInterim) bool { return p.digits == 31 && a.wide == nil && b.wide == nil }
 
 // CalculateP runs the p calculation f with 31 digits and, when an interim result needs more than 31 digits before
 // the point, again from the start with 63. The operands of f are read again in the second run, so they must not
 // change anything: compiled code passes data objects and literals only.
-func CalculateP(f func(PCalc) Decimal) Decimal {
+func CalculateP(f func(PCalc) PInterim) PInterim {
 	if d, ok := tryP(f); ok {
 		return d
 	}
 	return f(PCalc{digits: 63})
 }
 
-func tryP(f func(PCalc) Decimal) (d Decimal, ok bool) {
+func tryP(f func(PCalc) PInterim) (d PInterim, ok bool) {
 	defer func() {
 		if r := recover(); r != nil {
 			if _, more := r.(needMoreDigits); !more {
@@ -380,43 +388,168 @@ func tryP(f func(PCalc) Decimal) (d Decimal, ok bool) {
 			}
 		}
 	}()
-	return f(PCalc{digits: 31}), true
+	return f(P31), true
+}
+
+// slow is op in the big.Int arithmetic.
+func (p PCalc) slow(op Op, a, b PInterim) PInterim {
+	return pinterimOf(p.calc().pOp(op, a.dec(), b.dec()))
 }
 
 // Add is a + b in a p calculation.
-func (p PCalc) Add(a, b Decimal) Decimal { return p.calc().pOp(OpAdd, a, b) }
+func (p PCalc) Add(a, b PInterim) PInterim {
+	if p.fast(a, b) {
+		if r, ok := sum31(a, b); ok {
+			return r
+		}
+	}
+	return p.slow(OpAdd, a, b)
+}
 
 // Subtract is a - b in a p calculation.
-func (p PCalc) Subtract(a, b Decimal) Decimal { return p.calc().pOp(OpSubtract, a, b) }
+func (p PCalc) Subtract(a, b PInterim) PInterim {
+	if p.fast(a, b) {
+		nb := b
+		nb.neg = !nb.neg
+		if r, ok := sum31(a, nb); ok {
+			return r
+		}
+	}
+	return p.slow(OpSubtract, a, b)
+}
 
 // Multiply is a * b in a p calculation.
-func (p PCalc) Multiply(a, b Decimal) Decimal { return p.calc().pOp(OpMultiply, a, b) }
+func (p PCalc) Multiply(a, b PInterim) PInterim {
+	if p.fast(a, b) {
+		return product31(a, b)
+	}
+	return p.slow(OpMultiply, a, b)
+}
 
 // Divide is a / b in a p calculation.
-func (p PCalc) Divide(a, b Decimal) Decimal { return p.calc().pOp(OpDivide, a, b) }
+func (p PCalc) Divide(a, b PInterim) PInterim {
+	if p.fast(a, b) {
+		if r, ok := quotient31(a, b); ok {
+			return r
+		}
+	}
+	return p.slow(OpDivide, a, b)
+}
 
 // Div is a DIV b in a p calculation.
-func (p PCalc) Div(a, b Decimal) Decimal { return p.calc().pOp(OpDiv, a, b) }
+func (p PCalc) Div(a, b PInterim) PInterim {
+	if p.fast(a, b) {
+		if r, ok := euclid31(OpDiv, a, b); ok {
+			return r
+		}
+	}
+	return p.slow(OpDiv, a, b)
+}
 
 // Mod is a MOD b in a p calculation.
-func (p PCalc) Mod(a, b Decimal) Decimal { return p.calc().pOp(OpMod, a, b) }
+func (p PCalc) Mod(a, b PInterim) PInterim {
+	if p.fast(a, b) {
+		if r, ok := euclid31(OpMod, a, b); ok {
+			return r
+		}
+	}
+	return p.slow(OpMod, a, b)
+}
 
 // Unary is - x, abs( ), sign( ), ceil( ), floor( ), trunc( ) or frac( ) in a p calculation.
-func (p PCalc) Unary(fn Func, x Decimal) Decimal { return p.calc().pUnary(fn, x) }
+func (p PCalc) Unary(fn Func, x PInterim) PInterim {
+	if p.fast(x, x) {
+		switch fn {
+		case FnAbs:
+			x.neg = false
+			return x
+		case FnSign:
+			if x.isZero() {
+				return PInterim{}
+			}
+			return PInterim{lo: 1, neg: x.neg}
+		case FnNegate:
+			if x.isZero() {
+				x.neg = false // - a of a zero keeps its decimals
+				return x
+			}
+			return fit31(!x.neg, x.u(), int(x.exp))
+		case FnFrac:
+			return frac31(x)
+		case FnCeil, FnFloor, FnTrunc:
+			if r, ok := integer31(fn, x); ok {
+				return r
+			}
+		}
+	}
+	return pinterimOf(p.calc().pUnary(fn, x.dec()))
+}
 
-// Ipow is ipow( base = base exp = n ) in a p calculation.
-func (p PCalc) Ipow(base Decimal, n int32) Decimal { return p.calc().decIpow(base, n) }
+// op is a op b in a p calculation.
+func (p PCalc) op(op Op, a, b PInterim) PInterim {
+	switch op {
+	case OpAdd:
+		return p.Add(a, b)
+	case OpSubtract:
+		return p.Subtract(a, b)
+	case OpMultiply:
+		return p.Multiply(a, b)
+	case OpDivide:
+		return p.Divide(a, b)
+	case OpDiv:
+		return p.Div(a, b)
+	case OpMod:
+		return p.Mod(a, b)
+	}
+	panic(fmt.Sprintf("abap: operator %d in a p calculation", op))
+}
+
+// Ipow is ipow( base = base exp = n ) in a p calculation: square and multiply from a 1 without decimals, which
+// decides the scale of the power (pProduct): ipow( 2.00, 1 ) is 1 * 2.00 = 2.000, ipow( 2.00, 3 ) is 2.000 * 4.000 =
+// 8.0.
+func (p PCalc) Ipow(base PInterim, n int32) PInterim {
+	one := PInterim{lo: 1}
+	if n == 0 {
+		return one
+	}
+	if n < 0 && base.isZero() {
+		raise(errArithmeticOverflow)
+	}
+	if base.isZero() {
+		return base // with its decimals: ipow( 0.00, 2 ) is 0.00
+	}
+	k := int64(n)
+	if k < 0 {
+		k = -k
+	}
+	v := one
+	for sq := base; ; {
+		if k&1 == 1 {
+			v = p.Multiply(v, sq)
+		}
+		if k >>= 1; k == 0 {
+			break
+		}
+		sq = p.Multiply(sq, sq)
+	}
+	if n < 0 {
+		v = p.Divide(one, v)
+	}
+	return v
+}
 
 // IntOperand is an operand of type i, int8, b or s in a p calculation, or one that went into i first (d, t, x,
 // xstring).
-func IntOperand(v int64) Decimal { return decimalFromInt64(v) }
+func IntOperand(v int64) PInterim { return PInterim{lo: uabs(v), neg: v < 0} }
 
 // PackedOperand is an operand of type p with the given decimals in a p calculation.
-func PackedOperand(v Packed, decimals int) Decimal { return v.decimal(decimals) }
+func PackedOperand(v Packed, decimals int) PInterim {
+	return PInterim{hi: v.hi, lo: v.lo, exp: int32(-decimals), neg: v.neg && v.hi|v.lo != 0}
+}
 
 // TextOperand is an operand of type c, n or string in a p calculation: the number it holds, with at most 31
 // digits.
-func TextOperand(v string) Decimal { return textOperand(v) }
+func TextOperand(v string) PInterim { return pinterimOf(textOperand(v)) }
 
 // arithmeticOverflow is the result of a p calculation through a cell: an overflow of the cell is
 // CX_SY_ARITHMETIC_OVERFLOW (docs/spec/calculation.md).
@@ -431,39 +564,114 @@ func arithmeticOverflow[T any](r T, err error) (T, error) {
 }
 
 // ResultPC to ResultPDecfloat34 move the result of a p calculation into its result field. c and string get the
-// text of the result (pToC, pToString), the others go through the cell of a p source.
-func ResultPC(d Decimal, to Type) (string, error) {
-	r, err := pToC(d, to.Length)
+// text of the result (pToC, pToString), the others go through the cell of a p source; p, i and int8 without
+// allocation where the result has at most 128 bits.
+func ResultPC(x PInterim, to Type) (string, error) {
+	r, err := pToC(x.dec(), to.Length)
 	if err != nil {
 		return "", err
 	}
 	return FromUTF8(r), nil
 }
-func ResultPString(d Decimal, _ Type) (string, error) {
-	r, err := pToString(d)
+func ResultPString(x PInterim, _ Type) (string, error) {
+	r, err := pToString(x.dec())
 	if err != nil {
 		return "", err
 	}
 	return FromUTF8(r), nil
 }
-func ResultPN(d Decimal, to Type) (string, error) { return arithmeticOverflow(decimalPN(d, to)) }
-func ResultPD(d Decimal, to Type) (string, error) { return arithmeticOverflow(decimalPD(d, to)) }
-func ResultPT(d Decimal, to Type) (string, error) { return arithmeticOverflow(decimalPT(d, to)) }
-func ResultPX(d Decimal, to Type) (string, error) { return arithmeticOverflow(decimalPX(d, to)) }
-func ResultPXString(d Decimal, to Type) (string, error) {
-	return arithmeticOverflow(decimalPXString(d, to))
+func ResultPN(x PInterim, to Type) (string, error) { return arithmeticOverflow(decimalPN(x.dec(), to)) }
+func ResultPD(x PInterim, to Type) (string, error) { return arithmeticOverflow(decimalPD(x.dec(), to)) }
+func ResultPT(x PInterim, to Type) (string, error) { return arithmeticOverflow(decimalPT(x.dec(), to)) }
+func ResultPX(x PInterim, to Type) (string, error) { return arithmeticOverflow(decimalPX(x.dec(), to)) }
+func ResultPXString(x PInterim, to Type) (string, error) {
+	return arithmeticOverflow(decimalPXString(x.dec(), to))
 }
-func ResultPI(d Decimal, to Type) (int32, error)    { return arithmeticOverflow(decimalPI(d, to)) }
-func ResultPInt8(d Decimal, to Type) (int64, error) { return arithmeticOverflow(decimalPInt8(d, to)) }
-func ResultPB(d Decimal, to Type) (uint8, error)    { return arithmeticOverflow(decimalPB(d, to)) }
-func ResultPS(d Decimal, to Type) (int16, error)    { return arithmeticOverflow(decimalPS(d, to)) }
-func ResultPP(d Decimal, to Type) (Packed, error)   { return arithmeticOverflow(decimalPP(d, to)) }
-func ResultPF(d Decimal, to Type) (float64, error)  { return arithmeticOverflow(decimalPF(d, to)) }
-func ResultPDecfloat16(d Decimal, _ Type) (Decfloat, error) {
-	return arithmeticOverflow(decimalPDecfloat(d, decfloat16Format))
+func ResultPI(x PInterim, to Type) (int32, error) {
+	if v, ok := x.integerOf(); ok && x.wide == nil {
+		if v[1]|v[2]|v[3] == 0 && (v[0] <= 1<<31-1 || x.neg && v[0] == 1<<31) {
+			if x.neg {
+				return int32(-int64(v[0])), nil
+			}
+			return int32(v[0]), nil
+		}
+		return 0, errArithmeticOverflow
+	}
+	return arithmeticOverflow(decimalPI(x.dec(), to))
 }
-func ResultPDecfloat34(d Decimal, _ Type) (Decfloat, error) {
-	return arithmeticOverflow(decimalPDecfloat(d, decfloat34Format))
+func ResultPInt8(x PInterim, to Type) (int64, error) {
+	if v, ok := x.integerOf(); ok && x.wide == nil {
+		if v[1]|v[2]|v[3] == 0 && (v[0] <= 1<<63-1 || x.neg && v[0] == 1<<63) {
+			if x.neg {
+				return int64(-v[0]), nil
+			}
+			return int64(v[0]), nil
+		}
+		return 0, errArithmeticOverflow
+	}
+	return arithmeticOverflow(decimalPInt8(x.dec(), to))
+}
+func ResultPB(x PInterim, to Type) (uint8, error) { return arithmeticOverflow(decimalPB(x.dec(), to)) }
+func ResultPS(x PInterim, to Type) (int16, error) { return arithmeticOverflow(decimalPS(x.dec(), to)) }
+func ResultPF(x PInterim, to Type) (float64, error) {
+	return arithmeticOverflow(decimalPF(x.dec(), to))
+}
+func ResultPP(x PInterim, to Type) (Packed, error) {
+	if x.hi == 0 && x.wide == nil {
+		// the 64-bit lane of the rounding below
+		k := -to.Decimals - int(x.exp)
+		var v uint64
+		ok := true
+		switch {
+		case k <= 0 && -k < 20:
+			var h uint64
+			h, v = bits.Mul64(x.lo, pow10u64[-k])
+			ok = h == 0
+		case k > 0 && k < 20:
+			q := x.lo / pow10u64[k-1]
+			v = q / 10
+			if q%10 >= 5 {
+				v++
+			}
+		default:
+			ok = false
+		}
+		if ok {
+			if v == 0 {
+				return Packed{}, nil
+			}
+			if digits64(v) > to.pDigits() {
+				return Packed{}, errArithmeticOverflow
+			}
+			return Packed{neg: x.neg, lo: v}, nil
+		}
+	}
+	if x.wide == nil {
+		// decimalP: rounded half away from zero to the decimals of the field, then at most its digits
+		var v u256
+		if k := -to.Decimals - int(x.exp); k > 0 {
+			v = x.u().roundPow10(k)
+		} else {
+			var ok bool
+			if v, ok = x.u().mulPow10(-k); !ok {
+				return Packed{}, errArithmeticOverflow
+			}
+		}
+		if v.isZero() {
+			return Packed{}, nil
+		}
+		if v.digits() > to.pDigits() {
+			return Packed{}, errArithmeticOverflow
+		}
+		return Packed{neg: x.neg, hi: v[1], lo: v[0]}, nil
+	}
+	return arithmeticOverflow(decimalPP(x.dec(), to))
+}
+func ResultPDecfloat16(x PInterim, _ Type) (Decfloat, error) {
+	return arithmeticOverflow(decimalPDecfloat(x.dec(), decfloat16Format))
+}
+func ResultPDecfloat34(x PInterim, _ Type) (Decfloat, error) {
+	return arithmeticOverflow(decimalPDecfloat(x.dec(), decfloat34Format))
 }
 
 // --- decfloat34: on exact decimals, each interim result rounded into decfloat34
@@ -495,7 +703,11 @@ func PowerDecfloat34(a, b Decimal) Decimal { return dfCalc().dfPow(a, b) }
 func UnaryDecfloat34(fn Func, x Decimal) Decimal { return dfCalc().dfUnary(fn, x) }
 
 // IpowDecfloat34 is ipow( base = base exp = n ) in a decfloat34 calculation.
-func IpowDecfloat34(base Decimal, n int32) Decimal { return dfCalc().decIpow(base, n) }
+func IpowDecfloat34(base Decimal, n int32) Decimal { return dfCalc().dfIpow(base, n) }
+
+// IntOperandDecfloat34 is an operand of type i, int8, b or s in a decfloat34 calculation: exact, as its cell into
+// decfloat34 converts it.
+func IntOperandDecfloat34(v int64) Decimal { return decimalFromInt64(v) }
 
 // DecfloatOperand is an operand of a decfloat34 calculation: a decfloat34, or another type converted into
 // decfloat34 by its cell. An f goes through FOperandDecfloat34.
