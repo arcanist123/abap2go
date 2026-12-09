@@ -167,8 +167,9 @@ Exit criteria:
   the tests
 - [ ] the lowering reports every "not compiled yet" finding of a program, and none is left for an operation of the
   milestone
-- [ ] the transpiler fixtures within the milestone run end to end (14 of 163 wait for structures, internal tables or
-  field symbols), and the text key of an `n` component, the sixth literal move, as written
+- [ ] the transpiler fixtures within the milestone run end to end (13 of 163 wait for structures, internal tables or
+  field symbols; a fourteenth needs a generic field symbol), and the text key of an `n` component, the sixth literal
+  move, as written
 - [ ] the data-dependent items above are settled
 - [ ] the compiler is self-hosted with the new features: `test/self_hosting.test.ts` passes and the seed is current
 - [ ] CI runs `npm test`
@@ -180,11 +181,12 @@ with its cells, and run on the generic path before the compiler is widened**, as
 subjects go one by one, each through the specification, the runtime, the dump where the lowering needs more of it,
 and the ABAP compiler.
 
-1. [ ] **The inventory and the plan of the specification**: the keyword documentation pages of every operation
-   above, grouped by subject; the transpiler issues on structures and tables (structure moves among them) and the
-   14 fixtures that wait, as cells to write; the subjects of [spec/tables.md](spec/tables.md) and the files of their
-   cells; what of the dump is missing (dictionary structures and table types, hashed tables, secondary keys, field
-   symbols, references)
+1. [x] **The inventory and the plan of the specification** (done 2026-12-09, [milestone2_plan.md](milestone2_plan.md)):
+   the keyword documentation pages of every operation above, grouped by subject; the transpiler issues on structures
+   and tables (structure moves among them) and the 14 fixtures that wait, as cells to write; the subjects of
+   [spec/tables.md](spec/tables.md) and the files of their cells; what of the dump is missing (dictionary structures
+   and table types, hashed tables, secondary keys, field symbols, references). Of the 14 fixtures 13 are in the
+   milestone; the fourteenth uses a field symbol of type `any` and waits for generic types
 2. [ ] **The value model**: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed tables,
    secondary keys, field symbols and references, the invariants in `abap.CheckValue`, and the dump carrying every
    type of the milestone
