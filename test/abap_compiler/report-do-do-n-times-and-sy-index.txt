@@ -52,7 +52,7 @@ func main() {
 						times := abap.MustStatementInteger(abap.TypeC(2), v_c)
 						for pass := int32(1); pass > 0 && pass <= times; pass++ {
 							session.Sy.Index = pass
-							abap.Move(&v_s, abap.TypeI, session.Sy.Index, abap.TypeString)
+							abap.To(&v_s).Set(abap.ConvIntString(int64(session.Sy.Index), abap.TypeI, abap.TypeString))
 						}
 						session.Sy.Index = saved
 					}
@@ -79,7 +79,7 @@ func main() {
 			}
 			{
 				saved := session.Sy.Index
-				times := abap.MustStatementInteger(abap.TypeP(8, 0), abap.MustConvert[abap.Packed](abap.TypeString, lit2, abap.TypeP(8, 0)))
+				times := abap.MustStatementInteger(abap.TypeP(8, 0), abap.Must(abap.ConvTextP(lit2, abap.TypeString, abap.TypeP(8, 0))))
 				loop7:
 				for pass := int32(1); pass > 0 && pass <= times; pass++ {
 					session.Sy.Index = pass

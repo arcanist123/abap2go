@@ -23,8 +23,8 @@ func main() {
 			v_c = v_c
 			v_s = v_s
 			v_s = v_s
-			abap.Move(&v_s, abap.TypeD, v_d, abap.TypeString)
-			abap.Move(&v_c, abap.TypeString, v_s, abap.TypeC(4))
+			abap.To(&v_s).Set(abap.ConvDString(v_d, abap.TypeD, abap.TypeString))
+			abap.To(&v_c).Set(abap.ConvTextC(v_s, abap.TypeString, abap.TypeC(4)))
 			v_i = v_i
 			v_i = v_i
 		}()

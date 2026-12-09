@@ -568,7 +568,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 lines TYPE ty_strings.
 
     "! CONV or EXACT, a source of kind conversion, computed ahead of its use into a temporary of its Go type: the
-    "! move of a data object (abap.MustConvert, abap.MustConvertExact) or the calculation of an arithmetic
+    "! move of a data object (the cell of the conversion table, abap.MustConvert for a source typed at run time only,
+    "! abap.MustConvertExact) or the calculation of an arithmetic
     "! expression with its type as the result (abap.MustCalculate, abap.MustCalculateExact), as is a single operand
     "! of EXACT_CALCULATION.
     CLASS-METHODS conversion
@@ -626,6 +627,18 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 target    TYPE i
                 value     TYPE string
       CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The call of the cell of the conversion table that converts value, a Go expression of the type of source, into
+    "! the type of target (abap.Conv<source><target> in runtime/go/abap/conv.go), from and to the abap.Type values of
+    "! both; empty for a pair that has no cell, utclong with a type other than c, string and utclong. The integer
+    "! types share one family of cells, which takes an int64.
+    CLASS-METHODS go_cell
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+                target    TYPE zabap2g_ir=>ty_source
+                value     TYPE string
+                from      TYPE string
+                to        TYPE string
       RETURNING VALUE(go) TYPE string.
 
     "! Both operands have the same ABAP type.
@@ -1333,6 +1346,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA value TYPE string.
     DATA name TYPE string.
     DATA from TYPE string.
+    DATA to TYPE string.
+    DATA cell TYPE string.
 
     READ TABLE ir-sources INTO target INDEX statement-variable.
     READ TABLE ir-sources INTO source INDEX statement-value.
@@ -1354,6 +1369,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     from = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    " a static move into a variable calls its cell; a component is an element of the Struct of its structure, which
+    " holds any value, and a subfield, a function or a result has its type at run time only
+    IF ( target-kind = `variable` OR target-kind = `attribute` )
+        AND source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
+      to = go_type_value( target ).
+      cell = go_cell( source = source target = target value = value from = from to = to ).
+      IF cell IS NOT INITIAL.
+        go = |abap.To(&{ name }).Set({ cell })|.
+        RETURN.
+      ENDIF.
+    ENDIF.
     go = store( EXPORTING ir = ir target = statement-variable fn = `Move` args = |{ from }, { value }|
                 CHANGING state = state ).
   ENDMETHOD.
@@ -3627,6 +3653,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD to_string.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA target TYPE zabap2g_ir=>ty_source.
     DATA value TYPE string.
     DATA from TYPE string.
 
@@ -3637,11 +3664,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = value.
       RETURN.
     ENDIF.
+    IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
+      target-type = `string`.
+      go = go_cell( source = source target = target value = value from = from to = `abap.TypeString` ).
+      IF go IS NOT INITIAL.
+        go = |abap.Must({ go })|.
+        RETURN.
+      ENDIF.
+    ENDIF.
     go = |abap.MustConvert[string]({ from }, { value }, abap.TypeString)|.
   ENDMETHOD.
 
   METHOD to_i.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA target TYPE zabap2g_ir=>ty_source.
     DATA value TYPE string.
     DATA from TYPE string.
 
@@ -3652,6 +3688,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     from = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
+    IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
+      target-type = `i`.
+      go = go_cell( source = source target = target value = value from = from to = `abap.TypeI` ).
+      IF go IS NOT INITIAL.
+        go = |abap.Must({ go })|.
+        RETURN.
+      ENDIF.
+    ENDIF.
     go = |abap.MustConvert[int32]({ from }, { value }, abap.TypeI)|.
   ENDMETHOD.
 
@@ -3738,6 +3782,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD conversion.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_source.
     DATA row TYPE zabap2g_ir=>ty_expression.
     DATA entry TYPE ty_temporary.
     DATA name TYPE string.
@@ -3760,7 +3805,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF row-kind = `operand` AND source-value <> `EXACT_CALCULATION`.
       from = type_value( EXPORTING ir = ir id = row-source CHANGING state = state ).
       value = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
-      line = |abap.MustConvert{ exact }[{ type }]({ from }, { value }, { to })|.
+      READ TABLE ir-sources INTO argument INDEX row-source.
+      IF exact IS INITIAL AND argument-kind <> `substring` AND argument-kind <> `function` AND argument-kind <> `result`.
+        line = go_cell( source = argument target = source value = value from = from to = to ).
+      ENDIF.
+      IF line IS NOT INITIAL.
+        line = |abap.Must({ line })|.
+      ELSE.
+        line = |abap.MustConvert{ exact }[{ type }]({ from }, { value }, { to })|.
+      ENDIF.
     ELSE.
       value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
       line = |abap.MustCalculate{ exact }[{ type }]({ value }, { to })|.
@@ -3966,11 +4019,89 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ELSEIF source-type = `p`.
           text = go_text( EXPORTING text = source-value CHANGING state = state ).
           type_value = go_type_value( source ).
-          go = |abap.MustConvert[abap.Packed](abap.TypeString, { text }, { type_value })|.
+          go = |abap.Must(abap.ConvTextP({ text }, abap.TypeString, { type_value }))|.
         ELSE.
           go = go_text( EXPORTING text = source-value CHANGING state = state ).
         ENDIF.
     ENDCASE.
+  ENDMETHOD.
+
+  METHOD go_cell.
+    DATA family TYPE string.
+    DATA kind TYPE string.
+    DATA input TYPE string.
+
+    input = value.
+    CASE source-type.
+      WHEN `c` OR `string`.
+        family = `Text`.
+      WHEN `n`.
+        family = `N`.
+      WHEN `d`.
+        family = `D`.
+      WHEN `t`.
+        family = `T`.
+      WHEN `x` OR `xstring`.
+        family = `Bytes`.
+      WHEN `i` OR `b` OR `s`.
+        family = `Int`.
+        input = |int64({ value })|.
+      WHEN `int8`.
+        family = `Int`.
+      WHEN `p`.
+        family = `P`.
+      WHEN `f`.
+        family = `F`.
+      WHEN `decfloat16` OR `decfloat34`.
+        family = `Decfloat`.
+      WHEN `utclong`.
+        family = `Utclong`.
+      WHEN OTHERS.
+        RETURN.
+    ENDCASE.
+    CASE target-type.
+      WHEN `c`.
+        kind = `C`.
+      WHEN `n`.
+        kind = `N`.
+      WHEN `d`.
+        kind = `D`.
+      WHEN `t`.
+        kind = `T`.
+      WHEN `string`.
+        kind = `String`.
+      WHEN `x`.
+        kind = `X`.
+      WHEN `xstring`.
+        kind = `XString`.
+      WHEN `i`.
+        kind = `I`.
+      WHEN `int8`.
+        kind = `Int8`.
+      WHEN `b`.
+        kind = `B`.
+      WHEN `s`.
+        kind = `S`.
+      WHEN `p`.
+        kind = `P`.
+      WHEN `f`.
+        kind = `F`.
+      WHEN `decfloat16`.
+        kind = `Decfloat16`.
+      WHEN `decfloat34`.
+        kind = `Decfloat34`.
+      WHEN `utclong`.
+        kind = `Utclong`.
+      WHEN OTHERS.
+        RETURN.
+    ENDCASE.
+    IF family = `Utclong` AND kind <> `Utclong` AND kind <> `C` AND kind <> `String`.
+      RETURN.
+    ENDIF.
+    IF kind = `Utclong` AND family <> `Utclong` AND family <> `Text`.
+      RETURN.
+    ENDIF.
+    go = |abap.Conv{ family }{ kind }({ input }, { from }, { to })|.
   ENDMETHOD.
 
   METHOD same_type.

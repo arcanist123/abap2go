@@ -39,12 +39,12 @@ func cell1(session *abap.Session) {
 		v_b = abap.MustStart[abap.Packed](abap.TypeC(3), lit1, abap.TypeP(8, 2))
 		v_d = lit2
 		if (abap.MustCompare(abap.TypeP(8, 2), v_b, abap.TypeI, int32(1)) > 0) {
-			abap.Move(&v_c, abap.TypeString, v_d, abap.TypeC(3))
+			abap.To(&v_c).Set(abap.ConvTextC(v_d, abap.TypeString, abap.TypeC(3)))
 		}
 		if !(abap.MustCompare(abap.TypeP(8, 2), v_b, abap.TypeI, int32(2)) > 0) {
 			return
 		}
-		abap.Move(&v_c, abap.TypeC(1), lit3, abap.TypeC(3))
+		abap.To(&v_c).Set(abap.ConvTextC(lit3, abap.TypeC(1), abap.TypeC(3)))
 	})
 	abap.ReportCell(end, abap.CellData{Name: "b", Type: abap.TypeP(8, 2), Value: v_b}, abap.CellData{Name: "c", Type: abap.TypeC(3), Value: v_c}, abap.CellData{Name: "d", Type: abap.TypeString, Value: v_d})
 }

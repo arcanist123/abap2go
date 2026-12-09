@@ -613,728 +613,746 @@ var (
 	lit606 = abap.FromUTF8("the value of sy-")
 	lit607 = abap.FromUTF8(" is not compiled")
 	lit608 = abap.FromUTF8("int32(")
-	lit609 = abap.FromUTF8("abap.MustConvert[abap.Packed](abap.TypeString, ")
-	lit610 = abap.FromUTF8("move")
-	lit611 = abap.FromUTF8("concat_lines")
-	lit612 = abap.FromUTF8("TargetField")
-	lit613 = abap.FromUTF8(": only a variable, a component or a subfield is compiled as target yet")
-	lit614 = abap.FromUTF8(": a bit expression is compiled only as the source of = yet")
-	lit615 = abap.FromUTF8("StringTemplate")
-	lit616 = abap.FromUTF8("BOOLC")
-	lit617 = abap.FromUTF8("XSDBOOL")
-	lit618 = abap.FromUTF8("FieldChain")
-	lit619 = abap.FromUTF8("BOOLX")
-	lit620 = abap.FromUTF8(": only a literal, a variable, a component or a subfield is compiled yet")
-	lit621 = abap.FromUTF8("SourceField")
-	lit622 = abap.FromUTF8(": only a table variable or a table component is compiled as the table yet")
-	lit623 = abap.FromUTF8(": a row of another type than the row type of the table is not compiled yet")
-	lit624 = abap.FromUTF8(": a work area of another type than the row type of the table is not compiled yet")
-	lit625 = abap.FromUTF8(": an index of another type than i is not compiled yet")
-	lit626 = abap.FromUTF8(": an operand of another type than string is not compiled here yet")
-	lit627 = abap.FromUTF8(": only a standard table of string is compiled here yet")
-	lit628 = abap.FromUTF8("ArithOperator")
-	lit629 = abap.FromUTF8("SY-TABIX")
-	lit630 = abap.FromUTF8("SY-DATUM")
-	lit631 = abap.FromUTF8("SY-UZEIT")
-	lit632 = abap.FromUTF8("SY-LANGU")
-	lit633 = abap.FromUTF8("SY-MANDT")
-	lit634 = abap.FromUTF8(": variable not found")
-	lit635 = abap.FromUTF8(": only a reference variable declared with DATA, or me in an instance constructor, is compiled here yet")
-	lit636 = abap.FromUTF8("me")
-	lit637 = abap.FromUTF8(",")
-	lit638 = abap.FromUTF8("read_only")
-	lit639 = abap.FromUTF8("changing")
-	lit640 = abap.FromUTF8("abap_true")
-	lit641 = abap.FromUTF8("abap_on")
-	lit642 = abap.FromUTF8("abap_false")
-	lit643 = abap.FromUTF8("abap_off")
-	lit644 = abap.FromUTF8("space")
-	lit645 = abap.FromUTF8("abap_undefined")
-	lit646 = abap.FromUTF8(": only a constant of the procedure, or one that is a literal of its own type, is compiled yet")
-	lit647 = abap.FromUTF8(": an attribute is compiled only as an instance attribute through a reference, ref->attr, yet")
-	lit648 = abap.FromUTF8(": only variables declared with DATA or as parameters, and constants, are compiled yet, not built-in data objects")
-	lit649 = abap.FromUTF8(": a structure is compiled only as a whole in moves and CLEAR yet")
-	lit650 = abap.FromUTF8(": a structure with components of other than elementary types is not compiled yet")
-	lit651 = abap.FromUTF8(": type ")
-	lit652 = abap.FromUTF8(": a table is compiled only as a whole in moves and CLEAR yet")
-	lit653 = abap.FromUTF8(": a reference is compiled only as the target of CATCH ... INTO and before -> yet")
-	lit654 = abap.FromUTF8("other")
-	lit655 = abap.FromUTF8(" is not compiled yet, only elementary types")
-	lit656 = abap.FromUTF8("ConcatenatedConstant")
-	lit657 = abap.FromUTF8("ConstantString")
-	lit658 = abap.FromUTF8("'")
-	lit659 = abap.FromUTF8("''")
-	lit660 = abap.FromUTF8("``")
-	lit661 = abap.FromUTF8("`")
-	lit662 = abap.FromUTF8("Integer")
-	lit663 = abap.FromUTF8(": this literal is not compiled yet")
-	lit664 = abap.FromUTF8("assignment of")
-	lit665 = abap.FromUTF8(": only elementary fields are compiled in a multiple assignment yet")
-	lit666 = abap.FromUTF8("binary")
-	lit667 = abap.FromUTF8("Compare")
-	lit668 = abap.FromUTF8("CondSub")
-	lit669 = abap.FromUTF8("AND")
-	lit670 = abap.FromUTF8("OR")
-	lit671 = abap.FromUTF8("EQUIV")
-	lit672 = abap.FromUTF8(": unexpected ")
-	lit673 = abap.FromUTF8(": malformed logical expression")
-	lit674 = abap.FromUTF8(": malformed parenthesized condition")
-	lit675 = abap.FromUTF8("and")
-	lit676 = abap.FromUTF8("or")
-	lit677 = abap.FromUTF8("equiv")
-	lit678 = abap.FromUTF8("CX_ROOT")
-	lit679 = abap.FromUTF8(": only references to global exception classes are compiled yet")
-	lit680 = abap.FromUTF8(": only methods defined in a global class itself are compiled yet")
-	lit681 = abap.FromUTF8("CLASS")
-	lit682 = abap.FromUTF8("METHODS")
-	lit683 = abap.FromUTF8(": only static methods are compiled yet")
-	lit684 = abap.FromUTF8(": no actual parameter for ")
-	lit685 = abap.FromUTF8(", which is not compiled yet")
-	lit686 = abap.FromUTF8(": only a variable is compiled as the actual parameter of ")
-	lit687 = abap.FromUTF8(" yet")
-	lit688 = abap.FromUTF8(": only an actual parameter of the type of ")
-	lit689 = abap.FromUTF8(": a component of a structure that is also a CHANGING actual parameter is not compiled yet")
-	lit690 = abap.FromUTF8("abs")
-	lit691 = abap.FromUTF8("sign")
-	lit692 = abap.FromUTF8("ceil")
-	lit693 = abap.FromUTF8("floor")
-	lit694 = abap.FromUTF8("trunc")
-	lit695 = abap.FromUTF8("frac")
-	lit696 = abap.FromUTF8("ipow")
-	lit697 = abap.FromUTF8("strlen")
-	lit698 = abap.FromUTF8("numofchar")
-	lit699 = abap.FromUTF8("charlen")
-	lit700 = abap.FromUTF8("xstrlen")
-	lit701 = abap.FromUTF8("lines")
-	lit702 = abap.FromUTF8("round")
-	lit703 = abap.FromUTF8("rescale")
-	lit704 = abap.FromUTF8("nmax")
-	lit705 = abap.FromUTF8("nmin")
-	lit706 = abap.FromUTF8(": this call is not compiled yet")
-	lit707 = abap.FromUTF8(": a method without a RETURNING parameter has no value")
-	lit708 = abap.FromUTF8("comparison of")
-	lit709 = abap.FromUTF8("UNWIND")
-	lit710 = abap.FromUTF8("CATCH BEFORE UNWIND is not compiled yet")
-	lit711 = abap.FromUTF8("CATCH ... INTO ")
-	lit712 = abap.FromUTF8(": only a reference to the one class caught, which has no subclasses, is compiled yet")
-	lit713 = abap.FromUTF8(": only a reference variable is compiled as the target yet")
-	lit714 = abap.FromUTF8("lit")
-	lit715 = abap.FromUTF8("function")
-	lit716 = abap.FromUTF8("conversion")
-	lit717 = abap.FromUTF8("bit_expression")
-	lit718 = abap.FromUTF8("fn")
-	lit719 = abap.FromUTF8("MustValueOf")
-	lit720 = abap.FromUTF8("res")
-	lit721 = abap.FromUTF8("MustCaseValue")
-	lit722 = abap.FromUTF8("T, ")
-	lit723 = abap.FromUTF8(" := abap.")
-	lit724 = abap.FromUTF8("_, _ = ")
-	lit725 = abap.FromUTF8("abap.Substring(")
-	lit726 = abap.FromUTF8("ca")
-	lit727 = abap.FromUTF8(" := abap.MustCalculate[int32](")
-	lit728 = abap.FromUTF8(", abap.TypeI)")
-	lit729 = abap.FromUTF8("unary")
-	lit730 = abap.FromUTF8("argument")
-	lit731 = abap.FromUTF8("list.Write(")
-	lit732 = abap.FromUTF8("\"\"")
-	lit733 = abap.FromUTF8("out.Write(")
-	lit734 = abap.FromUTF8("abap.TableAppend(")
-	lit735 = abap.FromUTF8("session.Sy.Subrc = abap.TableInsert(")
-	lit736 = abap.FromUTF8("rc, err := abap.TableModify(")
-	lit737 = abap.FromUTF8("rc, err := abap.TableDelete(")
-	lit738 = abap.FromUTF8("\tif err != nil {")
-	lit739 = abap.FromUTF8("\t\tpanic(err)")
-	lit740 = abap.FromUTF8("\t}")
-	lit741 = abap.FromUTF8("\tsession.Sy.Subrc = rc")
-	lit742 = abap.FromUTF8("session.Sy.Subrc = abap.SplitIntoTable(")
-	lit743 = abap.FromUTF8(" = abap.ConcatLinesOf(")
-	lit744 = abap.FromUTF8("session.Sy.Subrc = abap.SetCountry(session, ")
-	lit745 = abap.FromUTF8("abap.UpperCase(")
-	lit746 = abap.FromUTF8("abap.LowerCase(")
-	lit747 = abap.FromUTF8("abap.IntArgument{}")
-	lit748 = abap.FromUTF8("abap.MustSetBit(&session.Sy, ")
-	lit749 = abap.FromUTF8("abap.TypeI, abap.MustGetBit(&session.Sy, ")
-	lit750 = abap.FromUTF8("session.Sy.Subrc = abap.OpenDataset(session, ")
-	lit751 = abap.FromUTF8(", true)")
-	lit752 = abap.FromUTF8(", false)")
-	lit753 = abap.FromUTF8("session.Sy.Subrc = abap.ReadDataset(session, ")
-	lit754 = abap.FromUTF8(", &")
-	lit755 = abap.FromUTF8("abap.TransferDataset(session, ")
-	lit756 = abap.FromUTF8("session.Sy.Subrc = 0")
-	lit757 = abap.FromUTF8("abap.CloseDataset(session, ")
-	lit758 = abap.FromUTF8("abap.MustClearWith(")
-	lit759 = abap.FromUTF8(").(string)")
-	lit760 = abap.FromUTF8("abap.Assert(")
-	lit761 = abap.FromUTF8("pass := int32(1); ; pass++")
-	lit762 = abap.FromUTF8("abap.MustCalculate[int32](")
-	lit763 = abap.FromUTF8("abap.MustStatementInteger(")
-	lit764 = abap.FromUTF8("times := ")
-	lit765 = abap.FromUTF8("pass := int32(1); pass > 0 && pass <= times; pass++")
-	lit766 = abap.FromUTF8("if !")
-	lit767 = abap.FromUTF8("\tbreak")
-	lit768 = abap.FromUTF8("return abap.Retry")
-	lit769 = abap.FromUTF8(" is not emitted")
-	lit770 = abap.FromUTF8("SY")
-	lit771 = abap.FromUTF8("AttributeName")
-	lit772 = abap.FromUTF8("ComponentName")
-	lit773 = abap.FromUTF8("NOT")
-	lit774 = abap.FromUTF8("BIT-AND")
-	lit775 = abap.FromUTF8("BIT-OR")
-	lit776 = abap.FromUTF8("BIT-XOR")
-	lit777 = abap.FromUTF8("StringTemplateSource")
-	lit778 = abap.FromUTF8("embedded expression")
-	lit779 = abap.FromUTF8("StringTemplateFormatting")
-	lit780 = abap.FromUTF8(": no condition")
-	lit781 = abap.FromUTF8("truth")
-	lit782 = abap.FromUTF8("&&")
-	lit783 = abap.FromUTF8("&")
-	lit784 = abap.FromUTF8("operand of &&")
-	lit785 = abap.FromUTF8("A")
-	lit786 = abap.FromUTF8("Z")
-	lit787 = abap.FromUTF8("SY-INDEX")
-	lit788 = abap.FromUTF8("SY-SUBRC")
-	lit789 = abap.FromUTF8("SY-FDPOS")
-	lit790 = abap.FromUTF8("to_upper")
-	lit791 = abap.FromUTF8("to_lower")
-	lit792 = abap.FromUTF8("to_mixed")
-	lit793 = abap.FromUTF8("from_mixed")
-	lit794 = abap.FromUTF8("cmax")
-	lit795 = abap.FromUTF8("cmin")
-	lit796 = abap.FromUTF8("distance")
-	lit797 = abap.FromUTF8("substring_from")
-	lit798 = abap.FromUTF8("substring_after")
-	lit799 = abap.FromUTF8("substring_before")
-	lit800 = abap.FromUTF8("substring_to")
-	lit801 = abap.FromUTF8("repeat")
-	lit802 = abap.FromUTF8("reverse")
-	lit803 = abap.FromUTF8("shift_left")
-	lit804 = abap.FromUTF8("shift_right")
-	lit805 = abap.FromUTF8("translate")
-	lit806 = abap.FromUTF8("segment")
-	lit807 = abap.FromUTF8("find_end")
-	lit808 = abap.FromUTF8("find_any_of")
-	lit809 = abap.FromUTF8("find_any_not_of")
-	lit810 = abap.FromUTF8("count_any_of")
-	lit811 = abap.FromUTF8("count_any_not_of")
-	lit812 = abap.FromUTF8("escape")
-	lit813 = abap.FromUTF8("utclong_add")
-	lit814 = abap.FromUTF8("utclong_diff")
-	lit815 = abap.FromUTF8("utclong_current")
-	lit816 = abap.FromUTF8("( ): a method of the same name hides the built-in function; not compiled yet")
-	lit817 = abap.FromUTF8(" val ")
-	lit818 = abap.FromUTF8(" val sub ")
-	lit819 = abap.FromUTF8(" off len occ ")
-	lit820 = abap.FromUTF8(" off len ")
-	lit821 = abap.FromUTF8(" format ")
-	lit822 = abap.FromUTF8("contains")
-	lit823 = abap.FromUTF8("contains_any_of")
-	lit824 = abap.FromUTF8("contains_any_not_of")
-	lit825 = abap.FromUTF8(" val sub start end ")
-	lit826 = abap.FromUTF8(" val sub with ")
-	lit827 = abap.FromUTF8(" val sep ")
-	lit828 = abap.FromUTF8(" min ")
-	lit829 = abap.FromUTF8(" val1 val2 val3 val4 val5 val6 val7 val8 val9 ")
-	lit830 = abap.FromUTF8(" val1 val2 ")
-	lit831 = abap.FromUTF8(" max ")
-	lit832 = abap.FromUTF8(" occ len ")
-	lit833 = abap.FromUTF8(" occ ")
-	lit834 = abap.FromUTF8(" off ")
-	lit835 = abap.FromUTF8(" val del from to ")
-	lit836 = abap.FromUTF8(" places circular ")
-	lit837 = abap.FromUTF8(" val from to ")
-	lit838 = abap.FromUTF8(" val sep space ")
-	lit839 = abap.FromUTF8(" index ")
-	lit840 = abap.FromUTF8(" days hours minutes seconds ")
-	lit841 = abap.FromUTF8(" high low ")
-	lit842 = abap.FromUTF8(" case ")
-	lit843 = abap.FromUTF8(": a call of a built-in function without arguments")
-	lit844 = abap.FromUTF8("val")
-	lit845 = abap.FromUTF8(": the parameter ")
-	lit846 = abap.FromUTF8(" sub ")
-	lit847 = abap.FromUTF8(" len ")
-	lit848 = abap.FromUTF8(": sub together with off or len is not compiled")
-	lit849 = abap.FromUTF8("minutes")
-	lit850 = abap.FromUTF8("seconds")
-	lit851 = abap.FromUTF8(": a time stamp of type ")
-	lit852 = abap.FromUTF8(": an operand of another type than c, n, d, t or string is not compiled here")
-	lit853 = abap.FromUTF8("bool")
-	lit854 = abap.FromUTF8("CONV")
-	lit855 = abap.FromUTF8("EXACT")
-	lit856 = abap.FromUTF8("TypeNameOrInfer")
-	lit857 = abap.FromUTF8("( ")
-	lit858 = abap.FromUTF8(" )")
-	lit859 = abap.FromUTF8(" of a data object or an arithmetic expression into an elementary type is compiled yet")
-	lit860 = abap.FromUTF8("ConvBody")
-	lit861 = abap.FromUTF8("EXACT_CALCULATION")
-	lit862 = abap.FromUTF8(" of")
-	lit863 = abap.FromUTF8(": only a ")
-	lit864 = abap.FromUTF8(" of a compatible type is compiled as the source of a ")
-	lit865 = abap.FromUTF8("DATA")
-	lit866 = abap.FromUTF8("FINAL")
-	lit867 = abap.FromUTF8(": only DATA( ) and FINAL( ) are compiled as an inline declaration yet")
-	lit868 = abap.FromUTF8(": not compiled in an arithmetic expression yet")
-	lit869 = abap.FromUTF8(": unexpected parentheses")
-	lit870 = abap.FromUTF8("DIV")
-	lit871 = abap.FromUTF8("MOD")
-	lit872 = abap.FromUTF8("**")
-	lit873 = abap.FromUTF8("operator")
-	lit874 = abap.FromUTF8("malformed arithmetic expression")
-	lit875 = abap.FromUTF8("MethodDef")
-	lit876 = abap.FromUTF8("ClassDefinition")
-	lit877 = abap.FromUTF8("sorted")
-	lit878 = abap.FromUTF8(": a text symbol is not compiled yet")
-	lit879 = abap.FromUTF8("2147483648")
-	lit880 = abap.FromUTF8("2147483647")
-	lit881 = abap.FromUTF8("operand of &&=")
-	lit882 = abap.FromUTF8("concat_lines_of")
-	lit883 = abap.FromUTF8("sep")
-	lit884 = abap.FromUTF8(": only concat_lines_of( table = itab sep = sep ) is compiled yet")
-	lit885 = abap.FromUTF8(": concat_lines_of( ) is compiled only as the source of a move to a string yet")
-	lit886 = abap.FromUTF8("MOVE EXACT of")
-	lit887 = abap.FromUTF8(": only MOVE EXACT of a data object into an elementary type is compiled yet")
-	lit888 = abap.FromUTF8("COMPUTE EXACT of")
-	lit889 = abap.FromUTF8("|{")
-	lit890 = abap.FromUTF8("}|")
-	lit891 = abap.FromUTF8("BETWEEN")
-	lit892 = abap.FromUTF8("INITIAL")
-	lit893 = abap.FromUTF8("CompareOperator")
-	lit894 = abap.FromUTF8("EQ")
-	lit895 = abap.FromUTF8("<>")
-	lit896 = abap.FromUTF8("NE")
-	lit897 = abap.FromUTF8("><")
-	lit898 = abap.FromUTF8("<")
-	lit899 = abap.FromUTF8("LT")
-	lit900 = abap.FromUTF8(">")
-	lit901 = abap.FromUTF8("GT")
-	lit902 = abap.FromUTF8("<=")
-	lit903 = abap.FromUTF8("LE")
-	lit904 = abap.FromUTF8("=<")
-	lit905 = abap.FromUTF8(">=")
-	lit906 = abap.FromUTF8("GE")
-	lit907 = abap.FromUTF8("CO")
-	lit908 = abap.FromUTF8("CN")
-	lit909 = abap.FromUTF8("CA")
-	lit910 = abap.FromUTF8("NA")
-	lit911 = abap.FromUTF8("CS")
-	lit912 = abap.FromUTF8("NS")
-	lit913 = abap.FromUTF8("CP")
-	lit914 = abap.FromUTF8("NP")
-	lit915 = abap.FromUTF8("BYTE-CO")
-	lit916 = abap.FromUTF8("BYTE-CN")
-	lit917 = abap.FromUTF8("BYTE-CA")
-	lit918 = abap.FromUTF8("BYTE-NA")
-	lit919 = abap.FromUTF8("BYTE-CS")
-	lit920 = abap.FromUTF8("BYTE-NS")
-	lit921 = abap.FromUTF8("O")
-	lit922 = abap.FromUTF8("M")
-	lit923 = abap.FromUTF8(": the operator ")
-	lit924 = abap.FromUTF8("between_calc")
-	lit925 = abap.FromUTF8("initial")
-	lit926 = abap.FromUTF8(": IS INITIAL of a structure or a table is not compiled yet")
-	lit927 = abap.FromUTF8(": a predicative method call is not compiled yet")
-	lit928 = abap.FromUTF8("predicate")
-	lit929 = abap.FromUTF8(": only comparisons with = <> < > <= >= and BETWEEN, and IS INITIAL, are compiled yet, not IN or other predicates")
-	lit930 = abap.FromUTF8("not")
-	lit931 = abap.FromUTF8(": only an attribute of an elementary type is compiled yet")
-	lit932 = abap.FromUTF8("ClassImplementation")
-	lit933 = abap.FromUTF8("MethodDefImporting")
-	lit934 = abap.FromUTF8("MethodDefChanging")
-	lit935 = abap.FromUTF8("MethodDefReturning")
-	lit936 = abap.FromUTF8("MethodParamName")
-	lit937 = abap.FromUTF8(": only IMPORTING, CHANGING and RETURNING are compiled yet")
-	lit938 = abap.FromUTF8(": only a literal, a constant, a variable, a component, a template or a chain of && is compiled as an actual parameter yet")
-	lit939 = abap.FromUTF8("sqrt")
-	lit940 = abap.FromUTF8("exp")
-	lit941 = abap.FromUTF8("log")
-	lit942 = abap.FromUTF8("log10")
-	lit943 = abap.FromUTF8("sin")
-	lit944 = abap.FromUTF8("cos")
-	lit945 = abap.FromUTF8("tan")
-	lit946 = abap.FromUTF8("asin")
-	lit947 = abap.FromUTF8("acos")
-	lit948 = abap.FromUTF8("atan")
-	lit949 = abap.FromUTF8("sinh")
-	lit950 = abap.FromUTF8("cosh")
-	lit951 = abap.FromUTF8("tanh")
-	lit952 = abap.FromUTF8(": only actual parameters for EXPORTING and CHANGING are compiled yet")
-	lit953 = abap.FromUTF8("MethodParameters")
-	lit954 = abap.FromUTF8("EXPORTING")
-	lit955 = abap.FromUTF8("CHANGING")
-	lit956 = abap.FromUTF8("ParameterListT")
-	lit957 = abap.FromUTF8(": not a function of a data object")
-	lit958 = abap.FromUTF8("CATCH ")
-	lit959 = abap.FromUTF8(": only global exception classes are compiled yet")
-	lit960 = abap.FromUTF8("bn")
-	lit961 = abap.FromUTF8("bx")
-	lit962 = abap.FromUTF8(" := abap.BitLength(")
-	lit963 = abap.FromUTF8("Exact")
-	lit964 = abap.FromUTF8("abap.MustConvert")
-	lit965 = abap.FromUTF8("abap.MustCalculate")
-	lit966 = abap.FromUTF8("cv")
-	lit967 = abap.FromUTF8("abap.Operand(")
-	lit968 = abap.FromUTF8("abap.Strlen(")
-	lit969 = abap.FromUTF8("abap.Operand(abap.TypeI, abap.Numofchar(")
-	lit970 = abap.FromUTF8("))")
-	lit971 = abap.FromUTF8("abap.Operand(abap.TypeI, abap.Charlen(")
-	lit972 = abap.FromUTF8("abap.Operand(abap.TypeI, abap.Xstrlen(")
-	lit973 = abap.FromUTF8("abap.Operand(abap.TypeI, abap.Lines(")
-	lit974 = abap.FromUTF8("OpAdd")
-	lit975 = abap.FromUTF8("OpSubtract")
-	lit976 = abap.FromUTF8("OpMultiply")
-	lit977 = abap.FromUTF8("OpDivide")
-	lit978 = abap.FromUTF8("OpDiv")
-	lit979 = abap.FromUTF8("OpMod")
-	lit980 = abap.FromUTF8("OpPower")
-	lit981 = abap.FromUTF8("operator ")
-	lit982 = abap.FromUTF8("abap.Binary(abap.")
-	lit983 = abap.FromUTF8("Negate")
-	lit984 = abap.FromUTF8("Abs")
-	lit985 = abap.FromUTF8("Sign")
-	lit986 = abap.FromUTF8("Ceil")
-	lit987 = abap.FromUTF8("Floor")
-	lit988 = abap.FromUTF8("Trunc")
-	lit989 = abap.FromUTF8("Frac")
-	lit990 = abap.FromUTF8("Sqrt")
-	lit991 = abap.FromUTF8("Exp")
-	lit992 = abap.FromUTF8("Log")
-	lit993 = abap.FromUTF8("Log10")
-	lit994 = abap.FromUTF8("Sin")
-	lit995 = abap.FromUTF8("Cos")
-	lit996 = abap.FromUTF8("Tan")
-	lit997 = abap.FromUTF8("Asin")
-	lit998 = abap.FromUTF8("Acos")
-	lit999 = abap.FromUTF8("Atan")
-	lit1000 = abap.FromUTF8("Sinh")
-	lit1001 = abap.FromUTF8("Cosh")
-	lit1002 = abap.FromUTF8("Tanh")
-	lit1003 = abap.FromUTF8("function ")
-	lit1004 = abap.FromUTF8("abap.")
-	lit1005 = abap.FromUTF8("abap.Ipow(")
-	lit1006 = abap.FromUTF8("Round")
-	lit1007 = abap.FromUTF8("Rescale")
-	lit1008 = abap.FromUTF8(", nil")
-	lit1009 = abap.FromUTF8("prec")
-	lit1010 = abap.FromUTF8(", true, ")
-	lit1011 = abap.FromUTF8(", false, ")
-	lit1012 = abap.FromUTF8("abap.Nmax(")
-	lit1013 = abap.FromUTF8("abap.Nmin(")
-	lit1014 = abap.FromUTF8("expression ")
-	lit1015 = abap.FromUTF8("abap.MustConvert[int32](")
-	lit1016 = abap.FromUTF8("fc")
-	lit1017 = abap.FromUTF8("abap.MustConvert[string](")
-	lit1018 = abap.FromUTF8(", abap.TypeString)")
-	lit1019 = abap.FromUTF8(" = abap.CopyStruct(")
-	lit1020 = abap.FromUTF8(" = abap.CopyTable(")
-	lit1021 = abap.FromUTF8("abap.Truth(")
-	lit1022 = abap.FromUTF8("abap.TableReadIndex(")
-	lit1023 = abap.FromUTF8("abap.TableReadKey(")
-	lit1024 = abap.FromUTF8(", []any{")
-	lit1025 = abap.FromUTF8("})")
-	lit1026 = abap.FromUTF8("\trow, rc := ")
-	lit1027 = abap.FromUTF8("\t_ = row")
-	lit1028 = abap.FromUTF8("\tif rc == 0 {")
-	lit1029 = abap.FromUTF8("abap.TableLoopFrom(")
-	lit1030 = abap.FromUTF8("passed := false")
-	lit1031 = abap.FromUTF8("passed = true")
-	lit1032 = abap.FromUTF8("abap.TableRow(")
-	lit1033 = abap.FromUTF8(", pass)")
-	lit1034 = abap.FromUTF8("if passed {")
-	lit1035 = abap.FromUTF8("\tsession.Sy.Subrc = 0")
-	lit1036 = abap.FromUTF8("} else {")
-	lit1037 = abap.FromUTF8("\tsession.Sy.Subrc = 4")
-	lit1038 = abap.FromUTF8("pass := ")
-	lit1039 = abap.FromUTF8("; pass <= int(abap.Lines(")
-	lit1040 = abap.FromUTF8(")); pass++")
-	lit1041 = abap.FromUTF8(" = abap.Overwrite(")
-	lit1042 = abap.FromUTF8("abap.CondenseStatement(")
-	lit1043 = abap.FromUTF8("abap.TranslateStatement(")
-	lit1044 = abap.FromUTF8("abap.Overlay(&session.Sy, ")
-	lit1045 = abap.FromUTF8(", false, \"\")")
-	lit1046 = abap.FromUTF8("abap.ShiftUpTo(&session.Sy, ")
-	lit1047 = abap.FromUTF8("abap.ShiftDeleting(&session.Sy, ")
-	lit1048 = abap.FromUTF8("abap.ShiftBy(&session.Sy, ")
-	lit1049 = abap.FromUTF8("abap.IntArg(abap.TypeI, ")
-	lit1050 = abap.FromUTF8("abap.IntArg(")
-	lit1051 = abap.FromUTF8("abap.TypeC(1), abap.FromUTF8(abap.TypeID(")
-	lit1052 = abap.FromUTF8("abap.TypeI, abap.MustFieldLength(")
-	lit1053 = abap.FromUTF8("abap.TypeI, abap.FieldDecimals(")
-	lit1054 = abap.FromUTF8("DescribeMove")
-	lit1055 = abap.FromUTF8("(&")
-	lit1056 = abap.FromUTF8("To(func(r string) { ")
-	lit1057 = abap.FromUTF8(" }, ")
-	lit1058 = abap.FromUTF8("jp")
-	lit1059 = abap.FromUTF8("abap.ConcatenateInto(&session.Sy, ")
-	lit1060 = abap.FromUTF8(", []string{")
-	lit1061 = abap.FromUTF8("}, ")
-	lit1062 = abap.FromUTF8("\tjv := ")
-	lit1063 = abap.FromUTF8("\tjs := abap.SplitInto(&session.Sy, jv, ")
-	lit1064 = abap.FromUTF8("js[")
-	lit1065 = abap.FromUTF8("abap.SearchSection{}")
-	lit1066 = abap.FromUTF8("abap.CharArgument(")
-	lit1067 = abap.FromUTF8(", Off: ")
-	lit1068 = abap.FromUTF8(", Len: ")
-	lit1069 = abap.FromUTF8("abap.SearchSection{Given: true")
-	lit1070 = abap.FromUTF8("abap.SearchParams{All: ")
-	lit1071 = abap.FromUTF8(", IgnoreCase: ")
-	lit1072 = abap.FromUTF8(", ByteMode: ")
-	lit1073 = abap.FromUTF8(", Section: ")
-	lit1074 = abap.FromUTF8("abap.FindInto(&session.Sy, ")
-	lit1075 = abap.FromUTF8("sr := ")
-	lit1076 = abap.FromUTF8("\tsr := abap.ReplaceInto(&session.Sy, ")
-	lit1077 = abap.FromUTF8("sr.Value")
-	lit1078 = abap.FromUTF8("abap.ReplaceSectionInto(&session.Sy, ")
-	lit1079 = abap.FromUTF8("sr.Count")
-	lit1080 = abap.FromUTF8("sr.Offset")
-	lit1081 = abap.FromUTF8("sr.Length")
-	lit1082 = abap.FromUTF8("abap.TypeI, ")
-	lit1083 = abap.FromUTF8("\tif sr.Found {")
-	lit1084 = abap.FromUTF8("(abap.CompareFloat(")
-	lit1085 = abap.FromUTF8(") ")
-	lit1086 = abap.FromUTF8(" 0)")
-	lit1087 = abap.FromUTF8("(abap.MustCompare(")
-	lit1088 = abap.FromUTF8("compare_calc")
-	lit1089 = abap.FromUTF8("(abap.MustCompareCalculated(")
-	lit1090 = abap.FromUTF8("abap.MustBetweenCalculated(")
-	lit1091 = abap.FromUTF8("operate")
-	lit1092 = abap.FromUTF8("BYTE-")
-	lit1093 = abap.FromUTF8("Byte")
-	lit1094 = abap.FromUTF8("abap.MustOperate(&session.Sy, abap.Op")
-	lit1095 = abap.FromUTF8("abap.IsInitial(")
-	lit1096 = abap.FromUTF8("!")
-	lit1097 = abap.FromUTF8(" && ")
-	lit1098 = abap.FromUTF8(" || ")
-	lit1099 = abap.FromUTF8(" == ")
-	lit1100 = abap.FromUTF8("condition ")
-	lit1101 = abap.FromUTF8("if ")
-	lit1102 = abap.FromUTF8("} else if ")
-	lit1103 = abap.FromUTF8("Off, ")
-	lit1104 = abap.FromUTF8("Len := int32(")
-	lit1105 = abap.FromUTF8("), int32(")
-	lit1106 = abap.FromUTF8("Len, ")
-	lit1107 = abap.FromUTF8("\tsaved := session.Sy.Index")
-	lit1108 = abap.FromUTF8("\tloop")
-	lit1109 = abap.FromUTF8("\tfor ")
-	lit1110 = abap.FromUTF8("session.Sy.Index = pass")
-	lit1111 = abap.FromUTF8("\tsession.Sy.Index = saved")
-	lit1112 = abap.FromUTF8("EXIT, CONTINUE or CHECK outside a loop")
-	lit1113 = abap.FromUTF8("k")
-	lit1114 = abap.FromUTF8("return \"")
-	lit1115 = abap.FromUTF8("func() string")
-	lit1116 = abap.FromUTF8("nil")
-	lit1117 = abap.FromUTF8("switch k {")
-	lit1118 = abap.FromUTF8("case ")
-	lit1119 = abap.FromUTF8(" = caught")
-	lit1120 = abap.FromUTF8("(x)")
-	lit1121 = abap.FromUTF8("func(k int, x *abap.Exception) string")
-	lit1122 = abap.FromUTF8(", \"")
-	lit1123 = abap.FromUTF8("[][]string{")
-	lit1124 = abap.FromUTF8("session.Try(")
-	lit1125 = abap.FromUTF8("case \"")
-	lit1126 = abap.FromUTF8("\":")
-	lit1127 = abap.FromUTF8("default:")
-	lit1128 = abap.FromUTF8("\treturn j")
-	lit1129 = abap.FromUTF8("if j := ")
-	lit1130 = abap.FromUTF8("; j != \"\" {")
-	lit1131 = abap.FromUTF8("\tswitch j {")
-	lit1132 = abap.FromUTF8("abap.Raise(\"")
-	lit1133 = abap.FromUTF8("\", new")
-	lit1134 = abap.FromUTF8("())")
-	lit1135 = abap.FromUTF8("(session")
-	lit1136 = abap.FromUTF8("(session, o")
-	lit1137 = abap.FromUTF8("\to := new")
-	lit1138 = abap.FromUTF8("\tabap.Raise(\"")
-	lit1139 = abap.FromUTF8("\", o)")
-	lit1140 = abap.FromUTF8(": only an instance attribute declared with DATA is compiled yet")
-	lit1141 = abap.FromUTF8("FieldOffset")
-	lit1142 = abap.FromUTF8("FieldLength")
-	lit1143 = abap.FromUTF8(": a component of a data object of type ")
-	lit1144 = abap.FromUTF8(" has no component ")
-	lit1145 = abap.FromUTF8(": offset/length access to a field of type ")
-	lit1146 = abap.FromUTF8(": only a literal, an elementary data object, a function, a call, CONV, EXACT or a template is compiled as a part yet")
-	lit1147 = abap.FromUTF8("value of ")
-	lit1148 = abap.FromUTF8(": the keyword is not compiled")
-	lit1149 = abap.FromUTF8("Dynamic")
-	lit1150 = abap.FromUTF8("Dash")
-	lit1151 = abap.FromUTF8(": only a data object in parentheses is compiled yet")
-	lit1152 = abap.FromUTF8("width")
-	lit1153 = abap.FromUTF8("exponent")
-	lit1154 = abap.FromUTF8(": only a keyword, a literal, a data object, a call, CONV or EXACT is compiled yet")
-	lit1155 = abap.FromUTF8("operand of && ")
-	lit1156 = abap.FromUTF8(": only a literal, a data object, a function, a call or a template is compiled yet")
-	lit1157 = abap.FromUTF8("bit_set")
-	lit1158 = abap.FromUTF8("bit")
-	lit1159 = abap.FromUTF8("boolx")
-	lit1160 = abap.FromUTF8(": an argument that is not a data object is not compiled yet")
-	lit1161 = abap.FromUTF8(": an argument that is not elementary is not compiled here")
-	lit1162 = abap.FromUTF8(": only variables, components and their subfields are compiled as operands yet")
-	lit1163 = abap.FromUTF8(": not compiled as an operand yet")
-	lit1164 = abap.FromUTF8("* / DIV MOD")
-	lit1165 = abap.FromUTF8("+ -")
-	lit1166 = abap.FromUTF8(": a bit expression without an operand")
-	lit1167 = abap.FromUTF8(": only operands of type x or xstring are compiled in a bit expression")
-	lit1168 = abap.FromUTF8(": not compiled as an operand of a bit expression yet")
-	lit1169 = abap.FromUTF8(": only BIT-AND, BIT-OR, BIT-XOR and BIT-NOT are compiled in a bit expression")
-	lit1170 = abap.FromUTF8("bit_not")
-	lit1171 = abap.FromUTF8("IMPORTING")
-	lit1172 = abap.FromUTF8("MethodParamOptional")
-	lit1173 = abap.FromUTF8(": only a parameter passed by reference, without OPTIONAL, DEFAULT or PREFERRED PARAMETER, is compiled yet")
-	lit1174 = abap.FromUTF8("bo")
-	lit1175 = abap.FromUTF8("abap.BitPad(")
-	lit1176 = abap.FromUTF8("abap.BitNot(")
-	lit1177 = abap.FromUTF8("abap.BitAnd(")
-	lit1178 = abap.FromUTF8("abap.BitOr(")
-	lit1179 = abap.FromUTF8("abap.BitXor(")
-	lit1180 = abap.FromUTF8("bit expression of kind ")
-	lit1181 = abap.FromUTF8("subfield or function not computed before its use")
-	lit1182 = abap.FromUTF8("abap.Ref[")
-	lit1183 = abap.FromUTF8("abap.MustEmbed(")
-	lit1184 = abap.FromUTF8("tp")
-	lit1185 = abap.FromUTF8("abap.MustJoin(")
-	lit1186 = abap.FromUTF8("; ")
-	lit1187 = abap.FromUTF8("func() string { ")
-	lit1188 = abap.FromUTF8("; return ")
-	lit1189 = abap.FromUTF8(" }()")
-	lit1190 = abap.FromUTF8("abap.MustEmbedCalculated(session, ")
-	lit1191 = abap.FromUTF8("ev")
-	lit1192 = abap.FromUTF8("abap.MustEmbedWith(session, ")
-	lit1193 = abap.FromUTF8(", abap.Setting(")
-	lit1194 = abap.FromUTF8(", abap.TemplateSetting{Option: ")
-	lit1195 = abap.FromUTF8(", abap.Setting(abap.OptionTargetLength, ")
-	lit1196 = abap.FromUTF8(", abap.Setting(abap.OptionTargetLength, abap.AlphaTargetLength(")
-	lit1197 = abap.FromUTF8("T))")
-	lit1198 = abap.FromUTF8("abap.MixedSep")
-	lit1199 = abap.FromUTF8("abap.MixedDefault")
-	lit1200 = abap.FromUTF8("abap.Blank")
-	lit1201 = abap.FromUTF8("abap.ContainsSub")
-	lit1202 = abap.FromUTF8("abap.FindOffset")
-	lit1203 = abap.FromUTF8("fa")
-	lit1204 = abap.FromUTF8(" := abap.MustCalculate[")
-	lit1205 = abap.FromUTF8("high")
-	lit1206 = abap.FromUTF8("low")
-	lit1207 = abap.FromUTF8("occ")
-	lit1208 = abap.FromUTF8("min")
-	lit1209 = abap.FromUTF8("max")
-	lit1210 = abap.FromUTF8("places")
-	lit1211 = abap.FromUTF8("circular")
-	lit1212 = abap.FromUTF8("format")
-	lit1213 = abap.FromUTF8("days")
-	lit1214 = abap.FromUTF8("hours")
-	lit1215 = abap.FromUTF8("val1")
-	lit1216 = abap.FromUTF8("val2")
-	lit1217 = abap.FromUTF8("val3")
-	lit1218 = abap.FromUTF8("val4")
-	lit1219 = abap.FromUTF8("val5")
-	lit1220 = abap.FromUTF8("val6")
-	lit1221 = abap.FromUTF8("val7")
-	lit1222 = abap.FromUTF8("val8")
-	lit1223 = abap.FromUTF8("val9")
-	lit1224 = abap.FromUTF8("start")
-	lit1225 = abap.FromUTF8("abap.ContainsStart")
-	lit1226 = abap.FromUTF8("end")
-	lit1227 = abap.FromUTF8("abap.ContainsEnd")
-	lit1228 = abap.FromUTF8("del")
-	lit1229 = abap.FromUTF8("from")
-	lit1230 = abap.FromUTF8("to")
-	lit1231 = abap.FromUTF8(" == \"\"")
-	lit1232 = abap.FromUTF8("abap.CaseArgument(")
-	lit1233 = abap.FromUTF8("_any_not_of")
-	lit1234 = abap.FromUTF8("abap.FindAnyNotOf")
-	lit1235 = abap.FromUTF8("_any_of")
-	lit1236 = abap.FromUTF8("abap.FindAnyOf")
-	lit1237 = abap.FromUTF8("abap.FindEnd")
-	lit1238 = abap.FromUTF8("abap.MustFindOf(")
-	lit1239 = abap.FromUTF8("abap.MustCountOf(")
-	lit1240 = abap.FromUTF8("abap.MustDistance(")
-	lit1241 = abap.FromUTF8("abap.MustBitSet(")
-	lit1242 = abap.FromUTF8("abap.MustBoolx(")
-	lit1243 = abap.FromUTF8("abap.MustUtclongAdd(")
-	lit1244 = abap.FromUTF8("abap.UtclongDiff(")
-	lit1245 = abap.FromUTF8("abap.UtclongCurrent()")
-	lit1246 = abap.FromUTF8("abap.CMax(")
-	lit1247 = abap.FromUTF8("abap.CMin(")
-	lit1248 = abap.FromUTF8("abap.ToUpper(")
-	lit1249 = abap.FromUTF8("abap.ToLower(")
-	lit1250 = abap.FromUTF8("abap.MustToMixed(")
-	lit1251 = abap.FromUTF8("abap.MustFromMixed(")
-	lit1252 = abap.FromUTF8("abap.MustSubstring(")
-	lit1253 = abap.FromUTF8("abap.MustSubstringSearch(abap.SubstringFrom, ")
-	lit1254 = abap.FromUTF8("abap.MustSubstringSearch(abap.SubstringAfter, ")
-	lit1255 = abap.FromUTF8("abap.MustSubstringSearch(abap.SubstringBefore, ")
-	lit1256 = abap.FromUTF8("abap.MustSubstringSearch(abap.SubstringTo, ")
-	lit1257 = abap.FromUTF8("abap.MustRepeat(")
-	lit1258 = abap.FromUTF8("abap.MustEscape(")
-	lit1259 = abap.FromUTF8("abap.Reverse(")
-	lit1260 = abap.FromUTF8("abap.MustInsert(")
-	lit1261 = abap.FromUTF8("abap.Condense(")
-	lit1262 = abap.FromUTF8("abap.TranslateFunction(")
-	lit1263 = abap.FromUTF8("abap.MustSegment(")
-	lit1264 = abap.FromUTF8("abap.MustContains(")
-	lit1265 = abap.FromUTF8("abap.MustShiftCircular(")
-	lit1266 = abap.FromUTF8("abap.MustShiftPlaces(")
-	lit1267 = abap.FromUTF8("abap.ShiftSub(")
-	lit1268 = abap.FromUTF8(", abap.Blank, ")
-	lit1269 = abap.FromUTF8("abap.MustReplaceSub(")
-	lit1270 = abap.FromUTF8("abap.MustReplaceAt(")
-	lit1271 = abap.FromUTF8("func() ")
-	lit1272 = abap.FromUTF8(" { ")
-	lit1273 = abap.FromUTF8("sa")
-	lit1274 = abap.FromUTF8("==")
-	lit1275 = abap.FromUTF8("!=")
-	lit1276 = abap.FromUTF8("func() bool { ")
-	lit1277 = abap.FromUTF8(" loop")
-	lit1278 = abap.FromUTF8("break block")
-	lit1279 = abap.FromUTF8("\treturn \"\"")
-	lit1280 = abap.FromUTF8(": only an integer or a variable is compiled as offset or length yet")
-	lit1281 = abap.FromUTF8("align")
-	lit1282 = abap.FromUTF8("LEFT")
-	lit1283 = abap.FromUTF8("2")
-	lit1284 = abap.FromUTF8("CENTER")
-	lit1285 = abap.FromUTF8("3")
-	lit1286 = abap.FromUTF8("RAW")
-	lit1287 = abap.FromUTF8("UPPER")
-	lit1288 = abap.FromUTF8("LOWER")
-	lit1289 = abap.FromUTF8("LEFTPLUS")
-	lit1290 = abap.FromUTF8("LEFTSPACE")
-	lit1291 = abap.FromUTF8("4")
-	lit1292 = abap.FromUTF8("RIGHTPLUS")
-	lit1293 = abap.FromUTF8("5")
-	lit1294 = abap.FromUTF8("RIGHTSPACE")
-	lit1295 = abap.FromUTF8("6")
-	lit1296 = abap.FromUTF8("zero")
-	lit1297 = abap.FromUTF8("xsd")
-	lit1298 = abap.FromUTF8("YES")
-	lit1299 = abap.FromUTF8("NO")
-	lit1300 = abap.FromUTF8("style")
-	lit1301 = abap.FromUTF8("SIMPLE")
-	lit1302 = abap.FromUTF8("SIGN_AS_POSTFIX")
-	lit1303 = abap.FromUTF8("SCALE_PRESERVING")
-	lit1304 = abap.FromUTF8("SCIENTIFIC")
-	lit1305 = abap.FromUTF8("SCIENTIFIC_WITH_LEADING_ZERO")
-	lit1306 = abap.FromUTF8("SCALE_PRESERVING_SCIENTIFIC")
-	lit1307 = abap.FromUTF8("ENGINEERING")
-	lit1308 = abap.FromUTF8("alpha")
-	lit1309 = abap.FromUTF8("OUT")
-	lit1310 = abap.FromUTF8("number")
-	lit1311 = abap.FromUTF8("USER")
-	lit1312 = abap.FromUTF8("ENVIRONMENT")
-	lit1313 = abap.FromUTF8("date")
-	lit1314 = abap.FromUTF8("ISO")
-	lit1315 = abap.FromUTF8("time")
-	lit1316 = abap.FromUTF8("timestamp")
-	lit1317 = abap.FromUTF8("SPACE")
-	lit1318 = abap.FromUTF8(": method calls are not compiled in arithmetic expressions yet")
-	lit1319 = abap.FromUTF8("( ) of")
-	lit1320 = abap.FromUTF8("base")
-	lit1321 = abap.FromUTF8("abap.OptionXSD")
-	lit1322 = abap.FromUTF8("pad")
-	lit1323 = abap.FromUTF8("currency")
-	lit1324 = abap.FromUTF8("country")
-	lit1325 = abap.FromUTF8("timezone")
-	lit1326 = abap.FromUTF8("abap.Option")
-	lit1327 = abap.FromUTF8("format option ")
-	lit1328 = abap.FromUTF8("dec")
-	lit1329 = abap.FromUTF8(": only val with dec or prec is compiled yet")
-	lit1330 = abap.FromUTF8("mode")
+	lit609 = abap.FromUTF8("abap.Must(abap.ConvTextP(")
+	lit610 = abap.FromUTF8(", abap.TypeString, ")
+	lit611 = abap.FromUTF8("))")
+	lit612 = abap.FromUTF8("move")
+	lit613 = abap.FromUTF8("concat_lines")
+	lit614 = abap.FromUTF8("TargetField")
+	lit615 = abap.FromUTF8(": only a variable, a component or a subfield is compiled as target yet")
+	lit616 = abap.FromUTF8(": a bit expression is compiled only as the source of = yet")
+	lit617 = abap.FromUTF8("StringTemplate")
+	lit618 = abap.FromUTF8("BOOLC")
+	lit619 = abap.FromUTF8("XSDBOOL")
+	lit620 = abap.FromUTF8("FieldChain")
+	lit621 = abap.FromUTF8("BOOLX")
+	lit622 = abap.FromUTF8(": only a literal, a variable, a component or a subfield is compiled yet")
+	lit623 = abap.FromUTF8("SourceField")
+	lit624 = abap.FromUTF8(": only a table variable or a table component is compiled as the table yet")
+	lit625 = abap.FromUTF8(": a row of another type than the row type of the table is not compiled yet")
+	lit626 = abap.FromUTF8(": a work area of another type than the row type of the table is not compiled yet")
+	lit627 = abap.FromUTF8(": an index of another type than i is not compiled yet")
+	lit628 = abap.FromUTF8(": an operand of another type than string is not compiled here yet")
+	lit629 = abap.FromUTF8(": only a standard table of string is compiled here yet")
+	lit630 = abap.FromUTF8("ArithOperator")
+	lit631 = abap.FromUTF8("SY-TABIX")
+	lit632 = abap.FromUTF8("SY-DATUM")
+	lit633 = abap.FromUTF8("SY-UZEIT")
+	lit634 = abap.FromUTF8("SY-LANGU")
+	lit635 = abap.FromUTF8("SY-MANDT")
+	lit636 = abap.FromUTF8(": variable not found")
+	lit637 = abap.FromUTF8(": only a reference variable declared with DATA, or me in an instance constructor, is compiled here yet")
+	lit638 = abap.FromUTF8("me")
+	lit639 = abap.FromUTF8(",")
+	lit640 = abap.FromUTF8("read_only")
+	lit641 = abap.FromUTF8("changing")
+	lit642 = abap.FromUTF8("abap_true")
+	lit643 = abap.FromUTF8("abap_on")
+	lit644 = abap.FromUTF8("abap_false")
+	lit645 = abap.FromUTF8("abap_off")
+	lit646 = abap.FromUTF8("space")
+	lit647 = abap.FromUTF8("abap_undefined")
+	lit648 = abap.FromUTF8(": only a constant of the procedure, or one that is a literal of its own type, is compiled yet")
+	lit649 = abap.FromUTF8(": an attribute is compiled only as an instance attribute through a reference, ref->attr, yet")
+	lit650 = abap.FromUTF8(": only variables declared with DATA or as parameters, and constants, are compiled yet, not built-in data objects")
+	lit651 = abap.FromUTF8(": a structure is compiled only as a whole in moves and CLEAR yet")
+	lit652 = abap.FromUTF8(": a structure with components of other than elementary types is not compiled yet")
+	lit653 = abap.FromUTF8(": type ")
+	lit654 = abap.FromUTF8(": a table is compiled only as a whole in moves and CLEAR yet")
+	lit655 = abap.FromUTF8(": a reference is compiled only as the target of CATCH ... INTO and before -> yet")
+	lit656 = abap.FromUTF8("other")
+	lit657 = abap.FromUTF8(" is not compiled yet, only elementary types")
+	lit658 = abap.FromUTF8("ConcatenatedConstant")
+	lit659 = abap.FromUTF8("ConstantString")
+	lit660 = abap.FromUTF8("'")
+	lit661 = abap.FromUTF8("''")
+	lit662 = abap.FromUTF8("``")
+	lit663 = abap.FromUTF8("`")
+	lit664 = abap.FromUTF8("Integer")
+	lit665 = abap.FromUTF8(": this literal is not compiled yet")
+	lit666 = abap.FromUTF8("assignment of")
+	lit667 = abap.FromUTF8(": only elementary fields are compiled in a multiple assignment yet")
+	lit668 = abap.FromUTF8("binary")
+	lit669 = abap.FromUTF8("Compare")
+	lit670 = abap.FromUTF8("CondSub")
+	lit671 = abap.FromUTF8("AND")
+	lit672 = abap.FromUTF8("OR")
+	lit673 = abap.FromUTF8("EQUIV")
+	lit674 = abap.FromUTF8(": unexpected ")
+	lit675 = abap.FromUTF8(": malformed logical expression")
+	lit676 = abap.FromUTF8(": malformed parenthesized condition")
+	lit677 = abap.FromUTF8("and")
+	lit678 = abap.FromUTF8("or")
+	lit679 = abap.FromUTF8("equiv")
+	lit680 = abap.FromUTF8("CX_ROOT")
+	lit681 = abap.FromUTF8(": only references to global exception classes are compiled yet")
+	lit682 = abap.FromUTF8(": only methods defined in a global class itself are compiled yet")
+	lit683 = abap.FromUTF8("CLASS")
+	lit684 = abap.FromUTF8("METHODS")
+	lit685 = abap.FromUTF8(": only static methods are compiled yet")
+	lit686 = abap.FromUTF8(": no actual parameter for ")
+	lit687 = abap.FromUTF8(", which is not compiled yet")
+	lit688 = abap.FromUTF8(": only a variable is compiled as the actual parameter of ")
+	lit689 = abap.FromUTF8(" yet")
+	lit690 = abap.FromUTF8(": only an actual parameter of the type of ")
+	lit691 = abap.FromUTF8(": a component of a structure that is also a CHANGING actual parameter is not compiled yet")
+	lit692 = abap.FromUTF8("abs")
+	lit693 = abap.FromUTF8("sign")
+	lit694 = abap.FromUTF8("ceil")
+	lit695 = abap.FromUTF8("floor")
+	lit696 = abap.FromUTF8("trunc")
+	lit697 = abap.FromUTF8("frac")
+	lit698 = abap.FromUTF8("ipow")
+	lit699 = abap.FromUTF8("strlen")
+	lit700 = abap.FromUTF8("numofchar")
+	lit701 = abap.FromUTF8("charlen")
+	lit702 = abap.FromUTF8("xstrlen")
+	lit703 = abap.FromUTF8("lines")
+	lit704 = abap.FromUTF8("round")
+	lit705 = abap.FromUTF8("rescale")
+	lit706 = abap.FromUTF8("nmax")
+	lit707 = abap.FromUTF8("nmin")
+	lit708 = abap.FromUTF8(": this call is not compiled yet")
+	lit709 = abap.FromUTF8(": a method without a RETURNING parameter has no value")
+	lit710 = abap.FromUTF8("comparison of")
+	lit711 = abap.FromUTF8("UNWIND")
+	lit712 = abap.FromUTF8("CATCH BEFORE UNWIND is not compiled yet")
+	lit713 = abap.FromUTF8("CATCH ... INTO ")
+	lit714 = abap.FromUTF8(": only a reference to the one class caught, which has no subclasses, is compiled yet")
+	lit715 = abap.FromUTF8(": only a reference variable is compiled as the target yet")
+	lit716 = abap.FromUTF8("lit")
+	lit717 = abap.FromUTF8("function")
+	lit718 = abap.FromUTF8("conversion")
+	lit719 = abap.FromUTF8("bit_expression")
+	lit720 = abap.FromUTF8("fn")
+	lit721 = abap.FromUTF8("MustValueOf")
+	lit722 = abap.FromUTF8("res")
+	lit723 = abap.FromUTF8("MustCaseValue")
+	lit724 = abap.FromUTF8("T, ")
+	lit725 = abap.FromUTF8(" := abap.")
+	lit726 = abap.FromUTF8("_, _ = ")
+	lit727 = abap.FromUTF8("abap.Substring(")
+	lit728 = abap.FromUTF8("ca")
+	lit729 = abap.FromUTF8(" := abap.MustCalculate[int32](")
+	lit730 = abap.FromUTF8(", abap.TypeI)")
+	lit731 = abap.FromUTF8("unary")
+	lit732 = abap.FromUTF8("argument")
+	lit733 = abap.FromUTF8("list.Write(")
+	lit734 = abap.FromUTF8("\"\"")
+	lit735 = abap.FromUTF8("out.Write(")
+	lit736 = abap.FromUTF8("abap.TableAppend(")
+	lit737 = abap.FromUTF8("session.Sy.Subrc = abap.TableInsert(")
+	lit738 = abap.FromUTF8("rc, err := abap.TableModify(")
+	lit739 = abap.FromUTF8("rc, err := abap.TableDelete(")
+	lit740 = abap.FromUTF8("\tif err != nil {")
+	lit741 = abap.FromUTF8("\t\tpanic(err)")
+	lit742 = abap.FromUTF8("\t}")
+	lit743 = abap.FromUTF8("\tsession.Sy.Subrc = rc")
+	lit744 = abap.FromUTF8("session.Sy.Subrc = abap.SplitIntoTable(")
+	lit745 = abap.FromUTF8(" = abap.ConcatLinesOf(")
+	lit746 = abap.FromUTF8("session.Sy.Subrc = abap.SetCountry(session, ")
+	lit747 = abap.FromUTF8("abap.UpperCase(")
+	lit748 = abap.FromUTF8("abap.LowerCase(")
+	lit749 = abap.FromUTF8("abap.IntArgument{}")
+	lit750 = abap.FromUTF8("abap.MustSetBit(&session.Sy, ")
+	lit751 = abap.FromUTF8("abap.TypeI, abap.MustGetBit(&session.Sy, ")
+	lit752 = abap.FromUTF8("session.Sy.Subrc = abap.OpenDataset(session, ")
+	lit753 = abap.FromUTF8(", true)")
+	lit754 = abap.FromUTF8(", false)")
+	lit755 = abap.FromUTF8("session.Sy.Subrc = abap.ReadDataset(session, ")
+	lit756 = abap.FromUTF8(", &")
+	lit757 = abap.FromUTF8("abap.TransferDataset(session, ")
+	lit758 = abap.FromUTF8("session.Sy.Subrc = 0")
+	lit759 = abap.FromUTF8("abap.CloseDataset(session, ")
+	lit760 = abap.FromUTF8("abap.MustClearWith(")
+	lit761 = abap.FromUTF8(").(string)")
+	lit762 = abap.FromUTF8("abap.Assert(")
+	lit763 = abap.FromUTF8("pass := int32(1); ; pass++")
+	lit764 = abap.FromUTF8("abap.MustCalculate[int32](")
+	lit765 = abap.FromUTF8("abap.MustStatementInteger(")
+	lit766 = abap.FromUTF8("times := ")
+	lit767 = abap.FromUTF8("pass := int32(1); pass > 0 && pass <= times; pass++")
+	lit768 = abap.FromUTF8("if !")
+	lit769 = abap.FromUTF8("\tbreak")
+	lit770 = abap.FromUTF8("return abap.Retry")
+	lit771 = abap.FromUTF8(" is not emitted")
+	lit772 = abap.FromUTF8("SY")
+	lit773 = abap.FromUTF8("AttributeName")
+	lit774 = abap.FromUTF8("ComponentName")
+	lit775 = abap.FromUTF8("NOT")
+	lit776 = abap.FromUTF8("BIT-AND")
+	lit777 = abap.FromUTF8("BIT-OR")
+	lit778 = abap.FromUTF8("BIT-XOR")
+	lit779 = abap.FromUTF8("StringTemplateSource")
+	lit780 = abap.FromUTF8("embedded expression")
+	lit781 = abap.FromUTF8("StringTemplateFormatting")
+	lit782 = abap.FromUTF8(": no condition")
+	lit783 = abap.FromUTF8("truth")
+	lit784 = abap.FromUTF8("&&")
+	lit785 = abap.FromUTF8("&")
+	lit786 = abap.FromUTF8("operand of &&")
+	lit787 = abap.FromUTF8("A")
+	lit788 = abap.FromUTF8("Z")
+	lit789 = abap.FromUTF8("SY-INDEX")
+	lit790 = abap.FromUTF8("SY-SUBRC")
+	lit791 = abap.FromUTF8("SY-FDPOS")
+	lit792 = abap.FromUTF8("to_upper")
+	lit793 = abap.FromUTF8("to_lower")
+	lit794 = abap.FromUTF8("to_mixed")
+	lit795 = abap.FromUTF8("from_mixed")
+	lit796 = abap.FromUTF8("cmax")
+	lit797 = abap.FromUTF8("cmin")
+	lit798 = abap.FromUTF8("distance")
+	lit799 = abap.FromUTF8("substring_from")
+	lit800 = abap.FromUTF8("substring_after")
+	lit801 = abap.FromUTF8("substring_before")
+	lit802 = abap.FromUTF8("substring_to")
+	lit803 = abap.FromUTF8("repeat")
+	lit804 = abap.FromUTF8("reverse")
+	lit805 = abap.FromUTF8("shift_left")
+	lit806 = abap.FromUTF8("shift_right")
+	lit807 = abap.FromUTF8("translate")
+	lit808 = abap.FromUTF8("segment")
+	lit809 = abap.FromUTF8("find_end")
+	lit810 = abap.FromUTF8("find_any_of")
+	lit811 = abap.FromUTF8("find_any_not_of")
+	lit812 = abap.FromUTF8("count_any_of")
+	lit813 = abap.FromUTF8("count_any_not_of")
+	lit814 = abap.FromUTF8("escape")
+	lit815 = abap.FromUTF8("utclong_add")
+	lit816 = abap.FromUTF8("utclong_diff")
+	lit817 = abap.FromUTF8("utclong_current")
+	lit818 = abap.FromUTF8("( ): a method of the same name hides the built-in function; not compiled yet")
+	lit819 = abap.FromUTF8(" val ")
+	lit820 = abap.FromUTF8(" val sub ")
+	lit821 = abap.FromUTF8(" off len occ ")
+	lit822 = abap.FromUTF8(" off len ")
+	lit823 = abap.FromUTF8(" format ")
+	lit824 = abap.FromUTF8("contains")
+	lit825 = abap.FromUTF8("contains_any_of")
+	lit826 = abap.FromUTF8("contains_any_not_of")
+	lit827 = abap.FromUTF8(" val sub start end ")
+	lit828 = abap.FromUTF8(" val sub with ")
+	lit829 = abap.FromUTF8(" val sep ")
+	lit830 = abap.FromUTF8(" min ")
+	lit831 = abap.FromUTF8(" val1 val2 val3 val4 val5 val6 val7 val8 val9 ")
+	lit832 = abap.FromUTF8(" val1 val2 ")
+	lit833 = abap.FromUTF8(" max ")
+	lit834 = abap.FromUTF8(" occ len ")
+	lit835 = abap.FromUTF8(" occ ")
+	lit836 = abap.FromUTF8(" off ")
+	lit837 = abap.FromUTF8(" val del from to ")
+	lit838 = abap.FromUTF8(" places circular ")
+	lit839 = abap.FromUTF8(" val from to ")
+	lit840 = abap.FromUTF8(" val sep space ")
+	lit841 = abap.FromUTF8(" index ")
+	lit842 = abap.FromUTF8(" days hours minutes seconds ")
+	lit843 = abap.FromUTF8(" high low ")
+	lit844 = abap.FromUTF8(" case ")
+	lit845 = abap.FromUTF8(": a call of a built-in function without arguments")
+	lit846 = abap.FromUTF8("val")
+	lit847 = abap.FromUTF8(": the parameter ")
+	lit848 = abap.FromUTF8(" sub ")
+	lit849 = abap.FromUTF8(" len ")
+	lit850 = abap.FromUTF8(": sub together with off or len is not compiled")
+	lit851 = abap.FromUTF8("minutes")
+	lit852 = abap.FromUTF8("seconds")
+	lit853 = abap.FromUTF8(": a time stamp of type ")
+	lit854 = abap.FromUTF8(": an operand of another type than c, n, d, t or string is not compiled here")
+	lit855 = abap.FromUTF8("bool")
+	lit856 = abap.FromUTF8("CONV")
+	lit857 = abap.FromUTF8("EXACT")
+	lit858 = abap.FromUTF8("TypeNameOrInfer")
+	lit859 = abap.FromUTF8("( ")
+	lit860 = abap.FromUTF8(" )")
+	lit861 = abap.FromUTF8(" of a data object or an arithmetic expression into an elementary type is compiled yet")
+	lit862 = abap.FromUTF8("ConvBody")
+	lit863 = abap.FromUTF8("EXACT_CALCULATION")
+	lit864 = abap.FromUTF8(" of")
+	lit865 = abap.FromUTF8(": only a ")
+	lit866 = abap.FromUTF8(" of a compatible type is compiled as the source of a ")
+	lit867 = abap.FromUTF8("DATA")
+	lit868 = abap.FromUTF8("FINAL")
+	lit869 = abap.FromUTF8(": only DATA( ) and FINAL( ) are compiled as an inline declaration yet")
+	lit870 = abap.FromUTF8(": not compiled in an arithmetic expression yet")
+	lit871 = abap.FromUTF8(": unexpected parentheses")
+	lit872 = abap.FromUTF8("DIV")
+	lit873 = abap.FromUTF8("MOD")
+	lit874 = abap.FromUTF8("**")
+	lit875 = abap.FromUTF8("operator")
+	lit876 = abap.FromUTF8("malformed arithmetic expression")
+	lit877 = abap.FromUTF8("MethodDef")
+	lit878 = abap.FromUTF8("ClassDefinition")
+	lit879 = abap.FromUTF8("sorted")
+	lit880 = abap.FromUTF8(": a text symbol is not compiled yet")
+	lit881 = abap.FromUTF8("2147483648")
+	lit882 = abap.FromUTF8("2147483647")
+	lit883 = abap.FromUTF8("operand of &&=")
+	lit884 = abap.FromUTF8("concat_lines_of")
+	lit885 = abap.FromUTF8("sep")
+	lit886 = abap.FromUTF8(": only concat_lines_of( table = itab sep = sep ) is compiled yet")
+	lit887 = abap.FromUTF8(": concat_lines_of( ) is compiled only as the source of a move to a string yet")
+	lit888 = abap.FromUTF8("MOVE EXACT of")
+	lit889 = abap.FromUTF8(": only MOVE EXACT of a data object into an elementary type is compiled yet")
+	lit890 = abap.FromUTF8("COMPUTE EXACT of")
+	lit891 = abap.FromUTF8("|{")
+	lit892 = abap.FromUTF8("}|")
+	lit893 = abap.FromUTF8("BETWEEN")
+	lit894 = abap.FromUTF8("INITIAL")
+	lit895 = abap.FromUTF8("CompareOperator")
+	lit896 = abap.FromUTF8("EQ")
+	lit897 = abap.FromUTF8("<>")
+	lit898 = abap.FromUTF8("NE")
+	lit899 = abap.FromUTF8("><")
+	lit900 = abap.FromUTF8("<")
+	lit901 = abap.FromUTF8("LT")
+	lit902 = abap.FromUTF8(">")
+	lit903 = abap.FromUTF8("GT")
+	lit904 = abap.FromUTF8("<=")
+	lit905 = abap.FromUTF8("LE")
+	lit906 = abap.FromUTF8("=<")
+	lit907 = abap.FromUTF8(">=")
+	lit908 = abap.FromUTF8("GE")
+	lit909 = abap.FromUTF8("CO")
+	lit910 = abap.FromUTF8("CN")
+	lit911 = abap.FromUTF8("CA")
+	lit912 = abap.FromUTF8("NA")
+	lit913 = abap.FromUTF8("CS")
+	lit914 = abap.FromUTF8("NS")
+	lit915 = abap.FromUTF8("CP")
+	lit916 = abap.FromUTF8("NP")
+	lit917 = abap.FromUTF8("BYTE-CO")
+	lit918 = abap.FromUTF8("BYTE-CN")
+	lit919 = abap.FromUTF8("BYTE-CA")
+	lit920 = abap.FromUTF8("BYTE-NA")
+	lit921 = abap.FromUTF8("BYTE-CS")
+	lit922 = abap.FromUTF8("BYTE-NS")
+	lit923 = abap.FromUTF8("O")
+	lit924 = abap.FromUTF8("M")
+	lit925 = abap.FromUTF8(": the operator ")
+	lit926 = abap.FromUTF8("between_calc")
+	lit927 = abap.FromUTF8("initial")
+	lit928 = abap.FromUTF8(": IS INITIAL of a structure or a table is not compiled yet")
+	lit929 = abap.FromUTF8(": a predicative method call is not compiled yet")
+	lit930 = abap.FromUTF8("predicate")
+	lit931 = abap.FromUTF8(": only comparisons with = <> < > <= >= and BETWEEN, and IS INITIAL, are compiled yet, not IN or other predicates")
+	lit932 = abap.FromUTF8("not")
+	lit933 = abap.FromUTF8(": only an attribute of an elementary type is compiled yet")
+	lit934 = abap.FromUTF8("ClassImplementation")
+	lit935 = abap.FromUTF8("MethodDefImporting")
+	lit936 = abap.FromUTF8("MethodDefChanging")
+	lit937 = abap.FromUTF8("MethodDefReturning")
+	lit938 = abap.FromUTF8("MethodParamName")
+	lit939 = abap.FromUTF8(": only IMPORTING, CHANGING and RETURNING are compiled yet")
+	lit940 = abap.FromUTF8(": only a literal, a constant, a variable, a component, a template or a chain of && is compiled as an actual parameter yet")
+	lit941 = abap.FromUTF8("sqrt")
+	lit942 = abap.FromUTF8("exp")
+	lit943 = abap.FromUTF8("log")
+	lit944 = abap.FromUTF8("log10")
+	lit945 = abap.FromUTF8("sin")
+	lit946 = abap.FromUTF8("cos")
+	lit947 = abap.FromUTF8("tan")
+	lit948 = abap.FromUTF8("asin")
+	lit949 = abap.FromUTF8("acos")
+	lit950 = abap.FromUTF8("atan")
+	lit951 = abap.FromUTF8("sinh")
+	lit952 = abap.FromUTF8("cosh")
+	lit953 = abap.FromUTF8("tanh")
+	lit954 = abap.FromUTF8(": only actual parameters for EXPORTING and CHANGING are compiled yet")
+	lit955 = abap.FromUTF8("MethodParameters")
+	lit956 = abap.FromUTF8("EXPORTING")
+	lit957 = abap.FromUTF8("CHANGING")
+	lit958 = abap.FromUTF8("ParameterListT")
+	lit959 = abap.FromUTF8(": not a function of a data object")
+	lit960 = abap.FromUTF8("CATCH ")
+	lit961 = abap.FromUTF8(": only global exception classes are compiled yet")
+	lit962 = abap.FromUTF8("bn")
+	lit963 = abap.FromUTF8("bx")
+	lit964 = abap.FromUTF8(" := abap.BitLength(")
+	lit965 = abap.FromUTF8("Exact")
+	lit966 = abap.FromUTF8("abap.Must(")
+	lit967 = abap.FromUTF8("abap.MustConvert")
+	lit968 = abap.FromUTF8("abap.MustCalculate")
+	lit969 = abap.FromUTF8("cv")
+	lit970 = abap.FromUTF8("abap.Operand(")
+	lit971 = abap.FromUTF8("abap.Strlen(")
+	lit972 = abap.FromUTF8("abap.Operand(abap.TypeI, abap.Numofchar(")
+	lit973 = abap.FromUTF8("abap.Operand(abap.TypeI, abap.Charlen(")
+	lit974 = abap.FromUTF8("abap.Operand(abap.TypeI, abap.Xstrlen(")
+	lit975 = abap.FromUTF8("abap.Operand(abap.TypeI, abap.Lines(")
+	lit976 = abap.FromUTF8("OpAdd")
+	lit977 = abap.FromUTF8("OpSubtract")
+	lit978 = abap.FromUTF8("OpMultiply")
+	lit979 = abap.FromUTF8("OpDivide")
+	lit980 = abap.FromUTF8("OpDiv")
+	lit981 = abap.FromUTF8("OpMod")
+	lit982 = abap.FromUTF8("OpPower")
+	lit983 = abap.FromUTF8("operator ")
+	lit984 = abap.FromUTF8("abap.Binary(abap.")
+	lit985 = abap.FromUTF8("Negate")
+	lit986 = abap.FromUTF8("Abs")
+	lit987 = abap.FromUTF8("Sign")
+	lit988 = abap.FromUTF8("Ceil")
+	lit989 = abap.FromUTF8("Floor")
+	lit990 = abap.FromUTF8("Trunc")
+	lit991 = abap.FromUTF8("Frac")
+	lit992 = abap.FromUTF8("Sqrt")
+	lit993 = abap.FromUTF8("Exp")
+	lit994 = abap.FromUTF8("Log")
+	lit995 = abap.FromUTF8("Log10")
+	lit996 = abap.FromUTF8("Sin")
+	lit997 = abap.FromUTF8("Cos")
+	lit998 = abap.FromUTF8("Tan")
+	lit999 = abap.FromUTF8("Asin")
+	lit1000 = abap.FromUTF8("Acos")
+	lit1001 = abap.FromUTF8("Atan")
+	lit1002 = abap.FromUTF8("Sinh")
+	lit1003 = abap.FromUTF8("Cosh")
+	lit1004 = abap.FromUTF8("Tanh")
+	lit1005 = abap.FromUTF8("function ")
+	lit1006 = abap.FromUTF8("abap.")
+	lit1007 = abap.FromUTF8("abap.Ipow(")
+	lit1008 = abap.FromUTF8("Round")
+	lit1009 = abap.FromUTF8("Rescale")
+	lit1010 = abap.FromUTF8(", nil")
+	lit1011 = abap.FromUTF8("prec")
+	lit1012 = abap.FromUTF8(", true, ")
+	lit1013 = abap.FromUTF8(", false, ")
+	lit1014 = abap.FromUTF8("abap.Nmax(")
+	lit1015 = abap.FromUTF8("abap.Nmin(")
+	lit1016 = abap.FromUTF8("expression ")
+	lit1017 = abap.FromUTF8("abap.MustConvert[int32](")
+	lit1018 = abap.FromUTF8("fc")
+	lit1019 = abap.FromUTF8("abap.MustConvert[string](")
+	lit1020 = abap.FromUTF8(", abap.TypeString)")
+	lit1021 = abap.FromUTF8(" = abap.CopyStruct(")
+	lit1022 = abap.FromUTF8(" = abap.CopyTable(")
+	lit1023 = abap.FromUTF8("abap.To(&")
+	lit1024 = abap.FromUTF8(").Set(")
+	lit1025 = abap.FromUTF8("abap.Truth(")
+	lit1026 = abap.FromUTF8("abap.TableReadIndex(")
+	lit1027 = abap.FromUTF8("abap.TableReadKey(")
+	lit1028 = abap.FromUTF8(", []any{")
+	lit1029 = abap.FromUTF8("})")
+	lit1030 = abap.FromUTF8("\trow, rc := ")
+	lit1031 = abap.FromUTF8("\t_ = row")
+	lit1032 = abap.FromUTF8("\tif rc == 0 {")
+	lit1033 = abap.FromUTF8("abap.TableLoopFrom(")
+	lit1034 = abap.FromUTF8("passed := false")
+	lit1035 = abap.FromUTF8("passed = true")
+	lit1036 = abap.FromUTF8("abap.TableRow(")
+	lit1037 = abap.FromUTF8(", pass)")
+	lit1038 = abap.FromUTF8("if passed {")
+	lit1039 = abap.FromUTF8("\tsession.Sy.Subrc = 0")
+	lit1040 = abap.FromUTF8("} else {")
+	lit1041 = abap.FromUTF8("\tsession.Sy.Subrc = 4")
+	lit1042 = abap.FromUTF8("pass := ")
+	lit1043 = abap.FromUTF8("; pass <= int(abap.Lines(")
+	lit1044 = abap.FromUTF8(")); pass++")
+	lit1045 = abap.FromUTF8(" = abap.Overwrite(")
+	lit1046 = abap.FromUTF8("abap.CondenseStatement(")
+	lit1047 = abap.FromUTF8("abap.TranslateStatement(")
+	lit1048 = abap.FromUTF8("abap.Overlay(&session.Sy, ")
+	lit1049 = abap.FromUTF8(", false, \"\")")
+	lit1050 = abap.FromUTF8("abap.ShiftUpTo(&session.Sy, ")
+	lit1051 = abap.FromUTF8("abap.ShiftDeleting(&session.Sy, ")
+	lit1052 = abap.FromUTF8("abap.ShiftBy(&session.Sy, ")
+	lit1053 = abap.FromUTF8("abap.IntArg(abap.TypeI, ")
+	lit1054 = abap.FromUTF8("abap.IntArg(")
+	lit1055 = abap.FromUTF8("abap.TypeC(1), abap.FromUTF8(abap.TypeID(")
+	lit1056 = abap.FromUTF8("abap.TypeI, abap.MustFieldLength(")
+	lit1057 = abap.FromUTF8("abap.TypeI, abap.FieldDecimals(")
+	lit1058 = abap.FromUTF8("DescribeMove")
+	lit1059 = abap.FromUTF8("(&")
+	lit1060 = abap.FromUTF8("To(func(r string) { ")
+	lit1061 = abap.FromUTF8(" }, ")
+	lit1062 = abap.FromUTF8("jp")
+	lit1063 = abap.FromUTF8("abap.ConcatenateInto(&session.Sy, ")
+	lit1064 = abap.FromUTF8(", []string{")
+	lit1065 = abap.FromUTF8("}, ")
+	lit1066 = abap.FromUTF8("\tjv := ")
+	lit1067 = abap.FromUTF8("\tjs := abap.SplitInto(&session.Sy, jv, ")
+	lit1068 = abap.FromUTF8("js[")
+	lit1069 = abap.FromUTF8("abap.SearchSection{}")
+	lit1070 = abap.FromUTF8("abap.CharArgument(")
+	lit1071 = abap.FromUTF8(", Off: ")
+	lit1072 = abap.FromUTF8(", Len: ")
+	lit1073 = abap.FromUTF8("abap.SearchSection{Given: true")
+	lit1074 = abap.FromUTF8("abap.SearchParams{All: ")
+	lit1075 = abap.FromUTF8(", IgnoreCase: ")
+	lit1076 = abap.FromUTF8(", ByteMode: ")
+	lit1077 = abap.FromUTF8(", Section: ")
+	lit1078 = abap.FromUTF8("abap.FindInto(&session.Sy, ")
+	lit1079 = abap.FromUTF8("sr := ")
+	lit1080 = abap.FromUTF8("\tsr := abap.ReplaceInto(&session.Sy, ")
+	lit1081 = abap.FromUTF8("sr.Value")
+	lit1082 = abap.FromUTF8("abap.ReplaceSectionInto(&session.Sy, ")
+	lit1083 = abap.FromUTF8("sr.Count")
+	lit1084 = abap.FromUTF8("sr.Offset")
+	lit1085 = abap.FromUTF8("sr.Length")
+	lit1086 = abap.FromUTF8("abap.TypeI, ")
+	lit1087 = abap.FromUTF8("\tif sr.Found {")
+	lit1088 = abap.FromUTF8("(abap.CompareFloat(")
+	lit1089 = abap.FromUTF8(") ")
+	lit1090 = abap.FromUTF8(" 0)")
+	lit1091 = abap.FromUTF8("(abap.MustCompare(")
+	lit1092 = abap.FromUTF8("compare_calc")
+	lit1093 = abap.FromUTF8("(abap.MustCompareCalculated(")
+	lit1094 = abap.FromUTF8("abap.MustBetweenCalculated(")
+	lit1095 = abap.FromUTF8("operate")
+	lit1096 = abap.FromUTF8("BYTE-")
+	lit1097 = abap.FromUTF8("Byte")
+	lit1098 = abap.FromUTF8("abap.MustOperate(&session.Sy, abap.Op")
+	lit1099 = abap.FromUTF8("abap.IsInitial(")
+	lit1100 = abap.FromUTF8("!")
+	lit1101 = abap.FromUTF8(" && ")
+	lit1102 = abap.FromUTF8(" || ")
+	lit1103 = abap.FromUTF8(" == ")
+	lit1104 = abap.FromUTF8("condition ")
+	lit1105 = abap.FromUTF8("if ")
+	lit1106 = abap.FromUTF8("} else if ")
+	lit1107 = abap.FromUTF8("Off, ")
+	lit1108 = abap.FromUTF8("Len := int32(")
+	lit1109 = abap.FromUTF8("), int32(")
+	lit1110 = abap.FromUTF8("Len, ")
+	lit1111 = abap.FromUTF8("\tsaved := session.Sy.Index")
+	lit1112 = abap.FromUTF8("\tloop")
+	lit1113 = abap.FromUTF8("\tfor ")
+	lit1114 = abap.FromUTF8("session.Sy.Index = pass")
+	lit1115 = abap.FromUTF8("\tsession.Sy.Index = saved")
+	lit1116 = abap.FromUTF8("EXIT, CONTINUE or CHECK outside a loop")
+	lit1117 = abap.FromUTF8("k")
+	lit1118 = abap.FromUTF8("return \"")
+	lit1119 = abap.FromUTF8("func() string")
+	lit1120 = abap.FromUTF8("nil")
+	lit1121 = abap.FromUTF8("switch k {")
+	lit1122 = abap.FromUTF8("case ")
+	lit1123 = abap.FromUTF8(" = caught")
+	lit1124 = abap.FromUTF8("(x)")
+	lit1125 = abap.FromUTF8("func(k int, x *abap.Exception) string")
+	lit1126 = abap.FromUTF8(", \"")
+	lit1127 = abap.FromUTF8("[][]string{")
+	lit1128 = abap.FromUTF8("session.Try(")
+	lit1129 = abap.FromUTF8("case \"")
+	lit1130 = abap.FromUTF8("\":")
+	lit1131 = abap.FromUTF8("default:")
+	lit1132 = abap.FromUTF8("\treturn j")
+	lit1133 = abap.FromUTF8("if j := ")
+	lit1134 = abap.FromUTF8("; j != \"\" {")
+	lit1135 = abap.FromUTF8("\tswitch j {")
+	lit1136 = abap.FromUTF8("abap.Raise(\"")
+	lit1137 = abap.FromUTF8("\", new")
+	lit1138 = abap.FromUTF8("())")
+	lit1139 = abap.FromUTF8("(session")
+	lit1140 = abap.FromUTF8("(session, o")
+	lit1141 = abap.FromUTF8("\to := new")
+	lit1142 = abap.FromUTF8("\tabap.Raise(\"")
+	lit1143 = abap.FromUTF8("\", o)")
+	lit1144 = abap.FromUTF8(": only an instance attribute declared with DATA is compiled yet")
+	lit1145 = abap.FromUTF8("FieldOffset")
+	lit1146 = abap.FromUTF8("FieldLength")
+	lit1147 = abap.FromUTF8(": a component of a data object of type ")
+	lit1148 = abap.FromUTF8(" has no component ")
+	lit1149 = abap.FromUTF8(": offset/length access to a field of type ")
+	lit1150 = abap.FromUTF8(": only a literal, an elementary data object, a function, a call, CONV, EXACT or a template is compiled as a part yet")
+	lit1151 = abap.FromUTF8("value of ")
+	lit1152 = abap.FromUTF8(": the keyword is not compiled")
+	lit1153 = abap.FromUTF8("Dynamic")
+	lit1154 = abap.FromUTF8("Dash")
+	lit1155 = abap.FromUTF8(": only a data object in parentheses is compiled yet")
+	lit1156 = abap.FromUTF8("width")
+	lit1157 = abap.FromUTF8("exponent")
+	lit1158 = abap.FromUTF8(": only a keyword, a literal, a data object, a call, CONV or EXACT is compiled yet")
+	lit1159 = abap.FromUTF8("operand of && ")
+	lit1160 = abap.FromUTF8(": only a literal, a data object, a function, a call or a template is compiled yet")
+	lit1161 = abap.FromUTF8("bit_set")
+	lit1162 = abap.FromUTF8("bit")
+	lit1163 = abap.FromUTF8("boolx")
+	lit1164 = abap.FromUTF8(": an argument that is not a data object is not compiled yet")
+	lit1165 = abap.FromUTF8(": an argument that is not elementary is not compiled here")
+	lit1166 = abap.FromUTF8(": only variables, components and their subfields are compiled as operands yet")
+	lit1167 = abap.FromUTF8(": not compiled as an operand yet")
+	lit1168 = abap.FromUTF8("* / DIV MOD")
+	lit1169 = abap.FromUTF8("+ -")
+	lit1170 = abap.FromUTF8(": a bit expression without an operand")
+	lit1171 = abap.FromUTF8(": only operands of type x or xstring are compiled in a bit expression")
+	lit1172 = abap.FromUTF8(": not compiled as an operand of a bit expression yet")
+	lit1173 = abap.FromUTF8(": only BIT-AND, BIT-OR, BIT-XOR and BIT-NOT are compiled in a bit expression")
+	lit1174 = abap.FromUTF8("bit_not")
+	lit1175 = abap.FromUTF8("IMPORTING")
+	lit1176 = abap.FromUTF8("MethodParamOptional")
+	lit1177 = abap.FromUTF8(": only a parameter passed by reference, without OPTIONAL, DEFAULT or PREFERRED PARAMETER, is compiled yet")
+	lit1178 = abap.FromUTF8("bo")
+	lit1179 = abap.FromUTF8("abap.BitPad(")
+	lit1180 = abap.FromUTF8("abap.BitNot(")
+	lit1181 = abap.FromUTF8("abap.BitAnd(")
+	lit1182 = abap.FromUTF8("abap.BitOr(")
+	lit1183 = abap.FromUTF8("abap.BitXor(")
+	lit1184 = abap.FromUTF8("bit expression of kind ")
+	lit1185 = abap.FromUTF8("Text")
+	lit1186 = abap.FromUTF8("Bytes")
+	lit1187 = abap.FromUTF8("Int")
+	lit1188 = abap.FromUTF8("int64(")
+	lit1189 = abap.FromUTF8("Decfloat")
+	lit1190 = abap.FromUTF8("Utclong")
+	lit1191 = abap.FromUTF8("String")
+	lit1192 = abap.FromUTF8("XString")
+	lit1193 = abap.FromUTF8("Int8")
+	lit1194 = abap.FromUTF8("B")
+	lit1195 = abap.FromUTF8("S")
+	lit1196 = abap.FromUTF8("Decfloat16")
+	lit1197 = abap.FromUTF8("Decfloat34")
+	lit1198 = abap.FromUTF8("abap.Conv")
+	lit1199 = abap.FromUTF8("subfield or function not computed before its use")
+	lit1200 = abap.FromUTF8("abap.Ref[")
+	lit1201 = abap.FromUTF8("abap.MustEmbed(")
+	lit1202 = abap.FromUTF8("tp")
+	lit1203 = abap.FromUTF8("abap.MustJoin(")
+	lit1204 = abap.FromUTF8("; ")
+	lit1205 = abap.FromUTF8("func() string { ")
+	lit1206 = abap.FromUTF8("; return ")
+	lit1207 = abap.FromUTF8(" }()")
+	lit1208 = abap.FromUTF8("abap.MustEmbedCalculated(session, ")
+	lit1209 = abap.FromUTF8("ev")
+	lit1210 = abap.FromUTF8("abap.MustEmbedWith(session, ")
+	lit1211 = abap.FromUTF8(", abap.Setting(")
+	lit1212 = abap.FromUTF8(", abap.TemplateSetting{Option: ")
+	lit1213 = abap.FromUTF8(", abap.Setting(abap.OptionTargetLength, ")
+	lit1214 = abap.FromUTF8(", abap.Setting(abap.OptionTargetLength, abap.AlphaTargetLength(")
+	lit1215 = abap.FromUTF8("T))")
+	lit1216 = abap.FromUTF8("abap.MixedSep")
+	lit1217 = abap.FromUTF8("abap.MixedDefault")
+	lit1218 = abap.FromUTF8("abap.Blank")
+	lit1219 = abap.FromUTF8("abap.ContainsSub")
+	lit1220 = abap.FromUTF8("abap.FindOffset")
+	lit1221 = abap.FromUTF8("fa")
+	lit1222 = abap.FromUTF8(" := abap.MustCalculate[")
+	lit1223 = abap.FromUTF8("high")
+	lit1224 = abap.FromUTF8("low")
+	lit1225 = abap.FromUTF8("occ")
+	lit1226 = abap.FromUTF8("min")
+	lit1227 = abap.FromUTF8("max")
+	lit1228 = abap.FromUTF8("places")
+	lit1229 = abap.FromUTF8("circular")
+	lit1230 = abap.FromUTF8("format")
+	lit1231 = abap.FromUTF8("days")
+	lit1232 = abap.FromUTF8("hours")
+	lit1233 = abap.FromUTF8("val1")
+	lit1234 = abap.FromUTF8("val2")
+	lit1235 = abap.FromUTF8("val3")
+	lit1236 = abap.FromUTF8("val4")
+	lit1237 = abap.FromUTF8("val5")
+	lit1238 = abap.FromUTF8("val6")
+	lit1239 = abap.FromUTF8("val7")
+	lit1240 = abap.FromUTF8("val8")
+	lit1241 = abap.FromUTF8("val9")
+	lit1242 = abap.FromUTF8("start")
+	lit1243 = abap.FromUTF8("abap.ContainsStart")
+	lit1244 = abap.FromUTF8("end")
+	lit1245 = abap.FromUTF8("abap.ContainsEnd")
+	lit1246 = abap.FromUTF8("del")
+	lit1247 = abap.FromUTF8("from")
+	lit1248 = abap.FromUTF8("to")
+	lit1249 = abap.FromUTF8(" == \"\"")
+	lit1250 = abap.FromUTF8("abap.CaseArgument(")
+	lit1251 = abap.FromUTF8("_any_not_of")
+	lit1252 = abap.FromUTF8("abap.FindAnyNotOf")
+	lit1253 = abap.FromUTF8("_any_of")
+	lit1254 = abap.FromUTF8("abap.FindAnyOf")
+	lit1255 = abap.FromUTF8("abap.FindEnd")
+	lit1256 = abap.FromUTF8("abap.MustFindOf(")
+	lit1257 = abap.FromUTF8("abap.MustCountOf(")
+	lit1258 = abap.FromUTF8("abap.MustDistance(")
+	lit1259 = abap.FromUTF8("abap.MustBitSet(")
+	lit1260 = abap.FromUTF8("abap.MustBoolx(")
+	lit1261 = abap.FromUTF8("abap.MustUtclongAdd(")
+	lit1262 = abap.FromUTF8("abap.UtclongDiff(")
+	lit1263 = abap.FromUTF8("abap.UtclongCurrent()")
+	lit1264 = abap.FromUTF8("abap.CMax(")
+	lit1265 = abap.FromUTF8("abap.CMin(")
+	lit1266 = abap.FromUTF8("abap.ToUpper(")
+	lit1267 = abap.FromUTF8("abap.ToLower(")
+	lit1268 = abap.FromUTF8("abap.MustToMixed(")
+	lit1269 = abap.FromUTF8("abap.MustFromMixed(")
+	lit1270 = abap.FromUTF8("abap.MustSubstring(")
+	lit1271 = abap.FromUTF8("abap.MustSubstringSearch(abap.SubstringFrom, ")
+	lit1272 = abap.FromUTF8("abap.MustSubstringSearch(abap.SubstringAfter, ")
+	lit1273 = abap.FromUTF8("abap.MustSubstringSearch(abap.SubstringBefore, ")
+	lit1274 = abap.FromUTF8("abap.MustSubstringSearch(abap.SubstringTo, ")
+	lit1275 = abap.FromUTF8("abap.MustRepeat(")
+	lit1276 = abap.FromUTF8("abap.MustEscape(")
+	lit1277 = abap.FromUTF8("abap.Reverse(")
+	lit1278 = abap.FromUTF8("abap.MustInsert(")
+	lit1279 = abap.FromUTF8("abap.Condense(")
+	lit1280 = abap.FromUTF8("abap.TranslateFunction(")
+	lit1281 = abap.FromUTF8("abap.MustSegment(")
+	lit1282 = abap.FromUTF8("abap.MustContains(")
+	lit1283 = abap.FromUTF8("abap.MustShiftCircular(")
+	lit1284 = abap.FromUTF8("abap.MustShiftPlaces(")
+	lit1285 = abap.FromUTF8("abap.ShiftSub(")
+	lit1286 = abap.FromUTF8(", abap.Blank, ")
+	lit1287 = abap.FromUTF8("abap.MustReplaceSub(")
+	lit1288 = abap.FromUTF8("abap.MustReplaceAt(")
+	lit1289 = abap.FromUTF8("func() ")
+	lit1290 = abap.FromUTF8(" { ")
+	lit1291 = abap.FromUTF8("sa")
+	lit1292 = abap.FromUTF8("==")
+	lit1293 = abap.FromUTF8("!=")
+	lit1294 = abap.FromUTF8("func() bool { ")
+	lit1295 = abap.FromUTF8(" loop")
+	lit1296 = abap.FromUTF8("break block")
+	lit1297 = abap.FromUTF8("\treturn \"\"")
+	lit1298 = abap.FromUTF8(": only an integer or a variable is compiled as offset or length yet")
+	lit1299 = abap.FromUTF8("align")
+	lit1300 = abap.FromUTF8("LEFT")
+	lit1301 = abap.FromUTF8("2")
+	lit1302 = abap.FromUTF8("CENTER")
+	lit1303 = abap.FromUTF8("3")
+	lit1304 = abap.FromUTF8("RAW")
+	lit1305 = abap.FromUTF8("UPPER")
+	lit1306 = abap.FromUTF8("LOWER")
+	lit1307 = abap.FromUTF8("LEFTPLUS")
+	lit1308 = abap.FromUTF8("LEFTSPACE")
+	lit1309 = abap.FromUTF8("4")
+	lit1310 = abap.FromUTF8("RIGHTPLUS")
+	lit1311 = abap.FromUTF8("5")
+	lit1312 = abap.FromUTF8("RIGHTSPACE")
+	lit1313 = abap.FromUTF8("6")
+	lit1314 = abap.FromUTF8("zero")
+	lit1315 = abap.FromUTF8("xsd")
+	lit1316 = abap.FromUTF8("YES")
+	lit1317 = abap.FromUTF8("NO")
+	lit1318 = abap.FromUTF8("style")
+	lit1319 = abap.FromUTF8("SIMPLE")
+	lit1320 = abap.FromUTF8("SIGN_AS_POSTFIX")
+	lit1321 = abap.FromUTF8("SCALE_PRESERVING")
+	lit1322 = abap.FromUTF8("SCIENTIFIC")
+	lit1323 = abap.FromUTF8("SCIENTIFIC_WITH_LEADING_ZERO")
+	lit1324 = abap.FromUTF8("SCALE_PRESERVING_SCIENTIFIC")
+	lit1325 = abap.FromUTF8("ENGINEERING")
+	lit1326 = abap.FromUTF8("alpha")
+	lit1327 = abap.FromUTF8("OUT")
+	lit1328 = abap.FromUTF8("number")
+	lit1329 = abap.FromUTF8("USER")
+	lit1330 = abap.FromUTF8("ENVIRONMENT")
+	lit1331 = abap.FromUTF8("date")
+	lit1332 = abap.FromUTF8("ISO")
+	lit1333 = abap.FromUTF8("time")
+	lit1334 = abap.FromUTF8("timestamp")
+	lit1335 = abap.FromUTF8("SPACE")
+	lit1336 = abap.FromUTF8(": method calls are not compiled in arithmetic expressions yet")
+	lit1337 = abap.FromUTF8("( ) of")
+	lit1338 = abap.FromUTF8("base")
+	lit1339 = abap.FromUTF8("abap.OptionXSD")
+	lit1340 = abap.FromUTF8("pad")
+	lit1341 = abap.FromUTF8("currency")
+	lit1342 = abap.FromUTF8("country")
+	lit1343 = abap.FromUTF8("timezone")
+	lit1344 = abap.FromUTF8("abap.Option")
+	lit1345 = abap.FromUTF8("format option ")
+	lit1346 = abap.FromUTF8("dec")
+	lit1347 = abap.FromUTF8(": only val with dec or prec is compiled yet")
+	lit1348 = abap.FromUTF8("mode")
 )
 
 var (
@@ -2456,7 +2474,7 @@ func m14_zabap2g_dump_read_references(session *abap.Session, v_files **abap.Tabl
 			passed = true
 			v_line = abap.TableRow(v_lines, pass).(string)
 			session.Sy.Subrc = abap.SplitIntoTable(v_line, lit2, v_values)
-			abap.Move(&v_id, abap.TypeString, m35_zabap2g_dump_field(session, &v_values, &v_token), abap.TypeI)
+			abap.To(&v_id).Set(abap.ConvTextI(m35_zabap2g_dump_field(session, &v_values, &v_token), abap.TypeString, abap.TypeI))
 			{
 				row, rc := abap.TableReadIndex((*v_dump)[3].(*abap.Table), v_id)
 				session.Sy.Subrc = rc
@@ -3653,7 +3671,7 @@ func m34_zabap2g_dump_check_id(session *abap.Session, v_values **abap.Table, v_p
 	v_id := abap.Initial(abap.TypeI).(int32)
 	_ = v_id
 	v_text = m35_zabap2g_dump_field(session, &(*v_values), &(*v_position))
-	abap.Move(&v_id, abap.TypeString, v_text, abap.TypeI)
+	abap.To(&v_id).Set(abap.ConvTextI(v_text, abap.TypeString, abap.TypeI))
 	if (abap.MustCompare(abap.TypeI, v_id, abap.TypeI, (*v_expected)) != 0) {
 		{
 			o := new1()
@@ -8041,7 +8059,7 @@ func m95_zabap2g_emit_operand(session *abap.Session, v_source *abap.Struct, v_st
 		} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit254) == 0) {
 			v_text = m148_zabap2g_emit_go_text(session, abap.Ref[string]((*v_source)[4].(string)), &(*v_state))
 			v_type_value = m45_zabap2g_emit_go_type_value(session, &(*v_source))
-			v_go = abap.MustJoin(lit609, v_text, lit117, v_type_value, lit93)
+			v_go = abap.MustJoin(lit609, v_text, lit610, v_type_value, lit611)
 		} else {
 			v_go = m148_zabap2g_emit_go_text(session, abap.Ref[string]((*v_source)[4].(string)), &(*v_state))
 		}
@@ -8061,7 +8079,7 @@ func m96_zabap2g_emit_statement(session *abap.Session, v_ir *abap.Struct, v_stat
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit566) == 0) {
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state), &(*v_lines))
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32]((*v_statement)[11].(int32)), &(*v_state), &(*v_lines))
-	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit610) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit345) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit612) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit345) == 0) {
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state), &(*v_lines))
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state), &(*v_lines))
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit166) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit168) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit187) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit486) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit489) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit494) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit379) == 0) {
@@ -8128,7 +8146,7 @@ func m96_zabap2g_emit_statement(session *abap.Session, v_ir *abap.Struct, v_stat
 			}
 			session.Sy.Index = saved
 		}
-	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit378) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit611) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit378) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit613) == 0) {
 		v_next = (*v_statement)[14].(int32)
 		{
 			saved := session.Sy.Index
@@ -8285,10 +8303,10 @@ func m100_zabap2g_lower_target(session *abap.Session, v_dump *abap.Struct, v_sta
 	_ = v_message
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
 	v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &(*v_node)))
-	v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit612), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
+	v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit614), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
 	if (abap.MustCompare(abap.TypeI, v_id, abap.TypeI, int32(-1)) == 0) {
 		v_id = int32(0)
-		v_message = abap.MustJoin(v_text, lit613)
+		v_message = abap.MustJoin(v_text, lit615)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	}
 	return
@@ -8323,7 +8341,7 @@ func m101_zabap2g_lower_source(session *abap.Session, v_dump *abap.Struct, v_sta
 	v_id = int32(0)
 	if (abap.MustCompare(abap.TypeC(1), m154_zabap2g_lower_is_bit_expression(session, &(*v_dump), &(*v_node)), abap.TypeC(1), lit3) == 0) {
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-		v_message = abap.MustJoin((*v_what), lit4, v_text, lit614)
+		v_message = abap.MustJoin((*v_what), lit4, v_text, lit616)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -8336,7 +8354,7 @@ func m101_zabap2g_lower_source(session *abap.Session, v_dump *abap.Struct, v_sta
 			v_id = m119_zabap2g_lower_constant(session, &(*v_dump), &(*v_statement), &v_constant_node, &(*v_ir), &(*v_context))
 			return
 		}
-		v_template_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit615))
+		v_template_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit617))
 		if (abap.MustCompare(abap.TypeI, v_template_node, abap.TypeI, int32(0)) != 0) {
 			v_id = m156_zabap2g_lower_template(session, &(*v_dump), &(*v_statement), &v_template_node, &(*v_ir), &(*v_context))
 			return
@@ -8351,7 +8369,7 @@ func m101_zabap2g_lower_source(session *abap.Session, v_dump *abap.Struct, v_sta
 			}
 		}
 		v_upper = m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_operator)
-		if ((abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit616) == 0) || (abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit617) == 0)) {
+		if ((abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit618) == 0) || (abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit619) == 0)) {
 			v_id = m157_zabap2g_lower_truth(session, &(*v_dump), &(*v_statement), &v_inner, &v_upper, &(*v_ir), &(*v_context))
 			return
 		}
@@ -8373,7 +8391,7 @@ func m101_zabap2g_lower_source(session *abap.Session, v_dump *abap.Struct, v_sta
 	}
 	v_chain = int32(0)
 	if func() bool { fn46T, fn46 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_children))); _, _ = fn46T, fn46; return (abap.MustCompare(fn46T, fn46, abap.TypeI, int32(1)) == 0) }() {
-		v_chain = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit618))
+		v_chain = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit620))
 	}
 	if (abap.MustCompare(abap.TypeI, v_chain, abap.TypeI, int32(0)) != 0) {
 		v_id = m161_zabap2g_lower_field_chain(session, &(*v_dump), &(*v_statement), &v_chain, &(*v_ir), &(*v_context))
@@ -8403,7 +8421,7 @@ func m101_zabap2g_lower_source(session *abap.Session, v_dump *abap.Struct, v_sta
 			}
 		}
 		v_upper = m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_operator)
-		if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && ((abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit418) == 0) || (abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit619) == 0))) {
+		if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && ((abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit418) == 0) || (abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit621) == 0))) {
 			v_id = m162_zabap2g_lower_bit_function(session, &(*v_dump), &(*v_statement), &v_inner, &(*v_ir), &(*v_context))
 			return
 		}
@@ -8417,7 +8435,7 @@ func m101_zabap2g_lower_source(session *abap.Session, v_dump *abap.Struct, v_sta
 		v_id = m167_zabap2g_lower_constructor(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[int32](int32(1)), &(*v_ir), &(*v_context))
 		return
 	}
-	v_message = abap.MustJoin((*v_what), lit4, v_text, lit620)
+	v_message = abap.MustJoin((*v_what), lit4, v_text, lit622)
 	m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	return
 }
@@ -8447,16 +8465,16 @@ func m102_zabap2g_lower_table_operand(session *abap.Session, v_dump *abap.Struct
 	}
 	if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit368) == 0) {
 		v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &(*v_node)))
-		v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit612), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
+		v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit614), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
 	} else {
 		v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &(*v_node)))
 		v_chain = int32(0)
 		if func() bool { fn50T, fn50 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_children))); _, _ = fn50T, fn50; return (abap.MustCompare(fn50T, fn50, abap.TypeI, int32(1)) == 0) }() {
-			v_chain = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_node), abap.Ref[string](lit85), abap.Ref[string](lit618))
+			v_chain = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_node), abap.Ref[string](lit85), abap.Ref[string](lit620))
 		}
 		if (abap.MustCompare(abap.TypeI, v_chain, abap.TypeI, int32(0)) != 0) {
 			v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_chain))
-			v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit621), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
+			v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit623), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
 		}
 	}
 	if (abap.MustCompare(abap.TypeI, v_id, abap.TypeI, int32(0)) == 0) {
@@ -8475,7 +8493,7 @@ func m102_zabap2g_lower_table_operand(session *abap.Session, v_dump *abap.Struct
 		}
 	}
 	v_id = int32(0)
-	v_message = abap.MustJoin(v_text, lit622)
+	v_message = abap.MustJoin(v_text, lit624)
 	m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	return
 }
@@ -8521,7 +8539,7 @@ func m103_zabap2g_lower_row_operand(session *abap.Session, v_dump *abap.Struct, 
 	}
 	if (((abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, v_target[1].(string)) != 0) || (abap.MustCompare(abap.TypeI, v_value[2].(int32), abap.TypeI, v_target[2].(int32)) != 0)) || (abap.MustCompare(abap.TypeI, v_value[3].(int32), abap.TypeI, v_target[3].(int32)) != 0)) {
 		v_id = int32(0)
-		v_message = abap.MustJoin(v_text, lit623)
+		v_message = abap.MustJoin(v_text, lit625)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	}
 	return
@@ -8570,7 +8588,7 @@ func m104_zabap2g_lower_row_target(session *abap.Session, v_dump *abap.Struct, v
 	if (abap.MustCompare(abap.TypeC(1), v_same, abap.TypeC(1), lit4) == 0) {
 		v_id = int32(0)
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-		v_message = abap.MustJoin(v_text, lit624)
+		v_message = abap.MustJoin(v_text, lit626)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	}
 	return
@@ -8598,7 +8616,7 @@ func m105_zabap2g_lower_index_operand(session *abap.Session, v_dump *abap.Struct
 	}
 	if (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit264) != 0) {
 		v_id = int32(0)
-		v_message = abap.MustJoin(v_text, lit625)
+		v_message = abap.MustJoin(v_text, lit627)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	}
 	return
@@ -8679,7 +8697,7 @@ func m107_zabap2g_lower_string_operand(session *abap.Session, v_dump *abap.Struc
 	}
 	if (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit260) != 0) {
 		v_id = int32(0)
-		v_message = abap.MustJoin(v_text, lit626)
+		v_message = abap.MustJoin(v_text, lit628)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	}
 	return
@@ -8710,7 +8728,7 @@ func m108_zabap2g_lower_is_string_table(session *abap.Session, v_dump *abap.Stru
 	}
 	if ((abap.MustCompare(abap.TypeC(1), v_table_row[4].(string), abap.TypeC(1), lit3) == 0) || (abap.MustCompare(abap.TypeString, v_table_row[0].(string), abap.TypeString, lit260) != 0)) {
 		v_fits = lit4
-		v_message = abap.MustJoin(v_value[6].(string), lit627)
+		v_message = abap.MustJoin(v_value[6].(string), lit629)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	}
 	return
@@ -8747,7 +8765,7 @@ func m109_zabap2g_lower_is_arithmetic(session *abap.Session, v_dump *abap.Struct
 			}
 		}
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_first)
-		if (abap.MustCompare(abap.TypeI, m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_node), abap.Ref[string](lit85), abap.Ref[string](lit628)), abap.TypeI, int32(0)) != 0) {
+		if (abap.MustCompare(abap.TypeI, m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_node), abap.Ref[string](lit85), abap.Ref[string](lit630)), abap.TypeI, int32(0)) != 0) {
 			v_arithmetic = lit3
 		} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) != 0) && ((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit198) == 0) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit194) == 0))) {
 			v_arithmetic = lit3
@@ -8795,16 +8813,16 @@ func m112_zabap2g_lower_described_system_field(session *abap.Session, v_dump *ab
 	_ = v_text
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
 	v_text = abap.ToUpper(v_text)
-	if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit629) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit631) == 0) {
 		v_field[1] = lit264
-	} else if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit630) == 0) {
-		v_field[1] = lit256
-	} else if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit631) == 0) {
-		v_field[1] = lit258
 	} else if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit632) == 0) {
+		v_field[1] = lit256
+	} else if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit633) == 0) {
+		v_field[1] = lit258
+	} else if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit634) == 0) {
 		v_field[1] = lit248
 		v_field[2] = int32(1)
-	} else if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit633) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit635) == 0) {
 		v_field[1] = lit248
 		v_field[2] = int32(3)
 	} else {
@@ -8834,7 +8852,7 @@ func m114_zabap2g_lower_kept_template(session *abap.Session, v_dump *abap.Struct
 	_ = v_link_part
 	v_result = (*v_id)
 	v_inner = m155_zabap2g_lower_unparenthesized(session, &(*v_dump), &(*v_node))
-	if ((abap.MustCompare(abap.TypeI, (*v_id), abap.TypeI, int32(0)) != 0) && (abap.MustCompare(abap.TypeI, m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit615)), abap.TypeI, int32(0)) != 0)) {
+	if ((abap.MustCompare(abap.TypeI, (*v_id), abap.TypeI, int32(0)) != 0) && (abap.MustCompare(abap.TypeI, m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit617)), abap.TypeI, int32(0)) != 0)) {
 		{
 			row, rc := abap.TableReadIndex((*v_ir)[8].(*abap.Table), (*v_id))
 			session.Sy.Subrc = rc
@@ -8927,7 +8945,7 @@ func m117_zabap2g_lower_reference_variable(session *abap.Session, v_dump *abap.S
 		v_where = m139_zabap2g_cst_where(session, &(*v_dump), &(*v_statement))
 		{
 			o := new1()
-			m4_zabap2g_cx_compiler_constructor(session, o, abap.Ref[string](abap.MustJoin(lit87, v_where, lit27, v_row[3].(string), lit634)))
+			m4_zabap2g_cx_compiler_constructor(session, o, abap.Ref[string](abap.MustJoin(lit87, v_where, lit27, v_row[3].(string), lit636)))
 			abap.Raise("ZABAP2G_CX_COMPILER", o)
 		}
 	}
@@ -8945,7 +8963,7 @@ func m117_zabap2g_lower_reference_variable(session *abap.Session, v_dump *abap.S
 			v_type = row.(abap.Struct)
 		}
 	}
-	v_message = abap.MustJoin(v_row[3].(string), lit635)
+	v_message = abap.MustJoin(v_row[3].(string), lit637)
 	if (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit292) != 0) {
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
@@ -8954,7 +8972,7 @@ func m117_zabap2g_lower_reference_variable(session *abap.Session, v_dump *abap.S
 	v_source[6] = abap.ToLower(v_row[3].(string))
 	v_source[1] = lit292
 	if (abap.MustCompare(abap.TypeI, v_definition[1].(int32), abap.TypeI, int32(0)) == 0) {
-		if ((abap.MustCompare(abap.TypeString, v_definition[0].(string), abap.TypeString, lit636) != 0) || (abap.MustCompare(abap.TypeI, (*v_context)[2].(int32), abap.TypeI, int32(0)) == 0)) {
+		if ((abap.MustCompare(abap.TypeString, v_definition[0].(string), abap.TypeString, lit638) != 0) || (abap.MustCompare(abap.TypeI, (*v_context)[2].(int32), abap.TypeI, int32(0)) == 0)) {
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
@@ -9018,7 +9036,7 @@ func m118_zabap2g_lower_variable_of(session *abap.Session, v_dump *abap.Struct, 
 		v_where = m139_zabap2g_cst_where(session, &(*v_dump), &(*v_statement))
 		{
 			o := new1()
-			m4_zabap2g_cx_compiler_constructor(session, o, abap.Ref[string](abap.MustJoin(lit87, v_where, lit27, v_row[3].(string), lit634)))
+			m4_zabap2g_cx_compiler_constructor(session, o, abap.Ref[string](abap.MustJoin(lit87, v_where, lit27, v_row[3].(string), lit636)))
 			abap.Raise("ZABAP2G_CX_COMPILER", o)
 		}
 	}
@@ -9029,7 +9047,7 @@ func m118_zabap2g_lower_variable_of(session *abap.Session, v_dump *abap.Struct, 
 			v_definition = row.(abap.Struct)
 		}
 	}
-	session.Sy.Subrc = abap.SplitIntoTable(v_definition[2].(string), lit637, v_metas)
+	session.Sy.Subrc = abap.SplitIntoTable(v_definition[2].(string), lit639, v_metas)
 	v_read_only = lit4
 	v_reference = lit4
 	{
@@ -9037,9 +9055,9 @@ func m118_zabap2g_lower_variable_of(session *abap.Session, v_dump *abap.Struct, 
 		for pass := 1; pass <= int(abap.Lines(v_metas)); pass++ {
 			passed = true
 			v_meta = abap.TableRow(v_metas, pass).(string)
-			if (abap.MustCompare(abap.TypeString, v_meta, abap.TypeString, lit638) == 0) {
+			if (abap.MustCompare(abap.TypeString, v_meta, abap.TypeString, lit640) == 0) {
 				v_read_only = lit3
-			} else if ((abap.MustCompare(abap.TypeString, v_meta, abap.TypeString, lit541) == 0) || (abap.MustCompare(abap.TypeString, v_meta, abap.TypeString, lit639) == 0)) {
+			} else if ((abap.MustCompare(abap.TypeString, v_meta, abap.TypeString, lit541) == 0) || (abap.MustCompare(abap.TypeString, v_meta, abap.TypeString, lit641) == 0)) {
 				v_reference = lit3
 			}
 		}
@@ -9064,11 +9082,11 @@ func m118_zabap2g_lower_variable_of(session *abap.Session, v_dump *abap.Struct, 
 		v_source[1] = lit248
 		v_source[2] = int32(1)
 		v_lower = abap.ToLower(v_row[3].(string))
-		if (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit640) == 0) || (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit641) == 0) {
+		if (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit642) == 0) || (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit643) == 0) {
 			v_source[4] = lit3
-		} else if (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit642) == 0) || (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit643) == 0) || (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit644) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit644) == 0) || (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit645) == 0) || (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit646) == 0) {
 			v_source[4] = lit4
-		} else if (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit645) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, v_lower, abap.TypeString, lit647) == 0) {
 			v_source[4] = lit198
 		} else {
 			v_source[0] = lit43
@@ -9087,19 +9105,19 @@ func m118_zabap2g_lower_variable_of(session *abap.Session, v_dump *abap.Struct, 
 			return
 		}
 		if ((abap.MustCompare(abap.TypeI, v_declared[0].(int32), abap.TypeI, (*v_context)[0].(int32)) != 0) || (abap.MustCompare(abap.TypeC(1), m173_zabap2g_lower_is_attribute(session, &(*v_dump), &v_definition), abap.TypeC(1), lit3) == 0)) {
-			v_message = abap.MustJoin(v_row[3].(string), lit646)
+			v_message = abap.MustJoin(v_row[3].(string), lit648)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
 		v_read_only = lit4
 	}
 	if ((abap.MustCompare(abap.TypeI, v_definition[1].(int32), abap.TypeI, int32(0)) != 0) && (abap.MustCompare(abap.TypeC(1), m173_zabap2g_lower_is_attribute(session, &(*v_dump), &v_definition), abap.TypeC(1), lit3) == 0)) {
-		v_message = abap.MustJoin(v_row[3].(string), lit647)
+		v_message = abap.MustJoin(v_row[3].(string), lit649)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
 	if (((abap.MustCompare(abap.TypeI, v_definition[1].(int32), abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_declared[0].(int32), abap.TypeI, (*v_context)[0].(int32)) != 0)) || (abap.MustCompare(abap.TypeC(1), v_read_only, abap.TypeC(1), lit3) == 0)) {
-		v_message = abap.MustJoin(v_row[3].(string), lit648)
+		v_message = abap.MustJoin(v_row[3].(string), lit650)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -9112,34 +9130,34 @@ func m118_zabap2g_lower_variable_of(session *abap.Session, v_dump *abap.Struct, 
 	}
 	if (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit78) == 0) {
 		if (abap.MustCompare(abap.TypeC(1), (*v_whole), abap.TypeC(1), lit4) == 0) {
-			v_message = abap.MustJoin(v_row[3].(string), lit649)
+			v_message = abap.MustJoin(v_row[3].(string), lit651)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
 		v_source[11] = m174_zabap2g_lower_structure_type(session, &(*v_dump), abap.Ref[int32](v_definition[3].(int32)), &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_source[11].(int32), abap.TypeI, int32(0)) == 0) {
-			v_message = abap.MustJoin(v_row[3].(string), lit650)
+			v_message = abap.MustJoin(v_row[3].(string), lit652)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
 	} else if (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit80) == 0) {
 		v_source[13] = m175_zabap2g_lower_table_type(session, &(*v_dump), abap.Ref[int32](v_definition[3].(int32)), &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_source[13].(int32), abap.TypeI, int32(0)) == 0) {
-			v_message = abap.MustJoin(v_row[3].(string), lit651, v_type[3].(string), lit28)
+			v_message = abap.MustJoin(v_row[3].(string), lit653, v_type[3].(string), lit28)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
 		if (abap.MustCompare(abap.TypeC(1), (*v_whole), abap.TypeC(1), lit4) == 0) {
-			v_message = abap.MustJoin(v_row[3].(string), lit652)
+			v_message = abap.MustJoin(v_row[3].(string), lit654)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
 	} else if (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit292) == 0) {
-		v_message = abap.MustJoin(v_row[3].(string), lit653)
+		v_message = abap.MustJoin(v_row[3].(string), lit655)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
-	} else if (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit654) == 0) {
-		v_message = abap.MustJoin(v_row[3].(string), lit651, v_type[3].(string), lit655)
+	} else if (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit656) == 0) {
+		v_message = abap.MustJoin(v_row[3].(string), lit653, v_type[3].(string), lit657)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -9174,12 +9192,12 @@ func m119_zabap2g_lower_constant(session *abap.Session, v_dump *abap.Struct, v_s
 	v_message := abap.Initial(abap.TypeString).(string)
 	_ = v_message
 	v_id = int32(0)
-	v_concatenated_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_constant), abap.Ref[string](lit85), abap.Ref[string](lit656))
+	v_concatenated_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_constant), abap.Ref[string](lit85), abap.Ref[string](lit658))
 	if (abap.MustCompare(abap.TypeI, v_concatenated_node, abap.TypeI, int32(0)) != 0) {
 		v_id = m176_zabap2g_lower_concatenated_constant(session, &(*v_dump), &(*v_statement), &v_concatenated_node, &(*v_ir), &(*v_context))
 		return
 	}
-	v_text_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_constant), abap.Ref[string](lit85), abap.Ref[string](lit657))
+	v_text_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_constant), abap.Ref[string](lit85), abap.Ref[string](lit659))
 	if (abap.MustCompare(abap.TypeI, v_text_node, abap.TypeI, int32(0)) != 0) {
 		v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_text_node))
 	}
@@ -9194,8 +9212,8 @@ func m119_zabap2g_lower_constant(session *abap.Session, v_dump *abap.Struct, v_s
 		sub55T, sub55 := abap.Substring(abap.TypeString, v_raw, int32(1), v_length, true)
 		_, _ = sub55T, sub55
 		abap.Move(&v_literal[4], sub55T, sub55, abap.TypeString)
-		if (abap.MustCompare(abap.TypeString, v_quote, abap.TypeString, lit658) == 0) {
-			v_literal[4] = abap.MustReplaceSub(v_literal[4].(string), lit659, lit658, abap.IntArg(abap.TypeI, int32(0)), false)
+		if (abap.MustCompare(abap.TypeString, v_quote, abap.TypeString, lit660) == 0) {
+			v_literal[4] = abap.MustReplaceSub(v_literal[4].(string), lit661, lit660, abap.IntArg(abap.TypeI, int32(0)), false)
 			if abap.IsInitial(abap.TypeString, v_literal[4].(string)) {
 				v_literal[4] = lit4
 				v_literal[5] = lit3
@@ -9203,13 +9221,13 @@ func m119_zabap2g_lower_constant(session *abap.Session, v_dump *abap.Struct, v_s
 			v_literal[1] = lit248
 			abap.Compute(&v_literal[2], abap.Strlen(abap.TypeString, v_literal[4].(string)), abap.TypeI)
 		} else {
-			v_literal[4] = abap.MustReplaceSub(v_literal[4].(string), lit660, lit661, abap.IntArg(abap.TypeI, int32(0)), false)
+			v_literal[4] = abap.MustReplaceSub(v_literal[4].(string), lit662, lit663, abap.IntArg(abap.TypeI, int32(0)), false)
 			v_literal[1] = lit260
 		}
 		v_id = m113_zabap2g_ir_add_source(session, &v_literal, &(*v_ir))
 		return
 	}
-	v_integer_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_constant), abap.Ref[string](lit85), abap.Ref[string](lit662))
+	v_integer_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_constant), abap.Ref[string](lit85), abap.Ref[string](lit664))
 	if (abap.MustCompare(abap.TypeI, v_integer_node, abap.TypeI, int32(0)) != 0) {
 		v_raw = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_integer_node)
 		v_raw = abap.MustReplaceSub(v_raw, lit4, lit43, abap.IntArg(abap.TypeI, int32(0)), false)
@@ -9218,7 +9236,7 @@ func m119_zabap2g_lower_constant(session *abap.Session, v_dump *abap.Struct, v_s
 		return
 	}
 	v_raw = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_constant))
-	v_message = abap.MustJoin(v_raw, lit663)
+	v_message = abap.MustJoin(v_raw, lit665)
 	m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	return
 }
@@ -9332,7 +9350,7 @@ func m121_zabap2g_lower_variable(session *abap.Session, v_dump *abap.Struct, v_s
 }
 
 func m122_zabap2g_lower_assign(session *abap.Session, v_dump *abap.Struct, v_node *int32, v_target_node *int32, v_source_node *int32, v_inline_node *int32, v_operator *string, v_exact *string, v_calculation *string, v_list *int32, v_ir *abap.Struct, v_context *abap.Struct) {
-	v_what := lit664
+	v_what := lit666
 	_ = v_what
 	v_statement := abap.Initial(struct13).(abap.Struct)
 	_ = v_statement
@@ -9348,7 +9366,7 @@ func m122_zabap2g_lower_assign(session *abap.Session, v_dump *abap.Struct, v_nod
 	_ = v_function
 	v_op := abap.Initial(abap.TypeString).(string)
 	_ = v_op
-	v_statement[0] = lit610
+	v_statement[0] = lit612
 	if (abap.MustCompare(abap.TypeI, (*v_inline_node), abap.TypeI, int32(0)) != 0) {
 		v_statement[4] = m170_zabap2g_lower_inline_variable(session, &(*v_dump), &(*v_node), &(*v_inline_node), &(*v_list), abap.Ref[string](lit4), &(*v_ir), &(*v_context))
 	} else {
@@ -9519,10 +9537,10 @@ func m123_zabap2g_lower_chained_moves(session *abap.Session, v_dump *abap.Struct
 				}
 			}
 			v_statement = abap.Initial(struct13).(abap.Struct)
-			v_statement[0] = lit610
+			v_statement[0] = lit612
 			v_statement[4] = m100_zabap2g_lower_target(session, &(*v_dump), &(*v_node), &v_target_node, &(*v_ir), &(*v_context))
 			v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_value_node))
-			v_statement[3] = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_node), &v_children, abap.Ref[string](lit612), abap.Ref[string](lit4), &(*v_ir), &(*v_context))
+			v_statement[3] = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_node), &v_children, abap.Ref[string](lit614), abap.Ref[string](lit4), &(*v_ir), &(*v_context))
 			if (abap.MustCompare(abap.TypeI, v_statement[3].(int32), abap.TypeI, int32(-1)) == 0) {
 				v_statement[3] = int32(0)
 			}
@@ -9543,7 +9561,7 @@ func m123_zabap2g_lower_chained_moves(session *abap.Session, v_dump *abap.Struct
 				}
 				if ((((abap.MustCompare(abap.TypeString, v_target_source[1].(string), abap.TypeString, lit78) == 0) || (abap.MustCompare(abap.TypeString, v_target_source[1].(string), abap.TypeString, lit80) == 0)) || (abap.MustCompare(abap.TypeString, v_value_source[1].(string), abap.TypeString, lit78) == 0)) || (abap.MustCompare(abap.TypeString, v_value_source[1].(string), abap.TypeString, lit80) == 0)) {
 					v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-					v_message = abap.MustJoin(v_text, lit665)
+					v_message = abap.MustJoin(v_text, lit667)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_node), &v_message, &(*v_context))
 					return
 				}
@@ -9569,7 +9587,7 @@ func m125_zabap2g_lower_binary(session *abap.Session, v_op *string, v_left *int3
 	v_id = abap.Initial(abap.TypeI).(int32)
 	v_row := abap.Initial(struct17).(abap.Struct)
 	_ = v_row
-	v_row[0] = lit666
+	v_row[0] = lit668
 	v_row[1] = (*v_op)
 	v_row[2] = (*v_left)
 	v_row[3] = (*v_right)
@@ -9634,13 +9652,13 @@ func m126_zabap2g_lower_condition(session *abap.Session, v_dump *abap.Struct, v_
 					v_row = row.(abap.Struct)
 				}
 			}
-			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit667) == 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit668) == 0))) {
+			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit669) == 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit670) == 0))) {
 				abap.TableAppend(v_parts, v_child)
 			} else {
 				v_word = m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child)
-				if (((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit669) != 0) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit670) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit671) != 0)) {
+				if (((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit671) != 0) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit672) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit673) != 0)) {
 					v_word = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_child)
-					m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit672, v_word)))
+					m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit674, v_word)))
 				}
 				v_word = abap.ToLower(v_word)
 				abap.TableAppend(v_joiners, v_word)
@@ -9654,7 +9672,7 @@ func m126_zabap2g_lower_condition(session *abap.Session, v_dump *abap.Struct, v_
 	}
 	abap.Compute(&v_index, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, abap.Lines(v_joiners)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 	if func() bool { fn57T, fn57 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_parts))); _, _ = fn57T, fn57; return (abap.MustCompare(fn57T, fn57, abap.TypeI, v_index) != 0) }() {
-		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit673)))
+		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit675)))
 	}
 	v_failed = lit4
 	{
@@ -9669,13 +9687,13 @@ func m126_zabap2g_lower_condition(session *abap.Session, v_dump *abap.Struct, v_
 					v_row = row.(abap.Struct)
 				}
 			}
-			if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit667) == 0) {
+			if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit669) == 0) {
 				v_item = m187_zabap2g_lower_compare_expression(session, &(*v_dump), &(*v_statement), &v_part, &(*v_ir), &(*v_context))
 			} else {
 				v_inner = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_part, abap.Ref[string](lit85), abap.Ref[string](lit524))
 				if (abap.MustCompare(abap.TypeI, v_inner, abap.TypeI, int32(0)) == 0) {
 					v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_part)
-					m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit674)))
+					m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit676)))
 				}
 				v_item = m126_zabap2g_lower_condition(session, &(*v_dump), &(*v_statement), &v_inner, &(*v_ir), &(*v_context))
 				v_nots = m188_zabap2g_lower_leading_nots(session, &(*v_dump), &v_part)
@@ -9695,9 +9713,9 @@ func m126_zabap2g_lower_condition(session *abap.Session, v_dump *abap.Struct, v_
 	if (abap.MustCompare(abap.TypeC(1), v_failed, abap.TypeC(1), lit3) == 0) {
 		return
 	}
-	abap.TableAppend(v_levels, lit675)
-	abap.TableAppend(v_levels, lit676)
 	abap.TableAppend(v_levels, lit677)
+	abap.TableAppend(v_levels, lit678)
+	abap.TableAppend(v_levels, lit679)
 	{
 		passed := false
 		for pass := 1; pass <= int(abap.Lines(v_levels)); pass++ {
@@ -9837,7 +9855,7 @@ func m128_zabap2g_lower_class_type(session *abap.Session, v_dump *abap.Struct, v
 				break loop103
 			}
 			abap.TableAppend(v_chain, v_current)
-			if (abap.MustCompare(abap.TypeString, v_current, abap.TypeString, lit678) == 0) {
+			if (abap.MustCompare(abap.TypeString, v_current, abap.TypeString, lit680) == 0) {
 				v_exception = lit3
 			}
 			v_current = m133_zabap2g_lower_superclass(session, &(*v_dump), &v_current)
@@ -9845,7 +9863,7 @@ func m128_zabap2g_lower_class_type(session *abap.Session, v_dump *abap.Struct, v
 		session.Sy.Index = saved
 	}
 	if (abap.MustCompare(abap.TypeC(1), v_exception, abap.TypeC(1), lit4) == 0) {
-		v_message = abap.MustJoin((*v_name), lit679)
+		v_message = abap.MustJoin((*v_name), lit681)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -10032,13 +10050,13 @@ func m131_zabap2g_lower_method_of(session *abap.Session, v_dump *abap.Struct, v_
 		v_definition = m192_zabap2g_lower_find_definition(session, &(*v_dump), abap.Ref[int32](v_source[3].(int32)), &(*v_name))
 	}
 	if (abap.MustCompare(abap.TypeI, v_definition, abap.TypeI, int32(0)) == 0) {
-		v_message = abap.MustJoin((*v_class), lit88, (*v_name), lit680)
+		v_message = abap.MustJoin((*v_class), lit88, (*v_name), lit682)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
 	v_text = m138_zabap2g_cst_first_text(session, &(*v_dump), &v_definition)
-	if (((abap.MustCompare(abap.TypeI, (*v_instance), abap.TypeI, int32(0)) == 0) && (abap.MustCompare(abap.TypeString, abap.ToUpper(v_text), abap.TypeString, lit681) != 0)) || ((abap.MustCompare(abap.TypeI, (*v_instance), abap.TypeI, int32(0)) != 0) && (abap.MustCompare(abap.TypeString, abap.ToUpper(v_text), abap.TypeString, lit682) != 0))) {
-		v_message = abap.MustJoin((*v_class), lit88, (*v_name), lit683)
+	if (((abap.MustCompare(abap.TypeI, (*v_instance), abap.TypeI, int32(0)) == 0) && (abap.MustCompare(abap.TypeString, abap.ToUpper(v_text), abap.TypeString, lit683) != 0)) || ((abap.MustCompare(abap.TypeI, (*v_instance), abap.TypeI, int32(0)) != 0) && (abap.MustCompare(abap.TypeString, abap.ToUpper(v_text), abap.TypeString, lit684) != 0))) {
+		v_message = abap.MustJoin((*v_class), lit88, (*v_name), lit685)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -10173,7 +10191,7 @@ func m132_zabap2g_lower_bind_arguments(session *abap.Session, v_dump *abap.Struc
 			}
 			v_actual_id = int32(0)
 			if (abap.MustCompare(abap.TypeC(1), v_found, abap.TypeC(1), lit4) == 0) {
-				v_message = abap.MustJoin((*v_text), lit684, v_formal_source[6].(string), lit685)
+				v_message = abap.MustJoin((*v_text), lit686, v_formal_source[6].(string), lit687)
 				m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			} else if (abap.MustCompare(abap.TypeString, v_formal[2].(string), abap.TypeString, lit541) == 0) {
 				v_actual_id = m194_zabap2g_lower_actual_source(session, &(*v_dump), &(*v_statement), abap.Ref[int32](v_actual[1].(int32)), &(*v_ir), &(*v_context))
@@ -10188,20 +10206,20 @@ func m132_zabap2g_lower_bind_arguments(session *abap.Session, v_dump *abap.Struc
 						v_passed = row.(abap.Struct)
 					}
 				}
-				if ((abap.MustCompare(abap.TypeString, v_formal[2].(string), abap.TypeString, lit639) == 0) && (abap.MustCompare(abap.TypeString, v_passed[0].(string), abap.TypeString, lit234) != 0)) {
-					v_message = abap.MustJoin((*v_text), lit686, v_formal_source[6].(string), lit687)
+				if ((abap.MustCompare(abap.TypeString, v_formal[2].(string), abap.TypeString, lit641) == 0) && (abap.MustCompare(abap.TypeString, v_passed[0].(string), abap.TypeString, lit234) != 0)) {
+					v_message = abap.MustJoin((*v_text), lit688, v_formal_source[6].(string), lit689)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 					v_actual_id = int32(0)
 				} else if (((abap.MustCompare(abap.TypeString, v_passed[1].(string), abap.TypeString, v_formal_source[1].(string)) != 0) || (abap.MustCompare(abap.TypeI, v_passed[2].(int32), abap.TypeI, v_formal_source[2].(int32)) != 0)) || (abap.MustCompare(abap.TypeI, v_passed[3].(int32), abap.TypeI, v_formal_source[3].(int32)) != 0)) {
-					v_message = abap.MustJoin((*v_text), lit688, v_formal_source[6].(string), lit358)
+					v_message = abap.MustJoin((*v_text), lit690, v_formal_source[6].(string), lit358)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 					v_actual_id = int32(0)
 				} else if ((abap.MustCompare(abap.TypeString, v_passed[1].(string), abap.TypeString, lit78) == 0) && (abap.MustCompare(abap.TypeC(1), m169_zabap2g_lower_compatible(session, &(*v_ir), abap.Ref[int32](v_passed[11].(int32)), abap.Ref[int32](v_formal_source[11].(int32))), abap.TypeC(1), lit4) == 0)) {
-					v_message = abap.MustJoin((*v_text), lit688, v_formal_source[6].(string), lit358)
+					v_message = abap.MustJoin((*v_text), lit690, v_formal_source[6].(string), lit358)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 					v_actual_id = int32(0)
 				} else if ((abap.MustCompare(abap.TypeString, v_passed[1].(string), abap.TypeString, lit80) == 0) && (abap.MustCompare(abap.TypeC(1), m195_zabap2g_lower_compatible_tables(session, &(*v_ir), abap.Ref[int32](v_passed[13].(int32)), abap.Ref[int32](v_formal_source[13].(int32))), abap.TypeC(1), lit4) == 0)) {
-					v_message = abap.MustJoin((*v_text), lit688, v_formal_source[6].(string), lit358)
+					v_message = abap.MustJoin((*v_text), lit690, v_formal_source[6].(string), lit358)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 					v_actual_id = int32(0)
 				}
@@ -10210,7 +10228,7 @@ func m132_zabap2g_lower_bind_arguments(session *abap.Session, v_dump *abap.Struc
 				v_failed = lit3
 			} else {
 				m106_zabap2g_ir_append_argument(session, &v_actual_id, &(*v_ir), &(*v_arguments))
-				if (abap.MustCompare(abap.TypeString, v_formal[2].(string), abap.TypeString, lit639) == 0) {
+				if (abap.MustCompare(abap.TypeString, v_formal[2].(string), abap.TypeString, lit641) == 0) {
 					v_changed[0] = v_passed[6].(string)
 					session.Sy.Subrc = abap.TableInsert(table26, v_changing, v_changed)
 				} else if (abap.MustCompare(abap.TypeString, v_passed[0].(string), abap.TypeString, lit81) == 0) {
@@ -10249,7 +10267,7 @@ func m132_zabap2g_lower_bind_arguments(session *abap.Session, v_dump *abap.Struc
 				_ = row
 			}
 			if (abap.MustCompare(abap.TypeI, session.Sy.Subrc, abap.TypeI, int32(0)) == 0) {
-				v_message = abap.MustJoin((*v_text), lit689)
+				v_message = abap.MustJoin((*v_text), lit691)
 				m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 				return
 			}
@@ -10297,7 +10315,7 @@ func m133_zabap2g_lower_superclass(session *abap.Session, v_dump *abap.Struct, v
 func m134_zabap2g_lower_function_name(session *abap.Session, v_dump *abap.Struct, v_node *int32) (v_name string) {
 	v_name = abap.Initial(abap.TypeString).(string)
 	v_name = m163_zabap2g_lower_call_name(session, &(*v_dump), &(*v_node))
-	if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit690) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit691) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit692) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit693) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit694) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit695) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit696) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit697) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit698) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit699) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit700) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit701) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit702) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit703) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit705) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit692) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit693) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit694) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit695) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit696) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit697) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit698) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit699) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit700) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit701) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit702) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit703) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit705) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit706) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit707) == 0) {
 	} else {
 		if (abap.MustCompare(abap.TypeC(1), m196_zabap2g_lower_floating_point(session, &v_name), abap.TypeC(1), lit4) == 0) {
 			v_name = lit43
@@ -10371,7 +10389,7 @@ func m135_zabap2g_lower_method_call(session *abap.Session, v_dump *abap.Struct, 
 	v_name_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_call, abap.Ref[string](lit85), abap.Ref[string](lit86))
 	v_param = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_call, abap.Ref[string](lit85), abap.Ref[string](lit563))
 	if ((abap.MustCompare(abap.TypeI, v_name_node, abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_param, abap.TypeI, int32(0)) == 0)) {
-		v_message = abap.MustJoin(v_text, lit706)
+		v_message = abap.MustJoin(v_text, lit708)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -10392,7 +10410,7 @@ func m135_zabap2g_lower_method_call(session *abap.Session, v_dump *abap.Struct, 
 		}
 	}
 	if ((abap.MustCompare(abap.TypeC(1), (*v_value), abap.TypeC(1), lit3) == 0) && (abap.MustCompare(abap.TypeI, v_entry[4].(int32), abap.TypeI, int32(0)) == 0)) {
-		v_message = abap.MustJoin(v_text, lit707)
+		v_message = abap.MustJoin(v_text, lit709)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -10621,7 +10639,7 @@ func m143_zabap2g_lower_case_operand(session *abap.Session, v_dump *abap.Struct,
 
 func m144_zabap2g_lower_comparand(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
 	v_id = abap.Initial(abap.TypeI).(int32)
-	v_what := lit708
+	v_what := lit710
 	_ = v_what
 	if (abap.MustCompare(abap.TypeC(1), m199_zabap2g_lower_is_data_object_function(session, &(*v_dump), &(*v_node)), abap.TypeC(1), lit3) == 0) {
 		v_id = m200_zabap2g_lower_data_object_function(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
@@ -10690,7 +10708,7 @@ func m147_zabap2g_lower_catch_clause(session *abap.Session, v_dump *abap.Struct,
 					v_row = row.(abap.Struct)
 				}
 			}
-			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child), abap.TypeString, lit709) == 0)) {
+			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child), abap.TypeString, lit711) == 0)) {
 				v_unwind = lit3
 			}
 		}
@@ -10701,7 +10719,7 @@ func m147_zabap2g_lower_catch_clause(session *abap.Session, v_dump *abap.Struct,
 		}
 	}
 	if (abap.MustCompare(abap.TypeC(1), v_unwind, abap.TypeC(1), lit3) == 0) {
-		v_message = lit710
+		v_message = lit712
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &v_catch_node, &v_message, &(*v_context))
 	}
 	v_target_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_catch_node, abap.Ref[string](lit85), abap.Ref[string](lit368))
@@ -10730,7 +10748,7 @@ func m147_zabap2g_lower_catch_clause(session *abap.Session, v_dump *abap.Struct,
 	}
 	if (abap.MustCompare(abap.TypeI, v_target_node, abap.TypeI, int32(0)) != 0) {
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_target_node)
-		v_message = abap.MustJoin(lit711, v_text, lit712)
+		v_message = abap.MustJoin(lit713, v_text, lit714)
 		{
 			row, rc := abap.TableReadIndex((*v_dump)[4].(*abap.Table), v_target_node)
 			session.Sy.Subrc = rc
@@ -10739,7 +10757,7 @@ func m147_zabap2g_lower_catch_clause(session *abap.Session, v_dump *abap.Struct,
 			}
 		}
 		if (abap.MustCompare(abap.TypeC(1), m160_zabap2g_lower_is_simple_name(session, &v_text), abap.TypeC(1), lit4) == 0) {
-			v_message = abap.MustJoin(lit711, v_text, lit713)
+			v_message = abap.MustJoin(lit713, v_text, lit715)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &v_catch_node, &v_message, &(*v_context))
 		} else {
 			v_branch[4] = m117_zabap2g_lower_reference_variable(session, &(*v_dump), &v_catch_node, abap.Ref[int32](v_row[3].(int32)), &(*v_ir), &(*v_context))
@@ -10788,7 +10806,7 @@ func m147_zabap2g_lower_catch_clause(session *abap.Session, v_dump *abap.Struct,
 			if abap.IsInitial(abap.TypeString, v_branch[3].(string)) {
 				v_branch[3] = v_caught[0].(string)
 			} else {
-				v_branch[3] = abap.MustJoin(v_branch[3].(string), lit637, v_caught[0].(string))
+				v_branch[3] = abap.MustJoin(v_branch[3].(string), lit639, v_caught[0].(string))
 			}
 		}
 		if passed {
@@ -10819,7 +10837,7 @@ func m148_zabap2g_emit_go_text(session *abap.Session, v_text *string, v_state *a
 	}
 	abap.Compute(&v_count, abap.Operand(abap.TypeI, abap.Lines((*v_state)[1].(*abap.Table))), abap.TypeI)
 	abap.Compute(&v_count, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_count), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-	v_name = abap.MustJoin(lit714, abap.MustEmbed(abap.TypeI, v_count))
+	v_name = abap.MustJoin(lit716, abap.MustEmbed(abap.TypeI, v_count))
 	v_literal[0] = (*v_text)
 	v_literal[1] = v_name
 	session.Sy.Subrc = abap.TableInsert(table27, (*v_state)[0].(*abap.Table), v_literal)
@@ -10860,7 +10878,7 @@ func m149_zabap2g_emit_hoist(session *abap.Session, v_ir *abap.Struct, v_id *int
 			v_source = row.(abap.Struct)
 		}
 	}
-	if (((((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) != 0) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit715) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit579) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit716) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) != 0)) {
+	if (((((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) != 0) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit579) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit718) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit719) != 0)) {
 		return
 	}
 	{
@@ -10871,31 +10889,31 @@ func m149_zabap2g_emit_hoist(session *abap.Session, v_ir *abap.Struct, v_id *int
 	if (abap.MustCompare(abap.TypeI, session.Sy.Subrc, abap.TypeI, int32(0)) == 0) {
 		return
 	}
-	if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit719) == 0) {
 		m202_zabap2g_emit_bit_expression(session, &(*v_ir), &(*v_id), &(*v_state), &(*v_lines))
 		return
 	}
-	if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit716) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit718) == 0) {
 		m203_zabap2g_emit_conversion(session, &(*v_ir), &(*v_id), &(*v_state), &(*v_lines))
 		return
 	}
 	if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) != 0) {
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state), &(*v_lines))
 		abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-		if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit715) == 0) {
-			v_name = abap.MustJoin(lit718, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
-			v_call = lit719
-		} else {
+		if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) == 0) {
 			v_name = abap.MustJoin(lit720, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 			v_call = lit721
+		} else {
+			v_name = abap.MustJoin(lit722, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+			v_call = lit723
 		}
 		v_entry[0] = (*v_id)
 		v_entry[1] = v_name
 		session.Sy.Subrc = abap.TableInsert(table28, (*v_state)[2].(*abap.Table), v_entry)
 		v_line = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state))
-		v_line = abap.MustJoin(v_name, lit722, v_name, lit723, v_call, lit306, v_line, lit93)
+		v_line = abap.MustJoin(v_name, lit724, v_name, lit725, v_call, lit306, v_line, lit93)
 		abap.TableAppend((*v_lines), v_line)
-		v_line = abap.MustJoin(lit724, v_name, lit722, v_name)
+		v_line = abap.MustJoin(lit726, v_name, lit724, v_name)
 		abap.TableAppend((*v_lines), v_line)
 		return
 	}
@@ -10925,10 +10943,10 @@ func m149_zabap2g_emit_hoist(session *abap.Session, v_ir *abap.Struct, v_id *int
 	if (abap.MustCompare(abap.TypeI, v_source[9].(int32), abap.TypeI, int32(0)) != 0) {
 		v_has_length = lit316
 	}
-	v_line = abap.MustJoin(lit725, v_type_value, lit117, v_base_name, lit117, v_off, lit117, v_len, lit117, v_has_length, lit93)
-	v_line = abap.MustJoin(v_name, lit722, v_name, lit308, v_line)
+	v_line = abap.MustJoin(lit727, v_type_value, lit117, v_base_name, lit117, v_off, lit117, v_len, lit117, v_has_length, lit93)
+	v_line = abap.MustJoin(v_name, lit724, v_name, lit308, v_line)
 	abap.TableAppend((*v_lines), v_line)
-	v_line = abap.MustJoin(lit724, v_name, lit722, v_name)
+	v_line = abap.MustJoin(lit726, v_name, lit724, v_name)
 	abap.TableAppend((*v_lines), v_line)
 }
 
@@ -11017,9 +11035,9 @@ func m150_zabap2g_emit_hoist_with_calculations(session *abap.Session, v_ir *abap
 				v_value = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state))
 				abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 				v_entry[0] = v_id
-				v_entry[1] = abap.MustJoin(lit726, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+				v_entry[1] = abap.MustJoin(lit728, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 				session.Sy.Subrc = abap.TableInsert(table28, (*v_state)[2].(*abap.Table), v_entry)
-				v_line = abap.MustJoin(v_entry[1].(string), lit727, v_value, lit728)
+				v_line = abap.MustJoin(v_entry[1].(string), lit729, v_value, lit730)
 				abap.TableAppend((*v_lines), v_line)
 			}
 		}
@@ -11041,14 +11059,14 @@ func m151_zabap2g_emit_hoist_expr(session *abap.Session, v_ir *abap.Struct, v_id
 			v_row = row.(abap.Struct)
 		}
 	}
-	if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit348) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit697) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit698) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit699) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit700) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit701) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit348) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit699) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit700) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit701) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit702) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit703) == 0) {
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state), &(*v_lines))
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit666) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit696) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit668) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit698) == 0) {
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &(*v_lines))
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit729) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit705) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit731) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit706) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit707) == 0) {
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit702) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit703) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit730) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit705) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit732) == 0) {
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
 		if (abap.MustCompare(abap.TypeI, v_row[3].(int32), abap.TypeI, int32(0)) != 0) {
 			m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &(*v_lines))
@@ -11082,24 +11100,24 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 	if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit552) == 0) {
 		v_value = m207_zabap2g_emit_list_text(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 		v_new_line = m54_zabap2g_emit_go_bool(session, abap.Ref[string]((*v_statement)[2].(string)))
-		v_line = abap.MustJoin(lit731, v_value, lit117, v_new_line, lit93)
+		v_line = abap.MustJoin(lit733, v_value, lit117, v_new_line, lit93)
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit566) == 0) {
 		v_value = m208_zabap2g_emit_to_string(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 		if (abap.MustCompare(abap.TypeI, (*v_statement)[11].(int32), abap.TypeI, int32(0)) == 0) {
-			v_from = lit732
+			v_from = lit734
 		} else {
 			v_from = m208_zabap2g_emit_to_string(session, &(*v_ir), abap.Ref[int32]((*v_statement)[11].(int32)), &(*v_state))
 		}
-		v_line = abap.MustJoin(lit733, v_value, lit117, v_from, lit93)
+		v_line = abap.MustJoin(lit735, v_value, lit117, v_from, lit93)
 		abap.TableAppend((*v_lines), v_line)
-	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit610) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit612) == 0) {
 		v_line = m209_zabap2g_emit_move(session, &(*v_ir), &(*v_statement), &(*v_state))
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit166) == 0) {
 		v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state))
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
-		v_line = abap.MustJoin(lit734, v_go, lit117, v_value, lit93)
+		v_line = abap.MustJoin(lit736, v_go, lit117, v_value, lit93)
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit168) == 0) {
 		{
@@ -11112,7 +11130,7 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 		v_from = m45_zabap2g_emit_go_type_value(session, &v_source)
 		v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state))
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
-		v_line = abap.MustJoin(lit735, v_from, lit117, v_go, lit117, v_value, lit93)
+		v_line = abap.MustJoin(lit737, v_from, lit117, v_go, lit117, v_value, lit93)
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit367) == 0) {
 		m211_zabap2g_emit_read_table(session, &(*v_ir), &(*v_statement), &(*v_state), &(*v_lines))
@@ -11121,28 +11139,28 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 		v_from = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[13].(int32)), &(*v_state))
 		if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit187) == 0) {
 			v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
-			v_line = abap.MustJoin(lit736, v_go, lit117, v_value, lit117, v_from, lit93)
+			v_line = abap.MustJoin(lit738, v_go, lit117, v_value, lit117, v_from, lit93)
 		} else {
-			v_line = abap.MustJoin(lit737, v_go, lit117, v_from, lit93)
+			v_line = abap.MustJoin(lit739, v_go, lit117, v_from, lit93)
 		}
 		v_go = v_line
 		v_line = lit135
 		abap.TableAppend((*v_lines), v_line)
 		v_line = abap.MustJoin(lit2, v_go)
 		abap.TableAppend((*v_lines), v_line)
-		v_line = lit738
-		abap.TableAppend((*v_lines), v_line)
-		v_line = lit739
-		abap.TableAppend((*v_lines), v_line)
 		v_line = lit740
 		abap.TableAppend((*v_lines), v_line)
 		v_line = lit741
+		abap.TableAppend((*v_lines), v_line)
+		v_line = lit742
+		abap.TableAppend((*v_lines), v_line)
+		v_line = lit743
 		abap.TableAppend((*v_lines), v_line)
 		v_line = lit98
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit590) == 0) {
 		m212_zabap2g_emit_loop_at(session, &(*v_ir), &(*v_statement), &(*v_state), &(*v_lines))
-	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit378) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit611) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit378) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit613) == 0) {
 		{
 			row, rc := abap.TableReadIndex((*v_ir)[13].(*abap.Table), (*v_statement)[14].(int32))
 			session.Sy.Subrc = rc
@@ -11161,7 +11179,7 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &(*v_state))
 		if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit378) == 0) {
 			v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state))
-			v_line = abap.MustJoin(lit742, v_from, lit117, v_value, lit117, v_go, lit93)
+			v_line = abap.MustJoin(lit744, v_from, lit117, v_value, lit117, v_go, lit93)
 		} else {
 			{
 				row, rc := abap.TableReadIndex((*v_ir)[8].(*abap.Table), (*v_statement)[4].(int32))
@@ -11171,19 +11189,19 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 				}
 			}
 			v_go = m44_zabap2g_emit_go_name(session, &v_source)
-			v_line = abap.MustJoin(v_go, lit743, v_from, lit117, v_value, lit93)
+			v_line = abap.MustJoin(v_go, lit745, v_from, lit117, v_value, lit93)
 		}
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit379) == 0) {
 		v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
-		v_line = abap.MustJoin(lit744, v_go, lit93)
+		v_line = abap.MustJoin(lit746, v_go, lit93)
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit384) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit386) == 0) {
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state))
 		if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit384) == 0) {
-			v_go = abap.MustJoin(lit745, v_value, lit93)
+			v_go = abap.MustJoin(lit747, v_value, lit93)
 		} else {
-			v_go = abap.MustJoin(lit746, v_value, lit93)
+			v_go = abap.MustJoin(lit748, v_value, lit93)
 		}
 		v_line = m213_zabap2g_emit_assign(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &v_go, &(*v_state))
 		abap.TableAppend((*v_lines), v_line)
@@ -11195,11 +11213,11 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state))
 		v_go = m215_zabap2g_emit_int_argument(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 		if (abap.MustCompare(abap.TypeI, (*v_statement)[12].(int32), abap.TypeI, int32(0)) == 0) {
-			v_line = lit747
+			v_line = lit749
 		} else {
 			v_line = m215_zabap2g_emit_int_argument(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), &(*v_state))
 		}
-		v_go = abap.MustJoin(lit748, v_value, lit117, v_go, lit117, v_line, lit93)
+		v_go = abap.MustJoin(lit750, v_value, lit117, v_go, lit117, v_line, lit93)
 		v_line = m213_zabap2g_emit_assign(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &v_go, &(*v_state))
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit426) == 0) {
@@ -11207,7 +11225,7 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit416) == 0) {
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), &(*v_state))
 		v_go = m215_zabap2g_emit_int_argument(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit749, v_value, lit117, v_go, lit93)
+		v_go = abap.MustJoin(lit751, v_value, lit117, v_go, lit93)
 		v_line = m217_zabap2g_emit_store(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), abap.Ref[string](lit191), &v_go, &(*v_state))
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit446) == 0) || (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit447) == 0) {
@@ -11217,9 +11235,9 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit486) == 0) {
 		v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 		if (abap.MustCompare(abap.TypeC(1), (*v_statement)[2].(string), abap.TypeC(1), lit3) == 0) {
-			v_line = abap.MustJoin(lit750, v_go, lit751)
+			v_line = abap.MustJoin(lit752, v_go, lit753)
 		} else {
-			v_line = abap.MustJoin(lit750, v_go, lit752)
+			v_line = abap.MustJoin(lit752, v_go, lit754)
 		}
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit489) == 0) {
@@ -11232,24 +11250,24 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 			}
 		}
 		v_value = m44_zabap2g_emit_go_name(session, &v_source)
-		v_line = abap.MustJoin(lit753, v_go, lit754, v_value, lit93)
+		v_line = abap.MustJoin(lit755, v_go, lit756, v_value, lit93)
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit491) == 0) {
 		v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), &(*v_state))
 		if (abap.MustCompare(abap.TypeC(1), (*v_statement)[2].(string), abap.TypeC(1), lit3) == 0) {
-			v_line = abap.MustJoin(lit755, v_go, lit117, v_value, lit752)
+			v_line = abap.MustJoin(lit757, v_go, lit117, v_value, lit754)
 		} else {
-			v_line = abap.MustJoin(lit755, v_go, lit117, v_value, lit751)
+			v_line = abap.MustJoin(lit757, v_go, lit117, v_value, lit753)
 		}
 		abap.TableAppend((*v_lines), v_line)
-		v_line = lit756
+		v_line = lit758
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit494) == 0) {
 		v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
-		v_line = abap.MustJoin(lit757, v_go, lit93)
+		v_line = abap.MustJoin(lit759, v_go, lit93)
 		abap.TableAppend((*v_lines), v_line)
-		v_line = lit756
+		v_line = lit758
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit345) == 0) {
 		{
@@ -11263,14 +11281,14 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 			v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state))
 			v_from = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 			if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_statement)[16].(string), lit343, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
-				v_go = abap.MustJoin(lit758, v_value, lit117, v_from, lit751)
+				v_go = abap.MustJoin(lit760, v_value, lit117, v_from, lit753)
 			} else {
-				v_go = abap.MustJoin(lit758, v_value, lit117, v_from, lit752)
+				v_go = abap.MustJoin(lit760, v_value, lit117, v_from, lit754)
 			}
 			v_line = m213_zabap2g_emit_assign(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &v_go, &(*v_state))
 		} else if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) == 0) {
 			v_value = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state))
-			v_go = abap.MustJoin(lit295, v_value, lit759)
+			v_go = abap.MustJoin(lit295, v_value, lit761)
 			v_line = m213_zabap2g_emit_assign(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &v_go, &(*v_state))
 		} else {
 			v_go = m44_zabap2g_emit_go_name(session, &v_source)
@@ -11285,7 +11303,7 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit526) == 0) {
 		v_value = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32]((*v_statement)[5].(int32)), &(*v_state))
-		v_line = abap.MustJoin(lit760, v_value, lit93)
+		v_line = abap.MustJoin(lit762, v_value, lit93)
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit571) == 0) {
 		m222_zabap2g_emit_branches(session, &(*v_ir), &(*v_statement), &(*v_state), &(*v_lines))
@@ -11293,7 +11311,7 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 		m223_zabap2g_emit_case_statement(session, &(*v_ir), &(*v_statement), &(*v_state), &(*v_lines))
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit584) == 0) {
 		if ((abap.MustCompare(abap.TypeI, (*v_statement)[3].(int32), abap.TypeI, int32(0)) == 0) && (abap.MustCompare(abap.TypeI, (*v_statement)[10].(int32), abap.TypeI, int32(0)) == 0)) {
-			m224_zabap2g_emit_loop(session, &(*v_ir), abap.Ref[string](lit761), &v_none, &v_none, &v_none, abap.Ref[string](lit3), abap.Ref[int32]((*v_statement)[6].(int32)), &(*v_state), &(*v_lines))
+			m224_zabap2g_emit_loop(session, &(*v_ir), abap.Ref[string](lit763), &v_none, &v_none, &v_none, abap.Ref[string](lit3), abap.Ref[int32]((*v_statement)[6].(int32)), &(*v_state), &(*v_lines))
 			return
 		}
 		{
@@ -11305,26 +11323,26 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 		}
 		if (abap.MustCompare(abap.TypeI, (*v_statement)[10].(int32), abap.TypeI, int32(0)) != 0) {
 			v_value = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32]((*v_statement)[10].(int32)), &(*v_state))
-			v_times = abap.MustJoin(lit762, v_value, lit728)
+			v_times = abap.MustJoin(lit764, v_value, lit730)
 		} else if ((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) != 0) && (abap.MustCompare(abap.TypeString, v_source[1].(string), abap.TypeString, lit264) == 0)) {
 			v_times = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 		} else {
 			v_from = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 			v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
-			v_times = abap.MustJoin(lit763, v_from, lit117, v_value, lit93)
+			v_times = abap.MustJoin(lit765, v_from, lit117, v_value, lit93)
 		}
-		v_line = abap.MustJoin(lit764, v_times)
+		v_line = abap.MustJoin(lit766, v_times)
 		abap.TableAppend(v_before, v_line)
-		m224_zabap2g_emit_loop(session, &(*v_ir), abap.Ref[string](lit765), &v_before, &v_none, &v_none, abap.Ref[string](lit3), abap.Ref[int32]((*v_statement)[6].(int32)), &(*v_state), &(*v_lines))
+		m224_zabap2g_emit_loop(session, &(*v_ir), abap.Ref[string](lit767), &v_before, &v_none, &v_none, abap.Ref[string](lit3), abap.Ref[int32]((*v_statement)[6].(int32)), &(*v_state), &(*v_lines))
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit592) == 0) {
 		v_value = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32]((*v_statement)[5].(int32)), &(*v_state))
-		v_line = abap.MustJoin(lit766, v_value, lit121)
+		v_line = abap.MustJoin(lit768, v_value, lit121)
 		abap.TableAppend(v_start, v_line)
-		v_line = lit767
+		v_line = lit769
 		abap.TableAppend(v_start, v_line)
 		v_line = lit98
 		abap.TableAppend(v_start, v_line)
-		m224_zabap2g_emit_loop(session, &(*v_ir), abap.Ref[string](lit761), &v_none, &v_start, &v_none, abap.Ref[string](lit3), abap.Ref[int32]((*v_statement)[6].(int32)), &(*v_state), &(*v_lines))
+		m224_zabap2g_emit_loop(session, &(*v_ir), abap.Ref[string](lit763), &v_none, &v_start, &v_none, abap.Ref[string](lit3), abap.Ref[int32]((*v_statement)[6].(int32)), &(*v_state), &(*v_lines))
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit532) == 0) {
 		v_line = m225_zabap2g_emit_jump(session, abap.Ref[string](lit302), &(*v_state))
 		abap.TableAppend((*v_lines), v_line)
@@ -11338,7 +11356,7 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 		} else {
 			v_go = m226_zabap2g_emit_leave_block(session, &(*v_state))
 		}
-		v_line = abap.MustJoin(lit766, v_value, lit121)
+		v_line = abap.MustJoin(lit768, v_value, lit121)
 		abap.TableAppend((*v_lines), v_line)
 		v_line = abap.MustJoin(lit2, v_go)
 		abap.TableAppend((*v_lines), v_line)
@@ -11355,10 +11373,10 @@ func m152_zabap2g_emit_statement_only(session *abap.Session, v_ir *abap.Struct, 
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit539) == 0) {
 		m229_zabap2g_emit_raise(session, &(*v_ir), &(*v_statement), &(*v_state), &(*v_lines))
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit216) == 0) {
-		v_line = lit768
+		v_line = lit770
 		abap.TableAppend((*v_lines), v_line)
 	} else {
-		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit220, (*v_statement)[0].(string), lit769)))
+		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit220, (*v_statement)[0].(string), lit771)))
 	}
 }
 
@@ -11408,7 +11426,7 @@ func m153_zabap2g_lower_designator(session *abap.Session, v_dump *abap.Struct, v
 		return
 	}
 	v_name = abap.ToUpper(v_name)
-	if ((abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit770) == 0) && func() bool { fn61T, fn61 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines((*v_children)))); _, _ = fn61T, fn61; return (abap.MustCompare(fn61T, fn61, abap.TypeI, int32(1)) > 0) }()) {
+	if ((abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit772) == 0) && func() bool { fn61T, fn61 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines((*v_children)))); _, _ = fn61T, fn61; return (abap.MustCompare(fn61T, fn61, abap.TypeI, int32(1)) > 0) }()) {
 		return
 	}
 	if func() bool { fn62T, fn62 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines((*v_children)))); _, _ = fn62T, fn62; return (abap.MustCompare(fn62T, fn62, abap.TypeI, int32(3)) == 0) }() {
@@ -11434,7 +11452,7 @@ func m153_zabap2g_lower_designator(session *abap.Session, v_dump *abap.Struct, v
 				v_name_row = row.(abap.Struct)
 			}
 		}
-		if (((abap.MustCompare(abap.TypeString, v_dash_text, abap.TypeString, lit233) == 0) && (abap.MustCompare(abap.TypeString, v_name_row[1].(string), abap.TypeString, lit85) == 0)) && (abap.MustCompare(abap.TypeString, v_name_row[2].(string), abap.TypeString, lit771) == 0)) {
+		if (((abap.MustCompare(abap.TypeString, v_dash_text, abap.TypeString, lit233) == 0) && (abap.MustCompare(abap.TypeString, v_name_row[1].(string), abap.TypeString, lit85) == 0)) && (abap.MustCompare(abap.TypeString, v_name_row[2].(string), abap.TypeString, lit773) == 0)) {
 			v_id = m230_zabap2g_lower_attribute(session, &(*v_dump), &(*v_statement), abap.Ref[int32](v_row[3].(int32)), &v_name_node, &(*v_ir), &(*v_context))
 			return
 		}
@@ -11462,7 +11480,7 @@ func m153_zabap2g_lower_designator(session *abap.Session, v_dump *abap.Struct, v
 				v_name_row = row.(abap.Struct)
 			}
 		}
-		if (((abap.MustCompare(abap.TypeString, v_dash_text, abap.TypeString, lit198) == 0) && (abap.MustCompare(abap.TypeString, v_name_row[1].(string), abap.TypeString, lit85) == 0)) && (abap.MustCompare(abap.TypeString, v_name_row[2].(string), abap.TypeString, lit772) == 0)) {
+		if (((abap.MustCompare(abap.TypeString, v_dash_text, abap.TypeString, lit198) == 0) && (abap.MustCompare(abap.TypeString, v_name_row[1].(string), abap.TypeString, lit85) == 0)) && (abap.MustCompare(abap.TypeString, v_name_row[2].(string), abap.TypeString, lit774) == 0)) {
 			v_from = int32(4)
 		}
 	}
@@ -11559,7 +11577,7 @@ func m154_zabap2g_lower_is_bit_expression(session *abap.Session, v_dump *abap.St
 				v_row = row.(abap.Struct)
 			}
 		}
-		if (((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child), abap.TypeString, lit418) == 0)) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_third), abap.TypeString, lit773) == 0)) {
+		if (((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child), abap.TypeString, lit418) == 0)) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_third), abap.TypeString, lit775) == 0)) {
 			v_bit = lit3
 			return
 		}
@@ -11576,9 +11594,9 @@ func m154_zabap2g_lower_is_bit_expression(session *abap.Session, v_dump *abap.St
 					v_row = row.(abap.Struct)
 				}
 			}
-			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit628) == 0)) {
+			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit630) == 0)) {
 				v_text = m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child)
-				if (((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit774) == 0) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit775) == 0)) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit776) == 0)) {
+				if (((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit776) == 0) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit777) == 0)) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit778) == 0)) {
 					v_bit = lit3
 				}
 				return
@@ -11698,7 +11716,7 @@ func m156_zabap2g_lower_template(session *abap.Session, v_dump *abap.Struct, v_s
 					v_row = row.(abap.Struct)
 				}
 			}
-			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit777) == 0)) {
+			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit779) == 0)) {
 				v_inner = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_child))
 				{
 					row, rc := abap.TableReadIndex(v_inner, int32(1))
@@ -11714,7 +11732,7 @@ func m156_zabap2g_lower_template(session *abap.Session, v_dump *abap.Struct, v_s
 						continue loop124
 					}
 				} else {
-					v_part = m101_zabap2g_lower_source(session, &(*v_dump), &(*v_statement), &v_embedded, abap.Ref[string](lit778), &(*v_ir), &(*v_context))
+					v_part = m101_zabap2g_lower_source(session, &(*v_dump), &(*v_statement), &v_embedded, abap.Ref[string](lit780), &(*v_ir), &(*v_context))
 					if (abap.MustCompare(abap.TypeI, v_part, abap.TypeI, int32(0)) == 0) {
 						v_failed = lit3
 						continue loop124
@@ -11724,7 +11742,7 @@ func m156_zabap2g_lower_template(session *abap.Session, v_dump *abap.Struct, v_s
 						continue loop124
 					}
 				}
-				v_formatting = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_child, abap.Ref[string](lit85), abap.Ref[string](lit779))
+				v_formatting = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_child, abap.Ref[string](lit85), abap.Ref[string](lit781))
 				if (abap.MustCompare(abap.TypeI, v_formatting, abap.TypeI, int32(0)) != 0) {
 					v_calculation = int32(0)
 					if (abap.MustCompare(abap.TypeC(1), m109_zabap2g_lower_is_arithmetic(session, &(*v_dump), &v_embedded), abap.TypeC(1), lit3) == 0) {
@@ -11793,15 +11811,15 @@ func m157_zabap2g_lower_truth(session *abap.Session, v_dump *abap.Struct, v_stat
 	v_cond = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_node), abap.Ref[string](lit85), abap.Ref[string](lit524))
 	if (abap.MustCompare(abap.TypeI, v_cond, abap.TypeI, int32(0)) == 0) {
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit780)))
+		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit782)))
 	}
 	v_result[19] = m126_zabap2g_lower_condition(session, &(*v_dump), &(*v_statement), &v_cond, &(*v_ir), &(*v_context))
 	if (abap.MustCompare(abap.TypeI, v_result[19].(int32), abap.TypeI, int32(0)) == 0) {
 		return
 	}
-	v_result[0] = lit781
+	v_result[0] = lit783
 	v_result[4] = abap.ToLower((*v_name))
-	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit616) == 0) {
+	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit618) == 0) {
 		v_result[1] = lit260
 	} else {
 		v_result[1] = lit248
@@ -11838,7 +11856,7 @@ func m158_zabap2g_lower_chain_operator(session *abap.Session, v_dump *abap.Struc
 			}
 		}
 		v_upper = m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_first)
-		if ((abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit616) == 0) || (abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit617) == 0)) {
+		if ((abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit618) == 0) || (abap.MustCompare(abap.TypeString, v_upper, abap.TypeString, lit619) == 0)) {
 			{
 				row, rc := abap.TableReadIndex(v_children, int32(5))
 				session.Sy.Subrc = rc
@@ -11849,7 +11867,7 @@ func m158_zabap2g_lower_chain_operator(session *abap.Session, v_dump *abap.Struc
 		}
 	}
 	if (abap.MustCompare(abap.TypeI, v_operator, abap.TypeI, int32(0)) != 0) {
-		if ((abap.MustCompare(abap.TypeString, m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_operator), abap.TypeString, lit782) != 0) && (abap.MustCompare(abap.TypeString, m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_operator), abap.TypeString, lit783) != 0)) {
+		if ((abap.MustCompare(abap.TypeString, m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_operator), abap.TypeString, lit784) != 0) && (abap.MustCompare(abap.TypeString, m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_operator), abap.TypeString, lit785) != 0)) {
 			v_operator = int32(0)
 		}
 	}
@@ -11892,7 +11910,7 @@ func m159_zabap2g_lower_string_chain(session *abap.Session, v_dump *abap.Struct,
 			v_operator = m158_zabap2g_lower_chain_operator(session, &(*v_dump), &v_current)
 			if (abap.MustCompare(abap.TypeI, v_operator, abap.TypeI, int32(0)) == 0) {
 				v_operand = v_current
-				v_part = m101_zabap2g_lower_source(session, &(*v_dump), &(*v_statement), &v_current, abap.Ref[string](lit784), &(*v_ir), &(*v_context))
+				v_part = m101_zabap2g_lower_source(session, &(*v_dump), &(*v_statement), &v_current, abap.Ref[string](lit786), &(*v_ir), &(*v_context))
 				v_current = int32(0)
 			} else if func() bool { fn69T, fn69 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_children))); _, _ = fn69T, fn69; return (abap.MustCompare(fn69T, fn69, abap.TypeI, int32(6)) == 0) }() {
 				v_operand = v_current
@@ -11974,7 +11992,7 @@ func m160_zabap2g_lower_is_simple_name(session *abap.Session, v_text *string) (v
 			v_letter = lit4
 			if (!(abap.MustCompare(abap.TypeString, v_char, abap.TypeString, lit240) < 0) && !(abap.MustCompare(abap.TypeString, v_char, abap.TypeString, lit241) > 0)) {
 				v_letter = lit3
-			} else if (!(abap.MustCompare(abap.TypeString, v_char, abap.TypeString, lit785) < 0) && !(abap.MustCompare(abap.TypeString, v_char, abap.TypeString, lit786) > 0)) {
+			} else if (!(abap.MustCompare(abap.TypeString, v_char, abap.TypeString, lit787) < 0) && !(abap.MustCompare(abap.TypeString, v_char, abap.TypeString, lit788) > 0)) {
 				v_letter = lit3
 			} else if (abap.MustCompare(abap.TypeString, v_char, abap.TypeString, lit244) == 0) {
 				v_letter = lit3
@@ -12010,7 +12028,7 @@ func m161_zabap2g_lower_field_chain(session *abap.Session, v_dump *abap.Struct, 
 	_ = v_system_field
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_chain))
 	v_text = abap.ToUpper(v_text)
-	if (((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit787) == 0) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit788) == 0)) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit789) == 0)) {
+	if (((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit789) == 0) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit790) == 0)) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit791) == 0)) {
 		v_system_field[0] = lit422
 		v_system_field[1] = lit264
 		v_system_field[6] = func() string { sub71T, sub71 := abap.Substring(abap.TypeString, v_text, int32(3), 0, false); _, _ = sub71T, sub71; return abap.ToLower(abap.CharArgument(sub71T, sub71)) }()
@@ -12047,12 +12065,12 @@ func m161_zabap2g_lower_field_chain(session *abap.Session, v_dump *abap.Struct, 
 				v_name_row = row.(abap.Struct)
 			}
 		}
-		if ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit535) == 0) && (abap.MustCompare(abap.TypeString, v_name_row[2].(string), abap.TypeString, lit771) == 0)) {
+		if ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit535) == 0) && (abap.MustCompare(abap.TypeString, v_name_row[2].(string), abap.TypeString, lit773) == 0)) {
 			v_id = m121_zabap2g_lower_variable(session, &(*v_dump), &(*v_statement), abap.Ref[int32](v_name_row[3].(int32)), &(*v_ir), &(*v_context))
 			return
 		}
 	}
-	v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit621), abap.Ref[string](lit4), &(*v_ir), &(*v_context))
+	v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit623), abap.Ref[string](lit4), &(*v_ir), &(*v_context))
 	return
 }
 
@@ -12136,7 +12154,7 @@ func m163_zabap2g_lower_call_name(session *abap.Session, v_dump *abap.Struct, v_
 
 func m164_zabap2g_lower_is_string_function(session *abap.Session, v_name *string) (v_result string) {
 	v_result = abap.Initial(abap.TypeC(1)).(string)
-	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit790) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit791) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit792) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit793) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit482) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit794) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit795) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit796) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit797) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit798) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit799) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit800) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit801) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit802) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit168) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit409) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit803) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit804) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit805) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit806) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit807) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit808) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit809) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit811) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit812) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit813) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit814) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit815) == 0) {
+	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit792) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit793) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit794) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit795) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit482) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit796) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit797) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit798) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit799) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit800) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit801) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit802) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit803) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit804) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit168) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit409) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit805) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit806) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit807) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit808) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit809) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit811) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit812) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit813) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit814) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit815) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit816) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit817) == 0) {
 		v_result = lit3
 	} else {
 		v_result = lit4
@@ -12208,83 +12226,83 @@ func m165_zabap2g_lower_string_function(session *abap.Session, v_dump *abap.Stru
 		_ = row
 	}
 	if (abap.MustCompare(abap.TypeI, session.Sy.Subrc, abap.TypeI, int32(0)) == 0) {
-		v_message = abap.MustJoin((*v_name), lit816)
+		v_message = abap.MustJoin((*v_name), lit818)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
-	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit815) == 0) {
+	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit817) == 0) {
 		v_result[0] = lit424
 		v_result[6] = (*v_name)
 		v_result[1] = lit278
 		v_id = m113_zabap2g_ir_add_source(session, &v_result, &(*v_ir))
 		return
 	}
-	v_texts = lit817
+	v_texts = lit819
 	v_numbers = lit43
-	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit807) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit808) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit809) == 0) {
-		v_texts = lit818
-		v_numbers = lit819
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit811) == 0) {
-		v_texts = lit818
-		v_numbers = lit820
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit812) == 0) {
+	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit809) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit811) == 0) {
+		v_texts = lit820
 		v_numbers = lit821
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit822) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit823) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit824) == 0) {
-		v_texts = lit825
-		v_numbers = lit819
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit482) == 0) {
-		v_texts = lit826
-		v_numbers = lit819
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit792) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit793) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit812) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit813) == 0) {
+		v_texts = lit820
+		v_numbers = lit822
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit814) == 0) {
+		v_numbers = lit823
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit824) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit825) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit826) == 0) {
 		v_texts = lit827
-		v_numbers = lit828
+		v_numbers = lit821
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit482) == 0) {
+		v_texts = lit828
+		v_numbers = lit821
 	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit794) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit795) == 0) {
 		v_texts = lit829
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit796) == 0) {
-		v_texts = lit830
-		v_numbers = lit831
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit350) == 0) {
-		v_numbers = lit820
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit797) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit798) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit799) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit800) == 0) {
-		v_texts = lit818
-		v_numbers = lit832
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit801) == 0) {
+		v_numbers = lit830
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit796) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit797) == 0) {
+		v_texts = lit831
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit798) == 0) {
+		v_texts = lit832
 		v_numbers = lit833
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit168) == 0) {
-		v_texts = lit818
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit350) == 0) {
+		v_numbers = lit822
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit799) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit800) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit801) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit802) == 0) {
+		v_texts = lit820
 		v_numbers = lit834
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit409) == 0) {
-		v_texts = lit835
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit803) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit804) == 0) {
-		v_texts = lit818
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit803) == 0) {
+		v_numbers = lit835
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit168) == 0) {
+		v_texts = lit820
 		v_numbers = lit836
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit805) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit409) == 0) {
 		v_texts = lit837
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit806) == 0) {
-		v_texts = lit838
-		v_numbers = lit839
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit813) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit805) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit806) == 0) {
+		v_texts = lit820
+		v_numbers = lit838
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit807) == 0) {
+		v_texts = lit839
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit808) == 0) {
+		v_texts = lit840
+		v_numbers = lit841
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit815) == 0) {
 		v_texts = lit43
-		v_stamps = lit817
-		v_numbers = lit840
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit814) == 0) {
+		v_stamps = lit819
+		v_numbers = lit842
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit816) == 0) {
 		v_texts = lit43
-		v_stamps = lit841
+		v_stamps = lit843
 	}
 	v_allowed = abap.MustJoin(v_texts, v_stamps, v_numbers)
-	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit807) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit822) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit482) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit792) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit793) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit797) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit798) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit799) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit800) == 0) {
-		v_allowed = abap.MustJoin(v_allowed, lit842)
+	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit809) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit824) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit482) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit794) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit795) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit799) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit800) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit801) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit802) == 0) {
+		v_allowed = abap.MustJoin(v_allowed, lit844)
 	}
 	v_param = m56_zabap2g_cst_first_expression(session, &(*v_dump), &(*v_node), abap.Ref[string](lit563))
 	if (abap.MustCompare(abap.TypeI, v_param, abap.TypeI, int32(0)) == 0) {
-		v_message = abap.MustJoin(v_text, lit843)
+		v_message = abap.MustJoin(v_text, lit845)
 		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), &v_message)
 	}
 	v_list = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_param, abap.Ref[string](lit85), abap.Ref[string](lit536))
 	if (abap.MustCompare(abap.TypeI, v_list, abap.TypeI, int32(0)) == 0) {
 		v_argument = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_param, abap.Ref[string](lit85), abap.Ref[string](lit371))
 		abap.TableAppend(v_nodes, v_argument)
-		abap.TableAppend(v_names, lit844)
+		abap.TableAppend(v_names, lit846)
 	} else {
 		v_parameters = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_list))
 		{
@@ -12323,7 +12341,7 @@ func m165_zabap2g_lower_string_function(session *abap.Session, v_dump *abap.Stru
 			passed = true
 			v_parameter_name = abap.TableRow(v_names, pass).(string)
 			if (abap.MustCompare(abap.TypeI, func() int32 { fa75 := abap.MustJoin(lit4, v_parameter_name, lit4); return abap.MustFindOf(abap.FindOffset, abap.TypeString, v_allowed, fa75, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false) }(), abap.TypeI, int32(-1)) == 0) {
-				v_message = abap.MustJoin(v_text, lit845, v_parameter_name, lit28)
+				v_message = abap.MustJoin(v_text, lit847, v_parameter_name, lit28)
 				m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 				return
 			}
@@ -12335,8 +12353,8 @@ func m165_zabap2g_lower_string_function(session *abap.Session, v_dump *abap.Stru
 			session.Sy.Subrc = 4
 		}
 	}
-	if (((abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit482) == 0) && (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, v_given, lit846, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0)) && ((abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, v_given, lit834, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) || (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, v_given, lit847, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0))) {
-		v_message = abap.MustJoin(v_text, lit848)
+	if (((abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit482) == 0) && (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, v_given, lit848, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0)) && ((abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, v_given, lit836, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) || (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, v_given, lit849, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0))) {
+		v_message = abap.MustJoin(v_text, lit850)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -12363,9 +12381,9 @@ func m165_zabap2g_lower_string_function(session *abap.Session, v_dump *abap.Stru
 				v_value = int32(0)
 				if (abap.MustCompare(abap.TypeI, v_calculation[10].(int32), abap.TypeI, int32(0)) != 0) {
 					v_calculation[0] = lit423
-					if (abap.MustCompare(abap.TypeString, v_parameter_name, abap.TypeString, lit849) == 0) {
+					if (abap.MustCompare(abap.TypeString, v_parameter_name, abap.TypeString, lit851) == 0) {
 						v_calculation[1] = lit266
-					} else if (abap.MustCompare(abap.TypeString, v_parameter_name, abap.TypeString, lit850) == 0) {
+					} else if (abap.MustCompare(abap.TypeString, v_parameter_name, abap.TypeString, lit852) == 0) {
 						v_calculation[1] = lit276
 					} else {
 						v_calculation[1] = lit264
@@ -12388,7 +12406,7 @@ func m165_zabap2g_lower_string_function(session *abap.Session, v_dump *abap.Stru
 			}
 			if (abap.MustCompare(abap.TypeI, func() int32 { fa77 := abap.MustJoin(lit4, v_parameter_name, lit4); return abap.MustFindOf(abap.FindOffset, abap.TypeString, v_stamps, fa77, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false) }(), abap.TypeI, int32(-1)) != 0) {
 				if ((abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit278) != 0) || (abap.MustCompare(abap.TypeString, v_operand[0].(string), abap.TypeString, lit423) == 0)) {
-					v_message = abap.MustJoin(v_argument_text, lit851, v_operand[1].(string), lit347)
+					v_message = abap.MustJoin(v_argument_text, lit853, v_operand[1].(string), lit347)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 					v_failed = lit3
 					continue loop129
@@ -12396,8 +12414,8 @@ func m165_zabap2g_lower_string_function(session *abap.Session, v_dump *abap.Stru
 			} else if ((abap.MustCompare(abap.TypeI, func() int32 { fa78 := abap.MustJoin(lit4, v_parameter_name, lit4); return abap.MustFindOf(abap.FindOffset, abap.TypeString, v_texts, fa78, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false) }(), abap.TypeI, int32(-1)) != 0) || (abap.MustCompare(abap.TypeString, v_parameter_name, abap.TypeString, lit574) == 0)) {
 				if (abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit248) == 0) || (abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit250) == 0) || (abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit256) == 0) || (abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit258) == 0) || (abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit260) == 0) {
 				} else {
-					if ((abap.MustCompare(abap.TypeString, v_operand[0].(string), abap.TypeString, lit716) != 0) || ((abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit794) != 0) && (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit795) != 0))) {
-						v_message = abap.MustJoin(v_argument_text, lit852)
+					if ((abap.MustCompare(abap.TypeString, v_operand[0].(string), abap.TypeString, lit718) != 0) || ((abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit796) != 0) && (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit797) != 0))) {
+						v_message = abap.MustJoin(v_argument_text, lit854)
 						m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 						v_failed = lit3
 						continue loop129
@@ -12440,13 +12458,13 @@ func m165_zabap2g_lower_string_function(session *abap.Session, v_dump *abap.Stru
 	}
 	v_result[0] = lit424
 	v_result[6] = (*v_name)
-	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit807) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit808) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit809) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit811) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit796) == 0) {
+	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit809) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit811) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit812) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit813) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit798) == 0) {
 		v_result[1] = lit264
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit822) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit823) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit824) == 0) {
-		v_result[1] = lit853
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit813) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit824) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit825) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit826) == 0) {
+		v_result[1] = lit855
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit815) == 0) {
 		v_result[1] = lit278
-	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit814) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit816) == 0) {
 		v_result[1] = lit276
 	} else {
 		v_result[1] = lit260
@@ -12491,7 +12509,7 @@ func m166_zabap2g_lower_is_constructor(session *abap.Session, v_dump *abap.Struc
 	}
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_keyword)
 	v_text = abap.ToUpper(v_text)
-	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) != 0) || ((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit854) != 0) && (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit855) != 0))) {
+	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) != 0) || ((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit856) != 0) && (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit857) != 0))) {
 		return
 	}
 	abap.Compute(&v_position, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_index)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
@@ -12509,7 +12527,7 @@ func m166_zabap2g_lower_is_constructor(session *abap.Session, v_dump *abap.Struc
 			v_row = row.(abap.Struct)
 		}
 	}
-	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit856) != 0)) {
+	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit858) != 0)) {
 		return
 	}
 	abap.Compute(&v_position, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_index)), abap.Operand(abap.TypeI, int32(4))), abap.TypeI)
@@ -12585,13 +12603,13 @@ func m167_zabap2g_lower_constructor(session *abap.Session, v_dump *abap.Struct, 
 			v_body = row.(int32)
 		}
 	}
-	v_result[0] = lit716
+	v_result[0] = lit718
 	v_result[4] = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_keyword)
 	v_result[4] = abap.ToUpper(v_result[4].(string))
 	v_type_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_type_node)
 	v_body_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_body)
-	v_text = abap.MustJoin(v_result[4].(string), lit4, v_type_text, lit857, v_body_text, lit858)
-	v_message = abap.MustJoin(v_text, lit357, v_result[4].(string), lit859)
+	v_text = abap.MustJoin(v_result[4].(string), lit4, v_type_text, lit859, v_body_text, lit860)
+	v_message = abap.MustJoin(v_text, lit357, v_result[4].(string), lit861)
 	{
 		row, rc := abap.TableReadIndex((*v_dump)[4].(*abap.Table), v_body)
 		session.Sy.Subrc = rc
@@ -12602,7 +12620,7 @@ func m167_zabap2g_lower_constructor(session *abap.Session, v_dump *abap.Struct, 
 	v_argument = int32(0)
 	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit371) == 0)) {
 		v_argument = v_body
-	} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit860) == 0)) {
+	} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit862) == 0)) {
 		v_body_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_body))
 		if func() bool { fn80T, fn80 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_body_children))); _, _ = fn80T, fn80; return (abap.MustCompare(fn80T, fn80, abap.TypeI, int32(1)) == 0) }() {
 			v_argument = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_body, abap.Ref[string](lit85), abap.Ref[string](lit371))
@@ -12630,11 +12648,11 @@ func m167_zabap2g_lower_constructor(session *abap.Session, v_dump *abap.Struct, 
 	v_result[3] = v_type[2].(int32)
 	if (abap.MustCompare(abap.TypeC(1), m109_zabap2g_lower_is_arithmetic(session, &(*v_dump), &v_argument), abap.TypeC(1), lit3) == 0) {
 		v_result[10] = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &v_argument, &(*v_ir), &(*v_context))
-		if (abap.MustCompare(abap.TypeString, v_result[4].(string), abap.TypeString, lit855) == 0) {
-			v_result[4] = lit861
+		if (abap.MustCompare(abap.TypeString, v_result[4].(string), abap.TypeString, lit857) == 0) {
+			v_result[4] = lit863
 		}
 	} else {
-		v_what = abap.MustJoin(v_result[4].(string), lit862)
+		v_what = abap.MustJoin(v_result[4].(string), lit864)
 		v_source_id = m101_zabap2g_lower_source(session, &(*v_dump), &(*v_statement), &v_argument, &v_what, &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_source_id, abap.TypeI, int32(0)) == 0) {
 			return
@@ -12678,7 +12696,7 @@ func m168_zabap2g_lower_whole_source(session *abap.Session, v_dump *abap.Struct,
 	v_id = int32(0)
 	v_inner = m155_zabap2g_lower_unparenthesized(session, &(*v_dump), &(*v_node))
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_inner)
-	v_message = abap.MustJoin(v_text, lit863, (*v_target)[1].(string), lit864, (*v_target)[1].(string), lit687)
+	v_message = abap.MustJoin(v_text, lit865, (*v_target)[1].(string), lit866, (*v_target)[1].(string), lit689)
 	if (abap.MustCompare(abap.TypeString, (*v_operator), abap.TypeString, lit508) != 0) {
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
@@ -12705,11 +12723,11 @@ func m168_zabap2g_lower_whole_source(session *abap.Session, v_dump *abap.Struct,
 		v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_inner))
 		v_chain = int32(0)
 		if (func() bool { fn81T, fn81 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_children))); _, _ = fn81T, fn81; return (abap.MustCompare(fn81T, fn81, abap.TypeI, int32(1)) == 0) }() && (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit80) == 0)) {
-			v_chain = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit618))
+			v_chain = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit620))
 		}
 		if (abap.MustCompare(abap.TypeI, v_chain, abap.TypeI, int32(0)) != 0) {
 			v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_chain))
-			v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit621), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
+			v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit623), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
 		}
 		if ((abap.MustCompare(abap.TypeI, v_id, abap.TypeI, int32(-1)) == 0) || (abap.MustCompare(abap.TypeI, v_chain, abap.TypeI, int32(0)) == 0)) {
 			v_id = int32(0)
@@ -12838,10 +12856,10 @@ func m170_zabap2g_lower_inline_variable(session *abap.Session, v_dump *abap.Stru
 		}
 	}
 	v_text = abap.ToUpper(v_keyword[3].(string))
-	v_field_node = m56_zabap2g_cst_first_expression(session, &(*v_dump), &(*v_node), abap.Ref[string](lit612))
-	if (((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit865) != 0) && (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit866) != 0)) || (abap.MustCompare(abap.TypeI, v_field_node, abap.TypeI, int32(0)) == 0)) {
+	v_field_node = m56_zabap2g_cst_first_expression(session, &(*v_dump), &(*v_node), abap.Ref[string](lit614))
+	if (((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit867) != 0) && (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit868) != 0)) || (abap.MustCompare(abap.TypeI, v_field_node, abap.TypeI, int32(0)) == 0)) {
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-		v_message = abap.MustJoin(v_text, lit867)
+		v_message = abap.MustJoin(v_text, lit869)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -12924,7 +12942,7 @@ func m171_zabap2g_lower_flatten(session *abap.Session, v_dump *abap.Struct, v_st
 	_ = v_source_id
 	v_ok = lit4
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-	v_message = abap.MustJoin(v_text, lit868)
+	v_message = abap.MustJoin(v_text, lit870)
 	v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &(*v_node)))
 	abap.Compute(&v_count, abap.Operand(abap.TypeI, abap.Lines(v_children)), abap.TypeI)
 	v_index = int32(1)
@@ -12955,7 +12973,7 @@ func m171_zabap2g_lower_flatten(session *abap.Session, v_dump *abap.Struct, v_st
 				break loop132
 			}
 			v_item = abap.Initial(struct35).(abap.Struct)
-			v_item[0] = lit691
+			v_item[0] = lit693
 			if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit198) == 0) {
 				v_item[3] = lit3
 			}
@@ -13014,7 +13032,7 @@ func m171_zabap2g_lower_flatten(session *abap.Session, v_dump *abap.Struct, v_st
 		}
 		if (((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) != 0) || (abap.MustCompare(abap.TypeI, v_close, abap.TypeI, int32(0)) == 0)) || (abap.MustCompare(abap.TypeString, m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_close), abap.TypeString, lit93) != 0)) {
 			v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-			m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit869)))
+			m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit871)))
 		}
 		v_parenthesized = lit3
 		abap.Compute(&v_index, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_index), abap.Operand(abap.TypeI, int32(3))), abap.TypeI)
@@ -13084,12 +13102,12 @@ func m171_zabap2g_lower_flatten(session *abap.Session, v_dump *abap.Struct, v_st
 			}
 		}
 	}
-	if ((((((abap.MustCompare(abap.TypeString, v_op_row[1].(string), abap.TypeString, lit85) != 0) || (abap.MustCompare(abap.TypeString, v_op_row[2].(string), abap.TypeString, lit628) != 0)) || (((((((abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit194) != 0) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit198) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit202) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit206) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit870) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit871) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit872) != 0))) || (abap.MustCompare(abap.TypeString, v_rest_row[1].(string), abap.TypeString, lit85) != 0)) || (abap.MustCompare(abap.TypeString, v_rest_row[2].(string), abap.TypeString, lit371) != 0)) || (abap.MustCompare(abap.TypeI, v_next, abap.TypeI, v_count) != 0)) {
+	if ((((((abap.MustCompare(abap.TypeString, v_op_row[1].(string), abap.TypeString, lit85) != 0) || (abap.MustCompare(abap.TypeString, v_op_row[2].(string), abap.TypeString, lit630) != 0)) || (((((((abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit194) != 0) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit198) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit202) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit206) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit872) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit873) != 0)) && (abap.MustCompare(abap.TypeString, v_op_text, abap.TypeString, lit874) != 0))) || (abap.MustCompare(abap.TypeString, v_rest_row[1].(string), abap.TypeString, lit85) != 0)) || (abap.MustCompare(abap.TypeString, v_rest_row[2].(string), abap.TypeString, lit371) != 0)) || (abap.MustCompare(abap.TypeI, v_next, abap.TypeI, v_count) != 0)) {
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
 	v_item = abap.Initial(struct35).(abap.Struct)
-	v_item[0] = lit873
+	v_item[0] = lit875
 	v_item[2] = v_op_text
 	abap.TableAppend((*v_items), v_item)
 	v_rest_ok = m171_zabap2g_lower_flatten(session, &(*v_dump), &(*v_statement), &v_rest, &(*v_ir), &(*v_context), &(*v_items))
@@ -13108,7 +13126,7 @@ func m172_zabap2g_lower_group(session *abap.Session, v_dump *abap.Struct, v_stat
 	v_id = m244_zabap2g_lower_group_level(session, &(*v_dump), &(*v_statement), &(*v_items), abap.Ref[string](lit4), &(*v_ir), &v_position)
 	abap.Compute(&v_after, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, abap.Lines((*v_items))), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 	if (abap.MustCompare(abap.TypeI, v_position, abap.TypeI, v_after) != 0) {
-		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](lit874))
+		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](lit876))
 	}
 	return
 }
@@ -13135,10 +13153,10 @@ func m173_zabap2g_lower_is_attribute(session *abap.Session, v_dump *abap.Struct,
 					v_row = row.(abap.Struct)
 				}
 			}
-			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit38) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit875) == 0)) {
+			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit38) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit877) == 0)) {
 				return
 			}
-			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit78) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit876) == 0)) {
+			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit78) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit878) == 0)) {
 				v_attribute = lit3
 				return
 			}
@@ -13186,7 +13204,7 @@ func m174_zabap2g_lower_structure_type(session *abap.Session, v_dump *abap.Struc
 						v_component_type = row.(abap.Struct)
 					}
 				}
-				if ((abap.MustCompare(abap.TypeString, v_component_type[0].(string), abap.TypeString, lit78) == 0) || (abap.MustCompare(abap.TypeString, v_component_type[0].(string), abap.TypeString, lit654) == 0)) {
+				if ((abap.MustCompare(abap.TypeString, v_component_type[0].(string), abap.TypeString, lit78) == 0) || (abap.MustCompare(abap.TypeString, v_component_type[0].(string), abap.TypeString, lit656) == 0)) {
 					return
 				}
 				v_component[5] = int32(0)
@@ -13273,7 +13291,7 @@ func m175_zabap2g_lower_table_type(session *abap.Session, v_dump *abap.Struct, v
 			v_row_type = row.(abap.Struct)
 		}
 	}
-	if (abap.MustCompare(abap.TypeString, v_row_type[0].(string), abap.TypeString, lit80) == 0) || (abap.MustCompare(abap.TypeString, v_row_type[0].(string), abap.TypeString, lit654) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_row_type[0].(string), abap.TypeString, lit80) == 0) || (abap.MustCompare(abap.TypeString, v_row_type[0].(string), abap.TypeString, lit656) == 0) {
 		return
 	} else if (abap.MustCompare(abap.TypeString, v_row_type[0].(string), abap.TypeString, lit78) == 0) {
 		v_entry[3] = m174_zabap2g_lower_structure_type(session, &(*v_dump), abap.Ref[int32](v_table[4].(int32)), &(*v_ir), &(*v_context))
@@ -13300,7 +13318,7 @@ func m175_zabap2g_lower_table_type(session *abap.Session, v_dump *abap.Struct, v
 	v_entry[1] = v_row_type[1].(int32)
 	v_entry[2] = v_row_type[2].(int32)
 	v_entry[4] = lit4
-	if (abap.MustCompare(abap.TypeString, v_table[5].(string), abap.TypeString, lit877) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_table[5].(string), abap.TypeString, lit879) == 0) {
 		v_entry[4] = lit3
 	}
 	v_entry[5] = v_table[6].(string)
@@ -13394,11 +13412,11 @@ func m176_zabap2g_lower_concatenated_constant(session *abap.Session, v_dump *aba
 				}
 			}
 			abap.Compute(&v_index, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_index), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-			if (abap.MustCompare(abap.TypeString, v_token[3].(string), abap.TypeString, lit783) == 0) {
+			if (abap.MustCompare(abap.TypeString, v_token[3].(string), abap.TypeString, lit785) == 0) {
 				continue loop139
 			}
-			if (abap.IsInitial(abap.TypeString, v_token[3].(string)) || (func() bool { sub84T, sub84 := abap.Substring(abap.TypeString, v_token[3].(string), 0, int32(1), true); _, _ = sub84T, sub84; return (abap.MustCompare(sub84T, sub84, abap.TypeString, lit658) != 0) }() && func() bool { sub85T, sub85 := abap.Substring(abap.TypeString, v_token[3].(string), 0, int32(1), true); _, _ = sub85T, sub85; return (abap.MustCompare(sub85T, sub85, abap.TypeString, lit661) != 0) }())) {
-				v_message = func() string { tp86 := m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node)); return abap.MustJoin(tp86, lit878) }()
+			if (abap.IsInitial(abap.TypeString, v_token[3].(string)) || (func() bool { sub84T, sub84 := abap.Substring(abap.TypeString, v_token[3].(string), 0, int32(1), true); _, _ = sub84T, sub84; return (abap.MustCompare(sub84T, sub84, abap.TypeString, lit660) != 0) }() && func() bool { sub85T, sub85 := abap.Substring(abap.TypeString, v_token[3].(string), 0, int32(1), true); _, _ = sub85T, sub85; return (abap.MustCompare(sub85T, sub85, abap.TypeString, lit663) != 0) }())) {
+				v_message = func() string { tp86 := m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node)); return abap.MustJoin(tp86, lit880) }()
 				m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 				return
 			}
@@ -13410,17 +13428,17 @@ func m176_zabap2g_lower_concatenated_constant(session *abap.Session, v_dump *aba
 			sub88T, sub88 := abap.Substring(abap.TypeString, v_token[3].(string), int32(1), v_length, true)
 			_, _ = sub88T, sub88
 			abap.Move(&v_part, sub88T, sub88, abap.TypeString)
-			if (abap.MustCompare(abap.TypeString, v_quote, abap.TypeString, lit658) == 0) {
-				v_part = abap.MustReplaceSub(v_part, lit659, lit658, abap.IntArg(abap.TypeI, int32(0)), false)
+			if (abap.MustCompare(abap.TypeString, v_quote, abap.TypeString, lit660) == 0) {
+				v_part = abap.MustReplaceSub(v_part, lit661, lit660, abap.IntArg(abap.TypeI, int32(0)), false)
 			} else {
-				v_part = abap.MustReplaceSub(v_part, lit660, lit661, abap.IntArg(abap.TypeI, int32(0)), false)
+				v_part = abap.MustReplaceSub(v_part, lit662, lit663, abap.IntArg(abap.TypeI, int32(0)), false)
 			}
 			v_literal[4] = abap.MustJoin(v_literal[4].(string), v_part)
 		}
 		session.Sy.Index = saved
 	}
 	v_literal[0] = lit421
-	if (abap.MustCompare(abap.TypeString, v_quote, abap.TypeString, lit658) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_quote, abap.TypeString, lit660) == 0) {
 		if abap.IsInitial(abap.TypeString, v_literal[4].(string)) {
 			v_literal[4] = lit4
 			v_literal[5] = lit3
@@ -13477,9 +13495,9 @@ func m177_zabap2g_lower_integer_literal(session *abap.Session, v_digits *string)
 	v_source[4] = abap.MustJoin(v_sign, v_rest)
 	abap.Compute(&v_count, abap.Strlen(abap.TypeString, v_rest), abap.TypeI)
 	if (abap.MustCompare(abap.TypeString, v_sign, abap.TypeString, lit198) == 0) {
-		v_limit = lit879
+		v_limit = lit881
 	} else {
-		v_limit = lit880
+		v_limit = lit882
 	}
 	v_fits = lit4
 	if (abap.MustCompare(abap.TypeI, v_count, abap.TypeI, int32(10)) < 0) {
@@ -13529,7 +13547,7 @@ func m179_zabap2g_lower_append_text(session *abap.Session, v_dump *abap.Struct, 
 	v_pending := abap.Initial(abap.TypeString).(string)
 	_ = v_pending
 	v_id = int32(0)
-	v_value = m101_zabap2g_lower_source(session, &(*v_dump), &(*v_statement), &(*v_source_node), abap.Ref[string](lit881), &(*v_ir), &(*v_context))
+	v_value = m101_zabap2g_lower_source(session, &(*v_dump), &(*v_statement), &(*v_source_node), abap.Ref[string](lit883), &(*v_ir), &(*v_context))
 	if ((abap.MustCompare(abap.TypeI, (*v_target), abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_value, abap.TypeI, int32(0)) == 0)) {
 		return
 	}
@@ -13597,7 +13615,7 @@ func m180_zabap2g_lower_concat_lines(session *abap.Session, v_dump *abap.Struct,
 	}
 	v_name = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_name_node)
 	v_name = abap.ToLower(v_name)
-	if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit882) != 0) {
+	if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit884) != 0) {
 		return
 	}
 	{
@@ -13615,9 +13633,9 @@ func m180_zabap2g_lower_concat_lines(session *abap.Session, v_dump *abap.Struct,
 	if (abap.MustCompare(abap.TypeI, v_argument, abap.TypeI, int32(0)) != 0) {
 		v_table = m102_zabap2g_lower_table_operand(session, &(*v_dump), &(*v_statement), &v_argument, &(*v_ir), &(*v_context))
 	}
-	v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit883))
+	v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit885))
 	if (abap.MustCompare(abap.TypeI, v_argument, abap.TypeI, int32(0)) == 0) {
-		v_message = abap.MustJoin(v_text, lit884)
+		v_message = abap.MustJoin(v_text, lit886)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -13636,11 +13654,11 @@ func m180_zabap2g_lower_concat_lines(session *abap.Session, v_dump *abap.Struct,
 		}
 	}
 	if ((abap.MustCompare(abap.TypeString, v_target_source[1].(string), abap.TypeString, lit260) != 0) || (abap.MustCompare(abap.TypeString, v_target_source[0].(string), abap.TypeString, lit350) == 0)) {
-		v_message = abap.MustJoin(v_text, lit885)
+		v_message = abap.MustJoin(v_text, lit887)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
-	v_concat[0] = lit611
+	v_concat[0] = lit613
 	v_concat[4] = (*v_target)
 	v_link = v_concat[14].(int32)
 	m106_zabap2g_ir_append_argument(session, &v_table, &(*v_ir), &v_link)
@@ -13692,7 +13710,7 @@ func m181_zabap2g_lower_inline_from(session *abap.Session, v_ir *abap.Struct, v_
 			}
 			v_value_source = abap.CopyStruct(v_base_source)
 		}
-		if (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit421) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit556) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit557) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit424) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit781) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit717) == 0) {
+		if (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit421) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit556) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit557) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit424) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit783) == 0) || (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit719) == 0) {
 			v_builtin = lit3
 		} else if (abap.MustCompare(abap.TypeString, v_value_source[0].(string), abap.TypeString, lit234) == 0) {
 			v_entry[0] = abap.ToLower(v_value_source[6].(string))
@@ -13719,13 +13737,13 @@ func m182_zabap2g_lower_exact_move(session *abap.Session, v_dump *abap.Struct, v
 	_ = v_text
 	v_message := abap.Initial(abap.TypeString).(string)
 	_ = v_message
-	v_what := lit886
+	v_what := lit888
 	_ = v_what
 	v_id = int32(0)
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_statement))
-	v_message = abap.MustJoin(v_text, lit887)
+	v_message = abap.MustJoin(v_text, lit889)
 	if (abap.MustCompare(abap.TypeC(1), (*v_calculation), abap.TypeC(1), lit3) == 0) {
-		v_what = lit888
+		v_what = lit890
 	}
 	if ((abap.MustCompare(abap.TypeI, (*v_target), abap.TypeI, int32(0)) == 0) && (abap.MustCompare(abap.TypeC(1), (*v_calculation), abap.TypeC(1), lit3) == 0)) {
 		v_source_id = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
@@ -13746,13 +13764,13 @@ func m182_zabap2g_lower_exact_move(session *abap.Session, v_dump *abap.Struct, v
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
-	v_result[0] = lit716
-	v_result[4] = lit855
+	v_result[0] = lit718
+	v_result[4] = lit857
 	v_result[1] = v_target_source[1].(string)
 	v_result[2] = v_target_source[2].(int32)
 	v_result[3] = v_target_source[3].(int32)
 	if (abap.MustCompare(abap.TypeC(1), (*v_calculation), abap.TypeC(1), lit3) == 0) {
-		v_result[4] = lit861
+		v_result[4] = lit863
 		v_result[10] = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_result[10].(int32), abap.TypeI, int32(0)) != 0) {
 			v_id = m113_zabap2g_ir_add_source(session, &v_result, &(*v_ir))
@@ -13797,7 +13815,7 @@ func m183_zabap2g_lower_bit_expression(session *abap.Session, v_dump *abap.Struc
 	}
 	v_position = int32(1)
 	v_result[10] = m247_zabap2g_lower_bit_tree(session, &v_items, abap.Ref[int32](int32(1)), &(*v_ir), &v_position)
-	v_result[0] = lit717
+	v_result[0] = lit719
 	v_result[1] = lit262
 	v_id = m113_zabap2g_ir_add_source(session, &v_result, &(*v_ir))
 	return
@@ -13834,7 +13852,7 @@ func m184_zabap2g_lower_is_single_data_object(session *abap.Session, v_dump *aba
 			v_row = row.(abap.Struct)
 		}
 	}
-	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit615) != 0)) {
+	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit617) != 0)) {
 		return
 	}
 	v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_child))
@@ -13849,7 +13867,7 @@ func m184_zabap2g_lower_is_single_data_object(session *abap.Session, v_dump *aba
 		}
 	}
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_child)
-	if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit889) != 0) {
+	if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit891) != 0) {
 		return
 	}
 	{
@@ -13860,7 +13878,7 @@ func m184_zabap2g_lower_is_single_data_object(session *abap.Session, v_dump *aba
 		}
 	}
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_child)
-	if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit890) != 0) {
+	if (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit892) != 0) {
 		return
 	}
 	{
@@ -13889,7 +13907,7 @@ func m184_zabap2g_lower_is_single_data_object(session *abap.Session, v_dump *aba
 			v_row = row.(abap.Struct)
 		}
 	}
-	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit618) == 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit162) == 0))) {
+	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit620) == 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit162) == 0))) {
 		v_yes = lit3
 	}
 	return
@@ -13987,11 +14005,11 @@ func m187_zabap2g_lower_compare_expression(session *abap.Session, v_dump *abap.S
 				abap.TableAppend(v_sources, v_child)
 			} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) != 0) {
 				v_word = m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child)
-				if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit891) == 0) {
+				if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit893) == 0) {
 					v_between = lit3
-				} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit892) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit894) == 0) {
 					v_initial = lit3
-				} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit773) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit775) == 0) {
 					v_negated = lit3
 				}
 			}
@@ -14019,26 +14037,26 @@ func m187_zabap2g_lower_compare_expression(session *abap.Session, v_dump *abap.S
 			}
 		}
 	}
-	if (((func() bool { fn100T, fn100 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_rest))); _, _ = fn100T, fn100; return (abap.MustCompare(fn100T, fn100, abap.TypeI, int32(3)) == 0) }() && func() bool { fn101T, fn101 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_sources))); _, _ = fn101T, fn101; return (abap.MustCompare(fn101T, fn101, abap.TypeI, int32(2)) == 0) }()) && (abap.MustCompare(abap.TypeString, v_operator_row[1].(string), abap.TypeString, lit85) == 0)) && (abap.MustCompare(abap.TypeString, v_operator_row[2].(string), abap.TypeString, lit893) == 0)) {
+	if (((func() bool { fn100T, fn100 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_rest))); _, _ = fn100T, fn100; return (abap.MustCompare(fn100T, fn100, abap.TypeI, int32(3)) == 0) }() && func() bool { fn101T, fn101 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_sources))); _, _ = fn101T, fn101; return (abap.MustCompare(fn101T, fn101, abap.TypeI, int32(2)) == 0) }()) && (abap.MustCompare(abap.TypeString, v_operator_row[1].(string), abap.TypeString, lit85) == 0)) && (abap.MustCompare(abap.TypeString, v_operator_row[2].(string), abap.TypeString, lit895) == 0)) {
 		v_word = m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_operator)
-		if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit508) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit894) == 0) {
+		if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit508) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit896) == 0) {
 			v_op = lit508
-		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit895) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit896) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit897) == 0) {
-			v_op = lit895
-		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit898) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit899) == 0) {
-			v_op = lit898
+		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit897) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit898) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit899) == 0) {
+			v_op = lit897
 		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit900) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit901) == 0) {
 			v_op = lit900
-		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit902) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit903) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit904) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit902) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit903) == 0) {
 			v_op = lit902
-		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit905) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit906) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit88) == 0) {
-			v_op = lit905
-		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit907) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit908) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit909) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit910) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit911) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit912) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit913) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit914) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit915) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit916) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit917) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit918) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit919) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit920) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit921) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit786) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit922) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit904) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit905) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit906) == 0) {
+			v_op = lit904
+		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit907) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit908) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit88) == 0) {
+			v_op = lit907
+		} else if (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit909) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit910) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit911) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit912) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit913) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit914) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit915) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit916) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit917) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit918) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit919) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit920) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit921) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit922) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit923) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit788) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit924) == 0) {
 			v_op = v_word
 			v_operates = lit3
 		} else {
 			v_word = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_operator)
-			v_message = abap.MustJoin(v_text, lit923, v_word, lit28)
+			v_message = abap.MustJoin(v_text, lit925, v_word, lit28)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
@@ -14084,7 +14102,7 @@ func m187_zabap2g_lower_compare_expression(session *abap.Session, v_dump *abap.S
 			}
 		}
 		if (((abap.MustCompare(abap.TypeC(1), m198_zabap2g_lower_is_calculation(session, &(*v_dump), &v_middle), abap.TypeC(1), lit3) == 0) || (abap.MustCompare(abap.TypeC(1), m198_zabap2g_lower_is_calculation(session, &(*v_dump), &v_low), abap.TypeC(1), lit3) == 0)) || (abap.MustCompare(abap.TypeC(1), m198_zabap2g_lower_is_calculation(session, &(*v_dump), &v_high), abap.TypeC(1), lit3) == 0)) {
-			v_condition[0] = lit924
+			v_condition[0] = lit926
 			v_condition[2] = m250_zabap2g_lower_calc_operand(session, &(*v_dump), &(*v_statement), &v_middle, &(*v_ir), &(*v_context))
 			v_condition[3] = m250_zabap2g_lower_calc_operand(session, &(*v_dump), &(*v_statement), &v_low, &(*v_ir), &(*v_context))
 			v_condition[5] = m250_zabap2g_lower_calc_operand(session, &(*v_dump), &(*v_statement), &v_high, &(*v_ir), &(*v_context))
@@ -14093,12 +14111,12 @@ func m187_zabap2g_lower_compare_expression(session *abap.Session, v_dump *abap.S
 			}
 			v_id = m145_zabap2g_ir_add_condition(session, &v_condition, &(*v_ir))
 		} else {
-			v_left = m249_zabap2g_lower_comparison(session, &(*v_dump), &(*v_statement), abap.Ref[string](lit905), &v_middle, &v_low, &(*v_ir), &(*v_context))
-			v_right = m249_zabap2g_lower_comparison(session, &(*v_dump), &(*v_statement), abap.Ref[string](lit902), &v_middle, &v_high, &(*v_ir), &(*v_context))
+			v_left = m249_zabap2g_lower_comparison(session, &(*v_dump), &(*v_statement), abap.Ref[string](lit907), &v_middle, &v_low, &(*v_ir), &(*v_context))
+			v_right = m249_zabap2g_lower_comparison(session, &(*v_dump), &(*v_statement), abap.Ref[string](lit904), &v_middle, &v_high, &(*v_ir), &(*v_context))
 			if ((abap.MustCompare(abap.TypeI, v_left, abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_right, abap.TypeI, int32(0)) == 0)) {
 				return
 			}
-			v_id = m190_zabap2g_lower_join(session, abap.Ref[string](lit675), &v_left, &v_right, &(*v_ir))
+			v_id = m190_zabap2g_lower_join(session, abap.Ref[string](lit677), &v_left, &v_right, &(*v_ir))
 		}
 		if (abap.MustCompare(abap.TypeC(1), v_negated, abap.TypeC(1), lit3) == 0) {
 			v_id = m189_zabap2g_lower_negate(session, &v_id, abap.Ref[int32](int32(1)), &(*v_ir))
@@ -14111,7 +14129,7 @@ func m187_zabap2g_lower_compare_expression(session *abap.Session, v_dump *abap.S
 				v_left = row.(int32)
 			}
 		}
-		v_condition[0] = lit925
+		v_condition[0] = lit927
 		v_condition[2] = m144_zabap2g_lower_comparand(session, &(*v_dump), &(*v_statement), &v_left, &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_condition[2].(int32), abap.TypeI, int32(0)) == 0) {
 			return
@@ -14124,7 +14142,7 @@ func m187_zabap2g_lower_compare_expression(session *abap.Session, v_dump *abap.S
 			}
 		}
 		if ((abap.MustCompare(abap.TypeString, v_source_row[1].(string), abap.TypeString, lit78) == 0) || (abap.MustCompare(abap.TypeString, v_source_row[1].(string), abap.TypeString, lit80) == 0)) {
-			v_message = abap.MustJoin(v_text, lit926)
+			v_message = abap.MustJoin(v_text, lit928)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
@@ -14151,19 +14169,19 @@ func m187_zabap2g_lower_compare_expression(session *abap.Session, v_dump *abap.S
 		if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit545) == 0)) {
 			v_word = m163_zabap2g_lower_call_name(session, &(*v_dump), &v_child)
 		}
-		if (((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit822) != 0) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit823) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit824) != 0)) {
-			v_message = abap.MustJoin(v_text, lit927)
+		if (((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit824) != 0) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit825) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit826) != 0)) {
+			v_message = abap.MustJoin(v_text, lit929)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
-		v_condition[0] = lit928
+		v_condition[0] = lit930
 		v_condition[2] = m165_zabap2g_lower_string_function(session, &(*v_dump), &(*v_statement), &v_child, &v_word, &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_condition[2].(int32), abap.TypeI, int32(0)) == 0) {
 			return
 		}
 		v_id = m145_zabap2g_ir_add_condition(session, &v_condition, &(*v_ir))
 	} else {
-		v_message = abap.MustJoin(v_text, lit929)
+		v_message = abap.MustJoin(v_text, lit931)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -14193,7 +14211,7 @@ func m188_zabap2g_lower_leading_nots(session *abap.Session, v_dump *abap.Struct,
 					v_row = row.(abap.Struct)
 				}
 			}
-			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) != 0) || (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child), abap.TypeString, lit773) != 0)) {
+			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) != 0) || (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child), abap.TypeString, lit775) != 0)) {
 				return
 			}
 			abap.Compute(&v_count, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_count), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
@@ -14218,7 +14236,7 @@ func m189_zabap2g_lower_negate(session *abap.Session, v_condition *int32, v_nots
 	if ((abap.MustCompare(abap.TypeI, (*v_condition), abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_odd, abap.TypeI, int32(0)) == 0)) {
 		return
 	}
-	v_row[0] = lit930
+	v_row[0] = lit932
 	v_row[2] = (*v_condition)
 	v_id = m145_zabap2g_ir_add_condition(session, &v_row, &(*v_ir))
 	return
@@ -14299,9 +14317,9 @@ func m191_zabap2g_lower_class_attributes(session *abap.Session, v_dump *abap.Str
 				v_type = row.(abap.Struct)
 			}
 		}
-		if ((((((abap.MustCompare(abap.TypeI, v_name_node, abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_token[4].(int32), abap.TypeI, int32(0)) == 0)) || (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit78) == 0)) || (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit80) == 0)) || (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit292) == 0)) || (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit654) == 0)) {
+		if ((((((abap.MustCompare(abap.TypeI, v_name_node, abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_token[4].(int32), abap.TypeI, int32(0)) == 0)) || (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit78) == 0)) || (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit80) == 0)) || (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit292) == 0)) || (abap.MustCompare(abap.TypeString, v_type[0].(string), abap.TypeString, lit656) == 0)) {
 			v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-			v_message = abap.MustJoin(v_text, lit931)
+			v_message = abap.MustJoin(v_text, lit933)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			v_success = lit4
 			return
@@ -14317,12 +14335,12 @@ func m191_zabap2g_lower_class_attributes(session *abap.Session, v_dump *abap.Str
 	}
 	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit78) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit190) == 0)) {
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-		v_message = abap.MustJoin(v_text, lit931)
+		v_message = abap.MustJoin(v_text, lit933)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		v_success = lit4
 		return
 	}
-	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit78) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit932) == 0)) {
+	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit78) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit934) == 0)) {
 		return
 	}
 	v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &(*v_node)))
@@ -14365,7 +14383,7 @@ func m192_zabap2g_lower_find_definition(session *abap.Session, v_dump *abap.Stru
 			v_row = row.(abap.Struct)
 		}
 	}
-	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit38) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit875) == 0)) {
+	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit38) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit877) == 0)) {
 		v_method_name = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_node), abap.Ref[string](lit85), abap.Ref[string](lit86))
 		if (abap.MustCompare(abap.TypeI, v_method_name, abap.TypeI, int32(0)) != 0) {
 			v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_method_name)
@@ -14375,7 +14393,7 @@ func m192_zabap2g_lower_find_definition(session *abap.Session, v_dump *abap.Stru
 		}
 		return
 	}
-	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit78) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit932) == 0)) {
+	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit78) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit934) == 0)) {
 		return
 	}
 	v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &(*v_node)))
@@ -14434,16 +14452,16 @@ func m193_zabap2g_lower_signature(session *abap.Session, v_dump *abap.Struct, v_
 				continue loop145
 			}
 			if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit86) == 0) {
-			} else if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit933) == 0) {
+			} else if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit935) == 0) {
 				if (abap.MustCompare(abap.TypeC(1), m251_zabap2g_lower_parameters(session, &(*v_dump), &(*v_definition), &v_child, abap.Ref[string](lit541), &(*v_ir), &(*v_context), &(*v_method)), abap.TypeC(1), lit4) == 0) {
 					v_success = lit4
 				}
-			} else if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit934) == 0) {
-				if (abap.MustCompare(abap.TypeC(1), m251_zabap2g_lower_parameters(session, &(*v_dump), &(*v_definition), &v_child, abap.Ref[string](lit639), &(*v_ir), &(*v_context), &(*v_method)), abap.TypeC(1), lit4) == 0) {
+			} else if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit936) == 0) {
+				if (abap.MustCompare(abap.TypeC(1), m251_zabap2g_lower_parameters(session, &(*v_dump), &(*v_definition), &v_child, abap.Ref[string](lit641), &(*v_ir), &(*v_context), &(*v_method)), abap.TypeC(1), lit4) == 0) {
 					v_success = lit4
 				}
-			} else if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit935) == 0) {
-				v_name_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_child, abap.Ref[string](lit85), abap.Ref[string](lit936))
+			} else if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit937) == 0) {
+				v_name_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_child, abap.Ref[string](lit85), abap.Ref[string](lit938))
 				{
 					row, rc := abap.TableReadIndex((*v_dump)[4].(*abap.Table), v_name_node)
 					session.Sy.Subrc = rc
@@ -14456,7 +14474,7 @@ func m193_zabap2g_lower_signature(session *abap.Session, v_dump *abap.Struct, v_
 					v_success = lit4
 				}
 			} else {
-				v_message = abap.MustJoin(v_text, lit937)
+				v_message = abap.MustJoin(v_text, lit939)
 				m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_definition), &v_message, &(*v_context))
 				v_success = lit4
 			}
@@ -14493,12 +14511,12 @@ func m194_zabap2g_lower_actual_source(session *abap.Session, v_dump *abap.Struct
 	v_id = int32(0)
 	v_inner = m155_zabap2g_lower_unparenthesized(session, &(*v_dump), &(*v_node))
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_inner)
-	v_message = abap.MustJoin(v_text, lit938)
+	v_message = abap.MustJoin(v_text, lit940)
 	v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_inner))
 	if func() bool { fn106T, fn106 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_children))); _, _ = fn106T, fn106; return (abap.MustCompare(fn106T, fn106, abap.TypeI, int32(1)) == 0) }() {
 		v_constant_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit162))
-		v_chain = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit618))
-		v_template_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit615))
+		v_chain = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit620))
+		v_template_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &v_inner, abap.Ref[string](lit85), abap.Ref[string](lit617))
 	}
 	if (abap.MustCompare(abap.TypeI, v_template_node, abap.TypeI, int32(0)) != 0) {
 		v_id = m156_zabap2g_lower_template(session, &(*v_dump), &(*v_statement), &v_template_node, &(*v_ir), &(*v_context))
@@ -14525,7 +14543,7 @@ func m194_zabap2g_lower_actual_source(session *abap.Session, v_dump *abap.Struct
 	}
 	if (abap.MustCompare(abap.TypeI, v_chain, abap.TypeI, int32(0)) != 0) {
 		v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_chain))
-		v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit621), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
+		v_id = m153_zabap2g_lower_designator(session, &(*v_dump), &(*v_statement), &v_children, abap.Ref[string](lit623), abap.Ref[string](lit3), &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_id, abap.TypeI, int32(-1)) == 0) {
 			v_id = int32(0)
 		} else if (abap.MustCompare(abap.TypeI, v_id, abap.TypeI, int32(0)) != 0) {
@@ -14584,7 +14602,7 @@ func m195_zabap2g_lower_compatible_tables(session *abap.Session, v_ir *abap.Stru
 
 func m196_zabap2g_lower_floating_point(session *abap.Session, v_name *string) (v_result string) {
 	v_result = abap.Initial(abap.TypeC(1)).(string)
-	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit939) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit940) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit941) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit942) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit943) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit944) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit945) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit946) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit947) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit948) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit949) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit950) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit951) == 0) {
+	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit941) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit942) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit943) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit944) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit945) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit946) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit947) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit948) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit949) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit950) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit951) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit952) == 0) || (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit953) == 0) {
 		v_result = lit3
 	} else {
 		v_result = lit4
@@ -14612,7 +14630,7 @@ func m197_zabap2g_lower_actual_parameters(session *abap.Session, v_dump *abap.St
 	_ = v_actual
 	v_success = lit3
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_param))
-	v_message = abap.MustJoin(v_text, lit952)
+	v_message = abap.MustJoin(v_text, lit954)
 	v_children = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &(*v_param)))
 	{
 		passed := false
@@ -14637,7 +14655,7 @@ func m197_zabap2g_lower_actual_parameters(session *abap.Session, v_dump *abap.St
 				abap.TableAppend((*v_actuals), v_actual)
 			} else if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit536) == 0) {
 				m130_zabap2g_lower_parameter_list(session, &(*v_dump), &v_child, abap.Ref[string](lit541), &(*v_actuals))
-			} else if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit953) == 0) {
+			} else if (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit955) == 0) {
 				v_inner = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_child))
 				{
 					passed := false
@@ -14653,10 +14671,10 @@ func m197_zabap2g_lower_actual_parameters(session *abap.Session, v_dump *abap.St
 						}
 						if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) {
 							v_keyword = m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child)
-						} else if ((abap.MustCompare(abap.TypeString, v_keyword, abap.TypeString, lit954) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit536) == 0)) {
+						} else if ((abap.MustCompare(abap.TypeString, v_keyword, abap.TypeString, lit956) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit536) == 0)) {
 							m130_zabap2g_lower_parameter_list(session, &(*v_dump), &v_child, abap.Ref[string](lit541), &(*v_actuals))
-						} else if ((abap.MustCompare(abap.TypeString, v_keyword, abap.TypeString, lit955) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit956) == 0)) {
-							m130_zabap2g_lower_parameter_list(session, &(*v_dump), &v_child, abap.Ref[string](lit639), &(*v_actuals))
+						} else if ((abap.MustCompare(abap.TypeString, v_keyword, abap.TypeString, lit957) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit958) == 0)) {
+							m130_zabap2g_lower_parameter_list(session, &(*v_dump), &v_child, abap.Ref[string](lit641), &(*v_actuals))
 						} else {
 							v_success = lit4
 						}
@@ -14712,7 +14730,7 @@ func m199_zabap2g_lower_is_data_object_function(session *abap.Session, v_dump *a
 		return
 	}
 	v_name = m134_zabap2g_lower_function_name(session, &(*v_dump), &(*v_node))
-	if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit43) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit696) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit702) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit703) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit705) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit43) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit698) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit705) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit706) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit707) == 0) {
 		return
 	}
 	v_param = m56_zabap2g_cst_first_expression(session, &(*v_dump), &(*v_node), abap.Ref[string](lit563))
@@ -14748,7 +14766,7 @@ func m200_zabap2g_lower_data_object_function(session *abap.Session, v_dump *abap
 	v_text := abap.Initial(abap.TypeString).(string)
 	_ = v_text
 	v_id = int32(0)
-	v_result[0] = lit715
+	v_result[0] = lit717
 	v_result[10] = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
 	if (abap.MustCompare(abap.TypeI, v_result[10].(int32), abap.TypeI, int32(0)) == 0) {
 		return
@@ -14760,11 +14778,11 @@ func m200_zabap2g_lower_data_object_function(session *abap.Session, v_dump *abap
 			v_call = row.(abap.Struct)
 		}
 	}
-	if (((((abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit697) == 0) || (abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit698) == 0)) || (abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit699) == 0)) || (abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit700) == 0)) || (abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit701) == 0)) {
+	if (((((abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit699) == 0) || (abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit700) == 0)) || (abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit701) == 0)) || (abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit702) == 0)) || (abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit703) == 0)) {
 		v_result[1] = lit264
 	} else {
 		v_inner = abap.Initial(struct17).(abap.Struct)
-		if ((abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit729) == 0) && (abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit198) != 0)) {
+		if ((abap.MustCompare(abap.TypeString, v_call[0].(string), abap.TypeString, lit731) == 0) && (abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit198) != 0)) {
 			{
 				row, rc := abap.TableReadIndex((*v_ir)[9].(*abap.Table), v_call[2].(int32))
 				session.Sy.Subrc = rc
@@ -14775,7 +14793,7 @@ func m200_zabap2g_lower_data_object_function(session *abap.Session, v_dump *abap
 		}
 		if (abap.MustCompare(abap.TypeString, v_inner[0].(string), abap.TypeString, lit348) != 0) {
 			v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-			m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit957)))
+			m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit959)))
 		}
 		{
 			row, rc := abap.TableReadIndex((*v_ir)[8].(*abap.Table), v_inner[4].(int32))
@@ -14785,7 +14803,7 @@ func m200_zabap2g_lower_data_object_function(session *abap.Session, v_dump *abap
 			}
 		}
 		if (abap.MustCompare(abap.TypeC(1), m196_zabap2g_lower_floating_point(session, abap.Ref[string](v_call[1].(string))), abap.TypeC(1), lit3) == 0) {
-			if (((abap.MustCompare(abap.TypeString, v_argument[1].(string), abap.TypeString, lit274) == 0) || (abap.MustCompare(abap.TypeString, v_argument[1].(string), abap.TypeString, lit276) == 0)) && ((((abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit939) == 0) || (abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit940) == 0)) || (abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit941) == 0)) || (abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit942) == 0))) {
+			if (((abap.MustCompare(abap.TypeString, v_argument[1].(string), abap.TypeString, lit274) == 0) || (abap.MustCompare(abap.TypeString, v_argument[1].(string), abap.TypeString, lit276) == 0)) && ((((abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit941) == 0) || (abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit942) == 0)) || (abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit943) == 0)) || (abap.MustCompare(abap.TypeString, v_call[1].(string), abap.TypeString, lit944) == 0))) {
 				v_result[1] = lit276
 			} else {
 				v_result[1] = lit272
@@ -14876,7 +14894,7 @@ func m201_zabap2g_lower_catch_classes(session *abap.Session, v_dump *abap.Struct
 		_ = row
 	}
 	if (abap.MustCompare(abap.TypeI, session.Sy.Subrc, abap.TypeI, int32(0)) != 0) {
-		v_message = abap.MustJoin(lit958, (*v_name), lit959)
+		v_message = abap.MustJoin(lit960, (*v_name), lit961)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -14965,10 +14983,10 @@ func m202_zabap2g_emit_bit_expression(session *abap.Session, v_ir *abap.Struct, 
 	m252_zabap2g_emit_bit_subfields(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state), &(*v_lines))
 	m253_zabap2g_emit_bit_operands(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state), &(*v_lines), &v_names)
 	abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-	v_length = abap.MustJoin(lit960, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
-	v_name = abap.MustJoin(lit961, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+	v_length = abap.MustJoin(lit962, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+	v_name = abap.MustJoin(lit963, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 	v_line = abap.ConcatLinesOf(v_names, lit117)
-	v_line = abap.MustJoin(v_length, lit962, v_line, lit93)
+	v_line = abap.MustJoin(v_length, lit964, v_line, lit93)
 	abap.TableAppend((*v_lines), v_line)
 	v_index = int32(0)
 	v_value = m254_zabap2g_emit_bit_value(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &v_names, &v_length, &v_index)
@@ -14982,6 +15000,8 @@ func m202_zabap2g_emit_bit_expression(session *abap.Session, v_ir *abap.Struct, 
 func m203_zabap2g_emit_conversion(session *abap.Session, v_ir *abap.Struct, v_id *int32, v_state *abap.Struct, v_lines **abap.Table) {
 	v_source := abap.Initial(struct16).(abap.Struct)
 	_ = v_source
+	v_argument := abap.Initial(struct16).(abap.Struct)
+	_ = v_argument
 	v_row := abap.Initial(struct17).(abap.Struct)
 	_ = v_row
 	v_entry := abap.Initial(struct29).(abap.Struct)
@@ -15010,8 +15030,8 @@ func m203_zabap2g_emit_conversion(session *abap.Session, v_ir *abap.Struct, v_id
 	m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state), &(*v_lines))
 	v_type = m46_zabap2g_emit_go_type(session, &v_source)
 	v_to = m45_zabap2g_emit_go_type_value(session, &v_source)
-	if ((abap.MustCompare(abap.TypeString, v_source[4].(string), abap.TypeString, lit855) == 0) || (abap.MustCompare(abap.TypeString, v_source[4].(string), abap.TypeString, lit861) == 0)) {
-		v_exact = lit963
+	if ((abap.MustCompare(abap.TypeString, v_source[4].(string), abap.TypeString, lit857) == 0) || (abap.MustCompare(abap.TypeString, v_source[4].(string), abap.TypeString, lit863) == 0)) {
+		v_exact = lit965
 	}
 	{
 		row, rc := abap.TableReadIndex((*v_ir)[9].(*abap.Table), v_source[10].(int32))
@@ -15020,16 +15040,30 @@ func m203_zabap2g_emit_conversion(session *abap.Session, v_ir *abap.Struct, v_id
 			v_row = row.(abap.Struct)
 		}
 	}
-	if ((abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit348) == 0) && (abap.MustCompare(abap.TypeString, v_source[4].(string), abap.TypeString, lit861) != 0)) {
+	if ((abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit348) == 0) && (abap.MustCompare(abap.TypeString, v_source[4].(string), abap.TypeString, lit863) != 0)) {
 		v_from = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
-		v_line = abap.MustJoin(lit964, v_exact, lit246, v_type, lit297, v_from, lit117, v_value, lit117, v_to, lit93)
+		{
+			row, rc := abap.TableReadIndex((*v_ir)[8].(*abap.Table), v_row[4].(int32))
+			session.Sy.Subrc = rc
+			if rc == 0 {
+				v_argument = row.(abap.Struct)
+			}
+		}
+		if (((abap.IsInitial(abap.TypeString, v_exact) && (abap.MustCompare(abap.TypeString, v_argument[0].(string), abap.TypeString, lit350) != 0)) && (abap.MustCompare(abap.TypeString, v_argument[0].(string), abap.TypeString, lit717) != 0)) && (abap.MustCompare(abap.TypeString, v_argument[0].(string), abap.TypeString, lit579) != 0)) {
+			v_line = m255_zabap2g_emit_go_cell(session, &v_argument, &v_source, &v_value, &v_from, &v_to)
+		}
+		if !abap.IsInitial(abap.TypeString, v_line) {
+			v_line = abap.MustJoin(lit966, v_line, lit93)
+		} else {
+			v_line = abap.MustJoin(lit967, v_exact, lit246, v_type, lit297, v_from, lit117, v_value, lit117, v_to, lit93)
+		}
 	} else {
 		v_value = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state))
-		v_line = abap.MustJoin(lit965, v_exact, lit246, v_type, lit297, v_value, lit117, v_to, lit93)
+		v_line = abap.MustJoin(lit968, v_exact, lit246, v_type, lit297, v_value, lit117, v_to, lit93)
 	}
 	abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-	v_name = abap.MustJoin(lit966, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+	v_name = abap.MustJoin(lit969, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 	v_entry[0] = (*v_id)
 	v_entry[1] = v_name
 	session.Sy.Subrc = abap.TableInsert(table28, (*v_state)[2].(*abap.Table), v_entry)
@@ -15059,50 +15093,46 @@ func m204_zabap2g_emit_expr(session *abap.Session, v_ir *abap.Struct, v_id *int3
 	if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit348) == 0) {
 		v_a = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
 		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit967, v_a, lit117, v_b, lit93)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit697) == 0) {
+		v_go = abap.MustJoin(lit970, v_a, lit117, v_b, lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit699) == 0) {
 		v_a = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
 		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit968, v_a, lit117, v_b, lit93)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit698) == 0) {
-		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit969, v_b, lit970)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit699) == 0) {
-		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit971, v_b, lit970)
+		v_go = abap.MustJoin(lit971, v_a, lit117, v_b, lit93)
 	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit700) == 0) {
 		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit972, v_b, lit970)
+		v_go = abap.MustJoin(lit972, v_b, lit611)
 	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit701) == 0) {
 		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit973, v_b, lit970)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit666) == 0) {
+		v_go = abap.MustJoin(lit973, v_b, lit611)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit702) == 0) {
+		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
+		v_go = abap.MustJoin(lit974, v_b, lit611)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit703) == 0) {
+		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
+		v_go = abap.MustJoin(lit975, v_b, lit611)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit668) == 0) {
 		if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit194) == 0) {
-			v_name = lit974
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit198) == 0) {
-			v_name = lit975
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit202) == 0) {
 			v_name = lit976
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit206) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit198) == 0) {
 			v_name = lit977
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit870) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit202) == 0) {
 			v_name = lit978
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit871) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit206) == 0) {
 			v_name = lit979
 		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit872) == 0) {
 			v_name = lit980
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit873) == 0) {
+			v_name = lit981
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit874) == 0) {
+			v_name = lit982
 		} else {
-			m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit981, v_row[1].(string), lit769)))
+			m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit983, v_row[1].(string), lit771)))
 		}
 		v_a = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
 		v_b = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit982, v_name, lit117, v_a, lit117, v_b, lit93)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit729) == 0) {
+		v_go = abap.MustJoin(lit984, v_name, lit117, v_a, lit117, v_b, lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit731) == 0) {
 		if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit198) == 0) {
-			v_name = lit983
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit690) == 0) {
-			v_name = lit984
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit691) == 0) {
 			v_name = lit985
 		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit692) == 0) {
 			v_name = lit986
@@ -15112,9 +15142,9 @@ func m204_zabap2g_emit_expr(session *abap.Session, v_ir *abap.Struct, v_id *int3
 			v_name = lit988
 		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit695) == 0) {
 			v_name = lit989
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit939) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit696) == 0) {
 			v_name = lit990
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit940) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit697) == 0) {
 			v_name = lit991
 		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit941) == 0) {
 			v_name = lit992
@@ -15138,22 +15168,26 @@ func m204_zabap2g_emit_expr(session *abap.Session, v_ir *abap.Struct, v_id *int3
 			v_name = lit1001
 		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit951) == 0) {
 			v_name = lit1002
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit952) == 0) {
+			v_name = lit1003
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit953) == 0) {
+			v_name = lit1004
 		} else {
-			m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1003, v_row[1].(string), lit769)))
+			m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1005, v_row[1].(string), lit771)))
 		}
 		v_a = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1004, v_name, lit306, v_a, lit93)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit696) == 0) {
+		v_go = abap.MustJoin(lit1006, v_name, lit306, v_a, lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit698) == 0) {
 		v_a = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
 		v_b = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1005, v_a, lit117, v_b, lit93)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit702) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit703) == 0) {
+		v_go = abap.MustJoin(lit1007, v_a, lit117, v_b, lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit705) == 0) {
 		v_a = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
-		v_b = m255_zabap2g_emit_arguments(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
-		if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit702) == 0) {
-			v_name = lit1006
+		v_b = m256_zabap2g_emit_arguments(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
+		if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit704) == 0) {
+			v_name = lit1008
 		} else {
-			v_name = lit1007
+			v_name = lit1009
 		}
 		{
 			row, rc := abap.TableReadIndex((*v_ir)[9].(*abap.Table), v_row[3].(int32))
@@ -15163,21 +15197,21 @@ func m204_zabap2g_emit_expr(session *abap.Session, v_ir *abap.Struct, v_id *int3
 			}
 		}
 		if (abap.MustCompare(abap.TypeI, v_argument[3].(int32), abap.TypeI, int32(0)) == 0) {
-			v_b = abap.MustJoin(v_b, lit1008)
+			v_b = abap.MustJoin(v_b, lit1010)
 		}
-		if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit1009) == 0) {
-			v_go = abap.MustJoin(lit1004, v_name, lit306, v_a, lit1010, v_b, lit93)
+		if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit1011) == 0) {
+			v_go = abap.MustJoin(lit1006, v_name, lit306, v_a, lit1012, v_b, lit93)
 		} else {
-			v_go = abap.MustJoin(lit1004, v_name, lit306, v_a, lit1011, v_b, lit93)
+			v_go = abap.MustJoin(lit1006, v_name, lit306, v_a, lit1013, v_b, lit93)
 		}
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit704) == 0) {
-		v_a = m255_zabap2g_emit_arguments(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1012, v_a, lit93)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit705) == 0) {
-		v_a = m255_zabap2g_emit_arguments(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1013, v_a, lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit706) == 0) {
+		v_a = m256_zabap2g_emit_arguments(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
+		v_go = abap.MustJoin(lit1014, v_a, lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit707) == 0) {
+		v_a = m256_zabap2g_emit_arguments(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
+		v_go = abap.MustJoin(lit1015, v_a, lit93)
 	} else {
-		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1014, v_row[0].(string), lit769)))
+		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1016, v_row[0].(string), lit771)))
 	}
 	return
 }
@@ -15186,6 +15220,8 @@ func m205_zabap2g_emit_to_i(session *abap.Session, v_ir *abap.Struct, v_id *int3
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_source := abap.Initial(struct16).(abap.Struct)
 	_ = v_source
+	v_target := abap.Initial(struct16).(abap.Struct)
+	_ = v_target
 	v_value := abap.Initial(abap.TypeString).(string)
 	_ = v_value
 	v_from := abap.Initial(abap.TypeString).(string)
@@ -15203,7 +15239,15 @@ func m205_zabap2g_emit_to_i(session *abap.Session, v_ir *abap.Struct, v_id *int3
 		return
 	}
 	v_from = m220_zabap2g_emit_type_value(session, &(*v_ir), &(*v_id), &(*v_state))
-	v_go = abap.MustJoin(lit1015, v_from, lit117, v_value, lit728)
+	if (((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) != 0) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit579) != 0)) {
+		v_target[1] = lit264
+		v_go = m255_zabap2g_emit_go_cell(session, &v_source, &v_target, &v_value, &v_from, abap.Ref[string](lit265))
+		if !abap.IsInitial(abap.TypeString, v_go) {
+			v_go = abap.MustJoin(lit966, v_go, lit93)
+			return
+		}
+	}
+	v_go = abap.MustJoin(lit1017, v_from, lit117, v_value, lit730)
 	return
 }
 
@@ -15223,7 +15267,7 @@ func m206_zabap2g_emit_hoist_calls(session *abap.Session, v_ir *abap.Struct, v_i
 			v_row = row.(abap.Struct)
 		}
 	}
-	if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit348) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit697) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit698) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit699) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit700) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit701) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit348) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit699) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit700) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit701) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit702) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit703) == 0) {
 		{
 			row, rc := abap.TableReadIndex((*v_ir)[8].(*abap.Table), v_row[4].(int32))
 			session.Sy.Subrc = rc
@@ -15235,17 +15279,17 @@ func m206_zabap2g_emit_hoist_calls(session *abap.Session, v_ir *abap.Struct, v_i
 			v_line = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
 			abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 			v_entry[0] = v_row[4].(int32)
-			v_entry[1] = abap.MustJoin(lit1016, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+			v_entry[1] = abap.MustJoin(lit1018, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 			session.Sy.Subrc = abap.TableInsert(table28, (*v_state)[2].(*abap.Table), v_entry)
 			v_line = abap.MustJoin(v_entry[1].(string), lit308, v_line)
 			abap.TableAppend((*v_lines), v_line)
 		}
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit666) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit696) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit668) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit698) == 0) {
 		m206_zabap2g_emit_hoist_calls(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
 		m206_zabap2g_emit_hoist_calls(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &(*v_lines))
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit729) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit705) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit731) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit706) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit707) == 0) {
 		m206_zabap2g_emit_hoist_calls(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit702) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit703) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit730) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit705) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit732) == 0) {
 		m206_zabap2g_emit_hoist_calls(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
 		if (abap.MustCompare(abap.TypeI, v_row[3].(int32), abap.TypeI, int32(0)) != 0) {
 			m206_zabap2g_emit_hoist_calls(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &(*v_lines))
@@ -15276,6 +15320,8 @@ func m208_zabap2g_emit_to_string(session *abap.Session, v_ir *abap.Struct, v_id 
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_source := abap.Initial(struct16).(abap.Struct)
 	_ = v_source
+	v_target := abap.Initial(struct16).(abap.Struct)
+	_ = v_target
 	v_value := abap.Initial(abap.TypeString).(string)
 	_ = v_value
 	v_from := abap.Initial(abap.TypeString).(string)
@@ -15293,7 +15339,15 @@ func m208_zabap2g_emit_to_string(session *abap.Session, v_ir *abap.Struct, v_id 
 		v_go = v_value
 		return
 	}
-	v_go = abap.MustJoin(lit1017, v_from, lit117, v_value, lit1018)
+	if (((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) != 0) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit579) != 0)) {
+		v_target[1] = lit260
+		v_go = m255_zabap2g_emit_go_cell(session, &v_source, &v_target, &v_value, &v_from, abap.Ref[string](lit261))
+		if !abap.IsInitial(abap.TypeString, v_go) {
+			v_go = abap.MustJoin(lit966, v_go, lit93)
+			return
+		}
+	}
+	v_go = abap.MustJoin(lit1019, v_from, lit117, v_value, lit1020)
 	return
 }
 
@@ -15309,6 +15363,10 @@ func m209_zabap2g_emit_move(session *abap.Session, v_ir *abap.Struct, v_statemen
 	_ = v_name
 	v_from := abap.Initial(abap.TypeString).(string)
 	_ = v_from
+	v_to := abap.Initial(abap.TypeString).(string)
+	_ = v_to
+	v_cell := abap.Initial(abap.TypeString).(string)
+	_ = v_cell
 	{
 		row, rc := abap.TableReadIndex((*v_ir)[8].(*abap.Table), (*v_statement)[4].(int32))
 		session.Sy.Subrc = rc
@@ -15326,11 +15384,11 @@ func m209_zabap2g_emit_move(session *abap.Session, v_ir *abap.Struct, v_statemen
 	v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 	v_name = m44_zabap2g_emit_go_name(session, &v_target)
 	if (abap.MustCompare(abap.TypeString, v_target[1].(string), abap.TypeString, lit78) == 0) {
-		v_go = abap.MustJoin(v_name, lit1019, v_value, lit93)
+		v_go = abap.MustJoin(v_name, lit1021, v_value, lit93)
 		return
 	}
 	if (abap.MustCompare(abap.TypeString, v_target[1].(string), abap.TypeString, lit80) == 0) {
-		v_go = abap.MustJoin(v_name, lit1020, v_value, lit93)
+		v_go = abap.MustJoin(v_name, lit1022, v_value, lit93)
 		return
 	}
 	if (((((abap.MustCompare(abap.TypeString, v_target[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_target[0].(string), abap.TypeString, lit81) == 0)) || (abap.MustCompare(abap.TypeString, v_target[0].(string), abap.TypeString, lit232) == 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) != 0)) && (abap.MustCompare(abap.TypeC(1), m94_zabap2g_emit_same_type(session, &v_source, &v_target), abap.TypeC(1), lit3) == 0)) {
@@ -15338,6 +15396,14 @@ func m209_zabap2g_emit_move(session *abap.Session, v_ir *abap.Struct, v_statemen
 		return
 	}
 	v_from = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
+	if (((((abap.MustCompare(abap.TypeString, v_target[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_target[0].(string), abap.TypeString, lit232) == 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) != 0)) && (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit579) != 0)) {
+		v_to = m45_zabap2g_emit_go_type_value(session, &v_target)
+		v_cell = m255_zabap2g_emit_go_cell(session, &v_source, &v_target, &v_value, &v_from, &v_to)
+		if !abap.IsInitial(abap.TypeString, v_cell) {
+			v_go = abap.MustJoin(lit1023, v_name, lit1024, v_cell, lit93)
+			return
+		}
+	}
 	v_go = m217_zabap2g_emit_store(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), abap.Ref[string](lit191), abap.Ref[string](abap.MustJoin(v_from, lit117, v_value)), &(*v_state))
 	return
 }
@@ -15368,19 +15434,19 @@ func m210_zabap2g_emit_operand_at(session *abap.Session, v_ir *abap.Struct, v_id
 			return
 		}
 	}
-	if (((((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit715) == 0)) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit579) == 0)) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit716) == 0)) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) == 0)) {
-		v_go = m256_zabap2g_emit_temporary(session, &(*v_id), &(*v_state))
+	if (((((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) == 0)) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit579) == 0)) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit718) == 0)) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit719) == 0)) {
+		v_go = m257_zabap2g_emit_temporary(session, &(*v_id), &(*v_state))
 	} else if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit547) == 0) {
-		v_go = m257_zabap2g_emit_call(session, &(*v_ir), &v_source, &(*v_state))
+		v_go = m258_zabap2g_emit_call(session, &(*v_ir), &v_source, &(*v_state))
 	} else if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit556) == 0) {
-		v_go = m258_zabap2g_emit_template(session, &(*v_ir), &v_source, &(*v_state))
+		v_go = m259_zabap2g_emit_template(session, &(*v_ir), &v_source, &(*v_state))
 	} else if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit557) == 0) {
-		v_go = m259_zabap2g_emit_embedded(session, &(*v_ir), &v_source, &(*v_state))
+		v_go = m260_zabap2g_emit_embedded(session, &(*v_ir), &v_source, &(*v_state))
 	} else if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit424) == 0) {
-		v_go = m260_zabap2g_emit_string_function(session, &(*v_ir), &v_source, &(*v_state))
-	} else if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit781) == 0) {
+		v_go = m261_zabap2g_emit_string_function(session, &(*v_ir), &v_source, &(*v_state))
+	} else if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit783) == 0) {
 		v_go = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_source[19].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1021, v_go, lit93)
+		v_go = abap.MustJoin(lit1025, v_go, lit93)
 	} else {
 		v_go = m95_zabap2g_emit_operand(session, &v_source, &(*v_state))
 	}
@@ -15416,7 +15482,7 @@ func m211_zabap2g_emit_read_table(session *abap.Session, v_ir *abap.Struct, v_st
 	v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state))
 	if (abap.MustCompare(abap.TypeI, (*v_statement)[13].(int32), abap.TypeI, int32(0)) != 0) {
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[13].(int32)), &(*v_state))
-		v_call = abap.MustJoin(lit1022, v_go, lit117, v_value, lit93)
+		v_call = abap.MustJoin(lit1026, v_go, lit117, v_value, lit93)
 	} else {
 		v_next = (*v_statement)[14].(int32)
 		{
@@ -15443,24 +15509,24 @@ func m211_zabap2g_emit_read_table(session *abap.Session, v_ir *abap.Struct, v_st
 			session.Sy.Index = saved
 		}
 		v_type_value = m45_zabap2g_emit_go_type_value(session, &v_table)
-		v_call = abap.MustJoin(lit1023, v_type_value, lit117, v_go, lit1024, v_keys, lit1025)
+		v_call = abap.MustJoin(lit1027, v_type_value, lit117, v_go, lit1028, v_keys, lit1029)
 	}
 	v_line = lit135
 	abap.TableAppend((*v_lines), v_line)
-	v_line = abap.MustJoin(lit1026, v_call)
+	v_line = abap.MustJoin(lit1030, v_call)
 	abap.TableAppend((*v_lines), v_line)
-	v_line = lit741
+	v_line = lit743
 	abap.TableAppend((*v_lines), v_line)
 	if (abap.MustCompare(abap.TypeI, (*v_statement)[12].(int32), abap.TypeI, int32(0)) == 0) {
-		v_line = lit1027
+		v_line = lit1031
 		abap.TableAppend((*v_lines), v_line)
 	} else {
-		v_line = lit1028
+		v_line = lit1032
 		abap.TableAppend((*v_lines), v_line)
-		v_go = m261_zabap2g_emit_row_assignment(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), abap.Ref[string](lit58), &(*v_state))
+		v_go = m262_zabap2g_emit_row_assignment(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), abap.Ref[string](lit58), &(*v_state))
 		v_line = abap.MustJoin(lit103, v_go)
 		abap.TableAppend((*v_lines), v_line)
-		v_line = lit740
+		v_line = lit742
 		abap.TableAppend((*v_lines), v_line)
 	}
 	v_line = lit98
@@ -15487,25 +15553,25 @@ func m212_zabap2g_emit_loop_at(session *abap.Session, v_ir *abap.Struct, v_state
 		v_from = lit31
 	} else {
 		v_from = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[13].(int32)), &(*v_state))
-		v_from = abap.MustJoin(lit1029, v_from, lit93)
+		v_from = abap.MustJoin(lit1033, v_from, lit93)
 	}
-	v_line = lit1030
-	abap.TableAppend(v_before, v_line)
-	v_line = lit1031
-	abap.TableAppend(v_start, v_line)
-	v_line = m261_zabap2g_emit_row_assignment(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), abap.Ref[string](abap.MustJoin(lit1032, v_go, lit1033)), &(*v_state))
-	abap.TableAppend(v_start, v_line)
 	v_line = lit1034
-	abap.TableAppend(v_after, v_line)
+	abap.TableAppend(v_before, v_line)
 	v_line = lit1035
+	abap.TableAppend(v_start, v_line)
+	v_line = m262_zabap2g_emit_row_assignment(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), abap.Ref[string](abap.MustJoin(lit1036, v_go, lit1037)), &(*v_state))
+	abap.TableAppend(v_start, v_line)
+	v_line = lit1038
 	abap.TableAppend(v_after, v_line)
-	v_line = lit1036
+	v_line = lit1039
 	abap.TableAppend(v_after, v_line)
-	v_line = lit1037
+	v_line = lit1040
+	abap.TableAppend(v_after, v_line)
+	v_line = lit1041
 	abap.TableAppend(v_after, v_line)
 	v_line = lit98
 	abap.TableAppend(v_after, v_line)
-	v_head = abap.MustJoin(lit1038, v_from, lit1039, v_go, lit1040)
+	v_head = abap.MustJoin(lit1042, v_from, lit1043, v_go, lit1044)
 	m224_zabap2g_emit_loop(session, &(*v_ir), &v_head, &v_before, &v_start, &v_after, abap.Ref[string](lit4), abap.Ref[int32]((*v_statement)[6].(int32)), &(*v_state), &(*v_lines))
 }
 
@@ -15549,7 +15615,7 @@ func m213_zabap2g_emit_assign(session *abap.Session, v_ir *abap.Struct, v_target
 	if (abap.MustCompare(abap.TypeI, v_target_source[8].(int32), abap.TypeI, int32(0)) != 0) {
 		v_off = m205_zabap2g_emit_to_i(session, &(*v_ir), abap.Ref[int32](v_target_source[8].(int32)), &(*v_state))
 	}
-	v_go = abap.MustJoin(v_name, lit1041, v_type_value, lit117, v_current, lit117, v_off, lit117, (*v_value), lit93)
+	v_go = abap.MustJoin(v_name, lit1045, v_type_value, lit117, v_current, lit117, v_off, lit117, (*v_value), lit93)
 	return
 }
 
@@ -15584,24 +15650,24 @@ func m214_zabap2g_emit_characters(session *abap.Session, v_ir *abap.Struct, v_st
 	}
 	if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit409) == 0) {
 		if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_statement)[16].(string), lit396, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
-			v_go = abap.MustJoin(lit1042, v_type_value, lit117, v_value, lit751)
+			v_go = abap.MustJoin(lit1046, v_type_value, lit117, v_value, lit753)
 		} else {
-			v_go = abap.MustJoin(lit1042, v_type_value, lit117, v_value, lit752)
+			v_go = abap.MustJoin(lit1046, v_type_value, lit117, v_value, lit754)
 		}
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit410) == 0) {
-		v_go = abap.MustJoin(lit1043, v_value, lit117, v_operand, lit93)
+		v_go = abap.MustJoin(lit1047, v_value, lit117, v_operand, lit93)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit411) == 0) {
 		if (abap.MustCompare(abap.TypeI, (*v_statement)[12].(int32), abap.TypeI, int32(0)) == 0) {
-			v_go = abap.MustJoin(lit1044, v_value, lit117, v_operand, lit1045)
+			v_go = abap.MustJoin(lit1048, v_value, lit117, v_operand, lit1049)
 		} else {
 			v_mask = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), &(*v_state))
-			v_go = abap.MustJoin(lit1044, v_value, lit117, v_operand, lit1010, v_mask, lit93)
+			v_go = abap.MustJoin(lit1048, v_value, lit117, v_operand, lit1012, v_mask, lit93)
 		}
 	} else {
 		if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_statement)[16].(string), lit405, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
-			v_go = abap.MustJoin(lit1046, v_type_value, lit117, v_value, lit117, v_operand, lit117, v_right, lit117, v_circular, lit93)
+			v_go = abap.MustJoin(lit1050, v_type_value, lit117, v_value, lit117, v_operand, lit117, v_right, lit117, v_circular, lit93)
 		} else if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_statement)[16].(string), lit407, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
-			v_go = abap.MustJoin(lit1047, v_type_value, lit117, v_value, lit117, v_operand, lit117, v_right, lit93)
+			v_go = abap.MustJoin(lit1051, v_type_value, lit117, v_value, lit117, v_operand, lit117, v_right, lit93)
 		} else {
 			if (abap.MustCompare(abap.TypeI, (*v_statement)[3].(int32), abap.TypeI, int32(0)) == 0) {
 				v_operand = lit31
@@ -15615,10 +15681,10 @@ func m214_zabap2g_emit_characters(session *abap.Session, v_ir *abap.Struct, v_st
 				}
 				if ((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_source[1].(string), abap.TypeString, lit264) != 0)) {
 					v_from = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
-					v_operand = abap.MustJoin(lit763, v_from, lit117, v_operand, lit93)
+					v_operand = abap.MustJoin(lit765, v_from, lit117, v_operand, lit93)
 				}
 			}
-			v_go = abap.MustJoin(lit1048, v_type_value, lit117, v_value, lit117, v_operand, lit117, v_right, lit117, v_circular, lit93)
+			v_go = abap.MustJoin(lit1052, v_type_value, lit117, v_value, lit117, v_operand, lit117, v_right, lit117, v_circular, lit93)
 		}
 	}
 	return
@@ -15641,10 +15707,10 @@ func m215_zabap2g_emit_int_argument(session *abap.Session, v_ir *abap.Struct, v_
 	}
 	v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), &(*v_id), &(*v_state))
 	if ((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) != 0) && (abap.MustCompare(abap.TypeString, v_source[1].(string), abap.TypeString, lit264) == 0)) {
-		v_go = abap.MustJoin(lit1049, v_value, lit93)
+		v_go = abap.MustJoin(lit1053, v_value, lit93)
 	} else {
 		v_type_value = m220_zabap2g_emit_type_value(session, &(*v_ir), &(*v_id), &(*v_state))
-		v_go = abap.MustJoin(lit1050, v_type_value, lit117, v_value, lit93)
+		v_go = abap.MustJoin(lit1054, v_type_value, lit117, v_value, lit93)
 	}
 	return
 }
@@ -15694,17 +15760,17 @@ func m216_zabap2g_emit_describing(session *abap.Session, v_ir *abap.Struct, v_st
 						continue loop154
 					}
 					if (abap.MustCompare(abap.TypeString, v_argument[2].(string), abap.TypeString, lit48) == 0) {
-						v_args = abap.MustJoin(lit1051, v_type, lit970)
+						v_args = abap.MustJoin(lit1055, v_type, lit611)
 					} else if (abap.MustCompare(abap.TypeString, v_argument[2].(string), abap.TypeString, lit73) == 0) {
 						if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_statement)[16].(string), lit435, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
-							v_args = abap.MustJoin(lit1052, v_type, lit751)
+							v_args = abap.MustJoin(lit1056, v_type, lit753)
 						} else {
-							v_args = abap.MustJoin(lit1052, v_type, lit752)
+							v_args = abap.MustJoin(lit1056, v_type, lit754)
 						}
 					} else {
-						v_args = abap.MustJoin(lit1053, v_type, lit93)
+						v_args = abap.MustJoin(lit1057, v_type, lit93)
 					}
-					v_line = m217_zabap2g_emit_store(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), abap.Ref[string](lit1054), &v_args, &(*v_state))
+					v_line = m217_zabap2g_emit_store(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), abap.Ref[string](lit1058), &v_args, &(*v_state))
 					abap.TableAppend((*v_lines), v_line)
 				}
 				session.Sy.Index = saved
@@ -15738,12 +15804,12 @@ func m217_zabap2g_emit_store(session *abap.Session, v_ir *abap.Struct, v_target 
 	if (((abap.MustCompare(abap.TypeString, v_target_source[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_target_source[0].(string), abap.TypeString, lit81) == 0)) || (abap.MustCompare(abap.TypeString, v_target_source[0].(string), abap.TypeString, lit232) == 0)) {
 		v_name = m44_zabap2g_emit_go_name(session, &v_target_source)
 		v_to = m45_zabap2g_emit_go_type_value(session, &v_target_source)
-		v_go = abap.MustJoin(lit1004, (*v_fn), lit1055, v_name, lit117, (*v_args), lit117, v_to, lit93)
+		v_go = abap.MustJoin(lit1006, (*v_fn), lit1059, v_name, lit117, (*v_args), lit117, v_to, lit93)
 		return
 	}
 	v_set = m213_zabap2g_emit_assign(session, &(*v_ir), &(*v_target), abap.Ref[string](lit318), &(*v_state))
 	v_to = m220_zabap2g_emit_type_value(session, &(*v_ir), &(*v_target), &(*v_state))
-	v_go = abap.MustJoin(lit1004, (*v_fn), lit1056, v_set, lit1057, (*v_args), lit117, v_to, lit93)
+	v_go = abap.MustJoin(lit1006, (*v_fn), lit1060, v_set, lit1061, (*v_args), lit117, v_to, lit93)
 	return
 }
 
@@ -15772,7 +15838,7 @@ func m218_zabap2g_emit_joining(session *abap.Session, v_ir *abap.Struct, v_state
 	_ = v_types
 	v_type_value := abap.Initial(abap.TypeString).(string)
 	_ = v_type_value
-	v_separator := lit732
+	v_separator := lit734
 	_ = v_separator
 	v_line := abap.Initial(abap.TypeString).(string)
 	_ = v_line
@@ -15811,8 +15877,8 @@ func m218_zabap2g_emit_joining(session *abap.Session, v_ir *abap.Struct, v_state
 					}
 				}
 				abap.Compute(&v_count, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_count), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-				v_name = abap.MustJoin(lit1058, abap.MustEmbed(abap.TypeI, v_count))
-				v_value = m262_zabap2g_emit_joining_operand(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &v_trim, abap.Ref[string](lit43), &(*v_state))
+				v_name = abap.MustJoin(lit1062, abap.MustEmbed(abap.TypeI, v_count))
+				v_value = m263_zabap2g_emit_joining_operand(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &v_trim, abap.Ref[string](lit43), &(*v_state))
 				v_line = abap.MustJoin(lit2, v_name, lit308, v_value)
 				abap.TableAppend((*v_lines), v_line)
 				if abap.IsInitial(abap.TypeString, v_parts) {
@@ -15825,10 +15891,10 @@ func m218_zabap2g_emit_joining(session *abap.Session, v_ir *abap.Struct, v_state
 			session.Sy.Index = saved
 		}
 		if (abap.MustCompare(abap.TypeI, (*v_statement)[3].(int32), abap.TypeI, int32(0)) != 0) {
-			v_separator = m262_zabap2g_emit_joining_operand(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), abap.Ref[string](lit4), abap.Ref[string](lit43), &(*v_state))
+			v_separator = m263_zabap2g_emit_joining_operand(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), abap.Ref[string](lit4), abap.Ref[string](lit43), &(*v_state))
 		}
 		v_type_value = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &(*v_state))
-		v_value = abap.MustJoin(lit1059, v_type_value, lit1060, v_parts, lit1061, v_separator, lit93)
+		v_value = abap.MustJoin(lit1063, v_type_value, lit1064, v_parts, lit1065, v_separator, lit93)
 		v_line = m213_zabap2g_emit_assign(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &v_value, &(*v_state))
 		v_line = abap.MustJoin(lit2, v_line)
 		abap.TableAppend((*v_lines), v_line)
@@ -15855,7 +15921,7 @@ func m218_zabap2g_emit_joining(session *abap.Session, v_ir *abap.Struct, v_state
 			}
 			session.Sy.Index = saved
 		}
-		m263_zabap2g_emit_ordered_operands(session, &(*v_ir), &v_ids, &v_late, &(*v_state), &v_body, &v_names)
+		m264_zabap2g_emit_ordered_operands(session, &(*v_ir), &v_ids, &v_late, &(*v_state), &v_body, &v_names)
 		{
 			passed := false
 			for pass := 1; pass <= int(abap.Lines(v_body)); pass++ {
@@ -15887,8 +15953,8 @@ func m218_zabap2g_emit_joining(session *abap.Session, v_ir *abap.Struct, v_state
 				v_name = row.(string)
 			}
 		}
-		v_value = m262_zabap2g_emit_joining_operand(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &v_trim, &v_name, &(*v_state))
-		v_line = abap.MustJoin(lit1062, v_value)
+		v_value = m263_zabap2g_emit_joining_operand(session, &(*v_ir), abap.Ref[int32]((*v_statement)[3].(int32)), &v_trim, &v_name, &(*v_state))
+		v_line = abap.MustJoin(lit1066, v_value)
 		abap.TableAppend((*v_lines), v_line)
 		{
 			row, rc := abap.TableReadIndex(v_names, int32(2))
@@ -15897,7 +15963,7 @@ func m218_zabap2g_emit_joining(session *abap.Session, v_ir *abap.Struct, v_state
 				v_name = row.(string)
 			}
 		}
-		v_separator = m262_zabap2g_emit_joining_operand(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), abap.Ref[string](lit4), &v_name, &(*v_state))
+		v_separator = m263_zabap2g_emit_joining_operand(session, &(*v_ir), abap.Ref[int32]((*v_statement)[12].(int32)), abap.Ref[string](lit4), &v_name, &(*v_state))
 		v_next = (*v_statement)[14].(int32)
 		{
 			saved := session.Sy.Index
@@ -15919,7 +15985,7 @@ func m218_zabap2g_emit_joining(session *abap.Session, v_ir *abap.Struct, v_state
 			}
 			session.Sy.Index = saved
 		}
-		v_line = abap.MustJoin(lit1063, v_separator, lit117, v_byte, lit117, v_fixed, v_types, lit93)
+		v_line = abap.MustJoin(lit1067, v_separator, lit117, v_byte, lit117, v_fixed, v_types, lit93)
 		abap.TableAppend((*v_lines), v_line)
 		v_next = (*v_statement)[14].(int32)
 		v_count = int32(0)
@@ -15937,7 +16003,7 @@ func m218_zabap2g_emit_joining(session *abap.Session, v_ir *abap.Struct, v_state
 						v_argument = row.(abap.Struct)
 					}
 				}
-				v_value = abap.MustJoin(lit1064, abap.MustEmbed(abap.TypeI, v_count), lit247)
+				v_value = abap.MustJoin(lit1068, abap.MustEmbed(abap.TypeI, v_count), lit247)
 				v_line = m213_zabap2g_emit_assign(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &v_value, &(*v_state))
 				v_line = abap.MustJoin(lit2, v_line)
 				abap.TableAppend((*v_lines), v_line)
@@ -15986,7 +16052,7 @@ func m219_zabap2g_emit_searching(session *abap.Session, v_ir *abap.Struct, v_sta
 	_ = v_all
 	v_ignore_case := lit317
 	_ = v_ignore_case
-	v_section := lit1065
+	v_section := lit1069
 	_ = v_section
 	v_off := abap.Initial(abap.TypeString).(string)
 	_ = v_off
@@ -16078,7 +16144,7 @@ func m219_zabap2g_emit_searching(session *abap.Session, v_ir *abap.Struct, v_sta
 		}
 		session.Sy.Index = saved
 	}
-	m263_zabap2g_emit_ordered_operands(session, &(*v_ir), &v_ids, &v_late, &(*v_state), &v_body, &v_names)
+	m264_zabap2g_emit_ordered_operands(session, &(*v_ir), &v_ids, &v_late, &(*v_state), &v_body, &v_names)
 	v_line = lit135
 	abap.TableAppend((*v_lines), v_line)
 	{
@@ -16135,7 +16201,7 @@ func m219_zabap2g_emit_searching(session *abap.Session, v_ir *abap.Struct, v_sta
 			}
 			if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit470) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit472) == 0) {
 				if ((abap.MustCompare(abap.TypeC(1), v_trim, abap.TypeC(1), lit3) == 0) && (abap.MustCompare(abap.TypeString, v_source[1].(string), abap.TypeString, lit260) != 0)) {
-					v_value = abap.MustJoin(lit1066, v_type_value, lit117, v_value, lit93)
+					v_value = abap.MustJoin(lit1070, v_type_value, lit117, v_value, lit93)
 				}
 				if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit470) == 0) {
 					v_sub = v_value
@@ -16146,11 +16212,11 @@ func m219_zabap2g_emit_searching(session *abap.Session, v_ir *abap.Struct, v_sta
 				v_object = v_value
 				v_object_type = v_type_value
 			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit477) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit478) == 0) {
-				v_value = abap.MustJoin(lit1050, v_type_value, lit117, v_value, lit93)
+				v_value = abap.MustJoin(lit1054, v_type_value, lit117, v_value, lit93)
 				if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit477) == 0) {
-					v_off = abap.MustJoin(lit1067, v_value)
+					v_off = abap.MustJoin(lit1071, v_value)
 				} else {
-					v_len = abap.MustJoin(lit1068, v_value)
+					v_len = abap.MustJoin(lit1072, v_value)
 				}
 			}
 		}
@@ -16161,24 +16227,24 @@ func m219_zabap2g_emit_searching(session *abap.Session, v_ir *abap.Struct, v_sta
 		}
 	}
 	if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_statement)[16].(string), lit453, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
-		v_section = abap.MustJoin(lit1069, v_off, v_len, lit98)
+		v_section = abap.MustJoin(lit1073, v_off, v_len, lit98)
 	}
-	v_params = abap.MustJoin(lit1070, v_all, lit1071, v_ignore_case, lit1072, v_byte, lit1073, v_section, lit98)
+	v_params = abap.MustJoin(lit1074, v_all, lit1075, v_ignore_case, lit1076, v_byte, lit1077, v_section, lit98)
 	if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit481) == 0) {
-		v_line = abap.MustJoin(lit1074, v_object, lit117, v_sub, lit117, v_params, lit93)
+		v_line = abap.MustJoin(lit1078, v_object, lit117, v_sub, lit117, v_params, lit93)
 		if (abap.MustCompare(abap.TypeC(1), v_results, abap.TypeC(1), lit3) == 0) {
-			v_line = abap.MustJoin(lit1075, v_line)
+			v_line = abap.MustJoin(lit1079, v_line)
 		}
 		v_line = abap.MustJoin(lit2, v_line)
 		abap.TableAppend((*v_lines), v_line)
 	} else if (abap.MustCompare(abap.TypeString, (*v_statement)[0].(string), abap.TypeString, lit482) == 0) {
-		v_line = abap.MustJoin(lit1076, v_object_type, lit117, v_object, lit117, v_sub, lit117, v_with, lit117, v_params, lit93)
+		v_line = abap.MustJoin(lit1080, v_object_type, lit117, v_object, lit117, v_sub, lit117, v_with, lit117, v_params, lit93)
 		abap.TableAppend((*v_lines), v_line)
-		v_line = m213_zabap2g_emit_assign(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), abap.Ref[string](lit1077), &(*v_state))
+		v_line = m213_zabap2g_emit_assign(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), abap.Ref[string](lit1081), &(*v_state))
 		v_line = abap.MustJoin(lit2, v_line)
 		abap.TableAppend((*v_lines), v_line)
 	} else {
-		v_value = abap.MustJoin(lit1078, v_object_type, lit117, v_object, lit117, v_with, lit117, v_section, lit117, v_byte, lit93)
+		v_value = abap.MustJoin(lit1082, v_object_type, lit117, v_object, lit117, v_with, lit117, v_section, lit117, v_byte, lit93)
 		v_line = m213_zabap2g_emit_assign(session, &(*v_ir), abap.Ref[int32]((*v_statement)[4].(int32)), &v_value, &(*v_state))
 		v_line = abap.MustJoin(lit2, v_line)
 		abap.TableAppend((*v_lines), v_line)
@@ -16212,11 +16278,11 @@ func m219_zabap2g_emit_searching(session *abap.Session, v_ir *abap.Struct, v_sta
 						continue loop165
 					}
 					if (abap.MustCompare(abap.TypeString, v_argument[2].(string), abap.TypeString, lit479) == 0) {
-						v_result = lit1079
+						v_result = lit1083
 					} else if (abap.MustCompare(abap.TypeString, v_argument[2].(string), abap.TypeString, lit480) == 0) {
-						v_result = lit1080
+						v_result = lit1084
 					} else {
-						v_result = lit1081
+						v_result = lit1085
 					}
 					{
 						row, rc := abap.TableReadIndex((*v_ir)[8].(*abap.Table), v_argument[0].(int32))
@@ -16229,7 +16295,7 @@ func m219_zabap2g_emit_searching(session *abap.Session, v_ir *abap.Struct, v_sta
 						v_name = m44_zabap2g_emit_go_name(session, &v_source)
 						v_line = abap.MustJoin(v_name, lit99, v_result)
 					} else {
-						v_line = m217_zabap2g_emit_store(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), abap.Ref[string](lit191), abap.Ref[string](abap.MustJoin(lit1082, v_result)), &(*v_state))
+						v_line = m217_zabap2g_emit_store(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), abap.Ref[string](lit191), abap.Ref[string](abap.MustJoin(lit1086, v_result)), &(*v_state))
 					}
 					if (abap.MustCompare(abap.TypeString, v_argument[2].(string), abap.TypeString, lit479) == 0) {
 						v_line = abap.MustJoin(lit2, v_line)
@@ -16249,7 +16315,7 @@ func m219_zabap2g_emit_searching(session *abap.Session, v_ir *abap.Struct, v_sta
 		}
 	}
 	if func() bool { fn108T, fn108 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_found))); _, _ = fn108T, fn108; return (abap.MustCompare(fn108T, fn108, abap.TypeI, int32(0)) > 0) }() {
-		v_line = lit1083
+		v_line = lit1087
 		abap.TableAppend((*v_lines), v_line)
 		{
 			passed := false
@@ -16264,7 +16330,7 @@ func m219_zabap2g_emit_searching(session *abap.Session, v_ir *abap.Struct, v_sta
 				session.Sy.Subrc = 4
 			}
 		}
-		v_line = lit740
+		v_line = lit742
 		abap.TableAppend((*v_lines), v_line)
 	}
 	v_line = lit98
@@ -16284,8 +16350,8 @@ func m220_zabap2g_emit_type_value(session *abap.Session, v_ir *abap.Struct, v_id
 			v_source = row.(abap.Struct)
 		}
 	}
-	if (((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit715) == 0)) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit579) == 0)) {
-		v_name = m256_zabap2g_emit_temporary(session, &(*v_id), &(*v_state))
+	if (((abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit717) == 0)) || (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit579) == 0)) {
+		v_name = m257_zabap2g_emit_temporary(session, &(*v_id), &(*v_state))
 		v_go = abap.MustJoin(v_name, lit326)
 	} else {
 		v_go = m45_zabap2g_emit_go_type_value(session, &v_source)
@@ -16321,7 +16387,7 @@ func m221_zabap2g_emit_condition(session *abap.Session, v_ir *abap.Struct, v_id 
 		}
 	}
 	if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit582) == 0) {
-		v_op = m264_zabap2g_emit_go_compare(session, abap.Ref[string](v_row[1].(string)))
+		v_op = m265_zabap2g_emit_go_compare(session, abap.Ref[string](v_row[1].(string)))
 		{
 			row, rc := abap.TableReadIndex((*v_ir)[8].(*abap.Table), v_row[2].(int32))
 			session.Sy.Subrc = rc
@@ -16338,37 +16404,37 @@ func m221_zabap2g_emit_condition(session *abap.Session, v_ir *abap.Struct, v_id 
 		}
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &v_hoisted)
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &v_hoisted)
-		if ((((((abap.MustCompare(abap.TypeString, v_left[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_left[0].(string), abap.TypeString, lit81) == 0)) || (abap.MustCompare(abap.TypeString, v_left[0].(string), abap.TypeString, lit716) == 0)) && (abap.MustCompare(abap.TypeString, v_left[1].(string), abap.TypeString, lit272) == 0)) && (((abap.MustCompare(abap.TypeString, v_right[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_right[0].(string), abap.TypeString, lit81) == 0)) || (abap.MustCompare(abap.TypeString, v_right[0].(string), abap.TypeString, lit716) == 0))) && (abap.MustCompare(abap.TypeString, v_right[1].(string), abap.TypeString, lit272) == 0)) {
+		if ((((((abap.MustCompare(abap.TypeString, v_left[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_left[0].(string), abap.TypeString, lit81) == 0)) || (abap.MustCompare(abap.TypeString, v_left[0].(string), abap.TypeString, lit718) == 0)) && (abap.MustCompare(abap.TypeString, v_left[1].(string), abap.TypeString, lit272) == 0)) && (((abap.MustCompare(abap.TypeString, v_right[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_right[0].(string), abap.TypeString, lit81) == 0)) || (abap.MustCompare(abap.TypeString, v_right[0].(string), abap.TypeString, lit718) == 0))) && (abap.MustCompare(abap.TypeString, v_right[1].(string), abap.TypeString, lit272) == 0)) {
 			v_a = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
 			v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
-			v_go = abap.MustJoin(lit1084, v_a, lit117, v_b, lit1085, v_op, lit1086)
-			v_go = m265_zabap2g_emit_relational(session, &v_hoisted, &v_go)
+			v_go = abap.MustJoin(lit1088, v_a, lit117, v_b, lit1089, v_op, lit1090)
+			v_go = m266_zabap2g_emit_relational(session, &v_hoisted, &v_go)
 			return
 		}
 		v_ta = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
 		v_a = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
 		v_tb = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
 		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1087, v_ta, lit117, v_a, lit117, v_tb, lit117, v_b, lit1085, v_op, lit1086)
-		v_go = m265_zabap2g_emit_relational(session, &v_hoisted, &v_go)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1088) == 0) {
-		v_op = m264_zabap2g_emit_go_compare(session, abap.Ref[string](v_row[1].(string)))
+		v_go = abap.MustJoin(lit1091, v_ta, lit117, v_a, lit117, v_tb, lit117, v_b, lit1089, v_op, lit1090)
+		v_go = m266_zabap2g_emit_relational(session, &v_hoisted, &v_go)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1092) == 0) {
+		v_op = m265_zabap2g_emit_go_compare(session, abap.Ref[string](v_row[1].(string)))
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &v_hoisted)
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &v_hoisted)
 		v_a = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
 		v_b = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1089, v_a, lit117, v_b, lit1085, v_op, lit1086)
-		v_go = m265_zabap2g_emit_relational(session, &v_hoisted, &v_go)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit924) == 0) {
+		v_go = abap.MustJoin(lit1093, v_a, lit117, v_b, lit1089, v_op, lit1090)
+		v_go = m266_zabap2g_emit_relational(session, &v_hoisted, &v_go)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit926) == 0) {
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &v_hoisted)
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &v_hoisted)
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_row[5].(int32)), &(*v_state), &v_hoisted)
 		v_a = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
 		v_b = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
 		v_ta = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_row[5].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1090, v_a, lit117, v_b, lit117, v_ta, lit93)
-		v_go = m265_zabap2g_emit_relational(session, &v_hoisted, &v_go)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1091) == 0) {
+		v_go = abap.MustJoin(lit1094, v_a, lit117, v_b, lit117, v_ta, lit93)
+		v_go = m266_zabap2g_emit_relational(session, &v_hoisted, &v_go)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1095) == 0) {
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &v_hoisted)
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &v_hoisted)
 		v_ta = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
@@ -16376,36 +16442,36 @@ func m221_zabap2g_emit_condition(session *abap.Session, v_ir *abap.Struct, v_id 
 		v_tb = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
 		v_b = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
 		v_op = v_row[1].(string)
-		if (func() bool { fn109T, fn109 := abap.MustValueOf(abap.Strlen(abap.TypeString, v_op)); _, _ = fn109T, fn109; return (abap.MustCompare(fn109T, fn109, abap.TypeI, int32(5)) > 0) }() && func() bool { sub110T, sub110 := abap.Substring(abap.TypeString, v_op, 0, int32(5), true); _, _ = sub110T, sub110; return (abap.MustCompare(sub110T, sub110, abap.TypeString, lit1092) == 0) }()) {
-			v_op = func() string { sub111T, sub111 := abap.Substring(abap.TypeString, v_op, int32(5), 0, false); _, _ = sub111T, sub111; tp112 := abap.MustEmbed(sub111T, sub111); return abap.MustJoin(lit1093, tp112) }()
+		if (func() bool { fn109T, fn109 := abap.MustValueOf(abap.Strlen(abap.TypeString, v_op)); _, _ = fn109T, fn109; return (abap.MustCompare(fn109T, fn109, abap.TypeI, int32(5)) > 0) }() && func() bool { sub110T, sub110 := abap.Substring(abap.TypeString, v_op, 0, int32(5), true); _, _ = sub110T, sub110; return (abap.MustCompare(sub110T, sub110, abap.TypeString, lit1096) == 0) }()) {
+			v_op = func() string { sub111T, sub111 := abap.Substring(abap.TypeString, v_op, int32(5), 0, false); _, _ = sub111T, sub111; tp112 := abap.MustEmbed(sub111T, sub111); return abap.MustJoin(lit1097, tp112) }()
 		}
-		v_go = abap.MustJoin(lit1094, v_op, lit117, v_ta, lit117, v_a, lit117, v_tb, lit117, v_b, lit93)
-		v_go = m265_zabap2g_emit_relational(session, &v_hoisted, &v_go)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit925) == 0) {
+		v_go = abap.MustJoin(lit1098, v_op, lit117, v_ta, lit117, v_a, lit117, v_tb, lit117, v_b, lit93)
+		v_go = m266_zabap2g_emit_relational(session, &v_hoisted, &v_go)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit927) == 0) {
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &v_hoisted)
 		v_ta = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
 		v_a = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1095, v_ta, lit117, v_a, lit93)
-		v_go = m265_zabap2g_emit_relational(session, &v_hoisted, &v_go)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit928) == 0) {
-		v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
+		v_go = abap.MustJoin(lit1099, v_ta, lit117, v_a, lit93)
+		v_go = m266_zabap2g_emit_relational(session, &v_hoisted, &v_go)
 	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit930) == 0) {
+		v_go = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit932) == 0) {
 		v_a = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1096, v_a)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit675) == 0) {
-		v_a = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
-		v_b = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit306, v_a, lit1097, v_b, lit93)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit676) == 0) {
-		v_a = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
-		v_b = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit306, v_a, lit1098, v_b, lit93)
+		v_go = abap.MustJoin(lit1100, v_a)
 	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit677) == 0) {
 		v_a = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
 		v_b = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit306, v_a, lit1099, v_b, lit93)
+		v_go = abap.MustJoin(lit306, v_a, lit1101, v_b, lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit678) == 0) {
+		v_a = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
+		v_b = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
+		v_go = abap.MustJoin(lit306, v_a, lit1102, v_b, lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit679) == 0) {
+		v_a = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state))
+		v_b = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state))
+		v_go = abap.MustJoin(lit306, v_a, lit1103, v_b, lit93)
 	} else {
-		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1100, v_row[0].(string), lit769)))
+		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1104, v_row[0].(string), lit771)))
 	}
 	return
 }
@@ -16464,7 +16530,7 @@ func m222_zabap2g_emit_branches(session *abap.Session, v_ir *abap.Struct, v_stat
 						if (abap.MustCompare(abap.TypeI, v_value, abap.TypeI, v_branch[1].(int32)) == 0) {
 							v_go = v_part
 						} else {
-							v_go = abap.MustJoin(v_go, lit1098, v_part)
+							v_go = abap.MustJoin(v_go, lit1102, v_part)
 						}
 						{
 							row, rc := abap.TableReadIndex((*v_ir)[7].(*abap.Table), v_value)
@@ -16479,9 +16545,9 @@ func m222_zabap2g_emit_branches(session *abap.Session, v_ir *abap.Struct, v_stat
 				}
 			}
 			if (abap.MustCompare(abap.TypeI, v_next, abap.TypeI, (*v_statement)[8].(int32)) == 0) {
-				v_line = abap.MustJoin(lit1101, v_go, lit121)
+				v_line = abap.MustJoin(lit1105, v_go, lit121)
 			} else {
-				v_line = abap.MustJoin(lit1102, v_go, lit121)
+				v_line = abap.MustJoin(lit1106, v_go, lit121)
 			}
 			abap.TableAppend((*v_lines), v_line)
 			v_body = abap.Initial(table1).(*abap.Table)
@@ -16492,7 +16558,7 @@ func m222_zabap2g_emit_branches(session *abap.Session, v_ir *abap.Struct, v_stat
 		session.Sy.Index = saved
 	}
 	if (abap.MustCompare(abap.TypeI, (*v_statement)[7].(int32), abap.TypeI, int32(0)) != 0) {
-		v_line = lit1036
+		v_line = lit1040
 		abap.TableAppend((*v_lines), v_line)
 		v_body = abap.Initial(table1).(*abap.Table)
 		m48_zabap2g_emit_block(session, &(*v_ir), abap.Ref[int32]((*v_statement)[7].(int32)), &(*v_state), &v_body)
@@ -16549,7 +16615,7 @@ func m223_zabap2g_emit_case_statement(session *abap.Session, v_ir *abap.Struct, 
 			}
 		}
 		if ((abap.MustCompare(abap.TypeString, v_base[1].(string), abap.TypeString, lit260) != 0) && (abap.MustCompare(abap.TypeString, v_base[1].(string), abap.TypeString, lit262) != 0)) {
-			v_name = m256_zabap2g_emit_temporary(session, abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
+			v_name = m257_zabap2g_emit_temporary(session, abap.Ref[int32]((*v_statement)[3].(int32)), &(*v_state))
 			v_off = lit242
 			if (abap.MustCompare(abap.TypeI, v_operand[8].(int32), abap.TypeI, int32(0)) != 0) {
 				v_off = m205_zabap2g_emit_to_i(session, &(*v_ir), abap.Ref[int32](v_operand[8].(int32)), &(*v_state))
@@ -16558,7 +16624,7 @@ func m223_zabap2g_emit_case_statement(session *abap.Session, v_ir *abap.Struct, 
 			if (abap.MustCompare(abap.TypeI, v_operand[9].(int32), abap.TypeI, int32(0)) != 0) {
 				v_len = m205_zabap2g_emit_to_i(session, &(*v_ir), abap.Ref[int32](v_operand[9].(int32)), &(*v_state))
 			}
-			v_line = abap.MustJoin(v_name, lit1103, v_name, lit1104, v_off, lit1105, v_len, lit93)
+			v_line = abap.MustJoin(v_name, lit1107, v_name, lit1108, v_off, lit1109, v_len, lit93)
 			abap.TableAppend((*v_lines), v_line)
 			v_type_value = m45_zabap2g_emit_go_type_value(session, &v_base)
 			v_base_name = m95_zabap2g_emit_operand(session, &v_base, &(*v_state))
@@ -16566,8 +16632,8 @@ func m223_zabap2g_emit_case_statement(session *abap.Session, v_ir *abap.Struct, 
 			if (abap.MustCompare(abap.TypeI, v_operand[9].(int32), abap.TypeI, int32(0)) != 0) {
 				v_has_length = lit316
 			}
-			v_after = abap.MustJoin(lit725, v_type_value, lit117, v_base_name, lit117, v_name, lit1103, v_name, lit1106, v_has_length, lit93)
-			v_after = abap.MustJoin(v_name, lit722, v_name, lit99, v_after)
+			v_after = abap.MustJoin(lit727, v_type_value, lit117, v_base_name, lit117, v_name, lit1107, v_name, lit1110, v_has_length, lit93)
+			v_after = abap.MustJoin(v_name, lit724, v_name, lit99, v_after)
 		}
 	}
 	m48_zabap2g_emit_block(session, &(*v_ir), abap.Ref[int32]((*v_statement)[6].(int32)), &(*v_state), &(*v_lines))
@@ -16613,18 +16679,18 @@ func m224_zabap2g_emit_loop(session *abap.Session, v_ir *abap.Struct, v_head *st
 	v_line = lit135
 	abap.TableAppend((*v_lines), v_line)
 	if (abap.MustCompare(abap.TypeC(1), (*v_sets_index), abap.TypeC(1), lit3) == 0) {
-		v_line = lit1107
+		v_line = lit1111
 		abap.TableAppend((*v_lines), v_line)
 	}
 	m49_zabap2g_emit_add_lines(session, &(*v_before), abap.Ref[string](lit2), &(*v_lines))
 	if (abap.MustCompare(abap.TypeC(1), v_entry[1].(string), abap.TypeC(1), lit3) == 0) {
-		v_line = abap.MustJoin(lit1108, abap.MustEmbed(abap.TypeI, v_entry[0].(int32)), lit300)
+		v_line = abap.MustJoin(lit1112, abap.MustEmbed(abap.TypeI, v_entry[0].(int32)), lit300)
 		abap.TableAppend((*v_lines), v_line)
 	}
-	v_line = abap.MustJoin(lit1109, (*v_head), lit121)
+	v_line = abap.MustJoin(lit1113, (*v_head), lit121)
 	abap.TableAppend((*v_lines), v_line)
 	if (abap.MustCompare(abap.TypeC(1), (*v_sets_index), abap.TypeC(1), lit3) == 0) {
-		v_line = lit1110
+		v_line = lit1114
 		abap.TableAppend(v_pass, v_line)
 	}
 	{
@@ -16641,10 +16707,10 @@ func m224_zabap2g_emit_loop(session *abap.Session, v_ir *abap.Struct, v_head *st
 		}
 	}
 	m49_zabap2g_emit_add_lines(session, &v_pass, abap.Ref[string](lit103), &(*v_lines))
-	v_line = lit740
+	v_line = lit742
 	abap.TableAppend((*v_lines), v_line)
 	if (abap.MustCompare(abap.TypeC(1), (*v_sets_index), abap.TypeC(1), lit3) == 0) {
-		v_line = lit1111
+		v_line = lit1115
 		abap.TableAppend((*v_lines), v_line)
 	}
 	m49_zabap2g_emit_add_lines(session, &(*v_after), abap.Ref[string](lit2), &(*v_lines))
@@ -16664,7 +16730,7 @@ func m225_zabap2g_emit_jump(session *abap.Session, v_kind *string, v_state *abap
 	_ = v_letter
 	abap.Compute(&v_index, abap.Operand(abap.TypeI, abap.Lines((*v_state)[4].(*abap.Table))), abap.TypeI)
 	if (abap.MustCompare(abap.TypeI, v_index, abap.TypeI, int32(0)) == 0) {
-		m93_zabap2g_emit_internal_error(session, abap.Ref[string](lit1112))
+		m93_zabap2g_emit_internal_error(session, abap.Ref[string](lit1116))
 	}
 	{
 		row, rc := abap.TableReadIndex((*v_state)[4].(*abap.Table), v_index)
@@ -16689,7 +16755,7 @@ func m226_zabap2g_emit_leave_block(session *abap.Session, v_state *abap.Struct) 
 		v_go = m227_zabap2g_emit_leave(session, abap.Ref[string](lit318), abap.Ref[int32](int32(0)), abap.Ref[string](lit533), abap.Ref[int32](int32(0)), &(*v_state))
 		return
 	}
-	v_name = abap.MustJoin(lit1113, abap.MustEmbed(abap.TypeI, (*v_state)[9].(int32)))
+	v_name = abap.MustJoin(lit1117, abap.MustEmbed(abap.TypeI, (*v_state)[9].(int32)))
 	v_go = m227_zabap2g_emit_leave(session, &v_name, abap.Ref[int32](int32(0)), abap.Ref[string](lit299), abap.Ref[int32](int32(0)), &(*v_state))
 	return
 }
@@ -16742,10 +16808,10 @@ func m227_zabap2g_emit_leave(session *abap.Session, v_name *string, v_depth *int
 		v_escape[0] = (*v_state)[6].(int32)
 		v_escape[1] = (*v_name)
 		session.Sy.Subrc = abap.TableInsert(table30, (*v_state)[7].(*abap.Table), v_escape)
-		v_go = abap.MustJoin(lit1114, (*v_name), lit311)
+		v_go = abap.MustJoin(lit1118, (*v_name), lit311)
 		return
 	}
-	v_go = m266_zabap2g_emit_jump_here(session, &(*v_kind), &(*v_loop), &(*v_state))
+	v_go = m267_zabap2g_emit_jump_here(session, &(*v_kind), &(*v_loop), &(*v_state))
 	return
 }
 
@@ -16805,12 +16871,12 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 	abap.Compute(&(*v_state)[6], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[6].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 	v_level = (*v_state)[6].(int32)
 	m48_zabap2g_emit_block(session, &(*v_ir), abap.Ref[int32]((*v_statement)[6].(int32)), &(*v_state), &v_body)
-	m267_zabap2g_emit_closure(session, abap.Ref[string](lit1115), &v_body, &v_body_closure)
+	m268_zabap2g_emit_closure(session, abap.Ref[string](lit1119), &v_body, &v_body_closure)
 	if (abap.MustCompare(abap.TypeI, (*v_statement)[8].(int32), abap.TypeI, int32(0)) == 0) {
-		v_line = lit1116
+		v_line = lit1120
 		abap.TableAppend(v_handler, v_line)
 	} else {
-		v_line = lit1117
+		v_line = lit1121
 		abap.TableAppend(v_handler_body, v_line)
 		v_k = int32(0)
 		v_next = (*v_statement)[8].(int32)
@@ -16828,7 +16894,7 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 						v_branch = row.(abap.Struct)
 					}
 				}
-				v_line = abap.MustJoin(lit1118, abap.MustEmbed(abap.TypeI, v_k), lit300)
+				v_line = abap.MustJoin(lit1122, abap.MustEmbed(abap.TypeI, v_k), lit300)
 				abap.TableAppend(v_handler_body, v_line)
 				if (abap.MustCompare(abap.TypeI, v_branch[4].(int32), abap.TypeI, int32(0)) != 0) {
 					{
@@ -16839,7 +16905,7 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 						}
 					}
 					v_name = m44_zabap2g_emit_go_name(session, &v_reference)
-					v_line = abap.MustJoin(lit2, v_name, lit1119, abap.MustEmbed(abap.TypeI, v_reference[17].(int32)), lit1120)
+					v_line = abap.MustJoin(lit2, v_name, lit1123, abap.MustEmbed(abap.TypeI, v_reference[17].(int32)), lit1124)
 					abap.TableAppend(v_handler_body, v_line)
 				}
 				v_body = abap.Initial(table1).(*abap.Table)
@@ -16852,10 +16918,10 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 		}
 		v_line = lit98
 		abap.TableAppend(v_handler_body, v_line)
-		m267_zabap2g_emit_closure(session, abap.Ref[string](lit1121), &v_handler_body, &v_handler)
+		m268_zabap2g_emit_closure(session, abap.Ref[string](lit1125), &v_handler_body, &v_handler)
 	}
 	if (abap.MustCompare(abap.TypeI, (*v_statement)[7].(int32), abap.TypeI, int32(0)) == 0) {
-		v_line = lit1116
+		v_line = lit1120
 		abap.TableAppend(v_cleanup, v_line)
 	} else {
 		v_line = lit303
@@ -16886,7 +16952,7 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 	(*v_state)[7] = abap.CopyTable(v_kept)
 	abap.Compute(&(*v_state)[6], abap.Binary(abap.OpSubtract, abap.Operand(abap.TypeI, (*v_state)[6].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 	if (abap.MustCompare(abap.TypeI, (*v_statement)[8].(int32), abap.TypeI, int32(0)) == 0) {
-		v_text = lit1116
+		v_text = lit1120
 	} else {
 		v_text = lit43
 		v_next = (*v_statement)[8].(int32)
@@ -16905,7 +16971,7 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 					}
 				}
 				v_classes = abap.Initial(table1).(*abap.Table)
-				session.Sy.Subrc = abap.SplitIntoTable(v_branch[3].(string), lit637, v_classes)
+				session.Sy.Subrc = abap.SplitIntoTable(v_branch[3].(string), lit639, v_classes)
 				v_clause = lit43
 				{
 					passed := false
@@ -16915,7 +16981,7 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 						if abap.IsInitial(abap.TypeString, v_clause) {
 							v_clause = abap.MustJoin(lit311, v_class, lit311)
 						} else {
-							v_clause = abap.MustJoin(v_clause, lit1122, v_class, lit311)
+							v_clause = abap.MustJoin(v_clause, lit1126, v_class, lit311)
 						}
 					}
 					if passed {
@@ -16934,15 +17000,15 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 			}
 			session.Sy.Index = saved
 		}
-		v_text = abap.MustJoin(lit1123, v_text, lit98)
+		v_text = abap.MustJoin(lit1127, v_text, lit98)
 	}
 	abap.TableAppend(v_catches, v_text)
-	v_line = lit1124
+	v_line = lit1128
 	abap.TableAppend(v_call, v_line)
-	m268_zabap2g_emit_argument(session, &v_body_closure, abap.Ref[string](lit43), &v_call)
-	m268_zabap2g_emit_argument(session, &v_catches, abap.Ref[string](lit117), &v_call)
-	m268_zabap2g_emit_argument(session, &v_handler, abap.Ref[string](lit117), &v_call)
-	m268_zabap2g_emit_argument(session, &v_cleanup, abap.Ref[string](lit117), &v_call)
+	m269_zabap2g_emit_argument(session, &v_body_closure, abap.Ref[string](lit43), &v_call)
+	m269_zabap2g_emit_argument(session, &v_catches, abap.Ref[string](lit117), &v_call)
+	m269_zabap2g_emit_argument(session, &v_handler, abap.Ref[string](lit117), &v_call)
+	m269_zabap2g_emit_argument(session, &v_cleanup, abap.Ref[string](lit117), &v_call)
 	abap.Compute(&v_count, abap.Operand(abap.TypeI, abap.Lines(v_call)), abap.TypeI)
 	{
 		row, rc := abap.TableReadIndex(v_call, v_count)
@@ -16977,9 +17043,9 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 				}
 			}
 			if (abap.MustCompare(abap.TypeI, v_target[1].(int32), abap.TypeI, (*v_state)[6].(int32)) == 0) {
-				v_line = abap.MustJoin(lit1125, v_name, lit1126)
+				v_line = abap.MustJoin(lit1129, v_name, lit1130)
 				abap.TableAppend(v_cases, v_line)
-				v_go = m266_zabap2g_emit_jump_here(session, abap.Ref[string](v_target[2].(string)), abap.Ref[int32](v_target[3].(int32)), &(*v_state))
+				v_go = m267_zabap2g_emit_jump_here(session, abap.Ref[string](v_target[2].(string)), abap.Ref[int32](v_target[3].(int32)), &(*v_state))
 				v_line = abap.MustJoin(lit2, v_go)
 				abap.TableAppend(v_cases, v_line)
 			} else {
@@ -16996,9 +17062,9 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 		}
 	}
 	if (abap.MustCompare(abap.TypeC(1), v_returns, abap.TypeC(1), lit3) == 0) {
-		v_line = lit1127
+		v_line = lit1131
 		abap.TableAppend(v_cases, v_line)
-		v_line = lit1128
+		v_line = lit1132
 		abap.TableAppend(v_cases, v_line)
 	}
 	{
@@ -17008,7 +17074,7 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 			v_line = row.(string)
 		}
 	}
-	v_line = abap.MustJoin(lit1129, v_line)
+	v_line = abap.MustJoin(lit1133, v_line)
 	{
 		rc, err := abap.TableModify(v_call, v_line, int32(1))
 		if err != nil {
@@ -17024,7 +17090,7 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 			v_line = row.(string)
 		}
 	}
-	v_line = abap.MustJoin(v_line, lit1130)
+	v_line = abap.MustJoin(v_line, lit1134)
 	{
 		rc, err := abap.TableModify(v_call, v_line, v_count)
 		if err != nil {
@@ -17033,10 +17099,10 @@ func m228_zabap2g_emit_try_statement(session *abap.Session, v_ir *abap.Struct, v
 		session.Sy.Subrc = rc
 	}
 	m49_zabap2g_emit_add_lines(session, &v_call, abap.Ref[string](lit43), &(*v_lines))
-	v_line = lit1131
+	v_line = lit1135
 	abap.TableAppend((*v_lines), v_line)
 	m49_zabap2g_emit_add_lines(session, &v_cases, abap.Ref[string](lit2), &(*v_lines))
-	v_line = lit740
+	v_line = lit742
 	abap.TableAppend((*v_lines), v_line)
 	v_line = lit98
 	abap.TableAppend((*v_lines), v_line)
@@ -17059,22 +17125,22 @@ func m229_zabap2g_emit_raise(session *abap.Session, v_ir *abap.Struct, v_stateme
 		}
 	}
 	if (abap.MustCompare(abap.TypeI, (*v_statement)[3].(int32), abap.TypeI, int32(0)) == 0) {
-		v_line = abap.MustJoin(lit1132, v_entry[0].(string), lit1133, abap.MustEmbed(abap.TypeI, (*v_statement)[15].(int32)), lit1134)
+		v_line = abap.MustJoin(lit1136, v_entry[0].(string), lit1137, abap.MustEmbed(abap.TypeI, (*v_statement)[15].(int32)), lit1138)
 		abap.TableAppend((*v_lines), v_line)
 		return
 	}
 	v_call[0] = lit547
 	v_call[15] = (*v_statement)[3].(int32)
 	v_call[16] = (*v_statement)[14].(int32)
-	v_go = m257_zabap2g_emit_call(session, &(*v_ir), &v_call, &(*v_state))
-	v_go = abap.MustReplaceSub(v_go, lit1135, lit1136, abap.IntArgument{}, false)
+	v_go = m258_zabap2g_emit_call(session, &(*v_ir), &v_call, &(*v_state))
+	v_go = abap.MustReplaceSub(v_go, lit1139, lit1140, abap.IntArgument{}, false)
 	v_line = lit135
 	abap.TableAppend((*v_lines), v_line)
-	v_line = abap.MustJoin(lit1137, abap.MustEmbed(abap.TypeI, (*v_statement)[15].(int32)), lit140)
+	v_line = abap.MustJoin(lit1141, abap.MustEmbed(abap.TypeI, (*v_statement)[15].(int32)), lit140)
 	abap.TableAppend((*v_lines), v_line)
 	v_line = abap.MustJoin(lit2, v_go)
 	abap.TableAppend((*v_lines), v_line)
-	v_line = abap.MustJoin(lit1138, v_entry[0].(string), lit1139)
+	v_line = abap.MustJoin(lit1142, v_entry[0].(string), lit1143)
 	abap.TableAppend((*v_lines), v_line)
 	v_line = lit98
 	abap.TableAppend((*v_lines), v_line)
@@ -17155,7 +17221,7 @@ func m230_zabap2g_lower_attribute(session *abap.Session, v_dump *abap.Struct, v_
 		}
 		session.Sy.Index = saved
 	}
-	v_message = abap.MustJoin(v_base_source[6].(string), lit233, v_name, lit1140)
+	v_message = abap.MustJoin(v_base_source[6].(string), lit233, v_name, lit1144)
 	m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	return
 }
@@ -17179,7 +17245,7 @@ func m231_zabap2g_lower_collect_bounds(session *abap.Session, v_dump *abap.Struc
 					v_row = row.(abap.Struct)
 				}
 			}
-			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1141) == 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1142) == 0))) {
+			if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1145) == 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1146) == 0))) {
 				abap.TableAppend((*v_bounds), v_child)
 			} else {
 				v_only = lit4
@@ -17219,7 +17285,7 @@ func m232_zabap2g_lower_component(session *abap.Session, v_dump *abap.Struct, v_
 	v_name = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
 	v_name = abap.ToLower(v_name)
 	if (abap.MustCompare(abap.TypeString, v_base_source[1].(string), abap.TypeString, lit78) != 0) {
-		v_message = abap.MustJoin(v_base_source[6].(string), lit198, v_name, lit1143, v_base_source[1].(string), lit28)
+		v_message = abap.MustJoin(v_base_source[6].(string), lit198, v_name, lit1147, v_base_source[1].(string), lit28)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -17232,7 +17298,7 @@ func m232_zabap2g_lower_component(session *abap.Session, v_dump *abap.Struct, v_
 				abap.Compute(&v_position, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_position), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 				if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, v_name) == 0) {
 					if ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit80) == 0) && (abap.MustCompare(abap.TypeC(1), (*v_whole), abap.TypeC(1), lit4) == 0)) {
-						v_message = abap.MustJoin(v_base_source[6].(string), lit198, v_name, lit652)
+						v_message = abap.MustJoin(v_base_source[6].(string), lit198, v_name, lit654)
 						m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 						return
 					}
@@ -17256,7 +17322,7 @@ func m232_zabap2g_lower_component(session *abap.Session, v_dump *abap.Struct, v_
 			session.Sy.Subrc = 4
 		}
 	}
-	v_message = abap.MustJoin(v_base_source[6].(string), lit1144, v_name)
+	v_message = abap.MustJoin(v_base_source[6].(string), lit1148, v_name)
 	m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), &v_message)
 	return
 }
@@ -17328,9 +17394,9 @@ func m233_zabap2g_lower_subfield(session *abap.Session, v_dump *abap.Struct, v_s
 					v_row = row.(abap.Struct)
 				}
 			}
-			if ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1141) == 0) && (abap.MustCompare(abap.TypeI, v_offset_node, abap.TypeI, int32(0)) == 0)) {
+			if ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1145) == 0) && (abap.MustCompare(abap.TypeI, v_offset_node, abap.TypeI, int32(0)) == 0)) {
 				v_offset_node = v_node
-			} else if ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1142) == 0) && (abap.MustCompare(abap.TypeI, v_length_node, abap.TypeI, int32(0)) == 0)) {
+			} else if ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1146) == 0) && (abap.MustCompare(abap.TypeI, v_length_node, abap.TypeI, int32(0)) == 0)) {
 				v_length_node = v_node
 			}
 			v_part = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_node)
@@ -17342,13 +17408,13 @@ func m233_zabap2g_lower_subfield(session *abap.Session, v_dump *abap.Struct, v_s
 			session.Sy.Subrc = 4
 		}
 	}
-	v_offset_text = m269_zabap2g_lower_bound_static(session, &(*v_dump), &v_offset_node)
-	v_length_text = m270_zabap2g_lower_bound_text(session, &(*v_dump), &v_length_node)
+	v_offset_text = m270_zabap2g_lower_bound_static(session, &(*v_dump), &v_offset_node)
+	v_length_text = m271_zabap2g_lower_bound_text(session, &(*v_dump), &v_length_node)
 	if (abap.MustCompare(abap.TypeString, v_length_text, abap.TypeString, lit202) != 0) {
-		v_length_text = m269_zabap2g_lower_bound_static(session, &(*v_dump), &v_length_node)
+		v_length_text = m270_zabap2g_lower_bound_static(session, &(*v_dump), &v_length_node)
 	}
-	v_size = m271_zabap2g_lower_flat_length(session, &v_base_source)
-	v_field_size = m272_zabap2g_lower_field_length(session, &v_base_source)
+	v_size = m272_zabap2g_lower_flat_length(session, &v_base_source)
+	v_field_size = m273_zabap2g_lower_field_length(session, &v_base_source)
 	v_whole = lit4
 	if ((abap.MustCompare(abap.TypeI, v_offset_node, abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeString, v_offset_text, abap.TypeString, lit242) == 0)) {
 		if ((abap.MustCompare(abap.TypeI, v_length_node, abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeString, v_length_text, abap.TypeString, lit202) == 0)) {
@@ -17366,12 +17432,12 @@ func m233_zabap2g_lower_subfield(session *abap.Session, v_dump *abap.Struct, v_s
 		v_flat = lit4
 	}
 	if ((abap.MustCompare(abap.TypeC(1), v_flat, abap.TypeC(1), lit3) == 0) && (abap.MustCompare(abap.TypeI, v_size, abap.TypeI, int32(-1)) == 0)) {
-		v_message = abap.MustJoin(v_text, lit1145, v_base_source[1].(string), lit28)
+		v_message = abap.MustJoin(v_text, lit1149, v_base_source[1].(string), lit28)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
-	v_offset = m273_zabap2g_lower_bound(session, &(*v_dump), &(*v_statement), &v_offset_node, &v_text, &(*v_ir), &(*v_context))
-	v_length = m273_zabap2g_lower_bound(session, &(*v_dump), &(*v_statement), &v_length_node, &v_text, &(*v_ir), &(*v_context))
+	v_offset = m274_zabap2g_lower_bound(session, &(*v_dump), &(*v_statement), &v_offset_node, &v_text, &(*v_ir), &(*v_context))
+	v_length = m274_zabap2g_lower_bound(session, &(*v_dump), &(*v_statement), &v_length_node, &v_text, &(*v_ir), &(*v_context))
 	if ((abap.MustCompare(abap.TypeI, v_offset, abap.TypeI, int32(-1)) == 0) || (abap.MustCompare(abap.TypeI, v_length, abap.TypeI, int32(-1)) == 0)) {
 		return
 	}
@@ -17381,12 +17447,12 @@ func m233_zabap2g_lower_subfield(session *abap.Session, v_dump *abap.Struct, v_s
 		v_static_offset = int32(0)
 	} else if (!abap.IsInitial(abap.TypeString, v_offset_text) && (abap.MustCompare(abap.TypeC(1), v_flat, abap.TypeC(1), lit3) == 0)) {
 		v_offset_known = lit3
-		abap.Move(&v_static_offset, abap.TypeString, v_offset_text, abap.TypeI)
+		abap.To(&v_static_offset).Set(abap.ConvTextI(v_offset_text, abap.TypeString, abap.TypeI))
 	}
 	v_length_known = lit4
 	if (((abap.MustCompare(abap.TypeI, v_length, abap.TypeI, int32(0)) != 0) && !abap.IsInitial(abap.TypeString, v_length_text)) && (abap.MustCompare(abap.TypeC(1), v_flat, abap.TypeC(1), lit3) == 0)) {
 		v_length_known = lit3
-		abap.Move(&v_static_length, abap.TypeString, v_length_text, abap.TypeI)
+		abap.To(&v_static_length).Set(abap.ConvTextI(v_length_text, abap.TypeString, abap.TypeI))
 	}
 	if (abap.MustCompare(abap.TypeC(1), v_length_known, abap.TypeC(1), lit3) == 0) {
 		v_sub_length = v_static_length
@@ -17447,7 +17513,7 @@ func m235_zabap2g_lower_is_template_part(session *abap.Session, v_dump *abap.Str
 			v_value = row.(abap.Struct)
 		}
 	}
-	if (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit421) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit81) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit232) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit422) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit556) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit557) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit424) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit547) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit781) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit716) == 0) {
+	if (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit421) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit81) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit232) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit422) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit556) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit557) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit424) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit547) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit783) == 0) || (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit718) == 0) {
 	} else {
 		v_fits = lit4
 	}
@@ -17456,7 +17522,7 @@ func m235_zabap2g_lower_is_template_part(session *abap.Session, v_dump *abap.Str
 	}
 	if (abap.MustCompare(abap.TypeC(1), v_fits, abap.TypeC(1), lit4) == 0) {
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-		v_message = abap.MustJoin(v_text, lit1146)
+		v_message = abap.MustJoin(v_text, lit1150)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	}
 	return
@@ -17546,13 +17612,13 @@ func m236_zabap2g_lower_formatted(session *abap.Session, v_dump *abap.Struct, v_
 				}
 			}
 			v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_value_node)
-			v_what = abap.MustJoin(lit1147, v_upper)
+			v_what = abap.MustJoin(lit1151, v_upper)
 			v_value = int32(0)
 			if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) {
 				v_keyword = abap.ToUpper(v_text)
-				v_number = m274_zabap2g_lower_keyword_number(session, &v_option, &v_keyword)
+				v_number = m275_zabap2g_lower_keyword_number(session, &v_option, &v_keyword)
 				if abap.IsInitial(abap.TypeString, v_number) {
-					v_message = abap.MustJoin(v_upper, lit99, v_keyword, lit1148)
+					v_message = abap.MustJoin(v_upper, lit99, v_keyword, lit1152)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 					v_failed = lit3
 					continue loop180
@@ -17562,7 +17628,7 @@ func m236_zabap2g_lower_formatted(session *abap.Session, v_dump *abap.Struct, v_
 				v_setting[1] = lit264
 				v_setting[4] = v_number
 				v_value = m113_zabap2g_ir_add_source(session, &v_setting, &(*v_ir))
-			} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1149) == 0)) {
+			} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1153) == 0)) {
 				v_inner = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_value_node))
 				{
 					row, rc := abap.TableReadIndex(v_inner, int32(2))
@@ -17580,7 +17646,7 @@ func m236_zabap2g_lower_formatted(session *abap.Session, v_dump *abap.Struct, v_
 				}
 				if func() bool { fn115T, fn115 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_inner))); _, _ = fn115T, fn115; return (abap.MustCompare(fn115T, fn115, abap.TypeI, int32(3)) == 0) }() {
 					v_value = m240_zabap2g_lower_chain_operand(session, &(*v_dump), &(*v_statement), &v_child, &(*v_ir), &(*v_context))
-				} else if (func() bool { fn116T, fn116 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_inner))); _, _ = fn116T, fn116; return (abap.MustCompare(fn116T, fn116, abap.TypeI, int32(4)) == 0) }() && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1150) == 0)) {
+				} else if (func() bool { fn116T, fn116 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_inner))); _, _ = fn116T, fn116; return (abap.MustCompare(fn116T, fn116, abap.TypeI, int32(4)) == 0) }() && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1154) == 0)) {
 					{
 						row, rc := abap.TableReadIndex(v_inner, int32(3))
 						session.Sy.Subrc = rc
@@ -17593,10 +17659,10 @@ func m236_zabap2g_lower_formatted(session *abap.Session, v_dump *abap.Struct, v_
 					v_setting = abap.CopyStruct(m177_zabap2g_lower_integer_literal(session, &v_number))
 					v_value = m113_zabap2g_ir_add_source(session, &v_setting, &(*v_ir))
 				} else {
-					v_message = abap.MustJoin(v_what, lit4, v_text, lit1151)
+					v_message = abap.MustJoin(v_what, lit4, v_text, lit1155)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 				}
-			} else if ((((abap.MustCompare(abap.TypeString, v_option, abap.TypeString, lit1152) == 0) || (abap.MustCompare(abap.TypeString, v_option, abap.TypeString, lit74) == 0)) || (abap.MustCompare(abap.TypeString, v_option, abap.TypeString, lit1153) == 0)) && (abap.MustCompare(abap.TypeC(1), m109_zabap2g_lower_is_arithmetic(session, &(*v_dump), &v_value_node), abap.TypeC(1), lit3) == 0)) {
+			} else if ((((abap.MustCompare(abap.TypeString, v_option, abap.TypeString, lit1156) == 0) || (abap.MustCompare(abap.TypeString, v_option, abap.TypeString, lit74) == 0)) || (abap.MustCompare(abap.TypeString, v_option, abap.TypeString, lit1157) == 0)) && (abap.MustCompare(abap.TypeC(1), m109_zabap2g_lower_is_arithmetic(session, &(*v_dump), &v_value_node), abap.TypeC(1), lit3) == 0)) {
 				v_setting = abap.Initial(struct16).(abap.Struct)
 				v_setting[10] = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &v_value_node, &(*v_ir), &(*v_context))
 				if (abap.MustCompare(abap.TypeI, v_setting[10].(int32), abap.TypeI, int32(0)) != 0) {
@@ -17618,9 +17684,9 @@ func m236_zabap2g_lower_formatted(session *abap.Session, v_dump *abap.Struct, v_
 					v_setting = row.(abap.Struct)
 				}
 			}
-			if (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit421) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit81) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit232) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit422) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit423) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit547) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit716) == 0) {
+			if (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit421) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit81) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit232) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit422) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit423) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit547) == 0) || (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit718) == 0) {
 			} else {
-				v_message = abap.MustJoin(v_what, lit4, v_text, lit1154)
+				v_message = abap.MustJoin(v_what, lit4, v_text, lit1158)
 				m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 				v_failed = lit3
 				continue loop180
@@ -17875,11 +17941,11 @@ func m240_zabap2g_lower_chain_operand(session *abap.Session, v_dump *abap.Struct
 		v_id = m119_zabap2g_lower_constant(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
 		return
 	}
-	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit615) == 0)) {
+	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit617) == 0)) {
 		v_id = m156_zabap2g_lower_template(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
 		return
 	}
-	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit618) == 0)) {
+	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit620) == 0)) {
 		v_id = m161_zabap2g_lower_field_chain(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_id, abap.TypeI, int32(-1)) != 0) {
 			return
@@ -17888,7 +17954,7 @@ func m240_zabap2g_lower_chain_operand(session *abap.Session, v_dump *abap.Struct
 	}
 	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit545) == 0)) {
 		v_name = m163_zabap2g_lower_call_name(session, &(*v_dump), &(*v_node))
-		if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit790) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit791) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit792) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit793) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit482) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit794) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit795) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit796) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit797) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit798) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit799) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit800) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit801) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit802) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit168) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit409) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit803) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit804) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit805) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit806) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit807) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit808) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit809) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit811) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit812) == 0) {
+		if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit792) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit793) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit794) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit795) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit482) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit796) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit797) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit798) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit799) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit800) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit801) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit802) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit803) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit804) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit168) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit409) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit805) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit806) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit807) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit808) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit809) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit811) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit812) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit813) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit814) == 0) {
 			v_id = m165_zabap2g_lower_string_function(session, &(*v_dump), &(*v_statement), &(*v_node), &v_name, &(*v_ir), &(*v_context))
 			return
 		}
@@ -17899,7 +17965,7 @@ func m240_zabap2g_lower_chain_operand(session *abap.Session, v_dump *abap.Struct
 		}
 	}
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-	v_message = abap.MustJoin(lit1155, v_text, lit1156)
+	v_message = abap.MustJoin(lit1159, v_text, lit1160)
 	m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	return
 }
@@ -17939,10 +18005,10 @@ func m241_zabap2g_lower_bit_function_of(session *abap.Session, v_dump *abap.Stru
 		}
 	}
 	if (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child), abap.TypeString, lit418) == 0) {
-		v_result[6] = lit1157
-		v_parameter_name = lit1158
+		v_result[6] = lit1161
+		v_parameter_name = lit1162
 	} else {
-		v_result[6] = lit1159
+		v_result[6] = lit1163
 	}
 	{
 		passed := false
@@ -17959,7 +18025,7 @@ func m241_zabap2g_lower_bit_function_of(session *abap.Session, v_dump *abap.Stru
 			}
 			if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) {
 				v_word = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_child)
-				if (((((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit508) != 0) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit306) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit93) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit198) != 0)) && (abap.MustCompare(abap.TypeString, v_result[6].(string), abap.TypeString, lit1159) == 0)) {
+				if (((((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit508) != 0) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit306) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit93) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit198) != 0)) && (abap.MustCompare(abap.TypeString, v_result[6].(string), abap.TypeString, lit1163) == 0)) {
 					v_parameter_name = abap.ToLower(v_word)
 				}
 				continue loop185
@@ -17970,8 +18036,8 @@ func m241_zabap2g_lower_bit_function_of(session *abap.Session, v_dump *abap.Stru
 				if (abap.MustCompare(abap.TypeI, v_truth_source[19].(int32), abap.TypeI, int32(0)) == 0) {
 					return
 				}
-				v_truth_source[0] = lit781
-				v_truth_source[4] = lit1159
+				v_truth_source[0] = lit783
+				v_truth_source[4] = lit1163
 				v_truth_source[1] = lit248
 				v_truth_source[2] = int32(1)
 				v_value = m113_zabap2g_ir_add_source(session, &v_truth_source, &(*v_ir))
@@ -17989,12 +18055,12 @@ func m241_zabap2g_lower_bit_function_of(session *abap.Session, v_dump *abap.Stru
 				}
 				if (abap.MustCompare(abap.TypeString, v_operand[0].(string), abap.TypeString, lit421) == 0) || (abap.MustCompare(abap.TypeString, v_operand[0].(string), abap.TypeString, lit234) == 0) || (abap.MustCompare(abap.TypeString, v_operand[0].(string), abap.TypeString, lit81) == 0) || (abap.MustCompare(abap.TypeString, v_operand[0].(string), abap.TypeString, lit232) == 0) || (abap.MustCompare(abap.TypeString, v_operand[0].(string), abap.TypeString, lit422) == 0) || (abap.MustCompare(abap.TypeString, v_operand[0].(string), abap.TypeString, lit350) == 0) {
 				} else {
-					v_message = abap.MustJoin((*v_text), lit1160)
+					v_message = abap.MustJoin((*v_text), lit1164)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 					return
 				}
 				if (abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit78) == 0) || (abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit80) == 0) || (abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit292) == 0) || (abap.MustCompare(abap.TypeString, v_operand[1].(string), abap.TypeString, lit43) == 0) {
-					v_message = abap.MustJoin((*v_text), lit1161)
+					v_message = abap.MustJoin((*v_text), lit1165)
 					m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 					return
 				}
@@ -18074,7 +18140,7 @@ func m243_zabap2g_lower_operand_items(session *abap.Session, v_dump *abap.Struct
 	}
 	v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
 	if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit162) == 0)) {
-		v_integer_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_node), abap.Ref[string](lit85), abap.Ref[string](lit662))
+		v_integer_node = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_node), abap.Ref[string](lit85), abap.Ref[string](lit664))
 		if (abap.MustCompare(abap.TypeI, v_integer_node, abap.TypeI, int32(0)) != 0) {
 			{
 				row, rc := abap.TableReadIndex((*v_dump)[4].(*abap.Table), v_integer_node)
@@ -18101,7 +18167,7 @@ func m243_zabap2g_lower_operand_items(session *abap.Session, v_dump *abap.Struct
 			abap.Compute(&v_end, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_first[2].(int32)), abap.Operand(abap.TypeI, v_end)), abap.TypeI)
 			if (((abap.MustCompare(abap.TypeI, v_integer_row[3].(int32), abap.TypeI, v_integer_row[4].(int32)) != 0) && (abap.MustCompare(abap.TypeString, v_first[3].(string), abap.TypeString, lit198) == 0)) && !((abap.MustCompare(abap.TypeI, v_first[1].(int32), abap.TypeI, v_digits[1].(int32)) == 0) && (abap.MustCompare(abap.TypeI, v_end, abap.TypeI, v_digits[2].(int32)) == 0))) {
 				v_item = abap.Initial(struct35).(abap.Struct)
-				v_item[0] = lit691
+				v_item[0] = lit693
 				v_item[3] = lit3
 				abap.TableAppend((*v_items), v_item)
 				v_literal = abap.CopyStruct(m177_zabap2g_lower_integer_literal(session, abap.Ref[string](v_digits[3].(string))))
@@ -18113,22 +18179,22 @@ func m243_zabap2g_lower_operand_items(session *abap.Session, v_dump *abap.Struct
 			}
 		}
 		v_source_id = m119_zabap2g_lower_constant(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
-	} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit618) == 0)) {
+	} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit620) == 0)) {
 		v_source_id = m161_zabap2g_lower_field_chain(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_source_id, abap.TypeI, int32(-1)) == 0) {
-			v_message = abap.MustJoin(v_text, lit1162)
+			v_message = abap.MustJoin(v_text, lit1166)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
 	} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit545) == 0)) {
-		v_expression = m275_zabap2g_lower_function_call(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
+		v_expression = m276_zabap2g_lower_function_call(session, &(*v_dump), &(*v_statement), &(*v_node), &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_expression, abap.TypeI, int32(0)) != 0) {
 			m242_zabap2g_lower_add_operand(session, &v_expression, &(*v_items))
 			v_ok = lit3
 		}
 		return
 	} else {
-		v_message = abap.MustJoin(v_text, lit1163)
+		v_message = abap.MustJoin(v_text, lit1167)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -18150,13 +18216,13 @@ func m244_zabap2g_lower_group_level(session *abap.Session, v_dump *abap.Struct, 
 	v_right := abap.Initial(abap.TypeI).(int32)
 	_ = v_right
 	if (abap.MustCompare(abap.TypeC(1), (*v_products), abap.TypeC(1), lit3) == 0) {
-		v_ops = lit1164
-		v_id = m276_zabap2g_lower_group_signed(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
+		v_ops = lit1168
+		v_id = m277_zabap2g_lower_group_signed(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
 	} else {
-		v_ops = lit1165
+		v_ops = lit1169
 		v_id = m244_zabap2g_lower_group_level(session, &(*v_dump), &(*v_statement), &(*v_items), abap.Ref[string](lit3), &(*v_ir), &(*v_position))
 	}
-	v_op = m277_zabap2g_lower_operator_at(session, &(*v_items), &(*v_position), &v_ops)
+	v_op = m278_zabap2g_lower_operator_at(session, &(*v_items), &(*v_position), &v_ops)
 	{
 		saved := session.Sy.Index
 		for pass := int32(1); ; pass++ {
@@ -18166,12 +18232,12 @@ func m244_zabap2g_lower_group_level(session *abap.Session, v_dump *abap.Struct, 
 			}
 			abap.Compute(&(*v_position), abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_position)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 			if (abap.MustCompare(abap.TypeC(1), (*v_products), abap.TypeC(1), lit3) == 0) {
-				v_right = m276_zabap2g_lower_group_signed(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
+				v_right = m277_zabap2g_lower_group_signed(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
 			} else {
 				v_right = m244_zabap2g_lower_group_level(session, &(*v_dump), &(*v_statement), &(*v_items), abap.Ref[string](lit3), &(*v_ir), &(*v_position))
 			}
 			v_id = m125_zabap2g_lower_binary(session, &v_op, &v_id, &v_right, &(*v_ir))
-			v_op = m277_zabap2g_lower_operator_at(session, &(*v_items), &(*v_position), &v_ops)
+			v_op = m278_zabap2g_lower_operator_at(session, &(*v_items), &(*v_position), &v_ops)
 		}
 		session.Sy.Index = saved
 	}
@@ -18193,7 +18259,7 @@ func m245_zabap2g_lower_function_argument(session *abap.Session, v_dump *abap.St
 	v_parameter_name := abap.Initial(abap.TypeString).(string)
 	_ = v_parameter_name
 	v_id = int32(0)
-	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit844) == 0) {
+	if (abap.MustCompare(abap.TypeString, (*v_name), abap.TypeString, lit846) == 0) {
 		v_id = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_param), abap.Ref[string](lit85), abap.Ref[string](lit371))
 	}
 	v_list = m37_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_param), abap.Ref[string](lit85), abap.Ref[string](lit536))
@@ -18319,9 +18385,9 @@ func m246_zabap2g_lower_bit_items(session *abap.Session, v_dump *abap.Struct, v_
 					v_row = row.(abap.Struct)
 				}
 			}
-			if (((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child), abap.TypeString, lit418) == 0)) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_third), abap.TypeString, lit773) == 0)) {
+			if (((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child), abap.TypeString, lit418) == 0)) && (abap.MustCompare(abap.TypeString, m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_third), abap.TypeString, lit775) == 0)) {
 				v_item = abap.Initial(struct35).(abap.Struct)
-				v_item[0] = lit930
+				v_item[0] = lit932
 				abap.TableAppend((*v_items), v_item)
 				abap.Compute(&v_index, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_index), abap.Operand(abap.TypeI, int32(3))), abap.TypeI)
 			} else {
@@ -18331,7 +18397,7 @@ func m246_zabap2g_lower_bit_items(session *abap.Session, v_dump *abap.Struct, v_
 		session.Sy.Index = saved
 	}
 	if (abap.MustCompare(abap.TypeI, v_index, abap.TypeI, v_count) > 0) {
-		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit1166)))
+		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit1170)))
 	}
 	v_operand_ok = lit4
 	{
@@ -18368,7 +18434,7 @@ func m246_zabap2g_lower_bit_items(session *abap.Session, v_dump *abap.Struct, v_
 			}
 		}
 		if ((abap.MustCompare(abap.TypeI, v_close, abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeString, m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_close), abap.TypeString, lit93) != 0)) {
-			m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit869)))
+			m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](abap.MustJoin(v_text, lit871)))
 		}
 		abap.Compute(&v_index, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_index), abap.Operand(abap.TypeI, int32(3))), abap.TypeI)
 		v_group = abap.Initial(table33).(*abap.Table)
@@ -18380,7 +18446,7 @@ func m246_zabap2g_lower_bit_items(session *abap.Session, v_dump *abap.Struct, v_
 			abap.TableAppend((*v_items), v_item)
 			v_operand_ok = lit3
 		}
-	} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && ((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit418) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit619) == 0))) {
+	} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) && ((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit418) == 0) || (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit621) == 0))) {
 		v_call = abap.Initial(table12).(*abap.Table)
 		v_close = int32(0)
 		{
@@ -18421,12 +18487,12 @@ func m246_zabap2g_lower_bit_items(session *abap.Session, v_dump *abap.Struct, v_
 			abap.TableAppend((*v_items), v_item)
 			v_operand_ok = lit3
 		}
-	} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit618) == 0)) {
+	} else if ((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) == 0) && (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit620) == 0)) {
 		abap.Compute(&v_index, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_index), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 		v_word = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_child)
 		v_source_id = m161_zabap2g_lower_field_chain(session, &(*v_dump), &(*v_statement), &v_child, &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_source_id, abap.TypeI, int32(-1)) == 0) {
-			v_message = abap.MustJoin(v_word, lit1162)
+			v_message = abap.MustJoin(v_word, lit1166)
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		} else if (abap.MustCompare(abap.TypeI, v_source_id, abap.TypeI, int32(0)) != 0) {
 			{
@@ -18443,13 +18509,13 @@ func m246_zabap2g_lower_bit_items(session *abap.Session, v_dump *abap.Struct, v_
 				abap.TableAppend((*v_items), v_item)
 				v_operand_ok = lit3
 			} else {
-				v_message = abap.MustJoin(v_word, lit1167)
+				v_message = abap.MustJoin(v_word, lit1171)
 				m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			}
 		}
 	} else {
 		v_word = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_child)
-		v_message = abap.MustJoin(v_word, lit1168)
+		v_message = abap.MustJoin(v_word, lit1172)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -18491,13 +18557,13 @@ func m246_zabap2g_lower_bit_items(session *abap.Session, v_dump *abap.Struct, v_
 			}
 		}
 	}
-	if ((((((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit628) != 0)) || (((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit774) != 0) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit775) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit776) != 0))) || (abap.MustCompare(abap.TypeString, v_rest_row[1].(string), abap.TypeString, lit85) != 0)) || (abap.MustCompare(abap.TypeString, v_rest_row[2].(string), abap.TypeString, lit371) != 0)) || (abap.MustCompare(abap.TypeI, v_next, abap.TypeI, v_count) != 0)) {
-		v_message = abap.MustJoin(v_text, lit1169)
+	if ((((((abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit85) != 0) || (abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit630) != 0)) || (((abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit776) != 0) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit777) != 0)) && (abap.MustCompare(abap.TypeString, v_word, abap.TypeString, lit778) != 0))) || (abap.MustCompare(abap.TypeString, v_rest_row[1].(string), abap.TypeString, lit85) != 0)) || (abap.MustCompare(abap.TypeString, v_rest_row[2].(string), abap.TypeString, lit371) != 0)) || (abap.MustCompare(abap.TypeI, v_next, abap.TypeI, v_count) != 0)) {
+		v_message = abap.MustJoin(v_text, lit1173)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
 	v_item = abap.Initial(struct35).(abap.Struct)
-	v_item[0] = lit873
+	v_item[0] = lit875
 	v_item[2] = v_word
 	abap.TableAppend((*v_items), v_item)
 	v_rest_ok = m246_zabap2g_lower_bit_items(session, &(*v_dump), &(*v_statement), &v_rest, &(*v_ir), &(*v_context), &(*v_items))
@@ -18530,9 +18596,9 @@ func m247_zabap2g_lower_bit_tree(session *abap.Session, v_items **abap.Table, v_
 			}
 		}
 		abap.Compute(&(*v_position), abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_position)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-		if (abap.MustCompare(abap.TypeString, v_item[0].(string), abap.TypeString, lit930) == 0) {
+		if (abap.MustCompare(abap.TypeString, v_item[0].(string), abap.TypeString, lit932) == 0) {
 			v_row = abap.Initial(struct17).(abap.Struct)
-			v_row[0] = lit1170
+			v_row[0] = lit1174
 			v_row[2] = m247_zabap2g_lower_bit_tree(session, &(*v_items), abap.Ref[int32](int32(4)), &(*v_ir), &(*v_position))
 			v_id = m185_zabap2g_ir_add_expression(session, &v_row, &(*v_ir))
 		} else {
@@ -18541,11 +18607,11 @@ func m247_zabap2g_lower_bit_tree(session *abap.Session, v_items **abap.Table, v_
 		return
 	}
 	if (abap.MustCompare(abap.TypeI, (*v_level), abap.TypeI, int32(1)) == 0) {
-		v_op = lit775
+		v_op = lit777
 	} else if (abap.MustCompare(abap.TypeI, (*v_level), abap.TypeI, int32(2)) == 0) {
-		v_op = lit776
+		v_op = lit778
 	} else {
-		v_op = lit774
+		v_op = lit776
 	}
 	abap.Compute(&v_next_level, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_level)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 	v_id = m247_zabap2g_lower_bit_tree(session, &(*v_items), &v_next_level, &(*v_ir), &(*v_position))
@@ -18564,13 +18630,13 @@ func m247_zabap2g_lower_bit_tree(session *abap.Session, v_items **abap.Table, v_
 					v_item = row.(abap.Struct)
 				}
 			}
-			if ((abap.MustCompare(abap.TypeString, v_item[0].(string), abap.TypeString, lit873) != 0) || (abap.MustCompare(abap.TypeString, v_item[2].(string), abap.TypeString, v_op) != 0)) {
+			if ((abap.MustCompare(abap.TypeString, v_item[0].(string), abap.TypeString, lit875) != 0) || (abap.MustCompare(abap.TypeString, v_item[2].(string), abap.TypeString, v_op) != 0)) {
 				v_more = lit4
 			} else {
 				abap.Compute(&(*v_position), abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_position)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 				v_right = m247_zabap2g_lower_bit_tree(session, &(*v_items), &v_next_level, &(*v_ir), &(*v_position))
 				v_row = abap.Initial(struct17).(abap.Struct)
-				v_row[0] = lit1158
+				v_row[0] = lit1162
 				v_row[1] = v_op
 				v_row[2] = v_id
 				v_row[3] = v_right
@@ -18596,7 +18662,7 @@ func m248_zabap2g_lower_operation(session *abap.Session, v_dump *abap.Struct, v_
 	if ((abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_b, abap.TypeI, int32(0)) == 0)) {
 		return
 	}
-	v_condition[0] = lit1091
+	v_condition[0] = lit1095
 	v_condition[1] = (*v_op)
 	v_condition[2] = v_a
 	v_condition[3] = v_b
@@ -18616,7 +18682,7 @@ func m249_zabap2g_lower_comparison(session *abap.Session, v_dump *abap.Struct, v
 	if ((abap.MustCompare(abap.TypeC(1), m198_zabap2g_lower_is_calculation(session, &(*v_dump), &(*v_left)), abap.TypeC(1), lit3) == 0) || (abap.MustCompare(abap.TypeC(1), m198_zabap2g_lower_is_calculation(session, &(*v_dump), &(*v_right)), abap.TypeC(1), lit3) == 0)) {
 		v_a = m250_zabap2g_lower_calc_operand(session, &(*v_dump), &(*v_statement), &(*v_left), &(*v_ir), &(*v_context))
 		v_b = m250_zabap2g_lower_calc_operand(session, &(*v_dump), &(*v_statement), &(*v_right), &(*v_ir), &(*v_context))
-		v_condition[0] = lit1088
+		v_condition[0] = lit1092
 	} else {
 		v_a = m144_zabap2g_lower_comparand(session, &(*v_dump), &(*v_statement), &(*v_left), &(*v_ir), &(*v_context))
 		v_b = m144_zabap2g_lower_comparand(session, &(*v_dump), &(*v_statement), &(*v_right), &(*v_ir), &(*v_context))
@@ -18634,7 +18700,7 @@ func m249_zabap2g_lower_comparison(session *abap.Session, v_dump *abap.Struct, v
 
 func m250_zabap2g_lower_calc_operand(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
 	v_id = abap.Initial(abap.TypeI).(int32)
-	v_what := lit708
+	v_what := lit710
 	_ = v_what
 	v_source_id := abap.Initial(abap.TypeI).(int32)
 	_ = v_source_id
@@ -18695,14 +18761,14 @@ func m251_zabap2g_lower_parameters(session *abap.Session, v_dump *abap.Struct, v
 			}
 			if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit67) == 0) {
 				v_text = m127_zabap2g_lower_upper_text(session, &(*v_dump), &v_child)
-				if ((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit1171) == 0) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit955) == 0)) {
+				if ((abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit1175) == 0) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit957) == 0)) {
 					continue loop191
 				}
 			}
 			v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_child)
 			v_inner = abap.CopyTable(m22_zabap2g_cst_children(session, &(*v_dump), &v_child))
 			v_param = int32(0)
-			if ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1172) == 0) && func() bool { fn124T, fn124 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_inner))); _, _ = fn124T, fn124; return (abap.MustCompare(fn124T, fn124, abap.TypeI, int32(1)) == 0) }()) {
+			if ((abap.MustCompare(abap.TypeString, v_row[2].(string), abap.TypeString, lit1176) == 0) && func() bool { fn124T, fn124 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_inner))); _, _ = fn124T, fn124; return (abap.MustCompare(fn124T, fn124, abap.TypeI, int32(1)) == 0) }()) {
 				{
 					row, rc := abap.TableReadIndex(v_inner, int32(1))
 					session.Sy.Subrc = rc
@@ -18728,12 +18794,12 @@ func m251_zabap2g_lower_parameters(session *abap.Session, v_dump *abap.Struct, v
 						v_name_row = row.(abap.Struct)
 					}
 				}
-				if (abap.MustCompare(abap.TypeString, v_name_row[2].(string), abap.TypeString, lit936) != 0) {
+				if (abap.MustCompare(abap.TypeString, v_name_row[2].(string), abap.TypeString, lit938) != 0) {
 					v_name_node = int32(0)
 				}
 			}
 			if (abap.MustCompare(abap.TypeI, v_name_node, abap.TypeI, int32(0)) == 0) {
-				v_message = abap.MustJoin(v_text, lit1173)
+				v_message = abap.MustJoin(v_text, lit1177)
 				m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_definition), &v_message, &(*v_context))
 				v_success = lit4
 				continue loop191
@@ -18795,10 +18861,10 @@ func m252_zabap2g_emit_bit_subfields(session *abap.Session, v_ir *abap.Struct, v
 		if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) == 0) {
 			m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state), &(*v_lines))
 		}
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1158) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1162) == 0) {
 		m252_zabap2g_emit_bit_subfields(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
 		m252_zabap2g_emit_bit_subfields(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &(*v_lines))
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1170) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1174) == 0) {
 		m252_zabap2g_emit_bit_subfields(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
 	}
 }
@@ -18822,14 +18888,14 @@ func m253_zabap2g_emit_bit_operands(session *abap.Session, v_ir *abap.Struct, v_
 	if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit348) == 0) {
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state))
 		abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-		v_name = abap.MustJoin(lit1174, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+		v_name = abap.MustJoin(lit1178, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 		v_line = abap.MustJoin(v_name, lit308, v_value)
 		abap.TableAppend((*v_lines), v_line)
 		abap.TableAppend((*v_names), v_name)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1158) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1162) == 0) {
 		m253_zabap2g_emit_bit_operands(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines), &(*v_names))
 		m253_zabap2g_emit_bit_operands(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &(*v_lines), &(*v_names))
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1170) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1174) == 0) {
 		m253_zabap2g_emit_bit_operands(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines), &(*v_names))
 	}
 }
@@ -18860,27 +18926,107 @@ func m254_zabap2g_emit_bit_value(session *abap.Session, v_ir *abap.Struct, v_id 
 				v_name = row.(string)
 			}
 		}
-		v_go = abap.MustJoin(lit1175, v_name, lit117, (*v_length), lit93)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1170) == 0) {
+		v_go = abap.MustJoin(lit1179, v_name, lit117, (*v_length), lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1174) == 0) {
 		v_left = m254_zabap2g_emit_bit_value(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_names), &(*v_length), &(*v_index))
-		v_go = abap.MustJoin(lit1176, v_left, lit93)
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1158) == 0) {
+		v_go = abap.MustJoin(lit1180, v_left, lit93)
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit1162) == 0) {
 		v_left = m254_zabap2g_emit_bit_value(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_names), &(*v_length), &(*v_index))
 		v_right = m254_zabap2g_emit_bit_value(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_names), &(*v_length), &(*v_index))
-		if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit774) == 0) {
-			v_go = abap.MustJoin(lit1177, v_left, lit117, v_right, lit93)
-		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit775) == 0) {
-			v_go = abap.MustJoin(lit1178, v_left, lit117, v_right, lit93)
+		if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit776) == 0) {
+			v_go = abap.MustJoin(lit1181, v_left, lit117, v_right, lit93)
+		} else if (abap.MustCompare(abap.TypeString, v_row[1].(string), abap.TypeString, lit777) == 0) {
+			v_go = abap.MustJoin(lit1182, v_left, lit117, v_right, lit93)
 		} else {
-			v_go = abap.MustJoin(lit1179, v_left, lit117, v_right, lit93)
+			v_go = abap.MustJoin(lit1183, v_left, lit117, v_right, lit93)
 		}
 	} else {
-		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1180, v_row[0].(string))))
+		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1184, v_row[0].(string))))
 	}
 	return
 }
 
-func m255_zabap2g_emit_arguments(session *abap.Session, v_ir *abap.Struct, v_id *int32, v_state *abap.Struct) (v_go string) {
+func m255_zabap2g_emit_go_cell(session *abap.Session, v_source *abap.Struct, v_target *abap.Struct, v_value *string, v_from *string, v_to *string) (v_go string) {
+	v_go = abap.Initial(abap.TypeString).(string)
+	v_family := abap.Initial(abap.TypeString).(string)
+	_ = v_family
+	v_kind := abap.Initial(abap.TypeString).(string)
+	_ = v_kind
+	v_input := abap.Initial(abap.TypeString).(string)
+	_ = v_input
+	v_input = (*v_value)
+	if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit248) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit260) == 0) {
+		v_family = lit1185
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit250) == 0) {
+		v_family = lit323
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit256) == 0) {
+		v_family = lit325
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit258) == 0) {
+		v_family = lit326
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit252) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit262) == 0) {
+		v_family = lit1186
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit264) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit268) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit270) == 0) {
+		v_family = lit1187
+		v_input = abap.MustJoin(lit1188, (*v_value), lit93)
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit266) == 0) {
+		v_family = lit1187
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit254) == 0) {
+		v_family = lit324
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit272) == 0) {
+		v_family = lit329
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit274) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit276) == 0) {
+		v_family = lit1189
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit278) == 0) {
+		v_family = lit1190
+	} else {
+		return
+	}
+	if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit248) == 0) {
+		v_kind = lit322
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit250) == 0) {
+		v_kind = lit323
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit256) == 0) {
+		v_kind = lit325
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit258) == 0) {
+		v_kind = lit326
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit260) == 0) {
+		v_kind = lit1191
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit252) == 0) {
+		v_kind = lit3
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit262) == 0) {
+		v_kind = lit1192
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit264) == 0) {
+		v_kind = lit327
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit266) == 0) {
+		v_kind = lit1193
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit268) == 0) {
+		v_kind = lit1194
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit270) == 0) {
+		v_kind = lit1195
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit254) == 0) {
+		v_kind = lit324
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit272) == 0) {
+		v_kind = lit329
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit274) == 0) {
+		v_kind = lit1196
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit276) == 0) {
+		v_kind = lit1197
+	} else if (abap.MustCompare(abap.TypeString, (*v_target)[1].(string), abap.TypeString, lit278) == 0) {
+		v_kind = lit1190
+	} else {
+		return
+	}
+	if ((((abap.MustCompare(abap.TypeString, v_family, abap.TypeString, lit1190) == 0) && (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1190) != 0)) && (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit322) != 0)) && (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1191) != 0)) {
+		return
+	}
+	if (((abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1190) == 0) && (abap.MustCompare(abap.TypeString, v_family, abap.TypeString, lit1190) != 0)) && (abap.MustCompare(abap.TypeString, v_family, abap.TypeString, lit1185) != 0)) {
+		return
+	}
+	v_go = abap.MustJoin(lit1198, v_family, v_kind, lit306, v_input, lit117, (*v_from), lit117, (*v_to), lit93)
+	return
+}
+
+func m256_zabap2g_emit_arguments(session *abap.Session, v_ir *abap.Struct, v_id *int32, v_state *abap.Struct) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_row := abap.Initial(struct17).(abap.Struct)
 	_ = v_row
@@ -18917,7 +19063,7 @@ func m255_zabap2g_emit_arguments(session *abap.Session, v_ir *abap.Struct, v_id 
 	return
 }
 
-func m256_zabap2g_emit_temporary(session *abap.Session, v_id *int32, v_state *abap.Struct) (v_name string) {
+func m257_zabap2g_emit_temporary(session *abap.Session, v_id *int32, v_state *abap.Struct) (v_name string) {
 	v_name = abap.Initial(abap.TypeString).(string)
 	v_entry := abap.Initial(struct29).(abap.Struct)
 	_ = v_entry
@@ -18929,13 +19075,13 @@ func m256_zabap2g_emit_temporary(session *abap.Session, v_id *int32, v_state *ab
 		}
 	}
 	if (abap.MustCompare(abap.TypeI, session.Sy.Subrc, abap.TypeI, int32(0)) != 0) {
-		m93_zabap2g_emit_internal_error(session, abap.Ref[string](lit1181))
+		m93_zabap2g_emit_internal_error(session, abap.Ref[string](lit1199))
 	}
 	v_name = v_entry[1].(string)
 	return
 }
 
-func m257_zabap2g_emit_call(session *abap.Session, v_ir *abap.Struct, v_source *abap.Struct, v_state *abap.Struct) (v_go string) {
+func m258_zabap2g_emit_call(session *abap.Session, v_ir *abap.Struct, v_source *abap.Struct, v_state *abap.Struct) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_entry := abap.Initial(struct21).(abap.Struct)
 	_ = v_entry
@@ -18957,7 +19103,7 @@ func m257_zabap2g_emit_call(session *abap.Session, v_ir *abap.Struct, v_source *
 		}
 	}
 	v_go = m51_zabap2g_emit_method_name(session, abap.Ref[int32]((*v_source)[15].(int32)), &v_entry)
-	v_go = abap.MustJoin(v_go, lit1135)
+	v_go = abap.MustJoin(v_go, lit1139)
 	v_next = (*v_source)[16].(int32)
 	{
 		saved := session.Sy.Index
@@ -18982,11 +19128,11 @@ func m257_zabap2g_emit_call(session *abap.Session, v_ir *abap.Struct, v_source *
 			}
 			if (abap.MustCompare(abap.TypeString, v_passed[0].(string), abap.TypeString, lit234) == 0) {
 				v_value = m44_zabap2g_emit_go_name(session, &v_passed)
-				v_value = abap.MustJoin(lit783, v_value)
+				v_value = abap.MustJoin(lit785, v_value)
 			} else {
 				v_type = m46_zabap2g_emit_go_type(session, &v_passed)
 				v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &(*v_state))
-				v_value = abap.MustJoin(lit1182, v_type, lit297, v_value, lit93)
+				v_value = abap.MustJoin(lit1200, v_type, lit297, v_value, lit93)
 			}
 			v_go = abap.MustJoin(v_go, lit117, v_value)
 			v_next = v_argument[1].(int32)
@@ -18997,7 +19143,7 @@ func m257_zabap2g_emit_call(session *abap.Session, v_ir *abap.Struct, v_source *
 	return
 }
 
-func m258_zabap2g_emit_template(session *abap.Session, v_ir *abap.Struct, v_source *abap.Struct, v_state *abap.Struct) (v_go string) {
+func m259_zabap2g_emit_template(session *abap.Session, v_ir *abap.Struct, v_source *abap.Struct, v_state *abap.Struct) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_argument := abap.Initial(struct20).(abap.Struct)
 	_ = v_argument
@@ -19046,7 +19192,7 @@ func m258_zabap2g_emit_template(session *abap.Session, v_ir *abap.Struct, v_sour
 					v_part = row.(abap.Struct)
 				}
 			}
-			if ((((abap.MustCompare(abap.TypeString, v_part[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_part[0].(string), abap.TypeString, lit424) == 0)) || (abap.MustCompare(abap.TypeString, v_part[0].(string), abap.TypeString, lit716) == 0)) || (abap.MustCompare(abap.TypeC(1), m278_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32))), abap.TypeC(1), lit3) == 0)) {
+			if ((((abap.MustCompare(abap.TypeString, v_part[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_part[0].(string), abap.TypeString, lit424) == 0)) || (abap.MustCompare(abap.TypeString, v_part[0].(string), abap.TypeString, lit718) == 0)) || (abap.MustCompare(abap.TypeC(1), m279_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32))), abap.TypeC(1), lit3) == 0)) {
 				v_ordered = lit3
 			}
 			v_next = v_argument[1].(int32)
@@ -19081,11 +19227,11 @@ func m258_zabap2g_emit_template(session *abap.Session, v_ir *abap.Struct, v_sour
 			v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &(*v_state))
 			if ((abap.MustCompare(abap.TypeString, v_part[1].(string), abap.TypeString, lit260) != 0) || (abap.MustCompare(abap.TypeString, v_part[0].(string), abap.TypeString, lit350) == 0)) {
 				v_type_value = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &(*v_state))
-				v_value = abap.MustJoin(lit1183, v_type_value, lit117, v_value, lit93)
+				v_value = abap.MustJoin(lit1201, v_type_value, lit117, v_value, lit93)
 			}
 			if ((abap.MustCompare(abap.TypeC(1), v_ordered, abap.TypeC(1), lit3) == 0) && (abap.MustCompare(abap.TypeString, v_part[0].(string), abap.TypeString, lit421) != 0)) {
 				abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-				v_name = abap.MustJoin(lit1184, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+				v_name = abap.MustJoin(lit1202, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 				v_line = abap.MustJoin(v_name, lit308, v_value)
 				abap.TableAppend(v_body, v_line)
 				v_value = v_name
@@ -19103,16 +19249,16 @@ func m258_zabap2g_emit_template(session *abap.Session, v_ir *abap.Struct, v_sour
 	if (abap.MustCompare(abap.TypeI, v_count, abap.TypeI, int32(1)) == 0) {
 		v_go = v_parts
 	} else {
-		v_go = abap.MustJoin(lit1185, v_parts, lit93)
+		v_go = abap.MustJoin(lit1203, v_parts, lit93)
 	}
 	if func() bool { fn125T, fn125 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_body))); _, _ = fn125T, fn125; return (abap.MustCompare(fn125T, fn125, abap.TypeI, int32(0)) > 0) }() {
-		v_joined = abap.ConcatLinesOf(v_body, lit1186)
-		v_go = abap.MustJoin(lit1187, v_joined, lit1188, v_go, lit1189)
+		v_joined = abap.ConcatLinesOf(v_body, lit1204)
+		v_go = abap.MustJoin(lit1205, v_joined, lit1206, v_go, lit1207)
 	}
 	return
 }
 
-func m259_zabap2g_emit_embedded(session *abap.Session, v_ir *abap.Struct, v_source *abap.Struct, v_state *abap.Struct) (v_go string) {
+func m260_zabap2g_emit_embedded(session *abap.Session, v_ir *abap.Struct, v_source *abap.Struct, v_state *abap.Struct) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_argument := abap.Initial(struct20).(abap.Struct)
 	_ = v_argument
@@ -19140,7 +19286,7 @@ func m259_zabap2g_emit_embedded(session *abap.Session, v_ir *abap.Struct, v_sour
 	_ = v_name
 	v_ordered = lit4
 	if (abap.MustCompare(abap.TypeI, (*v_source)[7].(int32), abap.TypeI, int32(0)) != 0) {
-		v_ordered = m278_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32]((*v_source)[7].(int32)))
+		v_ordered = m279_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32]((*v_source)[7].(int32)))
 	}
 	v_next = (*v_source)[16].(int32)
 	{
@@ -19157,7 +19303,7 @@ func m259_zabap2g_emit_embedded(session *abap.Session, v_ir *abap.Struct, v_sour
 					v_argument = row.(abap.Struct)
 				}
 			}
-			if (abap.MustCompare(abap.TypeC(1), m278_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32))), abap.TypeC(1), lit3) == 0) {
+			if (abap.MustCompare(abap.TypeC(1), m279_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32))), abap.TypeC(1), lit3) == 0) {
 				v_ordered = lit3
 			}
 			v_next = v_argument[1].(int32)
@@ -19167,18 +19313,18 @@ func m259_zabap2g_emit_embedded(session *abap.Session, v_ir *abap.Struct, v_sour
 	if (abap.MustCompare(abap.TypeI, (*v_source)[7].(int32), abap.TypeI, int32(0)) == 0) {
 		m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32]((*v_source)[10].(int32)), &(*v_state), &v_hoisted)
 		v_value = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32]((*v_source)[10].(int32)), &(*v_state))
-		v_go = abap.MustJoin(lit1190, v_value)
+		v_go = abap.MustJoin(lit1208, v_value)
 	} else {
 		m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32]((*v_source)[7].(int32)), &(*v_state), &v_hoisted)
 		v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32]((*v_source)[7].(int32)), &(*v_state))
 		v_type_value = m220_zabap2g_emit_type_value(session, &(*v_ir), abap.Ref[int32]((*v_source)[7].(int32)), &(*v_state))
 		if (abap.MustCompare(abap.TypeC(1), v_ordered, abap.TypeC(1), lit3) == 0) {
 			abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-			v_line = abap.MustJoin(lit1191, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)), lit308, v_value)
+			v_line = abap.MustJoin(lit1209, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)), lit308, v_value)
 			abap.TableAppend(v_hoisted, v_line)
-			v_value = abap.MustJoin(lit1191, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+			v_value = abap.MustJoin(lit1209, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 		}
-		v_go = abap.MustJoin(lit1192, v_type_value, lit117, v_value)
+		v_go = abap.MustJoin(lit1210, v_type_value, lit117, v_value)
 	}
 	v_next = (*v_source)[16].(int32)
 	{
@@ -19202,14 +19348,14 @@ func m259_zabap2g_emit_embedded(session *abap.Session, v_ir *abap.Struct, v_sour
 					v_setting = row.(abap.Struct)
 				}
 			}
-			v_option = m279_zabap2g_emit_go_option(session, abap.Ref[string](v_argument[2].(string)))
+			v_option = m280_zabap2g_emit_go_option(session, abap.Ref[string](v_argument[2].(string)))
 			if ((abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit421) == 0) && (abap.MustCompare(abap.TypeString, v_setting[1].(string), abap.TypeString, lit264) == 0)) {
-				v_settings = abap.MustJoin(v_settings, lit1193, v_option, lit117, v_setting[4].(string), lit93)
+				v_settings = abap.MustJoin(v_settings, lit1211, v_option, lit117, v_setting[4].(string), lit93)
 			} else {
 				if (abap.MustCompare(abap.TypeString, v_setting[0].(string), abap.TypeString, lit423) == 0) {
 					m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_setting[10].(int32)), &(*v_state), &v_hoisted)
 					v_value = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_setting[10].(int32)), &(*v_state))
-					v_value = abap.MustJoin(lit762, v_value, lit728)
+					v_value = abap.MustJoin(lit764, v_value, lit730)
 					v_type_value = lit265
 				} else {
 					m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &(*v_state), &v_hoisted)
@@ -19218,32 +19364,32 @@ func m259_zabap2g_emit_embedded(session *abap.Session, v_ir *abap.Struct, v_sour
 				}
 				if (abap.MustCompare(abap.TypeC(1), v_ordered, abap.TypeC(1), lit3) == 0) {
 					abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-					v_line = abap.MustJoin(lit1191, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)), lit308, v_value)
+					v_line = abap.MustJoin(lit1209, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)), lit308, v_value)
 					abap.TableAppend(v_hoisted, v_line)
-					v_value = abap.MustJoin(lit1191, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+					v_value = abap.MustJoin(lit1209, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 				}
-				v_settings = abap.MustJoin(v_settings, lit1194, v_option, lit145, v_type_value, lit97, v_value, lit98)
+				v_settings = abap.MustJoin(v_settings, lit1212, v_option, lit145, v_type_value, lit97, v_value, lit98)
 			}
 			v_next = v_argument[1].(int32)
 		}
 		session.Sy.Index = saved
 	}
 	if (abap.MustCompare(abap.TypeI, (*v_source)[2].(int32), abap.TypeI, int32(0)) > 0) {
-		v_settings = abap.MustJoin(v_settings, lit1195, abap.MustEmbed(abap.TypeI, (*v_source)[2].(int32)), lit93)
+		v_settings = abap.MustJoin(v_settings, lit1213, abap.MustEmbed(abap.TypeI, (*v_source)[2].(int32)), lit93)
 	}
 	if (abap.MustCompare(abap.TypeI, (*v_source)[18].(int32), abap.TypeI, int32(0)) != 0) {
-		v_name = m256_zabap2g_emit_temporary(session, abap.Ref[int32]((*v_source)[18].(int32)), &(*v_state))
-		v_settings = abap.MustJoin(v_settings, lit1196, v_name, lit1197)
+		v_name = m257_zabap2g_emit_temporary(session, abap.Ref[int32]((*v_source)[18].(int32)), &(*v_state))
+		v_settings = abap.MustJoin(v_settings, lit1214, v_name, lit1215)
 	}
 	v_go = abap.MustJoin(v_go, v_settings, lit93)
 	if func() bool { fn126T, fn126 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_hoisted))); _, _ = fn126T, fn126; return (abap.MustCompare(fn126T, fn126, abap.TypeI, int32(0)) > 0) }() {
-		v_joined = abap.ConcatLinesOf(v_hoisted, lit1186)
-		v_go = abap.MustJoin(lit1187, v_joined, lit1188, v_go, lit1189)
+		v_joined = abap.ConcatLinesOf(v_hoisted, lit1204)
+		v_go = abap.MustJoin(lit1205, v_joined, lit1206, v_go, lit1207)
 	}
 	return
 }
 
-func m260_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct, v_source *abap.Struct, v_state *abap.Struct) (v_go string) {
+func m261_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct, v_source *abap.Struct, v_state *abap.Struct) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_argument := abap.Initial(struct20).(abap.Struct)
 	_ = v_argument
@@ -19281,53 +19427,53 @@ func m260_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct,
 	_ = v_sub
 	v_with := abap.Initial(abap.TypeString).(string)
 	_ = v_with
-	v_off := lit747
+	v_off := lit749
 	_ = v_off
-	v_len := lit747
+	v_len := lit749
 	_ = v_len
-	v_occ := lit747
+	v_occ := lit749
 	_ = v_occ
 	v_ignore_case := lit317
 	_ = v_ignore_case
-	v_sep := lit1198
+	v_sep := lit1216
 	_ = v_sep
-	v_mixed := lit1199
+	v_mixed := lit1217
 	_ = v_mixed
-	v_min := lit747
+	v_min := lit749
 	_ = v_min
-	v_maximum := lit747
+	v_maximum := lit749
 	_ = v_maximum
-	v_places := lit747
+	v_places := lit749
 	_ = v_places
 	v_circular := abap.Initial(abap.TypeString).(string)
 	_ = v_circular
-	v_del := lit1200
+	v_del := lit1218
 	_ = v_del
-	v_from_text := lit1200
+	v_from_text := lit1218
 	_ = v_from_text
-	v_to_text := lit1200
+	v_to_text := lit1218
 	_ = v_to_text
-	v_index_value := lit747
+	v_index_value := lit749
 	_ = v_index_value
 	v_format := abap.Initial(abap.TypeString).(string)
 	_ = v_format
-	v_bit := lit747
+	v_bit := lit749
 	_ = v_bit
 	v_cond := abap.Initial(abap.TypeString).(string)
 	_ = v_cond
-	v_days := lit747
+	v_days := lit749
 	_ = v_days
-	v_hours := lit747
+	v_hours := lit749
 	_ = v_hours
-	v_minutes := lit747
+	v_minutes := lit749
 	_ = v_minutes
-	v_seconds := lit747
+	v_seconds := lit749
 	_ = v_seconds
 	v_high := abap.Initial(abap.TypeString).(string)
 	_ = v_high
 	v_low := abap.Initial(abap.TypeString).(string)
 	_ = v_low
-	v_delim := lit1200
+	v_delim := lit1218
 	_ = v_delim
 	v_limits := lit317
 	_ = v_limits
@@ -19343,9 +19489,9 @@ func m260_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct,
 	_ = v_result_type
 	v_joined := abap.Initial(abap.TypeString).(string)
 	_ = v_joined
-	v_form := lit1201
+	v_form := lit1219
 	_ = v_form
-	v_search_kind := lit1202
+	v_search_kind := lit1220
 	_ = v_search_kind
 	v_next = (*v_source)[16].(int32)
 	{
@@ -19373,9 +19519,9 @@ func m260_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct,
 			abap.TableAppend(v_kinds, v_argument[2].(string))
 			abap.TableAppend(v_ids, v_argument[0].(int32))
 			v_go_value = lit43
-			if ((abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit781) == 0) && (abap.MustCompare(abap.TypeString, v_argument[2].(string), abap.TypeString, lit853) == 0)) {
+			if ((abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit783) == 0) && (abap.MustCompare(abap.TypeString, v_argument[2].(string), abap.TypeString, lit855) == 0)) {
 				abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-				v_go_value = abap.MustJoin(lit1203, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+				v_go_value = abap.MustJoin(lit1221, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 				v_line = m221_zabap2g_emit_condition(session, &(*v_ir), abap.Ref[int32](v_value[19].(int32)), &(*v_state))
 				v_line = abap.MustJoin(v_go_value, lit308, v_line)
 				abap.TableAppend(v_body, v_line)
@@ -19389,7 +19535,7 @@ func m260_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct,
 			} else {
 				m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &(*v_state), &v_body)
 				abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-				v_go_value = abap.MustJoin(lit1203, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+				v_go_value = abap.MustJoin(lit1221, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 				v_line = m210_zabap2g_emit_operand_at(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)), &(*v_state))
 				v_line = abap.MustJoin(v_go_value, lit308, v_line)
 				abap.TableAppend(v_body, v_line)
@@ -19438,9 +19584,9 @@ func m260_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct,
 			if (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit423) == 0) {
 				m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_value[10].(int32)), &(*v_state), &v_body)
 				abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-				v_go_value = abap.MustJoin(lit1203, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+				v_go_value = abap.MustJoin(lit1221, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 				v_line = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_value[10].(int32)), &(*v_state))
-				v_line = func() string { tp127 := v_go_value; tp128 := m46_zabap2g_emit_go_type(session, &v_value); tp129 := v_line; tp130 := m45_zabap2g_emit_go_type_value(session, &v_value); return abap.MustJoin(tp127, lit1204, tp128, lit297, tp129, lit117, tp130, lit93) }()
+				v_line = func() string { tp127 := v_go_value; tp128 := m46_zabap2g_emit_go_type(session, &v_value); tp129 := v_line; tp130 := m45_zabap2g_emit_go_type_value(session, &v_value); return abap.MustJoin(tp127, lit1222, tp128, lit297, tp129, lit117, tp130, lit93) }()
 				abap.TableAppend(v_body, v_line)
 				{
 					rc, err := abap.TableModify(v_values, v_go_value, v_index)
@@ -19493,61 +19639,61 @@ func m260_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct,
 					v_go_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), &v_id, &(*v_state))
 				}
 			}
-			if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit853) == 0) {
+			if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit855) == 0) {
 				v_cond = v_go_value
-			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1205) == 0) {
+			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1223) == 0) {
 				v_high = v_go_value
-			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1206) == 0) {
+			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1224) == 0) {
 				v_low = v_go_value
-			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit477) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit478) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1207) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1208) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1209) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1210) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1211) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit604) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1212) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1158) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1213) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1214) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit849) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit850) == 0) {
+			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit477) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit478) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1225) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1226) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1227) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1228) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1229) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit604) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1230) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1162) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1231) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1232) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit851) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit852) == 0) {
 				if (((abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit423) != 0) && (abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit350) != 0)) && (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit264) == 0)) {
-					v_go_value = abap.MustJoin(lit1049, v_go_value, lit93)
+					v_go_value = abap.MustJoin(lit1053, v_go_value, lit93)
 				} else {
-					v_go_value = abap.MustJoin(lit1050, v_type_value, lit117, v_go_value, lit93)
+					v_go_value = abap.MustJoin(lit1054, v_type_value, lit117, v_go_value, lit93)
 				}
 				if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit477) == 0) {
 					v_off = v_go_value
 				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit478) == 0) {
 					v_len = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1208) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1226) == 0) {
 					v_min = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1209) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1227) == 0) {
 					v_maximum = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1210) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1228) == 0) {
 					v_places = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1211) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1229) == 0) {
 					v_circular = v_go_value
 				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit604) == 0) {
 					v_index_value = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1212) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1230) == 0) {
 					v_format = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1158) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1162) == 0) {
 					v_bit = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1213) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1231) == 0) {
 					v_days = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1214) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1232) == 0) {
 					v_hours = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit849) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit851) == 0) {
 					v_minutes = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit850) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit852) == 0) {
 					v_seconds = v_go_value
 				} else {
 					v_occ = v_go_value
 				}
-			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit844) == 0) {
+			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit846) == 0) {
 				v_val = v_go_value
 				v_val_type = v_type_value
-			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1215) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1216) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1217) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1218) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1219) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1220) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1221) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1222) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1223) == 0) {
+			} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1233) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1234) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1235) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1236) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1237) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1238) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1239) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1240) == 0) || (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1241) == 0) {
 				if (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit248) == 0) || (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit250) == 0) || (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit256) == 0) || (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit258) == 0) || (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit260) == 0) {
 					if ((abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit260) != 0)) {
-						v_go_value = abap.MustJoin(lit1066, v_type_value, lit117, v_go_value, lit93)
+						v_go_value = abap.MustJoin(lit1070, v_type_value, lit117, v_go_value, lit93)
 					}
 				} else {
-					v_go_value = abap.MustJoin(lit1183, v_type_value, lit117, v_go_value, lit93)
+					v_go_value = abap.MustJoin(lit1201, v_type_value, lit117, v_go_value, lit93)
 				}
-				if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1215) == 0) {
+				if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1233) == 0) {
 					v_text1 = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1216) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1234) == 0) {
 					v_text2 = v_go_value
 				}
 				if abap.IsInitial(abap.TypeString, v_texts) {
@@ -19557,34 +19703,34 @@ func m260_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct,
 				}
 			} else {
 				if ((abap.MustCompare(abap.TypeString, v_value[0].(string), abap.TypeString, lit350) == 0) || (abap.MustCompare(abap.TypeString, v_value[1].(string), abap.TypeString, lit260) != 0)) {
-					v_go_value = abap.MustJoin(lit1066, v_type_value, lit117, v_go_value, lit93)
+					v_go_value = abap.MustJoin(lit1070, v_type_value, lit117, v_go_value, lit93)
 				}
 				if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit470) == 0) {
 					v_sub = v_go_value
 					v_has_sub = lit3
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1224) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1242) == 0) {
 					v_sub = v_go_value
-					v_form = lit1225
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1226) == 0) {
+					v_form = lit1243
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1244) == 0) {
 					v_sub = v_go_value
-					v_form = lit1227
+					v_form = lit1245
 				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit472) == 0) {
 					v_with = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit883) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit885) == 0) {
 					v_sep = v_go_value
 					v_delim = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit644) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit646) == 0) {
 					v_delim = v_go_value
 					v_limits = lit316
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1228) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1246) == 0) {
 					v_del = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1229) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1247) == 0) {
 					v_from_text = v_go_value
-				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1230) == 0) {
+				} else if (abap.MustCompare(abap.TypeString, v_kind, abap.TypeString, lit1248) == 0) {
 					v_to_text = v_go_value
 				} else {
-					v_ignore_case = abap.MustJoin(v_go_value, lit1231)
-					v_mixed = abap.MustJoin(lit1232, v_go_value, lit93)
+					v_ignore_case = abap.MustJoin(v_go_value, lit1249)
+					v_mixed = abap.MustJoin(lit1250, v_go_value, lit93)
 				}
 			}
 		}
@@ -19595,109 +19741,109 @@ func m260_zabap2g_emit_string_function(session *abap.Session, v_ir *abap.Struct,
 		}
 	}
 	v_result_type = lit260
-	if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_source)[6].(string), lit1233, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
-		v_search_kind = lit1234
-	} else if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_source)[6].(string), lit1235, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
-		v_search_kind = lit1236
-	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit807) == 0) {
-		v_search_kind = lit1237
+	if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_source)[6].(string), lit1251, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
+		v_search_kind = lit1252
+	} else if (abap.MustCompare(abap.TypeI, abap.MustFindOf(abap.FindOffset, abap.TypeString, (*v_source)[6].(string), lit1253, abap.IntArgument{}, abap.IntArgument{}, abap.IntArgument{}, false), abap.TypeI, int32(-1)) != 0) {
+		v_search_kind = lit1254
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit809) == 0) {
+		v_search_kind = lit1255
 	}
-	if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit807) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit808) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit809) == 0) {
-		v_go = abap.MustJoin(lit1238, v_search_kind, lit117, v_val_type, lit117, v_val, lit117, v_sub, lit117, v_off, lit117, v_len, lit117, v_occ, lit117, v_ignore_case, lit93)
+	if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit481) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit809) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit811) == 0) {
+		v_go = abap.MustJoin(lit1256, v_search_kind, lit117, v_val_type, lit117, v_val, lit117, v_sub, lit117, v_off, lit117, v_len, lit117, v_occ, lit117, v_ignore_case, lit93)
 		v_result_type = lit282
-	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit810) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit811) == 0) {
-		v_go = abap.MustJoin(lit1239, v_search_kind, lit117, v_val_type, lit117, v_val, lit117, v_sub, lit117, v_off, lit117, v_len, lit117, v_ignore_case, lit93)
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit479) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit812) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit813) == 0) {
+		v_go = abap.MustJoin(lit1257, v_search_kind, lit117, v_val_type, lit117, v_val, lit117, v_sub, lit117, v_off, lit117, v_len, lit117, v_ignore_case, lit93)
 		v_result_type = lit282
-	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit796) == 0) {
-		v_go = abap.MustJoin(lit1240, v_text1, lit117, v_text2, lit117, v_maximum, lit93)
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit798) == 0) {
+		v_go = abap.MustJoin(lit1258, v_text1, lit117, v_text2, lit117, v_maximum, lit93)
 		v_result_type = lit282
-	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit1157) == 0) {
-		v_go = abap.MustJoin(lit1241, v_bit, lit93)
-	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit1159) == 0) {
-		v_go = abap.MustJoin(lit1242, v_cond, lit117, v_bit, lit93)
-	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit813) == 0) {
-		v_go = abap.MustJoin(lit1243, v_val, lit117, v_days, lit117, v_hours, lit117, v_minutes, lit117, v_seconds, lit93)
-		v_result_type = lit289
-	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit814) == 0) {
-		v_go = abap.MustJoin(lit1244, v_high, lit117, v_low, lit93)
-		v_result_type = lit288
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit1161) == 0) {
+		v_go = abap.MustJoin(lit1259, v_bit, lit93)
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit1163) == 0) {
+		v_go = abap.MustJoin(lit1260, v_cond, lit117, v_bit, lit93)
 	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit815) == 0) {
-		v_go = lit1245
+		v_go = abap.MustJoin(lit1261, v_val, lit117, v_days, lit117, v_hours, lit117, v_minutes, lit117, v_seconds, lit93)
 		v_result_type = lit289
-	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit794) == 0) {
-		v_go = abap.MustJoin(lit1246, v_texts, lit93)
-	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit795) == 0) {
-		v_go = abap.MustJoin(lit1247, v_texts, lit93)
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit816) == 0) {
+		v_go = abap.MustJoin(lit1262, v_high, lit117, v_low, lit93)
+		v_result_type = lit288
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit817) == 0) {
+		v_go = lit1263
+		v_result_type = lit289
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit796) == 0) {
+		v_go = abap.MustJoin(lit1264, v_texts, lit93)
+	} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit797) == 0) {
+		v_go = abap.MustJoin(lit1265, v_texts, lit93)
 	} else {
 		if (abap.MustCompare(abap.TypeString, v_val_type, abap.TypeString, lit261) != 0) {
-			v_val = abap.MustJoin(lit1066, v_val_type, lit117, v_val, lit93)
+			v_val = abap.MustJoin(lit1070, v_val_type, lit117, v_val, lit93)
 		}
-		if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit790) == 0) {
-			v_go = abap.MustJoin(lit1248, v_val, lit93)
-		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit791) == 0) {
-			v_go = abap.MustJoin(lit1249, v_val, lit93)
-		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit792) == 0) {
-			v_go = abap.MustJoin(lit1250, v_val, lit117, v_sep, lit117, v_mixed, lit117, v_min, lit93)
+		if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit792) == 0) {
+			v_go = abap.MustJoin(lit1266, v_val, lit93)
 		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit793) == 0) {
-			v_go = abap.MustJoin(lit1251, v_val, lit117, v_sep, lit117, v_mixed, lit117, v_min, lit93)
+			v_go = abap.MustJoin(lit1267, v_val, lit93)
+		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit794) == 0) {
+			v_go = abap.MustJoin(lit1268, v_val, lit117, v_sep, lit117, v_mixed, lit117, v_min, lit93)
+		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit795) == 0) {
+			v_go = abap.MustJoin(lit1269, v_val, lit117, v_sep, lit117, v_mixed, lit117, v_min, lit93)
 		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit350) == 0) {
-			v_go = abap.MustJoin(lit1252, v_val, lit117, v_off, lit117, v_len, lit93)
-		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit797) == 0) {
-			v_go = abap.MustJoin(lit1253, v_val, lit117, v_sub, lit117, v_occ, lit117, v_len, lit117, v_ignore_case, lit93)
-		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit798) == 0) {
-			v_go = abap.MustJoin(lit1254, v_val, lit117, v_sub, lit117, v_occ, lit117, v_len, lit117, v_ignore_case, lit93)
+			v_go = abap.MustJoin(lit1270, v_val, lit117, v_off, lit117, v_len, lit93)
 		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit799) == 0) {
-			v_go = abap.MustJoin(lit1255, v_val, lit117, v_sub, lit117, v_occ, lit117, v_len, lit117, v_ignore_case, lit93)
+			v_go = abap.MustJoin(lit1271, v_val, lit117, v_sub, lit117, v_occ, lit117, v_len, lit117, v_ignore_case, lit93)
 		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit800) == 0) {
-			v_go = abap.MustJoin(lit1256, v_val, lit117, v_sub, lit117, v_occ, lit117, v_len, lit117, v_ignore_case, lit93)
+			v_go = abap.MustJoin(lit1272, v_val, lit117, v_sub, lit117, v_occ, lit117, v_len, lit117, v_ignore_case, lit93)
 		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit801) == 0) {
-			v_go = abap.MustJoin(lit1257, v_val, lit117, v_occ, lit93)
-		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit812) == 0) {
-			v_go = abap.MustJoin(lit1258, v_val, lit117, v_format, lit93)
+			v_go = abap.MustJoin(lit1273, v_val, lit117, v_sub, lit117, v_occ, lit117, v_len, lit117, v_ignore_case, lit93)
 		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit802) == 0) {
-			v_go = abap.MustJoin(lit1259, v_val, lit93)
+			v_go = abap.MustJoin(lit1274, v_val, lit117, v_sub, lit117, v_occ, lit117, v_len, lit117, v_ignore_case, lit93)
+		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit803) == 0) {
+			v_go = abap.MustJoin(lit1275, v_val, lit117, v_occ, lit93)
+		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit814) == 0) {
+			v_go = abap.MustJoin(lit1276, v_val, lit117, v_format, lit93)
+		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit804) == 0) {
+			v_go = abap.MustJoin(lit1277, v_val, lit93)
 		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit168) == 0) {
-			v_go = abap.MustJoin(lit1260, v_val, lit117, v_sub, lit117, v_off, lit93)
+			v_go = abap.MustJoin(lit1278, v_val, lit117, v_sub, lit117, v_off, lit93)
 		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit409) == 0) {
-			v_go = abap.MustJoin(lit1261, v_val, lit117, v_del, lit117, v_from_text, lit117, v_to_text, lit93)
-		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit805) == 0) {
-			v_go = abap.MustJoin(lit1262, v_val, lit117, v_from_text, lit117, v_to_text, lit93)
-		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit806) == 0) {
-			v_go = abap.MustJoin(lit1263, v_val, lit117, v_index_value, lit117, v_delim, lit117, v_limits, lit93)
-		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit822) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit823) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit824) == 0) {
-			v_go = abap.MustJoin(lit1264, v_search_kind, lit117, v_form, lit117, v_val, lit117, v_sub, lit117, v_off, lit117, v_len, lit117, v_occ, lit117, v_ignore_case, lit93)
-			v_result_type = lit853
-		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit803) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit804) == 0) {
-			if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit803) == 0) {
+			v_go = abap.MustJoin(lit1279, v_val, lit117, v_del, lit117, v_from_text, lit117, v_to_text, lit93)
+		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit807) == 0) {
+			v_go = abap.MustJoin(lit1280, v_val, lit117, v_from_text, lit117, v_to_text, lit93)
+		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit808) == 0) {
+			v_go = abap.MustJoin(lit1281, v_val, lit117, v_index_value, lit117, v_delim, lit117, v_limits, lit93)
+		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit824) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit825) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit826) == 0) {
+			v_go = abap.MustJoin(lit1282, v_search_kind, lit117, v_form, lit117, v_val, lit117, v_sub, lit117, v_off, lit117, v_len, lit117, v_occ, lit117, v_ignore_case, lit93)
+			v_result_type = lit855
+		} else if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit805) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit806) == 0) {
+			if (abap.MustCompare(abap.TypeString, (*v_source)[6].(string), abap.TypeString, lit805) == 0) {
 				v_line = lit317
 			} else {
 				v_line = lit316
 			}
 			if !abap.IsInitial(abap.TypeString, v_circular) {
-				v_go = abap.MustJoin(lit1265, v_val, lit117, v_circular, lit117, v_line, lit93)
-			} else if (abap.MustCompare(abap.TypeString, v_places, abap.TypeString, lit747) != 0) {
-				v_go = abap.MustJoin(lit1266, v_val, lit117, v_places, lit117, v_line, lit93)
+				v_go = abap.MustJoin(lit1283, v_val, lit117, v_circular, lit117, v_line, lit93)
+			} else if (abap.MustCompare(abap.TypeString, v_places, abap.TypeString, lit749) != 0) {
+				v_go = abap.MustJoin(lit1284, v_val, lit117, v_places, lit117, v_line, lit93)
 			} else if (abap.MustCompare(abap.TypeC(1), v_has_sub, abap.TypeC(1), lit3) == 0) {
-				v_go = abap.MustJoin(lit1267, v_val, lit117, v_sub, lit117, v_line, lit93)
+				v_go = abap.MustJoin(lit1285, v_val, lit117, v_sub, lit117, v_line, lit93)
 			} else {
-				v_go = abap.MustJoin(lit1267, v_val, lit1268, v_line, lit93)
+				v_go = abap.MustJoin(lit1285, v_val, lit1286, v_line, lit93)
 			}
 		} else {
 			if (abap.MustCompare(abap.TypeC(1), v_has_sub, abap.TypeC(1), lit3) == 0) {
-				v_go = abap.MustJoin(lit1269, v_val, lit117, v_sub, lit117, v_with, lit117, v_occ, lit117, v_ignore_case, lit93)
+				v_go = abap.MustJoin(lit1287, v_val, lit117, v_sub, lit117, v_with, lit117, v_occ, lit117, v_ignore_case, lit93)
 			} else {
-				v_go = abap.MustJoin(lit1270, v_val, lit117, v_off, lit117, v_len, lit117, v_with, lit93)
+				v_go = abap.MustJoin(lit1288, v_val, lit117, v_off, lit117, v_len, lit117, v_with, lit93)
 			}
 		}
 	}
 	if func() bool { fn131T, fn131 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_body))); _, _ = fn131T, fn131; return (abap.MustCompare(fn131T, fn131, abap.TypeI, int32(0)) > 0) }() {
-		v_joined = abap.ConcatLinesOf(v_body, lit1186)
-		v_go = abap.MustJoin(lit1271, v_result_type, lit1272, v_joined, lit1188, v_go, lit1189)
+		v_joined = abap.ConcatLinesOf(v_body, lit1204)
+		v_go = abap.MustJoin(lit1289, v_result_type, lit1290, v_joined, lit1206, v_go, lit1207)
 	}
 	return
 }
 
-func m261_zabap2g_emit_row_assignment(session *abap.Session, v_ir *abap.Struct, v_target *int32, v_row *string, v_state *abap.Struct) (v_go string) {
+func m262_zabap2g_emit_row_assignment(session *abap.Session, v_ir *abap.Struct, v_target *int32, v_row *string, v_state *abap.Struct) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_source := abap.Initial(struct16).(abap.Struct)
 	_ = v_source
@@ -19718,7 +19864,7 @@ func m261_zabap2g_emit_row_assignment(session *abap.Session, v_ir *abap.Struct, 
 	return
 }
 
-func m262_zabap2g_emit_joining_operand(session *abap.Session, v_ir *abap.Struct, v_id *int32, v_trim *string, v_name *string, v_state *abap.Struct) (v_go string) {
+func m263_zabap2g_emit_joining_operand(session *abap.Session, v_ir *abap.Struct, v_id *int32, v_trim *string, v_name *string, v_state *abap.Struct) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_source := abap.Initial(struct16).(abap.Struct)
 	_ = v_source
@@ -19738,12 +19884,12 @@ func m262_zabap2g_emit_joining_operand(session *abap.Session, v_ir *abap.Struct,
 	}
 	if ((abap.MustCompare(abap.TypeC(1), (*v_trim), abap.TypeC(1), lit3) == 0) && (abap.MustCompare(abap.TypeString, v_source[1].(string), abap.TypeString, lit260) != 0)) {
 		v_type_value = m220_zabap2g_emit_type_value(session, &(*v_ir), &(*v_id), &(*v_state))
-		v_go = abap.MustJoin(lit1066, v_type_value, lit117, v_go, lit93)
+		v_go = abap.MustJoin(lit1070, v_type_value, lit117, v_go, lit93)
 	}
 	return
 }
 
-func m263_zabap2g_emit_ordered_operands(session *abap.Session, v_ir *abap.Struct, v_ids **abap.Table, v_late **abap.Table, v_state *abap.Struct, v_lines **abap.Table, v_names **abap.Table) {
+func m264_zabap2g_emit_ordered_operands(session *abap.Session, v_ir *abap.Struct, v_ids **abap.Table, v_late **abap.Table, v_state *abap.Struct, v_lines **abap.Table, v_names **abap.Table) {
 	v_source := abap.Initial(struct16).(abap.Struct)
 	_ = v_source
 	v_waiting := abap.Initial(table12).(*abap.Table)
@@ -19810,9 +19956,9 @@ func m263_zabap2g_emit_ordered_operands(session *abap.Session, v_ir *abap.Struct
 				}
 			}
 			if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit547) == 0) {
-				m280_zabap2g_emit_searching_flush(session, &(*v_ir), &(*v_ids), &(*v_state), &(*v_lines), &v_waiting, &(*v_names))
+				m281_zabap2g_emit_searching_flush(session, &(*v_ir), &(*v_ids), &(*v_state), &(*v_lines), &v_waiting, &(*v_names))
 				abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-				v_name = abap.MustJoin(lit1273, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+				v_name = abap.MustJoin(lit1291, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 				v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), &v_id, &(*v_state))
 				v_line = abap.MustJoin(v_name, lit308, v_value)
 				abap.TableAppend((*v_lines), v_line)
@@ -19849,34 +19995,34 @@ func m263_zabap2g_emit_ordered_operands(session *abap.Session, v_ir *abap.Struct
 			session.Sy.Subrc = 4
 		}
 	}
-	m280_zabap2g_emit_searching_flush(session, &(*v_ir), &(*v_ids), &(*v_state), &(*v_lines), &v_waiting, &(*v_names))
+	m281_zabap2g_emit_searching_flush(session, &(*v_ir), &(*v_ids), &(*v_state), &(*v_lines), &v_waiting, &(*v_names))
 }
 
-func m264_zabap2g_emit_go_compare(session *abap.Session, v_op *string) (v_go string) {
+func m265_zabap2g_emit_go_compare(session *abap.Session, v_op *string) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	if (abap.MustCompare(abap.TypeString, (*v_op), abap.TypeString, lit508) == 0) {
-		v_go = lit1274
-	} else if (abap.MustCompare(abap.TypeString, (*v_op), abap.TypeString, lit895) == 0) {
-		v_go = lit1275
+		v_go = lit1292
+	} else if (abap.MustCompare(abap.TypeString, (*v_op), abap.TypeString, lit897) == 0) {
+		v_go = lit1293
 	} else {
 		v_go = (*v_op)
 	}
 	return
 }
 
-func m265_zabap2g_emit_relational(session *abap.Session, v_hoisted **abap.Table, v_go *string) (v_fn string) {
+func m266_zabap2g_emit_relational(session *abap.Session, v_hoisted **abap.Table, v_go *string) (v_fn string) {
 	v_fn = abap.Initial(abap.TypeString).(string)
 	v_joined := abap.Initial(abap.TypeString).(string)
 	_ = v_joined
 	v_fn = (*v_go)
 	if func() bool { fn132T, fn132 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines((*v_hoisted)))); _, _ = fn132T, fn132; return (abap.MustCompare(fn132T, fn132, abap.TypeI, int32(0)) > 0) }() {
-		v_joined = abap.ConcatLinesOf((*v_hoisted), lit1186)
-		v_fn = abap.MustJoin(lit1276, v_joined, lit1188, (*v_go), lit1189)
+		v_joined = abap.ConcatLinesOf((*v_hoisted), lit1204)
+		v_fn = abap.MustJoin(lit1294, v_joined, lit1206, (*v_go), lit1207)
 	}
 	return
 }
 
-func m266_zabap2g_emit_jump_here(session *abap.Session, v_kind *string, v_loop *int32, v_state *abap.Struct) (v_go string) {
+func m267_zabap2g_emit_jump_here(session *abap.Session, v_kind *string, v_loop *int32, v_state *abap.Struct) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_entry := abap.Initial(struct30).(abap.Struct)
 	_ = v_entry
@@ -19896,29 +20042,29 @@ func m266_zabap2g_emit_jump_here(session *abap.Session, v_kind *string, v_loop *
 			}
 			session.Sy.Subrc = rc
 		}
-		v_go = abap.MustJoin((*v_kind), lit1277, abap.MustEmbed(abap.TypeI, v_entry[0].(int32)))
+		v_go = abap.MustJoin((*v_kind), lit1295, abap.MustEmbed(abap.TypeI, v_entry[0].(int32)))
 	} else if (abap.MustCompare(abap.TypeString, (*v_kind), abap.TypeString, lit533) == 0) {
 		v_go = lit533
 	} else {
 		(*v_state)[11] = lit3
-		v_go = abap.MustJoin(lit1278, abap.MustEmbed(abap.TypeI, (*v_state)[9].(int32)))
+		v_go = abap.MustJoin(lit1296, abap.MustEmbed(abap.TypeI, (*v_state)[9].(int32)))
 	}
 	return
 }
 
-func m267_zabap2g_emit_closure(session *abap.Session, v_head *string, v_body **abap.Table, v_lines **abap.Table) {
+func m268_zabap2g_emit_closure(session *abap.Session, v_head *string, v_body **abap.Table, v_lines **abap.Table) {
 	v_line := abap.Initial(abap.TypeString).(string)
 	_ = v_line
 	v_line = abap.MustJoin((*v_head), lit121)
 	abap.TableAppend((*v_lines), v_line)
 	m49_zabap2g_emit_add_lines(session, &(*v_body), abap.Ref[string](lit2), &(*v_lines))
-	v_line = lit1279
+	v_line = lit1297
 	abap.TableAppend((*v_lines), v_line)
 	v_line = lit98
 	abap.TableAppend((*v_lines), v_line)
 }
 
-func m268_zabap2g_emit_argument(session *abap.Session, v_arg **abap.Table, v_separator *string, v_lines **abap.Table) {
+func m269_zabap2g_emit_argument(session *abap.Session, v_arg **abap.Table, v_separator *string, v_lines **abap.Table) {
 	v_line := abap.Initial(abap.TypeString).(string)
 	_ = v_line
 	v_first := abap.Initial(abap.TypeString).(string)
@@ -19963,7 +20109,7 @@ func m268_zabap2g_emit_argument(session *abap.Session, v_arg **abap.Table, v_sep
 	}
 }
 
-func m269_zabap2g_lower_bound_static(session *abap.Session, v_dump *abap.Struct, v_node *int32) (v_text string) {
+func m270_zabap2g_lower_bound_static(session *abap.Session, v_dump *abap.Struct, v_node *int32) (v_text string) {
 	v_text = abap.Initial(abap.TypeString).(string)
 	v_values := abap.Initial(table12).(*abap.Table)
 	_ = v_values
@@ -19971,16 +20117,16 @@ func m269_zabap2g_lower_bound_static(session *abap.Session, v_dump *abap.Struct,
 	_ = v_value
 	v_row := abap.Initial(struct6).(abap.Struct)
 	_ = v_row
-	v_text = m270_zabap2g_lower_bound_text(session, &(*v_dump), &(*v_node))
+	v_text = m271_zabap2g_lower_bound_text(session, &(*v_dump), &(*v_node))
 	if (abap.IsInitial(abap.TypeString, v_text) || (abap.MustCompare(abap.TypeString, v_text, abap.TypeString, lit202) == 0)) {
 		v_text = lit43
 		return
 	}
 	if (abap.MustCompare(abap.TypeC(1), m137_zabap2g_lower_is_digits(session, &v_text), abap.TypeC(1), lit3) == 0) {
-		v_text = m281_zabap2g_lower_without_zeros(session, &v_text)
+		v_text = m282_zabap2g_lower_without_zeros(session, &v_text)
 		return
 	}
-	v_values = abap.CopyTable(m282_zabap2g_lower_bound_values(session, &(*v_dump), &(*v_node)))
+	v_values = abap.CopyTable(m283_zabap2g_lower_bound_values(session, &(*v_dump), &(*v_node)))
 	if (func() bool { fn133T, fn133 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_values))); _, _ = fn133T, fn133; return (abap.MustCompare(fn133T, fn133, abap.TypeI, int32(1)) != 0) }() || (abap.MustCompare(abap.TypeC(1), m160_zabap2g_lower_is_simple_name(session, &v_text), abap.TypeC(1), lit4) == 0)) {
 		v_text = lit43
 		return
@@ -19999,11 +20145,11 @@ func m269_zabap2g_lower_bound_static(session *abap.Session, v_dump *abap.Struct,
 			v_row = row.(abap.Struct)
 		}
 	}
-	v_text = m283_zabap2g_lower_constant_digits(session, &(*v_dump), abap.Ref[int32](v_row[3].(int32)))
+	v_text = m284_zabap2g_lower_constant_digits(session, &(*v_dump), abap.Ref[int32](v_row[3].(int32)))
 	return
 }
 
-func m270_zabap2g_lower_bound_text(session *abap.Session, v_dump *abap.Struct, v_node *int32) (v_text string) {
+func m271_zabap2g_lower_bound_text(session *abap.Session, v_dump *abap.Struct, v_node *int32) (v_text string) {
 	v_text = abap.Initial(abap.TypeString).(string)
 	v_values := abap.Initial(table12).(*abap.Table)
 	_ = v_values
@@ -20015,7 +20161,7 @@ func m270_zabap2g_lower_bound_text(session *abap.Session, v_dump *abap.Struct, v
 	if (abap.MustCompare(abap.TypeI, (*v_node), abap.TypeI, int32(0)) == 0) {
 		return
 	}
-	v_values = abap.CopyTable(m282_zabap2g_lower_bound_values(session, &(*v_dump), &(*v_node)))
+	v_values = abap.CopyTable(m283_zabap2g_lower_bound_values(session, &(*v_dump), &(*v_node)))
 	{
 		passed := false
 		for pass := 1; pass <= int(abap.Lines(v_values)); pass++ {
@@ -20033,7 +20179,7 @@ func m270_zabap2g_lower_bound_text(session *abap.Session, v_dump *abap.Struct, v
 	return
 }
 
-func m271_zabap2g_lower_flat_length(session *abap.Session, v_source *abap.Struct) (v_length int32) {
+func m272_zabap2g_lower_flat_length(session *abap.Session, v_source *abap.Struct) (v_length int32) {
 	v_length = abap.Initial(abap.TypeI).(int32)
 	if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit248) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit250) == 0) || (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit252) == 0) {
 		v_length = (*v_source)[2].(int32)
@@ -20047,7 +20193,7 @@ func m271_zabap2g_lower_flat_length(session *abap.Session, v_source *abap.Struct
 	return
 }
 
-func m272_zabap2g_lower_field_length(session *abap.Session, v_source *abap.Struct) (v_length int32) {
+func m273_zabap2g_lower_field_length(session *abap.Session, v_source *abap.Struct) (v_length int32) {
 	v_length = abap.Initial(abap.TypeI).(int32)
 	if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit254) == 0) {
 		v_length = (*v_source)[2].(int32)
@@ -20062,12 +20208,12 @@ func m272_zabap2g_lower_field_length(session *abap.Session, v_source *abap.Struc
 	} else if (abap.MustCompare(abap.TypeString, (*v_source)[1].(string), abap.TypeString, lit276) == 0) {
 		v_length = int32(16)
 	} else {
-		v_length = m271_zabap2g_lower_flat_length(session, &(*v_source))
+		v_length = m272_zabap2g_lower_flat_length(session, &(*v_source))
 	}
 	return
 }
 
-func m273_zabap2g_lower_bound(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_text *string, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
+func m274_zabap2g_lower_bound(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_text *string, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
 	v_id = abap.Initial(abap.TypeI).(int32)
 	v_values := abap.Initial(table12).(*abap.Table)
 	_ = v_values
@@ -20085,18 +20231,18 @@ func m273_zabap2g_lower_bound(session *abap.Session, v_dump *abap.Struct, v_stat
 	if (abap.MustCompare(abap.TypeI, (*v_node), abap.TypeI, int32(0)) == 0) {
 		return
 	}
-	v_value_text = m270_zabap2g_lower_bound_text(session, &(*v_dump), &(*v_node))
+	v_value_text = m271_zabap2g_lower_bound_text(session, &(*v_dump), &(*v_node))
 	if (abap.MustCompare(abap.TypeString, v_value_text, abap.TypeString, lit202) == 0) {
 		return
 	}
 	if (!abap.IsInitial(abap.TypeString, v_value_text) && (abap.MustCompare(abap.TypeC(1), m137_zabap2g_lower_is_digits(session, &v_value_text), abap.TypeC(1), lit3) == 0)) {
 		v_literal[0] = lit421
 		v_literal[1] = lit264
-		v_literal[4] = m281_zabap2g_lower_without_zeros(session, &v_value_text)
+		v_literal[4] = m282_zabap2g_lower_without_zeros(session, &v_value_text)
 		v_id = m113_zabap2g_ir_add_source(session, &v_literal, &(*v_ir))
 		return
 	}
-	v_values = abap.CopyTable(m282_zabap2g_lower_bound_values(session, &(*v_dump), &(*v_node)))
+	v_values = abap.CopyTable(m283_zabap2g_lower_bound_values(session, &(*v_dump), &(*v_node)))
 	if (func() bool { fn134T, fn134 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_values))); _, _ = fn134T, fn134; return (abap.MustCompare(fn134T, fn134, abap.TypeI, int32(1)) == 0) }() && (abap.MustCompare(abap.TypeC(1), m160_zabap2g_lower_is_simple_name(session, &v_value_text), abap.TypeC(1), lit3) == 0)) {
 		{
 			row, rc := abap.TableReadIndex(v_values, int32(1))
@@ -20121,125 +20267,125 @@ func m273_zabap2g_lower_bound(session *abap.Session, v_dump *abap.Struct, v_stat
 		}
 	}
 	v_id = int32(-1)
-	v_message = abap.MustJoin((*v_text), lit1280)
+	v_message = abap.MustJoin((*v_text), lit1298)
 	m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 	return
 }
 
-func m274_zabap2g_lower_keyword_number(session *abap.Session, v_option *string, v_keyword *string) (v_number string) {
+func m275_zabap2g_lower_keyword_number(session *abap.Session, v_option *string, v_keyword *string) (v_number string) {
 	v_number = abap.Initial(abap.TypeString).(string)
 	v_number = lit43
-	if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1281) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1282) == 0) {
+	if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1299) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1300) == 0) {
 			v_number = lit31
 		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit397) == 0) {
-			v_number = lit1283
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1284) == 0) {
-			v_number = lit1285
+			v_number = lit1301
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1302) == 0) {
+			v_number = lit1303
 		}
 	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit574) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1286) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1304) == 0) {
 			v_number = lit242
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1287) == 0) {
-			v_number = lit31
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1288) == 0) {
-			v_number = lit1283
-		}
-	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit691) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1282) == 0) {
-			v_number = lit31
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1289) == 0) {
-			v_number = lit1283
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1290) == 0) {
-			v_number = lit1285
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit397) == 0) {
-			v_number = lit1291
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1292) == 0) {
-			v_number = lit1293
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1294) == 0) {
-			v_number = lit1295
-		}
-	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1296) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1297) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1298) == 0) {
-			if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1296) == 0) {
-				v_number = lit242
-			} else {
-				v_number = lit31
-			}
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1299) == 0) {
-			if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1296) == 0) {
-				v_number = lit31
-			} else {
-				v_number = lit242
-			}
-		}
-	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1300) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1301) == 0) {
-			v_number = lit242
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1302) == 0) {
-			v_number = lit31
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1303) == 0) {
-			v_number = lit1283
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1304) == 0) {
-			v_number = lit1285
 		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1305) == 0) {
-			v_number = lit1291
+			v_number = lit31
 		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1306) == 0) {
-			v_number = lit1293
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1307) == 0) {
-			v_number = lit1295
+			v_number = lit1301
 		}
-	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1308) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1286) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit693) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1300) == 0) {
+			v_number = lit31
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1307) == 0) {
+			v_number = lit1301
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1308) == 0) {
+			v_number = lit1303
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit397) == 0) {
+			v_number = lit1309
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1310) == 0) {
+			v_number = lit1311
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1312) == 0) {
+			v_number = lit1313
+		}
+	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1314) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1315) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1316) == 0) {
+			if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1314) == 0) {
+				v_number = lit242
+			} else {
+				v_number = lit31
+			}
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1317) == 0) {
+			if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1314) == 0) {
+				v_number = lit31
+			} else {
+				v_number = lit242
+			}
+		}
+	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1318) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1319) == 0) {
 			v_number = lit242
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1309) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1320) == 0) {
+			v_number = lit31
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1321) == 0) {
+			v_number = lit1301
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1322) == 0) {
+			v_number = lit1303
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1323) == 0) {
+			v_number = lit1309
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1324) == 0) {
+			v_number = lit1311
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1325) == 0) {
+			v_number = lit1313
+		}
+	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1326) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1304) == 0) {
+			v_number = lit242
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1327) == 0) {
 			v_number = lit31
 		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit428) == 0) {
-			v_number = lit1283
+			v_number = lit1301
 		}
-	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1310) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1286) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1328) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1304) == 0) {
 			v_number = lit242
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1311) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1329) == 0) {
 			v_number = lit31
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1312) == 0) {
-			v_number = lit1283
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1330) == 0) {
+			v_number = lit1301
 		}
-	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1313) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1286) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1331) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1304) == 0) {
 			v_number = lit242
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1311) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1329) == 0) {
 			v_number = lit31
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1314) == 0) {
-			v_number = lit1283
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1312) == 0) {
-			v_number = lit1285
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1332) == 0) {
+			v_number = lit1301
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1330) == 0) {
+			v_number = lit1303
 		}
-	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1315) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1286) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1333) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1304) == 0) {
 			v_number = lit242
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1314) == 0) {
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1332) == 0) {
 			v_number = lit31
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1311) == 0) {
-			v_number = lit1283
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1312) == 0) {
-			v_number = lit1285
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1329) == 0) {
+			v_number = lit1301
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1330) == 0) {
+			v_number = lit1303
 		}
-	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1316) == 0) {
-		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1317) == 0) {
+	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1334) == 0) {
+		if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1335) == 0) {
 			v_number = lit31
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1311) == 0) {
-			v_number = lit1283
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1314) == 0) {
-			v_number = lit1285
-		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1312) == 0) {
-			v_number = lit1291
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1329) == 0) {
+			v_number = lit1301
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1332) == 0) {
+			v_number = lit1303
+		} else if (abap.MustCompare(abap.TypeString, (*v_keyword), abap.TypeString, lit1330) == 0) {
+			v_number = lit1309
 		}
 	}
 	return
 }
 
-func m275_zabap2g_lower_function_call(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
+func m276_zabap2g_lower_function_call(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
 	v_id = abap.Initial(abap.TypeI).(int32)
 	v_name := abap.Initial(abap.TypeString).(string)
 	_ = v_name
@@ -20271,7 +20417,7 @@ func m275_zabap2g_lower_function_call(session *abap.Session, v_dump *abap.Struct
 			return
 		}
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-		v_message = abap.MustJoin(v_text, lit1318)
+		v_message = abap.MustJoin(v_text, lit1336)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
@@ -20281,27 +20427,27 @@ func m275_zabap2g_lower_function_call(session *abap.Session, v_dump *abap.Struct
 		_ = row
 	}
 	if (abap.MustCompare(abap.TypeI, session.Sy.Subrc, abap.TypeI, int32(0)) == 0) {
-		v_message = abap.MustJoin(v_name, lit816)
+		v_message = abap.MustJoin(v_name, lit818)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
 	v_param = m56_zabap2g_cst_first_expression(session, &(*v_dump), &(*v_node), abap.Ref[string](lit563))
-	if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit701) == 0) {
-		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit844))
-		v_row[0] = lit701
+	if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit703) == 0) {
+		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit846))
+		v_row[0] = lit703
 		v_row[4] = m102_zabap2g_lower_table_operand(session, &(*v_dump), &(*v_statement), &v_argument, &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_row[4].(int32), abap.TypeI, int32(0)) == 0) {
 			return
 		}
-	} else if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit697) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit698) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit699) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit700) == 0) {
-		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit844))
+	} else if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit699) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit700) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit701) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit702) == 0) {
+		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit846))
 		v_row[0] = v_name
-		v_what = abap.MustJoin(v_name, lit1319)
+		v_what = abap.MustJoin(v_name, lit1337)
 		v_row[4] = m101_zabap2g_lower_source(session, &(*v_dump), &(*v_statement), &v_argument, &v_what, &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_row[4].(int32), abap.TypeI, int32(0)) == 0) {
 			return
 		}
-		if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit700) == 0) {
+		if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit702) == 0) {
 			v_allowed = lit342
 		} else {
 			v_allowed = lit340
@@ -20319,25 +20465,25 @@ func m275_zabap2g_lower_function_call(session *abap.Session, v_dump *abap.Struct
 			m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 			return
 		}
-	} else if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit696) == 0) {
-		v_row[0] = lit696
-		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit1320))
+	} else if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit698) == 0) {
+		v_row[0] = lit698
+		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit1338))
 		v_row[2] = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &v_argument, &(*v_ir), &(*v_context))
-		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit940))
+		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit942))
 		v_row[3] = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &v_argument, &(*v_ir), &(*v_context))
 		if ((abap.MustCompare(abap.TypeI, v_row[2].(int32), abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_row[3].(int32), abap.TypeI, int32(0)) == 0)) {
 			return
 		}
-	} else if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit702) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit703) == 0) {
-		v_id = m284_zabap2g_lower_rounding(session, &(*v_dump), &(*v_statement), &(*v_node), &v_name, &v_param, &(*v_ir), &(*v_context))
-		return
 	} else if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit704) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit705) == 0) {
-		v_id = m285_zabap2g_lower_extremum(session, &(*v_dump), &(*v_statement), &(*v_node), &v_name, &v_param, &(*v_ir), &(*v_context))
+		v_id = m285_zabap2g_lower_rounding(session, &(*v_dump), &(*v_statement), &(*v_node), &v_name, &v_param, &(*v_ir), &(*v_context))
+		return
+	} else if (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit706) == 0) || (abap.MustCompare(abap.TypeString, v_name, abap.TypeString, lit707) == 0) {
+		v_id = m286_zabap2g_lower_extremum(session, &(*v_dump), &(*v_statement), &(*v_node), &v_name, &v_param, &(*v_ir), &(*v_context))
 		return
 	} else {
-		v_row[0] = lit729
+		v_row[0] = lit731
 		v_row[1] = v_name
-		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit844))
+		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &v_param, abap.Ref[string](lit846))
 		v_row[2] = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &v_argument, &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_row[2].(int32), abap.TypeI, int32(0)) == 0) {
 			return
@@ -20347,7 +20493,7 @@ func m275_zabap2g_lower_function_call(session *abap.Session, v_dump *abap.Struct
 	return
 }
 
-func m276_zabap2g_lower_group_signed(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_items **abap.Table, v_ir *abap.Struct, v_position *int32) (v_id int32) {
+func m277_zabap2g_lower_group_signed(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_items **abap.Table, v_ir *abap.Struct, v_position *int32) (v_id int32) {
 	v_id = abap.Initial(abap.TypeI).(int32)
 	v_item := abap.Initial(struct35).(abap.Struct)
 	_ = v_item
@@ -20363,24 +20509,24 @@ func m276_zabap2g_lower_group_signed(session *abap.Session, v_dump *abap.Struct,
 			v_item = row.(abap.Struct)
 		}
 	}
-	if (abap.MustCompare(abap.TypeString, v_item[0].(string), abap.TypeString, lit691) != 0) {
-		v_id = m286_zabap2g_lower_group_power(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
+	if (abap.MustCompare(abap.TypeString, v_item[0].(string), abap.TypeString, lit693) != 0) {
+		v_id = m287_zabap2g_lower_group_power(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
 		return
 	}
 	abap.Compute(&(*v_position), abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_position)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-	v_operand = m276_zabap2g_lower_group_signed(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
+	v_operand = m277_zabap2g_lower_group_signed(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
 	if (abap.MustCompare(abap.TypeC(1), v_item[3].(string), abap.TypeC(1), lit4) == 0) {
 		v_id = v_operand
 		return
 	}
-	v_row[0] = lit729
+	v_row[0] = lit731
 	v_row[1] = lit198
 	v_row[2] = v_operand
 	v_id = m185_zabap2g_ir_add_expression(session, &v_row, &(*v_ir))
 	return
 }
 
-func m277_zabap2g_lower_operator_at(session *abap.Session, v_items **abap.Table, v_position *int32, v_ops *string) (v_op string) {
+func m278_zabap2g_lower_operator_at(session *abap.Session, v_items **abap.Table, v_position *int32, v_ops *string) (v_op string) {
 	v_op = abap.Initial(abap.TypeString).(string)
 	v_item := abap.Initial(struct35).(abap.Struct)
 	_ = v_item
@@ -20396,7 +20542,7 @@ func m277_zabap2g_lower_operator_at(session *abap.Session, v_items **abap.Table,
 			v_item = row.(abap.Struct)
 		}
 	}
-	if ((abap.MustCompare(abap.TypeI, session.Sy.Subrc, abap.TypeI, int32(0)) != 0) || (abap.MustCompare(abap.TypeString, v_item[0].(string), abap.TypeString, lit873) != 0)) {
+	if ((abap.MustCompare(abap.TypeI, session.Sy.Subrc, abap.TypeI, int32(0)) != 0) || (abap.MustCompare(abap.TypeString, v_item[0].(string), abap.TypeString, lit875) != 0)) {
 		return
 	}
 	session.Sy.Subrc = abap.SplitIntoTable((*v_ops), lit4, v_allowed)
@@ -20418,7 +20564,7 @@ func m277_zabap2g_lower_operator_at(session *abap.Session, v_items **abap.Table,
 	return
 }
 
-func m278_zabap2g_emit_has_call(session *abap.Session, v_ir *abap.Struct, v_id *int32) (v_yes string) {
+func m279_zabap2g_emit_has_call(session *abap.Session, v_ir *abap.Struct, v_id *int32) (v_yes string) {
 	v_yes = abap.Initial(abap.TypeC(1)).(string)
 	v_source := abap.Initial(struct16).(abap.Struct)
 	_ = v_source
@@ -20442,7 +20588,7 @@ func m278_zabap2g_emit_has_call(session *abap.Session, v_ir *abap.Struct, v_id *
 		return
 	}
 	if (abap.MustCompare(abap.TypeI, v_source[7].(int32), abap.TypeI, int32(0)) != 0) {
-		v_yes = m278_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32](v_source[7].(int32)))
+		v_yes = m279_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32](v_source[7].(int32)))
 		if (abap.MustCompare(abap.TypeC(1), v_yes, abap.TypeC(1), lit3) == 0) {
 			return
 		}
@@ -20462,7 +20608,7 @@ func m278_zabap2g_emit_has_call(session *abap.Session, v_ir *abap.Struct, v_id *
 					v_argument = row.(abap.Struct)
 				}
 			}
-			v_yes = m278_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)))
+			v_yes = m279_zabap2g_emit_has_call(session, &(*v_ir), abap.Ref[int32](v_argument[0].(int32)))
 			if (abap.MustCompare(abap.TypeC(1), v_yes, abap.TypeC(1), lit3) == 0) {
 				return
 			}
@@ -20473,15 +20619,15 @@ func m278_zabap2g_emit_has_call(session *abap.Session, v_ir *abap.Struct, v_id *
 	return
 }
 
-func m279_zabap2g_emit_go_option(session *abap.Session, v_option *string) (v_go string) {
+func m280_zabap2g_emit_go_option(session *abap.Session, v_option *string) (v_go string) {
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_first := abap.Initial(abap.TypeString).(string)
 	_ = v_first
 	v_rest := abap.Initial(abap.TypeString).(string)
 	_ = v_rest
-	if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1297) == 0) {
-		v_go = lit1321
-	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1152) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1281) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1322) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit574) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit691) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1296) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit74) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1300) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1153) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1308) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1323) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1310) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1313) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1315) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1316) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1324) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1325) == 0) {
+	if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1315) == 0) {
+		v_go = lit1339
+	} else if (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1156) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1299) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1340) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit574) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit693) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1314) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit74) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1318) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1157) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1326) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1341) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1328) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1331) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1333) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1334) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1342) == 0) || (abap.MustCompare(abap.TypeString, (*v_option), abap.TypeString, lit1343) == 0) {
 		sub136T, sub136 := abap.Substring(abap.TypeString, (*v_option), 0, int32(1), true)
 		_, _ = sub136T, sub136
 		abap.Move(&v_first, sub136T, sub136, abap.TypeString)
@@ -20489,14 +20635,14 @@ func m279_zabap2g_emit_go_option(session *abap.Session, v_option *string) (v_go 
 		_, _ = sub137T, sub137
 		abap.Move(&v_rest, sub137T, sub137, abap.TypeString)
 		v_first = abap.ToUpper(v_first)
-		v_go = abap.MustJoin(lit1326, v_first, v_rest)
+		v_go = abap.MustJoin(lit1344, v_first, v_rest)
 	} else {
-		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1327, (*v_option), lit769)))
+		m93_zabap2g_emit_internal_error(session, abap.Ref[string](abap.MustJoin(lit1345, (*v_option), lit771)))
 	}
 	return
 }
 
-func m280_zabap2g_emit_searching_flush(session *abap.Session, v_ir *abap.Struct, v_ids **abap.Table, v_state *abap.Struct, v_lines **abap.Table, v_waiting **abap.Table, v_names **abap.Table) {
+func m281_zabap2g_emit_searching_flush(session *abap.Session, v_ir *abap.Struct, v_ids **abap.Table, v_state *abap.Struct, v_lines **abap.Table, v_waiting **abap.Table, v_names **abap.Table) {
 	v_index := abap.Initial(abap.TypeI).(int32)
 	_ = v_index
 	v_id := abap.Initial(abap.TypeI).(int32)
@@ -20529,7 +20675,7 @@ func m280_zabap2g_emit_searching_flush(session *abap.Session, v_ir *abap.Struct,
 				}
 			}
 			if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit423) == 0) {
-				m287_zabap2g_emit_hoist_operand_subfields(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state), &(*v_lines))
+				m288_zabap2g_emit_hoist_operand_subfields(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state), &(*v_lines))
 			}
 		}
 		if passed {
@@ -20558,12 +20704,12 @@ func m280_zabap2g_emit_searching_flush(session *abap.Session, v_ir *abap.Struct,
 				}
 			}
 			abap.Compute(&(*v_state)[3], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_state)[3].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-			v_name = abap.MustJoin(lit1273, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
+			v_name = abap.MustJoin(lit1291, abap.MustEmbed(abap.TypeI, (*v_state)[3].(int32)))
 			if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit423) == 0) {
 				m206_zabap2g_emit_hoist_calls(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state), &(*v_lines))
 				m151_zabap2g_emit_hoist_expr(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state), &(*v_lines))
 				v_value = m204_zabap2g_emit_expr(session, &(*v_ir), abap.Ref[int32](v_source[10].(int32)), &(*v_state))
-				v_value = abap.MustJoin(lit762, v_value, lit728)
+				v_value = abap.MustJoin(lit764, v_value, lit730)
 			} else {
 				m149_zabap2g_emit_hoist(session, &(*v_ir), &v_id, &(*v_state), &(*v_lines))
 				v_value = m210_zabap2g_emit_operand_at(session, &(*v_ir), &v_id, &(*v_state))
@@ -20587,7 +20733,7 @@ func m280_zabap2g_emit_searching_flush(session *abap.Session, v_ir *abap.Struct,
 	(*v_waiting) = abap.Initial(table12).(*abap.Table)
 }
 
-func m281_zabap2g_lower_without_zeros(session *abap.Session, v_digits *string) (v_rest string) {
+func m282_zabap2g_lower_without_zeros(session *abap.Session, v_digits *string) (v_rest string) {
 	v_rest = abap.Initial(abap.TypeString).(string)
 	v_rest = (*v_digits)
 	{
@@ -20606,7 +20752,7 @@ func m281_zabap2g_lower_without_zeros(session *abap.Session, v_digits *string) (
 	return
 }
 
-func m282_zabap2g_lower_bound_values(session *abap.Session, v_dump *abap.Struct, v_node *int32) (v_ids *abap.Table) {
+func m283_zabap2g_lower_bound_values(session *abap.Session, v_dump *abap.Struct, v_node *int32) (v_ids *abap.Table) {
 	v_ids = abap.Initial(table12).(*abap.Table)
 	v_children := abap.Initial(table12).(*abap.Table)
 	_ = v_children
@@ -20634,7 +20780,7 @@ func m282_zabap2g_lower_bound_values(session *abap.Session, v_dump *abap.Struct,
 	return
 }
 
-func m283_zabap2g_lower_constant_digits(session *abap.Session, v_dump *abap.Struct, v_token *int32) (v_text string) {
+func m284_zabap2g_lower_constant_digits(session *abap.Session, v_dump *abap.Struct, v_token *int32) (v_text string) {
 	v_text = abap.Initial(abap.TypeString).(string)
 	v_name_token := abap.Initial(struct5).(abap.Struct)
 	_ = v_name_token
@@ -20726,7 +20872,7 @@ func m283_zabap2g_lower_constant_digits(session *abap.Session, v_dump *abap.Stru
 		}
 	}
 	abap.Compute(&v_tokens, abap.Binary(abap.OpSubtract, abap.Operand(abap.TypeI, v_value_row[4].(int32)), abap.Operand(abap.TypeI, v_value_row[3].(int32))), abap.TypeI)
-	if ((abap.MustCompare(abap.TypeI, v_tokens, abap.TypeI, int32(2)) == 0) && (abap.MustCompare(abap.TypeString, abap.ToUpper(v_last[3].(string)), abap.TypeString, lit892) == 0)) {
+	if ((abap.MustCompare(abap.TypeI, v_tokens, abap.TypeI, int32(2)) == 0) && (abap.MustCompare(abap.TypeString, abap.ToUpper(v_last[3].(string)), abap.TypeString, lit894) == 0)) {
 		v_text = lit242
 		return
 	}
@@ -20735,22 +20881,22 @@ func m283_zabap2g_lower_constant_digits(session *abap.Session, v_dump *abap.Stru
 	}
 	v_raw = v_last[3].(string)
 	abap.Compute(&v_length, abap.Strlen(abap.TypeString, v_raw), abap.TypeI)
-	if ((abap.MustCompare(abap.TypeI, v_length, abap.TypeI, int32(2)) > 0) && (func() bool { sub141T, sub141 := abap.Substring(abap.TypeString, v_raw, 0, int32(1), true); _, _ = sub141T, sub141; return (abap.MustCompare(sub141T, sub141, abap.TypeString, lit658) == 0) }() || func() bool { sub142T, sub142 := abap.Substring(abap.TypeString, v_raw, 0, int32(1), true); _, _ = sub142T, sub142; return (abap.MustCompare(sub142T, sub142, abap.TypeString, lit661) == 0) }())) {
+	if ((abap.MustCompare(abap.TypeI, v_length, abap.TypeI, int32(2)) > 0) && (func() bool { sub141T, sub141 := abap.Substring(abap.TypeString, v_raw, 0, int32(1), true); _, _ = sub141T, sub141; return (abap.MustCompare(sub141T, sub141, abap.TypeString, lit660) == 0) }() || func() bool { sub142T, sub142 := abap.Substring(abap.TypeString, v_raw, 0, int32(1), true); _, _ = sub142T, sub142; return (abap.MustCompare(sub142T, sub142, abap.TypeString, lit663) == 0) }())) {
 		abap.Compute(&v_length, abap.Binary(abap.OpSubtract, abap.Operand(abap.TypeI, v_length), abap.Operand(abap.TypeI, int32(2))), abap.TypeI)
 		sub143T, sub143 := abap.Substring(abap.TypeString, v_raw, int32(1), v_length, true)
 		_, _ = sub143T, sub143
 		abap.Move(&v_raw, sub143T, sub143, abap.TypeString)
 	} else if ((abap.MustCompare(abap.TypeI, v_last[4].(int32), abap.TypeI, int32(0)) != 0) && (abap.MustCompare(abap.TypeC(1), m137_zabap2g_lower_is_digits(session, &v_raw), abap.TypeC(1), lit4) == 0)) {
-		v_text = m283_zabap2g_lower_constant_digits(session, &(*v_dump), abap.Ref[int32](v_value_row[4].(int32)))
+		v_text = m284_zabap2g_lower_constant_digits(session, &(*v_dump), abap.Ref[int32](v_value_row[4].(int32)))
 		return
 	}
 	if (!abap.IsInitial(abap.TypeString, v_raw) && (abap.MustCompare(abap.TypeC(1), m137_zabap2g_lower_is_digits(session, &v_raw), abap.TypeC(1), lit3) == 0)) {
-		v_text = m281_zabap2g_lower_without_zeros(session, &v_raw)
+		v_text = m282_zabap2g_lower_without_zeros(session, &v_raw)
 	}
 	return
 }
 
-func m284_zabap2g_lower_rounding(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_name *string, v_param *int32, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
+func m285_zabap2g_lower_rounding(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_name *string, v_param *int32, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
 	v_id = abap.Initial(abap.TypeI).(int32)
 	v_row := abap.Initial(struct17).(abap.Struct)
 	_ = v_row
@@ -20768,38 +20914,38 @@ func m284_zabap2g_lower_rounding(session *abap.Session, v_dump *abap.Struct, v_s
 	_ = v_message
 	v_id = int32(0)
 	v_row[0] = (*v_name)
-	v_row[1] = lit1328
-	v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &(*v_param), abap.Ref[string](lit1328))
+	v_row[1] = lit1346
+	v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &(*v_param), abap.Ref[string](lit1346))
 	if (abap.MustCompare(abap.TypeI, v_argument, abap.TypeI, int32(0)) == 0) {
-		v_row[1] = lit1009
-		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &(*v_param), abap.Ref[string](lit1009))
+		v_row[1] = lit1011
+		v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &(*v_param), abap.Ref[string](lit1011))
 	}
-	v_value = m245_zabap2g_lower_function_argument(session, &(*v_dump), &(*v_param), abap.Ref[string](lit844))
+	v_value = m245_zabap2g_lower_function_argument(session, &(*v_dump), &(*v_param), abap.Ref[string](lit846))
 	if ((abap.MustCompare(abap.TypeI, v_value, abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_argument, abap.TypeI, int32(0)) == 0)) {
 		v_text = m38_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-		v_message = abap.MustJoin(v_text, lit1329)
+		v_message = abap.MustJoin(v_text, lit1347)
 		m85_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_statement), &v_message, &(*v_context))
 		return
 	}
 	v_row[2] = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &v_value, &(*v_ir), &(*v_context))
 	v_n = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &v_argument, &(*v_ir), &(*v_context))
-	v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &(*v_param), abap.Ref[string](lit1330))
+	v_argument = m245_zabap2g_lower_function_argument(session, &(*v_dump), &(*v_param), abap.Ref[string](lit1348))
 	if (abap.MustCompare(abap.TypeI, v_argument, abap.TypeI, int32(0)) != 0) {
 		v_mode = m115_zabap2g_lower_arithmetic(session, &(*v_dump), &(*v_statement), &v_argument, &(*v_ir), &(*v_context))
 		if (abap.MustCompare(abap.TypeI, v_mode, abap.TypeI, int32(0)) == 0) {
 			return
 		}
-		v_mode = m288_zabap2g_lower_argument_expression(session, &v_mode, abap.Ref[int32](int32(0)), &(*v_ir))
+		v_mode = m289_zabap2g_lower_argument_expression(session, &v_mode, abap.Ref[int32](int32(0)), &(*v_ir))
 	}
 	if ((abap.MustCompare(abap.TypeI, v_row[2].(int32), abap.TypeI, int32(0)) == 0) || (abap.MustCompare(abap.TypeI, v_n, abap.TypeI, int32(0)) == 0)) {
 		return
 	}
-	v_row[3] = m288_zabap2g_lower_argument_expression(session, &v_n, &v_mode, &(*v_ir))
+	v_row[3] = m289_zabap2g_lower_argument_expression(session, &v_n, &v_mode, &(*v_ir))
 	v_id = m185_zabap2g_ir_add_expression(session, &v_row, &(*v_ir))
 	return
 }
 
-func m285_zabap2g_lower_extremum(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_name *string, v_param *int32, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
+func m286_zabap2g_lower_extremum(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_node *int32, v_name *string, v_param *int32, v_ir *abap.Struct, v_context *abap.Struct) (v_id int32) {
 	v_id = abap.Initial(abap.TypeI).(int32)
 	v_row := abap.Initial(struct17).(abap.Struct)
 	_ = v_row
@@ -20873,7 +21019,7 @@ func m285_zabap2g_lower_extremum(session *abap.Session, v_dump *abap.Struct, v_s
 					v_expression = row.(int32)
 				}
 			}
-			v_next = m288_zabap2g_lower_argument_expression(session, &v_expression, &v_next, &(*v_ir))
+			v_next = m289_zabap2g_lower_argument_expression(session, &v_expression, &v_next, &(*v_ir))
 			abap.Compute(&v_index, abap.Binary(abap.OpSubtract, abap.Operand(abap.TypeI, v_index), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 		}
 		session.Sy.Index = saved
@@ -20884,7 +21030,7 @@ func m285_zabap2g_lower_extremum(session *abap.Session, v_dump *abap.Struct, v_s
 	return
 }
 
-func m286_zabap2g_lower_group_power(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_items **abap.Table, v_ir *abap.Struct, v_position *int32) (v_id int32) {
+func m287_zabap2g_lower_group_power(session *abap.Session, v_dump *abap.Struct, v_statement *int32, v_items **abap.Table, v_ir *abap.Struct, v_position *int32) (v_id int32) {
 	v_id = abap.Initial(abap.TypeI).(int32)
 	v_item := abap.Initial(struct35).(abap.Struct)
 	_ = v_item
@@ -20899,20 +21045,20 @@ func m286_zabap2g_lower_group_power(session *abap.Session, v_dump *abap.Struct, 
 		}
 	}
 	if (abap.MustCompare(abap.TypeString, v_item[0].(string), abap.TypeString, lit348) != 0) {
-		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](lit874))
+		m186_zabap2g_lower_internal_error(session, &(*v_dump), &(*v_statement), abap.Ref[string](lit876))
 	}
 	abap.Compute(&(*v_position), abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_position)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 	v_id = v_item[1].(int32)
-	if abap.IsInitial(abap.TypeString, m277_zabap2g_lower_operator_at(session, &(*v_items), &(*v_position), abap.Ref[string](lit872))) {
+	if abap.IsInitial(abap.TypeString, m278_zabap2g_lower_operator_at(session, &(*v_items), &(*v_position), abap.Ref[string](lit874))) {
 		return
 	}
 	abap.Compute(&(*v_position), abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, (*v_position)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-	v_right = m276_zabap2g_lower_group_signed(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
-	v_id = m125_zabap2g_lower_binary(session, abap.Ref[string](lit872), &v_id, &v_right, &(*v_ir))
+	v_right = m277_zabap2g_lower_group_signed(session, &(*v_dump), &(*v_statement), &(*v_items), &(*v_ir), &(*v_position))
+	v_id = m125_zabap2g_lower_binary(session, abap.Ref[string](lit874), &v_id, &v_right, &(*v_ir))
 	return
 }
 
-func m287_zabap2g_emit_hoist_operand_subfields(session *abap.Session, v_ir *abap.Struct, v_id *int32, v_state *abap.Struct, v_lines **abap.Table) {
+func m288_zabap2g_emit_hoist_operand_subfields(session *abap.Session, v_ir *abap.Struct, v_id *int32, v_state *abap.Struct, v_lines **abap.Table) {
 	v_row := abap.Initial(struct17).(abap.Struct)
 	_ = v_row
 	v_source := abap.Initial(struct16).(abap.Struct)
@@ -20935,19 +21081,19 @@ func m287_zabap2g_emit_hoist_operand_subfields(session *abap.Session, v_ir *abap
 		if (abap.MustCompare(abap.TypeString, v_source[0].(string), abap.TypeString, lit350) == 0) {
 			m149_zabap2g_emit_hoist(session, &(*v_ir), abap.Ref[int32](v_row[4].(int32)), &(*v_state), &(*v_lines))
 		}
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit666) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit696) == 0) {
-		m287_zabap2g_emit_hoist_operand_subfields(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
-		m287_zabap2g_emit_hoist_operand_subfields(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &(*v_lines))
-	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit729) == 0) {
-		m287_zabap2g_emit_hoist_operand_subfields(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit668) == 0) || (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit698) == 0) {
+		m288_zabap2g_emit_hoist_operand_subfields(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
+		m288_zabap2g_emit_hoist_operand_subfields(session, &(*v_ir), abap.Ref[int32](v_row[3].(int32)), &(*v_state), &(*v_lines))
+	} else if (abap.MustCompare(abap.TypeString, v_row[0].(string), abap.TypeString, lit731) == 0) {
+		m288_zabap2g_emit_hoist_operand_subfields(session, &(*v_ir), abap.Ref[int32](v_row[2].(int32)), &(*v_state), &(*v_lines))
 	}
 }
 
-func m288_zabap2g_lower_argument_expression(session *abap.Session, v_expression *int32, v_next *int32, v_ir *abap.Struct) (v_id int32) {
+func m289_zabap2g_lower_argument_expression(session *abap.Session, v_expression *int32, v_next *int32, v_ir *abap.Struct) (v_id int32) {
 	v_id = abap.Initial(abap.TypeI).(int32)
 	v_row := abap.Initial(struct17).(abap.Struct)
 	_ = v_row
-	v_row[0] = lit730
+	v_row[0] = lit732
 	v_row[2] = (*v_expression)
 	v_row[3] = (*v_next)
 	v_id = m185_zabap2g_ir_add_expression(session, &v_row, &(*v_ir))

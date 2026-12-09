@@ -27,7 +27,7 @@ func main() {
 				times := int32(2)
 				for pass := int32(1); pass > 0 && pass <= times; pass++ {
 					session.Sy.Index = pass
-					out.Write(abap.MustConvert[string](abap.TypeI, session.Sy.Index, abap.TypeString), v_s)
+					out.Write(abap.Must(abap.ConvIntString(int64(session.Sy.Index), abap.TypeI, abap.TypeString)), v_s)
 				}
 				session.Sy.Index = saved
 			}
