@@ -8,7 +8,8 @@ TABLE`, `READ TABLE … INDEX` and `… WITH TABLE KEY`, `MODIFY … INDEX`, `DE
 function `lines( )`, and `SPLIT … INTO TABLE` and `concat_lines_of( )` with tables of `string`. The rest of structures
 and internal tables (nested structures, tables in the rows of a table, `MOVE-CORRESPONDING`, hashed tables,
 secondary keys, table expressions, field symbols and references to rows, `SORT`, `COLLECT`, the other additions) is
-specified with milestone 2 ([compiler_roadmap.md](../compiler_roadmap.md), "Milestone 2").
+specified with milestone 2 ([compiler_roadmap.md](../compiler_roadmap.md), "Milestone 2"); which file each subject
+goes to is planned in [milestone2_plan.md](../milestone2_plan.md).
 
 The keyword documentation pages are `abapappend`, `abapinsert_itab_position`, `abapread_table`,
 `abapread_table_index`, `abapread_table_outdesc`, `abapmodify_itab_index`, `abapdelete_itab_index`, `abaploop_at_itab`,
