@@ -33,7 +33,7 @@ func main() {
 			v_i = abap.StrlenOf(sub1T, sub1)
 			v_i = abap.StrlenOf(abap.TypeC(3), lit3)
 			v_f = abap.UnaryF(abap.FnNegate, abap.PowerF(abap.UnaryF(abap.FnSqrt, abap.UnaryF(abap.FnAbs, float64(v_i))), float64(int32(2))))
-			abap.Compute(&v_i, abap.Abs(abap.Operand(abap.TypeC(4), v_c)), abap.TypeI)
+			abap.To(&v_i).Set(abap.ResultPI(abap.CalculateP(func(pc abap.PCalc) abap.Decimal { return pc.Unary(abap.FnAbs, abap.TextOperand(v_c)) }), abap.TypeI))
 		}()
 		list.End()
 	})

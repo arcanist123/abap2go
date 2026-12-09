@@ -416,8 +416,8 @@ func (o operand) eval(c *calc) num {
 				raise(err)
 			}
 		}
-		if f, ok := o.v.(float64); ok && o.t.Kind == KindF && f == 0 && math.Signbit(f) {
-			d.neg = true // an f operand keeps the sign of a zero in the calculation, unlike the move of the data object
+		if o.t.Kind == KindF {
+			d = fZeroSign(o.v.(float64), d)
 		}
 		return num{d: d}
 	}
@@ -437,21 +437,26 @@ func mustConvert(src Type, v any, dst Type) any {
 func pOperand(t Type, v any) decimal {
 	switch t.Kind {
 	case KindC, KindN, KindString:
-		d, ok := parseNumber(ToUTF8(v.(string)), false)
-		if !ok {
-			raise(errNoNumber)
-		}
-		d, err := pText(d)
-		if err != nil {
-			raise(err)
-		}
-		return d
+		return textOperand(v.(string))
 	case KindP:
 		return v.(Packed).decimal(t.Decimals)
 	case KindInt8:
 		return decimalFromInt64(v.(int64))
 	}
 	return decimalFromInt64(int64(mustConvert(t, v, TypeI).(int32)))
+}
+
+// textOperand is a text operand of a p calculation: the number it holds.
+func textOperand(v string) decimal {
+	d, ok := parseNumber(ToUTF8(v), false)
+	if !ok {
+		raise(errNoNumber)
+	}
+	d, err := pText(d)
+	if err != nil {
+		raise(err)
+	}
+	return d
 }
 
 // pText is the number of a text operand in a p calculation: 31 digits in all, the digits before the point counting
@@ -482,15 +487,7 @@ func (b binary) scan(s *scanState) { b.l.scan(s); b.r.scan(s) }
 
 func (b binary) eval(c *calc) num {
 	x, y := b.l.eval(c), b.r.eval(c)
-	switch c.ct {
-	case CalcI, CalcInt8:
-		return num{i: intOp(c.ct, b.op, x.i, y.i)}
-	case CalcF:
-		return num{f: floatOp(b.op, x.f, y.f)}
-	case CalcDecfloat34:
-		return num{d: c.dfOp(b.op, x.d, y.d)}
-	}
-	return num{d: c.pOp(b.op, x.d, y.d)}
+	return c.op(b.op, x, y)
 }
 
 type power struct{ l, r Expr }
@@ -598,58 +595,68 @@ func (u unary) eval(c *calc) num {
 	case CalcF:
 		return num{f: UnaryF(u.fn, x.f)}
 	case CalcDecfloat34:
-		if u.fn.binaryOnly() {
-			raise(errUnsupportedFunction) // only a generic operand or result field gets here; else a syntax error
-		}
-		if x.d.special() {
-			return num{d: dfSpecialUnary(u.fn, x.d)}
-		}
-		switch u.fn {
-		case FnNegate:
-			return num{d: x.d.negated()}
-		case FnAbs:
-			return num{d: x.d.abs()}
-		case FnSign:
-			return num{d: signDecimal(x.d)}
-		case FnCeil, FnFloor:
-			return num{d: dfCeilFloor(u.fn, x.d)}
-		case FnTrunc:
-			return num{d: dfTrunc(x.d)}
-		case FnFrac:
-			return num{d: fracDecimal(x.d)}
-		case FnExp:
-			r, ok := dfExp(x.d)
-			if !ok {
-				raise(errArithmeticOverflow)
-			}
-			return num{d: r}
-		case FnLog, FnLog10:
-			if x.d.neg || x.d.isZero() {
-				raise(errArgOutOfDomain)
-			}
-			if u.fn == FnLog {
-				return num{d: dfLn(x.d)}
-			}
-			return num{d: dfLog10(x.d)}
-		}
-		return num{d: c.dfSqrt(x.d)}
+		return num{d: c.dfUnary(u.fn, x.d)}
 	}
-	switch u.fn {
+	return num{d: c.pUnary(u.fn, x.d)}
+}
+
+// dfUnary is - x or a numeric or floating point function of x in a decfloat34 calculation.
+func (c *calc) dfUnary(fn Func, x decimal) decimal {
+	if fn.binaryOnly() {
+		raise(errUnsupportedFunction) // only a generic operand or result field gets here; else a syntax error
+	}
+	if x.special() {
+		return dfSpecialUnary(fn, x)
+	}
+	switch fn {
+	case FnNegate:
+		return x.negated()
 	case FnAbs:
-		return num{d: x.d.abs()}
+		return x.abs()
 	case FnSign:
-		return num{d: signDecimal(x.d)}
-	case FnCeil, FnFloor, FnTrunc:
-		r := roundInteger(u.fn, x.d)
-		r.neg = r.neg && r.coef.Sign() != 0 // a zero of p is positive
-		return num{d: c.pFit(r)}
+		return signDecimal(x)
+	case FnCeil, FnFloor:
+		return dfCeilFloor(fn, x)
+	case FnTrunc:
+		return dfTrunc(x)
 	case FnFrac:
-		return num{d: fracDecimal(x.d)} // with the decimals of x, also when it is zero
+		return fracDecimal(x)
+	case FnExp:
+		r, ok := dfExp(x)
+		if !ok {
+			raise(errArithmeticOverflow)
+		}
+		return r
+	case FnLog, FnLog10:
+		if x.neg || x.isZero() {
+			raise(errArgOutOfDomain)
+		}
+		if fn == FnLog {
+			return dfLn(x)
+		}
+		return dfLog10(x)
 	}
-	if x.d.isZero() {
-		return num{d: x.d.abs()} // - a of a zero keeps its decimals
+	return c.dfSqrt(x)
+}
+
+// pUnary is - x, abs( ), sign( ), ceil( ), floor( ), trunc( ) or frac( ) in a p calculation.
+func (c *calc) pUnary(fn Func, x decimal) decimal {
+	switch fn {
+	case FnAbs:
+		return x.abs()
+	case FnSign:
+		return signDecimal(x)
+	case FnCeil, FnFloor, FnTrunc:
+		r := roundInteger(fn, x)
+		r.neg = r.neg && r.coef.Sign() != 0 // a zero of p is positive
+		return c.pFit(r)
+	case FnFrac:
+		return fracDecimal(x) // with the decimals of x, also when it is zero
 	}
-	return num{d: c.pFit(x.d.negated())}
+	if x.isZero() {
+		return x.abs() // - a of a zero keeps its decimals
+	}
+	return c.pFit(x.negated())
 }
 
 type ipow struct{ base, exp Expr }
@@ -669,17 +676,22 @@ func (p ipow) eval(c *calc) num {
 	case CalcF:
 		return num{f: IpowF(base.f, exp)}
 	}
+	return num{d: c.decIpow(base.d, exp)}
+}
+
+// decIpow is ipow( base = base exp = n ) in a p or decfloat34 calculation.
+func (c *calc) decIpow(base decimal, exp int32) decimal {
 	n := int64(exp)
 	if n == 0 {
-		return c.one()
+		return decimalFromInt64(1)
 	}
-	if c.ct == CalcDecfloat34 && base.d.special() {
-		return num{d: dfSpecialBase(base.d, n)}
+	if c.ct == CalcDecfloat34 && base.special() {
+		return dfSpecialBase(base, n)
 	}
-	if n < 0 && base.d.isZero() {
+	if n < 0 && base.isZero() {
 		raise(errArithmeticOverflow)
 	}
-	if c.ct == CalcP && base.d.isZero() {
+	if c.ct == CalcP && base.isZero() {
 		return base // with its decimals: ipow( 0.00, 2 ) is 0.00
 	}
 	k := n
@@ -690,25 +702,33 @@ func (p ipow) eval(c *calc) num {
 	if c.ct == CalcP {
 		// square and multiply from a 1 without decimals, which decides the scale of the power (pProduct):
 		// ipow( 2.00, 1 ) is 1 * 2.00 = 2.000, ipow( 2.00, 3 ) is 2.000 * 4.000 = 8.0
-		v = c.one()
+		v = decimalFromInt64(1)
 		for sq := base; ; {
 			if k&1 == 1 {
-				v = c.op(OpMultiply, v, sq)
+				v = c.decOp(OpMultiply, v, sq)
 			}
 			if k >>= 1; k == 0 {
 				break
 			}
-			sq = c.op(OpMultiply, sq, sq)
+			sq = c.decOp(OpMultiply, sq, sq)
 		}
 	} else {
 		for i := int64(1); i < k; i++ {
-			v = c.op(OpMultiply, v, base)
+			v = c.decOp(OpMultiply, v, base)
 		}
 	}
 	if n < 0 {
-		v = c.op(OpDivide, c.one(), v)
+		v = c.decOp(OpDivide, decimalFromInt64(1), v)
 	}
 	return v
+}
+
+// decOp is one binary operation in a p or decfloat34 calculation.
+func (c *calc) decOp(op Op, x, y decimal) decimal {
+	if c.ct == CalcDecfloat34 {
+		return c.dfOp(op, x, y)
+	}
+	return c.pOp(op, x, y)
 }
 
 // integerArgument is an argument of a function that expects an i, such as the exponent of ipow( ): calculated on its
@@ -736,30 +756,8 @@ func (c *calc) op(op Op, x, y num) num {
 		return num{i: intOp(c.ct, op, x.i, y.i)}
 	case CalcF:
 		return num{f: floatOp(op, x.f, y.f)}
-	case CalcDecfloat34:
-		return num{d: c.dfOp(op, x.d, y.d)}
 	}
-	return num{d: c.pOp(op, x.d, y.d)}
-}
-
-func (c *calc) one() num {
-	switch c.ct {
-	case CalcI, CalcInt8:
-		return num{i: 1}
-	case CalcF:
-		return num{f: 1}
-	}
-	return num{d: decimalFromInt64(1)}
-}
-
-func (c *calc) isZero(x num) bool {
-	switch c.ct {
-	case CalcI, CalcInt8:
-		return x.i == 0
-	case CalcF:
-		return x.f == 0
-	}
-	return x.d.isZero()
+	return num{d: c.decOp(op, x.d, y.d)}
 }
 
 // --- f
@@ -934,16 +932,38 @@ func integral(d decimal) decimal {
 // text (pToC, pToString).
 func pResult(d decimal, dst Type) (any, error) {
 	switch dst.Kind {
-	case KindString:
-		return textOf(pToString(d))
 	case KindC:
-		return textOf(pToC(d, dst.Length))
+		return boxed(ResultPC(d, dst))
+	case KindN:
+		return boxed(ResultPN(d, dst))
+	case KindD:
+		return boxed(ResultPD(d, dst))
+	case KindT:
+		return boxed(ResultPT(d, dst))
+	case KindString:
+		return boxed(ResultPString(d, dst))
+	case KindX:
+		return boxed(ResultPX(d, dst))
+	case KindXString:
+		return boxed(ResultPXString(d, dst))
+	case KindI:
+		return boxed(ResultPI(d, dst))
+	case KindInt8:
+		return boxed(ResultPInt8(d, dst))
+	case KindB:
+		return boxed(ResultPB(d, dst))
+	case KindS:
+		return boxed(ResultPS(d, dst))
+	case KindP:
+		return boxed(ResultPP(d, dst))
+	case KindF:
+		return boxed(ResultPF(d, dst))
+	case KindDecfloat16:
+		return boxed(ResultPDecfloat16(d, dst))
+	case KindDecfloat34:
+		return boxed(ResultPDecfloat34(d, dst))
 	}
-	r, err := fromPacked(d, dst)
-	if err == errOverflow {
-		err = errArithmeticOverflow
-	}
-	return r, err
+	panic(fmt.Sprintf("abap: no conversion to %v", dst))
 }
 
 // textOf is a text result in UTF-8 as ABAP text.
@@ -990,10 +1010,10 @@ func pRounded(d decimal) (decimal, error) {
 
 // pToString is a p result in a string: rounded to the decimals it keeps, with its scale and the sign character after
 // it.
-func pToString(d decimal) (any, error) {
+func pToString(d decimal) (string, error) {
 	d, err := pRounded(d)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	return numberToString(d), nil
 }
@@ -1003,10 +1023,10 @@ func pToString(d decimal) (any, error) {
 // A result with more decimals than a text keeps is first rounded to the decimals the field can show at all (n - 2),
 // and loses its sign if that gives zero. If no decimals are left and it still does not fit, the field gets * and
 // the end of the number.
-func pToC(d decimal, n int) (any, error) {
+func pToC(d decimal, n int) (string, error) {
 	limit, err := pTextLimit(d)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if -d.exp > limit {
 		d = d.roundAway(-min(limit, max(0, n-2)))

@@ -181,10 +181,10 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! The arithmetic expression at id calculated for a result field of type target on native Go values, when its
-    "! calculation type is i, int8 or f and every operand has its type at build time (docs/aot_for_abap.md, "Static
-    "! operands"); empty otherwise. go is of the target's Go type; with pair set, it is a value and an error, as a
-    "! cell of the conversion table gives them, for abap.To( ).Set or abap.Must.
+    "! The arithmetic expression at id calculated for a result field of type target on native Go values, when every
+    "! operand has its type at build time (docs/aot_for_abap.md, "Static operands"); empty otherwise. go is of the
+    "! target's Go type; with pair set, it is a value and an error, as a cell of the conversion table gives them, for
+    "! abap.To( ).Set or abap.Must.
     CLASS-METHODS static_calculation
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 id        TYPE i
@@ -210,8 +210,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING type        TYPE string
       RETURNING VALUE(rank) TYPE i.
 
-    "! The arithmetic expression at id in the calculation type of rank 1, 2 or 4, a Go value of int32, int64 or
-    "! float64: each operation a call of its function (abap.AddI, abap.UnaryF, abap.IpowInt8, ...), each operand
+    "! The arithmetic expression at id in the calculation type of rank, a Go value of int32, int64 or float64 for i,
+    "! int8 and f, of abap.Decimal for p and decfloat34: each operation a call of its function (abap.AddI,
+    "! abap.UnaryF, abap.IpowInt8, abap.AddDecfloat34, ..., for p a method of the abap.PCalc pc), each operand
     "! converted by its cell.
     CLASS-METHODS static_expr
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
@@ -219,6 +220,21 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 rank      TYPE i
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
+
+    "! An operand of type source, the Go value b of type value a, as an abap.Decimal of a p calculation (rank 3) or a
+    "! decfloat34 calculation (rank 5).
+    CLASS-METHODS decimal_operand
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+                a         TYPE string
+                b         TYPE string
+                rank      TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The name of an elementary kind in the Go names of the cells (C, XString, Decfloat34, ...); empty for a type
+    "! that is not elementary.
+    CLASS-METHODS kind_name
+      IMPORTING type        TYPE string
+      RETURNING VALUE(kind) TYPE string.
 
     "! The source of the type of a calculation type of rank 1, 2 or 4: i, int8 or f.
     CLASS-METHODS rank_source
@@ -1675,10 +1691,23 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     static = abap_true.
     calculation_rank( EXPORTING ir = ir id = id CHANGING rank = rank static = static ).
-    IF static = abap_false OR rank = 3 OR rank = 5.
+    IF static = abap_false.
       RETURN.
     ENDIF.
     value = static_expr( EXPORTING ir = ir id = id rank = rank CHANGING state = state ).
+    IF rank = 3 OR rank = 5.
+      " a value of type abap.Decimal, moved into the field by the result cell of its calculation type; a p
+      " calculation runs as a function, which abap.CalculateP restarts with 63 digits when 31 do not suffice
+      pair = abap_true.
+      to = go_type_value( target ).
+      IF rank = 3.
+        go = |abap.ResultP{ kind_name( target-type ) }(abap.CalculateP(func(pc abap.PCalc) abap.Decimal \{ |
+          && |return { value } \}), { to })|.
+      ELSE.
+        go = |abap.ResultDecfloat34{ kind_name( target-type ) }({ value }, { to })|.
+      ENDIF.
+      RETURN.
+    ENDIF.
     source = rank_source( rank ).
     IF target-type = source-type.
       go = value.
@@ -1787,15 +1816,22 @@ CLASS zabap2g_emit IMPLEMENTATION.
         suffix = `I`.
       WHEN 2.
         suffix = `Int8`.
-      WHEN OTHERS.
+      WHEN 3.
+        suffix = ``.
+      WHEN 4.
         suffix = `F`.
+      WHEN OTHERS.
+        suffix = `Decfloat34`.
     ENDCASE.
     READ TABLE ir-expressions INTO row INDEX id.
     CASE row-kind.
       WHEN `operand`.
         READ TABLE ir-sources INTO source INDEX row-source.
         b = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
-        IF source-type = target-type.
+        IF rank = 3 OR rank = 5.
+          a = type_value( EXPORTING ir = ir id = row-source CHANGING state = state ).
+          go = decimal_operand( source = source a = a b = b rank = rank ).
+        ELSEIF source-type = target-type.
           go = b.
         ELSEIF source-type = `i` OR source-type = `b` OR source-type = `s`
             OR ( source-type = `int8` AND rank = 4 ).
@@ -1849,7 +1885,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDCASE.
         a = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
         b = static_expr( EXPORTING ir = ir id = row-right rank = rank CHANGING state = state ).
-        go = |abap.{ name }{ suffix }({ a }, { b })|.
+        IF rank = 3.
+          go = |pc.{ name }({ a }, { b })|.
+        ELSE.
+          go = |abap.{ name }{ suffix }({ a }, { b })|.
+        ENDIF.
       WHEN `unary`.
         CASE row-op.
           WHEN `-`.
@@ -1896,19 +1936,103 @@ CLASS zabap2g_emit IMPLEMENTATION.
             internal_error( |function { row-op } is not emitted| ).
         ENDCASE.
         a = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
-        go = |abap.Unary{ suffix }(abap.Fn{ name }, { a })|.
+        IF rank = 3.
+          go = |pc.Unary(abap.Fn{ name }, { a })|.
+        ELSE.
+          go = |abap.Unary{ suffix }(abap.Fn{ name }, { a })|.
+        ENDIF.
       WHEN `ipow`.
         " the base, then the exponent, calculated on its own as for an i result field
         a = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
         exponent-type = `i`.
         b = calculated( EXPORTING ir = ir id = row-right target = exponent CHANGING state = state ).
-        go = |abap.Ipow{ suffix }({ a }, { b })|.
+        IF rank = 3.
+          go = |pc.Ipow({ a }, { b })|.
+        ELSE.
+          go = |abap.Ipow{ suffix }({ a }, { b })|.
+        ENDIF.
       WHEN OTHERS.
         internal_error( |expression { row-kind } has no static form| ).
     ENDCASE.
-    IF widen = abap_true AND rank <> 1.
+    IF widen = abap_true AND ( rank = 3 OR rank = 5 ).
+      go = |abap.IntOperand(int64({ go }))|.
+    ELSEIF widen = abap_true AND rank <> 1.
       go = |{ go_type( target ) }({ go })|.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD decimal_operand.
+    DATA integer TYPE zabap2g_ir=>ty_source.
+    DATA decfloat TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE string.
+
+    CASE source-type.
+      WHEN `i` OR `b` OR `s`.
+        go = |abap.IntOperand(int64({ b }))|.
+      WHEN `int8`.
+        go = |abap.IntOperand({ b })|.
+      WHEN OTHERS.
+        IF rank = 3.
+          CASE source-type.
+            WHEN `p`.
+              go = |abap.PackedOperand({ b }, { source-decimals })|.
+            WHEN `c` OR `n` OR `string`.
+              go = |abap.TextOperand({ b })|.
+            WHEN OTHERS.
+              " d, t, x and xstring go into i first
+              integer-type = `i`.
+              value = go_cell( source = source target = integer value = b from = a to = `abap.TypeI` ).
+              go = |abap.IntOperand(int64(abap.Must({ value })))|.
+          ENDCASE.
+        ELSEIF source-type = `decfloat34`.
+          go = |abap.DecfloatOperand({ b })|.
+        ELSEIF source-type = `f`.
+          go = |abap.FOperandDecfloat34({ b })|.
+        ELSE.
+          decfloat-type = `decfloat34`.
+          value = go_cell( source = source target = decfloat value = b from = a to = `abap.TypeDecfloat34` ).
+          go = |abap.DecfloatOperand(abap.Must({ value }))|.
+        ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD kind_name.
+    CASE type.
+      WHEN `c`.
+        kind = `C`.
+      WHEN `n`.
+        kind = `N`.
+      WHEN `d`.
+        kind = `D`.
+      WHEN `t`.
+        kind = `T`.
+      WHEN `string`.
+        kind = `String`.
+      WHEN `x`.
+        kind = `X`.
+      WHEN `xstring`.
+        kind = `XString`.
+      WHEN `i`.
+        kind = `I`.
+      WHEN `int8`.
+        kind = `Int8`.
+      WHEN `b`.
+        kind = `B`.
+      WHEN `s`.
+        kind = `S`.
+      WHEN `p`.
+        kind = `P`.
+      WHEN `f`.
+        kind = `F`.
+      WHEN `decfloat16`.
+        kind = `Decfloat16`.
+      WHEN `decfloat34`.
+        kind = `Decfloat34`.
+      WHEN `utclong`.
+        kind = `Utclong`.
+      WHEN OTHERS.
+        kind = ``.
+    ENDCASE.
   ENDMETHOD.
 
   METHOD arguments.
@@ -4404,42 +4528,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN OTHERS.
         RETURN.
     ENDCASE.
-    CASE target-type.
-      WHEN `c`.
-        kind = `C`.
-      WHEN `n`.
-        kind = `N`.
-      WHEN `d`.
-        kind = `D`.
-      WHEN `t`.
-        kind = `T`.
-      WHEN `string`.
-        kind = `String`.
-      WHEN `x`.
-        kind = `X`.
-      WHEN `xstring`.
-        kind = `XString`.
-      WHEN `i`.
-        kind = `I`.
-      WHEN `int8`.
-        kind = `Int8`.
-      WHEN `b`.
-        kind = `B`.
-      WHEN `s`.
-        kind = `S`.
-      WHEN `p`.
-        kind = `P`.
-      WHEN `f`.
-        kind = `F`.
-      WHEN `decfloat16`.
-        kind = `Decfloat16`.
-      WHEN `decfloat34`.
-        kind = `Decfloat34`.
-      WHEN `utclong`.
-        kind = `Utclong`.
-      WHEN OTHERS.
-        RETURN.
-    ENDCASE.
+    kind = kind_name( target-type ).
+    IF kind IS INITIAL.
+      RETURN.
+    ENDIF.
     IF family = `Utclong` AND kind <> `Utclong` AND kind <> `C` AND kind <> `String`.
       RETURN.
     ENDIF.
