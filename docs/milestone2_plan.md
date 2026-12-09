@@ -159,35 +159,63 @@ tests and by `test/cells` alike, before the first new cell file is written.
 
 ## What the dump lacks
 
-The dump ([dump_format.md](dump_format.md)) carries what milestone 1 and the bootstrap subset need. Step 2 adds:
+The dump ([dump_format.md](dump_format.md)) carries what milestone 1 and the bootstrap subset need. Step 2 adds what
+follows. The open questions of step 1 were checked on 2026-12-09 by dumping a probe program with the writer as it is
+(abaplint as `package.json` pins it, with the patch); the results are given with each item.
 
 - **table types**: `types.tsv` has a `table` of two forms only, a standard table with the empty key and a sorted
   table with a key of components. Missing: hashed tables, the default key (resolved to its components, since the
   lowering should not work out the standard key), an explicit key on a standard table, `table_line` as the key,
   `INITIAL SIZE` (accepted, without effect), and the secondary keys with their names, kinds, uniqueness and
   components (a new file). Ranges tables are standard tables with the default key of a row `sign option low high`, so
-  they come with the above.
+  they come with the above. abaplint's table options carry all of it: the access kind, the key type (`EMPTY`,
+  `DEFAULT`, `USER`), the key fields (`TABLE_LINE` as a field name) with uniqueness, and the secondary keys with name,
+  kind, uniqueness and fields. One gap: a standard table without a key addition has the key type `USER` and no key
+  fields, for `TYPES` (where the keyword documentation makes the key generic) and `DATA` (the standard key) alike. The
+  type of a data object is never generic, so the writer resolves that form to the standard key wherever it types a
+  data object; field symbols and parameters of a generic table type wait for generic types.
 - **data references**: `REF TO` a data type is `other`; it needs a kind of its own with the referenced type, as
-  `ref` has the class for an object reference.
-- **field symbols**: whether `definitions.tsv` lists them with their types, and how the lowering tells one from a
-  variable (the name in angle brackets or a meta), is to be checked; `FIELD-SYMBOL( )` declarations with them.
-- **`INCLUDE … AS name`**: abaplint resolves an include into the components of the structure; the group name of `AS`
-  and the suffix of `RENAMING WITH SUFFIX` need a column in `components.tsv`, so that `s-name` addresses the group.
-- **the types of constructor expressions**: `definitions.tsv` gives the type of `CONV` and `EXACT`. `VALUE`,
-  `CORRESPONDING`, `REF`, `REDUCE`, `FILTER`, `COND` and `SWITCH` with `#` need the same; the writer takes every
-  inferred type abaplint reports, so it is to be checked that abaplint reports them for all of these.
-- **the declarations of `FOR`, `LET` and `GROUP BY`**: the variables of `FOR` and `LET`, the group of `LOOP AT …
-  GROUP BY` and of `FOR GROUPS` as definitions with their types. abaplint typed the group as a void until
-  abaplint/abaplint#4482, closed before the pinned release; to be checked in the dump.
+  `ref` has the class for an object reference. abaplint gives a `DataReference` with the referenced type, also for
+  `REF #( )`, `DATA(r) = REF #( )` and `REFERENCE INTO DATA( )`.
+- **field symbols**: `definitions.tsv` lists them with their types, those of `FIELD-SYMBOLS` and of
+  `FIELD-SYMBOL( )` (meta `inline`), and `references.tsv` every use. abaplint has no class or meta of its own for
+  them, so the lowering tells one from a variable by its name in angle brackets.
+- **`INCLUDE … AS name`**: abaplint lists the included components with their suffix (`k_x`, `v_x`) and, after them,
+  the group `name` as one more component of the included structure's type, marked `asInclude` with the suffix. As
+  `components.tsv` has it today the group would be a component with storage of its own. It needs a column that marks
+  it as a view of the components before it, so that `s-name` addresses them.
+- **the types of constructor expressions**: `definitions.tsv` gives the type of `CONV` and `EXACT`. abaplint reports
+  the inferred type of `VALUE`, `CORRESPONDING`, `REF`, `REDUCE`, `FILTER`, `COND` and `SWITCH` too, with `#` and with
+  a type name, and the writer already takes them: nothing to add beyond the types themselves.
+- **the declarations of `FOR`, `LET` and `GROUP BY`**: the variables of `FOR … IN`, `FOR … WHILE`, `LET`, the `INIT`
+  of `REDUCE`, the group of `LOOP AT … GROUP BY … INTO` and of `FOR GROUPS` are definitions (meta `inline`) with their
+  types, the group typed as its key, and every use refers to them. Nothing to add.
 - **dictionary structures and table types**: `TABL` of kind structure and `TTYP` of the package, typed by abaplint as
-  their structures and tables; `objects.tsv` lists them, and nothing of their XML should be needed beyond what
-  abaplint reads. A test like those of `test/ddic.test.ts` for data elements and domains shows whether that holds.
+  their structures and tables; `objects.tsv` lists them, and nothing of their XML is needed beyond what abaplint
+  reads. A structure with an `.INCLUDE` is typed with the included components in place; a `TTYP` with the standard
+  key (`KEYDEF` `D`) gets the key type `DEFAULT`, one with key components (`K`) its key fields, one with the row type
+  as key (`T`) `table_line`, and the secondary keys of `DD43V`. A gap in abaplint: the empty key (`KEYDEF` `E`) is
+  read as the key type `USER` without fields, the same as a key not specified (`G`), so the dump cannot tell an
+  empty key from a generic one. To be fixed upstream before dictionary table types with an empty key are compiled.
+  A test like those of `test/ddic.test.ts` for data elements and domains comes with step 3.
 
 ## What the runtime lacks
 
 The Go runtime holds structures (`structure.go`) and tables (`table.go`) as the bootstrap subset needs them: a
 `TableType` is a row type, a flag for sorted, a uniqueness flag and the key positions; a `*Table` is its rows. Step 2
-adds hashed tables (with the order of the rows a decision of "Data-dependent behaviour"), the default and the
-`table_line` key, secondary keys with their indexes, field symbols and data references, and checks the invariants of
+adds hashed tables, the default and the `table_line` key, secondary keys with their indexes, field symbols and data references, and checks the invariants of
 [spec/storage.md](spec/storage.md) in `abap.CheckValue`: the order of a sorted table, no duplicates under a unique
 key, every secondary index in step with its table.
+
+The order of the rows of a hashed table is not data-dependent: the keyword documentation specifies it. A `LOOP`
+without `USING KEY` runs in the order the rows were inserted, or in the order of the last `SORT`; `STEP -1` runs it
+backwards; a secondary hash key keeps an insertion order of its own that `SORT` does not change. What the
+documentation leaves to that rule is expected to follow it as well, and these cases become cells of step 2:
+- a row inserted after a `DELETE` goes to the end, also with a key deleted before; it does not take the deleted
+  row's place
+- a row inserted after a `SORT` goes after the sorted rows
+- `MODIFY` of a non-key component and `COLLECT` into an existing row leave the row in its place; `COLLECT` of a new
+  key appends
+- a move into a hashed table, and from one into a standard table, keeps the order of the source
+
+So a hashed table is a hash index over its rows kept in a list, which `SORT` rearranges.
