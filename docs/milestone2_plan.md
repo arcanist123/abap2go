@@ -203,7 +203,19 @@ follows. The open questions of step 1 were checked on 2026-12-09 by dumping a pr
 
 The Go runtime holds structures (`structure.go`) and tables (`table.go`) as the bootstrap subset needs them: a
 `TableType` is a row type, a flag for sorted, a uniqueness flag and the key positions; a `*Table` is its rows. Step 2
-adds hashed tables (with the order of the rows a decision of "Data-dependent behaviour"), the default and the
-`table_line` key, secondary keys with their indexes, field symbols and data references, and checks the invariants of
+adds hashed tables, the default and the `table_line` key, secondary keys with their indexes, field symbols and data references, and checks the invariants of
 [spec/storage.md](spec/storage.md) in `abap.CheckValue`: the order of a sorted table, no duplicates under a unique
 key, every secondary index in step with its table.
+
+The order of the rows of a hashed table is not data-dependent: the keyword documentation specifies it. A `LOOP`
+without `USING KEY` runs in the order the rows were inserted, or in the order of the last `SORT`; `STEP -1` runs it
+backwards; a secondary hash key keeps an insertion order of its own that `SORT` does not change. What the
+documentation leaves to that rule is expected to follow it as well, and these cases become cells of step 2:
+- a row inserted after a `DELETE` goes to the end, also with a key deleted before; it does not take the deleted
+  row's place
+- a row inserted after a `SORT` goes after the sorted rows
+- `MODIFY` of a non-key component and `COLLECT` into an existing row leave the row in its place; `COLLECT` of a new
+  key appends
+- a move into a hashed table, and from one into a standard table, keeps the order of the source
+
+So a hashed table is a hash index over its rows kept in a list, which `SORT` rearranges.

@@ -149,8 +149,9 @@ row not followed). The tests check the invariants after every cell. The byte lay
 ([aot_for_abap.md](aot_for_abap.md), "Storage").
 
 **Data-dependent behaviour** settled before its statement is compiled (see "Data-dependent differences"): `READ
-TABLE … BINARY SEARCH` on a table not sorted by the search key, the order of equal keys after `SORT` without `STABLE`
-and the order of the rows of a hashed table.
+TABLE … BINARY SEARCH` on a table not sorted by the search key and the order of equal keys after `SORT` without
+`STABLE`. The order of the rows of a hashed table is specified by the keyword documentation (insertion order, or that
+of the last `SORT`), not data-dependent ([milestone2_plan.md](milestone2_plan.md), "What the runtime lacks").
 
 Exit criteria:
 - [ ] the rules of the milestone specified ([spec/tables.md](spec/tables.md), split by subject as it grows) with
