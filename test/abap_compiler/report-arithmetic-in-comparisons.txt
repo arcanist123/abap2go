@@ -38,7 +38,7 @@ func main() {
 					if !(abap.MustCompareCalculated(abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(2))), abap.Operand(abap.TypeI, int32(10))) < 0) {
 						break
 					}
-					abap.Compute(&v_i, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
+					v_i = abap.AddI(v_i, int32(1))
 				}
 				session.Sy.Index = saved
 			}

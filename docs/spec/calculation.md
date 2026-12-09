@@ -9,7 +9,9 @@ which exception a result that does not fit raises, the result handed to a text f
 
 **Status (2026-11-24): specified and implemented in the runtime** (`abap.Calculate`, `runtime/go/abap/calc.go`),
 which passes every cell of the table; the compiler builds `result = expression.` and the assignment operators on
-it. The test cases are
+it. The operations of `i`, `int8` and `f` are Go functions on native values
+([`runtime/go/abap/arith.go`](../../runtime/go/abap/arith.go)), which `abap.Calculate` calls and compiled code calls
+directly where the calculation type is known at build time. The test cases are
 [`testdata/calculation.tsv`](../../runtime/go/abap/testdata/calculation.tsv) (2,269 cells). Each is a snippet: the
 line
 

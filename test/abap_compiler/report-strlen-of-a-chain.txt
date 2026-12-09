@@ -13,7 +13,7 @@ func main() {
 		v_s := abap.Initial(abap.TypeString).(string)
 		_ = v_s
 		func() {
-			abap.Compute(&v_i, abap.Strlen(abap.TypeString, abap.MustJoin(v_s, v_s)), abap.TypeI)
+			v_i = abap.StrlenOf(abap.TypeString, abap.MustJoin(v_s, v_s))
 		}()
 		list.End()
 	})

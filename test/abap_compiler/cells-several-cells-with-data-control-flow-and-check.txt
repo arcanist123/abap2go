@@ -60,7 +60,7 @@ func cell3(session *abap.Session) {
 	_ = v_e
 	end := abap.RunCell(session, func() {
 		session.Try(func() string {
-			abap.Compute(&v_e, abap.Binary(abap.OpDivide, abap.Operand(abap.TypeI, int32(1)), abap.Operand(abap.TypeI, int32(0))), abap.TypeI)
+			v_e = abap.DivideI(int32(1), int32(0))
 			return ""
 		}, [][]string{{"CX_SY_ZERODIVIDE"}}, func(k int, x *abap.Exception) string {
 			switch k {
@@ -74,7 +74,7 @@ func cell3(session *abap.Session) {
 			times := int32(3)
 			for pass := int32(1); pass > 0 && pass <= times; pass++ {
 				session.Sy.Index = pass
-				abap.Compute(&v_e, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_e), abap.Operand(abap.TypeI, session.Sy.Index)), abap.TypeI)
+				v_e = abap.AddI(v_e, session.Sy.Index)
 			}
 			session.Sy.Index = saved
 		}

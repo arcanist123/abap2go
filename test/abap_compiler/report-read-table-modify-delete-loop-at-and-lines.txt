@@ -88,7 +88,7 @@ func main() {
 					session.Sy.Subrc = 4
 				}
 			}
-			abap.Compute(&v_n, abap.Operand(abap.TypeI, abap.Lines(v_t)), abap.TypeI)
+			v_n = abap.Lines(v_t)
 			if func() bool { fn1T, fn1 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_u))); _, _ = fn1T, fn1; return (abap.MustCompare(fn1T, fn1, abap.TypeI, int32(1)) > 0) }() {
 			}
 		}()

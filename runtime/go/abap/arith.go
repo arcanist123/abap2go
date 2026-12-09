@@ -1,0 +1,353 @@
+package abap
+
+// The arithmetic of the calculation types i, int8 and f on native values (docs/spec/calculation.md): each operation
+// once, called by Calculate (calc.go) for an expression whose calculation type is found at run time, and directly by
+// compiled code where it is known at build time (docs/aot_for_abap.md, "Static operands"). An i calculation is on
+// int32, an int8 calculation on int64, an f calculation on float64. An exception panics, as raise does.
+
+import (
+	"cmp"
+	"math"
+	"math/bits"
+)
+
+// --- i: calculated exactly in int64, then checked against the range of i
+
+func checkI(r int64) int32 {
+	if r < math.MinInt32 || r > math.MaxInt32 {
+		raise(errArithmeticOverflow)
+	}
+	return int32(r)
+}
+
+// AddI is a + b in an i calculation.
+func AddI(a, b int32) int32 { return checkI(int64(a) + int64(b)) }
+
+// SubtractI is a - b in an i calculation.
+func SubtractI(a, b int32) int32 { return checkI(int64(a) - int64(b)) }
+
+// MultiplyI is a * b in an i calculation.
+func MultiplyI(a, b int32) int32 { return checkI(int64(a) * int64(b)) }
+
+// DivideI is a / b in an i calculation, rounded half away from zero.
+func DivideI(a, b int32) int32 { return checkI(divideInt(int64(a), int64(b))) }
+
+// DivI is a DIV b in an i calculation, the quotient of the Euclidean division.
+func DivI(a, b int32) int32 { return checkI(divInt(int64(a), int64(b))) }
+
+// ModI is a MOD b in an i calculation, the remainder of the Euclidean division.
+func ModI(a, b int32) int32 { return checkI(modInt(int64(a), int64(b))) }
+
+// UnaryI is - x, abs( ), sign( ), ceil( ), floor( ), trunc( ) or frac( ) in an i calculation.
+func UnaryI(fn Func, x int32) int32 { return checkI(unaryInt(fn, int64(x))) }
+
+// IpowI is ipow( base = base exp = n ) in an i calculation.
+func IpowI(base, n int32) int32 { return checkI(ipowInt(CalcI, int64(base), n)) }
+
+// --- int8
+
+// AddInt8 is a + b in an int8 calculation.
+func AddInt8(a, b int64) int64 {
+	r := a + b
+	if (a >= 0) == (b >= 0) && (r >= 0) != (a >= 0) {
+		raise(errArithmeticOverflow)
+	}
+	return r
+}
+
+// SubtractInt8 is a - b in an int8 calculation.
+func SubtractInt8(a, b int64) int64 {
+	r := a - b
+	if (a >= 0) != (b >= 0) && (r >= 0) != (a >= 0) {
+		raise(errArithmeticOverflow)
+	}
+	return r
+}
+
+// MultiplyInt8 is a * b in an int8 calculation.
+func MultiplyInt8(a, b int64) int64 {
+	hi, lo := bits.Mul64(uabs(a), uabs(b))
+	neg := (a < 0) != (b < 0)
+	if hi != 0 || !neg && lo > math.MaxInt64 || neg && lo > 1<<63 {
+		raise(errArithmeticOverflow)
+	}
+	if neg {
+		return int64(-lo)
+	}
+	return int64(lo)
+}
+
+// DivideInt8 is a / b in an int8 calculation, rounded half away from zero.
+func DivideInt8(a, b int64) int64 { return divideInt(a, b) }
+
+// DivInt8 is a DIV b in an int8 calculation.
+func DivInt8(a, b int64) int64 { return divInt(a, b) }
+
+// ModInt8 is a MOD b in an int8 calculation.
+func ModInt8(a, b int64) int64 { return modInt(a, b) }
+
+// UnaryInt8 is UnaryI in an int8 calculation.
+func UnaryInt8(fn Func, x int64) int64 { return unaryInt(fn, x) }
+
+// IpowInt8 is ipow( base = base exp = n ) in an int8 calculation.
+func IpowInt8(base int64, n int32) int64 { return ipowInt(CalcInt8, base, n) }
+
+// --- the integer rules of both
+
+// uabs is |v|, also of math.MinInt64.
+func uabs(v int64) uint64 {
+	if v < 0 {
+		return uint64(-(v + 1)) + 1
+	}
+	return uint64(v)
+}
+
+// divisor checks the operands of /, DIV and MOD: a zero dividend gives 0 whatever the divisor, a zero divisor raises
+// CX_SY_ZERODIVIDE, and math.MinInt64 by -1 overflows. ok is false when the result is 0.
+func divisor(a, b int64) (ok bool) {
+	if a == 0 {
+		return false
+	}
+	if b == 0 {
+		raise(errZerodivide)
+	}
+	if a == math.MinInt64 && b == -1 {
+		raise(errArithmeticOverflow)
+	}
+	return true
+}
+
+// divideInt is a / b rounded half away from zero.
+func divideInt(a, b int64) int64 {
+	if !divisor(a, b) {
+		return 0
+	}
+	q, m := a/b, a%b
+	if m != 0 && uabs(m) >= uabs(b)-uabs(m) {
+		if (a < 0) != (b < 0) {
+			q--
+		} else {
+			q++
+		}
+	}
+	return q
+}
+
+// divInt is the quotient of the Euclidean division: the remainder is never negative.
+func divInt(a, b int64) int64 {
+	if !divisor(a, b) {
+		return 0
+	}
+	q, m := a/b, a%b
+	if m < 0 {
+		if b > 0 {
+			q--
+		} else {
+			q++
+		}
+	}
+	return q
+}
+
+// modInt is the remainder of the Euclidean division, between 0 and |b| - 1.
+func modInt(a, b int64) int64 {
+	if a == 0 {
+		return 0
+	}
+	if b == 0 {
+		raise(errZerodivide)
+	}
+	m := a % b // math.MinInt64 % -1 is 0
+	if m < 0 {
+		if b > 0 {
+			m += b
+		} else {
+			m -= b
+		}
+	}
+	return m
+}
+
+// intOp is a op b in an integer calculation, checked against the range of ct.
+func intOp(ct CalcType, op Op, a, b int64) int64 {
+	if ct == CalcI {
+		switch op {
+		case OpAdd:
+			return int64(AddI(int32(a), int32(b)))
+		case OpSubtract:
+			return int64(SubtractI(int32(a), int32(b)))
+		case OpMultiply:
+			return int64(MultiplyI(int32(a), int32(b)))
+		case OpDivide:
+			return int64(DivideI(int32(a), int32(b)))
+		case OpDiv:
+			return int64(DivI(int32(a), int32(b)))
+		case OpMod:
+			return int64(ModI(int32(a), int32(b)))
+		}
+	} else {
+		switch op {
+		case OpAdd:
+			return AddInt8(a, b)
+		case OpSubtract:
+			return SubtractInt8(a, b)
+		case OpMultiply:
+			return MultiplyInt8(a, b)
+		case OpDivide:
+			return DivideInt8(a, b)
+		case OpDiv:
+			return DivInt8(a, b)
+		case OpMod:
+			return ModInt8(a, b)
+		}
+	}
+	panic("abap: an operator without an integer form in an integer calculation")
+}
+
+// unaryInt is a function of an integer: ceil( ), floor( ) and trunc( ) give x, frac( ) 0. Only - x and abs( ) can
+// overflow, in int8; an i result is checked by the caller.
+func unaryInt(fn Func, x int64) int64 {
+	switch fn {
+	case FnSign:
+		return int64(cmp.Compare(x, 0))
+	case FnCeil, FnFloor, FnTrunc:
+		return x
+	case FnFrac:
+		return 0
+	case FnAbs:
+		if x >= 0 {
+			return x
+		}
+	}
+	return SubtractInt8(0, x)
+}
+
+// ipowInt is base to the power of n in an integer calculation: 0, 1 and -1 without multiplying (the loop would
+// otherwise run up to 2^31 times), a negative n as 1 divided by the power.
+func ipowInt(ct CalcType, base int64, n int32) int64 {
+	if n == 0 {
+		return 1
+	}
+	if n < 0 && base == 0 {
+		raise(errArithmeticOverflow)
+	}
+	k := int64(n)
+	if k < 0 {
+		k = -k
+	}
+	var v int64
+	switch base {
+	case 0, 1:
+		v = base
+	case -1:
+		v = 1 - 2*(k&1)
+	default:
+		v = base
+		for i := int64(1); i < k; i++ {
+			v = intOp(ct, OpMultiply, v, base)
+		}
+	}
+	if n < 0 {
+		v = intOp(ct, OpDivide, 1, v)
+	}
+	return v
+}
+
+// --- f
+
+// AddF is a + b in an f calculation.
+func AddF(a, b float64) float64 { return floatOp(OpAdd, a, b) }
+
+// SubtractF is a - b in an f calculation.
+func SubtractF(a, b float64) float64 { return floatOp(OpSubtract, a, b) }
+
+// MultiplyF is a * b in an f calculation.
+func MultiplyF(a, b float64) float64 { return floatOp(OpMultiply, a, b) }
+
+// DivideF is a / b in an f calculation.
+func DivideF(a, b float64) float64 { return floatOp(OpDivide, a, b) }
+
+// DivF is a DIV b in an f calculation.
+func DivF(a, b float64) float64 { return floatOp(OpDiv, a, b) }
+
+// ModF is a MOD b in an f calculation.
+func ModF(a, b float64) float64 { return floatOp(OpMod, a, b) }
+
+// PowerF is a ** b in an f calculation.
+func PowerF(a, b float64) float64 { return floatPow(a, b) }
+
+// UnaryF is - x or a numeric or floating point function of x in an f calculation.
+func UnaryF(fn Func, x float64) float64 {
+	if isSpecialFloat(x) {
+		return floatSpecialUnary(fn, x)
+	}
+	switch fn {
+	case FnNegate:
+		return 0 - x
+	case FnAbs:
+		return math.Abs(x)
+	case FnSign, FnCeil, FnFloor, FnTrunc, FnFrac:
+		return floatPart(fn, x)
+	}
+	r := floatFunction(fn, x)
+	switch {
+	case math.IsNaN(r):
+		raise(errArgOutOfDomain)
+	case math.IsInf(r, 0):
+		raise(errArithmeticOverflow)
+	}
+	return r
+}
+
+// IpowF is ipow( base = base exp = n ) in an f calculation: multiplied out, a negative n as 1 divided by the power.
+func IpowF(base float64, n int32) float64 {
+	if n == 0 {
+		return 1
+	}
+	if isSpecialFloat(base) {
+		if math.IsNaN(base) {
+			return base
+		}
+		raise(errArithmeticOverflow)
+	}
+	if n < 0 && base == 0 {
+		raise(errArithmeticOverflow)
+	}
+	k := int64(n)
+	if k < 0 {
+		k = -k
+	}
+	v := base
+	for i := int64(1); i < k; i++ {
+		v = MultiplyF(v, base)
+	}
+	if n < 0 {
+		v = DivideF(1, v)
+	}
+	return v
+}
+
+// --- the result field
+
+// ResultInt8I is the result of an int8 calculation in an i result field: unlike the conversion of an int8 data
+// object, which leaves the lower four bytes, a result outside the range of i raises CX_SY_CONVERSION_OVERFLOW and the
+// field keeps its value.
+func ResultInt8I(v int64) (int32, error) {
+	if v < math.MinInt32 || v > math.MaxInt32 {
+		return 0, errOverflow
+	}
+	return int32(v), nil
+}
+
+// ResultFInt8 is the result of an f calculation in an int8 result field: unlike the conversion of an f data object
+// (its 17-digit form), the exact value, rounded.
+func ResultFInt8(v float64) (int64, error) {
+	if isSpecialFloat(v) {
+		return ConvFInt8(v, TypeF, TypeInt8)
+	}
+	r, ok := exactFloat(v).int64()
+	if !ok {
+		return 0, errOverflow
+	}
+	return r, nil
+}

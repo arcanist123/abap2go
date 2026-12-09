@@ -911,6 +911,17 @@ from the program.
     conversion into a temporary (`CONV`, an operand converted to `i` or `string`, a `p` literal) is
     `abap.Must(abap.ConvIC(...))`. A component of a structure, held in the `[]any` of `abap.Struct`, and a subfield,
     whose type is known at run time only, keep `abap.Move` until typed structures (next decision).
+  - *The arithmetic as built (2026-12-09), for `i`, `int8` and `f`:* each operation is a Go function on the native
+    value of its calculation type (`runtime/go/abap/arith.go`): `abap.AddI(a, b int32) int32` and the other binary
+    operators for `i`, `int8` (`int64`) and `f` (`float64`), `abap.UnaryI(abap.FnAbs, x)` for `-` and the numeric and
+    floating point functions, `abap.IpowI(base, n)`; an exception panics. `abap.Calculate` calls the same functions
+    for these calculation types, so the rules are written once. The compiler finds the calculation type from the
+    types of the operands and the result field; where it is `i`, `int8` or `f` and every operand has its type at
+    build time, it emits the calls, each operand converted by its cell, and moves the result into the field by the
+    cell of the calculation type (`abap.ResultInt8I` and `abap.ResultFInt8` for the two results that do not go
+    through a cell). `x = x + 1` becomes `v_x = abap.AddI(v_x, int32(1))`. An operand that is a subfield, a function
+    or a CASE result, a result field that is a component or a subfield, `round( )`, `rescale( )`, `nmax( )`,
+    `nmin( )`, and the calculation types `p` and `decfloat34` keep `abap.Calculate` for now.
   - *Same results on both paths:* every test case of the rule tables (the TSV files) is run against `abap.Convert`,
     `abap.Calculate` and `abap.Compare`, and end to end against compiled code with static operands; the two must
     agree, including the exception and the value a target is left with after it.

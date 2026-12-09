@@ -15,8 +15,8 @@ func main() {
 		v_c := abap.Initial(abap.TypeC(4)).(string)
 		_ = v_c
 		func() {
-			abap.Compute(&v_i, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-			abap.Compute(&v_i, abap.Binary(abap.OpSubtract, abap.Operand(abap.TypeI, v_i), abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeI, int32(2)), abap.Operand(abap.TypeI, v_i))), abap.TypeI)
+			v_i = abap.AddI(v_i, int32(1))
+			v_i = abap.SubtractI(v_i, abap.MultiplyI(int32(2), v_i))
 			abap.Compute(&v_p, abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeP(8, 2), v_p), abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1)))), abap.TypeP(8, 2))
 			abap.Compute(&v_p, abap.Binary(abap.OpDivide, abap.Operand(abap.TypeP(8, 2), v_p), abap.Operand(abap.TypeI, int32(3))), abap.TypeP(8, 2))
 			sub1T, sub1 := abap.Substring(abap.TypeC(4), v_c, int32(1), int32(2), true)
