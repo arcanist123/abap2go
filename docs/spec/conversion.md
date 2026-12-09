@@ -8,9 +8,9 @@ and Time Fields*, *Time Stamp Fields*); the details below go further than the do
 (sign placement, padding, which text counts as a number).
 
 **Status (2026-11-24): all 16 × 16 cells are specified and implemented**, apart from two rules added later (see
-*Known gaps*), in the Go runtime,
-[`runtime/go/abap/conv.go`](../../runtime/go/abap/conv.go), one implementation per cell for static and generic
-operands (`abap.Convert`). The test cases are
+*Known gaps*), in the Go runtime, [`runtime/go/abap/conv.go`](../../runtime/go/abap/conv.go), one Go function per
+cell (`abap.Conv<source><target>`), which compiled code calls for a static move and `abap.Convert` dispatches to for
+generic operands. The test cases are
 [`testdata/conversion.tsv`](../../runtime/go/abap/testdata/conversion.tsv) (7,453 cells, chosen at the edges of
 each rule), [`testdata/conversion_random.tsv`](../../runtime/go/abap/testdata/conversion_random.tsv) (4,275
 cells from random values), [`testdata/conversion_edges.tsv`](../../runtime/go/abap/testdata/conversion_edges.tsv)

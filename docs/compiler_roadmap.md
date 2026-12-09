@@ -196,7 +196,10 @@ and the ABAP compiler.
    1. [ ] **elementary static operands**: each conversion cell a Go function of its own that `abap.Convert` dispatches
       to, the compiler calling it directly for a static move; the calculation and comparison types fixed at build
       time; `i`, `int8` and `f` arithmetic as native Go operations with their overflow checks, `p` and the decimal
-      floating point types as direct calls of their arithmetic. Every cell of milestone 1 passes on both paths
+      floating point types as direct calls of their arithmetic. Every cell of milestone 1 passes on both paths.
+      Done (2026-12-09): the conversion cells as Go functions (`abap.Conv<source><target>`), called directly for a
+      static move into a variable, `CONV` of a data object and the other conversions of a static operand. Open:
+      arithmetic, comparisons, the measurement
    2. [ ] **typed structures**: a Go struct per structured type in compiled code, tables of Go rows, the structure
       operations of today emitted component by component; the generic path keeps `abap.Struct`
    3. [ ] **the value model** on that basis: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed

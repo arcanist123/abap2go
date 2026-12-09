@@ -17,7 +17,7 @@ func main() {
 		v_b := abap.Initial(abap.TypeString).(string)
 		_ = v_b
 		func() {
-			abap.Move(&v_a, abap.TypeC(1), lit1, abap.TypeString)
+			abap.To(&v_a).Set(abap.ConvTextString(lit1, abap.TypeC(1), abap.TypeString))
 			list.NewBlock()
 			v_b = v_a
 			list.Write(v_b, false)

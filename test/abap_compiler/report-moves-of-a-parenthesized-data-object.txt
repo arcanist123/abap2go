@@ -13,7 +13,7 @@ func main() {
 		v_b := abap.Initial(abap.TypeI).(int32)
 		_ = v_b
 		func() {
-			abap.Move(&v_a, abap.TypeI, v_b, abap.TypeString)
+			abap.To(&v_a).Set(abap.ConvIntString(int64(v_b), abap.TypeI, abap.TypeString))
 			v_b = int32(7)
 		}()
 		list.End()

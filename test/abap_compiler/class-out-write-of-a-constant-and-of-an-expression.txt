@@ -17,9 +17,9 @@ func main() {
 		v_s := abap.Initial(abap.TypeString).(string)
 		_ = v_s
 		func() {
-			out.Write(abap.MustConvert[string](abap.TypeC(1), lit1, abap.TypeString), "")
+			out.Write(abap.Must(abap.ConvTextString(lit1, abap.TypeC(1), abap.TypeString)), "")
 			out.Write(lit2, "")
-			out.Write(abap.MustConvert[string](abap.TypeI, int32(1), abap.TypeString), abap.MustJoin(v_s, v_s))
+			out.Write(abap.Must(abap.ConvIntString(int64(int32(1)), abap.TypeI, abap.TypeString)), abap.MustJoin(v_s, v_s))
 		}()
 	})
 }

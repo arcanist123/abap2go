@@ -35,7 +35,7 @@ func main() {
 			v_i = int32(-5)
 			v_i = session.Sy.Index
 			v_c = lit3
-			v_p = abap.MustConvert[abap.Packed](abap.TypeString, lit4, abap.TypeP(8, 0))
+			v_p = abap.Must(abap.ConvTextP(lit4, abap.TypeString, abap.TypeP(8, 0)))
 			list.Write(v_a, false)
 		}()
 		list.End()

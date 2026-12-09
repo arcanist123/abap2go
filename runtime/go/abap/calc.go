@@ -78,19 +78,11 @@ type Expr interface {
 }
 
 // Operand is a data object or literal of type t holding v (in its Go representation).
-func Operand(t Type, v any) Expr { return operand{t: t, v: textOperand(t, v)} }
+func Operand(t Type, v any) Expr { return operand{t: t, v: v} }
 
 // GenericOperand is a field symbol or parameter of a generic type, holding v of type t at run time. It counts like
 // Operand, except that an inline declaration then declares decfloat34.
-func GenericOperand(t Type, v any) Expr { return operand{t: t, v: textOperand(t, v), generic: true} }
-
-// textOperand is a text operand as UTF-8: the calculation reads it as a number (see text.go).
-func textOperand(t Type, v any) any {
-	if isText(t.Kind) {
-		return ToUTF8(v.(string))
-	}
-	return v
-}
+func GenericOperand(t Type, v any) Expr { return operand{t: t, v: v, generic: true} }
 
 // Binary is l op r.
 func Binary(op Op, l, r Expr) Expr {
@@ -165,7 +157,7 @@ func Tanh(x Expr) Expr { return unary{fn: fnTanh, x: x} }
 func Ipow(base, exp Expr) Expr { return ipow{base: base, exp: exp} }
 
 // Calculate is result = e. for a result field of type dst: the value to store in it.
-func Calculate(e Expr, dst Type) (any, error) { return textResult(dst)(calculate(e, dst)) }
+func Calculate(e Expr, dst Type) (any, error) { return calculate(e, dst) }
 
 // CalculateExact is EXACT dst( e ), the lossless calculation: e is calculated in decfloat34 whatever its operands,
 // any rounding of an operation raises CX_SY_CONVERSION_ROUNDING, and the result goes into dst as EXACT of a
@@ -193,16 +185,6 @@ func CalculateExact(e Expr, dst Type) (any, error) {
 		return nil, errRounding
 	}
 	return r, nil
-}
-
-// textResult turns a result for a text field into ABAP text; the calculation writes UTF-8 (see text.go).
-func textResult(dst Type) func(r any, err error) (any, error) {
-	return func(r any, err error) (any, error) {
-		if r != nil && isText(dst.Kind) {
-			return FromUTF8(r.(string)), err
-		}
-		return r, err
-	}
 }
 
 // MustCalculate is Calculate for generated code: an error panics.
@@ -435,11 +417,7 @@ func (o operand) eval(c *calc) num {
 		d := mustConvert(o.t, o.v, TypeDecfloat34).(Decfloat).decimal()
 		if c.exact && !d.special() {
 			// EXACT: an operand that does not convert raises at once, a rounded one is noted (see CalculateExact)
-			v := o.v
-			if isText(o.t.Kind) {
-				v = FromUTF8(v.(string)) // the calculation reads text as UTF-8, ConvertExact as ABAP text
-			}
-			if _, err := ConvertExact(o.t, v, TypeDecfloat34); err == errRounding {
+			if _, err := ConvertExact(o.t, o.v, TypeDecfloat34); err == errRounding {
 				c.lost = true
 			} else if err != nil {
 				raise(err)
@@ -454,7 +432,7 @@ func (o operand) eval(c *calc) num {
 }
 
 func mustConvert(src Type, v any, dst Type) any {
-	r, err := convert8(src, v, dst)
+	r, err := Convert(src, v, dst)
 	if err != nil {
 		raise(err)
 	}
@@ -466,7 +444,7 @@ func mustConvert(src Type, v any, dst Type) any {
 func pOperand(t Type, v any) decimal {
 	switch t.Kind {
 	case KindC, KindN, KindString:
-		d, ok := parseNumber(v.(string), false)
+		d, ok := parseNumber(ToUTF8(v.(string)), false)
 		if !ok {
 			raise(errNoNumber)
 		}
@@ -1064,13 +1042,21 @@ func integral(d decimal) decimal {
 func pResult(d decimal, dst Type) (any, error) {
 	switch dst.Kind {
 	case KindString:
-		return pToString(d)
+		return textOf(pToString(d))
 	case KindC:
-		return pToC(d, dst.Length)
+		return textOf(pToC(d, dst.Length))
 	}
 	r, err := fromPacked(d, dst)
 	if err == errOverflow {
 		err = errArithmeticOverflow
+	}
+	return r, err
+}
+
+// textOf is a text result in UTF-8 as ABAP text.
+func textOf(r any, err error) (any, error) {
+	if r != nil {
+		r = FromUTF8(r.(string))
 	}
 	return r, err
 }

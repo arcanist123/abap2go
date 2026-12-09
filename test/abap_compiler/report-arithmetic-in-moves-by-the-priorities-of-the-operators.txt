@@ -51,7 +51,7 @@ func main() {
 			sub2T, sub2 := abap.Substring(abap.TypeC(4), v_c, 0, int32(1), true)
 			_, _ = sub2T, sub2
 			abap.Compute(&v_i, abap.Binary(abap.OpMultiply, abap.Operand(sub1T, sub1), abap.Operand(sub2T, sub2)), abap.TypeI)
-			abap.Compute(&v_i8, abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeP(8, 0), abap.MustConvert[abap.Packed](abap.TypeString, lit4, abap.TypeP(8, 0))), abap.Operand(abap.TypeI, v_j)), abap.TypeInt8)
+			abap.Compute(&v_i8, abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeP(8, 0), abap.Must(abap.ConvTextP(lit4, abap.TypeString, abap.TypeP(8, 0)))), abap.Operand(abap.TypeI, v_j)), abap.TypeInt8)
 			abap.Compute(&v_i, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_j), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
 			abap.Compute(&v_p, abap.Binary(abap.OpMultiply, abap.Binary(abap.OpDivide, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_j), abap.Operand(abap.TypeI, int32(1))), abap.Binary(abap.OpSubtract, abap.Operand(abap.TypeI, v_j), abap.Operand(abap.TypeI, int32(1)))), abap.Operand(abap.TypeI, int32(2))), abap.TypeP(8, 2))
 			abap.Compute(&v_i, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, session.Sy.Index), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)

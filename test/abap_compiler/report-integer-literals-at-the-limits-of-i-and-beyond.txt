@@ -17,21 +17,21 @@ func main() {
 		list := abap.NewList(0)
 		v_a := abap.MustStart[int64](abap.TypeI, int32(2147483647), abap.TypeInt8)
 		_ = v_a
-		v_b := abap.MustStart[int64](abap.TypeP(8, 0), abap.MustConvert[abap.Packed](abap.TypeString, lit1, abap.TypeP(8, 0)), abap.TypeInt8)
+		v_b := abap.MustStart[int64](abap.TypeP(8, 0), abap.Must(abap.ConvTextP(lit1, abap.TypeString, abap.TypeP(8, 0))), abap.TypeInt8)
 		_ = v_b
 		v_c := abap.MustStart[int64](abap.TypeI, int32(-2147483648), abap.TypeInt8)
 		_ = v_c
-		v_d := abap.MustStart[int64](abap.TypeP(8, 0), abap.MustConvert[abap.Packed](abap.TypeString, lit2, abap.TypeP(8, 0)), abap.TypeInt8)
+		v_d := abap.MustStart[int64](abap.TypeP(8, 0), abap.Must(abap.ConvTextP(lit2, abap.TypeString, abap.TypeP(8, 0))), abap.TypeInt8)
 		_ = v_d
-		v_e := abap.MustConvert[abap.Packed](abap.TypeString, lit3, abap.TypeP(16, 0))
+		v_e := abap.Must(abap.ConvTextP(lit3, abap.TypeString, abap.TypeP(16, 0)))
 		_ = v_e
-		v_f := abap.MustStart[abap.Packed](abap.TypeP(8, 0), abap.MustConvert[abap.Packed](abap.TypeString, lit4, abap.TypeP(8, 0)), abap.TypeP(16, 0))
+		v_f := abap.MustStart[abap.Packed](abap.TypeP(8, 0), abap.Must(abap.ConvTextP(lit4, abap.TypeString, abap.TypeP(8, 0))), abap.TypeP(16, 0))
 		_ = v_f
 		v_g := int32(7)
 		_ = v_g
 		v_h := int32(0)
 		_ = v_h
-		v_k := abap.MustConvert[abap.Packed](abap.TypeString, lit1, abap.TypeP(8, 0))
+		v_k := abap.Must(abap.ConvTextP(lit1, abap.TypeString, abap.TypeP(8, 0)))
 		_ = v_k
 		func() {
 		}()

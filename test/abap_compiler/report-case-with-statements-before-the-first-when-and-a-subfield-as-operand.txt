@@ -39,7 +39,7 @@ func main() {
 			sub3T, sub3 := abap.Substring(abap.TypeC(3), v_c, 0, int32(2), true)
 			_, _ = sub3T, sub3
 			sub3Off, sub3Len := int32(0), int32(int32(2))
-			abap.Move(&v_d, abap.TypeC(3), v_c, abap.TypeString)
+			abap.To(&v_d).Set(abap.ConvTextString(v_c, abap.TypeC(3), abap.TypeString))
 			sub3T, sub3 = abap.Substring(abap.TypeC(3), v_c, sub3Off, sub3Len, true)
 			if (abap.MustCompare(sub3T, sub3, abap.TypeString, lit5) == 0) {
 			}

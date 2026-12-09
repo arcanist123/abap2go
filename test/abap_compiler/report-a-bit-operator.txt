@@ -15,7 +15,7 @@ func main() {
 			bo2 := v_x
 			bn3 := abap.BitLength(bo1, bo2)
 			bx3 := abap.BitAnd(abap.BitPad(bo1, bn3), abap.BitPad(bo2, bn3))
-			abap.Move(&v_x, abap.TypeXString, bx3, abap.TypeX(1))
+			abap.To(&v_x).Set(abap.ConvBytesX(bx3, abap.TypeXString, abap.TypeX(1)))
 		}()
 		list.End()
 	})

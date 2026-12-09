@@ -22,7 +22,7 @@ func main() {
 			v_i = int32(3)
 			abap.Compute(&v_r, abap.Binary(abap.OpAdd, abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(2))), abap.Abs(abap.Operand(abap.TypeI, v_i))), abap.TypeI)
 			if (abap.MustCompare(abap.TypeI, v_r, abap.TypeI, int32(5)) > 0) {
-				out.Write(abap.MustConvert[string](abap.TypeI, v_r, abap.TypeString), "")
+				out.Write(abap.Must(abap.ConvIntString(int64(v_r), abap.TypeI, abap.TypeString)), "")
 			} else {
 				return
 			}
@@ -35,7 +35,7 @@ func main() {
 					if !(abap.MustCompare(abap.TypeI, session.Sy.Index, abap.TypeI, int32(1)) > 0) {
 						continue loop1
 					}
-					out.Write(abap.MustConvert[string](abap.TypeI, session.Sy.Index, abap.TypeString), "")
+					out.Write(abap.Must(abap.ConvIntString(int64(session.Sy.Index), abap.TypeI, abap.TypeString)), "")
 				}
 				session.Sy.Index = saved
 			}
@@ -45,14 +45,14 @@ func main() {
 			}, [][]string{{"CX_SY_ZERODIVIDE"}}, func(k int, x *abap.Exception) string {
 				switch k {
 				case 0:
-					out.Write(abap.MustConvert[string](abap.TypeC(4), lit1, abap.TypeString), "")
+					out.Write(abap.Must(abap.ConvTextString(lit1, abap.TypeC(4), abap.TypeString)), "")
 				}
 				return ""
 			}, nil)
 			if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(4)) == 0) {
 				return
 			}
-			out.Write(abap.MustConvert[string](abap.TypeC(11), lit2, abap.TypeString), "")
+			out.Write(abap.Must(abap.ConvTextString(lit2, abap.TypeC(11), abap.TypeString)), "")
 		}()
 	})
 }

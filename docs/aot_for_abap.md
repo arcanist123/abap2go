@@ -901,6 +901,16 @@ from the program.
        `f` compile to native Go operations with overflow checks, `p` and `decfloat34` to direct calls of their
        arithmetic, and the result goes into its field through the conversion cell;
     4. comparisons choose their comparison type at build time in the same way.
+  - *The cells as built (2026-12-09):* a cell is `abap.Conv<source><target>(v, from, to) (T, error)`
+    (`runtime/go/abap/conv.go`), on the Go value of the source and with both types, from which it reads only what
+    the rule needs (the decimals of a `p`, the length of the target, `c` or `string`). The sources come in the
+    families of the conversion table whose rules they share: `Text` (`c`, `string`), `N`, `D`, `T`, `Bytes` (`x`,
+    `xstring`), `Int` (`i`, `int8`, `b`, `s` as an `int64`), `P`, `F`, `Decfloat`, `Utclong`; the targets are the 16
+    elementary kinds. An exception that leaves a value in the target comes wrapped (`left`), so the target after an
+    exception is part of the cell. A static move into a variable is `abap.To(&v).Set(abap.ConvIC(...))`; a
+    conversion into a temporary (`CONV`, an operand converted to `i` or `string`, a `p` literal) is
+    `abap.Must(abap.ConvIC(...))`. A component of a structure, held in the `[]any` of `abap.Struct`, and a subfield,
+    whose type is known at run time only, keep `abap.Move` until typed structures (next decision).
   - *Same results on both paths:* every test case of the rule tables (the TSV files) is run against `abap.Convert`,
     `abap.Calculate` and `abap.Compare`, and end to end against compiled code with static operands; the two must
     agree, including the exception and the value a target is left with after it.

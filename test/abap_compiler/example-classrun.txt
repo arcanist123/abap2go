@@ -16,8 +16,8 @@ func main() {
 		out := abap.NewConsole()
 		_ = out
 		func() {
-			out.Write(abap.MustConvert[string](abap.TypeC(13), lit1, abap.TypeString), "")
-			out.Write(lit2, abap.MustConvert[string](abap.TypeC(6), lit3, abap.TypeString))
+			out.Write(abap.Must(abap.ConvTextString(lit1, abap.TypeC(13), abap.TypeString)), "")
+			out.Write(lit2, abap.Must(abap.ConvTextString(lit3, abap.TypeC(6), abap.TypeString)))
 		}()
 	})
 }
