@@ -1,12 +1,25 @@
-# Storage: how each elementary kind is held
+# Storage: how each kind of data object is held
 
-Part of the rule-table specification ([compiler_history.md](../compiler_history.md), milestone 1, "The memory
-layout"): for each of the 16 elementary kinds the Go representation, its size, the lengths and values it can have, the
-initial value and the invariants every operation keeps; and the same for structures (below, "Structures"). Why values are native values and text is UTF-16 is decided in
+Part of the rule-table specification: for each of the 16 elementary kinds the Go representation, its size, the
+lengths and values it can have, the initial value and the invariants every operation keeps ([compiler_history.md](../compiler_history.md),
+milestone 1, "The memory layout"); and the same for structures, the three kinds of internal table with their primary
+and secondary keys, field symbols and data references ([compiler_roadmap.md](../compiler_roadmap.md), milestone 2,
+"The memory layout"). Why values are native values and text is UTF-16 is decided in
 [aot_for_abap.md](../aot_for_abap.md), "Storage".
 
-**Status (2026-11-28): implemented**, the special values included. [`runtime/go/abap/types.go`](../../runtime/go/abap/types.go) holds the types and initial values,
-[`invariants.go`](../../runtime/go/abap/invariants.go) the check (see *The check*).
+**Status.** The elementary kinds (2026-11-28): implemented, the special values included.
+[`runtime/go/abap/types.go`](../../runtime/go/abap/types.go) holds the types and initial values,
+[`invariants.go`](../../runtime/go/abap/invariants.go) the check (see *The check*). Structures and tables as the
+bootstrap subset needs them (2026-12-05): implemented in [`structure.go`](../../runtime/go/abap/structure.go) and
+[`table.go`](../../runtime/go/abap/table.go). The rest of *Structures*, *Internal tables* and *Field symbols and data
+references* (specified 2026-12-09, milestone 2 step 2): not implemented yet; each section says what changes.
+
+**Compiled code takes the static path** (decided 2026-12-09, [aot_for_abap.md](../aot_for_abap.md), "Typed
+structures in compiled code"): there a structure becomes a Go struct generated for its type and a table a table of
+those, and field symbols and references typed Go pointers into them. The sections below describe the representation
+of the runtime's generic path (`abap.Struct`, `abap.Table`, `abap.Ref`), which stays. Their compiled form, and with
+it what *Field symbols and data references* says about places of type `any`, is revised with step 2.2 of the
+milestone; the rules (what stays where, what a row is, when an index is stale) hold for both.
 
 ## Types
 
@@ -133,6 +146,28 @@ fits into the padding of the struct, so its size stays 32 bytes. There are no ot
 0001-01-01 00:00:00 on ABAP's calendar ([conversion.md](conversion.md), "d and t"). The largest is
 9999-12-31 23:59:59.9999999.
 
+## Storage that stays
+
+Milestone 2 brings field symbols and data references, which point at a data object, a component of one or a row of a
+table (below, *Field symbols and data references*). So that what they point at stays the same, the storage of a
+data object is **never replaced while it lives; it is written into**:
+
+- An elementary value is immutable and lives in a place of its own: a Go variable, the element of a `Struct`, or the
+  cell of a table row (below). An operation writes a new value into that place.
+- A structure is a `Struct`, a slice whose array is the structure's storage for as long as the data object lives. A
+  move into a structure writes component by component into that array, a nested structure into its own array and a
+  table component as a move into that table. Nothing assigns a new slice to a structure that exists.
+- A table is a `*Table` for as long as the data object lives. A move into a table replaces its rows, not the
+  pointer.
+
+No two data objects share storage, as before: a move copies the source into the target, and so do reading a row into
+a work area and putting a work area into a table. Only a field symbol or a data reference reaches the storage of
+another data object.
+
+What changes: today a move into a structure or a table assigns a copy (`abap.CopyStruct`, `abap.CopyTable`) to the
+variable. It becomes a move into the existing storage (`abap.MoveStruct(dst, src)`, `abap.MoveTable(dst, src)`),
+which also needs no allocation where the target already has its arrays.
+
 ## Structures
 
 A structured type (2026-12-05, the structures of [tables.md](tables.md)) is an `abap.Type` of kind `KindStruct`
@@ -140,26 +175,232 @@ whose `Struct` lists its components in order, each with its name, lower case, an
 0. A value is an `abap.Struct`, a Go slice with the value of each component at its position, in that component's
 representation. Its initial value has every component initial.
 
-Unlike the elementary values, a `Struct` is changed in place: a move to a component writes its element. So no two
-data objects share one: a move between structures copies the source (`abap.CopyStruct`), and a move is allowed only
-between compatible types, the same component types in the same order (`abap.Compatible`; the names do not count).
-There is no byte layout, as for the elementary kinds ([aot_for_abap.md](../aot_for_abap.md), "Storage"): what
-depends on one, moves between structures of other types included, is not compiled.
+**Nested and deep structures.** A component of a structured type holds a `Struct` of its own, a component of a table
+type a `*Table`, a component of a reference type an `abap.Ref`. The classes the conversion and comparison rules use
+follow from the type, recursively through the nested structures:
+
+- *flat*: no component of type `string`, `xstring`, a table type or a reference type, at any depth; otherwise *deep*
+- *character-like flat*: flat, and every elementary component of type `c`, `n`, `d` or `t`
+
+**Included components.** `INCLUDE TYPE | STRUCTURE`, with or without `RENAMING WITH SUFFIX`, adds the components of
+the included structure as components of their own, at its place, with the suffix appended to their names; a dictionary
+structure with an `.INCLUDE` is typed the same way. Their storage is that of any component. `AS name` adds a *group*:
+`StructType.Groups` lists each with its name, the position of its first component and the number of its components.
+A group has no storage: `s-name` is a view of the components it spans, a structure of the included type. Reading it
+copies them, writing it writes them, and a field symbol or a reference to it points at the span (below). Groups do not
+count for the components, for compatibility or for the fragment view.
+
+**Compatibility.** A move is allowed between compatible types, the same component types in the same order
+(`abap.Compatible`; the names and the groups do not count). Moves between flat structures by their fragment views, and
+between a flat structure and an elementary field, are rules of [conversion.md](conversion.md) (step 3 of milestone 2):
+the fragment view is worked out from the types, so the values stay as above, with no byte layout
+([aot_for_abap.md](../aot_for_abap.md), "Storage").
+
+**Bytes in ABAP.** A structure has a length in bytes, with the alignment gaps of its components, only as far as
+`DESCRIBE FIELD … LENGTH` and the fragment views need it. Both are worked out from the type: no value is held in it.
+The alignment rules are specified with `DESCRIBE FIELD` of structures ([describe.md](describe.md), step 10).
+
+What changes: the groups, and moves that write in place (*Storage that stays*).
 
 ## Internal tables
 
-A table type (2026-12-05, the internal tables of [tables.md](tables.md)) is an `abap.Type` of kind `KindTable` whose
-`Table` gives the row type, whether the table is sorted and, for a sorted table, its primary key: the positions of
-the key components in the structured row, in the order of the key definition, and whether the key is unique. A
-standard table has the empty key. Length and decimals are 0. A value is an `*abap.Table`, its rows in a Go slice in
-the order the table holds them, each in the representation of the row type; the initial value has no row.
+### The table type
 
-A `Table` is changed in place by the table statements (`runtime/go/abap/table.go`), so, as for a `Struct`, no two
-data objects share one: a move copies it (`abap.CopyTable`), and so do reading a row into a work area and putting a
-work area into the table. A table component of a structure is copied with the structure. Two table types are
-compatible when they are of the same kind with the same key and compatible row types. A sorted table finds a key by
-binary search over its rows; an `i` component compares by its value, a text component by its UTF-16 code units,
-which the big-endian storage orders as Go orders strings.
+A table type is an `abap.Type` of kind `KindTable` whose `Table` (`abap.TableType`) gives:
+
+- the **table kind**: standard, sorted or hashed
+- the **row type**: any type of a data object, elementary, structured or a table type
+- the **primary key**: an `abap.Key`
+- the **secondary keys**: up to 15 `abap.Key`, in the order of their declaration
+- the **initial size** of `INITIAL SIZE`, 0 without it. It has no effect on the rows; `DESCRIBE TABLE … OCCURS`
+  gives it.
+
+Length and decimals are 0. A key (`abap.Key`) is:
+
+- its **name**: `primary_key` for the primary key, else the name of the secondary key, lower case, and the alias name
+  of the primary key, if any
+- its **access**: sorted or hashed; none for the primary key of a standard table, which is never optimised
+- whether it is **unique**
+- its **components**, in the order of the key definition, each a path of component positions from the row: `s-a-b`
+  as the positions of `a` in the row and of `b` in `a`. `table_line` is the one component with the empty path. The
+  **empty key** has no component.
+
+The rules every table type keeps (*The check*):
+- The primary key of a standard table has no access and is not unique; it may be empty. That of a sorted table is
+  sorted, that of a hashed table hashed and unique; neither is empty.
+- A secondary key is sorted or hashed, a hashed one unique; it is not empty; its name is none of the other keys' and
+  not `primary_key`.
+- A key component is not of a table type, nor a structure with a table component; no component is in a key twice.
+
+**The default key** is resolved to its components when the type is built: the dump resolves it, and so does the
+lowering for `DATA … TYPE STANDARD TABLE OF …` without a key addition, which has the standard key (milestone2_plan.md,
+"What the dump lacks"). Per the keyword documentation (`abenitab_standard_key`):
+- a structured row: every elementary component of type `c`, `n`, `d`, `t`, `string`, `x` or `xstring`, at any depth
+  of the nested structures, in their order; none of them gives the empty key
+- an elementary row or a row of a reference type: `table_line`
+- a row of a table type: the empty key
+
+An empty default key of a sorted or hashed table is no type a data object can have. A type keeps no mark that its key
+was the default key: two types whose keys have the same components are the same.
+
+**Compatibility.** Two table types are compatible when they are of the same kind, with compatible row types and keys
+of the same access, uniqueness and components, the secondary keys included in their order. Whether the key names
+count is a rule of the moves of tables ([conversion.md](conversion.md), step 4); the storage does not depend on it.
+
+**Ranges tables** (`TYPE RANGE OF`) are standard tables of a row `sign` (`c LENGTH 1`), `option` (`c LENGTH 2`),
+`low` and `high` (the type given), with the standard key: nothing of their own.
+
+### The value
+
+A value is an `*abap.Table`:
+
+| Field | What it holds |
+|---|---|
+| rows | `[]*abap.Row`, the rows in the order of the primary index (standard and sorted tables) or of the table (hashed tables), below |
+| hash | for a hashed table, a Go map from the *encoded key* (below) of each row to its row |
+| secondary | one index per secondary key of the type, in their order (below) |
+| next | the insertion number the next inserted row gets |
+| loops | the `LOOP`s running over the table, each with the position of its current row |
+
+and a row (`abap.Row`) is:
+
+| Field | What it holds |
+|---|---|
+| value | the row, in the representation of the row type |
+| number | its insertion number: the rows in the order they came into the table |
+| table | the table it is a row of; nil once the row is deleted |
+
+The initial value is a `Table` with no row and every index empty.
+
+**The order of the rows.** A standard table holds its rows in the order of its index, which the statements give
+them. A sorted table holds them in the order of its primary key, ascending, component by component; rows with an
+equal key under a non-unique key are in the order the statements give them ([tables.md](tables.md), `INSERT`;
+`abenitab_key_secondary_duplicates`). A hashed table holds them in the order they were inserted, or in the order of
+its last `SORT`; a row inserted later goes to the end, also after a `DELETE` of a row of the same key and after a
+`SORT`; `MODIFY` and `COLLECT` into an existing row leave the row in its place; a move into a hashed table, and from
+one into an index table, keeps the order of the source ([milestone2_plan.md](../milestone2_plan.md), "What the runtime
+lacks"). This order is the one a `LOOP` without `USING KEY` runs through, so a hashed table keeps a list and not only
+a map.
+
+**Rows stay where they are.** A row is one `Row` for as long as it is in the table, so that a field symbol or a
+reference to it stays on it:
+- `MODIFY`, `COLLECT`, a write through a field symbol or a reference, and every statement that changes a row write
+  into its value (*Storage that stays*), never put a new `Row` in its place.
+- `SORT`, `INSERT … INDEX` and `DELETE` of other rows move `Row` pointers in the list; the rows themselves stay.
+- `DELETE` takes the row out of the list and every index and sets its table to nil. So do `CLEAR`, `FREE` and a move
+  into the table for every row the table held.
+
+**Comparing keys.** The keys of two rows, or of a row and the values of a search, compare component by component in
+the order of the key definition, each component as two operands of its type compare
+([comparison.md](comparison.md)): a `c` by its code units, all of them, `n`, `d` and `t` the same way, a `string`
+and an `xstring` by their units with the shorter first where one is a prefix of the other, `x` by its bytes, the
+numeric kinds by their values. `table_line` compares the whole row. Today only `i`, `string` and `c` components
+compare.
+
+**The encoded key** of a hash index is the key's components in the order of the key definition, each encoded so that
+two values of the type have the same encoding exactly when they compare as equal. For every kind but `f`,
+`decfloat16` and `decfloat34` that is the Go value as it is held, a `string` and an `xstring` with their length in
+front. For `f` and the decimal floating point types (+0 and -0, the scale of 1.0 and 1.00, NaN) it is open whether
+a hash key compares by value or by representation; step 4 settles it by cells before a hash key of those kinds is
+compiled.
+
+**Secondary indexes.** Per secondary key the table keeps an index of all its rows:
+- a sorted key: the rows in the order of the key, `[]*abap.Row`, found by binary search. Rows with an equal key are in
+  the order of `abenitab_key_secondary_duplicates`: in single inserts, the last inserted first (by the row's
+  insertion number); in block operations, the order of the source.
+- a hashed key: a Go map from the encoded key to the row, and the rows in the order they were inserted into the
+  table; `SORT` does not change this order.
+
+An index is **up to date** or **stale**, per the keyword documentation (`abenitab_key_secondary_update`):
+- A unique key is updated by every insert and delete as part of the statement (direct update), so a duplicate is found
+  then.
+- A non-unique key is marked stale by inserts and deletes, and by writes into its key components through `MODIFY`, a
+  field symbol or a reference; it is brought up to date when the key is next used explicitly (`USING KEY`, `WITH
+  [TABLE] KEY name`, `KEY name`) (lazy update).
+- A unique key whose components were written through a field symbol or a reference is marked stale and brought up to
+  date at the next access to the table, where a duplicate raises the runtime error (delayed update). `MODIFY` updates
+  it directly.
+
+Which access brings a delayed index up to date, and so where a duplicate shows, is specified with its cells in step 7.
+
+**The `LOOP`s over a table.** A table knows the loops running over it, each with the position of its current row in
+the order it runs through, so that an insert or a delete before the current row moves the position as
+`abenitab_loop_change` says, and so that replacing the whole table inside a loop can raise `TABLE_FREE_IN_LOOP`. A
+loop registers when it starts and is removed when it ends, also by `EXIT`, `RETURN` or an exception.
+
+**Costs.** Every row is a heap allocation of its own (the `Row`), on top of what its value needs. `DELETE` of one row
+moves the pointers behind it in the list and in every sorted index, as `DELETE INDEX` does today for a standard table;
+in a hashed table it also finds the row's position in the list. Should a program show these costs, the list can become
+a structure with cheaper deletes without changing any value.
+
+What changes: `abap.TableType` today has a sorted flag, a uniqueness flag and the key positions of a structured row;
+`abap.Table` holds the row values directly. Both take the form above: the table kinds, keys with paths and names,
+`table_line`, secondary keys and their indexes, the `Row` cells and the loop positions.
+
+## Field symbols and data references
+
+**Types.** A data reference type is an `abap.Type` of kind `KindRef` whose `Ref` is the referenced type, a complete
+type of the above (milestone 2 has no generic types); length and decimals are 0. A field symbol is no type: it is a
+variable of the compiled code with the static type of its declaration, which the dump gives with the field symbol.
+
+**Values.** A data reference and a field symbol hold the same value, an `abap.Ref`:
+
+| Field | What it holds |
+|---|---|
+| place | a pointer to the place of the data object pointed at (`*any`); nil for the initial reference and an unassigned field symbol |
+| row | the table row the place lies in, the row itself or a component of it; nil outside a table |
+| path | the component positions from the row to the place, empty for the row itself |
+| span | for a group (`INCLUDE … AS name`), the first component and the number of components it spans in the structure at the place; else none |
+| constant | the place is a constant, which a write through the reference must not change |
+
+The initial value is the `Ref` with no place. A field symbol is unassigned exactly when it holds that value.
+
+**Places.** What a field symbol or a reference can point at has a place of type `any`:
+- an element of a `Struct`, for a component, at any depth
+- the value of a `Row`, for a row of a table, and the elements of its `Struct` for its components
+- a variable of the program: a variable whose place is taken anywhere in the program (`ASSIGN`, `REF #( )`, `DATA( )`
+  of a reference to it) is held as a Go variable of type `any`; the compiler finds them from the source, as every
+  field symbol and reference names its target statically in milestone 2. Every other variable stays a variable of its
+  native Go type, so a program pays for this only where it uses it.
+
+A place holding a structure or a table holds its `Struct` or its `*Table`, which stay its storage (*Storage that
+stays*): a write through the reference writes into them. A place holding an elementary value gets the new value.
+
+**What they point at.**
+- A field symbol is assigned and a reference is bound when the place is not nil and the row, if any, is still in its
+  table. `IS ASSIGNED` and `IS BOUND` test this.
+- A reference with a place is not initial, also when its row was deleted: `IS NOT INITIAL` tests the place only
+  (`abenlogexp_bound`).
+- A move of a reference, and `ASSIGN <fs1> TO <fs2>`, copy the `Ref`: both point at the same place.
+- After a `DELETE` of the row, or `CLEAR`, `FREE` or a move into its table, the row's table is nil: the field symbol
+  is unassigned and the reference not bound (`abapdelete_itab`). After `SORT`, `INSERT` and `DELETE` of other rows,
+  and `MODIFY` of the row, they point at the same row with its current value.
+- The variables of `START-OF-SELECTION` live as long as the program, so in milestone 2 only rows stop existing. Stack
+  references to the variables of procedures come with the milestone that compiles procedures.
+
+**Writes through a reference.** A write into a place in a row goes through the row and the path, so that the table
+keeps its invariants:
+- into a component of the primary key of a sorted or hashed table: refused, as the key is read-only
+  (`abenitab_key_primary`); also for `table_line` of such a table
+- into a component of a secondary key: the index is marked stale, a unique one for the delayed update
+- into a constant: refused
+
+How a refused write ends (a runtime error, or a refusal at build time where the target is known statically) is
+specified with its cells in step 5.
+
+What changes: the kind `KindRef`, `abap.Ref`, the variables held as `any`.
+
+## Open, settled by cells
+
+These depend on what ABAP does and are settled by the cells of the step named, before what depends on them is
+compiled:
+- whether a hash key of type `f`, `decfloat16` or `decfloat34` compares by value or by representation (step 4)
+- the order of rows with an equal sorted key after block operations into a table that already has such rows, for the
+  primary and for secondary keys (steps 4 and 7)
+- that a field symbol on a row follows the row through `SORT` (step 5); expected, as rows stay where they are
+- how a refused write through a field symbol or a reference ends (step 5)
+- which access brings a delayed secondary index up to date (step 7)
+- the byte length of structures with their alignment (step 10)
 
 ## The check
 
@@ -176,8 +417,12 @@ representation of its type or breaks an invariant above:
 | `f` | a NaN is one of the two |
 | `decfloat16`, `decfloat34` | the coefficient and the exponent within the format |
 | `utclong` | 0 to the largest value |
-| structure | components, each with a name of its own and a type of a data object; a value per component, each checked by its type |
-| table | a row type of a data object; a sorted table with a key of distinct components of type `i`, `string` or `c` of its structured row, a standard table with none; each row checked by the row type, a sorted table's rows in the order of the key, no two equal keys for a unique key |
+| structure | components, each with a name of its own and a type of a data object; groups within the components, each with a name of its own; a value per component, each checked by its type |
+| table | a row type of a data object; keys by the rules of *The table type*; each row a `Row` of this table, none twice, its value checked by the row type; a sorted table's rows in the order of the key, no two equal keys for a unique key; a hashed table's map holding exactly its rows under their encoded keys; every secondary index that is up to date holding exactly the rows, in the order of its key or under its encoded keys, no two equal keys for a unique key; a stale index is not checked; insertion numbers below `next`, none twice; no loop position outside the table |
+| reference | a referenced type of a data object; the initial reference, or a place holding a value of the referenced type, with a row whose table is nil (deleted) or holds it, and a path that leads from the row to the place |
+
+Across the data objects of a cell, the runners also check that no two of them share storage: no `Struct` array,
+`*Table` or `Row` is reached from two data objects other than through a reference or a field symbol.
 
 The runners of the rule tables call it **after each cell**, for the operands of the cell and for the value it leaves,
 the one a target is left with after an exception included: the Go test runners on the generic path, and the programs

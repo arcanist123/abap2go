@@ -172,6 +172,8 @@ Exit criteria:
   field symbols; a fourteenth needs a generic field symbol), and the text key of an `n` component, the sixth literal
   move, as written
 - [ ] the data-dependent items above are settled
+- [ ] compiled code takes the static path: static operands call their cells directly, structures are typed Go
+  structs; the measurement of [compiler_performance.md](compiler_performance.md) is recorded after each part
 - [ ] the compiler is self-hosted with the new features: `test/self_hosting.test.ts` passes and the seed is current
 - [ ] CI runs `npm test`
 
@@ -188,9 +190,19 @@ and the ABAP compiler.
    [spec/tables.md](spec/tables.md) and the files of their cells; what of the dump is missing (dictionary structures
    and table types, hashed tables, secondary keys, field symbols, references). Of the 14 fixtures 13 are in the
    milestone; the fourteenth uses a field symbol of type `any` and waits for generic types
-2. [ ] **The value model**: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed tables,
-   secondary keys, field symbols and references, the invariants in `abap.CheckValue`, and the dump carrying every
-   type of the milestone
+2. [ ] **The static path and the value model** (the static path taken up on 2026-12-09, [aot_for_abap.md](aot_for_abap.md),
+   "Static operands" and "Typed structures in compiled code"), in this order, each part measured as in
+   [compiler_performance.md](compiler_performance.md) before the next starts:
+   1. [ ] **elementary static operands**: each conversion cell a Go function of its own that `abap.Convert` dispatches
+      to, the compiler calling it directly for a static move; the calculation and comparison types fixed at build
+      time; `i`, `int8` and `f` arithmetic as native Go operations with their overflow checks, `p` and the decimal
+      floating point types as direct calls of their arithmetic. Every cell of milestone 1 passes on both paths
+   2. [ ] **typed structures**: a Go struct per structured type in compiled code, tables of Go rows, the structure
+      operations of today emitted component by component; the generic path keeps `abap.Struct`
+   3. [ ] **the value model** on that basis: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed
+      tables, secondary keys, field symbols and references, the invariants in `abap.CheckValue`, and the dump carrying
+      every type of the milestone. The storage specification is written for the generic path (2026-12-09); its
+      compiled form follows part 2
 3. [ ] **Structures**: moves, fragment views, `MOVE-CORRESPONDING`, comparisons, `CLEAR`, `FREE`, `IS INITIAL`, flat
    character-like structures as operands, dictionary structures
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
@@ -211,10 +223,10 @@ and the ABAP compiler.
 
 ## Decisions that stay
 
-- **The static path is out of scope** (since 2026-12-04, [aot_for_abap.md](aot_for_abap.md), "Static operands"):
-  the conversion cells as Go functions called directly, the calculation and comparison types fixed at build time,
-  native `i`, `int8` and `f` arithmetic, and the benchmarks against hand-written Go. Compiled code calls the generic
-  path (`abap.Convert`, `abap.Calculate`, `abap.Compare`). The design stays as decided.
+- **The static path is in milestone 2** (out of scope from 2026-12-04, taken up again 2026-12-09 as step 2,
+  [aot_for_abap.md](aot_for_abap.md), "Static operands"): the compiler written in ABAP no longer waits for it, and the
+  build time of the rule tables needs it. Benchmarks against hand-written Go stay out of scope; the measure is the
+  build time of [compiler_performance.md](compiler_performance.md).
 - **p arithmetic optimisation** (proposed 2026-12-07, not scheduled, [p_arithmetic.md](p_arithmetic.md)): interim
   results of a `p` calculation as 128-bit decimals without allocation, today's `big.Int` arithmetic kept for 63
   digits, and, with the static path, no rounding where the types prove a result exact. Same results, every cell
