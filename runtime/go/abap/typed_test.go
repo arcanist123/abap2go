@@ -54,8 +54,7 @@ func TestTableOfIndexOperations(t *testing.T) {
 	if row, rc := tab.ReadIndex(4); row != "" || rc != 4 {
 		t.Fatalf("ReadIndex(4) = %q, %d", row, rc)
 	}
-	r := tab.Row(1)
-	if rc, err := tab.Modify("x", 1); rc != 0 || err != nil || tab.At(1) != "x" || r.Value != "x" {
+	if rc, err := tab.Modify("x", 1); rc != 0 || err != nil || tab.At(1) != "x" {
 		t.Fatalf("Modify(1) = %d, %v: %v", rc, err, rowValues(tab))
 	}
 	if rc, err := tab.Modify("x", 4); rc != 4 || err != nil {
@@ -64,16 +63,12 @@ func TestTableOfIndexOperations(t *testing.T) {
 	if _, err := tab.Delete(0); err != errInvalidIndex {
 		t.Fatalf("Delete(0): %v", err)
 	}
-	b := RefOf[string]{P: &tab.Row(2).Value, Row: tab.Row(2)}
 	if rc, err := tab.Delete(2); rc != 0 || err != nil || !reflect.DeepEqual(rowValues(tab), []string{"x", "c"}) {
 		t.Fatalf("Delete(2) = %d, %v: %v", rc, err, rowValues(tab))
 	}
-	if b.Bound() || b.IsInitial() {
-		t.Fatalf("a reference to a deleted row: bound %t, initial %t", b.Bound(), b.IsInitial())
-	}
 	c := CopyTableOf(tab)
-	c.Row(1).Value = "y"
-	if tab.At(1) != "x" || !r.In() {
+	c.Modify("y", 1)
+	if tab.At(1) != "x" {
 		t.Fatalf("the copy shares its rows")
 	}
 	if err := CheckTyped(tab, c); err != nil {
@@ -82,9 +77,11 @@ func TestTableOfIndexOperations(t *testing.T) {
 	if err := CheckTyped(tab, tab); err == nil {
 		t.Fatalf("a table twice is not found")
 	}
+	before := tab
 	MoveTableOf(tab, c)
-	if r.In() || tab.At(1) != "y" || tab.Lines() != 2 {
-		t.Fatalf("after a move: row before in %t, rows %v", r.In(), rowValues(tab))
+	c.Modify("z", 1)
+	if tab != before || tab.At(1) != "y" || tab.Lines() != 2 {
+		t.Fatalf("after a move: rows %v", rowValues(tab))
 	}
 	tab.Clear()
 	if tab.Lines() != 0 || c.Lines() != 2 {
@@ -99,6 +96,10 @@ func TestTableOfIndexOperations(t *testing.T) {
 	var none RefOf[int32]
 	if none.Bound() || !none.IsInitial() {
 		t.Fatalf("the initial reference")
+	}
+	v := int32(3)
+	if ref := (RefOf[int32]{P: &v}); !ref.Bound() || ref.IsInitial() {
+		t.Fatalf("a reference to a variable")
 	}
 }
 

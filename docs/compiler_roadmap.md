@@ -217,10 +217,26 @@ and the ABAP compiler.
       check and notation through `abap.Generic`. Measured (2026-12-10, [compiler_performance.md](compiler_performance.md),
       "Measurement after step 2.2"): the ABAP compiler alone 3.6 s → 1.4 s on the largest report of the two
       tables, at a quarter of the CPU; in the suite it takes half the time it took
-   3. [ ] **the value model** on that basis: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed
+   3. [x] **the value model** on that basis: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed
       tables, secondary keys, field symbols and references, the invariants in `abap.CheckValue`, and the dump carrying
       every type of the milestone. The storage specification is written for the generic path (2026-12-09); its
-      compiled form follows part 2
+      compiled form follows part 2.
+      Done (2026-12-10): on the generic path a table type has its kind, a primary key and up to 15 secondary keys of
+      component paths (`table_line` the empty path, the default key worked out from the row), a table holds `Row`
+      cells that stay where they are, a hash index for a hashed table, an index per secondary key (unique ones updated
+      directly, non-unique ones marked stale) and its `LOOP`s; structures have groups, moves write into the target's
+      storage, and `abap.DataRef` is the value of a reference and a field symbol. `abap.CheckValue` checks every
+      invariant of the specification, `abap.CheckDisjoint` that no storage is shared. In compiled code moves and
+      `CLEAR` of structures and tables keep the tables (`moveSn`, `clearSn`, `abap.MoveTableOf`), `abap.RefOf` is a
+      reference, and the cells check the compiled values with `abap.CheckTyped`. Rows stay next to each other in a Go
+      slice: only the table types whose rows a field symbol or a reference points at get row cells, with step 5, as
+      row cells for every table cost the compiler about 30% (decided 2026-12-10, [spec/storage.md](spec/storage.md),
+      "The compiled form"); the compiled hashed and secondary indexes come with steps 4 and 7. The dump
+      carries every table type (hashed, the default key resolved, keys of standard tables, `table_line`, nested
+      components, secondary keys in `secondary_keys.tsv`), data references (`dref`), groups and dictionary structures
+      and table types; the lowering refuses what of them it does not compile yet. Not carried, as abaplint does not
+      report them: the alias of the primary key and `INITIAL SIZE`. Measured: see
+      [compiler_performance.md](compiler_performance.md), "Measurement after step 2.3"
 3. [ ] **Structures**: moves, fragment views, `MOVE-CORRESPONDING`, comparisons, `CLEAR`, `FREE`, `IS INITIAL`, flat
    character-like structures as operands, dictionary structures. Where the views match, components that line up are
    moved component by component, a structure and an elementary field through a function per pair of types, and

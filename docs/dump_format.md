@@ -11,8 +11,10 @@ rules of `src/validation.ts`, the checks of `src/check/` that exist, and the sco
 refused there, with every finding, and no dump is written. A dump therefore describes a world that passed the
 frontend. The compiler assumes it is valid ABAP (see "Valid input is assumed" in [aot_for_abap.md](aot_for_abap.md)).
 
-The format grows with the compiler: a table or a column is added when the lowering needs it, never in advance.
-What is below is what milestone 1 needs.
+The format grows with the compiler: a table or a column is added when the lowering needs it, never in advance. One
+exception: the dump carries every type of milestone 2 (structures, tables and references, decided with its step 2.3
+on 2026-12-10), so that the value model is settled before the statements on them are compiled; the lowering refuses
+what of them it does not compile yet.
 
 ## Files
 
@@ -133,24 +135,37 @@ the definition of that type (`definitions.tsv`).
 | Column | Value |
 |---|---|
 | `id` | |
-| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, `table`, `ref`, or `other` |
+| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, `table`, `ref`, `dref`, or `other` |
 | `length` | `c` and `n` in characters, `x` and `p` in bytes; empty otherwise |
 | `decimals` | `p` only |
 | `text` | `table` and `other` only: abaplint's description of the type, for the message that refuses it; `ref`: the class or interface, upper case |
-| `row` | `table` only: the type id of the row type |
-| `access` | `table` only: `standard` or `sorted` |
+| `row` | `table`: the type id of the row type; `dref`: the type id of the type referenced |
+| `access` | `table` only: `standard`, `sorted` or `hashed` |
 | `unique` | `table` only: `X` for a unique primary key, empty otherwise |
 
 `b` and `s` are the internal types of `INT1` and `INT2`. A structured type is `structure`, its components are in
-`components.tsv`. A table type is `table` in two forms only, those of the subset of the compiler's own source
-([bootstrap_subset.md](bootstrap_subset.md)): `STANDARD TABLE OF … WITH EMPTY KEY`, and `SORTED TABLE OF … WITH
-[NON-]UNIQUE KEY` with components of the row as the key (`table_line` excluded), each without secondary keys or a
-header line. Its key is in `keys.tsv`, none for a standard table. Every other table type is `other`: hashed tables,
-the default key (also a table type without a key addition), a key of its own on a standard table, `table_line` as the
-key, secondary keys. A type that is none of the kinds above is `other`, and the compiler refuses what uses it as not
-compiled yet. The row type of a table comes before the table in `types.tsv`. Equal types may share a row; nothing may
-rely on that.
+`components.tsv`. A table type is `table` (every form since 2026-12-10, milestone 2 step 2.3): standard, sorted and
+hashed tables of any row type, with their primary key in `keys.tsv` and their secondary keys in `secondary_keys.tsv`.
+The default key is resolved to its components, by the rule of the keyword documentation (`abenitab_standard_key`, see
+[spec/storage.md](spec/storage.md), "The table type"); so is a standard table without a key addition, which abaplint
+reads as a key of no components but which, as the type of a data object, has the standard key. Two table types whose
+keys have the same components are the same: no mark says that a key was the default key. A table with a header line,
+and a generic table type (`INDEX TABLE`, `ANY TABLE`, a sorted or hashed table without a key), are `other`.
+Not carried, as abaplint does not report them: the alias of the primary key (`primary_key ALIAS name`) and `INITIAL
+SIZE`, neither of which changes the storage; `DESCRIBE TABLE … OCCURS` reads its value from the declaration.
+A data reference, `REF TO` a complete type, is `dref` (added 2026-12-10), with the type it references in `row`;
+`REF TO data` and the other generic types are `other`. A field symbol has no type of its own: `definitions.tsv` gives
+it the type of its declaration.
+A type that is none of the kinds above is `other`, and the compiler refuses what uses it as not compiled yet. The row
+type of a table and the type of a data reference come before it in `types.tsv`. Equal types may share a row; nothing
+may rely on that.
 An object reference, `REF TO` a class or an interface, is `ref` (added 2026-12-06, for `CATCH … INTO` and `me`).
+
+Dictionary structures (`TABL` of class `INTTAB`) and table types (`TTYP`) are typed as abaplint reads their XML, as
+the types of the program are: a structure with an `.INCLUDE` with the included components in place, a table type with
+the standard key (`KEYDEF` `D`) resolved, with key components (`K`) or with the row as the key (`T`, `table_line`),
+and its secondary keys. abaplint reads the empty key (`KEYDEF` `E`) of a table type as a key not specified, so the
+writer reads `KEYDEF` from the table type's XML and writes the empty key.
 
 ### `components.tsv`
 
@@ -159,19 +174,36 @@ An object reference, `REF TO` a class or an interface, is `ref` (added 2026-12-0
 | `structure` | a type id, of kind `structure` |
 | `name` | the name of the component, lower case |
 | `type` | a type id |
+| `group` | for a group, the number of components it spans; empty for a component |
 
 The components of a structured type are rows one after the other, in the order of the type. The type of a component
-comes before the structure in `types.tsv`.
+comes before the structure in `types.tsv`. `INCLUDE TYPE | STRUCTURE` adds the included components as components of
+their own, with their suffix; with `AS name` a row for the group `name` follows them (added 2026-12-10): it has the
+included structure's type and spans the components right before it, as many as `group` says, the rows of other groups
+not counted. A group has no storage: `s-name` is a view of the components it spans.
 
 ### `keys.tsv`
 
 | Column | Value |
 |---|---|
 | `table` | a type id, of kind `table` |
-| `component` | the name of a component of the row type, lower case |
+| `key` | the name of a secondary key, lower case; empty for the primary key |
+| `component` | the name of a component of the row type, lower case; `a-b` for a component of a nested structure; `table_line` for the row |
 
-The components of the primary key of a sorted table are rows one after the other, in the order of the key
-definition. A standard table (with the empty key) has no rows.
+The components of a key are rows one after the other, in the order of the key definition. A table with the empty
+key has no rows of its primary key.
+
+### `secondary_keys.tsv`
+
+| Column | Value |
+|---|---|
+| `table` | a type id, of kind `table` |
+| `name` | the name of the key, lower case |
+| `access` | `sorted` or `hashed` |
+| `unique` | `X` for a unique key, empty otherwise |
+
+The secondary keys of a table type are rows one after the other, in the order of their declaration (added
+2026-12-10). Their components are in `keys.tsv`.
 
 ## Writing and reading
 
