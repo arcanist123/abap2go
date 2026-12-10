@@ -1128,12 +1128,41 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The source of a move to a structure or a table, the target: a structure variable of a compatible type, or a
     "! table variable or component of a compatible type, after the operator =; 0 with a finding at the statement for
-    "! any other.
+    "! any other. With convert, the source of a move into a flat structure may also be a structure variable of
+    "! another type or an elementary variable, as structure_move allows.
     CLASS-METHODS whole_source
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 node      TYPE i
                 operator  TYPE string
+                target    TYPE zabap2g_ir=>ty_source
+                convert   TYPE abap_bool
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! Why a move between a structure and a data object of another type is not compiled, empty when it is: target
+    "! and value are rows of the sources, a flat structure and a variable, a flat structure of another type or an
+    "! elementary data object (docs/spec/conversion.md, "Structures"). Valid ABAP is assumed: what the fragment views
+    "! make a syntax error is not checked.
+    CLASS-METHODS structure_move
+      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
+                target         TYPE zabap2g_ir=>ty_source
+                value          TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(message) TYPE string.
+
+    "! Whether a Source is the name of a structure variable, perhaps in parentheses.
+    CLASS-METHODS names_structure
+      IMPORTING dump             TYPE zabap2g_dump=>ty_dump
+                node             TYPE i
+      RETURNING VALUE(structure) TYPE abap_bool.
+
+    "! The structure variable a Source names, as the source of a move into the elementary data object target; 0 with
+    "! a finding at the statement when structure_move does not allow the move.
+    CLASS-METHODS structure_source
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
                 target    TYPE zabap2g_ir=>ty_source
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
@@ -4762,7 +4791,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE ir-sources INTO target_source INDEX statement-variable.
       IF target_source-type = `structure` OR target_source-type = `table`.
         statement-value = whole_source( EXPORTING dump = dump statement = node node = source_node
-                                                  operator = operator target = target_source
+                                                  operator = operator target = target_source convert = abap_true
                                         CHANGING ir = ir context = context ).
         IF inline_node <> 0.
           inline_from( EXPORTING ir = ir variable = statement-variable value = statement-value
@@ -4773,6 +4802,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
         RETURN.
       ENDIF.
+    ENDIF.
+    " a structure into an elementary data object (docs/spec/conversion.md, "Structures")
+    IF operator = `=` AND exact = abap_false AND statement-variable <> 0
+        AND names_structure( dump = dump node = source_node ) = abap_true.
+      statement-value = structure_source( EXPORTING dump = dump statement = node node = source_node
+                                                    target = target_source
+                                          CHANGING ir = ir context = context ).
+      IF statement-value <> 0.
+        zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      ENDIF.
+      RETURN.
     ENDIF.
     IF exact = abap_true.
       statement-value = exact_move( EXPORTING dump = dump statement = node node = source_node
@@ -5054,6 +5094,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD whole_source.
+    DATA reason TYPE string.
     DATA inner TYPE i.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA chain TYPE i.
@@ -5107,7 +5148,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     READ TABLE ir-sources INTO value INDEX id.
-    IF value-type <> target-type OR value-kind = `substring`.
+    IF convert = abap_true AND target-type = `structure` AND value-kind <> `substring`
+        AND value-type <> `table` AND value-type <> `ref`
+        AND ( value-type <> `structure` OR compatible( ir = ir a = target-structure b = value-structure ) = abap_false ).
+      " a structure of another type or an elementary data object (docs/spec/conversion.md, "Structures")
+      reason = structure_move( ir = ir target = target value = value ).
+      IF reason IS NOT INITIAL.
+        id = 0.
+        message = |{ text }: { reason }|.
+      ENDIF.
+    ELSEIF value-type <> target-type OR value-kind = `substring`.
       id = 0.
     ELSEIF target-type = `structure` AND compatible( ir = ir a = target-structure b = value-structure ) = abap_false.
       id = 0.
@@ -5115,6 +5165,93 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = 0.
     ENDIF.
     IF id = 0.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD structure_move.
+    DATA structure TYPE zabap2g_ir=>ty_source.
+    DATA field TYPE zabap2g_ir=>ty_source.
+
+    " valid ABAP is assumed (docs/aot_for_abap.md, "Valid input is assumed"): the fragment views are not checked
+    message = ``.
+    IF target-type = `structure` AND value-type = `structure`.
+      IF value-kind <> `variable`.
+        message = `only a variable is compiled as the source of a structure of another type yet`.
+        RETURN.
+      ENDIF.
+      IF zabap2g_ir=>is_flat( ir = ir structure = target-structure ) = abap_false
+          OR zabap2g_ir=>is_flat( ir = ir structure = value-structure ) = abap_false.
+        message = `a structure that is not flat is compiled only as a move between compatible types yet`.
+      ENDIF.
+      RETURN.
+    ENDIF.
+
+    " a flat structure and an elementary data object
+    IF target-type = `structure`.
+      structure = target.
+      field = value.
+    ELSE.
+      structure = value.
+      field = target.
+    ENDIF.
+    IF zabap2g_ir=>is_flat( ir = ir structure = structure-structure ) = abap_false.
+      message = `a structure that is not flat is compiled only as a move between compatible types yet`.
+      RETURN.
+    ENDIF.
+    CASE field-type.
+      WHEN `structure` OR `table` OR `ref`.
+        message = `only an elementary data object is compiled as moved from or to a structure of another type yet`.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD names_structure.
+    DATA inner TYPE i.
+    DATA text TYPE string.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA type TYPE zabap2g_dump=>ty_type.
+
+    structure = abap_false.
+    inner = unparenthesized( dump = dump node = node ).
+    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
+    IF is_simple_name( text ) = abap_false.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX inner.
+    READ TABLE dump-tokens INTO token INDEX row-first.
+    IF token-definition = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-definitions INTO definition INDEX token-definition.
+    READ TABLE dump-types INTO type INDEX definition-type.
+    IF type-kind = `structure`.
+      structure = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD structure_source.
+    DATA inner TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA reason TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    inner = unparenthesized( dump = dump node = node ).
+    READ TABLE dump-nodes INTO row INDEX inner.
+    id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
+                      CHANGING ir = ir context = context ).
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO value INDEX id.
+    reason = structure_move( ir = ir target = target value = value ).
+    IF reason IS NOT INITIAL.
+      id = 0.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
+      message = |{ text }: { reason }|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
   ENDMETHOD.
@@ -7132,6 +7269,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     target-structure = table_row-row_structure.
     IF target-type = `structure`.
       id = whole_source( EXPORTING dump = dump statement = statement node = node operator = `=` target = target
+                                   convert = abap_false
                          CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.

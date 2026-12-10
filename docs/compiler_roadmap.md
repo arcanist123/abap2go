@@ -238,14 +238,19 @@ and the ABAP compiler.
       report them: the alias of the primary key and `INITIAL SIZE`. Measured: see
       [compiler_performance.md](compiler_performance.md), "Measurement after step 2.3"
 3. [ ] **Structures**: moves, fragment views, `MOVE-CORRESPONDING`, comparisons, `CLEAR`, `FREE`, `IS INITIAL`, flat
-   character-like structures as operands, dictionary structures. Where the views match, components that line up are
-   moved component by component, a structure and an elementary field through a function per pair of types, and
-   structures whose components do not line up are refused at build time ([aot_for_abap.md](aot_for_abap.md),
-   "Storage", 2026-12-10).
+   character-like structures as operands, dictionary structures. Every move that is valid ABAP is compiled from the
+   two types, by the fragment views, without a layout ([aot_for_abap.md](aot_for_abap.md), "Fragment views without a
+   layout", 2026-12-10).
    In progress (2026-12-10): the moves between flat structures of different types and between a flat structure and an
    elementary field specified ([spec/conversion.md](spec/conversion.md), "Structures"), with their cells in
    `structure_move.tsv`, which declares its types (`#type` lines, [milestone2_plan.md](milestone2_plan.md)), and run on
-   the generic path (`runtime/go/abap/fragment.go`); the compiler does not compile them yet
+   the generic path (`runtime/go/abap/fragment.go`). The compiler compiles every valid one (2026-12-10): a move
+   between flat structures of different types as a Go composite literal of the target's components, a fragment whose
+   components line up component by component, any other one from the source's components joined and cut at the
+   target's, a numeric component from the one at its place; a move between a flat structure and an elementary field
+   through a `c` as long as the first fragment. A move the rules make a syntax error is not checked (valid input is
+   assumed; arcanist123/abaplint#52 and #32). The source of a move between structures of different types is a variable; nested structures wait for their storage in
+   compiled code
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`
@@ -327,10 +332,9 @@ Next, with milestone 2:
   comparisons inside statements (`READ TABLE … WITH KEY`, table keys, `SORT`, `DELETE ADJACENT DUPLICATES`); `IS
   SUPPLIED`, `IS INSTANCE OF` and the predicate functions of other than tables come with procedures and objects.
   `SORT … AS TEXT` stays a build error until specified
-- [ ] structure rules of the conversion table: `MOVE-CORRESPONDING`, `CORRESPONDING`; flat structures with
-  non-matching fragment views are refused at build time (decision "Storage", 2026-11-25), like every operation that
-  depends on ABAP's memory layout, and so are structures of different types whose views match but whose components
-  do not line up (2026-12-10)
+- [ ] structure rules of the conversion table: `MOVE-CORRESPONDING`, `CORRESPONDING`; moves between flat structures
+  by their fragment views are compiled for every valid move, from the types and without a layout (decision "Fragment
+  views without a layout", 2026-12-10), while the operations that depend on ABAP's memory layout stay build errors
 - [ ] the rest of the calculation type table: `COLLECT` and `SUM`; arithmetic expressions as actual parameters come
   with procedures
 - [ ] `INSERT LINES OF` into a sorted table with a non-unique key, under the decision "Documentation enforced

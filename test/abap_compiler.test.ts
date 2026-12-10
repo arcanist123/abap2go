@@ -217,7 +217,7 @@ for (const [name, source, refused] of [
   ["a move between structures with other component names",
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE i, END OF t1.\nTYPES: BEGIN OF t2, b TYPE i, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", false],
   ["a move between structures of other types",
-    "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE c LENGTH 2, END OF t1.\nTYPES: BEGIN OF t2, a TYPE c LENGTH 4, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", true],
+    "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE c LENGTH 2, END OF t1.\nTYPES: BEGIN OF t2, a TYPE c LENGTH 4, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", false],
   ["a structure of structures",
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE i, END OF t1.\nTYPES: BEGIN OF t2, s TYPE t1, END OF t2.\nDATA x TYPE t2.", true],
   ["tables, moves between them and CLEAR, also as components", [

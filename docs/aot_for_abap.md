@@ -284,9 +284,10 @@ transpiler#2249 (typed `ASSIGN (name)`) doubles as the specification for the dyn
 
 **CASTING is the one real limit.** If values are stored as native values, there is no byte layout to
 reinterpret. CASTING is only the most visible place where ABAP shows its memory layout: offset/length on
-structures, moves and comparisons between flat structures with different fragment views,
-`cl_abap_container_utilities` and binary `TRANSFER` of structures show it too. Decided for now: native values,
-and every operation that depends on the layout is a build error (see Decisions).
+structures, `cl_abap_container_utilities` and binary `TRANSFER` of structures show it too. Decided for now: native
+values, and every operation that depends on the layout is a build error (see Decisions). Moves between flat
+structures by their fragment views are not among them: the fragment view follows from the types, so they are
+compiled from the two types without a layout (see Decisions).
 
 ## Dynamic SQL
 
@@ -486,29 +487,32 @@ from the program.
     escaping pass. As far as we know, the kernel keeps text in UTF-16 too: ABAP strings are slow because of
     interpretation, not because of the encoding, and compilation removes that under either representation.
   - *No layout-dependent operations, for now:* every `CASTING` (`ASSIGN`, `LOOP … ASSIGNING`, `READ TABLE`,
-    `TYPE HANDLE`), offset/length on structures, and moves or comparisons between flat structures with different
-    fragment views are **build errors**, the character-like cases included. This narrows the earlier decision
-    (CASTING between character-like or byte-like flat types) to reach an MVP sooner; gogen refuses every CASTING
-    too. A refusal is never a different result, and lifting it later changes no program that compiles today.
-  - *Where the views match, no structure is text (2026-12-10).* A structure stays a typed Go struct (decision "Typed
-    structures in compiled code"): a move or comparison that ABAP does by fragment view is emitted from the two types,
-    never through a buffer. Not implemented yet: step 3 of milestone 2 ([compiler_roadmap.md](compiler_roadmap.md)).
-    - Two structures whose components line up, each component of the one having a component of the other at the same
-      place with the same length, are moved or compared component by component. With matching views the numeric,
-      `utclong`, enumerated and deep components always line up. Within a character-like fragment a `c` and an `n` of the
-      same length take each other's characters as they are, as the fragment view does, without the conversion of a
-      move.
+    `TYPE HANDLE`) and offset/length on structures are **build errors**, the character-like cases included. This
+    narrows the earlier decision (CASTING between character-like or byte-like flat types) to reach an MVP sooner; gogen
+    refuses every CASTING too. A refusal is never a different result, and lifting it later changes no program that
+    compiles today.
+  - *Fragment views without a layout (2026-12-10).* Moves between flat structures of different types, and between a
+    flat structure and an elementary field, are compiled for every move that is valid ABAP
+    ([spec/conversion.md](spec/conversion.md), "Structures"); abap2go supports the fragment view or rejects it, and
+    it supports it. The view follows from the types, so the compiler works it out at build time, and a structure
+    stays a typed Go struct (decision "Typed structures in compiled code"): no buffer, no byte layout.
+    - A character-like or byte-like fragment whose components line up on the two sides is moved component by
+      component, each cut or padded; one whose components end at other places takes the source's components joined,
+      cut or padded to its length and cut at its own components, the joined text living only in that move. Within a
+      character-like fragment a `c`, an `n`, a `d` and a `t` take each other's characters as they are, without the
+      conversion of a move.
+    - Numeric, `utclong` and `p` components take the value of the component at their place; a `p` keeps its digits,
+      so its decimal point moves with the decimals of the target.
     - A flat structure moved to or from an elementary field, where the conversion rules allow it (an IDoc segment from
       or into `sdata`, a `valuepart` of a BAPI extension, a record of a file), takes the field as a payload: the
-      compiler emits a function per pair of types that joins the characters of the components into the field, or cuts
-      the field at the lengths of the components, as `MarshalText` and `UnmarshalText` do in Go. The text form exists
-      in that function only.
-    - Two structures of different types whose views match but whose components do not line up, a character-like or
-      byte-like fragment divided at other places on the two sides (`c3`, `c5` moved into `c5`, `c3`), are a **build
-      error**, as a mismatched view is: that move treats the structures as text. Go converts between struct types only
-      where their fields are the same, and abap2go does likewise; the program writes `CORRESPONDING #( … )` or moves
-      the components. Such a move is rare in application code and is mostly a copy between two versions of a type by
-      accident.
+      field converted to a `c` as long as the first fragment and cut at the components, or the characters of the
+      first fragment joined and converted to the field, as `MarshalText` and `UnmarshalText` do in Go.
+    - A move the rules make a syntax error is not checked: valid input is assumed (above), and the check belongs to
+      abaplint (arcanist123/abaplint#52 and #32). A project that wants fewer of these moves than ABAP allows (a copy
+      between two versions of a type by accident, a structure taken as text) forbids them with a linter, not with the
+      compiler.
+    - Not yet: comparisons by fragment view and nested structures in compiled code (step 3 of milestone 2,
+      [compiler_roadmap.md](compiler_roadmap.md)); they follow the same rules.
   - *Later:* when a real root needs layout, the candidate is ABAP's byte layout as the native layout of flat data
     (most native types already match it: `int32`, `int64`, `float64`, `x`, and text as UTF-16; `p` and decfloat
     would need their packed forms). Decided then on two measurements: ABAP's structure alignment rules, and the

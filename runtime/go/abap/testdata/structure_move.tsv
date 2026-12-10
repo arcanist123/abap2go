@@ -6,8 +6,7 @@
 # (text in [], a c, n, d or t holding exactly the characters given, padded with blanks, any other type the text
 # converted to it), a structure as {value value ...}. Expected: the target in the same notation (x as hex digits, f as
 # the hex digits of its bits, decfloat as d.ddd with a four-digit exponent, p with all its decimals); EXC:<class>,<value>
-# for an exception and the value the target keeps; SYNTAX for a move that is a syntax error; SCOPE for a move that
-# abap2go refuses at build time, a character-like or byte-like fragment divided at other places on the two sides.
+# for an exception and the value the target keeps; SYNTAX for a move that is a syntax error.
 #type cn3 {a:c3 b:n3}
 #type nc3 {a:n3 b:c3}
 #type p0 {a:p2.0}
@@ -41,6 +40,30 @@
 #type iii {a:i b:i c:i}
 #type ds1 {a:string}
 #type ds2 {a:string b:i}
+#type s23 {a:c2 b:c3}
+#type s125 {a:c1 b:c2 c:c5}
+#type s4 {a:c4}
+#type s23i {a:c2 b:c3 i:i}
+#type s32i {a:c3 b:c2 i:i}
+#type bx13 {a:x1 b:x3}
+#type bx31 {a:x3 b:x1}
+#type bx22 {a:x2 b:x2}
+#type bx15 {a:x1 b:x5}
+#type s22 {a:c2 b:c2}
+#type nn13 {a:n1 b:n3}
+#type c22i {a:c2 b:c2 i:i}
+#type ic22 {a:i b:c2 c:c2}
+#type ic13 {a:i b:c1 c:c3}
+#type i1s {a:i}
+#type i2s {a:i b:i}
+#type cii {a:c2 i:i j:i}
+#type c1ic2 {a:c1 i:i c:c2}
+#type c3i {a:c3 i:i}
+#type x1i {a:x1 i:i}
+#type x2i {a:x2 i:i}
+#type p8s {a:p8.0}
+#type p4s {a:p4.0}
+#type c11i {a:c1 b:c1 i:i}
 cn3	{[abc] [123]}	nc3	{[999] [xyz]}	{[abc] [123]}
 nc3	{[007] [a b]}	cn3	{[zzz] [000]}	{[007] [a b]}
 p0	{999}	p3	{0.5}	{0.999}
@@ -51,8 +74,8 @@ ipc1	{1 2 [x]}	ipc5	{0 0 [abcde] 4}	{1 2 [x    ] 0}
 ipc5	{1 2 [fghij] 4}	ipc1	{0 0 [ ]}	{1 2 [f]}
 ix2	{3 ABCD}	ix4	{0 11223344}	{3 ABCD0000}
 ix4	{3 55667788}	ix2	{0 0000}	{3 5566}
-s35	{[abc] [defgh]}	s53	{[zzzzz] [zzz]}	SCOPE
-s53	{[abcde] [fgh]}	s35	{[zzz] [zzzzz]}	SCOPE
+s35	{[abc] [defgh]}	s53	{[zzzzz] [zzz]}	{[abcde] [fgh]}
+s53	{[abcde] [fgh]}	s35	{[zzz] [zzzzz]}	{[abc] [defgh]}
 s86	{[ab cd] [x1]}	dt	{[20200101] [101010]}	{[ab cd   ] [x1    ]}
 dt	{[20261210] [235959]}	s86	{[zzzzzzzz] [zzzzzz]}	{[20261210] [235959]}
 c3s	{[a b]}	n3s	{[000]}	{[a b]}
@@ -63,13 +86,36 @@ ci	{[pq] 3}	cin	{[zz] 1 [rrr] [55]}	{[pq] 3 [   ] [  ]}
 c1s	{[k]}	c5n2	{[abcde] [12]}	{[k    ] [  ]}
 c5n2	{[abcde] [12]}	c1s	{[z]}	{[a]}
 ci	{[pq] 3}	long	{[zz] 1 [55] [20200101] [101010] 4 FFFF 1.0}	{[pq] 3 [  ] [        ] [      ] 0 0000 0.0}
-c2n3	{[ab] [123]}	nest	{[z] {[zz] [00]}}	SCOPE
-nest	{[a] {[b1] [09]}}	c2n3	{[zz] [000]}	SCOPE
-s55	{[abcde] [fghij]}	nest	{[z] {[zz] [00]}}	SCOPE
+c2n3	{[ab] [123]}	nest	{[z] {[zz] [00]}}	{[a] {[b1] [23]}}
+nest	{[a] {[b1] [09]}}	c2n3	{[zz] [000]}	{[ab] [109]}
+s55	{[abcde] [fghij]}	nest	{[z] {[zz] [00]}}	{[a] {[bc] [de]}}
 c1x1	{[a] 00}	c1c1	{[z] [z]}	SYNTAX
 c1i	{[a] 1}	ci	{[zz] 0}	SYNTAX
 ii8	{1 2}	iii	{0 0 0}	SYNTAX
 ds1	{[a]}	ds2	{[z] 0}	SYNTAX
+s23	{[ab] [cde]}	s4	{[zzzz]}	{[abcd]}
+s23	{[ab] [cde]}	s125	{[z] [zz] [zzzzz]}	{[a] [bc] [de   ]}
+s125	{[a] [bc] [defgh]}	s23	{[zz] [zzz]}	{[ab] [cde]}
+s23i	{[ab] [cde] 7}	s32i	{[zzz] [zz] 1}	{[abc] [de] 7}
+bx13	{11 223344}	bx31	{FFFFFF FF}	{112233 44}
+bx22	{1122 3344}	bx15	{FF FFFFFFFFFF}	{11 2233440000}
+bx15	{11 2233445566}	bx22	{FFFF FFFF}	{1122 3344}
+s22	{[ab] [cd]}	nn13	{[0] [000]}	{[a] [bcd]}
+c22i	{[ab] [cd] 9}	c4i	{[zzzz] 1}	{[abcd] 9}
+ic22	{4 [ab] [cd]}	ic13	{0 [z] [zzz]}	{4 [a] [bcd]}
+c1s	{[k]}	ci	{[zz] 3}	{[k ] 0}
+i1s	{5}	i2s	{1 2}	{5 0}
+i2s	{5 6}	i1s	{1}	{5}
+ci	{[ab] 3}	cii	{[zz] 1 2}	{[ab] 3 0}
+cii	{[cd] 4 5}	ci	{[zz] 1}	{[cd] 4}
+c1i	{[k] 3}	c1ic2	{[z] 1 [zz]}	{[k] 3 [  ]}
+c1ic2	{[m] 4 [xy]}	c1i	{[z] 1}	{[m] 4}
+c3s	{[abc]}	c11i	{[z] [z] 3}	SYNTAX
+c3i	{[abc] 1}	ci	{[zz] 0}	SYNTAX
+ci	{[ab] 1}	c3i	{[zzz] 0}	SYNTAX
+c2s	{[ab]}	c1i	{[z] 0}	SYNTAX
+x1i	{AB 1}	x2i	{0000 0}	SYNTAX
+p8s	{1}	p4s	{0}	SYNTAX
 c10	[abcdefghij]	s55	{[zzzzz] [zzzzz]}	{[abcde] [fghij]}
 s55	{[abcde] [fghij]}	c10	[x]	[abcdefghij]
 c4	[wxyz]	s55	{[zzzzz] [zzzzz]}	{[wxyz ] [     ]}

@@ -68,7 +68,7 @@ func main() {
 		v_y := initS2()
 		_ = v_y
 		func() {
-			moveS1(&v_x, v_y)
+			v_x = s1{F_a: v_y.F_b}
 		}()
 		list.End()
 	})
