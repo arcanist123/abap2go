@@ -64,7 +64,7 @@ func main() {
 				for pass := abap.TableLoopFrom(v_n); pass <= int(abap.Lines(v_t)); pass++ {
 					passed = true
 					v_w = abap.TableRow(v_t, pass).(abap.Struct)
-					if (abap.MustCompare(abap.TypeI, v_w[1].(int32), abap.TypeI, int32(1)) == 0) {
+					if (v_w[1].(int32) == int32(1)) {
 						continue loop1
 					}
 					{

@@ -27,7 +27,7 @@ func main() {
 				loop1:
 				for pass := int32(1); ; pass++ {
 					session.Sy.Index = pass
-					if (abap.MustCompare(abap.TypeI, session.Sy.Index, abap.TypeI, int32(2)) > 0) {
+					if (session.Sy.Index > int32(2)) {
 						break loop1
 					}
 				}

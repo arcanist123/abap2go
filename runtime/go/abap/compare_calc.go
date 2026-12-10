@@ -99,7 +99,7 @@ func compareNum(ct CalcType, x, y num) int {
 	case CalcI, CalcInt8:
 		return cmpInt(x.i, y.i)
 	case CalcF:
-		return compareDataFloat(x.f, y.f)
+		return CompareDataFloat(x.f, y.f)
 	case CalcDecfloat34:
 		return compareCalculatedDecimal(x.d, y.d)
 	}

@@ -28,7 +28,7 @@ func main() {
 				return ""
 			}, nil)
 			list.NewBlock()
-			if func() bool { sub3T, sub3 := abap.Substring(abap.TypeC(4), v_c, v_i, int32(1), true); _, _ = sub3T, sub3; return (abap.MustCompareCalculated(abap.Strlen(sub3T, sub3), abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(2)))) == 0) }() {
+			if func() bool { sub3T, sub3 := abap.Substring(abap.TypeC(4), v_c, v_i, int32(1), true); _, _ = sub3T, sub3; return (abap.StrlenOf(sub3T, sub3) == abap.MultiplyI(v_i, int32(2))) }() {
 			}
 			sub4T, sub4 := abap.Substring(abap.TypeC(4), v_c, int32(1), int32(2), true)
 			_, _ = sub4T, sub4

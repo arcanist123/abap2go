@@ -20,7 +20,7 @@ func main() {
 					for pass := int32(1); pass > 0 && pass <= times; pass++ {
 						session.Sy.Index = pass
 						if j := session.Try(func() string {
-							if (abap.MustCompare(abap.TypeI, session.Sy.Index, abap.TypeI, int32(1)) == 0) {
+							if (session.Sy.Index == int32(1)) {
 								return "c1"
 							}
 							if j := session.Try(func() string {
@@ -29,7 +29,7 @@ func main() {
 							}, [][]string{{"CX_DYNAMIC_CHECK", "CX_NO_CHECK", "CX_ROOT", "CX_STATIC_CHECK", "CX_SY_ARG_OUT_OF_DOMAIN", "CX_SY_ARITHMETIC_ERROR", "CX_SY_ARITHMETIC_OVERFLOW", "CX_SY_CONVERSION_CODEPAGE", "CX_SY_CONVERSION_CODEPAGE_EX", "CX_SY_CONVERSION_DATA_LOSS", "CX_SY_CONVERSION_ERROR", "CX_SY_CONVERSION_EXACT_NOT_SUP", "CX_SY_CONVERSION_INEXACT_FLTP", "CX_SY_CONVERSION_NOT_SUPPORTED", "CX_SY_CONVERSION_NO_DATE", "CX_SY_CONVERSION_NO_DATE_TIME", "CX_SY_CONVERSION_NO_NUMBER", "CX_SY_CONVERSION_NO_RAW", "CX_SY_CONVERSION_NO_TIME", "CX_SY_CONVERSION_OVERFLOW", "CX_SY_CONVERSION_ROUNDING", "CX_SY_CONVERSION_SRC_TOO_SHORT", "CX_SY_DATA_ACCESS_ERROR", "CX_SY_FILE_ACCESS_ERROR", "CX_SY_FILE_CLOSE", "CX_SY_FILE_IO", "CX_SY_FILE_OPEN", "CX_SY_FILE_OPEN_MODE", "CX_SY_FIND_INFINITE_LOOP", "CX_SY_OPERATION_FAILURE", "CX_SY_RANGE_OUT_OF_BOUNDS", "CX_SY_REPLACE_INFINITE_LOOP", "CX_SY_STRG_FORMAT", "CX_SY_STRG_PAR_VAL", "CX_SY_STRING_SIZE_TOO_LARGE", "CX_SY_UNSUPPORTED_FUNCTION", "CX_SY_ZERODIVIDE"}}, func(k int, x *abap.Exception) string {
 								switch k {
 								case 0:
-									if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(1)) == 0) {
+									if !(v_i == int32(1)) {
 										return "c1"
 									}
 								}
@@ -61,7 +61,7 @@ func main() {
 					session.Sy.Index = saved
 				}
 				if j := session.Try(func() string {
-					if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(1)) == 0) {
+					if !(v_i == int32(1)) {
 						return "k1"
 					}
 					{
@@ -93,7 +93,7 @@ func main() {
 			}
 			list.NewBlock()
 			if j := session.Try(func() string {
-				if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(1)) == 0) {
+				if !(v_i == int32(1)) {
 					return "r"
 				}
 				return ""
@@ -108,7 +108,7 @@ func main() {
 				loop3:
 				for pass := int32(1); ; pass++ {
 					session.Sy.Index = pass
-					if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(0)) == 0) {
+					if !(v_i == int32(0)) {
 						break
 					}
 					if j := session.Try(func() string {

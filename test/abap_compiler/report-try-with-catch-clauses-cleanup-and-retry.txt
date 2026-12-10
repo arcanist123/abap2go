@@ -27,7 +27,7 @@ func main() {
 				switch k {
 				case 0:
 					list.Write(lit2, false)
-					if (abap.MustCompare(abap.TypeString, v_s, abap.TypeString, lit1) == 0) {
+					if (v_s == lit1) {
 						v_s = lit3
 						return abap.Retry
 					}

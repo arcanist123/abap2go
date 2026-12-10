@@ -929,6 +929,25 @@ from the program.
     the order the generic path takes them: `val`, then `mode` checked by `abap.RoundingMode` (`abap.RoundHalfUp`
     without one), then `dec` or `prec`. `mode`, `dec` and `prec` are converted by the cell into `i` when they are a
     data object and calculated for an `i` result field otherwise.
+  - *Comparisons as built (2026-12-10):* for two data objects whose types are known at build time, the compiler
+    takes the comparison type of the pair from the comparison table. Where it is the type of both operands and orders
+    as their Go values do, the comparison is Go's operator on the values: two integers of the kinds `i`, `int8`, `b`
+    and `s` (as `int64` when the kinds differ), two `string`, two `xstring`, an `x` with an `xstring`, two `d`, two
+    `t`, two `utclong`, and two `c`, `n` or `x` of one length, since a field always holds exactly its length.
+    `IF sy-subrc = 0` becomes `if (session.Sy.Subrc == int32(0))`. Some pairs call a function of the runtime that
+    `abap.Compare` calls for them as well: `abap.CompareC`, `abap.CompareN` and `abap.CompareX` for two fields of
+    different lengths, `abap.CompareCString` and `abap.CompareStringC` for a `c` with a `string`, `abap.CompareP` for a
+    `p` with a `p` or an integer (exact, on the 128 bits of the values, an integer being `abap.PackedInt`),
+    `abap.CompareDecfloat` for two decimal floating point numbers, and `abap.CompareDataFloat` for an `f` with an `f`
+    other than the pair that `abap.CompareFloat` orders, or with an integer or a `p` converted by its cell. An
+    arithmetic expression in a comparison (and `BETWEEN` with one) is calculated by the functions of its calculation
+    type where every operand has its type at build time, and compared in it: `i` and `int8` by Go's operators, `f` by
+    `abap.CompareDataFloat`, `decfloat34` by `abap.CompareCalculatedDecfloat34`, and `p` as a calculation of its own
+    per operand (`abap.P31` or `abap.CalculateP`) made a comparand by `abap.ComparandP`; `BETWEEN` calculates the
+    upper bound only when the operand is not below the lower one, as `abap.MustBetweenCalculated` does. The other
+    pairs (text with a number, a date or a time, `d` or `t` with text, `utclong` with text, decimal floating point with
+    another number) and operands whose type is known at run time only (a subfield, a function, a `CASE` result) keep
+    `abap.MustCompare` and `abap.MustCompareCalculated`.
   - *The arithmetic as built (2026-12-09), for `p` and `decfloat34`:* `decfloat34` calculates on `abap.Decimal`, the
     exact decimal of the generic path, in `math/big`, with a function per operation (`abap.AddDecfloat34`,
     `abap.UnaryDecfloat34`, `abap.PowerDecfloat34`, `abap.IpowDecfloat34`); what goes is the expression tree, its scan

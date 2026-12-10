@@ -33,12 +33,12 @@ func main() {
 			sub1T, sub1 := abap.Substring(abap.TypeString, v_s, int32(0), int32(1), true)
 			_, _ = sub1T, sub1
 			abap.Move(&v_b[0], sub1T, sub1, abap.TypeString)
-			if ((abap.MustCompare(abap.TypeI, v_a[1].(int32), abap.TypeI, v_b[1].(int32)) < 0) && (abap.MustCompare(abap.TypeString, v_a[0].(string), abap.TypeString, v_b[0].(string)) == 0)) {
+			if ((v_a[1].(int32) < v_b[1].(int32)) && (v_a[0].(string) == v_b[0].(string))) {
 				sub2T, sub2 := abap.Substring(abap.TypeString, v_b[0].(string), int32(0), int32(1), true)
 				_, _ = sub2T, sub2
 				abap.Move(&v_s, sub2T, sub2, abap.TypeString)
 			}
-			if (abap.MustCompare(abap.TypeI, v_a[1].(int32), abap.TypeI, v_b[1].(int32)) == 0) {
+			if (v_a[1].(int32) == v_b[1].(int32)) {
 			}
 			abap.Move(&v_b[1], abap.TypeString, v_s, abap.TypeI)
 		}()

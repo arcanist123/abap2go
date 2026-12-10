@@ -19,15 +19,15 @@ func main() {
 		v_c := abap.MustStart[string](abap.TypeC(2), lit1, abap.TypeC(4))
 		_ = v_c
 		func() {
-			if (((abap.MustCompareCalculated(abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1))), abap.Operand(abap.TypeI, int32(2))) > 0) || (abap.MustCompareCalculated(abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeI, int32(2)), abap.Operand(abap.TypeI, v_i)), abap.Operand(abap.TypeP(8, 2), v_p)) == 0)) || (abap.MustCompareCalculated(abap.Operand(abap.TypeI, v_i), abap.Negate(abap.Operand(abap.TypeI, v_i))) != 0)) {
+			if (((abap.AddI(v_i, int32(1)) > int32(2)) || (abap.CompareCalculatedP(abap.ComparandP(abap.P31.Multiply(abap.IntOperand(int64(int32(2))), abap.IntOperand(int64(v_i)))), abap.ComparandP(abap.PackedOperand(v_p, 2))) == 0)) || (v_i != abap.UnaryI(abap.FnNegate, v_i))) {
 			}
 			if ((func() bool { fn1T, fn1 := abap.MustValueOf(abap.Abs(abap.Operand(abap.TypeI, v_i))); _, _ = fn1T, fn1; return (abap.MustCompare(fn1T, fn1, abap.TypeI, int32(2)) == 0) }() && func() bool { fn2T, fn2 := abap.MustValueOf(abap.Sqrt(abap.Operand(abap.TypeP(8, 2), v_p))); _, _ = fn2T, fn2; return (abap.MustCompare(fn2T, fn2, abap.TypeI, int32(1)) < 0) }()) && func() bool { fn3T, fn3 := abap.MustValueOf(abap.Strlen(abap.TypeC(4), v_c)); _, _ = fn3T, fn3; return (abap.MustCompare(fn3T, fn3, abap.TypeI, v_i) >= 0) }()) {
 			}
-			if (abap.MustCompareCalculated(abap.Abs(abap.Operand(abap.TypeI, v_i)), abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1)))) == 0) {
+			if (abap.UnaryI(abap.FnAbs, v_i) == abap.AddI(v_i, int32(1))) {
 			}
-			if (abap.MustCompareCalculated(abap.Ipow(abap.Operand(abap.TypeI, int32(2)), abap.Operand(abap.TypeI, v_i)), abap.Operand(abap.TypeI, int32(4))) > 0) {
+			if (abap.IpowI(int32(2), v_i) > int32(4)) {
 			}
-			if (abap.MustCompareCalculated(abap.Abs(abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1)))), abap.Operand(abap.TypeI, int32(0))) > 0) {
+			if (abap.UnaryI(abap.FnAbs, abap.AddI(v_i, int32(1))) > int32(0)) {
 			}
 			if (func() bool { sub4T, sub4 := abap.Substring(abap.TypeC(4), v_c, int32(1), int32(1), true); _, _ = sub4T, sub4; return (abap.MustCompareCalculated(abap.Binary(abap.OpMultiply, abap.Operand(sub4T, sub4), abap.Operand(abap.TypeI, int32(2))), abap.Operand(abap.TypeI, v_i)) > 0) }() && func() bool { sub5T, sub5 := abap.Substring(abap.TypeC(4), v_c, 0, int32(1), true); _, _ = sub5T, sub5; fn6T, fn6 := abap.MustValueOf(abap.Abs(abap.Operand(sub5T, sub5))); _, _ = fn6T, fn6; return (abap.MustCompare(fn6T, fn6, abap.TypeI, int32(1)) == 0) }()) {
 			}
@@ -35,17 +35,17 @@ func main() {
 				saved := session.Sy.Index
 				for pass := int32(1); ; pass++ {
 					session.Sy.Index = pass
-					if !(abap.MustCompareCalculated(abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(2))), abap.Operand(abap.TypeI, int32(10))) < 0) {
+					if !(abap.MultiplyI(v_i, int32(2)) < int32(10)) {
 						break
 					}
 					v_i = abap.AddI(v_i, int32(1))
 				}
 				session.Sy.Index = saved
 			}
-			if !(abap.MustCompareCalculated(abap.Binary(abap.OpSubtract, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1))), abap.Operand(abap.TypeI, int32(0))) > 0) {
+			if !(abap.SubtractI(v_i, int32(1)) > int32(0)) {
 				return
 			}
-			abap.Assert((abap.MustCompareCalculated(abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, v_i)), abap.Operand(abap.TypeI, int32(0))) >= 0))
+			abap.Assert((abap.MultiplyI(v_i, v_i) >= int32(0)))
 		}()
 		list.End()
 	})

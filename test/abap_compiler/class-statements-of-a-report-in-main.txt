@@ -21,7 +21,7 @@ func main() {
 		func() {
 			v_i = int32(3)
 			v_r = abap.AddI(abap.MultiplyI(v_i, int32(2)), abap.UnaryI(abap.FnAbs, v_i))
-			if (abap.MustCompare(abap.TypeI, v_r, abap.TypeI, int32(5)) > 0) {
+			if (v_r > int32(5)) {
 				out.Write(abap.Must(abap.ConvIntString(int64(v_r), abap.TypeI, abap.TypeString)), "")
 			} else {
 				return
@@ -32,7 +32,7 @@ func main() {
 				loop1:
 				for pass := int32(1); pass > 0 && pass <= times; pass++ {
 					session.Sy.Index = pass
-					if !(abap.MustCompare(abap.TypeI, session.Sy.Index, abap.TypeI, int32(1)) > 0) {
+					if !(session.Sy.Index > int32(1)) {
 						continue loop1
 					}
 					out.Write(abap.Must(abap.ConvIntString(int64(session.Sy.Index), abap.TypeI, abap.TypeString)), "")
@@ -49,7 +49,7 @@ func main() {
 				}
 				return ""
 			}, nil)
-			if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(4)) == 0) {
+			if !(v_i == int32(4)) {
 				return
 			}
 			out.Write(abap.Must(abap.ConvTextString(lit2, abap.TypeC(11), abap.TypeString)), "")
