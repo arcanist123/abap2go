@@ -1,4 +1,4 @@
-# Conversion rules for elementary data objects
+# Conversion rules for elementary data objects and structures
 
 The conversion table of the rule-table specification ([compiler_roadmap.md](../compiler_roadmap.md), critical path):
 what `=`, `MOVE`, parameter passing and every other implicit conversion do between two elementary types, including the
@@ -285,6 +285,67 @@ syntax errors; the end-to-end runner (`test/cells/`) compiles every cell and com
 
 A constant named after `VALUE` is expected to be checked the same way, with the constant's own literal in its place.
 That is not checked yet.
+
+## Structures
+
+Moves between structures of different types, and between a flat structure and an elementary field (step 3 of
+milestone 2, 2026-12-10). The keyword documentation pages are `abenconversion_struc`, `abenconversion_flat_flat`,
+`abenconversion_flat_elementary` and `abenunicode_fragment_view`. Moves between compatible types copy
+([tables.md](tables.md), [storage.md](storage.md)); a structure is *flat*, *deep* or *character-like flat* as
+[storage.md](storage.md), "Structures", defines.
+
+**Deep structures** of types that are not compatible are not moved into each other: a syntax error. The relaxed rules
+for deep components (a table component needs only a compatible row type, a reference component an up cast) come with
+the moves of tables and references (steps 4 and 5).
+
+**The fragment view.** The elementary components of a flat structure, nested structures flattened, form fragments:
+consecutive `c`, `n`, `d` and `t` components a character-like fragment, consecutive `x` components a byte-like one,
+consecutive components of the same numeric kind (`b` and `s` together), or of `utclong`, one fragment, and every `p`
+a fragment of its own, whose length counts and its decimals do not. An alignment gap is a fragment too. Its length in
+bytes follows from the types ([describe.md](describe.md), step 10); abap2go holds no layout, and as ABAP code is
+assumed valid ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"), a move that compiles has gaps at the
+same places on both sides, which hold nothing.
+
+**Between flat structures.** A move is valid ABAP where the fragment views are the same, where the view of the shorter
+structure is the start of the other's, or where they are the same up to the last fragment of the shorter structure and
+that one is character-like in both or byte-like in both; any other move is a syntax error. Valid moves go fragment by
+fragment, as long as both structures have one:
+- a character-like fragment takes the characters of the source fragment as they are, left-aligned, cut or padded with
+  blanks; a byte-like fragment its bytes, padded with bytes 00. The components of the target fragment take their
+  share of it whatever their types: an `n` takes letters and blanks, a `d` any eight characters, as no conversion
+  takes place
+- a numeric fragment takes the values of its components; a `p` takes the digits of the source, so its decimal point
+  moves with the decimals of the target: 999 in a `p LENGTH 2 DECIMALS 0` gives 0.999 in a `p LENGTH 2 DECIMALS 3`,
+  where a move of the component itself raises `CX_SY_CONVERSION_OVERFLOW`
+- the components of the target behind the shared fragments are expected to hold blanks where they are character-like,
+  `n`, `d` and `t` included (not their initial value), and their initial value otherwise.
+
+Nothing is raised: a valid move always takes place.
+
+**Between a flat structure and an elementary field.**
+- A character-like flat structure is taken as a field of type `c` of its length in characters: an elementary field
+  of any type is converted into that `c` field by the rules above, and the characters are cut at the lengths of the
+  components, as they are; the other way round the components' characters, joined, are converted into the field.
+  So `i` 123 into a structure of `c LENGTH 2` and `n LENGTH 3` gives `' 1'` and `'23 '`, and that structure holding
+  `'ab'` and `'123'` raises `CX_SY_CONVERSION_NO_NUMBER` moved into an `i`.
+- Any other flat structure takes or gives only a field of type `c`, at most as long as its first fragment, which must
+  be character-like: the field is that fragment, as a `c` of the fragment's length. As a target, its other
+  character-like components are expected to hold blanks and the others their initial value. Any other move is a
+  syntax error: a `string`, a longer `c`, or a number into such a structure, and such a structure into anything but a
+  short enough `c`.
+
+**What abap2go compiles** (decision "Storage", [aot_for_abap.md](../aot_for_abap.md)). The runtime's generic path
+(`runtime/go/abap/fragment.go`) does every valid move above. Compiled code takes a structure as typed components, not
+as text, so it moves structures of different types component by component, and refuses at build time (`SCOPE`) a move
+in which a character-like or byte-like fragment is divided at other places on the two sides: two fragments line up
+when the ends of their components, short of the end of the shorter fragment, are the same on both sides. So `c3 c5`
+into `c5 c3`, or `c2 n3` into `c1` followed by a nested `c2 n2`, are refused, while `c1` into `c5 n2` and `c3 n3` into
+`n3 c3` are compiled. Moves between a flat structure and an elementary field are always compiled.
+
+The cells are in [`testdata/structure_move.tsv`](../../runtime/go/abap/testdata/structure_move.tsv) (70: 55 run, 10
+syntax errors, 5 refused at build time); it declares its types in `#type` lines, the notation of
+`runtime/go/abap/celltypes_test.go`. Two of them, an `x` and an `xstring` field moved into a character-like structure,
+are not run end to end: abaplint reports a type error for them, to be fixed upstream.
 
 ## Known gaps
 

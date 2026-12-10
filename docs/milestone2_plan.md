@@ -155,7 +155,11 @@ to files by subject:
 **The notation of the types.** The cells of `itab.tsv` name their types by short names that the Go tests and
 `test/cells/tables.ts` each define in code (`std`, `uk`, `nkn`, `ds`, …). Milestone 2 needs many more types; defining
 each twice does not scale. Step 2 decides a notation in which a cell file declares its own types, read by the Go
-tests and by `test/cells` alike, before the first new cell file is written.
+tests and by `test/cells` alike, before the first new cell file is written. Decided with step 3 (2026-12-10): a line
+`#type <name> <definition>` declares a type for the cells of its file, a definition being an elementary type in the
+notation of `conversion.tsv`, a type declared before it, or a structure `{name:definition ...}` with nested structures
+in place; `runtime/go/abap/celltypes_test.go` and `test/cells/types.ts` read it. Table types join the notation with
+step 4.
 
 ## What the dump lacks
 

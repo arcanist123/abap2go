@@ -1,0 +1,113 @@
+# Moves between flat structures of different types and between a flat structure and an elementary field, see
+# docs/spec/conversion.md, "Structures". Columns: source type, source value, target type, target value before the
+# move, expected target value.
+# Types: the elementary types of conversion.tsv and the types the #type lines declare (a structure as
+# {component:type ...}, nested structures in place). Values: an elementary value as the conversion table writes a source
+# (text in [], a c, n, d or t holding exactly the characters given, padded with blanks, any other type the text
+# converted to it), a structure as {value value ...}. Expected: the target in the same notation (x as hex digits, f as
+# the hex digits of its bits, decfloat as d.ddd with a four-digit exponent, p with all its decimals); EXC:<class>,<value>
+# for an exception and the value the target keeps; SYNTAX for a move that is a syntax error; SCOPE for a move that
+# abap2go refuses at build time, a character-like or byte-like fragment divided at other places on the two sides.
+#type cn3 {a:c3 b:n3}
+#type nc3 {a:n3 b:c3}
+#type p0 {a:p2.0}
+#type p3 {a:p2.3}
+#type ci {a:c2 i:i}
+#type cicj {a:c2 i:i c:c3 d:i}
+#type ipc1 {a:i p:p8.0 c:c1}
+#type ipc5 {a:i p:p8.0 c:c5 o:p8.0}
+#type ix2 {a:i x:x2}
+#type ix4 {a:i x:x4}
+#type s35 {a:c3 b:c5}
+#type s53 {a:c5 b:c3}
+#type s86 {a:c8 b:c6}
+#type dt {d:d t:t}
+#type n3s {a:n3}
+#type c3s {a:c3}
+#type c2s {a:c2}
+#type c1s {a:c1}
+#type c2n3 {a:c2 b:n3}
+#type cin {a:c2 i:i c:c3 n:n2}
+#type c5n2 {a:c5 b:n2}
+#type long {a:c2 i:i n:n2 d:d t:t j:i x:x2 p:p3.1}
+#type s55 {a:c5 b:c5}
+#type nest {a:c1 s:{b:c2 c:n2}}
+#type c4i {a:c4 i:i}
+#type c22id {a:c2 b:c2 i:i d:d}
+#type c1x1 {a:c1 x:x1}
+#type c1c1 {a:c1 b:c1}
+#type c1i {a:c1 i:i}
+#type ii8 {a:i b:int8}
+#type iii {a:i b:i c:i}
+#type ds1 {a:string}
+#type ds2 {a:string b:i}
+cn3	{[abc] [123]}	nc3	{[999] [xyz]}	{[abc] [123]}
+nc3	{[007] [a b]}	cn3	{[zzz] [000]}	{[007] [a b]}
+p0	{999}	p3	{0.5}	{0.999}
+p3	{-0.123}	p0	{1}	{-123}
+ci	{[xy] 7}	cicj	{[zz] 1 [zzz] 5}	{[xy] 7 [   ] 0}
+cicj	{[pq] 9 [rst] 3}	ci	{[zz] 1}	{[pq] 9}
+ipc1	{1 2 [x]}	ipc5	{0 0 [abcde] 4}	{1 2 [x    ] 0}
+ipc5	{1 2 [fghij] 4}	ipc1	{0 0 [ ]}	{1 2 [f]}
+ix2	{3 ABCD}	ix4	{0 11223344}	{3 ABCD0000}
+ix4	{3 55667788}	ix2	{0 0000}	{3 5566}
+s35	{[abc] [defgh]}	s53	{[zzzzz] [zzz]}	SCOPE
+s53	{[abcde] [fgh]}	s35	{[zzz] [zzzzz]}	SCOPE
+s86	{[ab cd] [x1]}	dt	{[20200101] [101010]}	{[ab cd   ] [x1    ]}
+dt	{[20261210] [235959]}	s86	{[zzzzzzzz] [zzzzzz]}	{[20261210] [235959]}
+c3s	{[a b]}	n3s	{[000]}	{[a b]}
+n3s	{[005]}	c3s	{[zzz]}	{[005]}
+c2s	{[xy]}	c2n3	{[zz] [777]}	{[xy] [   ]}
+c2n3	{[mn] [345]}	c2s	{[zz]}	{[mn]}
+ci	{[pq] 3}	cin	{[zz] 1 [rrr] [55]}	{[pq] 3 [   ] [  ]}
+c1s	{[k]}	c5n2	{[abcde] [12]}	{[k    ] [  ]}
+c5n2	{[abcde] [12]}	c1s	{[z]}	{[a]}
+ci	{[pq] 3}	long	{[zz] 1 [55] [20200101] [101010] 4 FFFF 1.0}	{[pq] 3 [  ] [        ] [      ] 0 0000 0.0}
+c2n3	{[ab] [123]}	nest	{[z] {[zz] [00]}}	SCOPE
+nest	{[a] {[b1] [09]}}	c2n3	{[zz] [000]}	SCOPE
+s55	{[abcde] [fghij]}	nest	{[z] {[zz] [00]}}	SCOPE
+c1x1	{[a] 00}	c1c1	{[z] [z]}	SYNTAX
+c1i	{[a] 1}	ci	{[zz] 0}	SYNTAX
+ii8	{1 2}	iii	{0 0 0}	SYNTAX
+ds1	{[a]}	ds2	{[z] 0}	SYNTAX
+c10	[abcdefghij]	s55	{[zzzzz] [zzzzz]}	{[abcde] [fghij]}
+s55	{[abcde] [fghij]}	c10	[x]	[abcdefghij]
+c4	[wxyz]	s55	{[zzzzz] [zzzzz]}	{[wxyz ] [     ]}
+c12	[ABCDEFGHIJKL]	s55	{[zzzzz] [zzzzz]}	{[ABCDE] [FGHIJ]}
+s55	{[abcde] [fghij]}	c4	[x]	[abcd]
+c3	[abc]	nest	{[z] {[zz] [00]}}	{[a] {[bc] [  ]}}
+nest	{[a] {[b1] [09]}}	c5	[x]	[ab109]
+i	[123]	c2n3	{[zz] [777]}	{[ 1] [23 ]}
+i	[-45]	c2n3	{[zz] [777]}	{[  ] [45-]}
+i	[1234567]	c2n3	{[zz] [777]}	{[*4] [567]}
+string	[abc]	c2n3	{[zz] [777]}	{[ab] [c  ]}
+string	[abcdefg]	c2n3	{[zz] [777]}	{[ab] [cde]}
+p4.2	[-1.5]	c2n3	{[zz] [777]}	{[1.] [50-]}
+d	[20261210]	c2n3	{[zz] [777]}	{[20] [261]}
+x2	[AB12]	c2n3	{[zz] [777]}	{[AB] [12 ]}
+f	[1.5]	c2n3	{[zz] [777]}	{[2E] [+00]}
+xstring	[ABCD]	c2n3	{[zz] [777]}	{[AB] [CD ]}
+int8	[42]	c2n3	{[zz] [777]}	{[  ] [42 ]}
+decfloat34	[-7]	c2n3	{[zz] [777]}	{[  ] [ -7]}
+c2n3	{[00] [123]}	i	[5]	123
+c2n3	{[ab] [123]}	i	[5]	EXC:CX_SY_CONVERSION_NO_NUMBER,0
+c2n3	{[ 1] [200]}	p4.2	[0]	1200.00
+c2n3	{[ab] [123]}	string	[x]	[ab123]
+c2n3	{[ab] [000]}	string	[x]	[ab000]
+c2n3	{[AB] [012]}	x2	[0000]	AB01
+c2n3	{[AB] [012]}	xstring	[]	AB0120
+c2n3	{[20] [261]}	d	[20200101]	[20261   ]
+c2n3	{[ 1] [005]}	f	[0]	408F680000000000
+c2n3	{[ 1] [005]}	decfloat34	[0]	1.005E+0003
+c3	[xyz]	c4i	{[zzzz] 9}	{[xyz ] 0}
+c4	[pqrs]	c4i	{[zzzz] 9}	{[pqrs] 0}
+c4i	{[abcd] 9}	c3	[x]	[abc]
+c4i	{[abcd] 9}	c4	[x]	[abcd]
+c4i	{[abcd] 9}	c1	[x]	[a]
+c3	[xyz]	c22id	{[aa] [bb] 5 [20200101]}	{[xy] [z ] 0 [        ]}
+string	[ab]	c4i	{[zzzz] 9}	SYNTAX
+c6	[abcdef]	c4i	{[zzzz] 9}	SYNTAX
+i	[1]	c4i	{[zzzz] 9}	SYNTAX
+c4i	{[1   ] 9}	i	[0]	SYNTAX
+c4i	{[ab  ] 9}	c6	[x]	SYNTAX
+c4i	{[ab  ] 9}	string	[x]	SYNTAX

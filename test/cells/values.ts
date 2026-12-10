@@ -39,7 +39,7 @@ function literal(text: string): string {
 
 /** The statements that move a text into a variable through a data object of the given type, which holds it first. */
 function through(variable: string, type: string, text: string): string[] {
-  const helper = `h${variable}`;
+  const helper = `h${variable.replace(/-/g, "_")}`;
   return [`DATA ${helper} TYPE ${type}.`, `${helper} = ${literal(text)}.`, `${variable} = ${helper}.`];
 }
 
@@ -49,7 +49,7 @@ const OVERFLOWS: Record<string, string> = { "@+Inf": "1E400", "@-Inf": "-1E400",
 /** The statements that give a variable a special value, as its notation says a program gets it. */
 function special(variable: string, type: string, value: string): string[] {
   const caught = (statement: string) => ["TRY.", `    ${statement}`, "  CATCH cx_sy_conversion_overflow.", "ENDTRY."];
-  const helper = `h${variable}`;
+  const helper = `h${variable.replace(/-/g, "_")}`;
   const decimal = type === "decfloat16" || type === "decfloat34";
   if (value === "@-NaN") {
     if (decimal) {
@@ -75,7 +75,7 @@ function special(variable: string, type: string, value: string): string[] {
  * blanks that pad a short value in a long n, is written in a loop, so that the program stays short.
  */
 function characters(variable: string, length: number, value: string): string[] {
-  const helper = `h${variable}`;
+  const helper = `h${variable.replace(/-/g, "_")}`;
   const padded = value.padEnd(length);
   const out = [`DATA ${helper} TYPE d.`];
   for (let from = 0; from < length;) {

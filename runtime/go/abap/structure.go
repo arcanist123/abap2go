@@ -109,13 +109,23 @@ func Compatible(a, b Type) bool {
 	return true
 }
 
-// convertStruct is a move where one of the types is a structure or a table: only between compatible types, which
-// copies. The other moves of structures and tables are not compiled, so reaching one is a defect of abap2go.
+// convertStruct is a move where one of the types is a structure or a table: between compatible types a copy, between
+// flat structures and between a flat structure and an elementary field by the fragment views (fragment.go). Valid
+// ABAP has no other move of structures, and the other moves of tables are not compiled yet, so reaching one is a
+// defect of abap2go.
 func convertStruct(src Type, v any, dst Type) (any, error) {
-	if !Compatible(src, dst) {
-		panic(fmt.Sprintf("abap: no conversion from %v to %v", src, dst))
+	switch {
+	case Compatible(src, dst):
+		return copyValue(v), nil
+	case src.Kind == KindStruct && !IsFlat(src) || dst.Kind == KindStruct && !IsFlat(dst):
+	case src.Kind == KindStruct && dst.Kind == KindStruct:
+		return moveFragments(src, v.(Struct), dst), nil
+	case dst.Kind == KindStruct:
+		return fieldToStruct(src, v, dst)
+	case src.Kind == KindStruct:
+		return structToField(src, v.(Struct), dst)
 	}
-	return copyValue(v), nil
+	panic(fmt.Sprintf("abap: no conversion from %v to %v", src, dst))
 }
 
 // checkStruct: a Struct with a valid value per component.
