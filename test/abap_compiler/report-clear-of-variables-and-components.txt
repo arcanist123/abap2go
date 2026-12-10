@@ -26,6 +26,15 @@ func copyS1(v s1) s1 {
 	return v
 }
 
+func moveS1(dst *s1, src s1) {
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	*v = w
+}
+
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
@@ -35,7 +44,7 @@ func main() {
 		v_s := abap.Initial(abap.TypeString).(string)
 		_ = v_s
 		func() {
-			v_a = initS1()
+			clearS1(&v_a)
 			v_a.F_k = abap.Initial(abap.TypeString).(string)
 			v_a.F_n = abap.Initial(abap.TypeP(8, 2)).(abap.Packed)
 			v_s = abap.Initial(abap.TypeString).(string)

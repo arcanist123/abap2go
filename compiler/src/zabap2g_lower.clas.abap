@@ -8431,6 +8431,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       message = |{ row-text }: a reference is compiled only as the target of CATCH ... INTO and before -> yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
+    ELSEIF type-kind = `dref`.
+      message = |{ row-text }: a data reference is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
     ELSEIF type-kind = `other`.
       message = |{ row-text }: type { type-text } is not compiled yet, only elementary types|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
@@ -8461,7 +8465,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT dump-components INTO row.
       IF row-structure = type.
         READ TABLE dump-types INTO component_type INDEX row-type.
-        IF component_type-kind = `structure` OR component_type-kind = `other`.
+        " nested structures, groups (INCLUDE ... AS name) and data references are not compiled yet
+        IF component_type-kind = `structure` OR component_type-kind = `other` OR component_type-kind = `dref`
+            OR row-group <> 0.
           RETURN.
         ENDIF.
         component-table = 0.
@@ -8602,8 +8608,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = 0.
     READ TABLE dump-types INTO table INDEX type.
     READ TABLE dump-types INTO row_type INDEX table-row.
+    " a hashed table is not compiled yet
+    IF table-access = `hashed`.
+      RETURN.
+    ENDIF.
     CASE row_type-kind.
-      WHEN `table` OR `other`.
+      WHEN `table` OR `other` OR `dref`.
         RETURN.
       WHEN `structure`.
         entry-row_structure = structure_type( EXPORTING dump = dump type = table-row CHANGING ir = ir context = context ).
@@ -8626,6 +8636,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     entry-unique = table-unique.
     LOOP AT dump-keys INTO key.
+      " neither secondary keys nor a key of a standard table are compiled yet
+      IF key-table = type AND ( key-key <> `` OR entry-sorted = abap_false ).
+        RETURN.
+      ENDIF.
       IF key-table = type.
         " the key components of the types the runtime orders: i and text
         found = abap_false.
@@ -9611,7 +9625,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-definitions INTO definition INDEX token-definition.
       READ TABLE dump-types INTO type INDEX definition-type.
       IF name_node = 0 OR token-definition = 0 OR type-kind = `structure` OR type-kind = `table`
-          OR type-kind = `ref` OR type-kind = `other`.
+          OR type-kind = `ref` OR type-kind = `dref` OR type-kind = `other`.
         text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
         message = |{ text }: only an attribute of an elementary type is compiled yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
@@ -10015,7 +10029,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-definitions INTO definition INDEX token-definition.
     READ TABLE dump-types INTO type INDEX definition-type.
     " a constant of a structured type is a structure of the statements CONSTANTS BEGIN OF, refused there
-    IF type-kind <> `structure` AND type-kind <> `table` AND type-kind <> `ref`.
+    IF type-kind <> `structure` AND type-kind <> `table` AND type-kind <> `ref` AND type-kind <> `dref`.
       IF constant_value( EXPORTING dump = dump statement = node definition = definition
                          CHANGING ir = ir context = context ) <> 0.
         RETURN.

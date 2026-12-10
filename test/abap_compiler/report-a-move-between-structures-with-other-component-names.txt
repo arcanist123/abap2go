@@ -41,6 +41,24 @@ func copyS2(v s2) s2 {
 	return v
 }
 
+func moveS1(dst *s1, src s1) {
+	*dst = src
+}
+
+func moveS2(dst *s2, src s2) {
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	*v = w
+}
+
+func clearS2(v *s2) {
+	w := zeroS2
+	*v = w
+}
+
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
@@ -50,7 +68,7 @@ func main() {
 		v_y := initS2()
 		_ = v_y
 		func() {
-			v_x = copyS1(v_y)
+			moveS1(&v_x, v_y)
 		}()
 		list.End()
 	})

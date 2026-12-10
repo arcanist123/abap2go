@@ -69,6 +69,14 @@ type cellReport struct {
 
 func reportCell(w io.Writer, end CellEnd, data []CellData) {
 	report := cellReport{End: end.End, Data: map[string][2]string{}}
+	values := make([]any, len(data))
+	for i, d := range data {
+		values[i] = d.Value
+	}
+	// the storage of compiled code: the rows of each table its own, no table shared
+	if err := CheckTyped(values...); err != nil {
+		report.Invalid = append(report.Invalid, err.Error())
+	}
 	for _, d := range data {
 		// a structure or a table of compiled code is checked and written as the generic path holds it
 		value := Generic(d.Type, d.Value)

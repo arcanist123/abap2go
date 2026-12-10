@@ -33,6 +33,15 @@ func copyS1(v s1) s1 {
 	return v
 }
 
+func moveS1(dst *s1, src s1) {
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	*v = w
+}
+
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
@@ -47,7 +56,7 @@ func main() {
 			v_a.F_k = lit1
 			v_a.F_n = int32(1)
 			v_a.F_f = lit2
-			v_b = copyS1(v_a)
+			moveS1(&v_b, v_a)
 			v_s = v_a.F_k
 			v_b.F_n = abap.AddI(v_a.F_n, int32(1))
 			sub1T, sub1 := abap.Substring(abap.TypeString, v_s, int32(0), int32(1), true)

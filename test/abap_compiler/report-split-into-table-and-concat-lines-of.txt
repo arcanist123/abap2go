@@ -35,6 +35,19 @@ func copyS1(v s1) s1 {
 	return v
 }
 
+func moveS1(dst *s1, src s1) {
+	abap.MoveTableOf(dst.F_l, src.F_l)
+	src.F_l = dst.F_l
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	v.F_l.Clear()
+	w.F_l = v.F_l
+	*v = w
+}
+
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session

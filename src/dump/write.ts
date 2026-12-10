@@ -10,7 +10,7 @@ const { BasicTypes } = abaplint;
  */
 export function writeDump(registry: abaplint.IRegistry, dir: string): void {
   fs.mkdirSync(dir, { recursive: true });
-  const w = new Writer();
+  const w = new Writer(registry);
   for (const obj of registry.getObjects()) {
     w.object(registry, obj);
   }
@@ -27,8 +27,9 @@ export function writeDump(registry: abaplint.IRegistry, dir: string): void {
   writeTable(dir, "definitions", ["id", "name", "token", "meta", "type"], w.definitions);
   writeTable(dir, "references", ["token", "definition"], w.references);
   writeTable(dir, "types", ["id", "kind", "length", "decimals", "text", "row", "access", "unique"], w.types);
-  writeTable(dir, "components", ["structure", "name", "type"], w.components);
-  writeTable(dir, "keys", ["table", "component"], w.keys);
+  writeTable(dir, "components", ["structure", "name", "type", "group"], w.components);
+  writeTable(dir, "keys", ["table", "key", "component"], w.keys);
+  writeTable(dir, "secondary_keys", ["table", "name", "access", "unique"], w.secondaryKeys);
 }
 
 class Writer {
@@ -42,11 +43,14 @@ class Writer {
   readonly types: Row[] = [];
   readonly components: Row[] = [];
   readonly keys: Row[] = [];
+  readonly secondaryKeys: Row[] = [];
   /** Token ids by file name, row and column. */
   private readonly tokenAt = new Map<string, string>();
   private readonly definitionIds = new Map<string, string>();
   private readonly referenced = new Set<string>();
   private readonly typeIds = new Map<string, string>();
+
+  constructor(private readonly registry: abaplint.IRegistry) {}
 
   object(registry: abaplint.IRegistry, obj: abaplint.IObject): void {
     const id = String(this.objects.length + 1);
@@ -183,42 +187,80 @@ class Writer {
         return table;
       }
     }
+    if (type instanceof BasicTypes.DataReference) {
+      // a data reference to a complete type; REF TO data and the other generic types are other
+      const target = this.type(type.getType());
+      if (this.types[Number(target) - 1].kind !== "other") {
+        return this.typeId({ kind: "dref", length: "", decimals: "", text: "", row: target }, []);
+      }
+    }
     return this.typeId(typeRow(type), []);
   }
 
   /**
-   * A table type of the kinds the dump has (docs/dump_format.md, "types.tsv"): its row type first, then its row and
-   * the rows of its key. undefined for any other table type, which is written as other.
+   * A table type (docs/dump_format.md, "types.tsv"): its row type first, then its row, the rows of its keys and of its
+   * secondary keys. The default key is resolved to its components, also for a standard table without a key
+   * addition, as the type of a data object is never generic. undefined for a table with a header line and for a
+   * generic table type, which are written as other.
    */
   private table(type: abaplint.BasicTypes.TableType): string | undefined {
     const options = type.getOptions();
     const primary = options.primaryKey;
-    if (options.withHeader || (options.secondary ?? []).length > 0 || primary === undefined) {
+    const access = TABLE_ACCESS[type.getAccessType() ?? ""];
+    if (options.withHeader || primary === undefined || access === undefined) {
       return undefined;
     }
-    let access: string;
-    if (type.getAccessType() === BasicTypes.TableAccessType.standard
-        && options.keyType === BasicTypes.TableKeyType.empty) {
-      access = "standard";
-    } else if (type.getAccessType() === BasicTypes.TableAccessType.sorted
-        && options.keyType === BasicTypes.TableKeyType.user && primary.keyFields.length > 0
-        && !primary.keyFields.some(f => f.toUpperCase() === "TABLE_LINE")) {
-      access = "sorted";
-    } else {
+    const rowType = type.getRowType();
+    let keys: string[];
+    if (options.keyType === BasicTypes.TableKeyType.empty || this.ddicEmptyKey(type)) {
+      keys = [];
+    } else if (options.keyType === BasicTypes.TableKeyType.default
+        || access === "standard" && primary.keyFields.length === 0) {
       // with abaplint, a table without a key addition has the key type USER and no key fields: the default key
+      keys = defaultKey(rowType);
+    } else {
+      keys = primary.keyFields.map(f => f.toLowerCase());
+    }
+    if (access !== "standard" && keys.length === 0) {
       return undefined;
     }
-    const keys = access === "sorted" ? primary.keyFields.map(f => f.toLowerCase()) : [];
-    const unique = access === "sorted" && primary.isUnique ? "X" : "";
-    const row = this.type(type.getRowType());
-    return this.typeId({ kind: "table", length: "", decimals: "", text: type.toText(0), row, access, unique }, keys,
-      id => keys.forEach(component => this.keys.push({ table: id, component })));
+    const secondary = (options.secondary ?? []).map(k => ({
+      name: k.name.toLowerCase(), access: k.type === BasicTypes.TableAccessType.hashed ? "hashed" : "sorted",
+      unique: k.isUnique ? "X" : "", components: k.keyFields.map(f => f.toLowerCase()),
+    }));
+    const unique = access !== "standard" && primary.isUnique ? "X" : "";
+    const row = this.type(rowType);
+    const signature = [...keys, ...secondary.map(k => `${k.name} ${k.access} ${k.unique} ${k.components.join(" ")}`)];
+    return this.typeId({ kind: "table", length: "", decimals: "", text: type.toText(0), row, access, unique }, signature,
+      id => {
+        keys.forEach(component => this.keys.push({ table: id, key: "", component }));
+        for (const k of secondary) {
+          this.secondaryKeys.push({ table: id, name: k.name, access: k.access, unique: k.unique });
+          k.components.forEach(component => this.keys.push({ table: id, key: k.name, component }));
+        }
+      });
   }
 
-  /** A structured type: the types of its components first, then its row and the rows of its components. */
+  /**
+   * Whether the table type is a dictionary table type with the empty key (KEYDEF E), which abaplint reads as a key
+   * not specified.
+   */
+  private ddicEmptyKey(type: abaplint.BasicTypes.TableType): boolean {
+    const name = type.getDDICName();
+    const xml = name === undefined ? undefined : this.registry.getObject("TTYP", name)?.getXML();
+    return xml !== undefined && xmlField(xml, "KEYDEF") === "E";
+  }
+
+  /**
+   * A structured type: the types of its components first, then its row and the rows of its components. A group
+   * (INCLUDE ... AS name) follows the components it spans, with their number.
+   */
   private structure(type: abaplint.BasicTypes.StructureType): string {
-    const components = type.getComponents().map(c => ({ name: c.name.toLowerCase(), type: this.type(c.type) }));
-    const key = components.map(c => `${c.name} ${c.type}`);
+    const components = type.getComponents().map(c => ({
+      name: c.name.toLowerCase(), type: this.type(c.type),
+      group: c.asInclude === true && c.type instanceof BasicTypes.StructureType ? String(storageCount(c.type)) : "",
+    }));
+    const key = components.map(c => `${c.name} ${c.type} ${c.group}`);
     return this.typeId({ kind: "structure", length: "", decimals: "", text: "" }, key,
       id => components.forEach(c => this.components.push({ structure: id, ...c })));
   }
@@ -239,6 +281,47 @@ class Writer {
     }
     return id;
   }
+}
+
+/** The kinds of table the dump has, by abaplint's access type; INDEX and ANY are generic. */
+const TABLE_ACCESS: Record<string, string | undefined> = { STANDARD: "standard", SORTED: "sorted", HASHED: "hashed" };
+
+/** The number of components of a structured type that have storage: all but its groups. */
+function storageCount(type: abaplint.BasicTypes.StructureType): number {
+  return type.getComponents().filter(c => c.asInclude !== true).length;
+}
+
+/**
+ * The components of the standard key of a table of the row type (abenitab_standard_key): of a structured row every
+ * component of type c, n, d, t, string, x or xstring at any depth of its nested structures, in their order, a-b for a
+ * component of a nested structure; table_line for an elementary row and a reference; none for a row of a table type.
+ */
+function defaultKey(row: abaplint.AbstractType): string[] {
+  if (row instanceof BasicTypes.TableType) {
+    return [];
+  }
+  if (!(row instanceof BasicTypes.StructureType)) {
+    return ["table_line"];
+  }
+  const keys: string[] = [];
+  const walk = (type: abaplint.BasicTypes.StructureType, prefix: string) => {
+    for (const c of type.getComponents()) {
+      if (c.asInclude === true) {
+        continue;
+      }
+      const name = prefix + c.name.toLowerCase();
+      if (c.type instanceof BasicTypes.StructureType) {
+        walk(c.type, name + "-");
+      } else if (c.type instanceof BasicTypes.CharacterType || c.type instanceof BasicTypes.NumericType
+          || c.type instanceof BasicTypes.DateType || c.type instanceof BasicTypes.TimeType
+          || c.type instanceof BasicTypes.StringType || c.type instanceof BasicTypes.HexType
+          || c.type instanceof BasicTypes.XStringType) {
+        keys.push(name);
+      }
+    }
+  };
+  walk(row, "");
+  return keys;
 }
 
 function key(id: abaplint.Identifier): string {

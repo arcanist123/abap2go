@@ -75,9 +75,10 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_definition.
     TYPES ty_definitions TYPE STANDARD TABLE OF ty_definition WITH EMPTY KEY.
 
-    "! A row of types.tsv. kind: an elementary kind, structure, table or other. length and decimals: 0 where the file
-    "! has none. row, access and unique: a table type's row type (a row of the types), standard or sorted, and
-    "! whether its key is unique; 0, "" and abap_false for other kinds.
+    "! A row of types.tsv. kind: an elementary kind, structure, table, ref, dref or other. length and decimals: 0 where
+    "! the file has none. row: a table type's row type, the type a data reference (dref) points at, a row of the types;
+    "! access and unique: a table type's kind, standard, sorted or hashed, and whether its primary key is unique; 0, ""
+    "! and abap_false for other kinds.
     TYPES BEGIN OF ty_type.
       TYPES kind TYPE string.
       TYPES length TYPE i.
@@ -90,21 +91,36 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_types TYPE STANDARD TABLE OF ty_type WITH EMPTY KEY.
 
     "! A row of components.tsv: a component of the structured type structure, a row of the types; name in lower case.
-    "! The components of a structure are rows one after the other, in the order of the structure.
+    "! The components of a structure are rows one after the other, in the order of the structure. group: for a group
+    "! (INCLUDE ... AS name), which has no storage, the number of components before it that it spans; 0 otherwise.
     TYPES BEGIN OF ty_component.
       TYPES structure TYPE i.
       TYPES name TYPE string.
       TYPES type TYPE i.
+      TYPES group TYPE i.
     TYPES END OF ty_component.
     TYPES ty_components TYPE STANDARD TABLE OF ty_component WITH EMPTY KEY.
 
-    "! A row of keys.tsv: a component of the primary key of the table type table, a row of the types; component in
-    "! lower case. The components of a key are rows one after the other, in the order of the key.
+    "! A row of keys.tsv: a component of a key of the table type table, a row of the types; key: the name of a secondary
+    "! key, empty for the primary key; component in lower case, a-b for a component of a nested structure, table_line
+    "! for the row. The components of a key are rows one after the other, in the order of the key.
     TYPES BEGIN OF ty_key.
       TYPES table TYPE i.
+      TYPES key TYPE string.
       TYPES component TYPE string.
     TYPES END OF ty_key.
     TYPES ty_keys TYPE STANDARD TABLE OF ty_key WITH EMPTY KEY.
+
+    "! A row of secondary_keys.tsv: a secondary key of the table type table, a row of the types; its name in lower
+    "! case, its access, sorted or hashed, and whether it is unique. The keys of a table are rows one after the other,
+    "! in the order of their declaration; their components are the rows of keys.tsv with their name.
+    TYPES BEGIN OF ty_secondary_key.
+      TYPES table TYPE i.
+      TYPES name TYPE string.
+      TYPES access TYPE string.
+      TYPES unique TYPE abap_bool.
+    TYPES END OF ty_secondary_key.
+    TYPES ty_secondary_keys TYPE STANDARD TABLE OF ty_secondary_key WITH EMPTY KEY.
 
     "! The dump. references.tsv has no table of its own: it is the column definition of the tokens.
     TYPES BEGIN OF ty_dump.
@@ -117,6 +133,7 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES types TYPE ty_types.
       TYPES components TYPE ty_components.
       TYPES keys TYPE ty_keys.
+      TYPES secondary_keys TYPE ty_secondary_keys.
     TYPES END OF ty_dump.
 
     "! Reads the files of a dump. Raises zabap2g_cx_compiler for a missing file or column, and for a row whose id is
@@ -174,6 +191,10 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  dump  TYPE ty_dump.
 
     CLASS-METHODS read_keys
+      IMPORTING files TYPE ty_files
+      CHANGING  dump  TYPE ty_dump.
+
+    CLASS-METHODS read_secondary_keys
       IMPORTING files TYPE ty_files
       CHANGING  dump  TYPE ty_dump.
 
@@ -274,6 +295,10 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS write_keys
       IMPORTING dump        TYPE ty_dump
       RETURNING VALUE(text) TYPE string.
+
+    CLASS-METHODS write_secondary_keys
+      IMPORTING dump        TYPE ty_dump
+      RETURNING VALUE(text) TYPE string.
 ENDCLASS.
 
 CLASS zabap2g_dump IMPLEMENTATION.
@@ -288,6 +313,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
     read_types( EXPORTING files = files CHANGING dump = dump ).
     read_components( EXPORTING files = files CHANGING dump = dump ).
     read_keys( EXPORTING files = files CHANGING dump = dump ).
+    read_secondary_keys( EXPORTING files = files CHANGING dump = dump ).
   ENDMETHOD.
 
   METHOD read_objects.
@@ -596,6 +622,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA structure TYPE i.
     DATA name TYPE i.
     DATA type TYPE i.
+    DATA group TYPE i.
     DATA component TYPE ty_component.
 
     lines = file_lines( files = files name = file ).
@@ -604,11 +631,13 @@ CLASS zabap2g_dump IMPLEMENTATION.
     structure = column( columns = columns file = file name = `structure` ).
     name = column( columns = columns file = file name = `name` ).
     type = column( columns = columns file = file name = `type` ).
+    group = column( columns = columns file = file name = `group` ).
     LOOP AT lines INTO line.
       SPLIT line AT |	| INTO TABLE values.
       component-structure = field( values = values position = structure ).
       component-name = field( values = values position = name ).
       component-type = field( values = values position = type ).
+      component-group = field( values = values position = group ).
       APPEND component TO dump-components.
     ENDLOOP.
   ENDMETHOD.
@@ -620,6 +649,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA line TYPE string.
     DATA values TYPE ty_strings.
     DATA table TYPE i.
+    DATA name TYPE i.
     DATA component TYPE i.
     DATA key TYPE ty_key.
 
@@ -627,12 +657,43 @@ CLASS zabap2g_dump IMPLEMENTATION.
     columns = header( lines ).
     DELETE lines INDEX 1.
     table = column( columns = columns file = file name = `table` ).
+    name = column( columns = columns file = file name = `key` ).
     component = column( columns = columns file = file name = `component` ).
     LOOP AT lines INTO line.
       SPLIT line AT |\t| INTO TABLE values.
       key-table = field( values = values position = table ).
+      key-key = field( values = values position = name ).
       key-component = field( values = values position = component ).
       APPEND key TO dump-keys.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD read_secondary_keys.
+    CONSTANTS file TYPE string VALUE `secondary_keys.tsv`.
+    DATA lines TYPE ty_strings.
+    DATA columns TYPE ty_strings.
+    DATA line TYPE string.
+    DATA values TYPE ty_strings.
+    DATA table TYPE i.
+    DATA name TYPE i.
+    DATA access TYPE i.
+    DATA unique TYPE i.
+    DATA key TYPE ty_secondary_key.
+
+    lines = file_lines( files = files name = file ).
+    columns = header( lines ).
+    DELETE lines INDEX 1.
+    table = column( columns = columns file = file name = `table` ).
+    name = column( columns = columns file = file name = `name` ).
+    access = column( columns = columns file = file name = `access` ).
+    unique = column( columns = columns file = file name = `unique` ).
+    LOOP AT lines INTO line.
+      SPLIT line AT |\t| INTO TABLE values.
+      key-table = field( values = values position = table ).
+      key-name = field( values = values position = name ).
+      key-access = field( values = values position = access ).
+      key-unique = field( values = values position = unique ).
+      APPEND key TO dump-secondary_keys.
     ENDLOOP.
   ENDMETHOD.
 
@@ -781,6 +842,9 @@ CLASS zabap2g_dump IMPLEMENTATION.
     INSERT file INTO TABLE files.
     file-name = `keys.tsv`.
     file-text = write_keys( dump ).
+    INSERT file INTO TABLE files.
+    file-name = `secondary_keys.tsv`.
+    file-text = write_secondary_keys( dump ).
     INSERT file INTO TABLE files.
   ENDMETHOD.
 
@@ -997,12 +1061,18 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA line TYPE string.
     DATA component TYPE ty_component.
     DATA name TYPE string.
+    DATA group TYPE string.
 
-    line = |structure	name	type|.
+    line = |structure\tname\ttype\tgroup|.
     APPEND line TO lines.
     LOOP AT dump-components INTO component.
       name = escape( component-name ).
-      line = |{ component-structure }	{ name }	{ component-type }|.
+      " a component has no group: an empty value
+      group = ``.
+      IF component-group <> 0.
+        group = |{ component-group }|.
+      ENDIF.
+      line = |{ component-structure }\t{ name }\t{ component-type }\t{ group }|.
       APPEND line TO lines.
     ENDLOOP.
     text = join( lines ).
@@ -1012,13 +1082,31 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA lines TYPE ty_strings.
     DATA line TYPE string.
     DATA key TYPE ty_key.
+    DATA name TYPE string.
     DATA component TYPE string.
 
-    line = |table\tcomponent|.
+    line = |table\tkey\tcomponent|.
     APPEND line TO lines.
     LOOP AT dump-keys INTO key.
+      name = escape( key-key ).
       component = escape( key-component ).
-      line = |{ key-table }\t{ component }|.
+      line = |{ key-table }\t{ name }\t{ component }|.
+      APPEND line TO lines.
+    ENDLOOP.
+    text = join( lines ).
+  ENDMETHOD.
+
+  METHOD write_secondary_keys.
+    DATA lines TYPE ty_strings.
+    DATA line TYPE string.
+    DATA key TYPE ty_secondary_key.
+    DATA name TYPE string.
+
+    line = |table\tname\taccess\tunique|.
+    APPEND line TO lines.
+    LOOP AT dump-secondary_keys INTO key.
+      name = escape( key-name ).
+      line = |{ key-table }\t{ name }\t{ key-access }\t{ key-unique }|.
       APPEND line TO lines.
     ENDLOOP.
     text = join( lines ).

@@ -58,6 +58,28 @@ func keyT2(a, b *s2) int {
 	return abap.Order(a.F_k, b.F_k)
 }
 
+func moveS1(dst *s1, src s1) {
+	abap.MoveTableOf(dst.F_t, src.F_t)
+	src.F_t = dst.F_t
+	*dst = src
+}
+
+func moveS2(dst *s2, src s2) {
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	v.F_t.Clear()
+	w.F_t = v.F_t
+	*v = w
+}
+
+func clearS2(v *s2) {
+	w := zeroS2
+	*v = w
+}
+
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
