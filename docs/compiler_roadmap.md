@@ -213,7 +213,10 @@ and the ABAP compiler.
       every type of the milestone. The storage specification is written for the generic path (2026-12-09); its
       compiled form follows part 2
 3. [ ] **Structures**: moves, fragment views, `MOVE-CORRESPONDING`, comparisons, `CLEAR`, `FREE`, `IS INITIAL`, flat
-   character-like structures as operands, dictionary structures
+   character-like structures as operands, dictionary structures. Where the views match, components that line up are
+   moved component by component, a structure and an elementary field through a function per pair of types, and
+   structures whose components do not line up are refused at build time ([aot_for_abap.md](aot_for_abap.md),
+   "Storage", 2026-12-10)
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`
@@ -241,6 +244,11 @@ and the ABAP compiler.
   digits and for what does not fit, and, with the static path, no restart where the types prove that none can
   happen. Same results, every cell unchanged. Every real program depends on `p`, so its speed counts beyond the
   build time of the compiler.
+- **Integer operands** (2026-12-10, [aot_for_abap.md](aot_for_abap.md), "Integer operands"): an operand of type `f`,
+  `decfloat16` or `decfloat34` at build time where ABAP expects an integer is refused by the scope pass
+  (`src/scope/float_integer_argument.ts`); the program writes `CONV i( … )`. The rule tables keep the cells of such
+  operands for the generic path; end to end the 1,136 cells of 23 tables with a static floating point operand there are
+  refused and not run.
 - **Macros** wait: no milestone program has a `DEFINE` (2026-11-28). Mapping each expanded token back to its
   position, and refusing an object that defines the same macro twice, come with the milestone that takes them.
 
@@ -292,7 +300,8 @@ Next, with milestone 2:
   `SORT … AS TEXT` stays a build error until specified
 - [ ] structure rules of the conversion table: `MOVE-CORRESPONDING`, `CORRESPONDING`; flat structures with
   non-matching fragment views are refused at build time (decision "Storage", 2026-11-25), like every operation that
-  depends on ABAP's memory layout
+  depends on ABAP's memory layout, and so are structures of different types whose views match but whose components
+  do not line up (2026-12-10)
 - [ ] the rest of the calculation type table: `COLLECT` and `SUM`; arithmetic expressions as actual parameters come
   with procedures
 - [ ] `INSERT LINES OF` into a sorted table with a non-unique key, under the decision "Documentation enforced

@@ -1210,7 +1210,7 @@ DATA r TYPE xstring.
 DATA x1 TYPE x LENGTH 1.
 DATA t TYPE string.
 DATA c TYPE c LENGTH 4 VALUE '1716'.
-DATA f TYPE f VALUE '1E20'.
+DATA big TYPE p LENGTH 16 DECIMALS 0 VALUE '100000000000000000000'.
 pair-n = -12.
 r = bit-set( c_bit ).
 out->write( |{ r }| ).
@@ -1225,10 +1225,10 @@ IF bit-set( 16 ) = boolx( bool = pair-n < 0 bit = 16 ).
 ENDIF.
 r = boolx( bool = m( EXPORTING v = \`12\` CHANGING c = t ) = \`n\` bit = t ).
 out->write( |{ r }| ).
-r = boolx( bit = f bool = NOT pair-n < 0 ).
+r = boolx( bit = big bool = NOT pair-n < 0 ).
 out->write( |[{ r }]| ).
 TRY.
-    r = bit-set( f ).
+    r = bit-set( big ).
   CATCH cx_sy_conversion_overflow.
     out->write( \`overflow\` ).
 ENDTRY.`));

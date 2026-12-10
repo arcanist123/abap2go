@@ -194,7 +194,8 @@ count for the components, for compatibility or for the fragment view.
 (`abap.Compatible`; the names and the groups do not count). Moves between flat structures by their fragment views, and
 between a flat structure and an elementary field, are rules of [conversion.md](conversion.md) (step 3 of milestone 2):
 the fragment view is worked out from the types, so the values stay as above, with no byte layout
-([aot_for_abap.md](../aot_for_abap.md), "Storage").
+([aot_for_abap.md](../aot_for_abap.md), "Storage"). Two structures of different types whose views match but whose
+components do not line up are refused at build time (2026-12-10).
 
 **Bytes in ABAP.** A structure has a length in bytes, with the alignment gaps of its components, only as far as
 `DESCRIBE FIELD … LENGTH` and the fragment views need it. Both are worked out from the type: no value is held in it.

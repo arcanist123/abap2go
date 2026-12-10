@@ -9,12 +9,13 @@ import * as abaplint from "@abaplint/core";
 import { forEachFile } from "../check";
 import { Check } from "../check/input";
 import { programAttributes } from "./attributes";
+import { floatIntegerArguments } from "./float_integer_argument";
 import { literalText } from "./literal_text";
 import { numericFunctionOperands } from "./numeric_operand";
 import { xsdDomains } from "./xsd_domain";
 
 /** The checks of the scope on the source files, run on the objects that pass layer 1, as layer 2 is. */
-const CHECKS: readonly Check[] = [numericFunctionOperands, literalText, xsdDomains];
+const CHECKS: readonly Check[] = [numericFunctionOperands, floatIntegerArguments, literalText, xsdDomains];
 
 /**
  * abaplint rules whose findings are out of scope, not syntax errors. Their findings are taken out of layer 1, so
