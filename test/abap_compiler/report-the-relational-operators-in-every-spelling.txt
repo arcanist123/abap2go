@@ -18,11 +18,11 @@ func main() {
 		v_s := abap.Initial(abap.TypeString).(string)
 		_ = v_s
 		func() {
-			if (((((((((abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) == 0) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) == 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) != 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) != 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) != 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) < 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) < 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) > 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) > 0)) {
+			if (((((((((v_a == int32(1)) || (v_a == int32(1))) || (v_a != int32(1))) || (v_a != int32(1))) || (v_a != int32(1))) || (v_a < int32(1))) || (v_a < int32(1))) || (v_a > int32(1))) || (v_a > int32(1))) {
 			}
-			if ((((((abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) <= 0) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) <= 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) <= 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) >= 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) >= 0)) || (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) >= 0)) {
+			if ((((((v_a <= int32(1)) || (v_a <= int32(1))) || (v_a <= int32(1))) || (v_a >= int32(1))) || (v_a >= int32(1))) || (v_a >= int32(1))) {
 			}
-			if (((((abap.MustCompare(abap.TypeString, v_s, abap.TypeC(1), lit1) == 0) && (abap.MustCompare(abap.TypeString, v_s, abap.TypeString, lit2) < 0)) && (abap.MustCompare(abap.TypeI, v_a, abap.TypeString, v_s) == 0)) && (abap.MustCompare(abap.TypeI, int32(1), abap.TypeI, v_a) == 0)) && (abap.MustCompare(abap.TypeI, session.Sy.Index, abap.TypeI, int32(0)) > 0)) {
+			if (((((abap.CompareStringC(v_s, lit1) == 0) && (v_s < lit2)) && (abap.MustCompare(abap.TypeI, v_a, abap.TypeString, v_s) == 0)) && (int32(1) == v_a)) && (session.Sy.Index > int32(0))) {
 			}
 		}()
 		list.End()

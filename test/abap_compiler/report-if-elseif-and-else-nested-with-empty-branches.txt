@@ -22,22 +22,22 @@ func main() {
 		v_b := lit1
 		_ = v_b
 		func() {
-			if (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) == 0) {
+			if (v_a == int32(1)) {
 				list.Write(lit2, false)
-			} else if (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(2)) == 0) {
+			} else if (v_a == int32(2)) {
 				list.Write(lit3, false)
-			} else if (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(2)) >= 0) {
+			} else if (v_a >= int32(2)) {
 			} else {
 				list.Write(lit4, false)
 			}
-			if (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) == 0) {
-				if (abap.MustCompare(abap.TypeC(1), v_b, abap.TypeC(1), lit5) == 0) {
+			if (v_a == int32(1)) {
+				if (v_b == lit5) {
 				} else {
 					list.Write(lit6, true)
 				}
 			} else {
 			}
-			if (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(2)) == 0) {
+			if (v_a == int32(2)) {
 			}
 		}()
 		list.End()

@@ -18,7 +18,7 @@ func main() {
 		func() {
 			block1:
 			for {
-				if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(1)) == 0) {
+				if !(v_i == int32(1)) {
 					break block1
 				}
 				list.Write(lit1, false)
@@ -27,19 +27,19 @@ func main() {
 			list.NewBlock()
 			block2:
 			for {
-				if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(0)) == 0) {
+				if !(v_i == int32(0)) {
 					break block2
 				}
-				if (abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(0)) == 0) {
+				if (v_i == int32(0)) {
 					return
 				}
 				break
 			}
 			list.NewBlock()
-			if (abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(1)) == 0) {
+			if (v_i == int32(1)) {
 				return
 			}
-			if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(2)) == 0) {
+			if !(v_i == int32(2)) {
 				return
 			}
 			list.Write(lit2, false)

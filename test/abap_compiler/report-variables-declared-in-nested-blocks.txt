@@ -35,7 +35,7 @@ func main() {
 		v_m := abap.Initial(abap.TypeI).(int32)
 		_ = v_m
 		func() {
-			if (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(0)) == 0) {
+			if (v_a == int32(0)) {
 			} else {
 			}
 			{
@@ -50,13 +50,13 @@ func main() {
 				saved := session.Sy.Index
 				for pass := int32(1); ; pass++ {
 					session.Sy.Index = pass
-					if !(abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) == 0) {
+					if !(v_a == int32(1)) {
 						break
 					}
 				}
 				session.Sy.Index = saved
 			}
-			if (abap.MustCompare(abap.TypeI, v_a, abap.TypeI, int32(1)) == 0) {
+			if (v_a == int32(1)) {
 			} else {
 			}
 			session.Try(func() string {

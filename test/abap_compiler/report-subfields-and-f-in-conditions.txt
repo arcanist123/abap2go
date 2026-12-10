@@ -26,7 +26,7 @@ func main() {
 		func() {
 			if (func() bool { sub1T, sub1 := abap.Substring(abap.TypeC(4), v_c, int32(1), int32(2), true); _, _ = sub1T, sub1; return (abap.MustCompare(sub1T, sub1, abap.TypeC(2), lit1) == 0) }() && func() bool { sub2T, sub2 := abap.Substring(abap.TypeString, v_s, v_i, int32(1), true); _, _ = sub2T, sub2; sub3T, sub3 := abap.Substring(abap.TypeC(4), v_c, 0, int32(1), true); _, _ = sub3T, sub3; return (abap.MustCompare(sub2T, sub2, sub3T, sub3) != 0) }()) {
 			}
-			if (((abap.CompareFloat(v_f, v_g) < 0) || (abap.MustCompare(abap.TypeF, v_f, abap.TypeI, int32(1)) == 0)) || func() bool { sub4T, sub4 := abap.Substring(abap.TypeC(4), v_c, 0, int32(2), true); _, _ = sub4T, sub4; sub5T, sub5 := abap.Substring(abap.TypeString, v_s, int32(1), 0, false); _, _ = sub5T, sub5; return (abap.MustCompare(sub4T, sub4, sub5T, sub5) == 0) }()) {
+			if (((abap.CompareFloat(v_f, v_g) < 0) || (abap.CompareDataFloat(v_f, abap.Must(abap.ConvIntF(int64(int32(1)), abap.TypeI, abap.TypeF))) == 0)) || func() bool { sub4T, sub4 := abap.Substring(abap.TypeC(4), v_c, 0, int32(2), true); _, _ = sub4T, sub4; sub5T, sub5 := abap.Substring(abap.TypeString, v_s, int32(1), 0, false); _, _ = sub5T, sub5; return (abap.MustCompare(sub4T, sub4, sub5T, sub5) == 0) }()) {
 			}
 			{
 				saved := session.Sy.Index

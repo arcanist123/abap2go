@@ -16,14 +16,14 @@ func main() {
 				loop1:
 				for pass := int32(1); ; pass++ {
 					session.Sy.Index = pass
-					if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(10)) < 0) {
+					if !(v_i < int32(10)) {
 						break
 					}
 					v_i = session.Sy.Index
-					if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(2)) != 0) {
+					if !(v_i != int32(2)) {
 						continue loop1
 					}
-					if (abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(3)) == 0) {
+					if (v_i == int32(3)) {
 						continue loop1
 					}
 					{
@@ -32,17 +32,17 @@ func main() {
 						loop2:
 						for pass := int32(1); pass > 0 && pass <= times; pass++ {
 							session.Sy.Index = pass
-							if !(abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(4)) > 0) {
+							if !(v_i > int32(4)) {
 								continue loop2
 							}
-							if (abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(5)) == 0) {
+							if (v_i == int32(5)) {
 								break loop2
 							}
 							continue loop2
 						}
 						session.Sy.Index = saved
 					}
-					if (abap.MustCompare(abap.TypeI, v_i, abap.TypeI, int32(6)) > 0) {
+					if (v_i > int32(6)) {
 						break loop1
 					}
 				}

@@ -203,7 +203,9 @@ and the ABAP compiler.
       `abap.UnaryF`, ...), and of `p` and `decfloat34` as functions on exact decimals (`abap.PCalc`,
       `abap.AddDecfloat34`, ...), called directly where every operand has its type at build time, `round( )`,
       `rescale( )`, `nmax( )` and `nmin( )` included (2026-12-10); `p` on 128-bit interim results without allocation
-      ([p_arithmetic.md](p_arithmetic.md)). Open: comparisons, the measurement
+      ([p_arithmetic.md](p_arithmetic.md)); comparisons of data objects and of arithmetic expressions in their
+      comparison type fixed at build time, by Go's operators or a function per pair that `abap.Compare` shares
+      (2026-12-10). Open: the measurement
    2. [ ] **typed structures**: a Go struct per structured type in compiled code, tables of Go rows, the structure
       operations of today emitted component by component; the generic path keeps `abap.Struct`
    3. [ ] **the value model** on that basis: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed

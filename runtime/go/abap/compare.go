@@ -44,6 +44,17 @@ func Compare(ta Type, a any, tb Type, b any) (int, error) {
 	}
 	switch ct.Kind {
 	case KindI, KindInt8, KindP, KindDecfloat34:
+		// a p with a p or an integer, and two decimal floating point numbers: as compiled code compares them
+		if ct.Kind == KindP {
+			if x, dx, ok := packedComparand(ta, a); ok {
+				if y, dy, ok := packedComparand(tb, b); ok {
+					return CompareP(x, dx, y, dy), nil
+				}
+			}
+		}
+		if (ta.Kind == KindDecfloat16 || ta.Kind == KindDecfloat34) && (tb.Kind == KindDecfloat16 || tb.Kind == KindDecfloat34) {
+			return CompareDecfloat(a.(Decfloat), b.(Decfloat)), nil
+		}
 		x, err := comparisonDecimal(ta, a, ct)
 		if err != nil {
 			return 0, err
@@ -62,14 +73,12 @@ func Compare(ta Type, a any, tb Type, b any) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		return compareDataFloat(x, y), nil
+		return CompareDataFloat(x, y), nil
 	case KindX, KindXString:
-		x, y := a.(string), b.(string)
 		if ct.Kind == KindX {
-			n := max(len(x), len(y))
-			x, y = fitBytesLeft(x, n), fitBytesLeft(y, n)
+			return CompareX(a.(string), b.(string)), nil
 		}
-		return strings.Compare(x, y), nil
+		return strings.Compare(a.(string), b.(string)), nil
 	case KindUtclong:
 		x, err := comparisonUtclong(ta, a)
 		if err != nil {
@@ -385,8 +394,9 @@ func comparisonUtclong(t Type, v any) (Utclong, error) {
 // pair of statically typed f (CompareFloat), have a NaN less than the other operand, on either side; in decfloat34 a
 // NaN equals every value. With an arithmetic expression, see compareNum.
 
-// compareDataFloat compares two data objects in the comparison type f: a NaN makes a less than b.
-func compareDataFloat(x, y float64) int {
+// CompareDataFloat compares two data objects in the comparison type f, other than a pair of statically typed f
+// (CompareFloat), and two results of a calculation of type f: a NaN makes a less than b.
+func CompareDataFloat(x, y float64) int {
 	if x != x || y != y {
 		return -1
 	}

@@ -194,6 +194,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 pair      TYPE abap_bool
       RETURNING VALUE(go) TYPE string.
 
+    "! The arithmetic expression at id calculated in p, an abap.PInterim: as a function that abap.CalculateP restarts
+    "! with 63 digits when an interim result needs more than 31 before the point; where the types prove that none can,
+    "! once, by abap.P31 (docs/p_arithmetic.md).
+    CLASS-METHODS p_calculation
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
     "! Raises rank to the calculation type the arithmetic expression at id asks for, as a rank (type_rank), f for **
     "! and the floating point functions, decfloat34 for round( ) and rescale( ); clears static for an operand that has
     "! its type at run time only (a subfield, a function, a CASE result) or of no rank. The exponent of ipow( ) and
@@ -417,6 +426,60 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 id        TYPE i
       CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! left op right, two data objects whose types are known at build time, in the comparison type of the pair
+    "! (docs/spec/comparison.md): Go's operators on the values where that type is the type of both and orders as the Go
+    "! values do (two integers, two string, two c of one length, ...), else the function of the runtime that
+    "! abap.Compare calls for the pair too (abap.CompareC, abap.CompareP, abap.CompareDataFloat, ...); empty for the
+    "! other pairs, which keep abap.MustCompare. op is the Go operator.
+    CLASS-METHODS static_compare
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                left      TYPE i
+                right     TYPE i
+                op        TYPE string
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The group of a type in static_compare: int for i, int8, b and s, decfloat for decfloat16 and decfloat34, the
+    "! type itself for the others.
+    CLASS-METHODS compare_family
+      IMPORTING type          TYPE string
+      RETURNING VALUE(family) TYPE string.
+
+    "! value, the data object at id of type i, int8, b, s, p or f, as an f by its cell, for the comparison type f.
+    CLASS-METHODS float_comparand
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                value     TYPE string
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The calculation type, as a rank (type_rank), of the arithmetic expressions left, right and, unless it is 0,
+    "! high of one comparison, which is also the type they are compared in (docs/spec/comparison.md, "Arithmetic
+    "! expressions as operands"); 0 when an operand has its type at run time only.
+    CLASS-METHODS comparison_rank
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                left        TYPE i
+                right       TYPE i
+                high        TYPE i
+      RETURNING VALUE(rank) TYPE i.
+
+    "! The arithmetic expression at id calculated in the calculation type of rank as an operand of a comparison: as
+    "! static_expr gives it, a p calculation as a whole (p_calculation) made a comparand by abap.ComparandP.
+    CLASS-METHODS static_comparand
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                rank      TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! a op b, two comparands of rank (static_comparand), as Go bool; op is the Go operator.
+    CLASS-METHODS compare_comparands
+      IMPORTING rank      TYPE i
+                a         TYPE string
+                b         TYPE string
+                op        TYPE string
       RETURNING VALUE(go) TYPE string.
 
     "! The Go operator of a relational operator.
@@ -1712,10 +1775,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA from TYPE string.
     DATA to TYPE string.
     DATA source TYPE zabap2g_ir=>ty_source.
-    DATA receiver TYPE string.
-    DATA digits TYPE i.
-    DATA decimals TYPE i.
-    DATA bounded TYPE abap_bool.
 
     pair = abap_false.
     rank = type_rank( target-type ).
@@ -1728,26 +1787,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF rank = 3.
-      " a p calculation runs as a function, which abap.CalculateP restarts with 63 digits when an interim result
-      " needs more than 31 before the point; where the types prove that none can, it runs once, as abap.P31
-      " (docs/p_arithmetic.md)
-      receiver = state-p_receiver.
-      digits = 0.
-      decimals = 0.
-      bounded = abap_true.
-      p_bounds( EXPORTING ir = ir id = id CHANGING digits = digits decimals = decimals bounded = bounded ).
-      IF bounded = abap_true AND digits <= 31.
-        state-p_receiver = `abap.P31`.
-      ELSE.
-        state-p_receiver = `pc`.
-      ENDIF.
-      value = static_expr( EXPORTING ir = ir id = id rank = rank CHANGING state = state ).
+      value = p_calculation( EXPORTING ir = ir id = id CHANGING state = state ).
       pair = abap_true.
       to = go_type_value( target ).
-      IF state-p_receiver = `pc`.
-        value = |abap.CalculateP(func(pc abap.PCalc) abap.PInterim \{ return { value } \})|.
-      ENDIF.
-      state-p_receiver = receiver.
       go = |abap.ResultP{ kind_name( target-type ) }({ value }, { to })|.
       RETURN.
     ENDIF.
@@ -1778,6 +1820,29 @@ CLASS zabap2g_emit IMPLEMENTATION.
     from = go_type_value( source ).
     to = go_type_value( target ).
     go = go_cell( source = source target = target value = value from = from to = to ).
+  ENDMETHOD.
+
+  METHOD p_calculation.
+    DATA receiver TYPE string.
+    DATA digits TYPE i.
+    DATA decimals TYPE i.
+    DATA bounded TYPE abap_bool.
+
+    receiver = state-p_receiver.
+    digits = 0.
+    decimals = 0.
+    bounded = abap_true.
+    p_bounds( EXPORTING ir = ir id = id CHANGING digits = digits decimals = decimals bounded = bounded ).
+    IF bounded = abap_true AND digits <= 31.
+      state-p_receiver = `abap.P31`.
+    ELSE.
+      state-p_receiver = `pc`.
+    ENDIF.
+    go = static_expr( EXPORTING ir = ir id = id rank = 3 CHANGING state = state ).
+    IF state-p_receiver = `pc`.
+      go = |abap.CalculateP(func(pc abap.PCalc) abap.PInterim \{ return { go } \})|.
+    ENDIF.
+    state-p_receiver = receiver.
   ENDMETHOD.
 
   METHOD calculation_rank.
@@ -2903,6 +2968,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA b TYPE string.
     DATA ta TYPE string.
     DATA tb TYPE string.
+    DATA rank TYPE i.
 
     READ TABLE ir-conditions INTO row INDEX id.
     CASE row-kind.
@@ -2923,19 +2989,29 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = relational( hoisted = hoisted go = go ).
           RETURN.
         ENDIF.
-        ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
-        a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
-        tb = type_value( EXPORTING ir = ir id = row-right CHANGING state = state ).
-        b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
-        go = |(abap.MustCompare({ ta }, { a }, { tb }, { b }) { op } 0)|.
+        go = static_compare( EXPORTING ir = ir left = row-left right = row-right op = op CHANGING state = state ).
+        IF go IS INITIAL.
+          ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
+          a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+          tb = type_value( EXPORTING ir = ir id = row-right CHANGING state = state ).
+          b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
+          go = |(abap.MustCompare({ ta }, { a }, { tb }, { b }) { op } 0)|.
+        ENDIF.
         go = relational( hoisted = hoisted go = go ).
       WHEN `compare_calc`.
         op = go_compare( row-op ).
         hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         hoist_expr( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
-        a = expr( EXPORTING ir = ir id = row-left CHANGING state = state ).
-        b = expr( EXPORTING ir = ir id = row-right CHANGING state = state ).
-        go = |(abap.MustCompareCalculated({ a }, { b }) { op } 0)|.
+        rank = comparison_rank( ir = ir left = row-left right = row-right high = 0 ).
+        IF rank <> 0.
+          a = static_comparand( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
+          b = static_comparand( EXPORTING ir = ir id = row-right rank = rank CHANGING state = state ).
+          go = compare_comparands( rank = rank a = a b = b op = op ).
+        ELSE.
+          a = expr( EXPORTING ir = ir id = row-left CHANGING state = state ).
+          b = expr( EXPORTING ir = ir id = row-right CHANGING state = state ).
+          go = |(abap.MustCompareCalculated({ a }, { b }) { op } 0)|.
+        ENDIF.
         go = relational( hoisted = hoisted go = go ).
       WHEN `between_calc`.
         " the subfields of high are computed before the comparison with low; exact as long as computing them raises
@@ -2943,6 +3019,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
         hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         hoist_expr( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
         hoist_expr( EXPORTING ir = ir id = row-high CHANGING state = state lines = hoisted ).
+        rank = comparison_rank( ir = ir left = row-left right = row-right high = row-high ).
+        IF rank <> 0.
+          " the operand and low first; high only when the operand is not below low, as abap.MustBetweenCalculated
+          a = static_comparand( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
+          b = static_comparand( EXPORTING ir = ir id = row-right rank = rank CHANGING state = state ).
+          ta = static_comparand( EXPORTING ir = ir id = row-high rank = rank CHANGING state = state ).
+          tb = compare_comparands( rank = rank a = `bx` b = `bl` op = `>=` ).
+          ta = compare_comparands( rank = rank a = `bx` b = ta op = `<=` ).
+          go = |func() bool \{ bx, bl := { a }, { b }; return { tb } && { ta } \}()|.
+          go = relational( hoisted = hoisted go = go ).
+          RETURN.
+        ENDIF.
         a = expr( EXPORTING ir = ir id = row-left CHANGING state = state ).
         b = expr( EXPORTING ir = ir id = row-right CHANGING state = state ).
         ta = expr( EXPORTING ir = ir id = row-high CHANGING state = state ).
@@ -2998,6 +3086,154 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = `!=`.
       WHEN OTHERS.
         go = op.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD static_compare.
+    DATA a TYPE zabap2g_ir=>ty_source.
+    DATA b TYPE zabap2g_ir=>ty_source.
+    DATA fa TYPE string.
+    DATA fb TYPE string.
+    DATA form TYPE string.
+    DATA va TYPE string.
+    DATA vb TYPE string.
+
+    READ TABLE ir-sources INTO a INDEX left.
+    READ TABLE ir-sources INTO b INDEX right.
+    IF a-kind = `substring` OR a-kind = `function` OR a-kind = `result`
+        OR b-kind = `substring` OR b-kind = `function` OR b-kind = `result`.
+      RETURN.
+    ENDIF.
+    fa = compare_family( a-type ).
+    fb = compare_family( b-type ).
+    " the comparison type of the pair decides the form (docs/spec/comparison.md)
+    IF fa = `int` AND fb = `int`.
+      " i or int8: an int8 holds every integer exactly
+      IF a-type = b-type.
+        form = `native`.
+      ELSE.
+        form = `int64`.
+      ENDIF.
+    ELSEIF a-type = b-type
+        AND ( a-type = `string` OR a-type = `xstring` OR a-type = `d` OR a-type = `t` OR a-type = `utclong` ).
+      form = `native`.
+    ELSEIF ( a-type = `x` AND b-type = `xstring` ) OR ( a-type = `xstring` AND b-type = `x` ).
+      " the comparison type xstring: the bytes as they are
+      form = `native`.
+    ELSEIF a-type = b-type AND ( a-type = `c` OR a-type = `n` OR a-type = `x` ).
+      " a field holds exactly its length, so two of one length compare as they are
+      IF a-length = b-length.
+        form = `native`.
+      ELSE.
+        form = |Compare{ kind_name( a-type ) }|.
+      ENDIF.
+    ELSEIF a-type = `c` AND b-type = `string`.
+      form = `CompareCString`.
+    ELSEIF a-type = `string` AND b-type = `c`.
+      form = `CompareStringC`.
+    ELSEIF fa = `decfloat` AND fb = `decfloat`.
+      form = `CompareDecfloat`.
+    ELSEIF ( fa = `p` OR fa = `int` ) AND ( fb = `p` OR fb = `int` ).
+      form = `CompareP`.
+    ELSEIF ( fa = `f` OR fa = `p` OR fa = `int` ) AND ( fb = `f` OR fb = `p` OR fb = `int` ).
+      form = `CompareDataFloat`.
+    ELSE.
+      RETURN.
+    ENDIF.
+
+    va = operand_at( EXPORTING ir = ir id = left CHANGING state = state ).
+    vb = operand_at( EXPORTING ir = ir id = right CHANGING state = state ).
+    CASE form.
+      WHEN `native`.
+        go = |({ va } { op } { vb })|.
+      WHEN `int64`.
+        go = |(int64({ va }) { op } int64({ vb }))|.
+      WHEN `CompareP`.
+        " an integer is a p with no decimals
+        IF fa = `p`.
+          va = |{ va }, { a-decimals }|.
+        ELSE.
+          va = |abap.PackedInt(int64({ va })), 0|.
+        ENDIF.
+        IF fb = `p`.
+          vb = |{ vb }, { b-decimals }|.
+        ELSE.
+          vb = |abap.PackedInt(int64({ vb })), 0|.
+        ENDIF.
+        go = |(abap.CompareP({ va }, { vb }) { op } 0)|.
+      WHEN `CompareDataFloat`.
+        IF fa <> `f`.
+          va = float_comparand( EXPORTING ir = ir id = left value = va CHANGING state = state ).
+        ENDIF.
+        IF fb <> `f`.
+          vb = float_comparand( EXPORTING ir = ir id = right value = vb CHANGING state = state ).
+        ENDIF.
+        go = |(abap.CompareDataFloat({ va }, { vb }) { op } 0)|.
+      WHEN OTHERS.
+        go = |(abap.{ form }({ va }, { vb }) { op } 0)|.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD compare_family.
+    CASE type.
+      WHEN `i` OR `int8` OR `b` OR `s`.
+        family = `int`.
+      WHEN `decfloat16` OR `decfloat34`.
+        family = `decfloat`.
+      WHEN OTHERS.
+        family = type.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD float_comparand.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA from TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    target-type = `f`.
+    from = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
+    go = go_cell( source = source target = target value = value from = from to = `abap.TypeF` ).
+    go = |abap.Must({ go })|.
+  ENDMETHOD.
+
+  METHOD comparison_rank.
+    DATA static TYPE abap_bool.
+
+    static = abap_true.
+    rank = 0.
+    calculation_rank( EXPORTING ir = ir id = left CHANGING rank = rank static = static ).
+    calculation_rank( EXPORTING ir = ir id = right CHANGING rank = rank static = static ).
+    IF high <> 0.
+      calculation_rank( EXPORTING ir = ir id = high CHANGING rank = rank static = static ).
+    ENDIF.
+    IF static = abap_false.
+      rank = 0.
+    ELSEIF rank = 0.
+      " operands of type i only, such as strlen( )
+      rank = 1.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD static_comparand.
+    IF rank = 3.
+      go = p_calculation( EXPORTING ir = ir id = id CHANGING state = state ).
+      go = |abap.ComparandP({ go })|.
+    ELSE.
+      go = static_expr( EXPORTING ir = ir id = id rank = rank CHANGING state = state ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD compare_comparands.
+    CASE rank.
+      WHEN 1 OR 2.
+        go = |({ a } { op } { b })|.
+      WHEN 3.
+        go = |(abap.CompareCalculatedP({ a }, { b }) { op } 0)|.
+      WHEN 4.
+        go = |(abap.CompareDataFloat({ a }, { b }) { op } 0)|.
+      WHEN OTHERS.
+        go = |(abap.CompareCalculatedDecfloat34({ a }, { b }) { op } 0)|.
     ENDCASE.
   ENDMETHOD.
 

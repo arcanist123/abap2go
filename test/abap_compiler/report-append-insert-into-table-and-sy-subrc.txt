@@ -37,7 +37,7 @@ func main() {
 			abap.TableAppend(v_x[0].(*abap.Table), lit1)
 			session.Sy.Subrc = abap.TableInsert(table2, v_u, v_w)
 			v_n = session.Sy.Subrc
-			if (abap.MustCompare(abap.TypeI, session.Sy.Subrc, abap.TypeI, int32(0)) != 0) {
+			if (session.Sy.Subrc != int32(0)) {
 			}
 		}()
 		list.End()
