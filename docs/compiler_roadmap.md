@@ -193,7 +193,7 @@ and the ABAP compiler.
 2. [ ] **The static path and the value model** (the static path taken up on 2026-12-09, [aot_for_abap.md](aot_for_abap.md),
    "Static operands" and "Typed structures in compiled code"), in this order, each part measured as in
    [compiler_performance.md](compiler_performance.md) before the next starts:
-   1. [ ] **elementary static operands**: each conversion cell a Go function of its own that `abap.Convert` dispatches
+   1. [x] **elementary static operands**: each conversion cell a Go function of its own that `abap.Convert` dispatches
       to, the compiler calling it directly for a static move; the calculation and comparison types fixed at build
       time; `i`, `int8` and `f` arithmetic as native Go operations with their overflow checks, `p` and the decimal
       floating point types as direct calls of their arithmetic. Every cell of milestone 1 passes on both paths.
@@ -205,7 +205,9 @@ and the ABAP compiler.
       `rescale( )`, `nmax( )` and `nmin( )` included (2026-12-10); `p` on 128-bit interim results without allocation
       ([p_arithmetic.md](p_arithmetic.md)); comparisons of data objects and of arithmetic expressions in their
       comparison type fixed at build time, by Go's operators or a function per pair that `abap.Compare` shares
-      (2026-12-10). Open: the measurement
+      (2026-12-10). Measured (2026-12-10, [compiler_performance.md](compiler_performance.md), "Measurement after
+      step 2.1"): the ABAP compiler alone 4.8 s → 2.7 s on the largest report, 6.7 s → 5.2 s on average in the
+      suite; the two tables 67–72 s → 62–63 s of wall clock
    2. [ ] **typed structures**: a Go struct per structured type in compiled code, tables of Go rows, the structure
       operations of today emitted component by component; the generic path keeps `abap.Struct`
    3. [ ] **the value model** on that basis: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed
