@@ -15,11 +15,12 @@ bootstrap subset needs them (2026-12-05): implemented in [`structure.go`](../../
 references* (specified 2026-12-09, milestone 2 step 2): not implemented yet; each section says what changes.
 
 **Compiled code takes the static path** (decided 2026-12-09, [aot_for_abap.md](../aot_for_abap.md), "Typed
-structures in compiled code"): there a structure becomes a Go struct generated for its type and a table a table of
-those, and field symbols and references typed Go pointers into them. The sections below describe the representation
-of the runtime's generic path (`abap.Struct`, `abap.Table`, `abap.Ref`), which stays. Their compiled form, and with
-it what *Field symbols and data references* says about places of type `any`, is revised with step 2.2 of the
-milestone; the rules (what stays where, what a row is, when an index is stale) hold for both.
+structures in compiled code"): there a structure is a Go struct generated for its type and a table an
+`abap.TableOf` of those (done with step 2.2 of the milestone, 2026-12-10, `runtime/go/abap/typed.go`), and field
+symbols and references become typed Go pointers into them. The sections below describe the representation of the
+runtime's generic path (`abap.Struct`, `abap.Table`, `abap.Ref`), which stays. Their compiled form, and with it what
+*Field symbols and data references* says about places of type `any`, is revised with step 2.3; the rules (what
+stays where, what a row is, when an index is stale) hold for both.
 
 ## Types
 

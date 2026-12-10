@@ -6,13 +6,29 @@ import "abap2go/abap"
 
 var (
 	struct1 = abap.Structure(abap.Component{Name: "a", Type: abap.TypeI})
+	zeroS1 = s1{
+		F_a: abap.Initial(abap.TypeI).(int32),
+	}
 )
+
+type s1 struct {
+	F_a int32
+}
+
+func initS1() s1 {
+	v := zeroS1
+	return v
+}
+
+func copyS1(v s1) s1 {
+	return v
+}
 
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
 		list := abap.NewList(0)
-		v_x := abap.Initial(struct1).(abap.Struct)
+		v_x := initS1()
 		_ = v_x
 		func() {
 		}()

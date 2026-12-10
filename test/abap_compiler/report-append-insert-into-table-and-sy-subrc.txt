@@ -13,29 +13,72 @@ var (
 	struct2 = abap.Structure(abap.Component{Name: "k", Type: abap.TypeString}, abap.Component{Name: "n", Type: abap.TypeI})
 	table1 = abap.StandardTable(abap.TypeString)
 	table2 = abap.SortedTable(struct2, true, "k")
+	zeroS1 = s1{
+	}
+	zeroS2 = s2{
+		F_k: abap.Initial(abap.TypeString).(string),
+		F_n: abap.Initial(abap.TypeI).(int32),
+	}
 )
+
+type s1 struct {
+	F_t *t1
+}
+
+type s2 struct {
+	F_k string
+	F_n int32
+}
+
+type t1 = abap.TableOf[string]
+
+type t2 = abap.TableOf[s2]
+
+func initS1() s1 {
+	v := zeroS1
+	v.F_t = &t1{}
+	return v
+}
+
+func initS2() s2 {
+	v := zeroS2
+	return v
+}
+
+func copyS1(v s1) s1 {
+	v.F_t = abap.CopyTableOf(v.F_t)
+	return v
+}
+
+func copyS2(v s2) s2 {
+	return v
+}
+
+func keyT2(a, b *s2) int {
+	return abap.Order(a.F_k, b.F_k)
+}
 
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
 		list := abap.NewList(0)
-		v_x := abap.Initial(struct1).(abap.Struct)
+		v_x := initS1()
 		_ = v_x
-		v_u := abap.Initial(table2).(*abap.Table)
+		v_u := &t2{}
 		_ = v_u
-		v_w := abap.Initial(struct2).(abap.Struct)
+		v_w := initS2()
 		_ = v_w
 		v_s := abap.Initial(abap.TypeString).(string)
 		_ = v_s
 		v_n := abap.Initial(abap.TypeI).(int32)
 		_ = v_n
 		func() {
-			abap.TableAppend(v_x[0].(*abap.Table), v_s)
+			v_x.F_t.Append(v_s)
 			sub1T, sub1 := abap.Substring(abap.TypeString, v_s, int32(1), int32(2), true)
 			_, _ = sub1T, sub1
-			abap.TableAppend(v_x[0].(*abap.Table), sub1)
-			abap.TableAppend(v_x[0].(*abap.Table), lit1)
-			session.Sy.Subrc = abap.TableInsert(table2, v_u, v_w)
+			v_x.F_t.Append(sub1)
+			v_x.F_t.Append(lit1)
+			session.Sy.Subrc = v_u.Insert(v_w, true, keyT2)
 			v_n = session.Sy.Subrc
 			if (session.Sy.Subrc != int32(0)) {
 			}

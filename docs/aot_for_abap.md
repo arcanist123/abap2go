@@ -929,8 +929,9 @@ from the program.
     elementary kinds. An exception that leaves a value in the target comes wrapped (`left`), so the target after an
     exception is part of the cell. A static move into a variable is `abap.To(&v).Set(abap.ConvIC(...))`; a
     conversion into a temporary (`CONV`, an operand converted to `i` or `string`, a `p` literal) is
-    `abap.Must(abap.ConvIC(...))`. A component of a structure, held in the `[]any` of `abap.Struct`, and a subfield,
-    whose type is known at run time only, keep `abap.Move` until typed structures (next decision).
+    `abap.Must(abap.ConvIC(...))`. A component of a structure, a field of its Go struct since typed structures (next
+    decision), is moved and calculated into as a variable is; a subfield, whose type is known at run time only, keeps
+    `abap.Move`.
   - *The arithmetic as built (2026-12-09), for `i`, `int8` and `f`:* each operation is a Go function on the native
     value of its calculation type (`runtime/go/abap/arith.go`): `abap.AddI(a, b int32) int32` and the other binary
     operators for `i`, `int8` (`int64`) and `f` (`float64`), `abap.UnaryI(abap.FnAbs, x)` for `-` and the numeric and
@@ -1010,6 +1011,18 @@ from the program.
     ([spec/storage.md](spec/storage.md)).
   - *Measure after each part:* the elementary static operands go first, then typed structures, each followed by the
     measurement of [compiler_performance.md](compiler_performance.md).
+  - *As built (2026-12-10):* structured type n of the IR is the Go struct `sn`, one exported field `F_name` per
+    component in the order of the type (exported, so that `abap.Generic` can read it by reflection), with
+    `initSn()`, its initial value (the elementary components from the package variable `zeroSn`, a new table per
+    table component), and `copySn(v)`, a copy that copies its table components. Table type n is
+    `type tn = abap.TableOf[row]`, the Go type of its row, held as `*tn`; a sorted table has `keyTn(a, b *row) int`,
+    the order of its key component by component (`abap.Order` on an `i` or a text). The table statements are the
+    methods of `abap.TableOf` (`Append`, `Insert`, `ReadIndex`, `ReadKey`, `Modify`, `Delete`, `Lines`) in
+    `runtime/go/abap/typed.go`; the rows of a table are elementary or flat structures, so a row moves as a Go value.
+    The cells of the end-to-end runner hand their structures and tables to `abap.ReportCell` as they are, which turns
+    them into the `abap.Struct` and `*abap.Table` of the generic path (`abap.Generic`) before it checks and writes
+    them.
+
 - **Integer operands: a floating point value is converted where it is written (2026-12-10).** Where ABAP expects an
   integer, an operand whose type is `f`, `decfloat16` or `decfloat34` at build time is out of scope: abap2go wants the
   conversion written, `CONV i( … )`. The positions are the `off`, `len` and `occ` of the string functions, `index` of

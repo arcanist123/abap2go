@@ -169,15 +169,66 @@ per phase to a log, applied to both commits and removed afterwards. The baseline
 comparison.tsv`. The compiler alone: both seeds run on copies of the same dump folder, five and three times in
 turns.
 
+## Measurement after step 2.2 (2026-12-10)
+
+Typed structures: a Go struct per structured type and tables of Go rows in compiled code
+([aot_for_abap.md](aot_for_abap.md), "Typed structures in compiled code", as built). The baseline is 7141d13, step 2.1
+with its measurement; step 2.2 is that commit with the change applied. Both were timed as after step
+2.1: the same phase timers, the two trees run in turns, `CELLS_JOBS=8 CELLS_TABLES=calculation.tsv,comparison.tsv`.
+
+The cells of these two tables have no structures or tables, so both compilers write the same Go for them (checked
+byte by byte on the report below), and `go build` and the programs do the same work. What changes is the ABAP
+compiler, which compiles itself: its own structures and tables, the IR and the dump among them, are now Go structs.
+
+The ABAP compiler alone, on the dump of the largest report of the two tables (25 MB of `nodes.tsv`, 3.5 MB of Go
+written), on an idle machine, three runs each in turns (five more runs without CPU times agree):
+
+| | Before step 2.2 | After step 2.2 |
+|---|---|---|
+| wall clock | 3.6 s | 1.4 s (−61%) |
+| CPU, the collector included | 5.8–6.6 s | 1.4–1.7 s (−75%) |
+| peak working set | 590–710 MB | 300–350 MB |
+
+The suite, three runs each in turns. The machine was busier than in the measurement after step 2.1 (abaplint took
+7–8 s per build here against 3.4 s there), so only the comparison within this table holds, not the comparison with
+the earlier one:
+
+| Phase | Before step 2.2 | After step 2.2 | Per build or program, before → after |
+|---|---|---|---|
+| ABAP compiler | 325–379 s | 149–175 s | 9.8–11.5 s → 4.5–5.3 s on average, 13–17 s → 7.5–9 s at most |
+| abaplint | 237–260 s | 232–275 s | unchanged |
+| go build | 109–124 s | 112–126 s | unchanged |
+| run | 93–115 s | 85–107 s | 2.8–3.5 s → 2.6–3.2 s on average, 13–15 s → 6.5–9 s at most |
+| dump | 81–91 s | 80–99 s | unchanged |
+| **work** | 846–968 s | 657–772 s | |
+| **wall clock** | 113–131 s | 93–107 s | |
+
+An earlier pair of runs, taken while the machine was quieter, agrees: the compiler 198 s before, 85–95 s after.
+
+- **The compiler is again the phase that gains: it takes half the time in the suite and 40% alone.** The CPU it
+  spends falls by three quarters. Most of what is left of the collector's work went with the boxed components and the
+  copies of `[]any` structures, as the allocation profile of 2026-12-09 predicted.
+- **The compiler is no longer the largest phase.** abaplint now takes more time in the suite than the compiler, and the
+  dump and `go build` together about as much. Together with the dump reader inside the compiler, they are what is
+  left.
+- **The programs run the same code.** The slowest program in each run is faster, likely because fewer cores are busy
+  with compilers at the same time. The sum over all programs moves less than runs of the same code vary.
+
+**How it was taken.** As after step 2.1. The baseline ran in a worktree of its own sharing `node_modules`. Its first
+run built the runtime package cold and is left out, and so is a pair of runs during which every phase of both trees
+took about twice as long. The compiler alone: both seeds on copies of the same dump folder, in turns, the Go they wrote
+compared.
+
 ## Next
 
 - [x] a CPU profile of the seed (`pprof`) on the dump of one large report, to find what the ABAP compiler spends its
       time on
 - [x] the static path for elementary operands (milestone 2, step 2.1), measured 2026-12-10 (see above)
-- [ ] typed structures in compiled code (milestone 2, step 2.2)
+- [x] typed structures in compiled code (milestone 2, step 2.2), measured 2026-12-10 (see above)
 - [ ] no copy where a row is only read: `ASSIGNING` / `REFERENCE INTO` in the compiler's own ABAP where it reads the
       IR, once field symbols compile
-- [ ] a faster dump reader, or a dump that is cheaper to read than TSV
+- [ ] a faster dump reader, or a dump that is cheaper to read than TSV; with the compiler's own value model typed,
+      reading the dump and abaplint are what is left of the build
 - [x] fewer rebuilds: cells expected to be refused at compile time are not built, every report is built once
 - [x] an allocation profile of the seed, to see what the collector's half of the CPU is made of
 - [ ] `fromInteger` without a `big.Int` where the target does not need the decimal (15% of the objects)

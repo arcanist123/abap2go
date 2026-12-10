@@ -170,20 +170,28 @@ func TableRow(t *Table, i int) any {
 // segment of s, the one behind a sep at the end of s left out. An empty or absent sep gives s as the one row, an empty
 // s no row. It returns sy-subrc 0.
 func SplitIntoTable(s, sep string, t *Table) int32 {
-	t.Rows = t.Rows[:0:0]
+	segments := splitSegments(s, sep, nil)
+	t.Rows = make([]any, len(segments))
+	for i, segment := range segments {
+		t.Rows[i] = segment
+	}
+	return 0
+}
+
+// splitSegments appends to segments the segments of s that SPLIT s AT sep INTO TABLE gives as rows.
+func splitSegments(s, sep string, segments []string) []string {
 	for s != "" {
 		p := -1
 		if sep != "" {
 			p = indexAligned(s, sep, 2)
 		}
 		if p < 0 {
-			t.Rows = append(t.Rows, s)
-			break
+			return append(segments, s)
 		}
-		t.Rows = append(t.Rows, s[:p])
+		segments = append(segments, s[:p])
 		s = s[p+len(sep):]
 	}
-	return 0
+	return segments
 }
 
 // ConcatLinesOf is concat_lines_of( table = t sep = sep ), for a standard table of string: the rows one behind the

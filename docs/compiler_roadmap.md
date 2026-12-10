@@ -208,8 +208,15 @@ and the ABAP compiler.
       (2026-12-10). Measured (2026-12-10, [compiler_performance.md](compiler_performance.md), "Measurement after
       step 2.1"): the ABAP compiler alone 4.8 s → 2.7 s on the largest report, 6.7 s → 5.2 s on average in the
       suite; the two tables 67–72 s → 62–63 s of wall clock
-   2. [ ] **typed structures**: a Go struct per structured type in compiled code, tables of Go rows, the structure
-      operations of today emitted component by component; the generic path keeps `abap.Struct`
+   2. [x] **typed structures**: a Go struct per structured type in compiled code, tables of Go rows, the structure
+      operations of today emitted component by component; the generic path keeps `abap.Struct`.
+      Done (2026-12-10): structured type n is the Go struct `sn` with a field per component, `initSn()` and
+      `copySn()`; table type n is `abap.TableOf` of its Go row (`runtime/go/abap/typed.go`), whose methods are the
+      table statements, and a sorted table has the order of its key, `keyTn`; components are moved and calculated
+      into by the static path, as variables are; the cells hand their structures and tables to the generic path's
+      check and notation through `abap.Generic`. Measured (2026-12-10, [compiler_performance.md](compiler_performance.md),
+      "Measurement after step 2.2"): the ABAP compiler alone 3.6 s → 1.4 s on the largest report of the two
+      tables, at a quarter of the CPU; in the suite it takes half the time it took
    3. [ ] **the value model** on that basis: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed
       tables, secondary keys, field symbols and references, the invariants in `abap.CheckValue`, and the dump carrying
       every type of the milestone. The storage specification is written for the generic path (2026-12-09); its
