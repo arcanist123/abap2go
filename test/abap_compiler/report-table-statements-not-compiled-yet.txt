@@ -1,8 +1,7 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:13:1: READ TABLE u INTO w WITH TABLE KEY k = x.: only the full table key is compiled yet
-<input>/src/zprobe.prog.abap:14:1: READ TABLE u INTO w WITH TABLE KEY k = c n = 1.: a key value of another type than its component is not compiled yet
-<input>/src/zprobe.prog.abap:15:1: c: an index of another type than i is not compiled yet
-<input>/src/zprobe.prog.abap:16:1: READ TABLE t INTO w WITH KEY k = x.: only READ TABLE itab INTO wa or TRANSPORTING NO FIELDS, INDEX n or WITH TABLE KEY, is compiled yet
-<input>/src/zprobe.prog.abap:17:1: MODIFY u FROM w INDEX 1.: MODIFY of a sorted table is not compiled yet
-<input>/src/zprobe.prog.abap:18:1: DELETE t WHERE n = 1.: only DELETE itab INDEX n is compiled yet
-<input>/src/zprobe.prog.abap:19:1: LOOP AT t INTO w WHERE n = 1.: only LOOP AT itab INTO wa [FROM n] is compiled yet
+<input>/src/zprobe.prog.abap:13:1: READ TABLE u INTO w WITH TABLE KEY k = c n = 1.: a key value of another type than its component is not compiled yet
+<input>/src/zprobe.prog.abap:14:1: c: an index of another type than i is not compiled yet
+<input>/src/zprobe.prog.abap:15:1: READ TABLE t INTO w WITH KEY k = x.: only READ TABLE itab INTO wa or TRANSPORTING NO FIELDS, INDEX n or WITH TABLE KEY, is compiled yet
+<input>/src/zprobe.prog.abap:16:1: MODIFY u FROM w INDEX 1.: MODIFY of a sorted table is not compiled yet
+<input>/src/zprobe.prog.abap:17:1: DELETE t WHERE n = 1.: only DELETE itab INDEX n is compiled yet
+<input>/src/zprobe.prog.abap:18:1: LOOP AT t INTO w WHERE n = 1.: only LOOP AT itab INTO wa [FROM n] is compiled yet

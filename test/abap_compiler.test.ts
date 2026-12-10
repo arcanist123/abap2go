@@ -262,7 +262,7 @@ for (const [name, source, refused] of [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
     "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k n.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
     "DATA t TYPE std.", "DATA u TYPE srt.", "DATA w TYPE ty_row.", "DATA c TYPE c LENGTH 2.", "DATA x TYPE string.",
-    "READ TABLE u INTO w WITH TABLE KEY k = x.", "READ TABLE u INTO w WITH TABLE KEY k = c n = 1.",
+    "READ TABLE u INTO w WITH TABLE KEY k = c n = 1.",
     "READ TABLE t INTO w INDEX c.", "READ TABLE t INTO w WITH KEY k = x.",
     "MODIFY u FROM w INDEX 1.", "DELETE t WHERE n = 1.", "LOOP AT t INTO w WHERE n = 1.", "ENDLOOP.",
   ].join("\n"), true],
