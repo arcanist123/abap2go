@@ -60,6 +60,32 @@ func keyT2(a, b *s1) int {
 	return abap.Order(a.F_k, b.F_k)
 }
 
+func moveS1(dst *s1, src s1) {
+	*dst = src
+}
+
+func moveS2(dst *s2, src s2) {
+	abap.MoveTableOf(dst.F_t, src.F_t)
+	src.F_t = dst.F_t
+	abap.MoveTableOf(dst.F_u, src.F_u)
+	src.F_u = dst.F_u
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	*v = w
+}
+
+func clearS2(v *s2) {
+	w := zeroS2
+	v.F_t.Clear()
+	w.F_t = v.F_t
+	v.F_u.Clear()
+	w.F_u = v.F_u
+	*v = w
+}
+
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
@@ -73,12 +99,12 @@ func main() {
 		v_b := &t2{}
 		_ = v_b
 		func() {
-			v_a = abap.CopyTableOf(v_x.F_t)
-			v_x.F_t = abap.CopyTableOf(v_a)
-			v_y = copyS2(v_x)
-			v_b = abap.CopyTableOf(v_y.F_u)
-			v_b = &t2{}
-			v_x.F_u = &t2{}
+			abap.MoveTableOf(v_a, v_x.F_t)
+			abap.MoveTableOf(v_x.F_t, v_a)
+			moveS2(&v_y, v_x)
+			abap.MoveTableOf(v_b, v_y.F_u)
+			v_b.Clear()
+			v_x.F_u.Clear()
 		}()
 		list.End()
 	})

@@ -7,7 +7,7 @@ REPORT zabap2g_roundtrip.
 TYPES ty_strings TYPE STANDARD TABLE OF string WITH EMPTY KEY.
 
 CONSTANTS dump_files TYPE string
-  VALUE `objects.tsv attributes.tsv files.tsv tokens.tsv nodes.tsv definitions.tsv references.tsv types.tsv components.tsv keys.tsv`.
+  VALUE `objects.tsv attributes.tsv files.tsv tokens.tsv nodes.tsv definitions.tsv references.tsv types.tsv components.tsv keys.tsv secondary_keys.tsv`.
 CONSTANTS refused TYPE string VALUE `refused.txt`.
 
 DATA names TYPE ty_strings.

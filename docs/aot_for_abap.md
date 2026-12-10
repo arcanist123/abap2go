@@ -1022,6 +1022,12 @@ from the program.
     The cells of the end-to-end runner hand their structures and tables to `abap.ReportCell` as they are, which turns
     them into the `abap.Struct` and `*abap.Table` of the generic path (`abap.Generic`) before it checks and writes
     them.
+  - *The value model (2026-12-10, step 2.3):* a move into a structure or a table and their `CLEAR` write into the
+    existing storage (`moveSn`, `clearSn`, `abap.MoveTableOf`, `Clear`), so that a field symbol or a reference,
+    `abap.RefOf[T]` (a typed pointer and the row cell it lies in), stays on what it points at. A row that a field
+    symbol or a reference points at has to stay in place while the table changes; only the table types whose rows are
+    pointed at somewhere in the program hold their rows as cells, as cells for every table made the compiler about 30%
+    slower ([spec/storage.md](spec/storage.md), "The compiled form").
 
 - **Integer operands: a floating point value is converted where it is written (2026-12-10).** Where ABAP expects an
   integer, an operand whose type is `f`, `decfloat16` or `decfloat34` at build time is out of scope: abap2go wants the

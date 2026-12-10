@@ -18,7 +18,8 @@ package abap
 //	decfloat34   Decfloat
 //	utclong      Utclong
 //
-// A structure (KindStruct) is a Struct, see structure.go; an internal table (KindTable) a *Table, see table.go.
+// On the generic path a structure (KindStruct) is a Struct, see structure.go; an internal table (KindTable) a *Table,
+// see table.go; a data reference (KindRef) a Ref, see reference.go. Compiled code holds them typed, see typed.go.
 
 import "fmt"
 
@@ -44,13 +45,14 @@ const (
 	KindUtclong
 	KindStruct
 	KindTable
+	KindRef
 )
 
 var kindNames = map[Kind]string{
 	KindC: "c", KindN: "n", KindD: "d", KindT: "t", KindString: "string", KindX: "x", KindXString: "xstring",
 	KindI: "i", KindInt8: "int8", KindB: "b", KindS: "s", KindP: "p", KindF: "f",
 	KindDecfloat16: "decfloat16", KindDecfloat34: "decfloat34", KindUtclong: "utclong",
-	KindStruct: "structure", KindTable: "table",
+	KindStruct: "structure", KindTable: "table", KindRef: "ref",
 }
 
 func (k Kind) String() string {
@@ -61,13 +63,15 @@ func (k Kind) String() string {
 }
 
 // Type is a complete type: an elementary kind with its length (characters for c and n, bytes for x and p) and, for
-// p, its decimals; or a structure with its components; or a table with its table type.
+// p, its decimals; or a structure with its components; or a table with its table type; or a data reference with
+// the type it references.
 type Type struct {
 	Kind     Kind
 	Length   int
 	Decimals int
 	Struct   *StructType
 	Table    *TableType
+	Ref      *Type
 }
 
 func (t Type) String() string {
@@ -76,6 +80,14 @@ func (t Type) String() string {
 		return fmt.Sprintf("%s LENGTH %d", t.Kind, t.Length)
 	case KindP:
 		return fmt.Sprintf("p LENGTH %d DECIMALS %d", t.Length, t.Decimals)
+	case KindTable:
+		if t.Table != nil {
+			return fmt.Sprintf("%v table of %v", t.Table.Kind, t.Table.Row)
+		}
+	case KindRef:
+		if t.Ref != nil {
+			return "REF TO " + t.Ref.String()
+		}
 	}
 	return t.Kind.String()
 }
@@ -140,7 +152,9 @@ func Initial(t Type) any {
 	case KindStruct:
 		return initialStruct(t)
 	case KindTable:
-		return &Table{}
+		return NewTable(t)
+	case KindRef:
+		return DataRef{}
 	}
 	panic(fmt.Sprintf("abap: no initial value for %v", t))
 }

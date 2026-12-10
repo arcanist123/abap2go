@@ -840,9 +840,10 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The structured types and the table types of the IR. Each structured type is a package-level variable named
     "! struct and its number, so that every data object of the type shares one abap.Type, and the Go struct s and its
     "! number of compiled code, one field per component (docs/aot_for_abap.md, "Typed structures in compiled code"),
-    "! with its initial value initS and its copy copyS, which copies the table components. Each table type is the
-    "! variable table and its number, the Go type t and its number, an abap.TableOf of the Go type of its row, and for
-    "! a sorted table the order of its key, keyT.
+    "! with its initial value initS, its copy copyS, which copies the table components, and moveS and clearS, a move
+    "! into a structure and its CLEAR, which keep the tables of its table components (docs/spec/storage.md, "Storage
+    "! that stays"). Each table type is the variable table and its number, the Go type t and its number, an
+    "! abap.TableOf of the Go type of its row, and for a sorted table the order of its key, keyT.
     CLASS-METHODS structure_variables
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
       CHANGING  lines TYPE ty_strings.
@@ -1424,6 +1425,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
           value = type_value( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
           go = |abap.Initial({ value }).(string)|.
           line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
+        ELSEIF source-type = `structure`.
+          " the tables of table components and the table itself stay (docs/spec/storage.md, "Storage that stays")
+          go = go_name( source ).
+          line = |clearS{ source-structure }(&{ go })|.
+        ELSEIF source-type = `table`.
+          go = go_name( source ).
+          line = |{ go }.Clear()|.
         ELSE.
           go = go_name( source ).
           value = go_initial( source ).
@@ -1548,13 +1556,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-sources INTO source INDEX statement-value.
     value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
     name = go_name( target ).
+    " the source is of a compatible type: written into the storage of the target, which shares nothing with it
+    " afterwards (docs/spec/storage.md, "Storage that stays")
     IF target-type = `structure`.
-      " the source is of a compatible type: a copy, which shares nothing with it
-      go = |{ name } = copyS{ target-structure }({ value })|.
+      go = |moveS{ target-structure }(&{ name }, { value })|.
       RETURN.
     ENDIF.
     IF target-type = `table`.
-      go = |{ name } = abap.CopyTableOf({ value })|.
+      go = |abap.MoveTableOf({ name }, { value })|.
       RETURN.
     ENDIF.
     IF ( target-kind = `variable` OR target-kind = `component` OR target-kind = `attribute` )
@@ -2651,7 +2660,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO before.
     line = `passed = true`.
     APPEND line TO start.
-    line = row_assignment( EXPORTING ir = ir target = statement-target row = |{ go }.Rows[pass-1]|
+    line = row_assignment( EXPORTING ir = ir target = statement-target row = |{ go }.At(pass)|
                            CHANGING state = state ).
     APPEND line TO start.
     line = `if passed {`.
@@ -5240,6 +5249,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA zero TYPE ty_strings.
     DATA init TYPE ty_strings.
     DATA copy TYPE ty_strings.
+    DATA move TYPE ty_strings.
+    DATA clear TYPE ty_strings.
 
     IF ir-structures = 0 AND lines( ir-tables ) = 0.
       RETURN.
@@ -5265,6 +5276,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO copy.
       line = |func copyS{ number }(v s{ number }) s{ number } \{|.
       APPEND line TO copy.
+      line = ``.
+      APPEND line TO move.
+      line = |func moveS{ number }(dst *s{ number }, src s{ number }) \{|.
+      APPEND line TO move.
+      line = ``.
+      APPEND line TO clear.
+      line = |func clearS{ number }(v *s{ number }) \{|.
+      APPEND line TO clear.
+      line = |\tw := zeroS{ number }|.
+      APPEND line TO clear.
       LOOP AT ir-components INTO component.
         IF component-structure = number.
           CLEAR source.
@@ -5288,6 +5309,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
             APPEND line TO init.
             line = |\tv.{ name } = abap.CopyTableOf(v.{ name })|.
             APPEND line TO copy.
+            line = |\tabap.MoveTableOf(dst.{ name }, src.{ name })|.
+            APPEND line TO move.
+            line = |\tsrc.{ name } = dst.{ name }|.
+            APPEND line TO move.
+            line = |\tv.{ name }.Clear()|.
+            APPEND line TO clear.
+            line = |\tw.{ name } = v.{ name }|.
+            APPEND line TO clear.
           ELSE.
             type_value = go_initial( source ).
             line = |\t\t{ name }: { type_value },|.
@@ -5304,9 +5333,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |\treturn v|.
       APPEND line TO init.
       APPEND line TO copy.
+      line = |\t*dst = src|.
+      APPEND line TO move.
+      line = |\t*v = w|.
+      APPEND line TO clear.
       line = `}`.
       APPEND line TO init.
       APPEND line TO copy.
+      APPEND line TO move.
+      APPEND line TO clear.
     ENDWHILE.
     " Go orders the initialization of these variables by their dependencies
     number = 0.
@@ -5372,6 +5407,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
     ENDLOOP.
     LOOP AT copy INTO line.
+      APPEND line TO lines.
+    ENDLOOP.
+    LOOP AT move INTO line.
+      APPEND line TO lines.
+    ENDLOOP.
+    LOOP AT clear INTO line.
       APPEND line TO lines.
     ENDLOOP.
     line = ``.

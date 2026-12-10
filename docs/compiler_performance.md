@@ -219,6 +219,35 @@ run built the runtime package cold and is left out, and so is a pair of runs dur
 took about twice as long. The compiler alone: both seeds on copies of the same dump folder, in turns, the Go they wrote
 compared.
 
+## Measurement after step 2.3 (2026-12-10)
+
+The value model ([spec/storage.md](spec/storage.md), "The compiled form"). The baseline is 393e34b, step 2.2. Only the
+ABAP compiler alone was timed: the cells of the calculation and comparison tables have no structures or tables, and
+what step 2.3 changes in compiled code is how tables and structures are held, which the compiler's own source uses
+throughout. Both seeds compiled the compiler's own source (12 MB of `nodes.tsv`, 0.8 MB of Go written) from copies of
+the same dump, five runs each in turns; the Go they write differs only in the moves and `CLEAR` of structures and
+tables.
+
+Two forms of compiled tables were measured:
+
+| | Before step 2.3 | Row cells for every table | Rows next to each other (as built) |
+|---|---|---|---|
+| wall clock | 1.06–1.22 s | 1.40–1.67 s (about +30%) | 1.12–1.34 s, median 1.14 s |
+| CPU, the collector included | 1.17–1.32 s | 2.4 s before two fixes | 1.24–1.35 s |
+
+- **Row cells for every table cost a third.** With each row an object of its own (`[]*RowOf[R]`, allocated in blocks
+  of up to 64), the collector's scanning took a third of the CPU. Dropping the cell's pointer to its table and an
+  intermediate slice in `SPLIT … INTO TABLE` brought it from about +60% to about +30%; what was left is the
+  representation itself. The compiler has many small tables that live briefly, so it pays more than most programs
+  would, but every program would pay.
+- **So only the table types whose rows are pointed at get row cells** (decided 2026-12-10), with step 5. As built,
+  step 2.3 keeps the rows of compiled tables next to each other and only writes moves and `CLEAR` into the existing
+  storage: the compiler takes the time it took, within the variation of the runs.
+
+**How it was taken.** As after step 2.2, the compiler alone: the baseline seed built in a worktree of 393e34b, the
+new seed from this tree, each on its own copy of one dump of `compiler/`, in turns; the CPU from `pprof` profiles of
+both, three each.
+
 ## Next
 
 - [x] a CPU profile of the seed (`pprof`) on the dump of one large report, to find what the ABAP compiler spends its

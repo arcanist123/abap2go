@@ -1,17 +1,44 @@
 package abap
 
-// Structures (docs/spec/tables.md, "Structures"): a structured type is the list of its components, each with a name
-// and a type, and a value of it is a Struct, one value per component in the order of the type. A Struct is a Go
-// slice, so it is never shared: every move copies it (CopyStruct), and a component is read and written in place.
+// Structures on the generic path (docs/spec/storage.md, "Structures"): a structured type is the list of its
+// components, each with a name and a type, and its groups; a value of it is a Struct, one value per component in the
+// order of the type. A Struct is a Go slice whose array is the structure's storage for as long as the data object
+// lives: a move writes into it (MoveStruct), a component is read and written in place, and no two data objects share
+// one (CopyStruct). Compiled code holds a structure as a Go struct generated for its type (typed.go).
 
 import (
 	"fmt"
 	"strings"
 )
 
-// StructType is the components of a structured type, in the order of its definition.
+// StructType is the components of a structured type, in the order of its definition, and its groups.
 type StructType struct {
 	Components []Component
+	Groups     []Group
+}
+
+// Group is a group of components, INCLUDE TYPE | STRUCTURE … AS name: its name, lower case, the position of its first
+// component and the number of its components. A group has no storage: s-name is a view of the components it spans,
+// a structure of the included type.
+type Group struct {
+	Name  string
+	First int
+	Count int
+}
+
+// component is the position of the component name, -1 where there is none.
+func (st *StructType) component(name string) int {
+	for i, c := range st.Components {
+		if c.Name == name {
+			return i
+		}
+	}
+	return -1
+}
+
+// GroupType is the structured type of the group g of the structured type t: the components it spans.
+func GroupType(t Type, g Group) Type {
+	return Structure(t.Struct.Components[g.First : g.First+g.Count]...)
 }
 
 // Component is a component of a structured type: its name, lower case, and its type.
@@ -46,12 +73,24 @@ func CopyStruct(v Struct) Struct {
 	return c
 }
 
+// MoveStruct is a move of src into dst, compatible structures: each component of dst takes a copy of that of src,
+// written into the storage of dst, a nested structure into its own array and a table component as a move into that
+// table.
+func MoveStruct(dst, src Struct) {
+	for i, x := range src {
+		dst[i] = moveValue(dst[i], x)
+	}
+}
+
 // Compatible reports whether two types are the same technical type: equal elementary types, structures whose
 // components are compatible one by one, or tables of the same kind and key with compatible row types. The names of
 // the components do not count.
 func Compatible(a, b Type) bool {
 	if a.Kind == KindTable || b.Kind == KindTable {
 		return a.Kind == b.Kind && compatibleTables(a.Table, b.Table)
+	}
+	if a.Kind == KindRef || b.Kind == KindRef {
+		return a.Kind == b.Kind && Compatible(*a.Ref, *b.Ref)
 	}
 	if a.Kind != KindStruct || b.Kind != KindStruct {
 		return a.Kind == b.Kind && a.Length == b.Length && a.Decimals == b.Decimals
@@ -96,7 +135,8 @@ func checkStruct(t Type, v any) error {
 	return nil
 }
 
-// checkStructType: a structure has components, each of them with a name of its own and the type of a data object.
+// checkStructType: a structure has components, each of them with a name of its own and the type of a data object,
+// and groups within its components, each with a name of its own.
 func checkStructType(t Type) error {
 	if t.Struct == nil || len(t.Struct.Components) == 0 {
 		return fmt.Errorf("a structure without components")
@@ -109,6 +149,15 @@ func checkStructType(t Type) error {
 		names[c.Name] = true
 		if err := CheckType(c.Type); err != nil {
 			return fmt.Errorf("component %s: %w", c.Name, err)
+		}
+	}
+	for _, g := range t.Struct.Groups {
+		if g.Name == "" || names[g.Name] {
+			return fmt.Errorf("a structure with the name %q of a group twice or empty", g.Name)
+		}
+		names[g.Name] = true
+		if g.First < 0 || g.Count < 1 || g.First+g.Count > len(t.Struct.Components) {
+			return fmt.Errorf("the group %s outside the components", g.Name)
 		}
 	}
 	return nil
