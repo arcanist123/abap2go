@@ -249,8 +249,13 @@ and the ABAP compiler.
    components line up component by component, any other one from the source's components joined and cut at the
    target's, a numeric component from the one at its place; a move between a flat structure and an elementary field
    through a `c` as long as the first fragment. A move the rules make a syntax error is not checked (valid input is
-   assumed; arcanist123/abaplint#52 and #32). The source of a move between structures of different types is a variable; nested structures wait for their storage in
-   compiled code
+   assumed; arcanist123/abaplint#52 and #32). The source of a move between structures of different types is a variable
+   or a component.
+   Nested structures (2026-12-10): a structured component, at any depth, is a Go struct field of its own type, `a-s-k`
+   a chain of fields; moves, `CLEAR` and the table statements take a nested structure and its components as they take
+   a structure and its components, and the fragment views flatten it. `structure.tsv` has 20 cells of nested
+   structures (63 in all), flat and with tables, and the 5 cells of `structure_move.tsv` with a nested structure run
+   end to end (75 of its 77 valid moves)
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`

@@ -834,6 +834,14 @@ const tableStatements: Table = {
         ["s", "std", "strs", "uk"].forEach(need);
         setup.push(`TYPES BEGIN OF ${typeName("ds")}.`, "TYPES k TYPE string.", `TYPES t TYPE ${typeName("std")}.`,
           `TYPES l TYPE ${typeName("strs")}.`, `TYPES u TYPE ${typeName("uk")}.`, `TYPES END OF ${typeName("ds")}.`);
+      } else if (type === "ns") {
+        need("s");
+        setup.push(`TYPES BEGIN OF ${typeName("ns")}.`, "TYPES k TYPE string.", `TYPES s TYPE ${typeName("s")}.`,
+          "TYPES n TYPE i.", `TYPES END OF ${typeName("ns")}.`);
+      } else if (type === "dn") {
+        need("ds");
+        setup.push(`TYPES BEGIN OF ${typeName("dn")}.`, "TYPES k TYPE string.", `TYPES d TYPE ${typeName("ds")}.`,
+          `TYPES END OF ${typeName("dn")}.`);
       } else {
         const table = CELL_TABLES[type];
         need(table.row);
@@ -850,6 +858,14 @@ const tableStatements: Table = {
           table.sorted ? `INSERT ${area} INTO TABLE ${target}.` : `APPEND ${area} TO ${target}.`);
       }
     };
+    const text = (target: string, value: string) => `${target} = \`${unbracket(value).replace(/`/g, "``")}\`.`;
+    const deep = (target: string, value: string) => {
+      const [k, t, l, u] = splitItems(unwrap(value, "{", "}"));
+      setup.push(text(`${target}-k`, k));
+      fill(`${target}-t`, "std", t);
+      fill(`${target}-l`, "strs", l);
+      fill(`${target}-u`, "uk", u);
+    };
     for (const op of splitItems(operands)) {
       const m = /^(\w+)=(\w+)(.*)$/.exec(op);
       assert.ok(m !== null, `operand ${op}`);
@@ -865,11 +881,15 @@ const tableStatements: Table = {
       if (type === "s") {
         setup.push(...structureValue(variable, value));
       } else if (type === "ds") {
-        const [k, t, l, u] = splitItems(unwrap(value, "{", "}"));
-        setup.push(`${variable}-k = \`${unbracket(k).replace(/`/g, "``")}\`.`);
-        fill(`${variable}-t`, "std", t);
-        fill(`${variable}-l`, "strs", l);
-        fill(`${variable}-u`, "uk", u);
+        deep(variable, value);
+      } else if (type === "ns") {
+        const [k, inner, number] = splitItems(unwrap(value, "{", "}"));
+        setup.push(text(`${variable}-k`, k), ...structureValue(`${variable}-s`, inner),
+          `${variable}-n = ${unbracket(number)}.`);
+      } else if (type === "dn") {
+        const [k, inner] = splitItems(unwrap(value, "{", "}"));
+        setup.push(text(`${variable}-k`, k));
+        deep(`${variable}-d`, inner);
       } else {
         assert.ok(CELL_TABLES[type] !== undefined, `operand ${op}: type ${type}`);
         fill(variable, type, value);
@@ -918,9 +938,6 @@ const structureMove: Table = {
   cell([source, value, target, before], want, n): Cell {
     if ((source === "x2" || source === "xstring") && STRUCTURE_MOVE_TYPES.has(target)) {
       return { notRun: "abaplint refuses a byte-like field into a character-like structure, which ABAP takes as a c" };
-    }
-    if (!/^(SYNTAX|SCOPE)\b/.test(want) && [source, target].some(t => /^\{.*\{/.test(STRUCTURE_MOVE_TYPES.get(t) ?? ""))) {
-      return { notRun: "the compiler does not compile nested structures yet" };
     }
     const types = new CellTypes(STRUCTURE_MOVE_TYPES, n);
     const a = `a_${n}`;

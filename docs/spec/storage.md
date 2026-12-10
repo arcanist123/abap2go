@@ -399,6 +399,10 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   as it lives, so the storage stays as *Storage that stays* asks: a move into a structure is `moveSn(&dst, src)`, which
   assigns the elementary components and moves each table component into the target's table (`abap.MoveTableOf`), and
   `CLEAR` is `clearSn(&v)`, which keeps the tables and clears them. `copySn` makes new storage, for a new data object.
+  A nested structure of type m is a field of type `sm` in place (2026-12-10), so `a-s-k` is `v_a.F_s.F_k`; where it
+  holds a table at some depth, `initSn`, `copySn`, `moveSn` and `clearSn` call those of `sm` for it, as for a table
+  component, and otherwise it is assigned as a value. The rows of a table are still elementary or flat structures:
+  a row type that holds a table at any depth is refused.
 - **A table** of table type n is a `*tn`, `abap.TableOf` of the Go type of its row, its rows as Go values next to
   each other. A move into a table is `abap.MoveTableOf(dst, src)` and `CLEAR` is `Clear()`, both keeping the table, so
   a reference to the table stays on it.

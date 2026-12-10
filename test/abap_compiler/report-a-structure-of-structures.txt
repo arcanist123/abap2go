@@ -1,2 +1,0 @@
-refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:4:1: x: a structure with components of other than elementary types is not compiled yet

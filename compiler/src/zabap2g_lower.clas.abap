@@ -5126,10 +5126,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ELSE.
-      " a component, of a table type
+      " a component, into a table or a structure
       children = zabap2g_cst=>children( dump = dump node = inner ).
       chain = 0.
-      IF lines( children ) = 1 AND target-type = `table`.
+      IF lines( children ) = 1 AND ( target-type = `table` OR target-type = `structure` ).
         chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
       ENDIF.
       IF chain <> 0.
@@ -5176,8 +5176,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " valid ABAP is assumed (docs/aot_for_abap.md, "Valid input is assumed"): the fragment views are not checked
     message = ``.
     IF target-type = `structure` AND value-type = `structure`.
-      IF value-kind <> `variable`.
-        message = `only a variable is compiled as the source of a structure of another type yet`.
+      IF value-kind <> `variable` AND value-kind <> `component`.
+        message = `only a variable or a component is compiled as the source of a structure of another type yet`.
         RETURN.
       ENDIF.
       IF zabap2g_ir=>is_flat( ir = ir structure = target-structure ) = abap_false
@@ -7505,6 +7505,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA only TYPE abap_bool.
     DATA base TYPE i.
     DATA whole_field TYPE abap_bool.
+    DATA names TYPE zabap2g_ir=>ty_ids.
+    DATA next TYPE i.
+    DATA count TYPE i.
 
     id = -1.
     READ TABLE children INTO field INDEX 1.
@@ -7538,21 +7541,45 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-nodes INTO name_row INDEX name_node.
       IF dash_text = `-` AND name_row-level = `expression` AND name_row-kind = `ComponentName`.
         from = 4.
+        APPEND name_node TO names.
       ENDIF.
     ENDIF.
+    " name-component-component ...: the components of nested structures
+    WHILE from > 2 AND from < lines( children ).
+      READ TABLE children INTO dash INDEX from.
+      next = from + 1.
+      READ TABLE children INTO name_node INDEX next.
+      dash_text = zabap2g_cst=>concat_tokens( dump = dump node = dash ).
+      READ TABLE dump-nodes INTO name_row INDEX name_node.
+      IF dash_text <> `-` OR name_row-level <> `expression` OR name_row-kind <> `ComponentName`.
+        EXIT.
+      ENDIF.
+      APPEND name_node TO names.
+      from = from + 2.
+    ENDWHILE.
     only = collect_bounds( EXPORTING dump = dump children = children from = from CHANGING bounds = bounds ).
     IF only = abap_false.
       RETURN.
     ENDIF.
-    IF from = 4.
+    IF from > 2.
       base = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
                           CHANGING ir = ir context = context ).
-      id = 0.
-      IF base <> 0.
-        id = component( EXPORTING dump = dump statement = statement base = base node = name_node
-                                  whole = whole
+      id = base.
+      count = lines( names ).
+      LOOP AT names INTO name_node.
+        IF id = 0.
+          EXIT.
+        ENDIF.
+        count = count - 1.
+        " a structure on the way to the last component is taken whole
+        whole_field = abap_true.
+        IF count = 0.
+          whole_field = whole.
+        ENDIF.
+        id = component( EXPORTING dump = dump statement = statement base = id node = name_node
+                                  whole = whole_field
                         CHANGING ir = ir context = context ).
-      ENDIF.
+      ENDLOOP.
     ELSE.
       " a structure is a data object of its own only where it is taken whole
       whole_field = abap_false.
@@ -8603,12 +8630,18 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT dump-components INTO row.
       IF row-structure = type.
         READ TABLE dump-types INTO component_type INDEX row-type.
-        " nested structures, groups (INCLUDE ... AS name) and data references are not compiled yet
-        IF component_type-kind = `structure` OR component_type-kind = `other` OR component_type-kind = `dref`
-            OR row-group <> 0.
+        " groups (INCLUDE ... AS name) and data references are not compiled yet
+        IF component_type-kind = `other` OR component_type-kind = `dref` OR row-group <> 0.
           RETURN.
         ENDIF.
         component-table = 0.
+        component-nested = 0.
+        IF component_type-kind = `structure`.
+          component-nested = structure_type( EXPORTING dump = dump type = row-type CHANGING ir = ir context = context ).
+          IF component-nested = 0.
+            RETURN.
+          ENDIF.
+        ENDIF.
         IF component_type-kind = `table`.
           component-table = table_type( EXPORTING dump = dump type = row-type CHANGING ir = ir context = context ).
           IF component-table = 0.
@@ -8659,9 +8692,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
             not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
             RETURN.
           ENDIF.
+          IF row-type = `structure` AND whole = abap_false.
+            message = |{ base_source-name }-{ name }: a structure is compiled only as a whole in moves and CLEAR yet|.
+            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            RETURN.
+          ENDIF.
           source-kind = `component`.
           source-type = row-type.
           source-table = row-table.
+          source-structure = row-nested.
           source-length = row-length.
           source-decimals = row-decimals.
           source-name = |{ base_source-name }-{ name }|.
@@ -8703,6 +8742,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
       IF row-type = `table` AND compatible_tables( ir = ir a = row-table b = other-table ) = abap_false.
+        RETURN.
+      ENDIF.
+      IF row-type = `structure` AND compatible( ir = ir a = row-nested b = other-nested ) = abap_false.
         RETURN.
       ENDIF.
     ENDLOOP.
@@ -8758,12 +8800,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF entry-row_structure = 0.
           RETURN.
         ENDIF.
-        " a row of table components is not compiled yet
-        LOOP AT ir-components INTO component.
-          IF component-structure = entry-row_structure AND component-type = `table`.
-            RETURN.
-          ENDIF.
-        ENDLOOP.
+        " a row of table components, at any depth, is not compiled yet
+        IF zabap2g_ir=>has_tables( ir = ir structure = entry-row_structure ) = abap_true.
+          RETURN.
+        ENDIF.
     ENDCASE.
     entry-row_type = row_type-kind.
     entry-row_length = row_type-length.
