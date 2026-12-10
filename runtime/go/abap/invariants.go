@@ -43,15 +43,23 @@ func CheckType(t Type) error {
 		minLength, maxLength, maxDecimals = 1, maxPackedLength, maxPackedDecimals
 	case KindString, KindXString, KindI, KindInt8, KindB, KindS, KindF, KindDecfloat16, KindDecfloat34, KindUtclong:
 	case KindStruct:
-		if t.Length != 0 || t.Decimals != 0 {
+		if t.Length != 0 || t.Decimals != 0 || t.Table != nil || t.Ref != nil {
 			return fmt.Errorf("a structure with length %d and decimals %d", t.Length, t.Decimals)
 		}
 		return checkStructType(t)
 	case KindTable:
-		if t.Length != 0 || t.Decimals != 0 || t.Struct != nil {
+		if t.Length != 0 || t.Decimals != 0 || t.Struct != nil || t.Ref != nil {
 			return fmt.Errorf("a table with length %d and decimals %d", t.Length, t.Decimals)
 		}
 		return checkTableType(t)
+	case KindRef:
+		if t.Length != 0 || t.Decimals != 0 || t.Struct != nil || t.Table != nil || t.Ref == nil {
+			return fmt.Errorf("a reference with length %d and decimals %d or without a referenced type", t.Length, t.Decimals)
+		}
+		if err := CheckType(*t.Ref); err != nil {
+			return fmt.Errorf("REF TO: %w", err)
+		}
+		return nil
 	default:
 		return fmt.Errorf("%v is not an elementary kind", t.Kind)
 	}
@@ -74,6 +82,8 @@ func CheckValue(t Type, v any) error {
 		return checkStruct(t, v)
 	case KindTable:
 		return checkTable(t, v)
+	case KindRef:
+		return checkRef(t, v)
 	}
 	ok := false
 	switch t.Kind {
@@ -162,6 +172,51 @@ func checkDecfloat(t Type, v Decfloat) error {
 	}
 	if d.exp < f.minExp || d.exp > f.maxExp {
 		return fmt.Errorf("%v: the exponent %d is outside %d to %d", t, d.exp, f.minExp, f.maxExp)
+	}
+	return nil
+}
+
+// CheckDisjoint reports storage that two data objects share: a Struct array, a *Table or a Row that is reached from
+// two of the values, or twice from one, other than through a reference or a field symbol (docs/spec/storage.md, "The
+// check"). The values are those of the generic path.
+func CheckDisjoint(values ...any) error {
+	seen := map[any]bool{}
+	var walk func(v any) error
+	walk = func(v any) error {
+		switch x := v.(type) {
+		case Struct:
+			if len(x) > 0 {
+				if seen[&x[0]] {
+					return fmt.Errorf("a structure reached twice")
+				}
+				seen[&x[0]] = true
+			}
+			for _, c := range x {
+				if err := walk(c); err != nil {
+					return err
+				}
+			}
+		case *Table:
+			if seen[x] {
+				return fmt.Errorf("a table reached twice")
+			}
+			seen[x] = true
+			for _, r := range x.rows {
+				if seen[r] {
+					return fmt.Errorf("a row reached twice")
+				}
+				seen[r] = true
+				if err := walk(r.Value); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	for _, v := range values {
+		if err := walk(v); err != nil {
+			return err
+		}
 	}
 	return nil
 }

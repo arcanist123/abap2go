@@ -94,9 +94,9 @@ func TestGeneric(t *testing.T) {
 	}
 	v := typedDeep{F_k: FromUTF8("x"), F_t: &TableOf[typedRow]{Rows: []typedRow{{FromUTF8("a"), 1}}}}
 	g := Generic(deep, v)
-	want := Struct{FromUTF8("x"), &Table{Rows: []any{Struct{FromUTF8("a"), int32(1)}}}}
-	if !reflect.DeepEqual(g, want) {
-		t.Fatalf("Generic = %#v, want %#v", g, want)
+	rows := g.(Struct)[1].(*Table).Values()
+	if !reflect.DeepEqual(rows, []any{Struct{FromUTF8("a"), int32(1)}}) {
+		t.Fatalf("Generic: rows %#v", rows)
 	}
 	if err := CheckValue(deep, g); err != nil {
 		t.Fatal(err)

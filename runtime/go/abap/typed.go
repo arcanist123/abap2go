@@ -158,9 +158,9 @@ func genericValue(t Type, v reflect.Value) any {
 			panic(fmt.Sprintf("abap: a Go value of type %v for %v", v.Type(), t))
 		}
 		rows := v.Elem().FieldByName("Rows")
-		tab := &Table{Rows: make([]any, rows.Len())}
-		for i := range tab.Rows {
-			tab.Rows[i] = genericValue(t.Table.Row, rows.Index(i))
+		tab := NewTable(t)
+		for i := range rows.Len() {
+			tab.insertRow(i, genericValue(t.Table.Row, rows.Index(i)))
 		}
 		return tab
 	}
