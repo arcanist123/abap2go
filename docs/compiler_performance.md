@@ -126,11 +126,54 @@ the ABAP compiler faster, the largest phase, and the programs of the cells with 
 
 Each part is measured with the two tables of *Measurement* before the next starts.
 
+## Measurement after step 2.1 (2026-12-10)
+
+The two tables of *Measurement* (65,125 cells, 33 programs, each built once), on 8 workers. The baseline is the last
+commit before step 2.1 (f67131c), and step 2.1 is measured at bf09c13 (46d32f4 plus a commit that only adds refusals). Both were timed on the same machine with the
+same phase timers, three runs each and the two alternating, the Go build cache warm. The first run of the baseline
+built its runtime package cold. It is left out.
+
+| Phase | Before step 2.1 | After step 2.1 | Per build or program, before → after |
+|---|---|---|---|
+| ABAP compiler | 222 s | 171 s | 6.7 s → 5.2 s on average, 10 s → 8 s at most |
+| abaplint | 100 s | 111 s | 3.0 s → 3.4 s |
+| go build | 72 s | 74 s | 2.2 s → 2.2 s, for about 2.7 MB of Go in both |
+| run | 64–84 s | 59–65 s | 1.9–2.5 s → 1.8–2.0 s on average, 10–11 s → 4–6 s at most |
+| dump | 38 s | 39 s | 1.2 s → 1.2 s |
+| **work** | 495–517 s | 453–461 s | |
+| **wall clock** | 67–72 s | 62–63 s | |
+
+The ABAP compiler alone, on the dump of the largest report of `calculation.tsv` (19 MB of `nodes.tsv`, the report of
+the profiles above), on an idle machine:
+
+| | Before step 2.1 | After step 2.1 |
+|---|---|---|
+| wall clock | 4.8 s | 2.7 s (−44%) |
+| CPU, the collector included | 7.7 s | 4.9 s (−37%) |
+| peak working set | about 510 MB | about 450 MB |
+
+- **The compiler is the phase that gains.** It compiles itself, so its own arithmetic, conversions and comparisons
+  take the static path too. Alone it is almost twice as fast. In the suite the gain is a quarter, because its
+  8 workers share the cores with abaplint and `go build`, and these did not change.
+- **The programs of the cells run faster at the top end.** The slowest program fell from about 10 s to about 5 s. The
+  sum over all programs moved less than runs of the same code vary.
+- **The rest is unchanged**, within the noise: abaplint, the dump and `go build`, whose Go is slightly larger
+  (direct calls in place of expression trees). Wall clock and work are now dominated by what step 2.1 does not
+  touch: abaplint and the dump are 30% of the work, `go build` 16%.
+- What step 2.1 left in the compiler is the value model (step 2.2) and the dump reader. Reading the dump was 2.0 s
+  of the 5.0 s profiled on 2026-12-08, so it is now likely the larger share of the 2.7 s.
+
+**How it was taken.** Temporary timers around the phases of `build()` and the run in `runCells()`, appending a line
+per phase to a log, applied to both commits and removed afterwards. The baseline ran in a worktree of its own sharing
+`node_modules`, and the dump writer is the same in both commits. `CELLS_JOBS=8 CELLS_TABLES=calculation.tsv,
+comparison.tsv`. The compiler alone: both seeds run on copies of the same dump folder, five and three times in
+turns.
+
 ## Next
 
 - [x] a CPU profile of the seed (`pprof`) on the dump of one large report, to find what the ABAP compiler spends its
       time on
-- [ ] the static path for elementary operands (milestone 2, step 2.1)
+- [x] the static path for elementary operands (milestone 2, step 2.1), measured 2026-12-10 (see above)
 - [ ] typed structures in compiled code (milestone 2, step 2.2)
 - [ ] no copy where a row is only read: `ASSIGNING` / `REFERENCE INTO` in the compiler's own ABAP where it reads the
       IR, once field symbols compile
