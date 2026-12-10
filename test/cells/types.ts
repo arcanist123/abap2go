@@ -15,11 +15,32 @@ export function cellFileTypes(file: string): Map<string, string> {
   for (const line of fs.readFileSync(path.join(TESTDATA, file), "utf-8").split(/\r?\n/)) {
     const m = /^#type (\S+) (.*)$/.exec(line);
     if (m !== null) {
-      assert.ok(!types.has(m[1]), `${file}: type ${m[1]} twice`);
+      assert.ok(!types.has(m[1]) && !isElementary(m[1]), `${file}: type line ${line}`);
+      checkDefinition(file, types, m[2]);
       types.set(m[1], m[2]);
     }
   }
   return types;
+}
+
+function isElementary(name: string): boolean {
+  try {
+    abapType(name);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A definition names only elementary types and types declared before it, as the Go runners require. */
+function checkDefinition(file: string, types: Map<string, string>, def: string): void {
+  if (def.startsWith("{")) {
+    for (const c of components(def)) {
+      checkDefinition(file, types, c.def);
+    }
+    return;
+  }
+  assert.ok(types.has(def) || isElementary(def), `${file}: type ${def} is neither elementary nor declared before`);
 }
 
 /**
