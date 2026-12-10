@@ -190,7 +190,7 @@ and the ABAP compiler.
    [spec/tables.md](spec/tables.md) and the files of their cells; what of the dump is missing (dictionary structures
    and table types, hashed tables, secondary keys, field symbols, references). Of the 14 fixtures 13 are in the
    milestone; the fourteenth uses a field symbol of type `any` and waits for generic types
-2. [ ] **The static path and the value model** (the static path taken up on 2026-12-09, [aot_for_abap.md](aot_for_abap.md),
+2. [x] **The static path and the value model** (the static path taken up on 2026-12-09, [aot_for_abap.md](aot_for_abap.md),
    "Static operands" and "Typed structures in compiled code"), in this order, each part measured as in
    [compiler_performance.md](compiler_performance.md) before the next starts:
    1. [x] **elementary static operands**: each conversion cell a Go function of its own that `abap.Convert` dispatches
@@ -241,7 +241,11 @@ and the ABAP compiler.
    character-like structures as operands, dictionary structures. Where the views match, components that line up are
    moved component by component, a structure and an elementary field through a function per pair of types, and
    structures whose components do not line up are refused at build time ([aot_for_abap.md](aot_for_abap.md),
-   "Storage", 2026-12-10)
+   "Storage", 2026-12-10).
+   In progress (2026-12-10): the moves between flat structures of different types and between a flat structure and an
+   elementary field specified ([spec/conversion.md](spec/conversion.md), "Structures"), with their cells in
+   `structure_move.tsv`, which declares its types (`#type` lines, [milestone2_plan.md](milestone2_plan.md)), and run on
+   the generic path (`runtime/go/abap/fragment.go`); the compiler does not compile them yet
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`

@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import { Cell, CellRun, Table } from "./runner";
 import { abapType, assign, constructorTypes, declare, operand, rename } from "./values";
+import { CellTypes, cellFileTypes } from "./types";
 
 // What the cells of each rule table are in ABAP. The header of a table explains its columns.
 
@@ -906,6 +907,30 @@ const tableStatements: Table = {
   },
 };
 
+/**
+ * The cells of structure_move.tsv: source type, source value, target type, target value before, expected. The types
+ * are those the file declares (#type lines) or elementary ones.
+ */
+const STRUCTURE_MOVE_TYPES = cellFileTypes("structure_move.tsv");
+const structureMove: Table = {
+  columns: 5,
+  expected: 1,
+  cell([source, value, target, before], _want, n): Cell {
+    if ((source === "x2" || source === "xstring") && STRUCTURE_MOVE_TYPES.has(target)) {
+      return { notRun: "abaplint refuses a byte-like field into a character-like structure, which ABAP takes as a c" };
+    }
+    const types = new CellTypes(STRUCTURE_MOVE_TYPES, n);
+    const a = `a_${n}`;
+    const r = `r_${n}`;
+    const declarations = [`DATA ${a} TYPE ${types.abap(source)}.`, `DATA ${r} TYPE ${types.abap(target)}.`];
+    return {
+      setup: [...types.setup, ...declarations, ...types.assign(a, source, value), ...types.assign(r, target, before)],
+      tested: [`${r} = ${a}.`],
+      outcome: run => run.end === "" ? run.value(r) : `${run.end},${run.value(r)}`,
+    };
+  },
+};
+
 /** The bytes of the notation of datasets.tsv: \n, \r, \t, \\ and \xHH escaped, everything else UTF-8. */
 function unescapeBytes(text: string): Buffer {
   const out: Buffer[] = [];
@@ -1108,6 +1133,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
   structures: {
     "structure.tsv": tableStatements,
     "itab.tsv": tableStatements,
+    "structure_move.tsv": structureMove,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
