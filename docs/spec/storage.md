@@ -415,6 +415,29 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   whether it is still in the table, allocated in blocks; every other table keeps its rows next to each other and pays
   nothing. A move between two compatible table types of which one has cells copies the row values. This comes with
   step 5, which compiles the first statements that point at rows.
+- **Two alternatives to row cells, to be measured with step 5** (2026-12-10). A Go pointer into rows next to each
+  other cannot be kept: an insert or a delete before the row shifts it, `SORT` permutes it, and an `append` beyond
+  the capacity copies every row into a new array, after which the old pointer reads and writes a stale copy. So a
+  form without cells resolves the reference on each use. Step 5 measures both against the cells of the decision above,
+  on real uses (`LOOP AT … ASSIGNING` without changes of the table in the loop, and with inserts or deletes on each
+  pass), and the rule of this section is revised to the one chosen.
+  - *A handle.* The reference holds the table, the insertion number of the row, and the position of the row with the
+    table's count of changes when it was last resolved. The table keeps the insertion number of each row in a slice of
+    its own, beside the rows, which holds no pointer and so costs the collector nothing; an insert, a delete and a
+    `SORT` (which moves the numbers with the rows) count as a change. A use checks the count: unchanged, the cached
+    position is the row's, at the cost of a comparison and an index; changed, the number is looked up again, through
+    an index from numbers to positions built when needed, and a number no longer there means the row was deleted, so
+    the field symbol is unassigned. A reference to a component holds its path as an accessor the compiler writes
+    (`&t.rows[pos].F_v`), whose pointer is taken on each use and never kept. Every table keeps one form and pays
+    nothing per row but its number, or only the table types that are pointed at keep numbers; each use of a field
+    symbol or a reference goes through the table, a lookup where the table changed since its last use.
+  - *Slots that stay.* The rows lie in blocks of a fixed size that never move, and the order of the table is a slice of
+    `int32` slot numbers. A pointer into a block stays valid, so a reference is a Go pointer, used as directly as with
+    cells, and a generation per slot tells whether its row was deleted. `SORT`, inserts and deletes move the slot
+    numbers, not the rows; access by index reads the slot number first. A deleted slot goes to a free list for the next
+    row; the blocks are never compacted, as no reference into them can be ruled out. The collector scans a few blocks
+    and slices without pointers instead of one object per row, which is where the cost of the cells was; a small table
+    still needs two allocations, its block and its order.
 - **Keys.** The order of a sorted primary key is the generated function `keyTn(a, b *row) int`. A hashed key and the
   secondary keys come with the statements that use them (steps 4 and 7): a description generated per table type that
   the table points to, with per key its order or a function giving a comparable Go value of its components for a Go
