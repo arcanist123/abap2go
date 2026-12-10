@@ -89,7 +89,7 @@ export function unnamedArgument(call: BuiltInCall): ExpressionNode | undefined {
 }
 
 /** The arguments of the call, unnamed or named, abs( a ) or ipow( base = a exp = 2 ). */
-function callArguments(call: BuiltInCall): ExpressionNode[] {
+export function callArguments(call: BuiltInCall): ExpressionNode[] {
   const unnamed = unnamedArgument(call);
   if (unnamed !== undefined) {
     return [unnamed];

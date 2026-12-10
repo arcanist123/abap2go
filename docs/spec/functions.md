@@ -33,7 +33,11 @@ they are evaluated and checked (`abenbuilt_in_functions_syntax`, `abapcompute_ar
   object of any elementary type, a functional method call, a built-in function with a numeric result or an
   arithmetic expression. A data object or the result of a call is converted to `i` by the conversion table
   ([conversion.md](conversion.md)); an arithmetic expression is calculated with `i` as its result field
-  ([calculation.md](calculation.md)), so a result beyond `i` raises `CX_SY_ARITHMETIC_OVERFLOW` there.
+  ([calculation.md](calculation.md)), so a result beyond `i` raises `CX_SY_ARITHMETIC_OVERFLOW` there. An operand
+  whose type is `f`, `decfloat16` or `decfloat34` at build time, a calculation of that calculation type included, is
+  refused as out of scope: abap2go wants `CONV i( … )` written ([aot_for_abap.md](../aot_for_abap.md), "Integer
+  operands"). What this file says of such operands, and the cells of them, hold for an operand of a generic type,
+  and for the numeric arguments of the statements (`SHIFT`, `SECTION`, `SET BIT`, `GET BIT`) the same way.
 - **`case`** of the search functions and of `replace` is the constant `abap_true` or `abap_false`
   (`abenstring_functions_case`); `abap_false` ignores case.
 - Each function gives the type of its result in its section; a call is an operand of that type wherever it is used.

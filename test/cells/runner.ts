@@ -14,7 +14,9 @@ import { DDIC } from "./values";
 //   - is not run: it says nothing about statically typed operands, or its expected outcome is a refusal at compile
 //     time (SYNTAX or SCOPE). Compile-time refusals are not tested end to end: a refused cell would refuse the whole
 //     program it is in, and building that program again without it costs the build of every other cell of it.
-// Every program is built once. A refusal of one fails the table with the cells it is about.
+// Every program is built once, but for one refused for an operand of type f or decfloat where an integer is expected
+// (src/scope/float_integer_argument.ts): the cells it is about are not run, and it is built again without them. Any
+// other refusal fails the table with the cells it is about.
 // A test fails when a cell that is not listed differs, when a listed cell passes, when a listed line is no pending cell
 // any more, when the number of passing cells is not the one the list records (so that no compiled cell turns into a
 // refused one unnoticed), and when a data object of any cell breaks an invariant of docs/spec/storage.md. After a
@@ -226,7 +228,16 @@ async function runProgram(cells: Runnable[], results: Results, user?: string): P
   const work = Object.assign({}, ...cells.map(cell => cell.code.files ?? {})) as Record<string, string>;
   const run = await pool.run(source.join("\n") + "\n", DDIC, work, user);
   if (!("stdout" in run)) {
-    assert.fail(`a program of cells is refused:\n${refusal(run.refused, owners)}`);
+    const refused = floatIntegerCells(run.refused, owners);
+    if (refused === undefined) {
+      assert.fail(`a program of cells is refused:\n${refusal(run.refused, owners)}`);
+    }
+    refused.forEach(() => results.notRun.add(FLOAT_INTEGER));
+    const rest = cells.filter(cell => !refused.has(cell));
+    if (rest.length > 0) {
+      await runProgram(rest, results, user);
+    }
+    return;
   }
   const { stdout, work: after } = run;
 
@@ -253,6 +264,30 @@ async function runProgram(cells: Runnable[], results: Results, user?: string): P
       results.judge(cell, cell.code.outcome({ end, type: n => data(n)[0], value: n => data(n)[1], file: n => after[n] }));
     }
   });
+}
+
+const FLOAT_INTEGER = "an operand of type f or decfloat where an integer is expected, a refusal at compile time (SCOPE), "
+  + "not tested end to end";
+
+/**
+ * The cells a refusal is about when each of its findings is an operand of type f or decfloat where an integer is
+ * expected (src/scope/float_integer_argument.ts), undefined for any other refusal. A table states what the documented
+ * conversion gives, which the generic path still does; with the operand typed statically it is out of scope.
+ */
+function floatIntegerCells(message: string, owners: (Runnable | undefined)[]): Set<Runnable> | undefined {
+  const cells = new Set<Runnable>();
+  for (const text of message.split("\n")) {
+    const finding = /zprobe\.prog\.abap:(\d+):\d+: (.*)$/i.exec(text);
+    if (finding === null) {
+      continue;
+    }
+    const cell = owners[Number(finding[1])];
+    if (cell === undefined || !finding[2].endsWith("[float_integer_argument]")) {
+      return undefined;
+    }
+    cells.add(cell);
+  }
+  return cells.size > 0 ? cells : undefined;
 }
 
 /** The findings of a refusal, each with the line and the text of the cell it is about. */

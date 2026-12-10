@@ -81,7 +81,10 @@ With `off` 0 when not given, and the length the rest of the data object when not
 ## Offset and length operands
 
 Both are operand positions of type `i`. A data object of another type is converted to `i` by the conversion table
-([conversion.md](conversion.md)), with its rounding and its exceptions, and the result is checked against the bounds:
+([conversion.md](conversion.md)), with its rounding and its exceptions, and the result is checked against the bounds.
+An operand of type `f`, `decfloat16` or `decfloat34` at build time is refused as out of scope; abap2go wants it written
+as `CONV i( … )` ([aot_for_abap.md](../aot_for_abap.md), "Integer operands"). The table below holds for every type,
+and for these three it is what an operand of a generic type gets:
 
 | Operand | Examples |
 |---|---|

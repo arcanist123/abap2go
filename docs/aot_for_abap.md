@@ -138,7 +138,8 @@ attributes abap2go does not support (a program without the Unicode flag `UCCHECK
 twice in an object; see [abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)), and code that the keyword
 documentation rules out but that is expected to pass the syntax check, where abap2go follows the documentation (a
 numeric built-in function as the right operand of a string, byte or bit operator, see
-[spec/comparison.md](spec/comparison.md)), and what the compiler, written in the bootstrap subset, cannot see (a text
+[spec/comparison.md](spec/comparison.md)), valid ABAP that abap2go wants written more explicitly (an operand of type
+`f` or decimal floating point where an integer is expected, see "Integer operands" below), and what the compiler, written in the bootstrap subset, cannot see (a text
 literal holding U+0000 or U+FEFF, which the Go source cannot hold in UTF-8, see
 [bootstrap_subset.md](bootstrap_subset.md)). A rule goes when its reason does. Its checks may look at the whole program, not one statement, so it is a pass over the registry, like layer 2.
 An abaplint rule that reports such cases, such as `ambiguous_statement`, is turned on in `src/validation.ts` and its
@@ -489,6 +490,25 @@ from the program.
     fragment views are **build errors**, the character-like cases included. This narrows the earlier decision
     (CASTING between character-like or byte-like flat types) to reach an MVP sooner; gogen refuses every CASTING
     too. A refusal is never a different result, and lifting it later changes no program that compiles today.
+  - *Where the views match, no structure is text (2026-12-10).* A structure stays a typed Go struct (decision "Typed
+    structures in compiled code"): a move or comparison that ABAP does by fragment view is emitted from the two types,
+    never through a buffer. Not implemented yet: step 3 of milestone 2 ([compiler_roadmap.md](compiler_roadmap.md)).
+    - Two structures whose components line up, each component of the one having a component of the other at the same
+      place with the same length, are moved or compared component by component. With matching views the numeric,
+      `utclong`, enumerated and deep components always line up. Within a character-like fragment a `c` and an `n` of the
+      same length take each other's characters as they are, as the fragment view does, without the conversion of a
+      move.
+    - A flat structure moved to or from an elementary field, where the conversion rules allow it (an IDoc segment from
+      or into `sdata`, a `valuepart` of a BAPI extension, a record of a file), takes the field as a payload: the
+      compiler emits a function per pair of types that joins the characters of the components into the field, or cuts
+      the field at the lengths of the components, as `MarshalText` and `UnmarshalText` do in Go. The text form exists
+      in that function only.
+    - Two structures of different types whose views match but whose components do not line up, a character-like or
+      byte-like fragment divided at other places on the two sides (`c3`, `c5` moved into `c5`, `c3`), are a **build
+      error**, as a mismatched view is: that move treats the structures as text. Go converts between struct types only
+      where their fields are the same, and abap2go does likewise; the program writes `CORRESPONDING #( … )` or moves
+      the components. Such a move is rare in application code and is mostly a copy between two versions of a type by
+      accident.
   - *Later:* when a real root needs layout, the candidate is ABAP's byte layout as the native layout of flat data
     (most native types already match it: `int32`, `int64`, `float64`, `x`, and text as UTF-16; `p` and decfloat
     would need their packed forms). Decided then on two measurements: ABAP's structure alignment rules, and the
@@ -990,6 +1010,32 @@ from the program.
     ([spec/storage.md](spec/storage.md)).
   - *Measure after each part:* the elementary static operands go first, then typed structures, each followed by the
     measurement of [compiler_performance.md](compiler_performance.md).
+- **Integer operands: a floating point value is converted where it is written (2026-12-10).** Where ABAP expects an
+  integer, an operand whose type is `f`, `decfloat16` or `decfloat34` at build time is out of scope: abap2go wants the
+  conversion written, `CONV i( … )`. The positions are the `off`, `len` and `occ` of the string functions, `index` of
+  `segment( )`, `places` and `circular` of `shift_left( )` and `shift_right( )`, `occ` of `repeat( )`, `off` of
+  `insert( )`, `min` of `to_mixed( )` and `from_mixed( )`, `max` of `distance( )`, `add` and `off` of `char_off( )`, the
+  argument of `bit-set( )` and `bit` of `boolx( )`, `days`, `hours` and `minutes` of `utclong_add( )`, `exp` of
+  `ipow( )`, `dec`, `prec` and `mode` of `round( )` and `rescale( )`; in statements the places of `SHIFT`, `OFFSET` and
+  `LENGTH` of `FIND` and `REPLACE`, the position and the value of `SET BIT`, the position of `GET BIT`, `n` of
+  `DO n TIMES`, and the offset and length of a subfield.
+  - *Why:* each of these positions converts its operand by the conversion table, so with a floating point operand
+    each must say what an infinity, a NaN, a fraction and a value beyond the range of `i` give, and each needs its own
+    cells for them. These are cases no business program relies on. Go and Rust do not convert a floating point value
+    to an integer implicitly either: written as `CONV i( … )`, the one documented conversion decides, and a reader sees
+    where a fraction is rounded.
+  - *What it costs:* valid ABAP is refused. A floating point value as an offset, a count or a number of passes is rare
+    in application code, and the change is local. A refusal is never a different result.
+  - *What stays:* other types (`i`, `int8`, `p`, `n`, `c`, `string`, ...) keep their implicit conversion. An operand
+    of a generic type such as `any`, `numeric` or `simple`, whose type is known at run time only, keeps the documented
+    conversion: the rule tables keep its cells and the generic path runs them, while end to end the cells with a static
+    floating point operand are refused and not run. The options of string templates (`WIDTH`, `DECIMALS`, ...) are
+    not among the positions.
+  - *How the type is known:* a data object, field symbol or constant by its type, the generic `decfloat` counting as
+    `decfloat34`; `CONV` and `EXACT` by the type named; a built-in function or a functional method call by its result;
+    a calculation by its calculation type, `decfloat34` where an operand has a decimal floating point type, `f` where
+    one has type `f` or the calculation has a `**`. So `off = f + 1` and `off = i ** 2` are refused, and
+    `off = CONV #( f )` is not. The scope pass, `src/scope/float_integer_argument.ts`.
 
 ## What the static-name rule costs (measured 2026-11-24)
 

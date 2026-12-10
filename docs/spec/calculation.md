@@ -392,7 +392,9 @@ same order decides which value a NaN leaves ([special_values.md](special_values.
 same; one of `dec` and `prec` is given, `mode` is optional, and the order is that. `val` is a numeric expression
 calculated in `decfloat34`; `dec`, `prec` and `mode` expect an `i`: a data object of another type is converted by
 [conversion.md](conversion.md) with the exceptions of the conversion, an expression after `dec` or `prec` is
-calculated as for an `i` result field. `val` is calculated first, then `mode` is converted and checked, then `dec` or
+calculated as for an `i` result field. A `dec`, `prec` or `mode` of type `f`, `decfloat16` or `decfloat34` at build
+time is refused as out of scope ([aot_for_abap.md](../aot_for_abap.md), "Integer operands"); what is said here of
+such an operand holds for one of a generic type. `val` is calculated first, then `mode` is converted and checked, then `dec` or
 `prec`. `mode` is one of the `ROUND_` constants of `CL_ABAP_MATH`, and commercial rounding without it:
 
 | `mode` | Constant | The value is rounded |

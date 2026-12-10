@@ -172,7 +172,9 @@ positive exponent and a signed zero for a negative one.
 says for every exponent that is not an `i`, so the base does not matter, a zero, a one and a negative base included,
 in every calculation type: an `f` infinity or NaN raises
 `CX_SY_CONVERSION_OVERFLOW` as by *Conversions*, a decimal floating point special value
-`CX_SY_CONVERSION_NO_NUMBER`. The exception keeps the result field.
+`CX_SY_CONVERSION_NO_NUMBER`. The exception keeps the result field. An exponent of type `f`, `decfloat16` or
+`decfloat34` at build time is refused as out of scope ([aot_for_abap.md](../aot_for_abap.md), "Integer operands"), so
+these cells are those of an exponent of a generic type.
 
 ### Constructors and declarations
 
@@ -235,6 +237,9 @@ or a decimal floating point number are refused at build time.
 
 ## Other statements
 
+- An `n` of `DO n TIMES` and an offset or length of a subfield of type `f`, `decfloat16` or `decfloat34` at build
+  time are refused as out of scope ([aot_for_abap.md](../aot_for_abap.md), "Integer operands"); the rules below, and
+  the cells of such operands, hold for an operand of a generic type.
 - `n` of `DO n TIMES` is a numeric expression position of operand type `i`, per the keyword documentation, so a data
   object `n` is converted to `i` by *Conversions* before the first pass. A value that does not convert ends the
   program with the runtime error of the conversion, as the places of `SHIFT` do

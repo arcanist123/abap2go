@@ -61,7 +61,7 @@ test("DO n TIMES: an arithmetic expression or a built-in function is calculated 
     ["strlen( s )", 3],
     ["abs( pm )", 3],
     ["abs( cm )", 3],
-    ["sqrt( c2 ) * 2", 3],
+    ["CONV i( sqrt( c2 ) * 2 )", 3], // a calculation in f is converted explicitly (aot_for_abap.md, "Integer operands")
     ["z - 5", 0],
     ["x + 0", 10],
     ["ipow( base = c2 exp = 3 )", 8],
@@ -102,14 +102,14 @@ test("DO n TIMES: an exception of the expression, or of its result going into i,
     ["a / z", "CX_SY_ZERODIVIDE"],
     ["imax + 1", "CX_SY_ARITHMETIC_OVERFLOW"],
     ["i8 + 0", "CX_SY_CONVERSION_OVERFLOW"],
-    ["fbig * 1", "CX_SY_CONVERSION_OVERFLOW"],
+    ["CONV i( fbig * 1 )", "CX_SY_CONVERSION_OVERFLOW"],
     ["big * 1", "CX_SY_ARITHMETIC_OVERFLOW"], // a p result that does not fit
     ["abs( imin )", "CX_SY_ARITHMETIC_OVERFLOW"],
     ["abs( i8 )", "CX_SY_CONVERSION_OVERFLOW"],
-    ["abs( fbig )", "CX_SY_CONVERSION_OVERFLOW"],
+    ["CONV i( abs( fbig ) )", "CX_SY_CONVERSION_OVERFLOW"],
     ["abs( cbig )", "CX_SY_ARITHMETIC_OVERFLOW"],
-    ["- fbig", "CX_SY_CONVERSION_OVERFLOW"],
-    ["sqrt( neg )", "CX_SY_ARG_OUT_OF_DOMAIN"],
+    ["CONV i( - fbig )", "CX_SY_CONVERSION_OVERFLOW"],
+    ["CONV i( sqrt( neg ) )", "CX_SY_ARG_OUT_OF_DOMAIN"],
     ["text + 0", "CX_SY_CONVERSION_NO_NUMBER"],
   ];
   const body = cases.map(([n]) => caught(`    DO ${n} TIMES.\n      out->write( 'pass' ).\n    ENDDO.`)).join("\n");
