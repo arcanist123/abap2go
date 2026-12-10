@@ -218,8 +218,13 @@ for (const [name, source, refused] of [
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE i, END OF t1.\nTYPES: BEGIN OF t2, b TYPE i, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", false],
   ["a move between structures of other types",
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE c LENGTH 2, END OF t1.\nTYPES: BEGIN OF t2, a TYPE c LENGTH 4, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", false],
-  ["a structure of structures",
-    "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE i, END OF t1.\nTYPES: BEGIN OF t2, s TYPE t1, END OF t2.\nDATA x TYPE t2.", true],
+  ["nested structures: moves and CLEAR of them and of their components", [
+    "REPORT zprobe.", "TYPES: BEGIN OF t1, b TYPE c LENGTH 2, a TYPE i, END OF t1.",
+    "TYPES: BEGIN OF t2, s TYPE t1, BEGIN OF d, s TYPE t1, l TYPE STANDARD TABLE OF string WITH EMPTY KEY, END OF d,",
+    "END OF t2.", "DATA x TYPE t2.", "DATA y TYPE t2.", "DATA z TYPE t1.", "DATA c TYPE c LENGTH 2.",
+    "x-s-a = 1.", "x-d-s = x-s.", "y = x.", "z = y-d-s.", "CLEAR x-d.", "CLEAR x-s-b.", "c = z.", "z = c.",
+    "x-s = c.", "APPEND `a` TO x-d-l.", "x-s-a = x-d-s-a + y-s-a.",
+  ].join("\n"), false],
   ["tables, moves between them and CLEAR, also as components", [
     "REPORT zprobe.", "TYPES tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
     "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",

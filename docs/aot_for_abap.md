@@ -511,8 +511,10 @@ from the program.
       abaplint (arcanist123/abaplint#52 and #32). A project that wants fewer of these moves than ABAP allows (a copy
       between two versions of a type by accident, a structure taken as text) forbids them with a linter, not with the
       compiler.
-    - Not yet: comparisons by fragment view and nested structures in compiled code (step 3 of milestone 2,
-      [compiler_roadmap.md](compiler_roadmap.md)); they follow the same rules.
+    - Nested structures are flattened into the fragment view (2026-12-10): the target is a Go composite literal with a
+      composite literal of its own per nested structure.
+    - Not yet: comparisons by fragment view (step 3 of milestone 2, [compiler_roadmap.md](compiler_roadmap.md)); they
+      follow the same rules.
   - *Later:* when a real root needs layout, the candidate is ABAP's byte layout as the native layout of flat data
     (most native types already match it: `int32`, `int64`, `float64`, `x`, and text as UTF-16; `p` and decfloat
     would need their packed forms). Decided then on two measurements: ABAP's structure alignment rules, and the

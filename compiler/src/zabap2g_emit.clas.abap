@@ -27,6 +27,13 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_literal.
     TYPES ty_literals TYPE SORTED TABLE OF ty_literal WITH UNIQUE KEY text.
 
+    "! The Go value of an elementary component of a structure, by its name, the path s-b in a nested structure.
+    TYPES BEGIN OF ty_part.
+      TYPES name TYPE string.
+      TYPES go TYPE string.
+    TYPES END OF ty_part.
+    TYPES ty_parts TYPE STANDARD TABLE OF ty_part WITH EMPTY KEY.
+
     "! The Go temporary of an operand, by its id in the sources of the IR.
     TYPES BEGIN OF ty_temporary.
       TYPES source TYPE i.
@@ -175,6 +182,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 source       TYPE zabap2g_ir=>ty_leaves
                 fragment     TYPE i
       RETURNING VALUE(lines) TYPE abap_bool.
+
+    "! The Go composite literal of the structure structure, of type s<structure>, its elementary components from
+    "! parts by their names prefixed by prefix, nested structures as composite literals of their own.
+    CLASS-METHODS structure_literal
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                structure TYPE i
+                prefix    TYPE string
+                parts     TYPE ty_parts
+      RETURNING VALUE(go) TYPE string.
 
     "! The Go expression of the component name of the structure variable source.
     CLASS-METHODS component_of
@@ -1726,6 +1742,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA from TYPE i.
     DATA to TYPE i.
     DATA unit TYPE i.
+    DATA entry TYPE ty_part.
+    DATA parts TYPE ty_parts.
 
     target_leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
     source_leaves = zabap2g_ir=>leaves( ir = ir structure = source-structure ).
@@ -1823,16 +1841,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
           ENDIF.
         ENDIF.
       ENDIF.
-      field = go_field( leaf-name ).
-      IF fields IS NOT INITIAL.
-        fields = fields && `, `.
-      ENDIF.
-      fields = |{ fields }{ field }: { part }|.
+      entry-name = leaf-name.
+      entry-go = part.
+      APPEND entry TO parts.
     ENDLOOP.
+    fields = structure_literal( ir = ir structure = target-structure prefix = `` parts = parts ).
     IF params IS INITIAL.
-      go = |s{ target-structure }\{{ fields }\}|.
+      go = fields.
     ELSE.
-      go = |func({ params }) s{ target-structure } \{ return s{ target-structure }\{{ fields }\} \}({ args })|.
+      go = |func({ params }) s{ target-structure } \{ return { fields } \}({ args })|.
     ENDIF.
   ENDMETHOD.
 
@@ -1880,10 +1897,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA leaves TYPE zabap2g_ir=>ty_leaves.
     DATA leaf TYPE zabap2g_ir=>ty_leaf.
     DATA part TYPE string.
-    DATA field TYPE string.
     DATA fields TYPE string.
     DATA from TYPE i.
     DATA to TYPE i.
+    DATA entry TYPE ty_part.
+    DATA parts TYPE ty_parts.
 
     leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
     LOOP AT leaves INTO leaf.
@@ -1896,13 +1914,43 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ELSE.
         part = blank_leaf( leaf ).
       ENDIF.
-      field = go_field( leaf-name ).
-      IF fields IS NOT INITIAL.
-        fields = fields && `, `.
-      ENDIF.
-      fields = |{ fields }{ field }: { part }|.
+      entry-name = leaf-name.
+      entry-go = part.
+      APPEND entry TO parts.
     ENDLOOP.
-    go = |func(t string) s{ target-structure } \{ return s{ target-structure }\{{ fields }\} \}({ text })|.
+    fields = structure_literal( ir = ir structure = target-structure prefix = `` parts = parts ).
+    go = |func(t string) s{ target-structure } \{ return { fields } \}({ text })|.
+  ENDMETHOD.
+
+  METHOD structure_literal.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA entry TYPE ty_part.
+    DATA name TYPE string.
+    DATA field TYPE string.
+    DATA part TYPE string.
+    DATA fields TYPE string.
+
+    LOOP AT ir-components INTO component.
+      IF component-structure = structure.
+        name = prefix && component-name.
+        IF component-type = `structure`.
+          part = structure_literal( ir = ir structure = component-nested prefix = |{ name }-| parts = parts ).
+        ELSE.
+          part = ``.
+          LOOP AT parts INTO entry.
+            IF entry-name = name.
+              part = entry-go.
+            ENDIF.
+          ENDLOOP.
+        ENDIF.
+        field = go_field( component-name ).
+        IF fields IS NOT INITIAL.
+          fields = fields && `, `.
+        ENDIF.
+        fields = |{ fields }{ field }: { part }|.
+      ENDIF.
+    ENDLOOP.
+    go = |s{ structure }\{{ fields }\}|.
   ENDMETHOD.
 
   METHOD component_of.
@@ -5417,6 +5465,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA position TYPE i.
     DATA base TYPE string.
     DATA field TYPE string.
+    DATA fields TYPE ty_strings.
     DATA plain TYPE zabap2g_ir=>ty_source.
 
     " ref->attr: a field of the object, which me always is; through any other reference, the initial one ends the
@@ -5457,9 +5506,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF source-reference = abap_true.
       go = |(*{ go })|.
     ENDIF.
+    " a component of a nested structure: a field of each structure on its path, a-s-b as v_a.F_s.F_b
     IF source-kind = `component`.
-      field = go_field( field ).
-      go = |{ go }.{ field }|.
+      SPLIT field AT `-` INTO TABLE fields.
+      LOOP AT fields INTO field.
+        field = go_field( field ).
+        go = |{ go }.{ field }|.
+      ENDLOOP.
     ENDIF.
   ENDMETHOD.
 
@@ -5640,6 +5693,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           source-length = component-length.
           source-decimals = component-decimals.
           source-table = component-table.
+          source-structure = component-nested.
           name = go_utf8( component-name ).
           type_value = go_type_value( source ).
           IF components IS NOT INITIAL.
@@ -5664,6 +5718,25 @@ CLASS zabap2g_emit IMPLEMENTATION.
             APPEND line TO clear.
             line = |\tw.{ name } = v.{ name }|.
             APPEND line TO clear.
+          ELSEIF component-type = `structure`.
+            " a nested structure: its initial value, and where it holds tables, its tables as those of a table
+            " component
+            line = |\t\t{ name }: zeroS{ component-nested },|.
+            APPEND line TO zero.
+            IF zabap2g_ir=>has_tables( ir = ir structure = component-nested ) = abap_true.
+              line = |\tv.{ name } = initS{ component-nested }()|.
+              APPEND line TO init.
+              line = |\tv.{ name } = copyS{ component-nested }(v.{ name })|.
+              APPEND line TO copy.
+              line = |\tmoveS{ component-nested }(&dst.{ name }, src.{ name })|.
+              APPEND line TO move.
+              line = |\tsrc.{ name } = dst.{ name }|.
+              APPEND line TO move.
+              line = |\tclearS{ component-nested }(&v.{ name })|.
+              APPEND line TO clear.
+              line = |\tw.{ name } = v.{ name }|.
+              APPEND line TO clear.
+            ENDIF.
           ELSE.
             type_value = go_initial( source ).
             line = |\t\t{ name }: { type_value },|.

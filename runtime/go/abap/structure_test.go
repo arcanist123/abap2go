@@ -27,8 +27,13 @@ var (
 	cellUk   = SortedTable(cellS, true, "k")
 	cellDs   = Structure(Component{Name: "k", Type: TypeString}, Component{Name: "t", Type: cellStd},
 		Component{Name: "l", Type: cellStrs}, Component{Name: "u", Type: cellUk})
+	// cellNs is the type ns: k TYPE string, s TYPE s, n TYPE i; cellDn the type dn: k TYPE string, d TYPE ds.
+	cellNs = Structure(Component{Name: "k", Type: TypeString}, Component{Name: "s", Type: cellS},
+		Component{Name: "n", Type: TypeI})
+	cellDn    = Structure(Component{Name: "k", Type: TypeString}, Component{Name: "d", Type: cellDs})
 	cellTypes = map[string]Type{
 		"i": TypeI, "string": TypeString, "s": cellS, "std": cellStd, "strs": cellStrs, "ds": cellDs,
+		"ns": cellNs, "dn": cellDn,
 		"uk": cellUk, "nk": SortedTable(cellS, false, "k"), "un": SortedTable(cellS, true, "n"),
 		"nn": SortedTable(cellS, false, "n"), "ukn": SortedTable(cellS, true, "k", "n"),
 		"nkn": SortedTable(cellS, false, "n", "k"),
@@ -449,23 +454,32 @@ func (r *cellRun) source(text string) (Type, any) {
 	return typ, v
 }
 
-// place is the type and value of a data object or a component, and a function that writes it.
+// place is the type and value of a data object or a component, a-s-k of a nested structure included, and a function
+// that writes it.
 func (r *cellRun) place(name string) (Type, any, func(any)) {
-	base, component, found := strings.Cut(name, "-")
-	d := r.data[base]
+	path := strings.Split(name, "-")
+	d := r.data[path[0]]
 	if d == nil {
-		r.t.Fatalf("no data object %s", base)
+		r.t.Fatalf("no data object %s", path[0])
 	}
-	if !found {
+	if len(path) == 1 {
 		// a move writes into the storage of a structure or a table (docs/spec/storage.md, "Storage that stays")
 		return d.t, d.v, func(v any) { d.v = moveValue(d.v, v) }
 	}
-	for i, c := range d.t.Struct.Components {
-		if c.Name == component {
-			s := d.v.(Struct)
-			return c.Type, s[i], func(v any) { s[i] = moveValue(s[i], v) }
+	typ, v := d.t, d.v
+	var set func(any)
+	for _, component := range path[1:] {
+		found := false
+		for i, c := range typ.Struct.Components {
+			if c.Name == component {
+				s := v.(Struct)
+				typ, v, set, found = c.Type, s[i], func(x any) { s[i] = moveValue(s[i], x) }, true
+				break
+			}
+		}
+		if !found {
+			r.t.Fatalf("%s: no component %s", name, component)
 		}
 	}
-	r.t.Fatalf("%s: no component %s", base, component)
-	return Type{}, nil, nil
+	return typ, v, set
 }

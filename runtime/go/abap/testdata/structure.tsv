@@ -2,8 +2,10 @@
 # Operands: name=type value. Types: i, string, s (a structure of k TYPE string, n TYPE i, f TYPE abap_bool), std
 # (STANDARD TABLE OF s WITH EMPTY KEY), strs (STANDARD TABLE OF string WITH EMPTY KEY), uk and nk (SORTED TABLE OF s WITH
 # UNIQUE KEY k and WITH NON-UNIQUE KEY k), un and nn (the same WITH ... KEY n), ukn (WITH UNIQUE KEY k n) and nkn (WITH
-# NON-UNIQUE KEY n k), ds (a structure of k TYPE string, t TYPE std, l TYPE strs, u TYPE uk). Values: an i as [5], a
-# string as [text], a structure as {[k] n [f]}, a ds as {[k] <t> <l> <u>}, a table as <row row ...> with its rows in the
+# NON-UNIQUE KEY n k), ds (a structure of k TYPE string, t TYPE std, l TYPE strs, u TYPE uk), ns (a structure of k TYPE
+# string, s TYPE s, n TYPE i) and dn (a structure of k TYPE string, d TYPE ds). Values: an i as [5], a string as [text],
+# a structure as {[k] n [f]}, a ds as {[k] <t> <l> <u>}, an ns as {[k] {[k] n [f]} n}, a dn as {[k] {ds}}, a table as
+# <row row ...> with its rows in the
 # order the table holds them, a row of strs as [text]. A table is filled row by row: a standard table
 # with APPEND from the first row, a sorted table with INSERT ... INTO TABLE from the last row, so that rows of equal
 # key keep the order given.
@@ -52,3 +54,23 @@ n = lines( a-t ) + lines( a-l ) + lines( a-u ) + lines( b-l ).	a=ds{[x] <{[a] 1 
 SPLIT p AT `,` INTO TABLE a-l.	a=ds{[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b=ds{[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>} p=string[1,2,3]	a={[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[1] [2] [3]> <{[a] 1 [ ]} {[c] 3 [X]}>} b={[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>} p=[1,2,3] sy-subrc=0
 p = concat_lines_of( table = a-l sep = `,` ).	a=ds{[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b=ds{[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>} p=string[zz]	a={[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b={[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>} p=[p,q ]
 DELETE a-t INDEX 1. MODIFY a-t FROM w INDEX 1.	a=ds{[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b=ds{[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>} w=s{[w] 9 [X]}	a={[x] <{[w] 9 [X]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b={[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>} w={[w] 9 [X]} sy-subrc=0
+a = b.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[y] {[q] -2 [ ]} 7} b={[y] {[q] -2 [ ]} 7}
+a = a.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[x] {[p] 1 [X]} 5} b={[y] {[q] -2 [ ]} 7}
+CLEAR a.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[] {[] 0 [ ]} 0} b={[y] {[q] -2 [ ]} 7}
+CLEAR a-s.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[x] {[] 0 [ ]} 5} b={[y] {[q] -2 [ ]} 7}
+CLEAR a-s-f.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[x] {[p] 1 [ ]} 5} b={[y] {[q] -2 [ ]} 7}
+a-s = b-s.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[x] {[q] -2 [ ]} 5} b={[y] {[q] -2 [ ]} 7}
+a-s-k = b-s-k. a-s-n = b-n.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[x] {[q] 7 [X]} 5} b={[y] {[q] -2 [ ]} 7}
+a-s-k = a-s-k && a-k.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[x] {[px] 1 [X]} 5} b={[y] {[q] -2 [ ]} 7}
+a = b. b-s-n = 3.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[y] {[q] -2 [ ]} 7} b={[y] {[q] 3 [ ]} 7}
+a-n = a-s-n + b-s-n.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[x] {[p] 1 [X]} -1} b={[y] {[q] -2 [ ]} 7}
+w = a-s. CLEAR a.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7} w=s{[w] 9 [X]}	a={[] {[] 0 [ ]} 0} b={[y] {[q] -2 [ ]} 7} w={[p] 1 [X]}
+a-s = w. w-k = `z`.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7} w=s{[w] 9 [X]}	a={[x] {[w] 9 [X]} 5} b={[y] {[q] -2 [ ]} 7} w={[z] 9 [X]}
+a = b. APPEND w TO b-d-t.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} w=s{[w] 9 [X]}	a={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} b={[r] {[y] <{[e] 5 [ ]} {[w] 9 [X]}> <[]> <{[b] 2 [X]}>}} w={[w] 9 [X]}
+a = b. b-d-k = `z`. APPEND `z` TO a-d-l.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}}	a={[r] {[y] <{[e] 5 [ ]}> <[] [z]> <{[b] 2 [X]}>}} b={[r] {[z] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}}
+CLEAR a-d.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}}	a={[o] {[] <> <> <>}} b={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}}
+CLEAR a.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}}	a={[] {[] <> <> <>}} b={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}}
+a-d = b-d. CLEAR b.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}}	a={[o] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} b={[] {[] <> <> <>}}
+INSERT w INTO TABLE a-d-u.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} w=s{[w] 9 [X]}	a={[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]} {[w] 9 [X]}>}} b={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} w={[w] 9 [X]} sy-subrc=0
+READ TABLE a-d-t INTO w INDEX 2.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} w=s{[w] 9 [X]}	a={[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} w={[b] 2 [ ]} sy-subrc=0
+n = lines( a-d-t ) + lines( b-d-l ).	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} n=i[0]	a={[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} n=3

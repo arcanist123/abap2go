@@ -243,8 +243,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_arguments TYPE STANDARD TABLE OF ty_argument WITH EMPTY KEY.
 
     "! A component of a structured type: structure its number, name in lower case, and its type as in the sources
-    "! (table: of a table component, its row of the tables). The components of a structure are rows one after the
-    "! other, in its order.
+    "! (table: of a table component, its row of the tables; nested: of a component of type structure, the number of
+    "! its structured type). The components of a structure are rows one after the other, in its order.
     TYPES BEGIN OF ty_component.
       TYPES structure TYPE i.
       TYPES name TYPE string.
@@ -252,6 +252,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES length TYPE i.
       TYPES decimals TYPE i.
       TYPES table TYPE i.
+      TYPES nested TYPE i.
     TYPES END OF ty_component.
     TYPES ty_components TYPE STANDARD TABLE OF ty_component WITH EMPTY KEY.
 
@@ -367,7 +368,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A component of a flat structure in its fragment view (docs/spec/conversion.md, "Structures"): fragment its
     "! number, from 1; class char (c, n, d and t), byte (x), p (every p a fragment of its own), bs (b and s) or the
-    "! type for the others; component its position in the structure, from 1, with its name and type. size: the
+    "! type for the others; component its position among the elementary components, from 1, nested structures
+    "! flattened, with its name and type; the name of a component of a nested structure is its path, s-b. size: the
     "! characters of a character-like and the bytes of a byte-like component, 0 for the others; offset: the
     "! characters or bytes of its fragment before it; position: its place in its fragment, from 1.
     TYPES BEGIN OF ty_leaf.
@@ -384,18 +386,24 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_leaf.
     TYPES ty_leaves TYPE STANDARD TABLE OF ty_leaf WITH EMPTY KEY.
 
-    "! The components of a structure, in their order, in its fragment view. Of a structure that is not flat the
-    "! fragments say nothing.
+    "! The elementary components of a structure, in their order, nested structures flattened, in its fragment view.
+    "! Of a structure that is not flat the fragments say nothing.
     CLASS-METHODS leaves
       IMPORTING ir            TYPE ty_ir
                 structure     TYPE i
       RETURNING VALUE(leaves) TYPE ty_leaves.
 
-    "! Whether a structure is flat: no component of type string, xstring or table.
+    "! Whether a structure is flat: no component of type string, xstring or table, at any depth.
     CLASS-METHODS is_flat
       IMPORTING ir          TYPE ty_ir
                 structure   TYPE i
       RETURNING VALUE(flat) TYPE abap_bool.
+
+    "! Whether a structure has a table component, at any depth.
+    CLASS-METHODS has_tables
+      IMPORTING ir          TYPE ty_ir
+                structure   TYPE i
+      RETURNING VALUE(has)  TYPE abap_bool.
 
     "! The characters (or bytes) of a fragment of a structure, 0 for one it does not have.
     CLASS-METHODS fragment_size
@@ -404,6 +412,13 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(size) TYPE i.
 
   PRIVATE SECTION.
+    "! The elementary components of a structure, nested structures flattened, each with its name prefixed by prefix:
+    "! name, type, length and decimals of a leaf, without its fragment.
+    CLASS-METHODS flatten
+      IMPORTING ir            TYPE ty_ir
+                structure     TYPE i
+                prefix        TYPE string
+      RETURNING VALUE(leaves) TYPE ty_leaves.
 ENDCLASS.
 
 CLASS zabap2g_ir IMPLEMENTATION.
@@ -499,49 +514,69 @@ CLASS zabap2g_ir IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD leaves.
-    DATA component TYPE ty_component.
+    DATA flat TYPE ty_leaves.
     DATA leaf TYPE ty_leaf.
     DATA previous TYPE ty_leaf.
     DATA count TYPE i.
 
+    flat = flatten( ir = ir structure = structure prefix = `` ).
+    LOOP AT flat INTO leaf.
+      count = count + 1.
+      leaf-component = count.
+      CASE leaf-type.
+        WHEN `c` OR `n`.
+          leaf-class = `char`.
+          leaf-size = leaf-length.
+        WHEN `d`.
+          leaf-class = `char`.
+          leaf-size = 8.
+        WHEN `t`.
+          leaf-class = `char`.
+          leaf-size = 6.
+        WHEN `x`.
+          leaf-class = `byte`.
+          leaf-size = leaf-length.
+        WHEN `b` OR `s`.
+          leaf-class = `bs`.
+        WHEN OTHERS.
+          leaf-class = leaf-type.
+      ENDCASE.
+      IF count > 1 AND previous-class = leaf-class AND leaf-class <> `p`.
+        leaf-fragment = previous-fragment.
+        leaf-offset = previous-offset + previous-size.
+        leaf-position = previous-position + 1.
+      ELSE.
+        leaf-fragment = previous-fragment + 1.
+        leaf-offset = 0.
+        leaf-position = 1.
+      ENDIF.
+      APPEND leaf TO leaves.
+      previous = leaf.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD flatten.
+    DATA component TYPE ty_component.
+    DATA leaf TYPE ty_leaf.
+    DATA inner TYPE ty_leaves.
+    DATA name TYPE string.
+
     LOOP AT ir-components INTO component.
       IF component-structure = structure.
-        count = count + 1.
-        CLEAR leaf.
-        leaf-component = count.
-        leaf-name = component-name.
-        leaf-type = component-type.
-        leaf-length = component-length.
-        leaf-decimals = component-decimals.
-        CASE component-type.
-          WHEN `c` OR `n`.
-            leaf-class = `char`.
-            leaf-size = component-length.
-          WHEN `d`.
-            leaf-class = `char`.
-            leaf-size = 8.
-          WHEN `t`.
-            leaf-class = `char`.
-            leaf-size = 6.
-          WHEN `x`.
-            leaf-class = `byte`.
-            leaf-size = component-length.
-          WHEN `b` OR `s`.
-            leaf-class = `bs`.
-          WHEN OTHERS.
-            leaf-class = component-type.
-        ENDCASE.
-        IF count > 1 AND previous-class = leaf-class AND leaf-class <> `p`.
-          leaf-fragment = previous-fragment.
-          leaf-offset = previous-offset + previous-size.
-          leaf-position = previous-position + 1.
+        name = prefix && component-name.
+        IF component-type = `structure`.
+          inner = flatten( ir = ir structure = component-nested prefix = |{ name }-| ).
+          LOOP AT inner INTO leaf.
+            APPEND leaf TO leaves.
+          ENDLOOP.
         ELSE.
-          leaf-fragment = previous-fragment + 1.
-          leaf-offset = 0.
-          leaf-position = 1.
+          CLEAR leaf.
+          leaf-name = name.
+          leaf-type = component-type.
+          leaf-length = component-length.
+          leaf-decimals = component-decimals.
+          APPEND leaf TO leaves.
         ENDIF.
-        APPEND leaf TO leaves.
-        previous = leaf.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.
@@ -554,6 +589,25 @@ CLASS zabap2g_ir IMPLEMENTATION.
       IF component-structure = structure
           AND ( component-type = `string` OR component-type = `xstring` OR component-type = `table` ).
         flat = abap_false.
+      ENDIF.
+      IF component-structure = structure AND component-type = `structure`
+          AND is_flat( ir = ir structure = component-nested ) = abap_false.
+        flat = abap_false.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD has_tables.
+    DATA component TYPE ty_component.
+
+    has = abap_false.
+    LOOP AT ir-components INTO component.
+      IF component-structure = structure AND component-type = `table`.
+        has = abap_true.
+      ENDIF.
+      IF component-structure = structure AND component-type = `structure`
+          AND has_tables( ir = ir structure = component-nested ) = abap_true.
+        has = abap_true.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.

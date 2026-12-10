@@ -349,8 +349,7 @@ between a flat structure and an elementary field converts the field to a `c` as 
 it at its components, or joins the characters of the first fragment into a `c` and converts that to the field. Valid
 ABAP is assumed ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"): a move the rules make a syntax error
 is not checked, and its result is undefined; abaplint does not report most of them yet (arcanist123/abaplint#52 and
-#32). The compiler does not compile nested structures yet, so the cells
-with one are not run end to end.
+#32). Nested structures are flattened in compiled code as on the generic path (2026-12-10).
 
 The cells are in [`testdata/structure_move.tsv`](../../runtime/go/abap/testdata/structure_move.tsv) (93: 77 run, 16
 syntax errors); it declares its types in `#type` lines, the notation of `runtime/go/abap/celltypes_test.go`. Two of
