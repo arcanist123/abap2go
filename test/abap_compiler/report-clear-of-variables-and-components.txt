@@ -6,20 +6,47 @@ import "abap2go/abap"
 
 var (
 	struct1 = abap.Structure(abap.Component{Name: "k", Type: abap.TypeString}, abap.Component{Name: "n", Type: abap.TypeP(8, 2)})
+	zeroS1 = s1{
+		F_k: abap.Initial(abap.TypeString).(string),
+		F_n: abap.Initial(abap.TypeP(8, 2)).(abap.Packed),
+	}
 )
+
+type s1 struct {
+	F_k string
+	F_n abap.Packed
+}
+
+func initS1() s1 {
+	v := zeroS1
+	return v
+}
+
+func copyS1(v s1) s1 {
+	return v
+}
+
+func moveS1(dst *s1, src s1) {
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	*v = w
+}
 
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
 		list := abap.NewList(0)
-		v_a := abap.Initial(struct1).(abap.Struct)
+		v_a := initS1()
 		_ = v_a
 		v_s := abap.Initial(abap.TypeString).(string)
 		_ = v_s
 		func() {
-			v_a = abap.Initial(struct1).(abap.Struct)
-			v_a[0] = abap.Initial(abap.TypeString).(string)
-			v_a[1] = abap.Initial(abap.TypeP(8, 2)).(abap.Packed)
+			clearS1(&v_a)
+			v_a.F_k = abap.Initial(abap.TypeString).(string)
+			v_a.F_n = abap.Initial(abap.TypeP(8, 2)).(abap.Packed)
 			v_s = abap.Initial(abap.TypeString).(string)
 		}()
 		list.End()

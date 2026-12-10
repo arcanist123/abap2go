@@ -8,17 +8,55 @@ var (
 	struct1 = abap.Structure(abap.Component{Name: "k", Type: abap.TypeString}, abap.Component{Name: "n", Type: abap.TypeI})
 	table1 = abap.StandardTable(struct1)
 	table2 = abap.SortedTable(struct1, true, "k", "n")
+	zeroS1 = s1{
+		F_k: abap.Initial(abap.TypeString).(string),
+		F_n: abap.Initial(abap.TypeI).(int32),
+	}
 )
+
+type s1 struct {
+	F_k string
+	F_n int32
+}
+
+type t1 = abap.TableOf[s1]
+
+type t2 = abap.TableOf[s1]
+
+func initS1() s1 {
+	v := zeroS1
+	return v
+}
+
+func copyS1(v s1) s1 {
+	return v
+}
+
+func keyT2(a, b *s1) int {
+	if r := abap.Order(a.F_k, b.F_k); r != 0 {
+		return r
+	}
+	return abap.Order(a.F_n, b.F_n)
+}
+
+func moveS1(dst *s1, src s1) {
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	*v = w
+}
 
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
 		list := abap.NewList(0)
-		v_t := abap.Initial(table1).(*abap.Table)
+		v_t := &t1{}
 		_ = v_t
-		v_u := abap.Initial(table2).(*abap.Table)
+		v_u := &t2{}
 		_ = v_u
-		v_w := abap.Initial(struct1).(abap.Struct)
+		v_w := initS1()
 		_ = v_w
 		v_n := abap.Initial(abap.TypeI).(int32)
 		_ = v_n
@@ -26,33 +64,33 @@ func main() {
 		_ = v_s
 		func() {
 			{
-				row, rc := abap.TableReadIndex(v_t, v_n)
+				row, rc := v_t.ReadIndex(v_n)
 				session.Sy.Subrc = rc
 				if rc == 0 {
-					v_w = row.(abap.Struct)
+					v_w = row
 				}
 			}
 			{
-				row, rc := abap.TableReadIndex(v_t, int32(2))
+				row, rc := v_t.ReadIndex(int32(2))
 				session.Sy.Subrc = rc
 				_ = row
 			}
 			{
-				row, rc := abap.TableReadKey(table2, v_u, []any{v_s, v_n})
+				row, rc := v_u.ReadKey(&s1{F_k: v_s, F_n: v_n}, keyT2)
 				session.Sy.Subrc = rc
 				if rc == 0 {
-					v_w = row.(abap.Struct)
+					v_w = row
 				}
 			}
 			{
-				rc, err := abap.TableModify(v_t, v_w, int32(1))
+				rc, err := v_t.Modify(v_w, int32(1))
 				if err != nil {
 					panic(err)
 				}
 				session.Sy.Subrc = rc
 			}
 			{
-				rc, err := abap.TableDelete(v_u, v_n)
+				rc, err := v_u.Delete(v_n)
 				if err != nil {
 					panic(err)
 				}
@@ -61,18 +99,18 @@ func main() {
 			{
 				passed := false
 				loop1:
-				for pass := abap.TableLoopFrom(v_n); pass <= int(abap.Lines(v_t)); pass++ {
+				for pass := abap.TableLoopFrom(v_n); pass <= int(v_t.Lines()); pass++ {
 					passed = true
-					v_w = abap.TableRow(v_t, pass).(abap.Struct)
-					if (v_w[1].(int32) == int32(1)) {
+					v_w = v_t.At(pass)
+					if (v_w.F_n == int32(1)) {
 						continue loop1
 					}
 					{
 						passed := false
 						loop2:
-						for pass := 1; pass <= int(abap.Lines(v_u)); pass++ {
+						for pass := 1; pass <= int(v_u.Lines()); pass++ {
 							passed = true
-							v_w = abap.TableRow(v_u, pass).(abap.Struct)
+							v_w = v_u.At(pass)
 							break loop2
 						}
 						if passed {
@@ -88,8 +126,8 @@ func main() {
 					session.Sy.Subrc = 4
 				}
 			}
-			v_n = abap.Lines(v_t)
-			if func() bool { fn1T, fn1 := abap.MustValueOf(abap.Operand(abap.TypeI, abap.Lines(v_u))); _, _ = fn1T, fn1; return (abap.MustCompare(fn1T, fn1, abap.TypeI, int32(1)) > 0) }() {
+			v_n = v_t.Lines()
+			if func() bool { fn1T, fn1 := abap.MustValueOf(abap.Operand(abap.TypeI, v_u.Lines())); _, _ = fn1T, fn1; return (abap.MustCompare(fn1T, fn1, abap.TypeI, int32(1)) > 0) }() {
 			}
 		}()
 		list.End()

@@ -11,36 +11,65 @@ var (
 
 var (
 	struct1 = abap.Structure(abap.Component{Name: "k", Type: abap.TypeString}, abap.Component{Name: "n", Type: abap.TypeI}, abap.Component{Name: "f", Type: abap.TypeC(1)})
+	zeroS1 = s1{
+		F_k: abap.Initial(abap.TypeString).(string),
+		F_n: abap.Initial(abap.TypeI).(int32),
+		F_f: abap.Initial(abap.TypeC(1)).(string),
+	}
 )
+
+type s1 struct {
+	F_k string
+	F_n int32
+	F_f string
+}
+
+func initS1() s1 {
+	v := zeroS1
+	return v
+}
+
+func copyS1(v s1) s1 {
+	return v
+}
+
+func moveS1(dst *s1, src s1) {
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	*v = w
+}
 
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
 		list := abap.NewList(0)
-		v_a := abap.Initial(struct1).(abap.Struct)
+		v_a := initS1()
 		_ = v_a
-		v_b := abap.Initial(struct1).(abap.Struct)
+		v_b := initS1()
 		_ = v_b
 		v_s := abap.Initial(abap.TypeString).(string)
 		_ = v_s
 		func() {
-			v_a[0] = lit1
-			v_a[1] = int32(1)
-			v_a[2] = lit2
-			v_b = abap.CopyStruct(v_a)
-			v_s = v_a[0].(string)
-			abap.Compute(&v_b[1], abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_a[1].(int32)), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
+			v_a.F_k = lit1
+			v_a.F_n = int32(1)
+			v_a.F_f = lit2
+			moveS1(&v_b, v_a)
+			v_s = v_a.F_k
+			v_b.F_n = abap.AddI(v_a.F_n, int32(1))
 			sub1T, sub1 := abap.Substring(abap.TypeString, v_s, int32(0), int32(1), true)
 			_, _ = sub1T, sub1
-			abap.Move(&v_b[0], sub1T, sub1, abap.TypeString)
-			if ((v_a[1].(int32) < v_b[1].(int32)) && (v_a[0].(string) == v_b[0].(string))) {
-				sub2T, sub2 := abap.Substring(abap.TypeString, v_b[0].(string), int32(0), int32(1), true)
+			abap.Move(&v_b.F_k, sub1T, sub1, abap.TypeString)
+			if ((v_a.F_n < v_b.F_n) && (v_a.F_k == v_b.F_k)) {
+				sub2T, sub2 := abap.Substring(abap.TypeString, v_b.F_k, int32(0), int32(1), true)
 				_, _ = sub2T, sub2
 				abap.Move(&v_s, sub2T, sub2, abap.TypeString)
 			}
-			if (v_a[1].(int32) == v_b[1].(int32)) {
+			if (v_a.F_n == v_b.F_n) {
 			}
-			abap.Move(&v_b[1], abap.TypeString, v_s, abap.TypeI)
+			abap.To(&v_b.F_n).Set(abap.ConvTextI(v_s, abap.TypeString, abap.TypeI))
 		}()
 		list.End()
 	})

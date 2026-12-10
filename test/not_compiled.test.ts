@@ -152,6 +152,31 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
   ]);
 });
 
+// The dump carries every type of milestone 2 (docs/dump_format.md); what the lowering does not compile of them yet is
+// refused, never compiled as another type.
+test("not compiled yet: hashed tables, keys of standard tables, secondary keys, groups and data references", () => {
+  expect(report(
+    "TYPES BEGIN OF ty_inc.",
+    "  TYPES x TYPE i.",
+    "TYPES END OF ty_inc.",
+    "TYPES BEGIN OF ty_s.",
+    "  TYPES k TYPE string.",
+    "  INCLUDE TYPE ty_inc AS grp.",
+    "TYPES END OF ty_s.",
+    "DATA hashed TYPE HASHED TABLE OF ty_s WITH UNIQUE KEY k.",
+    "DATA keyed TYPE STANDARD TABLE OF ty_s WITH NON-UNIQUE KEY k.",
+    "DATA secondary TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line WITH NON-UNIQUE SORTED KEY s COMPONENTS table_line.",
+    "DATA s TYPE ty_s.",
+    "DATA r TYPE REF TO i.",
+  ), [
+    [9, /hashed: type .* is not compiled yet/],
+    [10, /keyed: type .* is not compiled yet/],
+    [11, /secondary: type .* is not compiled yet/],
+    [12, /s: a structure with components of other than elementary types is not compiled yet/],
+    [13, /r: a data reference is not compiled yet/],
+  ]);
+});
+
 test("not compiled yet: both sides of a logical expression and of a comparison", () => {
   expect(report(
     "DATA i TYPE i.",
@@ -179,7 +204,7 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
     "CHECK x BIT-AND x = x.",
     "c+sy-subrc = c(sy-fdpos).",
   ), [
-    [4, /ref: type .* is not compiled yet/],
+    [4, /ref: a data reference is not compiled yet/],
     [6, /ref->\*: only a variable, a component or a subfield is compiled as target yet/],
     [6, /dbmaxlen\( `i` \)/],
     [7, /dbmaxlen\( `1` \)/],

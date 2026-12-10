@@ -7,18 +7,68 @@ import "abap2go/abap"
 var (
 	struct1 = abap.Structure(abap.Component{Name: "a", Type: abap.TypeI})
 	struct2 = abap.Structure(abap.Component{Name: "b", Type: abap.TypeI})
+	zeroS1 = s1{
+		F_a: abap.Initial(abap.TypeI).(int32),
+	}
+	zeroS2 = s2{
+		F_b: abap.Initial(abap.TypeI).(int32),
+	}
 )
+
+type s1 struct {
+	F_a int32
+}
+
+type s2 struct {
+	F_b int32
+}
+
+func initS1() s1 {
+	v := zeroS1
+	return v
+}
+
+func initS2() s2 {
+	v := zeroS2
+	return v
+}
+
+func copyS1(v s1) s1 {
+	return v
+}
+
+func copyS2(v s2) s2 {
+	return v
+}
+
+func moveS1(dst *s1, src s1) {
+	*dst = src
+}
+
+func moveS2(dst *s2, src s2) {
+	*dst = src
+}
+
+func clearS1(v *s1) {
+	w := zeroS1
+	*v = w
+}
+
+func clearS2(v *s2) {
+	w := zeroS2
+	*v = w
+}
 
 func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
 		list := abap.NewList(0)
-		v_x := abap.Initial(struct1).(abap.Struct)
+		v_x := initS1()
 		_ = v_x
-		v_y := abap.Initial(struct2).(abap.Struct)
+		v_y := initS2()
 		_ = v_y
 		func() {
-			v_x = abap.CopyStruct(v_y)
+			moveS1(&v_x, v_y)
 		}()
 		list.End()
 	})

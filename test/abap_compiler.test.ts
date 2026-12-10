@@ -681,14 +681,17 @@ function handDump(change: (tables: Tables) => void = () => {}): string {
       { id: "6", kind: "table", length: "", decimals: "", text: "Table:\n\tsorted", row: "5", access: "sorted", unique: "X" },
       { id: "7", kind: "table", length: "", decimals: "", text: "Table", row: "3", access: "standard" },
     ]],
-    components: [["structure", "name", "type"], [
+    components: [["structure", "name", "type", "group"], [
       { structure: "5", name: "a\tb", type: "1" },
       { structure: "5", name: "c", type: "3" },
+      { structure: "5", name: "g", type: "5", group: "2" },
     ]],
-    keys: [["table", "component"], [
+    keys: [["table", "key", "component"], [
       { table: "6", component: "c" },
       { table: "6", component: "a\tb" },
+      { table: "6", key: "s\tk", component: "sub-c" },
     ]],
+    secondary_keys: [["table", "name", "access", "unique"], [{ table: "6", name: "s\tk", access: "hashed", unique: "X" }]],
   };
   change(tables);
   const dir = out();

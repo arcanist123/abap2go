@@ -23,7 +23,8 @@ type CellEnd struct {
 	End string
 }
 
-// CellData is a data object of a cell: its name, type and value.
+// CellData is a data object of a cell: its name, type and value, a structure or a table as compiled code holds it
+// (Generic).
 type CellData struct {
 	Name  string
 	Type  Type
@@ -68,13 +69,23 @@ type cellReport struct {
 
 func reportCell(w io.Writer, end CellEnd, data []CellData) {
 	report := cellReport{End: end.End, Data: map[string][2]string{}}
+	values := make([]any, len(data))
+	for i, d := range data {
+		values[i] = d.Value
+	}
+	// the storage of compiled code: the rows of each table its own, no table shared
+	if err := CheckTyped(values...); err != nil {
+		report.Invalid = append(report.Invalid, err.Error())
+	}
 	for _, d := range data {
+		// a structure or a table of compiled code is checked and written as the generic path holds it
+		value := Generic(d.Type, d.Value)
 		// a value that breaks an invariant may not be one Notation can write
-		if err := CheckValue(d.Type, d.Value); err != nil {
+		if err := CheckValue(d.Type, value); err != nil {
 			report.Invalid = append(report.Invalid, fmt.Sprintf("%s: %v", d.Name, err))
 			continue
 		}
-		report.Data[d.Name] = [2]string{TypeName(d.Type), Notation(d.Type, d.Value)}
+		report.Data[d.Name] = [2]string{TypeName(d.Type), Notation(d.Type, value)}
 	}
 	line, err := json.Marshal(report)
 	if err != nil {

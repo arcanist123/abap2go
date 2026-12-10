@@ -75,6 +75,13 @@ func tableStatementsCell(t *testing.T, cols []string, want string) string {
 	}
 	r.run(splitStatements(cols[0]))
 	var out []string
+	values := make([]any, len(names))
+	for i, name := range names {
+		values[i] = r.data[name].v
+	}
+	if err := CheckDisjoint(values...); err != nil {
+		t.Errorf("invariant broken: %v", err)
+	}
 	for _, name := range names {
 		d := r.data[name]
 		checkValue(t, d.t, d.v)
@@ -153,8 +160,8 @@ func parseCellValue(typ Type, text string) any {
 		return s
 	case KindTable:
 		items := splitItems(unwrap(text, "<", ">"))
-		tab := &Table{}
-		if !typ.Table.Sorted {
+		tab := NewTable(typ)
+		if typ.Table.Kind == KindStandard {
 			for _, item := range items {
 				TableAppend(tab, parseCellValue(typ.Table.Row, item))
 			}
@@ -196,7 +203,7 @@ var (
 	deleteStatement     = regexp.MustCompile(`^DELETE (\S+) INDEX (\S+)$`)
 	loopStatement       = regexp.MustCompile(`^LOOP AT (\S+) INTO (\S+)(?: FROM (\S+))?$`)
 	splitTableStatement = regexp.MustCompile(`^SPLIT (\S+) AT (\S+) INTO TABLE (\S+)$`)
-	keyComponent        = regexp.MustCompile(`(\w+) = (\S+)`)
+	keyAssignment       = regexp.MustCompile(`(\w+) = (\S+)`)
 	ifStatement         = regexp.MustCompile(`^IF (.+) (=|<) (.+)$`)
 	linesSource         = regexp.MustCompile(`^lines\( (\S+) \)$`)
 	concatSource        = regexp.MustCompile(`^concat_lines_of\( table = (\S+) sep = (\S+) \)$`)
@@ -339,11 +346,11 @@ func (r *cellRun) read(m []string) {
 	if m[3] != "" {
 		row, r.subrc = TableReadIndex(tab, r.index(m[3]))
 	} else {
-		key := make([]any, len(typ.Table.Key))
-		for _, km := range keyComponent.FindAllStringSubmatch(m[4], -1) {
+		key := make([]any, len(typ.Table.Primary.Components))
+		for _, km := range keyAssignment.FindAllStringSubmatch(m[4], -1) {
 			found := false
-			for i, c := range typ.Table.Key {
-				if comp := typ.Table.Row.Struct.Components[c]; comp.Name == km[1] {
+			for i, c := range typ.Table.Primary.Components {
+				if comp := typ.Table.Row.Struct.Components[c[0]]; comp.Name == km[1] {
 					st, v := r.source(km[2])
 					key[i], found = r.convert(st, v, comp.Type), true
 				}
@@ -450,12 +457,13 @@ func (r *cellRun) place(name string) (Type, any, func(any)) {
 		r.t.Fatalf("no data object %s", base)
 	}
 	if !found {
-		return d.t, d.v, func(v any) { d.v = v }
+		// a move writes into the storage of a structure or a table (docs/spec/storage.md, "Storage that stays")
+		return d.t, d.v, func(v any) { d.v = moveValue(d.v, v) }
 	}
 	for i, c := range d.t.Struct.Components {
 		if c.Name == component {
 			s := d.v.(Struct)
-			return c.Type, s[i], func(v any) { s[i] = v }
+			return c.Type, s[i], func(v any) { s[i] = moveValue(s[i], v) }
 		}
 	}
 	r.t.Fatalf("%s: no component %s", base, component)

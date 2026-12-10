@@ -1,0 +1,270 @@
+package abap
+
+// Typed structures, tables and references of compiled code (docs/aot_for_abap.md, "Typed structures in compiled
+// code"; docs/spec/storage.md, "The compiled form"). The compiler generates a Go struct for each structured type, one field per component
+// in its native representation, and holds a table of a row type as a *TableOf of that Go type. The generic path keeps
+// Struct, *Table and DataRef; the two agree cell by cell, and Generic turns a typed value into the generic one where
+// the runtime's generic operations need it.
+//
+// A move into a structure or a table writes into its storage (MoveTableOf and the generated moveSn), so a field
+// symbol or a reference (RefOf) to it stays on it.
+
+import (
+	"cmp"
+	"fmt"
+	"reflect"
+	"slices"
+)
+
+// TableOf is the value of an internal table in compiled code: its rows as Go values in the order of the table, the
+// index of a row counting from 1 in this order. A table without rows is its zero value. The rows lie next to each
+// other, so an insert or a delete moves them: a field symbol or a reference to a row (step 5 of milestone 2) needs
+// row cells that stay in place, which only the table types whose rows are pointed at get (docs/spec/storage.md, "The
+// compiled form").
+type TableOf[R any] struct {
+	rows []R
+}
+
+// Lines is lines( t ): the number of rows.
+func (t *TableOf[R]) Lines() int32 { return int32(len(t.rows)) }
+
+// At is row i of t (1 to Lines()), as a Go value, for the work area of a LOOP.
+func (t *TableOf[R]) At(i int) R { return t.rows[i-1] }
+
+// Append is APPEND row TO t, for a standard table: row as the last row.
+func (t *TableOf[R]) Append(row R) { t.rows = append(t.rows, row) }
+
+// Insert is INSERT row INTO TABLE t, for a sorted table whose key compare orders: row where its key belongs, in front
+// of the rows with the same key. With a unique key and a row of the same key in t nothing is inserted. It returns
+// sy-subrc: 4 where nothing was inserted, 0 otherwise.
+func (t *TableOf[R]) Insert(row R, unique bool, compare func(a, b *R) int) int32 {
+	at := t.lowerBound(&row, compare)
+	if unique && at < len(t.rows) && compare(&t.rows[at], &row) == 0 {
+		return 4
+	}
+	t.rows = slices.Insert(t.rows, at, row)
+	return 0
+}
+
+// ReadIndex is READ TABLE t INDEX n: row n and sy-subrc 0, or the zero row and 4 where there is no row n.
+func (t *TableOf[R]) ReadIndex(n int32) (R, int32) {
+	if n < 1 || int64(n) > int64(len(t.rows)) {
+		var none R
+		return none, 4
+	}
+	return t.rows[n-1], 0
+}
+
+// ReadKey is READ TABLE t WITH TABLE KEY, for a sorted table whose key compare orders, with key a row holding the
+// values of the key components: the first row with that key and sy-subrc 0; or the zero row and sy-subrc 4 where a
+// row with a greater key exists, 8 where none does.
+func (t *TableOf[R]) ReadKey(key *R, compare func(a, b *R) int) (R, int32) {
+	var none R
+	at := t.lowerBound(key, compare)
+	switch {
+	case at == len(t.rows):
+		return none, 8
+	case compare(&t.rows[at], key) != 0:
+		return none, 4
+	}
+	return t.rows[at], 0
+}
+
+// Modify is MODIFY t FROM row INDEX n, for a standard table: row n takes the value row. It returns sy-subrc, 4 where
+// n is beyond the last row and nothing changes, or the runtime error for an n of 0 or less.
+func (t *TableOf[R]) Modify(row R, n int32) (int32, error) {
+	if n < 1 {
+		return 0, errInvalidIndex
+	}
+	if int64(n) > int64(len(t.rows)) {
+		return 4, nil
+	}
+	t.rows[n-1] = row
+	return 0, nil
+}
+
+// Delete is DELETE t INDEX n: row n removed, the rows behind it moving up by one. It returns sy-subrc, 4 where n is
+// beyond the last row and nothing changes, or the runtime error for an n of 0 or less.
+func (t *TableOf[R]) Delete(n int32) (int32, error) {
+	if n < 1 {
+		return 0, errInvalidIndex
+	}
+	if int64(n) > int64(len(t.rows)) {
+		return 4, nil
+	}
+	t.rows = slices.Delete(t.rows, int(n-1), int(n))
+	return 0, nil
+}
+
+// Clear is CLEAR and FREE of a table: every row deleted, the table kept.
+func (t *TableOf[R]) Clear() { t.rows = nil }
+
+// lowerBound is the position of the first row of t whose key is not smaller than that of key, Lines() where there
+// is none.
+func (t *TableOf[R]) lowerBound(key *R, compare func(a, b *R) int) int {
+	at, _ := slices.BinarySearchFunc(t.rows, key, func(r R, k *R) int { return compare(&r, k) })
+	return at
+}
+
+// CopyTableOf is a copy of a table that shares nothing with it, for a new table.
+func CopyTableOf[R any](t *TableOf[R]) *TableOf[R] {
+	return &TableOf[R]{rows: slices.Clone(t.rows)}
+}
+
+// MoveTableOf is a move of src into dst, compatible tables: dst keeps its storage and takes copies of the rows of
+// src, in their order. A move of a table into itself changes nothing.
+func MoveTableOf[R any](dst, src *TableOf[R]) {
+	if dst == src {
+		return
+	}
+	dst.rows = append(dst.rows[:0:0], src.rows...)
+}
+
+// Order compares two key components of a table key: an i by its value, text (string, and c) by its UTF-16 code
+// units, which the big-endian storage orders as Go orders strings.
+func Order[T int32 | string](a, b T) int { return cmp.Compare(a, b) }
+
+// SplitIntoRows is SplitIntoTable for a table of string of compiled code.
+func SplitIntoRows(s, sep string, t *TableOf[string]) int32 {
+	t.Clear()
+	for s != "" {
+		p := -1
+		if sep != "" {
+			p = indexAligned(s, sep, 2)
+		}
+		if p < 0 {
+			t.Append(s)
+			break
+		}
+		t.Append(s[:p])
+		s = s[p+len(sep):]
+	}
+	return 0
+}
+
+// ConcatLines is ConcatLinesOf for a table of string of compiled code.
+func ConcatLines(t *TableOf[string], sep string) string { return Concatenate(t.rows, sep) }
+
+// RefOf is a data reference or a field symbol of compiled code: a typed pointer to the place it points at, nil for
+// the initial reference and an unassigned field symbol, and the row cell the place lies in, nil outside a table (row
+// cells come with step 5 of milestone 2).
+type RefOf[T any] struct {
+	P   *T
+	Row interface{ In() bool }
+}
+
+// Bound reports whether r points at a data object: IS BOUND of a reference, IS ASSIGNED of a field symbol. A
+// reference into a row that was deleted is not bound.
+func (r RefOf[T]) Bound() bool { return r.P != nil && (r.Row == nil || r.Row.In()) }
+
+// IsInitial reports whether r is the initial reference, also one whose row was deleted.
+func (r RefOf[T]) IsInitial() bool { return r.P == nil }
+
+// typedTable is a *TableOf of any row type, for the check and Generic.
+type typedTable interface {
+	values() []any
+	check() error
+}
+
+func (t *TableOf[R]) values() []any {
+	values := make([]any, len(t.rows))
+	for i, r := range t.rows {
+		values[i] = r
+	}
+	return values
+}
+
+// check: nothing to check of the rows of a table without row cells; their values are checked on their generic form.
+func (t *TableOf[R]) check() error { return nil }
+
+// CheckTyped reports a table of compiled code whose rows break an invariant of its storage, and storage that two of
+// the values share: a table reached twice. The values of the rows are checked by CheckValue on their generic form.
+func CheckTyped(values ...any) error {
+	seen := map[typedTable]bool{}
+	var walk func(v reflect.Value) error
+	walk = func(v reflect.Value) error {
+		switch v.Kind() {
+		case reflect.Struct:
+			for i := range v.NumField() {
+				if err := walk(v.Field(i)); err != nil {
+					return err
+				}
+			}
+		case reflect.Pointer:
+			if v.IsNil() || !v.CanInterface() {
+				return nil
+			}
+			t, ok := v.Interface().(typedTable)
+			if !ok {
+				return nil
+			}
+			if seen[t] {
+				return fmt.Errorf("a table reached twice")
+			}
+			seen[t] = true
+			if err := t.check(); err != nil {
+				return err
+			}
+			for _, r := range t.values() {
+				if err := walk(reflect.ValueOf(r)); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	for _, v := range values {
+		if err := walk(reflect.ValueOf(v)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Generic is the value of the generic path for a value v of type t of compiled code: a Go struct of a structured type
+// as a Struct, a *TableOf as a *Table, each component and row turned the same way; an elementary value as it is. The
+// components of the Go struct are its fields in their order. Only the runner of the cells calls it, to check and write
+// the data objects of a cell.
+func Generic(t Type, v any) any {
+	switch t.Kind {
+	case KindStruct:
+		if s, ok := v.(Struct); ok {
+			return s
+		}
+		return genericValue(t, reflect.ValueOf(v))
+	case KindTable:
+		if tab, ok := v.(*Table); ok {
+			return tab
+		}
+		return genericValue(t, reflect.ValueOf(v))
+	}
+	return v
+}
+
+func genericValue(t Type, v reflect.Value) any {
+	switch t.Kind {
+	case KindStruct:
+		if v.Kind() != reflect.Struct || v.NumField() != len(t.Struct.Components) {
+			panic(fmt.Sprintf("abap: a Go value of type %v for %v", v.Type(), t))
+		}
+		s := make(Struct, len(t.Struct.Components))
+		for i, c := range t.Struct.Components {
+			s[i] = genericValue(c.Type, v.Field(i))
+		}
+		return s
+	case KindTable:
+		if v.Kind() != reflect.Pointer || v.IsNil() {
+			panic(fmt.Sprintf("abap: a Go value of type %v for %v", v.Type(), t))
+		}
+		typed, ok := v.Interface().(typedTable)
+		if !ok {
+			panic(fmt.Sprintf("abap: a Go value of type %v for %v", v.Type(), t))
+		}
+		tab := NewTable(t)
+		for i, r := range typed.values() {
+			tab.insertRow(i, genericValue(t.Table.Row, reflect.ValueOf(r)))
+		}
+		return tab
+	}
+	return v.Interface()
+}

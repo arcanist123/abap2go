@@ -11,7 +11,7 @@ TYPES ty_strings TYPE STANDARD TABLE OF string WITH EMPTY KEY.
 
 CONSTANTS request TYPE string VALUE `compile.tsv`.
 CONSTANTS dump_files TYPE string
-  VALUE `objects.tsv attributes.tsv files.tsv tokens.tsv nodes.tsv definitions.tsv references.tsv types.tsv components.tsv keys.tsv`.
+  VALUE `objects.tsv attributes.tsv files.tsv tokens.tsv nodes.tsv definitions.tsv references.tsv types.tsv components.tsv keys.tsv secondary_keys.tsv`.
 CONSTANTS output TYPE string VALUE `main.go`.
 CONSTANTS refused TYPE string VALUE `refused.txt`.
 
