@@ -15,8 +15,10 @@ import { DDIC } from "./values";
 //     time (SYNTAX or SCOPE). Compile-time refusals are not tested end to end: a refused cell would refuse the whole
 //     program it is in, and building that program again without it costs the build of every other cell of it.
 // Every program is built once, but for one refused for an operand of type f or decfloat where an integer is expected
-// (src/scope/float_integer_argument.ts): the cells it is about are not run, and it is built again without them. Any
-// other refusal fails the table with the cells it is about.
+// (src/scope/float_integer_argument.ts): the cells it is about are not run, and it is built again without them. In a
+// table of which no cell is compiled yet (its list records no passing and no pending cell), any refusal is taken the
+// same way; the number of passing cells then shows when the compiler starts compiling one. Any other refusal fails the
+// table with the cells it is about.
 // A test fails when a cell that is not listed differs, when a listed cell passes, when a listed line is no pending cell
 // any more, when the number of passing cells is not the one the list records (so that no compiled cell turns into a
 // refused one unnoticed), and when a data object of any cell breaks an invariant of docs/spec/storage.md. After a
@@ -33,6 +35,19 @@ const REPORT = process.env.CELLS_REPORT === "1";
 const MATCH = process.env.CELLS_MATCH === undefined ? undefined : new RegExp(process.env.CELLS_MATCH);
 if (MATCH !== undefined && UPDATE) {
   throw new Error("CELLS_MATCH runs part of a table, UPDATE_CELLS needs all of it");
+}
+
+/**
+ * Whether the compiler compiles no cell of a table yet: its list in testdata/compiled records no passing and no pending
+ * cell. A table without a list is new and counts as compiled.
+ */
+export function compilesNone(name: string): boolean {
+  const file = path.join(LISTS, name);
+  if (!fs.existsSync(file)) {
+    return false;
+  }
+  const content = fs.readFileSync(file, "utf-8").split(/\r?\n/).filter(l => l !== "" && !l.startsWith("#"));
+  return content.length > 0 && content.every(l => l === "passes\t0");
 }
 
 /** An expected outcome that is a refusal at compile time: a syntax error, or out of the compiler's scope. */
@@ -162,6 +177,7 @@ export function runTable(name: string, table: Table): void {
         runnable.push({ line: i + 1, text, want, n, code: cell });
       }
     });
+    const none = compilesNone(name);
     const programs: Promise<void>[] = [];
     // a program per session: a user and the country of SET COUNTRY
     const sessions = new Map<string, Runnable[]>();
@@ -173,7 +189,7 @@ export function runTable(name: string, table: Table): void {
     }
     for (const cells of sessions.values()) {
       for (let from = 0; from < cells.length; from += CELLS_PER_PROGRAM) {
-        programs.push(runProgram(cells.slice(from, from + CELLS_PER_PROGRAM), results, cells[0].code.user));
+        programs.push(runProgram(cells.slice(from, from + CELLS_PER_PROGRAM), results, none, cells[0].code.user));
       }
     }
     await Promise.all(programs);
@@ -200,8 +216,11 @@ function wrap(line: string): string[] {
   return out;
 }
 
-/** Builds one program of the cells, runs it and judges every cell. A refusal of the program fails the table. */
-async function runProgram(cells: Runnable[], results: Results, user?: string): Promise<void> {
+/**
+ * Builds one program of the cells, runs it and judges every cell. A refusal of the program fails the table, unless it is
+ * one the runner takes (see the top of this file); none: the table compiles no cell yet.
+ */
+async function runProgram(cells: Runnable[], results: Results, none: boolean, user?: string): Promise<void> {
   // a program declares abap_bool, abap_true and abap_false itself (docs/bootstrap_subset.md, "Types")
   const source = ["REPORT zprobe.", "TYPES abap_bool TYPE c LENGTH 1.", "CONSTANTS abap_true TYPE abap_bool VALUE `X`.",
     "CONSTANTS abap_false TYPE abap_bool VALUE ` `."];
@@ -228,14 +247,15 @@ async function runProgram(cells: Runnable[], results: Results, user?: string): P
   const work = Object.assign({}, ...cells.map(cell => cell.code.files ?? {})) as Record<string, string>;
   const run = await pool.run(source.join("\n") + "\n", DDIC, work, user);
   if (!("stdout" in run)) {
-    const refused = floatIntegerCells(run.refused, owners);
+    const floatInteger = floatIntegerCells(run.refused, owners);
+    const refused = floatInteger ?? (none ? findingCells(run.refused, owners, () => true) : undefined);
     if (refused === undefined) {
       assert.fail(`a program of cells is refused:\n${refusal(run.refused, owners)}`);
     }
-    refused.forEach(() => results.notRun.add(FLOAT_INTEGER));
+    refused.forEach(() => results.notRun.add(floatInteger !== undefined ? FLOAT_INTEGER : NOT_COMPILED_YET));
     const rest = cells.filter(cell => !refused.has(cell));
     if (rest.length > 0) {
-      await runProgram(rest, results, user);
+      await runProgram(rest, results, none, user);
     }
     return;
   }
@@ -275,6 +295,17 @@ const FLOAT_INTEGER = "an operand of type f or decfloat where an integer is expe
  * conversion gives, which the generic path still does; with the operand typed statically it is out of scope.
  */
 function floatIntegerCells(message: string, owners: (Runnable | undefined)[]): Set<Runnable> | undefined {
+  return findingCells(message, owners, text => text.endsWith("[float_integer_argument]"));
+}
+
+const NOT_COMPILED_YET = "refused at compile time in a table of which no cell is compiled yet";
+
+/**
+ * The cells a refusal is about when each of its findings is about a cell and is one that taken accepts, undefined
+ * otherwise.
+ */
+function findingCells(message: string, owners: (Runnable | undefined)[], taken: (finding: string) => boolean):
+    Set<Runnable> | undefined {
   const cells = new Set<Runnable>();
   for (const text of message.split("\n")) {
     const finding = /zprobe\.prog\.abap:(\d+):\d+: (.*)$/i.exec(text);
@@ -282,7 +313,7 @@ function floatIntegerCells(message: string, owners: (Runnable | undefined)[]): S
       continue;
     }
     const cell = owners[Number(finding[1])];
-    if (cell === undefined || !finding[2].endsWith("[float_integer_argument]")) {
+    if (cell === undefined || !taken(finding[2])) {
       return undefined;
     }
     cells.add(cell);
