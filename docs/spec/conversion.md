@@ -346,9 +346,10 @@ sides (the ends of their components short of the end of the shorter fragment are
 component, each cut or padded; any other such fragment takes the source's components joined, cut or padded to its
 length and cut at its own components; a numeric component takes the value of the component at its place. A move
 between a flat structure and an elementary field converts the field to a `c` as long as the first fragment and cuts
-it at its components, or joins the characters of the first fragment into a `c` and converts that to the field. A move
-the rules make a syntax error is refused at build time, where abap2go sees it from the fragment views; alignment
-gaps are not modelled, as the layout is not held. The compiler does not compile nested structures yet, so the cells
+it at its components, or joins the characters of the first fragment into a `c` and converts that to the field. Valid
+ABAP is assumed ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"): a move the rules make a syntax error
+is not checked, and its result is undefined; abaplint does not report most of them yet (arcanist123/abaplint#52 and
+#32). The compiler does not compile nested structures yet, so the cells
 with one are not run end to end.
 
 The cells are in [`testdata/structure_move.tsv`](../../runtime/go/abap/testdata/structure_move.tsv) (93: 77 run, 16

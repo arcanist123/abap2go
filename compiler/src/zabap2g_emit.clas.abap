@@ -1649,7 +1649,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       size = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
       text = ``.
       LOOP AT leaves INTO leaf.
-        IF leaf-fragment = 1.
+        IF leaf-fragment = 1 AND leaf-class = `char`.
           IF text IS NOT INITIAL.
             text = text && ` + `.
           ENDIF.
@@ -1657,6 +1657,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
           text = text && part.
         ENDIF.
       ENDLOOP.
+      " a first fragment that is not character-like: invalid ABAP, whose result is undefined
+      IF text IS INITIAL.
+        text = `""`.
+        size = 0.
+      ENDIF.
       CLEAR field.
       field-kind = `variable`.
       field-type = `c`.
@@ -1788,7 +1793,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
               found = abap_true.
               EXIT.
             ENDIF.
-            IF leaf-class <> `char` AND leaf-class <> `byte` AND other-position = leaf-position.
+            " of the same type, so that invalid ABAP still gives Go that compiles; its result is undefined
+            IF leaf-class <> `char` AND leaf-class <> `byte` AND other-position = leaf-position
+                AND other-type = leaf-type.
               found = abap_true.
               EXIT.
             ENDIF.
@@ -1880,7 +1887,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
     LOOP AT leaves INTO leaf.
-      IF leaf-fragment = 1.
+      IF leaf-fragment = 1 AND leaf-class = `char`.
         " a character is two bytes of the text
         from = 2 * leaf-offset.
         to = leaf-offset + leaf-size.

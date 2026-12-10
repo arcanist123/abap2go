@@ -507,8 +507,8 @@ from the program.
       or into `sdata`, a `valuepart` of a BAPI extension, a record of a file), takes the field as a payload: the
       field converted to a `c` as long as the first fragment and cut at the components, or the characters of the
       first fragment joined and converted to the field, as `MarshalText` and `UnmarshalText` do in Go.
-    - A move the rules make a syntax error is refused at build time where the fragment views show it; alignment gaps
-      are not modelled, as valid input is assumed. A project that wants fewer of these moves than ABAP allows (a copy
+    - A move the rules make a syntax error is not checked: valid input is assumed (above), and the check belongs to
+      abaplint (arcanist123/abaplint#52 and #32). A project that wants fewer of these moves than ABAP allows (a copy
       between two versions of a type by accident, a structure taken as text) forbids them with a linter, not with the
       compiler.
     - Not yet: comparisons by fragment view and nested structures in compiled code (step 3 of milestone 2,

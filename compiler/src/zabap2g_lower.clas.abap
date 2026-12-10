@@ -1143,8 +1143,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! Why a move between a structure and a data object of another type is not compiled, empty when it is: target
     "! and value are rows of the sources, a flat structure and a variable, a flat structure of another type or an
-    "! elementary data object (docs/spec/conversion.md, "Structures"). Every valid move is compiled; a move the rules
-    "! make a syntax error is refused where the fragment views show it.
+    "! elementary data object (docs/spec/conversion.md, "Structures"). Valid ABAP is assumed: what the fragment views
+    "! make a syntax error is not checked.
     CLASS-METHODS structure_move
       IMPORTING ir             TYPE zabap2g_ir=>ty_ir
                 target         TYPE zabap2g_ir=>ty_source
@@ -5170,20 +5170,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD structure_move.
-    DATA target_leaves TYPE zabap2g_ir=>ty_leaves.
-    DATA value_leaves TYPE zabap2g_ir=>ty_leaves.
     DATA structure TYPE zabap2g_ir=>ty_source.
     DATA field TYPE zabap2g_ir=>ty_source.
-    DATA leaf TYPE zabap2g_ir=>ty_leaf.
-    DATA other TYPE zabap2g_ir=>ty_leaf.
-    DATA shared TYPE i.
-    DATA fragment TYPE i.
-    DATA size TYPE i.
-    DATA other_size TYPE i.
-    DATA count TYPE i.
-    DATA other_count TYPE i.
-    DATA char_like TYPE abap_bool.
 
+    " valid ABAP is assumed (docs/aot_for_abap.md, "Valid input is assumed"): the fragment views are not checked
     message = ``.
     IF target-type = `structure` AND value-type = `structure`.
       IF value-kind <> `variable`.
@@ -5192,89 +5182,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF zabap2g_ir=>is_flat( ir = ir structure = target-structure ) = abap_false
           OR zabap2g_ir=>is_flat( ir = ir structure = value-structure ) = abap_false.
-        message = `a structure that is not flat is moved only between compatible types`.
-        RETURN.
+        message = `a structure that is not flat is compiled only as a move between compatible types yet`.
       ENDIF.
-      target_leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
-      value_leaves = zabap2g_ir=>leaves( ir = ir structure = value-structure ).
-      " the fragments both have; over the shorter structure the views match, and its last fragment may be the start
-      " of the other's
-      count = 0.
-      LOOP AT target_leaves INTO leaf.
-        count = leaf-fragment.
-      ENDLOOP.
-      other_count = 0.
-      LOOP AT value_leaves INTO other.
-        other_count = other-fragment.
-      ENDLOOP.
-      shared = count.
-      IF other_count < shared.
-        shared = other_count.
-      ENDIF.
-      fragment = 0.
-      WHILE fragment < shared.
-        fragment = fragment + 1.
-        CLEAR leaf.
-        LOOP AT target_leaves INTO leaf.
-          IF leaf-fragment = fragment.
-            EXIT.
-          ENDIF.
-        ENDLOOP.
-        CLEAR other.
-        LOOP AT value_leaves INTO other.
-          IF other-fragment = fragment.
-            EXIT.
-          ENDIF.
-        ENDLOOP.
-        IF leaf-class <> other-class.
-          message = `the fragment views of the two structures do not match`.
-          RETURN.
-        ENDIF.
-        IF leaf-class = `char` OR leaf-class = `byte`.
-          size = zabap2g_ir=>fragment_size( leaves = target_leaves fragment = fragment ).
-          other_size = zabap2g_ir=>fragment_size( leaves = value_leaves fragment = fragment ).
-          " a fragment before the last shared one is the same on both sides; the last one of the structure with
-          " fewer fragments is at most as long as the other's
-          IF fragment < shared AND size <> other_size.
-            message = `the fragment views of the two structures do not match`.
-            RETURN.
-          ENDIF.
-          IF fragment = shared AND ( ( count < other_count AND size > other_size )
-              OR ( other_count < count AND other_size > size ) ).
-            message = `the fragment views of the two structures do not match`.
-            RETURN.
-          ENDIF.
-        ELSE.
-          " numeric components at the same places, of the same types; the last shared fragment of one may be the
-          " start of the other's
-          size = 0.
-          LOOP AT target_leaves INTO leaf.
-            IF leaf-fragment = fragment.
-              size = size + 1.
-            ENDIF.
-          ENDLOOP.
-          other_size = 0.
-          LOOP AT value_leaves INTO other.
-            IF other-fragment = fragment.
-              other_size = other_size + 1.
-              LOOP AT target_leaves INTO leaf.
-                IF leaf-fragment = fragment AND leaf-position = other-position.
-                  IF leaf-type <> other-type OR leaf-length <> other-length.
-                    message = `the fragment views of the two structures do not match`.
-                    RETURN.
-                  ENDIF.
-                ENDIF.
-              ENDLOOP.
-            ENDIF.
-          ENDLOOP.
-          IF size <> other_size AND ( fragment < shared
-              OR ( count < other_count AND size > other_size )
-              OR ( other_count < count AND other_size > size ) ).
-            message = `the fragment views of the two structures do not match`.
-            RETURN.
-          ENDIF.
-        ENDIF.
-      ENDWHILE.
       RETURN.
     ENDIF.
 
@@ -5287,29 +5196,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       field = target.
     ENDIF.
     IF zabap2g_ir=>is_flat( ir = ir structure = structure-structure ) = abap_false.
-      message = `a structure that is not flat is not moved from or to an elementary data object`.
+      message = `a structure that is not flat is compiled only as a move between compatible types yet`.
       RETURN.
     ENDIF.
     CASE field-type.
       WHEN `structure` OR `table` OR `ref`.
-        message = `only an elementary data object is moved from or to a structure of another type`.
-        RETURN.
+        message = `only an elementary data object is compiled as moved from or to a structure of another type yet`.
     ENDCASE.
-    target_leaves = zabap2g_ir=>leaves( ir = ir structure = structure-structure ).
-    char_like = abap_true.
-    LOOP AT target_leaves INTO leaf.
-      IF leaf-class <> `char`.
-        char_like = abap_false.
-      ENDIF.
-    ENDLOOP.
-    IF char_like = abap_false.
-      READ TABLE target_leaves INTO leaf INDEX 1.
-      size = zabap2g_ir=>fragment_size( leaves = target_leaves fragment = 1 ).
-      IF leaf-class <> `char` OR field-type <> `c` OR field-kind = `substring` OR field-length > size.
-        message = `a structure that is not character-like is moved only from and to a field of type c at most as long as its first fragment, which is character-like`.
-        RETURN.
-      ENDIF.
-    ENDIF.
   ENDMETHOD.
 
   METHOD names_structure.

@@ -248,8 +248,8 @@ and the ABAP compiler.
    between flat structures of different types as a Go composite literal of the target's components, a fragment whose
    components line up component by component, any other one from the source's components joined and cut at the
    target's, a numeric component from the one at its place; a move between a flat structure and an elementary field
-   through a `c` as long as the first fragment. A move the rules make a syntax error is refused at build time. The
-   source of a move between structures of different types is a variable; nested structures wait for their storage in
+   through a `c` as long as the first fragment. A move the rules make a syntax error is not checked (valid input is
+   assumed; arcanist123/abaplint#52 and #32). The source of a move between structures of different types is a variable; nested structures wait for their storage in
    compiled code
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`

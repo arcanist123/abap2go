@@ -218,8 +218,6 @@ for (const [name, source, refused] of [
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE i, END OF t1.\nTYPES: BEGIN OF t2, b TYPE i, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", false],
   ["a move between structures of other types",
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE c LENGTH 2, END OF t1.\nTYPES: BEGIN OF t2, a TYPE c LENGTH 4, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", false],
-  ["a move between structures whose fragment views do not match",
-    "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE c LENGTH 3, i TYPE i, END OF t1.\nTYPES: BEGIN OF t2, a TYPE c LENGTH 2, i TYPE i, END OF t2.\nDATA x TYPE t1.\nDATA y TYPE t2.\nx = y.", true],
   ["a structure of structures",
     "REPORT zprobe.\nTYPES: BEGIN OF t1, a TYPE i, END OF t1.\nTYPES: BEGIN OF t2, s TYPE t1, END OF t2.\nDATA x TYPE t2.", true],
   ["tables, moves between them and CLEAR, also as components", [
