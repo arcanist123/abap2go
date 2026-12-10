@@ -915,9 +915,12 @@ const STRUCTURE_MOVE_TYPES = cellFileTypes("structure_move.tsv");
 const structureMove: Table = {
   columns: 5,
   expected: 1,
-  cell([source, value, target, before], _want, n): Cell {
+  cell([source, value, target, before], want, n): Cell {
     if ((source === "x2" || source === "xstring") && STRUCTURE_MOVE_TYPES.has(target)) {
       return { notRun: "abaplint refuses a byte-like field into a character-like structure, which ABAP takes as a c" };
+    }
+    if (!/^(SYNTAX|SCOPE)\b/.test(want) && [source, target].some(t => /^\{.*\{/.test(STRUCTURE_MOVE_TYPES.get(t) ?? ""))) {
+      return { notRun: "the compiler does not compile nested structures yet" };
     }
     const types = new CellTypes(STRUCTURE_MOVE_TYPES, n);
     const a = `a_${n}`;

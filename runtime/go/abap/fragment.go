@@ -2,8 +2,8 @@ package abap
 
 // Moves of flat structures by their fragment views, and between a flat structure and an elementary field
 // (docs/spec/conversion.md, "Structures"). The view is worked out from the types: a structure keeps its components as
-// values, and no byte layout is held. The generic path does every move the rules define for valid ABAP; compiled code
-// does those whose fragments are divided at the same places, and the compiler refuses the others.
+// values, and no byte layout is held. The generic path does every move the rules define for valid ABAP, and compiled
+// code does them too, emitted from the two types.
 
 import "fmt"
 

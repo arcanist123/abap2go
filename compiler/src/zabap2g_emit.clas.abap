@@ -145,6 +145,49 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
+    "! A flat structure of type target, as a Go expression, moved from the flat structure variable source of another
+    "! type by their fragment views (docs/spec/conversion.md, "Structures"). In a character-like or byte-like fragment
+    "! whose components line up with the source's, each takes the component of the source that starts where it
+    "! starts, left-aligned, cut or padded with blanks or bytes 00; any other such fragment takes the characters or
+    "! bytes of the source's fragment joined, cut or padded to its length and cut at its components, in a function
+    "! literal that gets the joined text as a parameter. A numeric component takes the value of the component at its
+    "! place in the same fragment of the source. Any other component gets blanks where it is character-like, its
+    "! initial value otherwise.
+    CLASS-METHODS structure_from_structure
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                target    TYPE zabap2g_ir=>ty_source
+                source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! A flat structure of type target, moved from the text, a Go string expression, of a c field as long as the
+    "! first fragment of the structure: the text cut at the lengths of the components of that fragment, the other
+    "! components blanks where they are character-like and their initial value otherwise.
+    CLASS-METHODS structure_from_text
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                target    TYPE zabap2g_ir=>ty_source
+                text      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! Whether the components of a character-like or byte-like fragment line up in two structures: the ends of their
+    "! components short of the end of the shorter fragment are the same on both sides.
+    CLASS-METHODS lines_up
+      IMPORTING target       TYPE zabap2g_ir=>ty_leaves
+                source       TYPE zabap2g_ir=>ty_leaves
+                fragment     TYPE i
+      RETURNING VALUE(lines) TYPE abap_bool.
+
+    "! The Go expression of the component name of the structure variable source.
+    CLASS-METHODS component_of
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+                name      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The value of a component of a character-like or byte-like fragment that holds nothing, blanks or bytes 00, or
+    "! the initial value of any other.
+    CLASS-METHODS blank_leaf
+      IMPORTING leaf      TYPE zabap2g_ir=>ty_leaf
+      RETURNING VALUE(go) TYPE string.
+
     "! The stores of DESCRIBE FIELD, one per addition, LENGTH, TYPE, then DECIMALS, whatever the order written
     "! (docs/spec/describe.md, "Order"): the length in bytes or characters (abap.MustFieldLength), the type ID, a c of
     "! length 1 (abap.TypeID, as a text of the runtime), and the decimals (abap.FieldDecimals), of the type of the
@@ -1546,6 +1589,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD move.
     DATA target TYPE zabap2g_ir=>ty_source.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA field TYPE zabap2g_ir=>ty_source.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA size TYPE i.
+    DATA text TYPE string.
+    DATA part TYPE string.
     DATA value TYPE string.
     DATA name TYPE string.
     DATA from TYPE string.
@@ -1559,7 +1608,70 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " the source is of a compatible type: written into the storage of the target, which shares nothing with it
     " afterwards (docs/spec/storage.md, "Storage that stays")
     IF target-type = `structure`.
-      go = |moveS{ target-structure }(&{ name }, { value })|.
+      IF source-type = `structure` AND ( source-structure = target-structure
+          OR zabap2g_ir=>is_flat( ir = ir structure = target-structure ) = abap_false ).
+        go = |moveS{ target-structure }(&{ name }, { value })|.
+        RETURN.
+      ENDIF.
+      " a flat structure of another type, or an elementary data object (docs/spec/conversion.md, "Structures")
+      IF source-type = `structure`.
+        text = structure_from_structure( ir = ir target = target source = source ).
+        go = |{ name } = { text }|.
+        RETURN.
+      ENDIF.
+      leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
+      size = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
+      CLEAR field.
+      field-kind = `variable`.
+      field-type = `c`.
+      field-length = size.
+      to = |abap.TypeC({ size })|.
+      from = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+      cell = ``.
+      IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
+        cell = go_cell( source = source target = field value = value from = from to = to ).
+      ENDIF.
+      IF cell IS INITIAL.
+        text = |abap.Must(abap.Convert({ from }, { value }, { to })).(string)|.
+      ELSEIF source-type = `c` AND source-length = size AND source-kind <> `substring`.
+        text = value.
+      ELSE.
+        text = |abap.Must({ cell })|.
+      ENDIF.
+      text = structure_from_text( ir = ir target = target text = text ).
+      go = |{ name } = { text }|.
+      RETURN.
+    ENDIF.
+    " a flat structure into an elementary data object: the characters of its first fragment, the whole structure when
+    " it is character-like, as a c field (docs/spec/conversion.md, "Structures")
+    IF source-type = `structure`.
+      leaves = zabap2g_ir=>leaves( ir = ir structure = source-structure ).
+      size = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
+      text = ``.
+      LOOP AT leaves INTO leaf.
+        IF leaf-fragment = 1.
+          IF text IS NOT INITIAL.
+            text = text && ` + `.
+          ENDIF.
+          part = component_of( source = source name = leaf-name ).
+          text = text && part.
+        ENDIF.
+      ENDLOOP.
+      CLEAR field.
+      field-kind = `variable`.
+      field-type = `c`.
+      field-length = size.
+      from = |abap.TypeC({ size })|.
+      IF target-kind = `variable` OR target-kind = `component` OR target-kind = `attribute`.
+        to = go_type_value( target ).
+        cell = go_cell( source = field target = target value = text from = from to = to ).
+        IF cell IS NOT INITIAL.
+          go = |abap.To(&{ name }).Set({ cell })|.
+          RETURN.
+        ENDIF.
+      ENDIF.
+      go = store( EXPORTING ir = ir target = statement-variable fn = `Move` args = |{ from }, { text }|
+                  CHANGING state = state ).
       RETURN.
     ENDIF.
     IF target-type = `table`.
@@ -1586,6 +1698,234 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     go = store( EXPORTING ir = ir target = statement-variable fn = `Move` args = |{ from }, { value }|
                 CHANGING state = state ).
+  ENDMETHOD.
+
+  METHOD structure_from_structure.
+    DATA target_leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA source_leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA other TYPE zabap2g_ir=>ty_leaf.
+    DATA found TYPE abap_bool.
+    DATA joined TYPE abap_bool.
+    DATA part TYPE string.
+    DATA field TYPE string.
+    DATA fields TYPE string.
+    DATA params TYPE string.
+    DATA args TYPE string.
+    DATA quote TYPE string VALUE `"`.
+    DATA pad TYPE string.
+    DATA count TYPE i.
+    DATA fragment TYPE i.
+    DATA size TYPE i.
+    DATA other_size TYPE i.
+    DATA from TYPE i.
+    DATA to TYPE i.
+    DATA unit TYPE i.
+
+    target_leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
+    source_leaves = zabap2g_ir=>leaves( ir = ir structure = source-structure ).
+    fragment = 0.
+    LOOP AT target_leaves INTO leaf.
+      " the first component of a fragment that does not line up: the source's fragment joined, cut or padded
+      IF leaf-fragment <> fragment.
+        fragment = leaf-fragment.
+        joined = abap_false.
+        found = abap_false.
+        LOOP AT source_leaves INTO other.
+          IF other-fragment = fragment AND other-class = leaf-class.
+            found = abap_true.
+          ENDIF.
+        ENDLOOP.
+        IF found = abap_true AND ( leaf-class = `char` OR leaf-class = `byte` )
+            AND lines_up( target = target_leaves source = source_leaves fragment = fragment ) = abap_false.
+          joined = abap_true.
+          unit = 1.
+          IF leaf-class = `char`.
+            unit = 2.
+          ENDIF.
+          part = ``.
+          LOOP AT source_leaves INTO other.
+            IF other-fragment = fragment.
+              IF part IS NOT INITIAL.
+                part = part && ` + `.
+              ENDIF.
+              field = component_of( source = source name = other-name ).
+              part = part && field.
+            ENDIF.
+          ENDLOOP.
+          size = zabap2g_ir=>fragment_size( leaves = target_leaves fragment = fragment ).
+          other_size = zabap2g_ir=>fragment_size( leaves = source_leaves fragment = fragment ).
+          IF other_size > size.
+            count = unit * size.
+            part = |({ part })[:{ count }]|.
+          ELSEIF other_size < size.
+            count = size - other_size.
+            IF leaf-class = `char`.
+              pad = repeat( val = `\x00 ` occ = count ).
+            ELSE.
+              pad = repeat( val = `\x00` occ = count ).
+            ENDIF.
+            part = part && ` + ` && quote && pad && quote.
+          ENDIF.
+          IF params IS NOT INITIAL.
+            params = params && `, `.
+            args = args && `, `.
+          ENDIF.
+          params = |{ params }f{ fragment } string|.
+          args = args && part.
+        ENDIF.
+      ENDIF.
+      IF joined = abap_true.
+        from = unit * leaf-offset.
+        to = leaf-offset + leaf-size.
+        to = unit * to.
+        part = |f{ fragment }[{ from }:{ to }]|.
+      ELSE.
+        found = abap_false.
+        LOOP AT source_leaves INTO other.
+          IF other-fragment = leaf-fragment AND other-class = leaf-class.
+            IF ( leaf-class = `char` OR leaf-class = `byte` ) AND other-offset = leaf-offset.
+              found = abap_true.
+              EXIT.
+            ENDIF.
+            IF leaf-class <> `char` AND leaf-class <> `byte` AND other-position = leaf-position.
+              found = abap_true.
+              EXIT.
+            ENDIF.
+          ENDIF.
+        ENDLOOP.
+        IF found = abap_false.
+          part = blank_leaf( leaf ).
+        ELSE.
+          part = component_of( source = source name = other-name ).
+          IF other-size > leaf-size.
+            " cut: a character is two bytes of the text
+            count = leaf-size.
+            IF leaf-class = `char`.
+              count = 2 * count.
+            ENDIF.
+            part = |{ part }[:{ count }]|.
+          ELSEIF other-size < leaf-size.
+            count = leaf-size - other-size.
+            IF leaf-class = `char`.
+              pad = repeat( val = `\x00 ` occ = count ).
+            ELSE.
+              pad = repeat( val = `\x00` occ = count ).
+            ENDIF.
+            part = part && ` + ` && quote && pad && quote.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+      field = go_field( leaf-name ).
+      IF fields IS NOT INITIAL.
+        fields = fields && `, `.
+      ENDIF.
+      fields = |{ fields }{ field }: { part }|.
+    ENDLOOP.
+    IF params IS INITIAL.
+      go = |s{ target-structure }\{{ fields }\}|.
+    ELSE.
+      go = |func({ params }) s{ target-structure } \{ return s{ target-structure }\{{ fields }\} \}({ args })|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD lines_up.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA other TYPE zabap2g_ir=>ty_leaf.
+    DATA size TYPE i.
+    DATA other_size TYPE i.
+    DATA end TYPE i.
+    DATA other_end TYPE i.
+    DATA ends TYPE i.
+    DATA other_ends TYPE i.
+    DATA matched TYPE i.
+
+    size = zabap2g_ir=>fragment_size( leaves = target fragment = fragment ).
+    other_size = zabap2g_ir=>fragment_size( leaves = source fragment = fragment ).
+    IF other_size < size.
+      size = other_size.
+    ENDIF.
+    LOOP AT target INTO leaf.
+      end = leaf-offset + leaf-size.
+      IF leaf-fragment = fragment AND end < size.
+        ends = ends + 1.
+        LOOP AT source INTO other.
+          other_end = other-offset + other-size.
+          IF other-fragment = fragment AND other_end = end.
+            matched = matched + 1.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT source INTO other.
+      other_end = other-offset + other-size.
+      IF other-fragment = fragment AND other_end < size.
+        other_ends = other_ends + 1.
+      ENDIF.
+    ENDLOOP.
+    lines = abap_false.
+    IF ends = matched AND ends = other_ends.
+      lines = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD structure_from_text.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA part TYPE string.
+    DATA field TYPE string.
+    DATA fields TYPE string.
+    DATA from TYPE i.
+    DATA to TYPE i.
+
+    leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
+    LOOP AT leaves INTO leaf.
+      IF leaf-fragment = 1.
+        " a character is two bytes of the text
+        from = 2 * leaf-offset.
+        to = leaf-offset + leaf-size.
+        to = 2 * to.
+        part = |t[{ from }:{ to }]|.
+      ELSE.
+        part = blank_leaf( leaf ).
+      ENDIF.
+      field = go_field( leaf-name ).
+      IF fields IS NOT INITIAL.
+        fields = fields && `, `.
+      ENDIF.
+      fields = |{ fields }{ field }: { part }|.
+    ENDLOOP.
+    go = |func(t string) s{ target-structure } \{ return s{ target-structure }\{{ fields }\} \}({ text })|.
+  ENDMETHOD.
+
+  METHOD component_of.
+    DATA plain TYPE zabap2g_ir=>ty_source.
+
+    plain = source.
+    plain-kind = `component`.
+    plain-name = |{ source-name }-{ name }|.
+    go = go_name( plain ).
+  ENDMETHOD.
+
+  METHOD blank_leaf.
+    DATA quote TYPE string VALUE `"`.
+    DATA pad TYPE string.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    IF leaf-class = `char`.
+      pad = repeat( val = `\x00 ` occ = leaf-size ).
+      go = quote && pad && quote.
+      RETURN.
+    ENDIF.
+    IF leaf-class = `byte`.
+      pad = repeat( val = `\x00` occ = leaf-size ).
+      go = quote && pad && quote.
+      RETURN.
+    ENDIF.
+    source-type = leaf-type.
+    source-length = leaf-length.
+    source-decimals = leaf-decimals.
+    go = go_initial( source ).
   ENDMETHOD.
 
   METHOD describing.

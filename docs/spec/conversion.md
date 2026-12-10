@@ -306,15 +306,20 @@ bytes follows from the types ([describe.md](describe.md), step 10); abap2go hold
 assumed valid ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"), a move that compiles has gaps at the
 same places on both sides, which hold nothing.
 
-**Between flat structures.** A move is valid ABAP where the fragment views are the same, where the view of the shorter
-structure is the start of the other's, or where they are the same up to the last fragment of the shorter structure and
-that one is character-like in both or byte-like in both; any other move is a syntax error. Valid moves go fragment by
-fragment, as long as both structures have one:
-- a character-like fragment takes the characters of the source fragment as they are, left-aligned, cut or padded with
-  blanks; a byte-like fragment its bytes, padded with bytes 00. The components of the target fragment take their
-  share of it whatever their types: an `n` takes letters and blanks, a `d` any eight characters, as no conversion
-  takes place
-- a numeric fragment takes the values of its components; a `p` takes the digits of the source, so its decimal point
+**Between flat structures.** Over the length of the shorter structure the fragment views must be the same, except
+that the last fragment of the structure with fewer fragments may be the start of the other's at the same place: a
+character-like or byte-like fragment at most as long as the other's, or numeric components of the same types as the
+first ones of the other's. Any other move is a syntax error, an alignment gap included: `c3` into `c1 c1 i` (the `c3`
+would reach over the `i`), `c3 i` and `c2 i` either way, `c1 i` and `c2` either way (the gap behind `c1` against
+`c2`), `x1 i` into `x2 i`, `p LENGTH 8` into `p LENGTH 4`; while `i` and `i i`, `c2 i` and `c2 i i`, and `c1 i` and
+`c1 i c2` are valid either way. Valid moves go fragment by fragment, as long as both structures have one:
+- a character-like fragment takes the characters of the source fragment, its components joined, as they are,
+  left-aligned, cut or padded with blanks; a byte-like fragment its bytes, padded with bytes 00. The components of
+  the target fragment take their share of it wherever the components of the source end: `c3 c5` holding `abc` and
+  `defgh` gives `abcde` and `fgh` in `c5 c3`, and a nested structure is flattened, `c5 c5` into `c1` followed by a
+  nested `c2 n2` gives `a`, `bc` and `de`. They take it whatever their types: an `n` takes letters and blanks, a `d`
+  any eight characters, as no conversion takes place
+- a numeric fragment takes the values of its components, one by one, as far as both have one; a `p` takes the digits of the source, so its decimal point
   moves with the decimals of the target: 999 in a `p LENGTH 2 DECIMALS 0` gives 0.999 in a `p LENGTH 2 DECIMALS 3`,
   where a move of the component itself raises `CX_SY_CONVERSION_OVERFLOW`
 - the components of the target behind the shared fragments are expected to hold blanks where they are character-like,
@@ -334,18 +339,22 @@ Nothing is raised: a valid move always takes place.
   syntax error: a `string`, a longer `c`, or a number into such a structure, and such a structure into anything but a
   short enough `c`.
 
-**What abap2go compiles** (decision "Storage", [aot_for_abap.md](../aot_for_abap.md)). The runtime's generic path
-(`runtime/go/abap/fragment.go`) does every valid move above. Compiled code takes a structure as typed components, not
-as text, so it moves structures of different types component by component, and refuses at build time (`SCOPE`) a move
-in which a character-like or byte-like fragment is divided at other places on the two sides: two fragments line up
-when the ends of their components, short of the end of the shorter fragment, are the same on both sides. So `c3 c5`
-into `c5 c3`, or `c2 n3` into `c1` followed by a nested `c2 n2`, are refused, while `c1` into `c5 n2` and `c3 n3` into
-`n3 c3` are compiled. Moves between a flat structure and an elementary field are always compiled.
+**What abap2go compiles** (decision "Storage", [aot_for_abap.md](../aot_for_abap.md)). Every valid move above, on
+the generic path (`runtime/go/abap/fragment.go`) and in compiled code, which takes a structure as typed components
+and emits the move from the two types. A character-like or byte-like fragment whose components line up on the two
+sides (the ends of their components short of the end of the shorter fragment are the same) is moved component by
+component, each cut or padded; any other such fragment takes the source's components joined, cut or padded to its
+length and cut at its own components; a numeric component takes the value of the component at its place. A move
+between a flat structure and an elementary field converts the field to a `c` as long as the first fragment and cuts
+it at its components, or joins the characters of the first fragment into a `c` and converts that to the field. A move
+the rules make a syntax error is refused at build time, where abap2go sees it from the fragment views; alignment
+gaps are not modelled, as the layout is not held. The compiler does not compile nested structures yet, so the cells
+with one are not run end to end.
 
-The cells are in [`testdata/structure_move.tsv`](../../runtime/go/abap/testdata/structure_move.tsv) (70: 55 run, 10
-syntax errors, 5 refused at build time); it declares its types in `#type` lines, the notation of
-`runtime/go/abap/celltypes_test.go`. Two of them, an `x` and an `xstring` field moved into a character-like structure,
-are not run end to end: abaplint reports a type error for them, to be fixed upstream.
+The cells are in [`testdata/structure_move.tsv`](../../runtime/go/abap/testdata/structure_move.tsv) (93: 77 run, 16
+syntax errors); it declares its types in `#type` lines, the notation of `runtime/go/abap/celltypes_test.go`. Two of
+them, an `x` and an `xstring` field moved into a character-like structure, are not run end to end: abaplint reports a
+type error for them, to be fixed upstream.
 
 ## Known gaps
 
