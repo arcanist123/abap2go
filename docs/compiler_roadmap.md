@@ -201,8 +201,9 @@ and the ABAP compiler.
       static move into a variable, `CONV` of a data object and the other conversions of a static operand; the
       arithmetic of the calculation types `i`, `int8` and `f` as Go functions on native values (`abap.AddI`,
       `abap.UnaryF`, ...), and of `p` and `decfloat34` as functions on exact decimals (`abap.PCalc`,
-      `abap.AddDecfloat34`, ...), called directly where every operand has its type at build time; `p` on 128-bit
-      interim results without allocation ([p_arithmetic.md](p_arithmetic.md)). Open: comparisons, the measurement
+      `abap.AddDecfloat34`, ...), called directly where every operand has its type at build time, `round( )`,
+      `rescale( )`, `nmax( )` and `nmin( )` included (2026-12-10); `p` on 128-bit interim results without allocation
+      ([p_arithmetic.md](p_arithmetic.md)). Open: comparisons, the measurement
    2. [ ] **typed structures**: a Go struct per structured type in compiled code, tables of Go rows, the structure
       operations of today emitted component by component; the generic path keeps `abap.Struct`
    3. [ ] **the value model** on that basis: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed

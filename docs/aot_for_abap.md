@@ -920,8 +920,15 @@ from the program.
     build time, it emits the calls, each operand converted by its cell, and moves the result into the field by the
     cell of the calculation type (`abap.ResultInt8I` and `abap.ResultFInt8` for the two results that do not go
     through a cell). `x = x + 1` becomes `v_x = abap.AddI(v_x, int32(1))`. An operand that is a subfield, a function
-    or a CASE result, a result field that is a component or a subfield, `round( )`, `rescale( )`, `nmax( )`,
-    `nmin( )` keep `abap.Calculate` for now.
+    or a CASE result and a result field that is a component or a subfield keep `abap.Calculate` for now.
+  - *round( ), rescale( ), nmax( ) and nmin( ) as built (2026-12-10):* `nmax( )` and `nmin( )` are a function per
+    calculation type on the arguments calculated in the order written (`abap.NmaxI`, `abap.NminDecfloat34`, ...,
+    and `Nmax` and `Nmin` of `abap.PCalc`), which pick the argument as `abap.Calculate` does; in a `p` calculation
+    the bound of the result is the largest bound of the arguments. `round( )` and `rescale( )` make the calculation
+    decfloat34 and are `abap.RoundDecfloat34(x, mode, precision, n)` and `abap.RescaleDecfloat34`, the arguments in
+    the order the generic path takes them: `val`, then `mode` checked by `abap.RoundingMode` (`abap.RoundHalfUp`
+    without one), then `dec` or `prec`. `mode`, `dec` and `prec` are converted by the cell into `i` when they are a
+    data object and calculated for an `i` result field otherwise.
   - *The arithmetic as built (2026-12-09), for `p` and `decfloat34`:* `decfloat34` calculates on `abap.Decimal`, the
     exact decimal of the generic path, in `math/big`, with a function per operation (`abap.AddDecfloat34`,
     `abap.UnaryDecfloat34`, `abap.PowerDecfloat34`, `abap.IpowDecfloat34`); what goes is the expression tree, its scan

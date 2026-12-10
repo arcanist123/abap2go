@@ -195,9 +195,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(go) TYPE string.
 
     "! Raises rank to the calculation type the arithmetic expression at id asks for, as a rank (type_rank), f for **
-    "! and the floating point functions; clears static for an operand that has its type at run time only (a subfield,
-    "! a function, a CASE result) or of no rank, and for round( ), rescale( ), nmax( ) and nmin( ). The exponent of
-    "! ipow( ) does not count: it is calculated on its own.
+    "! and the floating point functions, decfloat34 for round( ) and rescale( ); clears static for an operand that has
+    "! its type at run time only (a subfield, a function, a CASE result) or of no rank. The exponent of ipow( ) and
+    "! dec, prec and mode of round( ) and rescale( ) do not count: they are calculated on their own.
     CLASS-METHODS calculation_rank
       IMPORTING ir     TYPE zabap2g_ir=>ty_ir
                 id     TYPE i
@@ -219,6 +219,23 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 id        TYPE i
                 rank      TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The arguments of nmax( ) or nmin( ), starting at the argument id, each in the calculation type of rank, as
+    "! static_expr gives them, separated by commas.
+    CLASS-METHODS static_arguments
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                rank      TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! dec, prec or mode of round( ) or rescale( ), the expression at id, as an int32: a data object converted by its
+    "! cell into i, an expression calculated on its own for an i result field (abap.roundingArgument).
+    CLASS-METHODS integer_argument
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
@@ -1767,6 +1784,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA row TYPE zabap2g_ir=>ty_expression.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA operand TYPE i.
+    DATA argument TYPE i.
 
     READ TABLE ir-expressions INTO row INDEX id.
     CASE row-kind.
@@ -1800,6 +1818,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDCASE.
       WHEN `ipow`.
         calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+      WHEN `round` OR `rescale`.
+        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+        rank = 5.
+      WHEN `nmax` OR `nmin`.
+        argument = row-left.
+        WHILE argument <> 0.
+          READ TABLE ir-expressions INTO row INDEX argument.
+          calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+          argument = row-right.
+        ENDWHILE.
       WHEN OTHERS.
         static = abap_false.
     ENDCASE.
@@ -1838,10 +1866,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA target TYPE zabap2g_ir=>ty_source.
     DATA exponent TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_expression.
     DATA suffix TYPE string.
     DATA name TYPE string.
     DATA a TYPE string.
     DATA b TYPE string.
+    DATA mode TYPE string.
     DATA widen TYPE abap_bool.
 
     target = rank_source( rank ).
@@ -1985,6 +2015,40 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ELSE.
           go = |abap.Ipow{ suffix }({ a }, { b })|.
         ENDIF.
+      WHEN `round` OR `rescale`.
+        " val, then mode, then dec or prec, in the order of the generic path; a decfloat34 calculation
+        a = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
+        READ TABLE ir-expressions INTO argument INDEX row-right.
+        b = integer_argument( EXPORTING ir = ir id = argument-left CHANGING state = state ).
+        IF argument-right = 0.
+          mode = `abap.RoundHalfUp`.
+        ELSE.
+          READ TABLE ir-expressions INTO argument INDEX argument-right.
+          mode = integer_argument( EXPORTING ir = ir id = argument-left CHANGING state = state ).
+          mode = |abap.RoundingMode({ mode })|.
+        ENDIF.
+        IF row-kind = `round`.
+          name = `Round`.
+        ELSE.
+          name = `Rescale`.
+        ENDIF.
+        IF row-op = `prec`.
+          go = |abap.{ name }Decfloat34({ a }, { mode }, true, { b })|.
+        ELSE.
+          go = |abap.{ name }Decfloat34({ a }, { mode }, false, { b })|.
+        ENDIF.
+      WHEN `nmax` OR `nmin`.
+        a = static_arguments( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
+        IF row-kind = `nmax`.
+          name = `Nmax`.
+        ELSE.
+          name = `Nmin`.
+        ENDIF.
+        IF rank = 3.
+          go = |{ state-p_receiver }.{ name }({ a })|.
+        ELSE.
+          go = |abap.{ name }{ suffix }({ a })|.
+        ENDIF.
       WHEN OTHERS.
         internal_error( |expression { row-kind } has no static form| ).
     ENDCASE.
@@ -1994,6 +2058,55 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = |abap.IntOperandDecfloat34(int64({ go }))|.
     ELSEIF widen = abap_true AND rank <> 1.
       go = |{ go_type( target ) }({ go })|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD static_arguments.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA next TYPE i.
+    DATA text TYPE string.
+
+    go = ``.
+    next = id.
+    WHILE next <> 0.
+      READ TABLE ir-expressions INTO row INDEX next.
+      text = static_expr( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
+      IF go IS INITIAL.
+        go = text.
+      ELSE.
+        go = |{ go }, { text }|.
+      ENDIF.
+      next = row-right.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD integer_argument.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA integer TYPE zabap2g_ir=>ty_source.
+    DATA from TYPE string.
+    DATA value TYPE string.
+
+    integer-type = `i`.
+    READ TABLE ir-expressions INTO row INDEX id.
+    IF row-kind <> `operand`.
+      go = calculated( EXPORTING ir = ir id = id target = integer CHANGING state = state ).
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO source INDEX row-source.
+    value = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
+    IF source-type = `i` AND source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
+      go = value.
+      RETURN.
+    ENDIF.
+    from = type_value( EXPORTING ir = ir id = row-source CHANGING state = state ).
+    IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
+      go = go_cell( source = source target = integer value = value from = from to = `abap.TypeI` ).
+    ENDIF.
+    IF go IS NOT INITIAL.
+      go = |abap.Must({ go })|.
+    ELSE.
+      go = |abap.MustConvert[int32]({ from }, { value }, abap.TypeI)|.
     ENDIF.
   ENDMETHOD.
 
@@ -2047,6 +2160,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA left_decimals TYPE i.
     DATA right_digits TYPE i.
     DATA right_decimals TYPE i.
+    DATA next TYPE i.
 
     READ TABLE ir-expressions INTO row INDEX id.
     CASE row-kind.
@@ -2113,6 +2227,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
           WHEN OTHERS.
             bounded = abap_false.
         ENDCASE.
+      WHEN `nmax` OR `nmin`.
+        " one of the arguments, as it is
+        digits = 0.
+        decimals = 0.
+        next = row-left.
+        WHILE next <> 0.
+          READ TABLE ir-expressions INTO row INDEX next.
+          left_digits = 0.
+          left_decimals = 0.
+          p_bounds( EXPORTING ir = ir id = row-left
+                    CHANGING digits = left_digits decimals = left_decimals bounded = bounded ).
+          digits = nmax( val1 = digits val2 = left_digits ).
+          decimals = nmax( val1 = decimals val2 = left_decimals ).
+          next = row-right.
+        ENDWHILE.
       WHEN OTHERS.
         bounded = abap_false.
     ENDCASE.

@@ -50,32 +50,55 @@ func (r rounding) eval(c *calc) num {
 	x := r.x.eval(c).d
 	mode := RoundHalfUp
 	if r.mode != nil {
-		if mode = roundingArgument(r.mode); mode < RoundCeiling || mode > RoundFloor {
-			raise(errOperationFailure)
-		}
+		mode = RoundingMode(roundingArgument(r.mode))
 	}
-	n := int(roundingArgument(r.n))
-	if r.precision && (n <= 0 || r.rescale && n > maxRescalePrecision) || !r.precision && n < minRoundingDec {
+	return num{d: c.round(r.rescale, x, r.precision, int(roundingArgument(r.n)), mode)}
+}
+
+// RoundingMode is the mode of round( ) or rescale( ), converted to i, after its check: a value that is none of the
+// Round constants raises CX_SY_OPERATION_FAILURE.
+func RoundingMode(mode int32) int32 {
+	if mode < RoundCeiling || mode > RoundFloor {
+		raise(errOperationFailure)
+	}
+	return mode
+}
+
+// RoundDecfloat34 is round( val = x dec = n ) or, with precision, round( val = x prec = n ) in a decfloat34
+// calculation in compiled code, mode one of the Round constants, RoundHalfUp for commercial rounding. The arguments
+// are in the order the generic path calculates them: x, then the mode (RoundingMode), then n.
+func RoundDecfloat34(x Decimal, mode int32, precision bool, n int32) Decimal {
+	return dfCalc().round(false, x, precision, int(n), mode)
+}
+
+// RescaleDecfloat34 is rescale( ) with the operands of RoundDecfloat34.
+func RescaleDecfloat34(x Decimal, mode int32, precision bool, n int32) Decimal {
+	return dfCalc().round(true, x, precision, int(n), mode)
+}
+
+// round is round( ) or, with rescale, rescale( ) of x, after dec or prec is checked.
+func (c *calc) round(rescale bool, x decimal, precision bool, n int, mode int32) decimal {
+	if precision && (n <= 0 || rescale && n > maxRescalePrecision) || !precision && n < minRoundingDec {
 		raise(errOperationFailure)
 	}
 	if x.special() {
 		// a NaN passes; an infinity passes round( ) with dec only
-		if x.isInf() && (r.rescale || r.precision) {
+		if x.isInf() && (rescale || precision) {
 			raise(errOperationFailure)
 		}
-		return num{d: x}
+		return x
 	}
 	switch {
-	case r.rescale:
-		return num{d: c.rescale(x, r.precision, n, mode)}
-	case r.precision:
+	case rescale:
+		return c.rescale(x, precision, n, mode)
+	case precision:
 		if digits := len(x.digits()); n < digits {
 			x = roundTo(x, x.exp+digits-n, mode)
 		}
 	case x.exp < -n:
 		x = roundTo(x, -n, mode)
 	}
-	return num{d: c.dfFit(x)}
+	return c.dfFit(x)
 }
 
 // roundingArgument is dec, prec or mode as an i: a data object is converted, with the exceptions of the conversion,
@@ -201,3 +224,41 @@ func (e extreme) replaces(ct CalcType, r, v num) bool {
 	}
 	return decCompare(v.p.dec(), r.p.dec()) > 0
 }
+
+// extremeOf is nmax( ) or, with smallest, nmin( ) of values calculated already, in the order written, as
+// extreme.eval picks it; above reports that v is above r.
+func extremeOf[T any](smallest bool, above func(v, r T) bool, values []T) T {
+	r := values[0]
+	for k := len(values) - 1; k > 0; k-- {
+		v := values[k]
+		if smallest && above(r, v) || !smallest && above(v, r) {
+			r = v
+		}
+	}
+	return r
+}
+
+func aboveInt[T int32 | int64](v, r T) bool { return v > r }
+func aboveF(v, r float64) bool              { return v > r }
+func aboveDecfloat34(v, r Decimal) bool     { return compareCalculatedDecimal(v, r) > 0 }
+func aboveP(v, r PInterim) bool             { return decCompare(v.dec(), r.dec()) > 0 }
+
+// NmaxI is nmax( ) in an i calculation in compiled code, the arguments calculated in the order written; NminI and
+// the functions of the other calculation types are the same.
+func NmaxI(values ...int32) int32 { return extremeOf(false, aboveInt[int32], values) }
+func NminI(values ...int32) int32 { return extremeOf(true, aboveInt[int32], values) }
+
+func NmaxInt8(values ...int64) int64 { return extremeOf(false, aboveInt[int64], values) }
+func NminInt8(values ...int64) int64 { return extremeOf(true, aboveInt[int64], values) }
+
+func NmaxF(values ...float64) float64 { return extremeOf(false, aboveF, values) }
+func NminF(values ...float64) float64 { return extremeOf(true, aboveF, values) }
+
+func NmaxDecfloat34(values ...Decimal) Decimal { return extremeOf(false, aboveDecfloat34, values) }
+func NminDecfloat34(values ...Decimal) Decimal { return extremeOf(true, aboveDecfloat34, values) }
+
+// Nmax is nmax( ) in a p calculation; the arguments keep their scale.
+func (PCalc) Nmax(values ...PInterim) PInterim { return extremeOf(false, aboveP, values) }
+
+// Nmin is nmin( ) in a p calculation.
+func (PCalc) Nmin(values ...PInterim) PInterim { return extremeOf(true, aboveP, values) }
