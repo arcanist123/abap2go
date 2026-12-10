@@ -198,8 +198,12 @@ and the ABAP compiler.
       time; `i`, `int8` and `f` arithmetic as native Go operations with their overflow checks, `p` and the decimal
       floating point types as direct calls of their arithmetic. Every cell of milestone 1 passes on both paths.
       Done (2026-12-09): the conversion cells as Go functions (`abap.Conv<source><target>`), called directly for a
-      static move into a variable, `CONV` of a data object and the other conversions of a static operand. Open:
-      arithmetic, comparisons, the measurement
+      static move into a variable, `CONV` of a data object and the other conversions of a static operand; the
+      arithmetic of the calculation types `i`, `int8` and `f` as Go functions on native values (`abap.AddI`,
+      `abap.UnaryF`, ...), and of `p` and `decfloat34` as functions on exact decimals (`abap.PCalc`,
+      `abap.AddDecfloat34`, ...), called directly where every operand has its type at build time, `round( )`,
+      `rescale( )`, `nmax( )` and `nmin( )` included (2026-12-10); `p` on 128-bit interim results without allocation
+      ([p_arithmetic.md](p_arithmetic.md)). Open: comparisons, the measurement
    2. [ ] **typed structures**: a Go struct per structured type in compiled code, tables of Go rows, the structure
       operations of today emitted component by component; the generic path keeps `abap.Struct`
    3. [ ] **the value model** on that basis: [spec/storage.md](spec/storage.md) for nested and deep structures, hashed
@@ -230,10 +234,11 @@ and the ABAP compiler.
   [aot_for_abap.md](aot_for_abap.md), "Static operands"): the compiler written in ABAP no longer waits for it, and the
   build time of the rule tables needs it. Benchmarks against hand-written Go stay out of scope; the measure is the
   build time of [compiler_performance.md](compiler_performance.md).
-- **p arithmetic optimisation** (proposed 2026-12-07, not scheduled, [p_arithmetic.md](p_arithmetic.md)): interim
-  results of a `p` calculation as 128-bit decimals without allocation, today's `big.Int` arithmetic kept for 63
-  digits, and, with the static path, no rounding where the types prove a result exact. Same results, every cell
-  unchanged.
+- **p arithmetic optimisation** (proposed 2026-12-07, built 2026-12-09 with step 2.1, [p_arithmetic.md](p_arithmetic.md)):
+  interim results of a `p` calculation as 128-bit decimals without allocation, the `big.Int` arithmetic kept for 63
+  digits and for what does not fit, and, with the static path, no restart where the types prove that none can
+  happen. Same results, every cell unchanged. Every real program depends on `p`, so its speed counts beyond the
+  build time of the compiler.
 - **Macros** wait: no milestone program has a `DEFINE` (2026-11-28). Mapping each expanded token back to its
   position, and refusing an object that defines the same macro twice, come with the milestone that takes them.
 

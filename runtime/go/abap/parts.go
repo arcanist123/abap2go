@@ -11,15 +11,15 @@ import (
 
 // floatPart is sign( ), ceil( ), floor( ), trunc( ) or frac( ) of a finite f. The sign of a zero follows C: ceil( )
 // of -0.5 is -0, and so is frac( ) of -2, which has the sign of its argument. sign( ) of -0 is +0.
-func floatPart(fn unaryFn, a float64) float64 {
+func floatPart(fn Func, a float64) float64 {
 	switch fn {
-	case fnSign:
+	case FnSign:
 		return float64(cmp.Compare(a, 0))
-	case fnCeil:
+	case FnCeil:
 		return math.Ceil(a)
-	case fnFloor:
+	case FnFloor:
 		return math.Floor(a)
-	case fnTrunc:
+	case FnTrunc:
 		return math.Trunc(a)
 	}
 	return math.Copysign(a-math.Trunc(a), a)
@@ -35,12 +35,12 @@ func signDecimal(d decimal) decimal {
 
 // roundInteger is d as an integer with exponent 0: rounded towards zero for trunc( ), up for ceil( ) and down for
 // floor( ). The sign of d stays, also on a zero.
-func roundInteger(fn unaryFn, d decimal) decimal {
+func roundInteger(fn Func, d decimal) decimal {
 	if d.exp >= 0 {
 		return decimal{neg: d.neg, coef: new(big.Int).Mul(d.coef, pow10(d.exp))}
 	}
 	q, r := new(big.Int).QuoRem(d.coef, pow10(-d.exp), new(big.Int))
-	if r.Sign() != 0 && (fn == fnCeil && !d.neg || fn == fnFloor && d.neg) {
+	if r.Sign() != 0 && (fn == FnCeil && !d.neg || fn == FnFloor && d.neg) {
 		q.Add(q, bigOne) // away from zero
 	}
 	return decimal{neg: d.neg, coef: q}
@@ -48,7 +48,7 @@ func roundInteger(fn unaryFn, d decimal) decimal {
 
 // dfCeilFloor is ceil( ) or floor( ) in decfloat34: an integer with exponent 0. A number whose integer needs more
 // than the 34 digits stays as it is.
-func dfCeilFloor(fn unaryFn, d decimal) decimal {
+func dfCeilFloor(fn Func, d decimal) decimal {
 	if d.exp > 0 && d.integerDigits() > decfloat34Format.digits {
 		return d
 	}
@@ -60,7 +60,7 @@ func dfTrunc(d decimal) decimal {
 	if d.exp >= 0 {
 		return d
 	}
-	return roundInteger(fnTrunc, d)
+	return roundInteger(FnTrunc, d)
 }
 
 // fracDecimal is d without its integer part, with the exponent of d. A zero is positive.

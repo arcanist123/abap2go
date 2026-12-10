@@ -911,6 +911,40 @@ from the program.
     conversion into a temporary (`CONV`, an operand converted to `i` or `string`, a `p` literal) is
     `abap.Must(abap.ConvIC(...))`. A component of a structure, held in the `[]any` of `abap.Struct`, and a subfield,
     whose type is known at run time only, keep `abap.Move` until typed structures (next decision).
+  - *The arithmetic as built (2026-12-09), for `i`, `int8` and `f`:* each operation is a Go function on the native
+    value of its calculation type (`runtime/go/abap/arith.go`): `abap.AddI(a, b int32) int32` and the other binary
+    operators for `i`, `int8` (`int64`) and `f` (`float64`), `abap.UnaryI(abap.FnAbs, x)` for `-` and the numeric and
+    floating point functions, `abap.IpowI(base, n)`; an exception panics. `abap.Calculate` calls the same functions
+    for these calculation types, so the rules are written once. The compiler finds the calculation type from the
+    types of the operands and the result field; where it is `i`, `int8` or `f` and every operand has its type at
+    build time, it emits the calls, each operand converted by its cell, and moves the result into the field by the
+    cell of the calculation type (`abap.ResultInt8I` and `abap.ResultFInt8` for the two results that do not go
+    through a cell). `x = x + 1` becomes `v_x = abap.AddI(v_x, int32(1))`. An operand that is a subfield, a function
+    or a CASE result and a result field that is a component or a subfield keep `abap.Calculate` for now.
+  - *round( ), rescale( ), nmax( ) and nmin( ) as built (2026-12-10):* `nmax( )` and `nmin( )` are a function per
+    calculation type on the arguments calculated in the order written (`abap.NmaxI`, `abap.NminDecfloat34`, ...,
+    and `Nmax` and `Nmin` of `abap.PCalc`), which pick the argument as `abap.Calculate` does; in a `p` calculation
+    the bound of the result is the largest bound of the arguments. `round( )` and `rescale( )` make the calculation
+    decfloat34 and are `abap.RoundDecfloat34(x, mode, precision, n)` and `abap.RescaleDecfloat34`, the arguments in
+    the order the generic path takes them: `val`, then `mode` checked by `abap.RoundingMode` (`abap.RoundHalfUp`
+    without one), then `dec` or `prec`. `mode`, `dec` and `prec` are converted by the cell into `i` when they are a
+    data object and calculated for an `i` result field otherwise.
+  - *The arithmetic as built (2026-12-09), for `p` and `decfloat34`:* `decfloat34` calculates on `abap.Decimal`, the
+    exact decimal of the generic path, in `math/big`, with a function per operation (`abap.AddDecfloat34`,
+    `abap.UnaryDecfloat34`, `abap.PowerDecfloat34`, `abap.IpowDecfloat34`); what goes is the expression tree, its scan
+    and the dispatch on the operand types. `p` calculates on `abap.PInterim`, an interim result of at most 128 bits
+    without allocation ([p_arithmetic.md](p_arithmetic.md)). A `p` calculation restarts with 63 digits once an
+    interim result needs more than 31 before the point, which is a property of the whole expression, so it is
+    emitted as a function: `abap.CalculateP(func(pc abap.PCalc) abap.PInterim { return pc.Add(...) })` runs it with
+    31 digits and, on that restart, again with 63; its operands are data objects and literals only, so reading them
+    twice changes nothing. Where the types of the operands prove that no interim result can need more than 31 digits
+    before the point, the compiler calls the methods of `abap.P31` directly instead, without the function and the
+    restart. Each operand goes in through `abap.IntOperand`, `abap.PackedOperand` or `abap.TextOperand` (`p`),
+    `abap.IntOperandDecfloat34`, `abap.DecfloatOperand` or `abap.FOperandDecfloat34` (`decfloat34`), after the cell
+    into `i` or `decfloat34` where the generic path converts too, and the result into its field by a result cell
+    (`abap.ResultP<target>`, `abap.ResultDecfloat34<target>`), which the generic path calls as well. `x = x / 3` into
+    a `p LENGTH 8 DECIMALS 2` becomes `abap.To(&v_x).Set(abap.ResultPP(abap.P31.Divide(abap.PackedOperand(v_x, 2),
+    abap.IntOperand(int64(int32(3)))), abap.TypeP(8, 2)))`.
   - *Same results on both paths:* every test case of the rule tables (the TSV files) is run against `abap.Convert`,
     `abap.Calculate` and `abap.Compare`, and end to end against compiled code with static operands; the two must
     agree, including the exception and the value a target is left with after it.

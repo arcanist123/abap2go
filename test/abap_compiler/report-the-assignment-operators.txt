@@ -15,10 +15,10 @@ func main() {
 		v_c := abap.Initial(abap.TypeC(4)).(string)
 		_ = v_c
 		func() {
-			abap.Compute(&v_i, abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1))), abap.TypeI)
-			abap.Compute(&v_i, abap.Binary(abap.OpSubtract, abap.Operand(abap.TypeI, v_i), abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeI, int32(2)), abap.Operand(abap.TypeI, v_i))), abap.TypeI)
-			abap.Compute(&v_p, abap.Binary(abap.OpMultiply, abap.Operand(abap.TypeP(8, 2), v_p), abap.Binary(abap.OpAdd, abap.Operand(abap.TypeI, v_i), abap.Operand(abap.TypeI, int32(1)))), abap.TypeP(8, 2))
-			abap.Compute(&v_p, abap.Binary(abap.OpDivide, abap.Operand(abap.TypeP(8, 2), v_p), abap.Operand(abap.TypeI, int32(3))), abap.TypeP(8, 2))
+			v_i = abap.AddI(v_i, int32(1))
+			v_i = abap.SubtractI(v_i, abap.MultiplyI(int32(2), v_i))
+			abap.To(&v_p).Set(abap.ResultPP(abap.P31.Multiply(abap.PackedOperand(v_p, 2), abap.P31.Add(abap.IntOperand(int64(v_i)), abap.IntOperand(int64(int32(1))))), abap.TypeP(8, 2)))
+			abap.To(&v_p).Set(abap.ResultPP(abap.P31.Divide(abap.PackedOperand(v_p, 2), abap.IntOperand(int64(int32(3)))), abap.TypeP(8, 2)))
 			sub1T, sub1 := abap.Substring(abap.TypeC(4), v_c, int32(1), int32(2), true)
 			_, _ = sub1T, sub1
 			abap.ComputeTo(func(r string) { v_c = abap.Overwrite(abap.TypeC(4), v_c, int32(1), r) }, abap.Binary(abap.OpAdd, abap.Operand(sub1T, sub1), abap.Operand(abap.TypeI, int32(5))), sub1T)

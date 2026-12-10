@@ -7,7 +7,6 @@ package abap
 // type they have at run time, so static and generic expressions go through the same rules.
 
 import (
-	"cmp"
 	"fmt"
 	"math"
 	"math/big"
@@ -93,64 +92,64 @@ func Binary(op Op, l, r Expr) Expr {
 }
 
 // Negate is - x.
-func Negate(x Expr) Expr { return unary{fn: fnNegate, x: x} }
+func Negate(x Expr) Expr { return unary{fn: FnNegate, x: x} }
 
 // Abs is abs( x ).
-func Abs(x Expr) Expr { return unary{fn: fnAbs, x: x} }
+func Abs(x Expr) Expr { return unary{fn: FnAbs, x: x} }
 
 // Sign is sign( x ): -1, 0 or 1.
-func Sign(x Expr) Expr { return unary{fn: fnSign, x: x} }
+func Sign(x Expr) Expr { return unary{fn: FnSign, x: x} }
 
 // Ceil is ceil( x ), the smallest integer that is not below x.
-func Ceil(x Expr) Expr { return unary{fn: fnCeil, x: x} }
+func Ceil(x Expr) Expr { return unary{fn: FnCeil, x: x} }
 
 // Floor is floor( x ), the largest integer that is not above x.
-func Floor(x Expr) Expr { return unary{fn: fnFloor, x: x} }
+func Floor(x Expr) Expr { return unary{fn: FnFloor, x: x} }
 
 // Trunc is trunc( x ), the integer part of x.
-func Trunc(x Expr) Expr { return unary{fn: fnTrunc, x: x} }
+func Trunc(x Expr) Expr { return unary{fn: FnTrunc, x: x} }
 
 // Frac is frac( x ), the decimal places of x.
-func Frac(x Expr) Expr { return unary{fn: fnFrac, x: x} }
+func Frac(x Expr) Expr { return unary{fn: FnFrac, x: x} }
 
 // Sqrt is sqrt( x ), a floating point function.
-func Sqrt(x Expr) Expr { return unary{fn: fnSqrt, x: x} }
+func Sqrt(x Expr) Expr { return unary{fn: FnSqrt, x: x} }
 
 // Exp is exp( x ), a floating point function.
-func Exp(x Expr) Expr { return unary{fn: fnExp, x: x} }
+func Exp(x Expr) Expr { return unary{fn: FnExp, x: x} }
 
 // Log is log( x ), the natural logarithm, a floating point function.
-func Log(x Expr) Expr { return unary{fn: fnLog, x: x} }
+func Log(x Expr) Expr { return unary{fn: FnLog, x: x} }
 
 // Log10 is log10( x ), the logarithm to base 10, a floating point function.
-func Log10(x Expr) Expr { return unary{fn: fnLog10, x: x} }
+func Log10(x Expr) Expr { return unary{fn: FnLog10, x: x} }
 
 // Sin is sin( x ), a floating point function without decfloat34.
-func Sin(x Expr) Expr { return unary{fn: fnSin, x: x} }
+func Sin(x Expr) Expr { return unary{fn: FnSin, x: x} }
 
 // Cos is cos( x ), a floating point function without decfloat34.
-func Cos(x Expr) Expr { return unary{fn: fnCos, x: x} }
+func Cos(x Expr) Expr { return unary{fn: FnCos, x: x} }
 
 // Tan is tan( x ), a floating point function without decfloat34.
-func Tan(x Expr) Expr { return unary{fn: fnTan, x: x} }
+func Tan(x Expr) Expr { return unary{fn: FnTan, x: x} }
 
 // Asin is asin( x ), a floating point function without decfloat34.
-func Asin(x Expr) Expr { return unary{fn: fnAsin, x: x} }
+func Asin(x Expr) Expr { return unary{fn: FnAsin, x: x} }
 
 // Acos is acos( x ), a floating point function without decfloat34.
-func Acos(x Expr) Expr { return unary{fn: fnAcos, x: x} }
+func Acos(x Expr) Expr { return unary{fn: FnAcos, x: x} }
 
 // Atan is atan( x ), a floating point function without decfloat34.
-func Atan(x Expr) Expr { return unary{fn: fnAtan, x: x} }
+func Atan(x Expr) Expr { return unary{fn: FnAtan, x: x} }
 
 // Sinh is sinh( x ), a floating point function without decfloat34.
-func Sinh(x Expr) Expr { return unary{fn: fnSinh, x: x} }
+func Sinh(x Expr) Expr { return unary{fn: FnSinh, x: x} }
 
 // Cosh is cosh( x ), a floating point function without decfloat34.
-func Cosh(x Expr) Expr { return unary{fn: fnCosh, x: x} }
+func Cosh(x Expr) Expr { return unary{fn: FnCosh, x: x} }
 
 // Tanh is tanh( x ), a floating point function without decfloat34.
-func Tanh(x Expr) Expr { return unary{fn: fnTanh, x: x} }
+func Tanh(x Expr) Expr { return unary{fn: FnTanh, x: x} }
 
 // Ipow is ipow( base = base exp = exp ). The exponent does not count for the calculation type; it is calculated on
 // its own and converted to i.
@@ -295,10 +294,12 @@ func (s *scanState) declared() Type {
 	return TypeDecfloat34
 }
 
-// num is a value in the calculation type: i and int8 in i, f in f, p and decfloat34 in d.
+// num is a value in the calculation type: i and int8 in i, f in f, p in p and decfloat34 in d. evaluate gives the
+// result of a p calculation in d as well.
 type num struct {
 	i int64
 	f float64
+	p PInterim
 	d decimal
 }
 
@@ -320,6 +321,9 @@ func evaluate(e Expr, ct CalcType) (num, error) {
 	for {
 		n, err, retry := c.run(e)
 		if !retry {
+			if ct == CalcP && err == nil {
+				n.d = n.p.dec()
+			}
 			return n, err
 		}
 		c.digits = 63
@@ -352,26 +356,20 @@ func moveResult(ct CalcType, n num, dst Type) (any, error) {
 	case CalcI:
 		return fromInteger(n.i, false, dst)
 	case CalcInt8:
-		if dst.Kind == KindI && (n.i < math.MinInt32 || n.i > math.MaxInt32) {
-			// unlike the conversion of an int8 data object, which leaves the lower four bytes, an i result field
-			// keeps its value; b and s are left with their lower bytes as by the conversion
-			return nil, errOverflow
+		if dst.Kind == KindI {
+			// b and s are left with their lower bytes as by the conversion
+			return boxed(ResultInt8I(n.i))
 		}
 		return fromInteger(n.i, true, dst)
 	case CalcF:
-		if dst.Kind == KindInt8 && !isSpecialFloat(n.f) {
-			// unlike the conversion of an f data object (its 17-digit form), the exact value, rounded
-			v, ok := exactFloat(n.f).int64()
-			if !ok {
-				return nil, errOverflow
-			}
-			return v, nil
+		if dst.Kind == KindInt8 {
+			return boxed(ResultFInt8(n.f))
 		}
 		return fromFloat(n.f, dst)
 	case CalcDecfloat34:
 		return fromDecfloat(n.d, dst)
 	}
-	return pResult(n.d, dst)
+	return pResult(n.p, dst)
 }
 
 // numericDecimal is the exact value of a numeric data object.
@@ -423,12 +421,12 @@ func (o operand) eval(c *calc) num {
 				raise(err)
 			}
 		}
-		if f, ok := o.v.(float64); ok && o.t.Kind == KindF && f == 0 && math.Signbit(f) {
-			d.neg = true // an f operand keeps the sign of a zero in the calculation, unlike the move of the data object
+		if o.t.Kind == KindF {
+			d = fZeroSign(o.v.(float64), d)
 		}
 		return num{d: d}
 	}
-	return num{d: pOperand(o.t, o.v)}
+	return num{p: pOperand(o.t, o.v)}
 }
 
 func mustConvert(src Type, v any, dst Type) any {
@@ -441,24 +439,29 @@ func mustConvert(src Type, v any, dst Type) any {
 
 // pOperand is an operand of a p calculation as an exact decimal with its scale: text read as a number, d and t as
 // their day and second counts, x and xstring as an i.
-func pOperand(t Type, v any) decimal {
+func pOperand(t Type, v any) PInterim {
 	switch t.Kind {
 	case KindC, KindN, KindString:
-		d, ok := parseNumber(ToUTF8(v.(string)), false)
-		if !ok {
-			raise(errNoNumber)
-		}
-		d, err := pText(d)
-		if err != nil {
-			raise(err)
-		}
-		return d
+		return TextOperand(v.(string))
 	case KindP:
-		return v.(Packed).decimal(t.Decimals)
+		return PackedOperand(v.(Packed), t.Decimals)
 	case KindInt8:
-		return decimalFromInt64(v.(int64))
+		return IntOperand(v.(int64))
 	}
-	return decimalFromInt64(int64(mustConvert(t, v, TypeI).(int32)))
+	return IntOperand(int64(mustConvert(t, v, TypeI).(int32)))
+}
+
+// textOperand is a text operand of a p calculation: the number it holds.
+func textOperand(v string) decimal {
+	d, ok := parseNumber(ToUTF8(v), false)
+	if !ok {
+		raise(errNoNumber)
+	}
+	d, err := pText(d)
+	if err != nil {
+		raise(err)
+	}
+	return d
 }
 
 // pText is the number of a text operand in a p calculation: 31 digits in all, the digits before the point counting
@@ -489,15 +492,7 @@ func (b binary) scan(s *scanState) { b.l.scan(s); b.r.scan(s) }
 
 func (b binary) eval(c *calc) num {
 	x, y := b.l.eval(c), b.r.eval(c)
-	switch c.ct {
-	case CalcI, CalcInt8:
-		return num{i: c.intOp(b.op, x.i, y.i)}
-	case CalcF:
-		return num{f: c.floatOp(b.op, x.f, y.f)}
-	case CalcDecfloat34:
-		return num{d: c.dfOp(b.op, x.d, y.d)}
-	}
-	return num{d: c.pOp(b.op, x.d, y.d)}
+	return c.op(b.op, x, y)
 }
 
 type power struct{ l, r Expr }
@@ -509,82 +504,82 @@ func (p power) eval(c *calc) num {
 	if c.ct == CalcDecfloat34 {
 		return num{d: c.dfPow(x.d, y.d)}
 	}
-	return num{f: c.floatPow(x.f, y.f)}
+	return num{f: floatPow(x.f, y.f)}
 }
 
-type unaryFn uint8
+type Func uint8
 
 const (
-	fnNegate unaryFn = iota + 1
-	fnAbs
-	fnSqrt
-	fnExp
-	fnLog
-	fnSign
-	fnCeil
-	fnFloor
-	fnTrunc
-	fnFrac
-	fnLog10
-	// the floating point functions without decfloat34, from fnSin on
-	fnSin
-	fnCos
-	fnTan
-	fnAsin
-	fnAcos
-	fnAtan
-	fnSinh
-	fnCosh
-	fnTanh
+	FnNegate Func = iota + 1
+	FnAbs
+	FnSqrt
+	FnExp
+	FnLog
+	FnSign
+	FnCeil
+	FnFloor
+	FnTrunc
+	FnFrac
+	FnLog10
+	// the floating point functions without decfloat34, from FnSin on
+	FnSin
+	FnCos
+	FnTan
+	FnAsin
+	FnAcos
+	FnAtan
+	FnSinh
+	FnCosh
+	FnTanh
 )
 
 // floating is true for a floating point function, which makes the calculation type f.
-func (fn unaryFn) floating() bool { return fn == fnSqrt || fn == fnExp || fn == fnLog || fn >= fnLog10 }
+func (fn Func) floating() bool { return fn == FnSqrt || fn == FnExp || fn == FnLog || fn >= FnLog10 }
 
 // binaryOnly is true for a floating point function that has no decfloat34 form.
-func (fn unaryFn) binaryOnly() bool { return fn >= fnSin }
+func (fn Func) binaryOnly() bool { return fn >= FnSin }
 
 // floatFunction is a floating point function of a finite f: its result, an infinity where it overflows and NaN
 // where x is outside its definition range.
-func floatFunction(fn unaryFn, x float64) float64 {
+func floatFunction(fn Func, x float64) float64 {
 	switch fn {
-	case fnSqrt:
+	case FnSqrt:
 		if x < 0 {
 			return math.NaN()
 		}
 		return math.Sqrt(x)
-	case fnExp:
+	case FnExp:
 		return libmExp(x)
-	case fnLog, fnLog10:
+	case FnLog, FnLog10:
 		if x <= 0 {
 			return math.NaN()
 		}
-		if fn == fnLog {
+		if fn == FnLog {
 			return libmLog(x)
 		}
 		return libmLog10(x)
-	case fnSin:
+	case FnSin:
 		return crSin(x)
-	case fnCos:
+	case FnCos:
 		return crCos(x)
-	case fnTan:
+	case FnTan:
 		return crTan(x)
-	case fnAsin:
+	case FnAsin:
 		return crAsin(x)
-	case fnAcos:
+	case FnAcos:
 		return crAcos(x)
-	case fnAtan:
+	case FnAtan:
 		return crAtan(x)
-	case fnSinh:
+	case FnSinh:
 		return libmSinh(x)
-	case fnCosh:
+	case FnCosh:
 		return libmCosh(x)
 	}
 	return libmTanh(x)
 }
 
 type unary struct {
-	fn unaryFn
+	fn Func
 	x  Expr
 }
 
@@ -598,93 +593,75 @@ func (u unary) scan(s *scanState) {
 func (u unary) eval(c *calc) num {
 	x := u.x.eval(c)
 	switch c.ct {
-	case CalcI, CalcInt8:
-		switch u.fn {
-		case fnSign:
-			return num{i: int64(cmp.Compare(x.i, 0))}
-		case fnCeil, fnFloor, fnTrunc:
-			return x
-		case fnFrac:
-			return num{}
-		case fnAbs:
-			if x.i >= 0 {
-				return x
-			}
-		}
-		return num{i: c.intOp(OpSubtract, 0, x.i)}
+	case CalcI:
+		return num{i: int64(UnaryI(u.fn, int32(x.i)))}
+	case CalcInt8:
+		return num{i: UnaryInt8(u.fn, x.i)}
 	case CalcF:
-		if isSpecialFloat(x.f) {
-			return num{f: floatSpecialUnary(u.fn, x.f)}
-		}
-		switch u.fn {
-		case fnNegate:
-			return num{f: 0 - x.f}
-		case fnAbs:
-			return num{f: math.Abs(x.f)}
-		case fnSign, fnCeil, fnFloor, fnTrunc, fnFrac:
-			return num{f: floatPart(u.fn, x.f)}
-		}
-		r := floatFunction(u.fn, x.f)
-		switch {
-		case math.IsNaN(r):
-			raise(errArgOutOfDomain)
-		case math.IsInf(r, 0):
+		return num{f: UnaryF(u.fn, x.f)}
+	case CalcDecfloat34:
+		return num{d: c.dfUnary(u.fn, x.d)}
+	}
+	return num{p: c.pcalc().Unary(u.fn, x.p)}
+}
+
+// dfUnary is - x or a numeric or floating point function of x in a decfloat34 calculation.
+func (c *calc) dfUnary(fn Func, x decimal) decimal {
+	if fn.binaryOnly() {
+		raise(errUnsupportedFunction) // only a generic operand or result field gets here; else a syntax error
+	}
+	if x.special() {
+		return dfSpecialUnary(fn, x)
+	}
+	switch fn {
+	case FnNegate:
+		return x.negated()
+	case FnAbs:
+		return x.abs()
+	case FnSign:
+		return signDecimal(x)
+	case FnCeil, FnFloor:
+		return dfCeilFloor(fn, x)
+	case FnTrunc:
+		return dfTrunc(x)
+	case FnFrac:
+		return fracDecimal(x)
+	case FnExp:
+		r, ok := dfExp(x)
+		if !ok {
 			raise(errArithmeticOverflow)
 		}
-		return num{f: r}
-	case CalcDecfloat34:
-		if u.fn.binaryOnly() {
-			raise(errUnsupportedFunction) // only a generic operand or result field gets here; else a syntax error
+		return r
+	case FnLog, FnLog10:
+		if x.neg || x.isZero() {
+			raise(errArgOutOfDomain)
 		}
-		if x.d.special() {
-			return num{d: dfSpecialUnary(u.fn, x.d)}
+		if fn == FnLog {
+			return dfLn(x)
 		}
-		switch u.fn {
-		case fnNegate:
-			return num{d: x.d.negated()}
-		case fnAbs:
-			return num{d: x.d.abs()}
-		case fnSign:
-			return num{d: signDecimal(x.d)}
-		case fnCeil, fnFloor:
-			return num{d: dfCeilFloor(u.fn, x.d)}
-		case fnTrunc:
-			return num{d: dfTrunc(x.d)}
-		case fnFrac:
-			return num{d: fracDecimal(x.d)}
-		case fnExp:
-			r, ok := dfExp(x.d)
-			if !ok {
-				raise(errArithmeticOverflow)
-			}
-			return num{d: r}
-		case fnLog, fnLog10:
-			if x.d.neg || x.d.isZero() {
-				raise(errArgOutOfDomain)
-			}
-			if u.fn == fnLog {
-				return num{d: dfLn(x.d)}
-			}
-			return num{d: dfLog10(x.d)}
-		}
-		return num{d: c.dfSqrt(x.d)}
+		return dfLog10(x)
 	}
-	switch u.fn {
-	case fnAbs:
-		return num{d: x.d.abs()}
-	case fnSign:
-		return num{d: signDecimal(x.d)}
-	case fnCeil, fnFloor, fnTrunc:
-		r := roundInteger(u.fn, x.d)
+	return c.dfSqrt(x)
+}
+
+// pUnary is - x, abs( ), sign( ), ceil( ), floor( ), trunc( ) or frac( ) in a p calculation.
+func (c *calc) pUnary(fn Func, x decimal) decimal {
+	switch fn {
+	case FnAbs:
+		return x.abs()
+	case FnSign:
+		return signDecimal(x)
+	case FnCeil, FnFloor, FnTrunc:
+		r := roundInteger(fn, x)
 		r.neg = r.neg && r.coef.Sign() != 0 // a zero of p is positive
-		return num{d: c.pFit(r)}
-	case fnFrac:
-		return num{d: fracDecimal(x.d)} // with the decimals of x, also when it is zero
+		return c.pFit(r)
+	case FnFrac:
+		return fracDecimal(x) // with the decimals of x, also when it is zero
 	}
-	if x.d.isZero() {
-		return num{d: x.d.abs()} // - a of a zero keeps its decimals
+	if x.isZero() {
+		return x.abs() // - a of a zero keeps its decimals
 	}
-	return num{d: c.pFit(x.d.negated())}
+	return c.pFit(x.negated())
 }
 
 type ipow struct{ base, exp Expr }
@@ -695,55 +672,49 @@ func (p ipow) eval(c *calc) num {
 	base := p.base.eval(c)
 	// The exponent is converted to i first, whatever the base: an f infinity or NaN raises CX_SY_CONVERSION_OVERFLOW,
 	// a decimal floating point special value CX_SY_CONVERSION_NO_NUMBER.
-	n := int64(integerArgument(p.exp))
+	exp := integerArgument(p.exp)
+	switch c.ct {
+	case CalcI:
+		return num{i: int64(IpowI(int32(base.i), exp))}
+	case CalcInt8:
+		return num{i: IpowInt8(base.i, exp)}
+	case CalcF:
+		return num{f: IpowF(base.f, exp)}
+	case CalcP:
+		return num{p: c.pcalc().Ipow(base.p, exp)}
+	}
+	return num{d: c.dfIpow(base.d, exp)}
+}
+
+// dfIpow is ipow( base = base exp = n ) in a decfloat34 calculation: multiplied out, a negative n as 1 divided by
+// the power.
+func (c *calc) dfIpow(base decimal, exp int32) decimal {
+	n := int64(exp)
 	if n == 0 {
-		return c.one()
+		return decimalFromInt64(1)
 	}
-	switch {
-	case c.ct == CalcF && isSpecialFloat(base.f):
-		if math.IsNaN(base.f) {
-			return base
-		}
+	if base.special() {
+		return dfSpecialBase(base, n)
+	}
+	if n < 0 && base.isZero() {
 		raise(errArithmeticOverflow)
-	case c.ct == CalcDecfloat34 && base.d.special():
-		return num{d: dfSpecialBase(base.d, n)}
-	}
-	if n < 0 && c.isZero(base) {
-		raise(errArithmeticOverflow)
-	}
-	if c.ct == CalcP && base.d.isZero() {
-		return base // with its decimals: ipow( 0.00, 2 ) is 0.00
 	}
 	k := n
 	if k < 0 {
 		k = -k
 	}
 	v := base
-	if c.settled(base) {
-		v = c.settledPower(base, k)
-	} else if c.ct == CalcP {
-		// square and multiply from a 1 without decimals, which decides the scale of the power (pProduct):
-		// ipow( 2.00, 1 ) is 1 * 2.00 = 2.000, ipow( 2.00, 3 ) is 2.000 * 4.000 = 8.0
-		v = c.one()
-		for sq := base; ; {
-			if k&1 == 1 {
-				v = c.op(OpMultiply, v, sq)
-			}
-			if k >>= 1; k == 0 {
-				break
-			}
-			sq = c.op(OpMultiply, sq, sq)
-		}
-	} else {
-		for i := int64(1); i < k; i++ {
-			v = c.op(OpMultiply, v, base)
-		}
+	for i := int64(1); i < k; i++ {
+		v = c.dfOp(OpMultiply, v, base)
 	}
 	if n < 0 {
-		v = c.op(OpDivide, c.one(), v)
+		v = c.dfOp(OpDivide, decimalFromInt64(1), v)
 	}
 	return v
 }
+
+// pcalc is the p calculation of c in its precision.
+func (c *calc) pcalc() PCalc { return PCalc{digits: c.digits} }
 
 // integerArgument is an argument of a function that expects an i, such as the exponent of ipow( ): calculated on its
 // own, as for an i result field.
@@ -767,111 +738,18 @@ func integerArgument(e Expr) int32 {
 func (c *calc) op(op Op, x, y num) num {
 	switch c.ct {
 	case CalcI, CalcInt8:
-		return num{i: c.intOp(op, x.i, y.i)}
+		return num{i: intOp(c.ct, op, x.i, y.i)}
 	case CalcF:
-		return num{f: c.floatOp(op, x.f, y.f)}
+		return num{f: floatOp(op, x.f, y.f)}
 	case CalcDecfloat34:
 		return num{d: c.dfOp(op, x.d, y.d)}
 	}
-	return num{d: c.pOp(op, x.d, y.d)}
-}
-
-func (c *calc) one() num {
-	switch c.ct {
-	case CalcI, CalcInt8:
-		return num{i: 1}
-	case CalcF:
-		return num{f: 1}
-	}
-	return num{d: decimalFromInt64(1)}
-}
-
-func (c *calc) isZero(x num) bool {
-	switch c.ct {
-	case CalcI, CalcInt8:
-		return x.i == 0
-	case CalcF:
-		return x.f == 0
-	}
-	return x.d.isZero()
-}
-
-// settled reports that the power of base is known without multiplying: base is 0, 1 or -1 in an integer
-// calculation (the loop would otherwise run up to 2^31 times).
-func (c *calc) settled(base num) bool {
-	if c.ct != CalcI && c.ct != CalcInt8 {
-		return false
-	}
-	return base.i == 0 || base.i == 1 || base.i == -1
-}
-
-func (c *calc) settledPower(base num, k int64) num {
-	if base.i == -1 && k%2 == 1 {
-		return num{i: -1}
-	}
-	if base.i == 0 {
-		return num{i: 0}
-	}
-	return num{i: 1}
-}
-
-// --- i and int8
-
-func (c *calc) intRange() (lo, hi int64) {
-	if c.ct == CalcI {
-		return math.MinInt32, math.MaxInt32
-	}
-	return math.MinInt64, math.MaxInt64
-}
-
-func (c *calc) intOp(op Op, a, b int64) int64 {
-	switch op {
-	case OpDivide, OpDiv, OpMod:
-		if a == 0 {
-			return 0
-		}
-		if b == 0 {
-			raise(errZerodivide)
-		}
-	}
-	x, y := big.NewInt(a), big.NewInt(b)
-	r := new(big.Int)
-	switch op {
-	case OpAdd:
-		r.Add(x, y)
-	case OpSubtract:
-		r.Sub(x, y)
-	case OpMultiply:
-		r.Mul(x, y)
-	case OpDivide:
-		q, m := new(big.Int).QuoRem(x, y, new(big.Int))
-		if m.Sign() != 0 {
-			if new(big.Int).Lsh(new(big.Int).Abs(m), 1).Cmp(new(big.Int).Abs(y)) >= 0 {
-				if (a < 0) != (b < 0) {
-					q.Sub(q, bigOne)
-				} else {
-					q.Add(q, bigOne)
-				}
-			}
-		}
-		r = q
-	case OpDiv:
-		r.Div(x, y)
-	case OpMod:
-		r.Mod(x, y)
-	default:
-		panic(fmt.Sprintf("abap: operator %d in an integer calculation", op))
-	}
-	lo, hi := c.intRange()
-	if !r.IsInt64() || r.Int64() < lo || r.Int64() > hi {
-		raise(errArithmeticOverflow)
-	}
-	return r.Int64()
+	return num{p: c.pcalc().op(op, x.p, y.p)}
 }
 
 // --- f
 
-func (c *calc) floatOp(op Op, a, b float64) float64 {
+func floatOp(op Op, a, b float64) float64 {
 	if isSpecialFloat(a) || isSpecialFloat(b) {
 		if op == OpDivide || op == OpDiv || op == OpMod {
 			if a == 0 {
@@ -934,7 +812,7 @@ func euclidQuotient(q, b float64) float64 {
 	return math.Ceil(q)
 }
 
-func (c *calc) floatPow(a, b float64) float64 {
+func floatPow(a, b float64) float64 {
 	if isSpecialFloat(a) || isSpecialFloat(b) {
 		return floatSpecialPow(a, b)
 	}
@@ -1039,18 +917,40 @@ func integral(d decimal) decimal {
 // pResult moves the result of a p calculation into its result field. A result that does not fit raises
 // CX_SY_ARITHMETIC_OVERFLOW instead of the conversion's CX_SY_CONVERSION_OVERFLOW; c and string get their own
 // text (pToC, pToString).
-func pResult(d decimal, dst Type) (any, error) {
+func pResult(d PInterim, dst Type) (any, error) {
 	switch dst.Kind {
-	case KindString:
-		return textOf(pToString(d))
 	case KindC:
-		return textOf(pToC(d, dst.Length))
+		return boxed(ResultPC(d, dst))
+	case KindN:
+		return boxed(ResultPN(d, dst))
+	case KindD:
+		return boxed(ResultPD(d, dst))
+	case KindT:
+		return boxed(ResultPT(d, dst))
+	case KindString:
+		return boxed(ResultPString(d, dst))
+	case KindX:
+		return boxed(ResultPX(d, dst))
+	case KindXString:
+		return boxed(ResultPXString(d, dst))
+	case KindI:
+		return boxed(ResultPI(d, dst))
+	case KindInt8:
+		return boxed(ResultPInt8(d, dst))
+	case KindB:
+		return boxed(ResultPB(d, dst))
+	case KindS:
+		return boxed(ResultPS(d, dst))
+	case KindP:
+		return boxed(ResultPP(d, dst))
+	case KindF:
+		return boxed(ResultPF(d, dst))
+	case KindDecfloat16:
+		return boxed(ResultPDecfloat16(d, dst))
+	case KindDecfloat34:
+		return boxed(ResultPDecfloat34(d, dst))
 	}
-	r, err := fromPacked(d, dst)
-	if err == errOverflow {
-		err = errArithmeticOverflow
-	}
-	return r, err
+	panic(fmt.Sprintf("abap: no conversion to %v", dst))
 }
 
 // textOf is a text result in UTF-8 as ABAP text.
@@ -1097,10 +997,10 @@ func pRounded(d decimal) (decimal, error) {
 
 // pToString is a p result in a string: rounded to the decimals it keeps, with its scale and the sign character after
 // it.
-func pToString(d decimal) (any, error) {
+func pToString(d decimal) (string, error) {
 	d, err := pRounded(d)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	return numberToString(d), nil
 }
@@ -1110,10 +1010,10 @@ func pToString(d decimal) (any, error) {
 // A result with more decimals than a text keeps is first rounded to the decimals the field can show at all (n - 2),
 // and loses its sign if that gives zero. If no decimals are left and it still does not fit, the field gets * and
 // the end of the number.
-func pToC(d decimal, n int) (any, error) {
+func pToC(d decimal, n int) (string, error) {
 	limit, err := pTextLimit(d)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if -d.exp > limit {
 		d = d.roundAway(-min(limit, max(0, n-2)))

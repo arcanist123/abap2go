@@ -69,9 +69,12 @@ func Overwrite(t Type, v string, off int32, sub string) string {
 
 // Strlen is strlen( v ) for v of the character-like type t, as an operand of type i: the number of characters,
 // without the trailing blanks of a flat field (c, n, d, t), with those of a string.
-func Strlen(t Type, v string) Expr {
+func Strlen(t Type, v string) Expr { return Operand(TypeI, StrlenOf(t, v)) }
+
+// StrlenOf is the value of strlen( v ).
+func StrlenOf(t Type, v string) int32 {
 	if t.Kind != KindString {
 		v = textTrimRight(v, " ")
 	}
-	return Operand(TypeI, int32(textLen(v)))
+	return int32(textLen(v))
 }

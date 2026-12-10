@@ -14,7 +14,7 @@ func main() {
 		_ = v_c
 		func() {
 			session.Try(func() string {
-				abap.Compute(&v_i, abap.Binary(abap.OpDivide, abap.Operand(abap.TypeI, int32(1)), abap.Operand(abap.TypeI, v_i)), abap.TypeI)
+				v_i = abap.DivideI(int32(1), v_i)
 				return ""
 			}, [][]string{{"CX_SY_ZERODIVIDE"}}, func(k int, x *abap.Exception) string {
 				switch k {

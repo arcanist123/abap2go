@@ -71,19 +71,19 @@ func floatSpecialPow(a, b float64) float64 {
 }
 
 // floatSpecialUnary is - a or a numeric function of an f special value. None of them overflows.
-func floatSpecialUnary(fn unaryFn, a float64) float64 {
+func floatSpecialUnary(fn Func, a float64) float64 {
 	switch fn {
-	case fnNegate:
+	case FnNegate:
 		if math.IsNaN(a) {
 			return a
 		}
 		return -a
-	case fnAbs:
+	case FnAbs:
 		if math.IsNaN(a) {
 			return floatPosNaN
 		}
 		return math.Inf(1)
-	case fnSign:
+	case FnSign:
 		switch {
 		case math.IsNaN(a):
 			return 0
@@ -91,38 +91,38 @@ func floatSpecialUnary(fn unaryFn, a float64) float64 {
 			return -1
 		}
 		return 1
-	case fnCeil, fnFloor, fnTrunc:
+	case FnCeil, FnFloor, FnTrunc:
 		return a
-	case fnFrac:
+	case FnFrac:
 		if math.IsNaN(a) {
 			return a
 		}
 		return math.Copysign(0, a)
-	case fnExp:
+	case FnExp:
 		if math.IsInf(a, -1) {
 			return 0
 		}
 		return a
-	case fnSin, fnCos, fnTan: // also for a NaN
+	case FnSin, FnCos, FnTan: // also for a NaN
 		raise(errArgOutOfDomain)
-	case fnAsin, fnAcos:
+	case FnAsin, FnAcos:
 		if math.IsInf(a, 0) {
 			raise(errArgOutOfDomain)
 		}
 		return a
-	case fnAtan:
+	case FnAtan:
 		if math.IsInf(a, 0) {
 			return math.Copysign(math.Pi/2, a)
 		}
 		return a
-	case fnSinh:
+	case FnSinh:
 		return a
-	case fnCosh:
+	case FnCosh:
 		if math.IsNaN(a) {
 			return a
 		}
 		return math.Inf(1)
-	case fnTanh:
+	case FnTanh:
 		if math.IsInf(a, 0) {
 			return math.Copysign(1, a)
 		}
@@ -233,22 +233,22 @@ func dfSpecialPow(a, b decimal) decimal {
 }
 
 // dfSpecialUnary is - a or a numeric function of a decimal floating point special value.
-func dfSpecialUnary(fn unaryFn, a decimal) decimal {
+func dfSpecialUnary(fn Func, a decimal) decimal {
 	switch fn {
-	case fnNegate:
+	case FnNegate:
 		return a.negated()
-	case fnAbs:
+	case FnAbs:
 		return a.abs()
-	case fnSign:
+	case FnSign:
 		return decimal{neg: a.neg, coef: big.NewInt(1)}
-	case fnCeil, fnFloor, fnTrunc:
+	case FnCeil, FnFloor, FnTrunc:
 		return a
-	case fnFrac:
+	case FnFrac:
 		if a.isInf() {
 			return specialDecimal(formNaN, false)
 		}
 		return a
-	case fnExp:
+	case FnExp:
 		if a.isInf() && a.neg {
 			return decimal{coef: zeroCoef()}
 		}

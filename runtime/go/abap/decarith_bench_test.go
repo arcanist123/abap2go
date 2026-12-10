@@ -87,3 +87,46 @@ func BenchmarkPCalculate(b *testing.B) {
 		})
 	}
 }
+
+var benchPacked Packed
+
+// BenchmarkPStatic is a statement r = e. as compiled code with static operands runs it (docs/p_arithmetic.md), into a
+// result field of type p LENGTH 16 DECIMALS 2: through abap.CalculateP, and as abap.P31 where the types prove that no
+// interim result needs more than 31 digits before the point.
+func BenchmarkPStatic(b *testing.B) {
+	operand := func(v string) Packed {
+		x, err := cellValue(TypeP(8, 2), v)
+		if err != nil {
+			b.Fatal(err)
+		}
+		return x.(Packed)
+	}
+	x, y := operand("123.45"), operand("1.19")
+	to := TypeP(16, 2)
+	for _, bc := range []struct {
+		name string
+		e    func(PCalc) PInterim
+	}{
+		{"r=a", func(PCalc) PInterim { return PackedOperand(x, 2) }},
+		{"a+b", func(pc PCalc) PInterim { return pc.Add(PackedOperand(x, 2), PackedOperand(y, 2)) }},
+		{"a*b", func(pc PCalc) PInterim { return pc.Multiply(PackedOperand(x, 2), PackedOperand(y, 2)) }},
+		{"a/3", func(pc PCalc) PInterim { return pc.Divide(PackedOperand(x, 2), IntOperand(3)) }},
+		{"a/7", func(pc PCalc) PInterim { return pc.Divide(PackedOperand(x, 2), IntOperand(7)) }},
+		{"a*119/100", func(pc PCalc) PInterim {
+			return pc.Divide(pc.Multiply(PackedOperand(x, 2), IntOperand(119)), IntOperand(100))
+		}},
+	} {
+		b.Run(bc.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				benchPacked = Must(ResultPP(CalculateP(bc.e), to))
+			}
+		})
+		b.Run(bc.name+"/P31", func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				benchPacked = Must(ResultPP(bc.e(P31), to))
+			}
+		})
+	}
+}
