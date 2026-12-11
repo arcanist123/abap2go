@@ -19,6 +19,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! (IRSubstring in src/ir.ts): base the variable, offset and sub_length an i literal or a variable, 0 when not
     "! given. Its type is that of the subfield, with the length known at build time: the length of base when it is
     "! not; the runtime gives the real one (abap.Substring), which also checks the bounds.
+    "! A structure text is a flat structure whose components are all c, n, d or t, at any depth, taken as a field of
+    "! type c of its length (kind structure_text, type c, length that of the structure) where a statement on character
+    "! strings takes a character-like operand (docs/spec/functions.md, "Structures as character-like operands"): base
+    "! the variable or component of the structure. It reads as the characters of the components joined, and a value
+    "! written to it is cut at the lengths of the components, without a conversion.
     "! A component is base-name of the structure variable base: component its position in the structure, from 1, its
     "! type that of the component, name the whole name base-name.
     "! table: of a table, its row of the tables.

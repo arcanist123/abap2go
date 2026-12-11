@@ -278,19 +278,22 @@ and the ABAP compiler.
    `FREE` (2026-12-11): specified as `CLEAR` on a structure and its components, tables included
    ([spec/tables.md](spec/tables.md), "Structures"), compiled as `CLEAR` is; its 9 cells in `structure.tsv` run end
    to end with the rest (72).
-   Next, flat character-like structures as operands: a flat structure whose components are all `c`, `n`, `d` or `t`
+   Flat character-like structures as operands: a flat structure whose components are all `c`, `n`, `d` or `t`
    (at any depth) is taken as a field of type `c` of its length in almost every position that takes a character-like
    data object, and it is part of the generic type `clike` (keyword documentation, `abendata_objects_structure` and
    `abenoperand_type`). Not in string expressions (`&&`, string templates), not as a named argument of a string
    function (`find( val = … )`) nor as the argument of one with a single unnamed parameter (`to_upper( )`,
-   `condense( )`), and not where `csequence` or a generic `c` is expected. The lowering refuses a structure in these
-   positions today: each statement checks its operands against a list of elementary types. The emitter has both
-   halves already, from the comparisons: `fragment_text` reads the structure as a `c`, `structure_from_text` writes a
-   `c` back. The work, each part specified, with its cells (`structure_operand.tsv`), on the generic path and
-   compiled:
-   1. the statements on character strings, the structure as source, separator, pattern or target: `CONCATENATE`
-      (also `LINES OF … INTO`, `SEPARATED BY`, `RESPECTING BLANKS`), `SPLIT` (also `INTO TABLE`), `CONDENSE`,
-      `TRANSLATE`, `OVERLAY … ONLY`, `SHIFT`, `FIND` and `REPLACE` (also `REGEX`, `SECTION`), `CLEAR … WITH`, `SEARCH`
+   `condense( )`), and not where `csequence` or a generic `c` is expected. The work, each part specified, with its
+   cells (`structure_operand.tsv`), on the generic path and compiled:
+   1. [x] the statements on character strings (2026-12-11): specified ([spec/functions.md](spec/functions.md),
+      "Structures as character-like operands"), 56 cells in `structure_operand.tsv`, run on the generic path
+      (`abap.CharStructText`, `abap.CharStructFrom`) and compiled, all end to end. `CONCATENATE` (`SEPARATED BY`,
+      `RESPECTING BLANKS`), `SPLIT`, `CONDENSE`, `TRANSLATE`, `OVERLAY … ONLY`, `SHIFT`, `FIND`, `REPLACE` (also
+      `SECTION`) and `CLEAR … WITH` take the structure as source, separator, pattern, mask or target: the lowering
+      takes it as a whole there and, in character mode, as a source of kind `structure_text`, a `c` of its length,
+      read as the components joined and written back cut at them. Not here, as the statements are not compiled at
+      all yet: `SEARCH`, `FIND … REGEX`, and the table forms `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of
+      other than strings (step 10)
    2. the string comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP`, the structure on either side
    3. `strlen( )` and `numofchar( )` of the structure
    4. a `clike` formal parameter, `IMPORTING` and `CHANGING`, with the structure as actual parameter

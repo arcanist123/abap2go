@@ -62,11 +62,8 @@ func structShorter(a, b Type) bool {
 // field put into a structure of its type as a move puts it there.
 func compareStructField(ts Type, s Struct, tf Type, f any) (int, error) {
 	if isCharStruct(ts) {
-		frag := fragment{class: fragChar, leaves: structLeaves(ts, nil, nil)}
-		for _, l := range frag.leaves {
-			frag.length += l.t.textLength()
-		}
-		return Compare(TypeC(frag.length), fragmentText(s, frag), tf, f)
+		tc, text := CharStructText(ts, s)
+		return Compare(tc, text, tf, f)
 	}
 	r, err := fieldToStruct(tf, f, ts)
 	if err != nil {

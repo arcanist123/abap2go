@@ -6,7 +6,7 @@ takes, the type and value of its result, its exceptions and what else it sets. T
 source; where it leaves a case open, the expected behaviour is worked out from its rules for the neighbouring cases
 and from experience, and decided as "Documentation enforced behaviour" in [aot_for_abap.md](../aot_for_abap.md) says.
 
-Specified so far: [the call of a built-in function](#calling-a-built-in-function), [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits), [bit expressions](#bit-expressions), [time stamps](#time-stamps), [`CLEAR … WITH val`](#clear--with-val).
+Specified so far: [the call of a built-in function](#calling-a-built-in-function), [case mapping](#case-mapping), [lengths and character order](#lengths-and-character-order), [parts and rearrangements](#parts-and-rearrangements), [moving and exchanging characters](#moving-and-exchanging-characters), [joining and splitting](#joining-and-splitting), [search and replace](#search-and-replace), [escaping](#escaping), [bits](#bits), [bit expressions](#bit-expressions), [time stamps](#time-stamps), [`CLEAR … WITH val`](#clear--with-val), [structures as character-like operands](#structures-as-character-like-operands).
 
 ## Calling a built-in function
 
@@ -1164,7 +1164,7 @@ It runs on the generic path (`runtime/go/abap/clear_test.go`) and end to end (`t
 | `val` | a data object, a subfield or a functional method call of type `c`, `n`, `d`, `t` or `string`; in byte mode of type `x` or `xstring` | its first and only character or byte, trailing blanks included |
 
 - Without `MODE`, `IN CHARACTER MODE` applies.
-- A `dobj` or `val` of the other kind, a numeric one or a structure, a `val` of a static length other than 1 (`'ab'`, a
+- A `dobj` or `val` of the other kind, a numeric one or a structure that is not flat and character-like, a `val` of a static length other than 1 (`'ab'`, a
   `c` of length 2, a `d`) and a built-in function as `val` (`to_upper( … )`) are expected to be syntax errors. A
   `string` or `xstring` has no static length, so a string literal such as `` `ab` `` is not.
 
@@ -1193,3 +1193,52 @@ turns out to be the whole field included, and `WITH` fills the field or the subf
 syntax errors above are reported by the syntax check (`src/check/string_operands.ts`). Every cell of
 `clear_statement.tsv` (417) passes end to end; `test/clear.test.ts` runs the forms, literals and the runtime errors.
 `CLEAR … WITH NULL` and the other obsolete forms are outside the milestone.
+
+## Structures as character-like operands
+
+A flat structure whose components are all of type `c`, `n`, `d` or `t`, at any depth, is a flat character-like structure
+(`abendata_objects_structure`). Per the keyword documentation (`abenoperand_type`, `abenstring_processing_operands`) it
+can stand in almost every operand position that takes a character-like data object, and is then taken as a field of
+type `c` of its length. This section specifies that for the statements on character strings; the other positions
+(the string comparison operators, `strlen( )` and `numofchar( )`, `clike` parameters, `WRITE`, `MESSAGE`, `DESCRIBE
+FIELD` and substring access) follow as steps of their own ([compiler_roadmap.md](../compiler_roadmap.md), milestone 2,
+step 3).
+
+### Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 56 | `CONCATENATE`, `SPLIT`, `CONDENSE`, `TRANSLATE` (`TO UPPER CASE`, `TO LOWER CASE`, `USING`), `OVERLAY`, `SHIFT`, `FIND`, `REPLACE` (also `SECTION`) and `CLEAR … WITH`, with a structure as the data object, the source, the separator, the pattern, the mask, the replacement and the targets; structures with `n`, `d` and `t` components, a nested structure, a structured component of a structure that is not character-like itself, and the target among the operands |
+
+The cells declare their types with `#type` lines ([milestone2_plan.md](../milestone2_plan.md), "The cells, by file").
+They run on the generic path (`runtime/go/abap/structure_operand_test.go`) and end to end (`test/cells/`). The
+expected column lists the data objects it names, a structure as `{value ...}`, and `sy-subrc` where the statement
+sets it.
+
+### Operands
+
+- In each of these statements, in character mode, a flat character-like structure is valid wherever a character-like
+  data object is: as a source, a separator, a pattern, a mask or a replacement, and as a data object the statement
+  changes or a target it writes. A structured component (`s-sub`) that is flat and character-like is taken the same
+  way, also where the structure around it is not.
+- The structure is a field of type `c` whose length is the sum of the lengths of its components (8 for a `d`, 6 for a
+  `t`), holding their characters one after the other. Every rule of the statement for a `c` field holds for it: the
+  trailing blanks of the last components are dropped where a `c` operand loses them (the operands of `CONCATENATE`
+  without `RESPECTING BLANKS`, the text of `SPLIT`, the pattern and the replacement of `FIND` and `REPLACE`), and kept
+  where a `c` keeps them (a separator, a mask, the data object of `FIND` and `REPLACE`).
+- A result is written into the structure as into a `c` field of its length, padded or truncated by the rules of the
+  statement, with the same `sy-subrc`. The characters are then cut at the lengths of the components, without a
+  conversion: an `n`, `d` or `t` component takes letters and blanks as they are (`CONCATENATE 'k' 'm' INTO s` with `s`
+  of `c2` and `n2` gives `km` and two blanks).
+- `CLEAR s WITH val` fills every component with `val`; `val` may itself be such a structure of length 1.
+- In byte mode a structure is not byte-like and is a syntax error, as is a structure with a component of another
+  type (`i`, `p`, `x`, `string`, ...) in any of these positions.
+- Not specified here: `SEARCH`, which is not compiled, and the table forms (`CONCATENATE LINES OF`, `SPLIT … INTO
+  TABLE`), which come with the table forms of the string statements (step 10).
+
+### Compiler status
+
+Compiled (2026-12-11). The lowering takes a structure as a whole in the operand positions of these statements and, in
+character mode, wraps a flat character-like one in a source of kind `structure_text`, of type `c` of its length
+(`ZABAP2G_IR`). The emitter reads it as the components joined and writes a value back by cutting it at the
+components, so the statements take it as any `c` field. All 56 cells pass end to end.

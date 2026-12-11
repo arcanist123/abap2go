@@ -924,7 +924,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(name) TYPE string.
 
     "! Assigns value, a Go expression of the target's type, to a variable or a subfield of one; a subfield is
-    "! overwritten in its base (abap.Overwrite).
+    "! overwritten in its base (abap.Overwrite), a flat character-like structure taken as a c field (kind
+    "! structure_text) gets the characters of value cut at the lengths of its components.
     CLASS-METHODS assign
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 target    TYPE i
@@ -4232,6 +4233,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD operand_at.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA base TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE ty_temporary.
 
     READ TABLE ir-sources INTO source INDEX id.
@@ -4257,6 +4259,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSEIF source-kind = `truth`.
       go = condition( EXPORTING ir = ir id = source-condition CHANGING state = state ).
       go = |abap.Truth({ go })|.
+    ELSEIF source-kind = `structure_text`.
+      " a flat character-like structure as a c field of its length: the characters of its components, joined
+      READ TABLE ir-sources INTO base INDEX source-base.
+      go = fragment_text( ir = ir source = base ).
     ELSE.
       go = operand( EXPORTING source = source CHANGING state = state ).
     ENDIF.
@@ -4860,7 +4866,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           MODIFY names FROM name INDEX index.
         WHEN `substring`.
           hoist( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
-        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field`.
+        WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `structure_text`.
           " read last
         WHEN OTHERS.
           APPEND index TO waiting.
@@ -5885,6 +5891,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO base INDEX target_source-base.
     name = go_name( base ).
+    IF target_source-kind = `structure_text`.
+      " the characters of the c field cut at the lengths of the components, without a conversion
+      current = structure_from_text( ir = ir target = base text = value ).
+      go = |{ name } = { current }|.
+      RETURN.
+    ENDIF.
     current = operand( EXPORTING source = base CHANGING state = state ).
     type_value = go_type_value( base ).
     off = `0`.
