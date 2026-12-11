@@ -329,8 +329,8 @@ components behind it holding blanks and the others their initial value. Then the
 the first that differs deciding: a character-like fragment as text, its components joined, so `c3 c5` holding `abc`
 and `defgh` equals `c5 c3` holding `abcde` and `fgh`, and an `n`, `d` or `t` component in it compares by its
 characters, not by its value; a byte-like fragment by its bytes; a numeric fragment component by component by value.
-Two `p` fragments of one length and other decimals are expected to compare by their digits, as the move between them
-takes the digits (an educated guess; the documentation says nothing about it).
+Two `p` fragments of one length and other decimals compare by their digits, as the move between them takes the
+digits: 999 in a `p LENGTH 2 DECIMALS 0` equals 0.999 in a `p LENGTH 2 DECIMALS 3`, and 1 is less than 0.002.
 
 **A flat structure and an elementary field.**
 - A character-like structure is taken as a field of type `c` of its length, and compared with the field by the rules
@@ -355,8 +355,8 @@ character-like structure as the `c` of its components joined, compared with the 
 structure with the `c` field moved into its type. Not compiled yet: structures with table components (step 4) and
 internal tables. `IS INITIAL` of a structure follows.
 
-The cells are in [`testdata/structure_comparison.tsv`](../../runtime/go/abap/testdata/structure_comparison.tsv) (115:
-104 run, 11 syntax errors), in the notation of `structure_move.tsv`, with the expected result of `comparison.tsv`.
+The cells are in [`testdata/structure_comparison.tsv`](../../runtime/go/abap/testdata/structure_comparison.tsv) (121:
+110 run, 11 syntax errors), in the notation of `structure_move.tsv`, with the expected result of `comparison.tsv`.
 
 ## Predicate expressions and comparison operators
 

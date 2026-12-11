@@ -270,7 +270,7 @@ and the ABAP compiler.
    `structure_comparison.tsv`, run on the generic path (`runtime/go/abap/compare_struct.go`) and compiled: compatible
    structures by a Go function per pair of types that compares the components in order, flat structures of other types
    by that of the longer type with the shorter moved into it, a flat structure and an elementary field through a `c`;
-   all 104 valid cells run end to end. Structures with table components wait for the comparison of tables (step 4)
+   all 110 valid cells run end to end. Structures with table components wait for the comparison of tables (step 4)
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`

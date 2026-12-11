@@ -47,6 +47,10 @@
 #type x2i {a:x2 i:i}
 #type p8s {a:p8.0}
 #type p4s {a:p4.0}
+#type p0 {a:p2.0}
+#type p3 {a:p2.3}
+#type cp0 {c:c1 a:p2.0}
+#type cp3i {c:c1 a:p2.3 x:i}
 ck	{[abc] 1 [X]}	ck	{[abc] 1 [X]}	=
 ck	{[abc] 1 [X]}	ck	{[abd] 0 [ ]}	<
 ck	{[abc] 2 [ ]}	ck	{[abc] 1 [X]}	>
@@ -151,6 +155,12 @@ c4i	{[a] 0}	c1	[a]	=
 c4i	{[ab] -1}	c1	[a]	>
 c2	[ab]	c4i	{[ab] 7}	<
 c4	[abcd]	c4i	{[abcc] 9}	>
+p0	{999}	p3	{0.999}	=
+p0	{1}	p3	{0.5}	<
+p0	{1}	p3	{0.002}	<
+p0	{-5}	p3	{0.004}	<
+cp0	{[x] 7}	cp3i	{[x] 0.007 0}	=
+cp0	{[x] 7}	cp3i	{[x] 0.007 1}	<
 c1x1	{[a] 00}	c1c1	{[a] [a]}	SYNTAX
 c1i	{[a] 1}	ci	{[a] 1}	SYNTAX
 ii8	{1 2}	iii	{1 2 0}	SYNTAX
