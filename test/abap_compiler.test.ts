@@ -235,6 +235,13 @@ for (const [name, source, refused] of [
     "IF x = y.", "ENDIF.", "IF x-s < y-s OR z <> w.", "ENDIF.", "IF z = c AND c >= z.", "ENDIF.",
     "IF v = i OR i < v OR v = x-s-b.", "ENDIF.", "IF z < u AND u > w.", "ENDIF.", "IF z BETWEEN w AND y-s.", "ENDIF.",
   ].join("\n"), false],
+  ["IS INITIAL of structures", [
+    "REPORT zprobe.", "TYPES tab TYPE STANDARD TABLE OF i WITH EMPTY KEY.",
+    "TYPES: BEGIN OF t1, b TYPE c LENGTH 2, a TYPE i, p TYPE p LENGTH 8 DECIMALS 2, f TYPE f, END OF t1.",
+    "TYPES: BEGIN OF t2, s TYPE t1, k TYPE string, d TYPE decfloat34, n TYPE n LENGTH 3, t TYPE tab, END OF t2.",
+    "DATA x TYPE t2.", "DATA z TYPE t1.",
+    "IF x IS INITIAL.", "ENDIF.", "IF x-s IS NOT INITIAL OR NOT z IS INITIAL.", "ENDIF.",
+  ].join("\n"), false],
   ["tables, moves between them and CLEAR, also as components", [
     "REPORT zprobe.", "TYPES tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
     "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",

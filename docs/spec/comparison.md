@@ -353,10 +353,21 @@ function per pair of types that compares their components in order and calls tha
 of other types by the function of the longer type, the shorter structure moved into it as a move does; a
 character-like structure as the `c` of its components joined, compared with the field by `abap.MustCompare`; any other
 structure with the `c` field moved into its type. Not compiled yet: structures with table components (step 4) and
-internal tables. `IS INITIAL` of a structure follows.
+internal tables.
 
 The cells are in [`testdata/structure_comparison.tsv`](../../runtime/go/abap/testdata/structure_comparison.tsv) (121:
 110 run, 11 syntax errors), in the notation of `structure_move.tsv`, with the expected result of `comparison.tsv`.
+
+**`IS INITIAL` of a structure** (2026-12-11), after the keyword documentation pages *rel_exp - IS INITIAL* and
+*initial value*: a structure is initial when every component holds the initial value of its type, by the rules of
+*IS INITIAL* below, nested structures in turn and a table component when it has no rows. ABAP is expected to check each
+component by its type, not the bytes of the structure, so a `decfloat34` component holding `-0`, `0.00` or `0E+10`
+leaves the structure initial, while an `n`, `d` or `t` component of blanks, an `xstring` holding a byte 00 or a table
+holding one initial row does not. `IS NOT INITIAL` is its negation. Compiled code checks a structured type by a Go
+function of its own that checks the components in order and calls that of a nested structure. `IS INITIAL` of an
+internal table comes with step 4. The cells are in
+[`testdata/structure_initial.tsv`](../../runtime/go/abap/testdata/structure_initial.tsv) (52, all run): flat, nested
+and deep structures, components of every elementary type and of table types.
 
 ## Predicate expressions and comparison operators
 
@@ -378,6 +389,7 @@ does not.
 | `x` | bytes 00 only | |
 | `xstring` | length 0 | an `xstring` holding one byte 00 |
 | `utclong` | the initial value | `0001-01-01 00:00:00` |
+| structure | every component initial ("Structures" above) | a component that is not |
 
 **The operand** is an extended functional operand position: a data object, a subfield, a literal, a built-in function
 such as `abs`, `sign`, `ceil`, `floor`, `trunc`, `frac`, `sqrt`, `exp`, `strlen`, `xstrlen`, `numofchar`, `lines`,
@@ -556,7 +568,7 @@ program, while the same error in an arithmetic expression is a catchable excepti
 
 - **Not covered yet**: the predicate expressions `IS ASSIGNED`, `IS BOUND`, `IS SUPPLIED` and `IS INSTANCE OF`, the
   predicate functions, comparisons of string and bit expressions, enumerated types, structures as operands of the
-  string operators and `IS INITIAL` of them, internal tables (also `IS INITIAL` of them), reference variables, and the
+  string operators, internal tables (also `IS INITIAL` of them), reference variables, and the
   places that compare without an `IF`: `READ TABLE … WITH KEY`, table keys, `SORT` (with `AS TEXT`),
   `DELETE ADJACENT DUPLICATES`, `COLLECT`.
 - **Values the grid has no cells for**: `c` with lengths beyond 40, `p` with more than 3 decimals against text, and

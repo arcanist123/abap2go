@@ -3071,14 +3071,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSEIF lines( sources ) = 1 AND initial = abap_true.
       READ TABLE sources INTO left INDEX 1.
       condition-kind = `initial`.
-      condition-left = comparand( EXPORTING dump = dump statement = statement node = left
-                                  CHANGING ir = ir context = context ).
+      condition-left = whole_comparand( EXPORTING dump = dump statement = statement node = left
+                                        CHANGING ir = ir context = context ).
       IF condition-left = 0.
         RETURN.
       ENDIF.
       READ TABLE ir-sources INTO source_row INDEX condition-left.
-      IF source_row-type = `structure` OR source_row-type = `table`.
-        message = |{ text }: IS INITIAL of a structure or a table is not compiled yet|.
+      IF source_row-type = `table`.
+        message = |{ text }: IS INITIAL of a table is not compiled yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.

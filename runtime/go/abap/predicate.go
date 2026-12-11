@@ -47,6 +47,20 @@ func IsInitial(t Type, v any) bool {
 		return d.form == formFinite && d.hi == 0 && d.lo == 0 // a zero of any sign and exponent
 	case KindUtclong:
 		return v.(Utclong) == 0
+	case KindStruct:
+		// every component initial by the rules of its type, nested structures in turn: not their bytes, so a
+		// decfloat component holding -0 or 0.00 is initial
+		s := v.(Struct)
+		for i, c := range t.Struct.Components {
+			if !IsInitial(c.Type, s[i]) {
+				return false
+			}
+		}
+		return true
+	case KindTable:
+		return v.(*Table).Len() == 0
+	case KindRef:
+		return v.(DataRef).IsInitial()
 	}
 	panic(fmt.Sprintf("abap: no initial value for %v", t))
 }

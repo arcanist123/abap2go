@@ -1,0 +1,76 @@
+# IS INITIAL of structures, see docs/spec/comparison.md, "Structures".
+# Columns: type of a, value of a, expected result of "a IS INITIAL" (T or F; "a IS NOT INITIAL" is its negation).
+# Types: the elementary types of conversion.tsv and the types the #type lines declare (a structure as
+# {component:type ...}, nested structures in place; a table as <kind key row>, as in move_corresponding.tsv). Values:
+# an elementary value as the conversion table writes a source (text in [], a c, n, d or t holding exactly the
+# characters given, padded with blanks, any other type the text converted to it, x and xstring as hex digits), a
+# structure as {value value ...}, a table as <row row ...>. The operand has a static type.
+#type cn {a:c3 b:n3}
+#type dt {d:d t:t}
+#type num {a:i b:int8 c:b d:s}
+#type pf {p:p8.2 f:f}
+#type df {d:decfloat34 e:decfloat16}
+#type xx {x:x2 y:xstring}
+#type ds {k:string n:i}
+#type nest {a:c1 s:{b:i c:n2} d:c1}
+#type deep {a:c1 s:{k:string t:{u:i}}}
+#type ul {u:utclong}
+#type r1 {a:c2 b:i}
+#type t1 <std empty r1>
+#type ts <sorted unique:a r1>
+#type ti <std empty i>
+#type dtab {k:c2 t:t1}
+#type dsort {t:ts n:i}
+#type dint {s:{t:ti}}
+cn	{[] [000]}	T
+cn	{[   ] [000]}	T
+cn	{[a] [000]}	F
+cn	{[  a] [000]}	F
+cn	{[] [001]}	F
+cn	{[] []}	F
+cn	{[] [00]}	F
+dt	{[00000000] [000000]}	T
+dt	{[] [000000]}	F
+dt	{[00000000] []}	F
+dt	{[20240229] [000000]}	F
+num	{[0] [0] [0] [0]}	T
+num	{[1] [0] [0] [0]}	F
+num	{[0] [4294967296] [0] [0]}	F
+num	{[0] [0] [255] [0]}	F
+num	{[0] [0] [0] [-1]}	F
+pf	{[0] [0]}	T
+pf	{[-0] [0]}	T
+pf	{[0.01] [0]}	F
+pf	{[0] [-0]}	T
+pf	{[0] [1E-320]}	F
+df	{[0] [0]}	T
+df	{[-0] [0]}	T
+df	{[0.00] [0]}	T
+df	{[0] [0E+10]}	T
+df	{[0] [-0.0]}	T
+df	{[1E-6176] [0]}	F
+xx	{[0000] []}	T
+xx	{[] []}	T
+xx	{[0001] []}	F
+xx	{[0000] [00]}	F
+ds	{[] [0]}	T
+ds	{[ ] [0]}	F
+ds	{[] [7]}	F
+nest	{[] {[0] [00]} []}	T
+nest	{[] {[0] [01]} []}	F
+nest	{[] {[1] [00]} []}	F
+nest	{[] {[0] []} []}	F
+nest	{[x] {[0] [00]} []}	F
+nest	{[] {[0] [00]} [x]}	F
+deep	{[] {[] {[0]}}}	T
+deep	{[] {[a] {[0]}}}	F
+deep	{[] {[] {[3]}}}	F
+ul	{[]}	T
+ul	{[0001-01-01 00:00:00]}	F
+dtab	{[] <>}	T
+dtab	{[] <{[] [0]}>}	F
+dtab	{[ab] <>}	F
+dsort	{<> [0]}	T
+dsort	{<{[] [0]}> [0]}	F
+dint	{{<>}}	T
+dint	{{<[0]>}}	F
