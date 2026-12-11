@@ -294,7 +294,11 @@ and the ABAP compiler.
       read as the components joined and written back cut at them. Not here, as the statements are not compiled at
       all yet: `SEARCH`, `FIND … REGEX`, and the table forms `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of
       other than strings (step 10)
-   2. the string comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP`, the structure on either side
+   2. [x] the string comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP`, the structure on either side
+      (2026-12-11): specified ([spec/functions.md](spec/functions.md), "Structures as character-like operands"), 22
+      more cells in `structure_operand.tsv` (78), run on the generic path (`abap.Operate` on the structure as a `c`
+      field) and compiled, all end to end: the lowering takes both operands as a whole and wraps a flat
+      character-like structure as a source of kind `structure_text`, as in 1.
    3. `strlen( )` and `numofchar( )` of the structure
    4. a `clike` formal parameter, `IMPORTING` and `CHANGING`, with the structure as actual parameter
    5. `WRITE` and `WRITE … TO`, the structure as source and as target, `MESSAGE` with the structure as text, and

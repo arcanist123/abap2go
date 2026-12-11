@@ -1199,21 +1199,22 @@ syntax errors above are reported by the syntax check (`src/check/string_operands
 A flat structure whose components are all of type `c`, `n`, `d` or `t`, at any depth, is a flat character-like structure
 (`abendata_objects_structure`). Per the keyword documentation (`abenoperand_type`, `abenstring_processing_operands`) it
 can stand in almost every operand position that takes a character-like data object, and is then taken as a field of
-type `c` of its length. This section specifies that for the statements on character strings; the other positions
-(the string comparison operators, `strlen( )` and `numofchar( )`, `clike` parameters, `WRITE`, `MESSAGE`, `DESCRIBE
-FIELD` and substring access) follow as steps of their own ([compiler_roadmap.md](../compiler_roadmap.md), milestone 2,
-step 3).
+type `c` of its length. This section specifies that for the statements on character strings and for the string
+comparison operators; the other positions (`strlen( )` and `numofchar( )`, `clike` parameters, `WRITE`, `MESSAGE`,
+`DESCRIBE FIELD` and substring access) follow as steps of their own ([compiler_roadmap.md](../compiler_roadmap.md),
+milestone 2, step 3).
 
 ### Test cases
 
 | File | Cells | Covers |
 |---|---|---|
-| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 56 | `CONCATENATE`, `SPLIT`, `CONDENSE`, `TRANSLATE` (`TO UPPER CASE`, `TO LOWER CASE`, `USING`), `OVERLAY`, `SHIFT`, `FIND`, `REPLACE` (also `SECTION`) and `CLEAR … WITH`, with a structure as the data object, the source, the separator, the pattern, the mask, the replacement and the targets; structures with `n`, `d` and `t` components, a nested structure, a structured component of a structure that is not character-like itself, and the target among the operands |
+| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 78 | `CONCATENATE`, `SPLIT`, `CONDENSE`, `TRANSLATE` (`TO UPPER CASE`, `TO LOWER CASE`, `USING`), `OVERLAY`, `SHIFT`, `FIND`, `REPLACE` (also `SECTION`) and `CLEAR … WITH`, with a structure as the data object, the source, the separator, the pattern, the mask, the replacement and the targets; structures with `n`, `d` and `t` components, a nested structure, a structured component of a structure that is not character-like itself, and the target among the operands; the comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP` with a structure on the left, on the right or on both sides, trailing blanks of the last components, and a pattern with `*` and `#` |
 
 The cells declare their types with `#type` lines ([milestone2_plan.md](../milestone2_plan.md), "The cells, by file").
 They run on the generic path (`runtime/go/abap/structure_operand_test.go`) and end to end (`test/cells/`). The
 expected column lists the data objects it names, a structure as `{value ...}`, and `sy-subrc` where the statement
-sets it.
+sets it; for a comparison, written without a period and evaluated as the condition of `IF`, it is `T` or `F` and
+`sy-fdpos`.
 
 ### Operands
 
@@ -1233,6 +1234,12 @@ sets it.
 - `CLEAR s WITH val` fills every component with `val`; `val` may itself be such a structure of length 1.
 - In byte mode a structure is not byte-like and is a syntax error, as is a structure with a component of another
   type (`i`, `p`, `x`, `string`, ...) in any of these positions.
+- The comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP` and `NP` take the structure on either side, or
+  on both, as that `c` field, by the rules of [comparison.md](comparison.md), "The operators for character-like
+  operands": `CO`, `CN`, `CA` and `NA` see all its characters, the trailing blanks of the last components included;
+  as the right operand of `CS` and `NS` and as a pattern it loses its trailing blanks; on the left of `CP` blanks may
+  remain behind what the pattern matched. `sy-fdpos` counts the characters of the field (`p NA 'x'` with `p` of a `d`
+  and a `t` gives 14).
 - Not specified here: `SEARCH`, which is not compiled, and the table forms (`CONCATENATE LINES OF`, `SPLIT … INTO
   TABLE`), which come with the table forms of the string statements (step 10).
 
@@ -1241,4 +1248,5 @@ sets it.
 Compiled (2026-12-11). The lowering takes a structure as a whole in the operand positions of these statements and, in
 character mode, wraps a flat character-like one in a source of kind `structure_text`, of type `c` of its length
 (`ZABAP2G_IR`). The emitter reads it as the components joined and writes a value back by cutting it at the
-components, so the statements take it as any `c` field. All 56 cells pass end to end.
+components, so the statements take it as any `c` field. The string comparison operators take both operands as a
+whole and wrap them the same way (2026-12-11). All 78 cells pass end to end.

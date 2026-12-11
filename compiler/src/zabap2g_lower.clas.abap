@@ -3245,8 +3245,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA b TYPE i.
 
     id = 0.
-    a = comparand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
-    b = comparand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
+    IF op = `CO` OR op = `CN` OR op = `CA` OR op = `NA` OR op = `CS` OR op = `NS` OR op = `CP` OR op = `NP`.
+      " a flat character-like structure on either side is a c field of its length (docs/spec/comparison.md, "The
+      " operators for character-like operands")
+      a = whole_comparand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
+      b = whole_comparand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
+      a = character_view( EXPORTING id = a CHANGING ir = ir ).
+      b = character_view( EXPORTING id = b CHANGING ir = ir ).
+    ELSE.
+      a = comparand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
+      b = comparand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
+    ENDIF.
     IF a = 0 OR b = 0.
       RETURN.
     ENDIF.

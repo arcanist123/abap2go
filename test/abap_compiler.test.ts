@@ -328,6 +328,13 @@ for (const [name, source, refused] of [
     "SHIFT x UP TO c.", "SHIFT x BY n PLACES.", "FIND x IN c MATCH COUNT n.", "REPLACE c IN x WITH y-s.",
     "REPLACE SECTION OFFSET 1 OF x WITH c.", "CLEAR x WITH 'a'.",
   ].join("\n"), false],
+  ["flat character-like structures as operands of the string comparison operators", [
+    "REPORT zprobe.", "TYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE n LENGTH 2, END OF t1.",
+    "TYPES: BEGIN OF t2, k TYPE i, s TYPE t1, END OF t2.", "DATA x TYPE t1.", "DATA y TYPE t2.",
+    "DATA c TYPE c LENGTH 4.", "DATA b TYPE abap_bool.",
+    "IF x CO c.", "ENDIF.", "IF c CN x.", "ENDIF.", "IF x CA y-s.", "ENDIF.", "WHILE y-s NA x.", "ENDWHILE.",
+    "IF x CS 'a'.", "ENDIF.", "b = xsdbool( c NS x ).", "IF x CP '*1'.", "ENDIF.", "IF y-s NP c.", "ENDIF.",
+  ].join("\n"), false],
   ["CLEAR with an addition and of a subfield",
     "REPORT zprobe.\nDATA c TYPE c LENGTH 3.\nDATA x TYPE xstring.\nDATA b TYPE x LENGTH 1.\nDATA o TYPE i.\nCLEAR c WITH 'a'.\nCLEAR c+1(1).\nCLEAR c+o(1) WITH `b` IN CHARACTER MODE.\nCLEAR x WITH b IN BYTE MODE.", false],
   ["a move to a component", "REPORT zprobe.\nDATA: BEGIN OF s, a TYPE i, END OF s.\ns-a = 1.", true],
