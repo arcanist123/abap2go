@@ -17,9 +17,11 @@ ends the program for a block; that comes with the secondary keys.
 |---|---|---|
 | [`itab_insert.tsv`](../../runtime/go/abap/testdata/itab_insert.tsv) | 132 | `APPEND` and `INSERT` of a work area, an expression, `INITIAL LINE` and `LINES OF` with `FROM`, `TO` and `STEP`, into standard tables with an empty and the default key, sorted tables with a unique and a non-unique key and hashed tables; `APPEND … SORTED BY`; `INSERT` by the key and by the line number: rows in order, out of order, equal keys, duplicates, conversions of the row and their errors, indexes of 0, -1 and beyond the last row, empty blocks, a table appended or inserted into itself, a table of tables, and `sy-subrc` and `sy-tabix` afterwards |
 | [`itab_collect.tsv`](../../runtime/go/abap/testdata/itab_collect.tsv) | 85 | `COLLECT` into standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key and hashed tables: a new key at the start, in the middle and at the end, an existing key, the first of several rows of a key, keys that differ in case or in a trailing blank of a `string`, a key of numeric components, rows of every numeric type and a nested structure, sums at the limits of each type and beyond them, a sum that overflows behind and in front of another component, literals and constructor expressions as the work area, the syntax errors of non-numeric components and of incompatible work areas, and `sy-subrc` and `sy-tabix` afterwards |
+| [`itab_read.tsv`](../../runtime/go/abap/testdata/itab_read.tsv) | 231 | `READ TABLE` by `INDEX` (0, -1, beyond the last row, an expression), `FROM wa`, `WITH TABLE KEY` and `WITH KEY`, with and without `BINARY SEARCH`, on standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key of one and of two components and hashed tables: the first, a middle and the last row, an empty table, duplicates, keys that differ in case or in a trailing blank, operands converted to the component (also to `n`, `decfloat34`, `f`, and errors), arithmetic expressions, components of nested structures and subfields, free keys that give the primary key, a part of it and more, `BINARY SEARCH` on sorted and on unsorted rows, `INTO` a converted work area, `COMPARING` and `TRANSPORTING` in every form, `TRANSPORTING NO FIELDS`, the syntax errors of the forms, and `sy-subrc` and `sy-tabix` afterwards |
 
-The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`); end to end they
-wait for the compiler to compile these statements (`test/cells/tables.ts`, `itabInsert`, `itabCollect`).
+The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`,
+`itab_read_test.go`); end to end they wait for the compiler to compile these statements (`test/cells/tables.ts`,
+`itabInsert`, `itabCollect`, `itabRead`).
 
 ## The rows of a statement
 
@@ -147,3 +149,90 @@ and abap2go keeps to it (the keyword documentation does not say what the row hol
 
 A unique secondary key that a new row would give a duplicate ends the program; that comes with the secondary keys.
 The additions `ASSIGNING` and `REFERENCE INTO` come with step 5.
+
+## READ TABLE
+
+`READ TABLE itab result { INDEX idx | FROM wa | WITH TABLE KEY … | WITH KEY … [BINARY SEARCH] }` (keyword
+documentation, `abapread_table`, `abapread_table_index`, `abapread_table_key`, `abapread_table_free`,
+`abapread_table_outdesc`, `abapread_table_transport_options`) searches one row, the first that fits, and takes it into a
+work area or only reports where it is. `itab` is a functional operand position: a constructor expression such as
+`VALUE t( … )` is read as a table that exists only for the statement. The order of the additions is free (`INTO wa`
+before or behind the row's specification).
+
+Not here: `ASSIGNING` and `REFERENCE INTO` (step 5), `USING KEY` and `WITH [TABLE] KEY keyname COMPONENTS` (step 7),
+components named dynamically (`(name)`), which milestone 2 leaves out, and `READ TABLE … WHERE`, which is not among the
+forms milestone 2 names.
+
+**The row's specification.**
+
+- **`INDEX idx`**: the row with line number `idx`, `idx` a numeric expression position of type `i` (`INDEX 1 - 2`,
+  `INDEX lines( t )`). An `idx` of 0 or less or beyond the last row reads no row: `sy-subrc` 4, `sy-tabix` 0. Not for a
+  hashed table, where it is a syntax error.
+- **`FROM wa`**: the values of the primary key's components in `wa`, which is compatible with the row type (another
+  data object is a syntax error), searched as `WITH TABLE KEY` searches them. A standard table with an empty primary
+  key gives its first row, or `sy-subrc` 4 and `sy-tabix` 0 where it has none. `wa` is a functional operand position
+  (`FROM VALUE r( k = 'b' )`).
+- **`WITH TABLE KEY c1 = v1 …`**: every component of the primary key once, in any order; a missing, a doubled or another
+  component is a syntax error, and so is any for an empty key. `table_line` is the component of a key that is the whole
+  row. Each operand is a general expression position: it is converted to the type of its component before the search,
+  and a conversion error ends the program with its runtime error (`CONVT_NO_NUMBER`, `CONVT_OVERFLOW`); an arithmetic
+  expression is calculated in the calculation type of its operands and the component (`7 / 2` gives 4 for an `i`
+  component). So `k = 'abcd'` finds the `c3` row `abc`, the text literal `'b '` finds the `string` row `b` but not `b `
+  (the conversion to `string` drops the trailing blank), and `'12'` and `12` find the `n3` row `012`. The values then
+  compare by value as the keys do ([tables.md](tables.md), "Table kinds and keys"): `decfloat34` 1.0 is found by
+  `'1.00'`, 0 by `'-0'`.
+- **`WITH KEY c1 = v1 … [BINARY SEARCH]`**, a free key: any components, each once (a doubled one is a syntax error), a
+  component of a nested structure (`s-a`), a whole substructure (`s = VALUE …`), `table_line`, or a subfield `c+off(len)`
+  or `c(len)` of a flat character-like component, compared as a field of its length. The operands are converted as for
+  `WITH TABLE KEY`, to the type of the component or the subfield, and compared by value: an `f` component 0 is found by
+  `'-0'`.
+
+**The search.** The first row in the order of the table whose values fit is read: in a standard table the first one
+from the top, in a sorted table the first one of an equal key, in a hashed table the only one. `sy-tabix` is its line
+number, 0 in a hashed table; `sy-subrc` is 0. Without a row:
+
+- **`INDEX`, a standard table by its key or by a free key, a hashed table**: the rows one by one from the first, or the
+  hash where the key or free key gives every component of the primary key (other components of the free key are then
+  compared on that one row). `sy-subrc` 4, `sy-tabix` 0.
+- **A sorted table by its key**, also by `FROM wa`: a binary search. `sy-subrc` 4 and `sy-tabix` the line number of the
+  first row whose key is greater, where the row would be inserted; `sy-subrc` 8 and `sy-tabix` the number of rows + 1
+  where every key is smaller, also in an empty table.
+- **A sorted table by a free key that gives an initial part of its primary key** (the first component of the key, the
+  first two, …, or all of them, in any order in the statement): a binary search by that part for its first row, then the
+  rows of that part one by one until one fits the other components of the free key too. Without a row:
+  - no row has that part: as a sorted table by its key, `sy-subrc` 4 and the line number of the first greater row, or
+    8 and the number of rows + 1;
+  - the rows of that part are just the last row of the table: `sy-subrc` 8, `sy-tabix` the number of rows + 1;
+  - otherwise `sy-subrc` 4, and `sy-tabix` the line number of the first row of that part where the part is the whole
+    key, -1 where it is a shorter part.
+
+  A free key that does not give the first key component is searched row by row, as in a standard table.
+- **`BINARY SEARCH`**, on a standard table, by the components of the free key in the order of the statement: where the
+  last row is smaller than the free key, `sy-subrc` 8 and `sy-tabix` the number of rows + 1. Otherwise the search
+  starts on the whole table and halves it at its middle row, (first + last) / 2 counted from 0: where that row is
+  smaller it goes on behind it, where it is not, in front of it, and an equal row is noted. The last equal row noted is
+  read; without one `sy-subrc` is 4 and `sy-tabix` the line number of the row in front of which the search ended. On a
+  table sorted by the free key this is the first row of the key, or where it would be inserted; on one that is not, it
+  is what the search described meets (`BINARY SEARCH` for 1 in the rows 5 4 3 2 1 ends at row 1 with `sy-subrc` 4, for
+  3 it gives 8, as the last row 1 is smaller). On a sorted table `BINARY SEARCH` is only valid with an initial part of
+  the primary key, and changes nothing; on a hashed table it is a syntax error.
+
+**The result.**
+
+- **`INTO wa`**: the row, copied where `wa` is compatible with the row type, converted by the conversion rules
+  otherwise (a row `{ab 1}` into a `c3` gives `ab`, an `i` 12 into a `c3` `12 `, a `string` into a `c3` its first three
+  characters). A conversion error ends the program with its runtime error (`CONVT_NO_NUMBER`, `CONVT_OVERFLOW`); a work
+  area that the row type does not convert to (a structure from a table of `i`, a table) is a syntax error. Without a
+  row, `wa` keeps its value.
+- **`COMPARING c1 c2 … | ALL FIELDS | NO FIELDS`**, behind `INTO wa` with `wa` compatible with the row type: the
+  components named, a subfield or a substructure among them, or all of them, compared between the row found and `wa`
+  before anything is taken. Where one differs `sy-subrc` is 2, otherwise 0; the row is taken either way. `NO FIELDS`
+  compares nothing. Without a row `sy-subrc` stays 4 or 8 and nothing is compared.
+- **`TRANSPORTING c1 c2 … | ALL FIELDS`**, behind `INTO wa` (and behind `COMPARING`) with `wa` compatible with the row
+  type: only the components named are taken, each into the same component of `wa`, a subfield `c+off(len)` into the
+  same characters of `wa`'s component; the rest of `wa` keeps its value. `ALL FIELDS` takes the whole row.
+- **`TRANSPORTING NO FIELDS`**: only `sy-subrc` and `sy-tabix`. Behind `INTO wa` (an obsolete form the syntax check
+  warns of) `wa` keeps its value.
+
+`READ TABLE` also sets `sy-tfill` to the number of rows of the table and `sy-tleng` to the length of a row, as
+`DESCRIBE TABLE` sets them ([tables.md](tables.md), "Table kinds and keys").

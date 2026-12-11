@@ -1,0 +1,270 @@
+# READ TABLE on internal tables, see docs/spec/table_statements.md. Columns: the statement; the type of t, its value;
+# the type of w, its value (empty where the statement has no w); the expected result.
+# Types and values in the notation of itab_types.tsv: the elementary types of conversion.tsv and the types the #type
+# lines declare (a structure as {component:type ...}; a table as <kind key row>), a c holding exactly the characters
+# given, a table as <row row ...> in the order the table holds its rows. An f is written as the hex digits of its
+# bits, a decfloat as d.ddd with a four-digit exponent, as conversion.tsv reads them.
+# Expected: w afterwards (where the statement has a w), then sy-subrc and sy-tabix, both 99 before the statement;
+# DUMP:<runtime error> where the program ends; SYNTAX for a statement that is a syntax error.
+#type r {k:c3 n:i}
+#type r3 {k:c3 n:i m:i}
+#type rst {k:string n:i}
+#type rn {k:n3 n:i}
+#type rd {k:c3 d:decfloat34}
+#type rf {k:c3 f:f}
+#type rnest {k:c3 s:{a:i b:c2}}
+#type rkn {k:c3 n:i v:i}
+#type ti <std empty i>
+#type tid <std default i>
+#type tis <sorted nonunique:table_line i>
+#type tiu <sorted unique:table_line i>
+#type tih <hashed unique:table_line i>
+#type tc <std empty c3>
+#type tst <std empty string>
+#type tr <std empty r>
+#type trd <std default r>
+#type trk <std nonunique:n r>
+#type trs <sorted nonunique:k r>
+#type tru <sorted unique:k r>
+#type trh <hashed unique:k r>
+#type trkn <sorted unique:k,n rkn>
+#type thkn <hashed unique:k,n rkn>
+#type tr3 <std default r3>
+#type tr3s <sorted unique:k r3>
+#type trst <sorted unique:k rst>
+#type trn <sorted unique:k rn>
+#type tdd <std default rd>
+#type tdh <hashed unique:d rd>
+#type trf <std default rf>
+#type tnest <std default rnest>
+READ TABLE t INTO w INDEX 1.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[a  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t INTO w INDEX 2.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t INTO w INDEX 3.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t INTO w INDEX 0.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t INTO w INDEX -1.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t INTO w INDEX 1.	trd	<>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t INTO w INDEX 2147483647.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t INTO w INDEX 1 - 2.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t INDEX 2 INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t INTO w INDEX 1.	trh	<{[a  ] 1}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t INDEX 2 TRANSPORTING NO FIELDS.	trd	<{[a  ] 1} {[b  ] 2}>			sy-subrc=0 sy-tabix=2
+READ TABLE t INDEX 3 TRANSPORTING NO FIELDS.	trd	<{[a  ] 1} {[b  ] 2}>			sy-subrc=4 sy-tabix=0
+READ TABLE t INTO w INDEX 2.	ti	<5 6 7>	i	0	6 sy-subrc=0 sy-tabix=2
+READ TABLE t INTO w INDEX 1.	trd	<{[ab ] 1}>	c3	[zzz]	[ab ] sy-subrc=0 sy-tabix=1
+READ TABLE t INTO w INDEX 2.	ti	<5 12>	c3	[zzz]	[12 ] sy-subrc=0 sy-tabix=2
+READ TABLE t INTO w INDEX 1.	ti	<7>	p4.1	0.0	7.0 sy-subrc=0 sy-tabix=1
+READ TABLE t INTO w INDEX 1.	tst	<[abcdef]>	c3	[zzz]	[abc] sy-subrc=0 sy-tabix=1
+READ TABLE t INTO w INDEX 1.	tc	<[abc]>	i	0	DUMP:CONVT_NO_NUMBER
+READ TABLE t INTO w INDEX 1.	tc	<[12 ]>	i	0	12 sy-subrc=0 sy-tabix=1
+READ TABLE t INTO w INDEX 1.	ti	<1000>	b	0	DUMP:CONVT_OVERFLOW
+READ TABLE t INTO w INDEX 1.	ti	<7>	r	{[x  ] 9}	SYNTAX
+READ TABLE t FROM w INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[b  ] 0}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t FROM w INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[c  ] 0}	{[c  ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t FROM w TRANSPORTING NO FIELDS.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[b  ] 0}	{[b  ] 0} sy-subrc=0 sy-tabix=2
+READ TABLE t FROM w INTO w.	tr	<{[a  ] 1} {[b  ] 2}>	r	{[b  ] 0}	{[a  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t FROM w INTO w.	tr	<>	r	{[b  ] 0}	{[b  ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t FROM w INTO w.	trk	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 2}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t FROM w INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[b  ] 0}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t FROM w INTO w.	trs	<{[a  ] 1} {[c  ] 2}>	r	{[b  ] 0}	{[b  ] 0} sy-subrc=4 sy-tabix=2
+READ TABLE t FROM w INTO w.	trs	<{[a  ] 1} {[c  ] 2}>	r	{[d  ] 0}	{[d  ] 0} sy-subrc=8 sy-tabix=3
+READ TABLE t FROM w INTO w.	trs	<{[a  ] 1} {[c  ] 2}>	r	{[0  ] 0}	{[0  ] 0} sy-subrc=4 sy-tabix=1
+READ TABLE t FROM w INTO w.	tru	<{[a  ] 1} {[c  ] 2}>	r	{[c  ] 0}	{[c  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t FROM w INTO w.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[a  ] 0}	{[a  ] 2} sy-subrc=0 sy-tabix=0
+READ TABLE t FROM w INTO w.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[b  ] 0}	{[b  ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t FROM w TRANSPORTING NO FIELDS.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[b  ] 0}	{[b  ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t FROM w INTO w.	tid	<1 2 3>	i	2	2 sy-subrc=0 sy-tabix=2
+READ TABLE t FROM w INTO w.	tis	<1 3 5>	i	4	4 sy-subrc=4 sy-tabix=3
+READ TABLE t FROM w TRANSPORTING NO FIELDS.	trd	<{[a  ] 1}>	c3	[a  ]	SYNTAX
+READ TABLE t FROM VALUE r( k = 'b' ) TRANSPORTING NO FIELDS.	trd	<{[a  ] 1} {[b  ] 2}>			sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'b' INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'c' INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY k = 'B' INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY k = 'b' INTO w.	trd	<{[b  ] 1} {[a  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[b  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY n = 2 INTO w.	trk	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'b' INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'A' INTO w.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = 'ab' INTO w.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'z' INTO w.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=8 sy-tabix=3
+READ TABLE t WITH TABLE KEY k = 'a' INTO w.	trs	<>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=8 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = 'c' INTO w.	tru	<{[a  ] 1} {[c  ] 2}>	r	{[x  ] 9}	{[c  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'a' INTO w.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[x  ] 9}	{[a  ] 2} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH TABLE KEY k = 'b' INTO w.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY k = 'b' INTO w.	trh	<>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY k = 'b' n = 2 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[b  ] 2 7} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH TABLE KEY n = 2 k = 'b' INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[b  ] 2 7} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH TABLE KEY k = 'b' n = 3 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=8 sy-tabix=4
+READ TABLE t WITH TABLE KEY k = 'b' n = 0 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'b' n = 1 INTO w.	thkn	<{[b  ] 2 7} {[b  ] 1 6}>	rkn	{[x  ] 0 0}	{[b  ] 1 6} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH TABLE KEY k = 'b' INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6}>	rkn	{[x  ] 0 0}	SYNTAX
+READ TABLE t WITH TABLE KEY k = 'b' n = 1 INTO w.	trs	<{[a  ] 1} {[b  ] 1}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t WITH TABLE KEY table_line = 2 INTO w.	tid	<1 2 3>	i	0	2 sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY table_line = 2 INTO w.	ti	<1 2 3>	i	0	SYNTAX
+READ TABLE t WITH TABLE KEY table_line = 4 INTO w.	tis	<1 3 5>	i	0	0 sy-subrc=4 sy-tabix=3
+READ TABLE t WITH TABLE KEY table_line = 3 INTO w.	tiu	<1 3 5>	i	0	3 sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY table_line = 3 INTO w.	tih	<5 1 3>	i	0	3 sy-subrc=0 sy-tabix=0
+READ TABLE t WITH TABLE KEY table_line = 6 INTO w.	tih	<5 1 3>	i	0	0 sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY k = 'abcd' INTO w.	trs	<{[abc] 1}>	r	{[x  ] 9}	{[abc] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = `b` INTO w.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'b ' INTO w.	trst	<{[b] 1} {[b ] 2}>	rst	{[x] 9}	{[b] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = `b ` INTO w.	trst	<{[b] 1} {[b ] 2}>	rst	{[x] 9}	{[b ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = '12' INTO w.	trn	<{[012] 1} {[120] 2}>	rn	{[000] 9}	{[012] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = 12 INTO w.	trn	<{[012] 1} {[120] 2}>	rn	{[000] 9}	{[012] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = 'x1' INTO w.	trn	<{[001] 1} {[120] 2}>	rn	{[000] 9}	{[001] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY n = 'abc' INTO w.	trk	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	DUMP:CONVT_NO_NUMBER
+READ TABLE t WITH TABLE KEY n = '2147483648' INTO w.	trk	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	DUMP:CONVT_OVERFLOW
+READ TABLE t WITH TABLE KEY n = 1 + 1 INTO w.	trk	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY n = 7 / 2 INTO w.	trk	<{[a  ] 3} {[b  ] 4}>	r	{[x  ] 9}	{[b  ] 4} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY n = '2' INTO w.	trk	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'b' TRANSPORTING NO FIELDS.	trs	<{[a  ] 1} {[b  ] 2}>			sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'bb' TRANSPORTING NO FIELDS.	trs	<{[a  ] 1} {[b  ] 2}>			sy-subrc=8 sy-tabix=3
+READ TABLE t WITH TABLE KEY n = 1 INTO w.	trd	<{[a  ] 1}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t WITH TABLE KEY k = 'a' k = 'a' INTO w.	trd	<{[a  ] 1}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t WITH TABLE KEY k = 'a' INTO w.	tr	<{[a  ] 1}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t WITH TABLE KEY k = 'a' INTO w.	tdd	<{[a  ] 1.0}>	rd	{[x  ] 0}	{[a  ] 1.0E+0000} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY d = '1.00' INTO w.	tdh	<{[a  ] 2} {[b  ] 1.0}>	rd	{[x  ] 0}	{[b  ] 1.0E+0000} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH TABLE KEY d = '-0' INTO w.	tdh	<{[a  ] 2} {[b  ] 0}>	rd	{[x  ] 0}	{[b  ] 0E+0000} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH TABLE KEY k = 'a' s-b = 'xy' INTO w.	tnest	<{[a  ] {1 [xy]}} {[a  ] {2 [zz]}}>	rnest	{[x  ] {0 [  ]}}	{[a  ] {1 [xy]}} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY n = 2 INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY n = 5 INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY k = 'b' INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' n = 3 INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[b  ] 3} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH KEY n = 2 INTO w.	tr	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY n = 2 INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[c  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY n = 5 INTO w.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY k = 'b' INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'bb' INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY k = 'z' INTO w.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=8 sy-tabix=3
+READ TABLE t WITH KEY k = 'b' n = 3 INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[b  ] 3} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH KEY k = 'b' n = 4 INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[b  ] 1 6} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'bb' INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[c  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY k = 'z' INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=8 sy-tabix=3
+READ TABLE t WITH KEY n = 2 INTO w.	trkn	<{[a  ] 2 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[a  ] 2 5} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY n = 3 INTO w.	trkn	<{[a  ] 2 5} {[b  ] 1 6}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY n = 1 k = 'b' INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[b  ] 1 6} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' n = 3 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7} {[c  ] 1 8}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=4
+READ TABLE t WITH KEY k = 'b' v = 7 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[b  ] 2 7} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH KEY k = 'a' INTO w.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[x  ] 9}	{[a  ] 2} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH KEY k = 'b' INTO w.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY n = 2 INTO w.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[x  ] 9}	{[a  ] 2} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH KEY n = 3 INTO w.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY k = 'b' n = 1 INTO w.	thkn	<{[b  ] 2 7} {[b  ] 1 6}>	rkn	{[x  ] 0 0}	{[b  ] 1 6} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH KEY k = 'b' INTO w.	thkn	<{[b  ] 2 7} {[b  ] 1 6}>	rkn	{[x  ] 0 0}	{[b  ] 2 7} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH KEY table_line = 3 INTO w.	ti	<1 3 3>	i	0	3 sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY table_line = 4 INTO w.	ti	<1 3 3>	i	0	0 sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY table_line = 4 INTO w.	tis	<1 3 5>	i	0	0 sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY table_line = 9 INTO w.	tis	<1 3 5>	i	0	0 sy-subrc=8 sy-tabix=4
+READ TABLE t WITH KEY s-a = 2 INTO w.	tnest	<{[a  ] {1 [xy]}} {[b  ] {2 [zz]}}>	rnest	{[x  ] {0 [  ]}}	{[b  ] {2 [zz]}} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY s = VALUE rnest-s( a = 2 b = 'zz' ) INTO w.	tnest	<{[a  ] {1 [xy]}} {[b  ] {2 [zz]}}>	rnest	{[x  ] {0 [  ]}}	{[b  ] {2 [zz]}} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k+1(1) = 'b' INTO w.	trd	<{[aa ] 1} {[ab ] 2}>	r	{[x  ] 9}	{[ab ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k(1) = 'a' INTO w.	trs	<{[a  ] 1} {[ab ] 2}>	r	{[x  ] 9}	{[a  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY k = 'a' k = 'b' INTO w.	trd	<{[a  ] 1}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t WITH KEY n = '2' INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY n = 'x' INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	DUMP:CONVT_NO_NUMBER
+READ TABLE t WITH KEY n = '2.5' INTO w.	trd	<{[a  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[b  ] 3} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'abcd' INTO w.	trd	<{[abc] 1}>	r	{[x  ] 9}	{[abc] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY d = '1.00' INTO w.	tdd	<{[a  ] 2} {[b  ] 1.0}>	rd	{[x  ] 0}	{[b  ] 1.0E+0000} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY d = '-0' INTO w.	tdd	<{[a  ] 2} {[b  ] 0}>	rd	{[x  ] 0}	{[b  ] 0E+0000} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY f = '0.1' INTO w.	trf	<{[a  ] 0.2} {[b  ] 0.1}>	rf	{[x  ] 0}	{[b  ] 3FB999999999999A} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY f = '-0' INTO w.	trf	<{[a  ] 2} {[b  ] 0}>	rf	{[x  ] 0}	{[b  ] 0000000000000000} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' TRANSPORTING NO FIELDS.	trd	<{[a  ] 1} {[b  ] 2}>			sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'x' TRANSPORTING NO FIELDS.	trd	<{[a  ] 1} {[b  ] 2}>			sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY k = 'b' BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'bb' BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY k = 'd' BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=8 sy-tabix=4
+READ TABLE t WITH KEY k = '0' BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=1
+READ TABLE t WITH KEY k = 'a' BINARY SEARCH INTO w.	trd	<>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=8 sy-tabix=1
+READ TABLE t WITH KEY k = 'b' BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[b  ] 4} {[c  ] 5}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' BINARY SEARCH INTO w.	trd	<{[b  ] 1} {[b  ] 2} {[b  ] 3} {[b  ] 4} {[b  ] 5}>	r	{[x  ] 9}	{[b  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY k = 'b' BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[a  ] 2} {[a  ] 3} {[a  ] 4} {[b  ] 5}>	r	{[x  ] 9}	{[b  ] 5} sy-subrc=0 sy-tabix=5
+READ TABLE t WITH KEY k = 'b' n = 3 BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[b  ] 4} {[c  ] 5}>	r	{[x  ] 9}	{[b  ] 3} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH KEY k = 'b' n = 9 BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[b  ] 4} {[c  ] 5}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=5
+READ TABLE t WITH KEY n = 2 BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY table_line = 4 BINARY SEARCH INTO w.	ti	<1 3 5 7>	i	0	0 sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY table_line = 7 BINARY SEARCH INTO w.	ti	<1 3 5 7>	i	0	7 sy-subrc=0 sy-tabix=4
+READ TABLE t WITH KEY k = 'b' BINARY SEARCH TRANSPORTING NO FIELDS.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'bb' BINARY SEARCH TRANSPORTING NO FIELDS.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY k = 'b' BINARY SEARCH INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'bb' BINARY SEARCH INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY n = 2 BINARY SEARCH INTO w.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t WITH KEY n = 1 BINARY SEARCH INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6}>	rkn	{[x  ] 0 0}	SYNTAX
+READ TABLE t WITH KEY k = 'a' BINARY SEARCH INTO w.	trh	<{[a  ] 1}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t WITH KEY k = 'a' BINARY SEARCH INTO w.	trd	<{[c  ] 1} {[a  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[a  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' BINARY SEARCH INTO w.	trd	<{[c  ] 1} {[a  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[b  ] 3} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH KEY k = 'c' BINARY SEARCH INTO w.	trd	<{[c  ] 1} {[a  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=8 sy-tabix=4
+READ TABLE t WITH KEY table_line = 1 BINARY SEARCH INTO w.	ti	<5 4 3 2 1>	i	0	0 sy-subrc=4 sy-tabix=1
+READ TABLE t WITH KEY table_line = 2 BINARY SEARCH INTO w.	ti	<5 4 3 2 1>	i	0	0 sy-subrc=8 sy-tabix=6
+READ TABLE t WITH KEY table_line = 3 BINARY SEARCH INTO w.	ti	<5 4 3 2 1>	i	0	0 sy-subrc=8 sy-tabix=6
+READ TABLE t WITH KEY table_line = 4 BINARY SEARCH INTO w.	ti	<5 4 3 2 1>	i	0	0 sy-subrc=8 sy-tabix=6
+READ TABLE t WITH KEY table_line = 5 BINARY SEARCH INTO w.	ti	<5 4 3 2 1>	i	0	0 sy-subrc=8 sy-tabix=6
+READ TABLE t WITH KEY table_line = 6 BINARY SEARCH INTO w.	ti	<5 4 3 2 1>	i	0	0 sy-subrc=8 sy-tabix=6
+READ TABLE t WITH KEY table_line = 0 BINARY SEARCH INTO w.	ti	<5 4 3 2 1>	i	0	0 sy-subrc=4 sy-tabix=1
+READ TABLE t WITH KEY table_line = 2 BINARY SEARCH INTO w.	ti	<1 3 2 4>	i	0	0 sy-subrc=4 sy-tabix=2
+READ TABLE t WITH KEY table_line = 3 BINARY SEARCH INTO w.	ti	<2 2 3 1 3 3>	i	0	3 sy-subrc=0 sy-tabix=3
+READ TABLE t WITH KEY table_line = 1 BINARY SEARCH INTO w.	ti	<2 2 3 1 3 3>	i	0	0 sy-subrc=4 sy-tabix=1
+READ TABLE t WITH KEY table_line = 2 BINARY SEARCH INTO w.	ti	<3 2 1 2 3 2 1 2>	i	0	2 sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY table_line = 2 BINARY SEARCH INTO w.	ti	<1 2 2 2 2 2 2 3>	i	0	2 sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY table_line = 5 BINARY SEARCH INTO w.	ti	<1 2 3 4 5 6 7 8 9 10>	i	0	5 sy-subrc=0 sy-tabix=5
+READ TABLE t WITH KEY table_line = 8 BINARY SEARCH INTO w.	ti	<9 8 7 6 5 4 3 2 1 0>	i	0	0 sy-subrc=8 sy-tabix=11
+READ TABLE t WITH KEY table_line = 3 BINARY SEARCH INTO w.	ti	<9 8 7 6 5 4 3 2 1 0>	i	0	0 sy-subrc=8 sy-tabix=11
+READ TABLE t INDEX 1 INTO w COMPARING n.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 1 5}	{[a  ] 1 2} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING n.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 3 5}	{[a  ] 1 2} sy-subrc=2 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING ALL FIELDS.	tr3	<{[a  ] 1 2}>	r3	{[a  ] 1 2}	{[a  ] 1 2} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING ALL FIELDS.	tr3	<{[a  ] 1 2}>	r3	{[a  ] 1 3}	{[a  ] 1 2} sy-subrc=2 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING NO FIELDS.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 3 5}	{[a  ] 1 2} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING n m.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 1 2}	{[a  ] 1 2} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING m n.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 1 3}	{[a  ] 1 2} sy-subrc=2 sy-tabix=1
+READ TABLE t INDEX 2 INTO w COMPARING n.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 3 5}	{[x  ] 3 5} sy-subrc=4 sy-tabix=0
+READ TABLE t INDEX 1 INTO w TRANSPORTING n.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 7 8}	{[x  ] 1 8} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w TRANSPORTING k m.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 7 8}	{[a  ] 7 2} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w TRANSPORTING ALL FIELDS.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 7 8}	{[a  ] 1 2} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING n TRANSPORTING m.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 1 8}	{[x  ] 1 2} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING n TRANSPORTING m.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 3 8}	{[x  ] 3 2} sy-subrc=2 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING m TRANSPORTING n.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 7 8}	{[x  ] 1 8} sy-subrc=2 sy-tabix=1
+READ TABLE t INDEX 3 INTO w TRANSPORTING n.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 7 8}	{[x  ] 7 8} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY k = 'a' INTO w COMPARING ALL FIELDS.	tr3	<{[a  ] 1 2}>	r3	{[x  ] 1 2}	{[a  ] 1 2} sy-subrc=2 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = 'a' INTO w COMPARING k.	tr3s	<{[a  ] 1 2}>	r3	{[x  ] 1 2}	{[a  ] 1 2} sy-subrc=2 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = 'a' INTO w COMPARING n.	tr3s	<{[a  ] 1 2}>	r3	{[x  ] 1 2}	{[a  ] 1 2} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = 'b' INTO w COMPARING n.	tr3s	<{[a  ] 1 2}>	r3	{[x  ] 1 2}	{[x  ] 1 2} sy-subrc=8 sy-tabix=2
+READ TABLE t WITH TABLE KEY k = 'a' INTO w TRANSPORTING m.	tr3s	<{[a  ] 1 2}>	r3	{[x  ] 7 8}	{[x  ] 7 2} sy-subrc=0 sy-tabix=1
+READ TABLE t FROM w INTO w COMPARING n.	tr3	<{[a  ] 1 2}>	r3	{[a  ] 5 6}	{[a  ] 1 2} sy-subrc=2 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING k+1(1).	tr3	<{[ab ] 1 2}>	r3	{[xb ] 7 8}	{[ab ] 1 2} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w TRANSPORTING k+1(2).	tr3	<{[abc] 1 2}>	r3	{[xyz] 7 8}	{[xbc] 7 8} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w TRANSPORTING s-a.	tnest	<{[a  ] {1 [xy]}}>	rnest	{[x  ] {0 [zz]}}	{[x  ] {1 [zz]}} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING s.	tnest	<{[a  ] {1 [xy]}}>	rnest	{[x  ] {1 [xy]}}	{[a  ] {1 [xy]}} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING n.	tr3	<{[a  ] 1 2}>	r	{[x  ] 1}	SYNTAX
+READ TABLE t INDEX 1 INTO w TRANSPORTING n.	tr3	<{[a  ] 1 2}>	r	{[x  ] 1}	SYNTAX
+READ TABLE t INDEX 1 INTO w COMPARING table_line.	ti	<5>	i	5	5 sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 INTO w COMPARING table_line.	ti	<5>	i	6	5 sy-subrc=2 sy-tabix=1
+READ TABLE t INDEX 1 INTO w TRANSPORTING table_line.	ti	<5>	i	6	5 sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY k = 'a' INTO w TRANSPORTING NO FIELDS.	trd	<{[a  ] 1}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY n = 2 INTO w TRANSPORTING n.	tr3	<{[a  ] 1 2} {[b  ] 2 3}>	r3	{[x  ] 7 8}	{[x  ] 2 8} sy-subrc=0 sy-tabix=2
+READ TABLE VALUE tid( ( 4 ) ( 5 ) ) INTO w INDEX 2.	tid	<>	i	0	5 sy-subrc=0 sy-tabix=2
+READ TABLE t INTO w INDEX lines( t ).	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t INTO w INDEX 1.	trd	<{[a  ] 1} {[b  ] 2}>	trd	<{[q  ] 7}>	SYNTAX
+READ TABLE t INTO w INDEX 2.	tst	<[a] [b ]>	string	[zz]	[b ] sy-subrc=0 sy-tabix=2
+READ TABLE t INTO w INDEX 1.	tc	<[ab ]>	string	[zz]	[ab] sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY k = 'z' n = 1 INTO w.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=8 sy-tabix=3
+READ TABLE t WITH KEY k = 'bb' n = 1 INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY k = 'b' n = 1 INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 1} {[c  ] 3}>	r	{[x  ] 9}	{[b  ] 1} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH KEY k = 'b' v = 9 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=-1
+READ TABLE t WITH KEY k = 'b' n = 2 v = 9 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=8 sy-tabix=4
+READ TABLE t WITH KEY k = 'b' n = 2 v = 7 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[b  ] 2 7} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH KEY k = 'b' n = 1 v = 9 INTO w.	thkn	<{[b  ] 2 7} {[b  ] 1 6}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY k = 'b' n = 4 BINARY SEARCH INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t WITH KEY k = 'b' n = 1 BINARY SEARCH INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 1} {[c  ] 3}>	r	{[x  ] 9}	SYNTAX
+READ TABLE t WITH KEY k = 'b' n = 1 BINARY SEARCH INTO w.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 1} {[c  ] 3}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' INTO w COMPARING n.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 2}	{[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY n = 2 INTO w.	trd	<>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY k = 'b' v = 9 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7} {[c  ] 1 8}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=-1
+READ TABLE t WITH KEY k = 'bb' v = 1 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=8 sy-tabix=4
+READ TABLE t WITH KEY k = 'z' v = 1 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=8 sy-tabix=4
+READ TABLE t WITH KEY k = 'b' v = 6 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[b  ] 1 6} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' n = 9 INTO w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' n = 2 v = 9 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7} {[c  ] 1 8}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY k = 'a' v = 9 INTO w.	trkn	<{[a  ] 1 5} {[a  ] 2 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=-1
+READ TABLE t WITH KEY n = 1 k = 'b' v = 9 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=2
+READ TABLE t WITH KEY k = 'b' n = 1 v = 9 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=2
+READ TABLE t WITH KEY v = 9 INTO w.	trkn	<{[a  ] 1 5} {[b  ] 1 6}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY k = 'b' v = 9 TRANSPORTING NO FIELDS.	trkn	<{[a  ] 1 5} {[b  ] 1 6} {[b  ] 2 7}>			sy-subrc=4 sy-tabix=-1
+READ TABLE t WITH KEY k = 'a' v = 9 INTO w.	trkn	<{[a  ] 1 5}>	rkn	{[x  ] 0 0}	{[x  ] 0 0} sy-subrc=8 sy-tabix=2
