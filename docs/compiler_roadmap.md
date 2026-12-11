@@ -274,7 +274,10 @@ and the ABAP compiler.
    `IS INITIAL` (2026-12-11): specified ([spec/comparison.md](spec/comparison.md), "Structures"), every component
    initial by the rules of its type, not by the bytes; its 52 cells in `structure_initial.tsv`, flat, nested and deep
    structures with table components, run on the generic path (`abap.IsInitial`) and compiled as a Go function per
-   structured type (`initialSn`), all of them end to end. `IS INITIAL` of an internal table waits for step 4
+   structured type (`initialSn`), all of them end to end. `IS INITIAL` of an internal table waits for step 4.
+   `FREE` (2026-12-11): specified as `CLEAR` on a structure and its components, tables included
+   ([spec/tables.md](spec/tables.md), "Structures"), compiled as `CLEAR` is; its 9 cells in `structure.tsv` run end
+   to end with the rest (72)
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`
