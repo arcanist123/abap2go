@@ -233,7 +233,8 @@ that a text file cannot hold) and end to end (`test/cells/`).
 | `distance` | `max`, optional | a numeric expression position of type `i` | converted to `i` by the conversion table | |
 
 - *Character-like* is a data object, literal, subfield or string expression of `c`, `n`, `d`, `t` or `string`, or a
-  character-like function. A number, a calculation or a numeric function there is a syntax error, as is anything
+  character-like function. For `strlen` and `numofchar` also a flat character-like structure, taken as a `c` field of
+  its length ([Structures as character-like operands](#structures-as-character-like-operands)). A number, a calculation or a numeric function there is a syntax error, as is anything
   byte-like.
 - For `val1` to `val9` of `cmax` and `cmin`, also a constructor expression whose result is not character-like: it is
   converted to `string` as the string template gives it (`|{ x }|`, [templates.md](templates.md)), so `-12` for an
@@ -1199,16 +1200,16 @@ syntax errors above are reported by the syntax check (`src/check/string_operands
 A flat structure whose components are all of type `c`, `n`, `d` or `t`, at any depth, is a flat character-like structure
 (`abendata_objects_structure`). Per the keyword documentation (`abenoperand_type`, `abenstring_processing_operands`) it
 can stand in almost every operand position that takes a character-like data object, and is then taken as a field of
-type `c` of its length. This section specifies that for the statements on character strings and for the string
-comparison operators; the other positions (`strlen( )` and `numofchar( )`, `clike` parameters, `WRITE`, `MESSAGE`,
-`DESCRIBE FIELD` and substring access) follow as steps of their own ([compiler_roadmap.md](../compiler_roadmap.md),
-milestone 2, step 3).
+type `c` of its length. This section specifies that for the statements on character strings, for the string
+comparison operators and for `strlen( )` and `numofchar( )`; `MESSAGE`, `DESCRIBE FIELD` and substring access follow
+as steps of their own ([compiler_roadmap.md](../compiler_roadmap.md), milestone 2, step 3). `clike` parameters come
+with parameters of structures in a later milestone, and `WRITE` of a structure is out of scope.
 
 ### Test cases
 
 | File | Cells | Covers |
 |---|---|---|
-| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 78 | `CONCATENATE`, `SPLIT`, `CONDENSE`, `TRANSLATE` (`TO UPPER CASE`, `TO LOWER CASE`, `USING`), `OVERLAY`, `SHIFT`, `FIND`, `REPLACE` (also `SECTION`) and `CLEAR … WITH`, with a structure as the data object, the source, the separator, the pattern, the mask, the replacement and the targets; structures with `n`, `d` and `t` components, a nested structure, a structured component of a structure that is not character-like itself, and the target among the operands; the comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP` with a structure on the left, on the right or on both sides, trailing blanks of the last components, and a pattern with `*` and `#` |
+| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 93 | `CONCATENATE`, `SPLIT`, `CONDENSE`, `TRANSLATE` (`TO UPPER CASE`, `TO LOWER CASE`, `USING`), `OVERLAY`, `SHIFT`, `FIND`, `REPLACE` (also `SECTION`) and `CLEAR … WITH`, with a structure as the data object, the source, the separator, the pattern, the mask, the replacement and the targets; structures with `n`, `d` and `t` components, a nested structure, a structured component of a structure that is not character-like itself, and the target among the operands; the comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP` with a structure on the left, on the right or on both sides, trailing blanks of the last components, and a pattern with `*` and `#`; `strlen( )` and `numofchar( )` of a structure and of a structured component, trailing blanks of the last components, inner blanks, an `n` component holding a blank, an initial `d` and `t`, and the functions in an arithmetic expression |
 
 The cells declare their types with `#type` lines ([milestone2_plan.md](../milestone2_plan.md), "The cells, by file").
 They run on the generic path (`runtime/go/abap/structure_operand_test.go`) and end to end (`test/cells/`). The
@@ -1240,6 +1241,10 @@ sets it; for a comparison, written without a period and evaluated as the conditi
   as the right operand of `CS` and `NS` and as a pattern it loses its trailing blanks; on the left of `CP` blanks may
   remain behind what the pattern matched. `sy-fdpos` counts the characters of the field (`p NA 'x'` with `p` of a `d`
   and a `t` gives 14).
+- `strlen( )` and `numofchar( )` take the structure as that `c` field, so both count its characters without the
+  trailing blanks of the last components, blanks inside it included (`{[a  ] [b  ]}` of two `c3` gives 4), and both
+  give the same result. An `n`, `d` or `t` component counts all its characters (an initial `d` and `t` give 14), a
+  blank one at the end not. A structure with a component of another type is a syntax error here too.
 - Not specified here: `SEARCH`, which is not compiled, and the table forms (`CONCATENATE LINES OF`, `SPLIT … INTO
   TABLE`), which come with the table forms of the string statements (step 10).
 
@@ -1249,4 +1254,5 @@ Compiled (2026-12-11). The lowering takes a structure as a whole in the operand 
 character mode, wraps a flat character-like one in a source of kind `structure_text`, of type `c` of its length
 (`ZABAP2G_IR`). The emitter reads it as the components joined and writes a value back by cutting it at the
 components, so the statements take it as any `c` field. The string comparison operators take both operands as a
-whole and wrap them the same way (2026-12-11). All 78 cells pass end to end.
+whole and wrap them the same way (2026-12-11), as do `strlen( )` and `numofchar( )` their argument (2026-12-11), in
+every position where they are compiled. All 93 cells pass end to end.

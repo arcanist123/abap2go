@@ -299,7 +299,10 @@ and the ABAP compiler.
       more cells in `structure_operand.tsv` (78), run on the generic path (`abap.Operate` on the structure as a `c`
       field) and compiled, all end to end: the lowering takes both operands as a whole and wraps a flat
       character-like structure as a source of kind `structure_text`, as in 1.
-   3. `strlen( )` and `numofchar( )` of the structure
+   3. [x] `strlen( )` and `numofchar( )` of the structure (2026-12-11): specified ([spec/functions.md](spec/functions.md),
+      "Structures as character-like operands"), 15 more cells in `structure_operand.tsv` (93), run on the generic path
+      and compiled, all end to end: the lowering takes the argument as a whole and wraps it as a source of kind
+      `structure_text`, as in 1, in every position where the two functions are compiled.
    4. `MESSAGE` with the structure as text, and `DESCRIBE FIELD … LENGTH … IN CHARACTER MODE`
    5. substring access `s+off(len)` on a flat structure, as operand and as target (also of a structure that is not
       character-like; this may become an item of its own)

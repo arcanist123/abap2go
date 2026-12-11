@@ -391,8 +391,9 @@ checks of `IS INITIAL` and of the string and byte operators
 `CS` and after the byte operators, and `CS` with an operand typed `simple`.
 
 Valid code rejected: the cases found with the inventory of non-Unicode-only forms (2026-11-28) are open,
-[arcanist123/abaplint#28](https://github.com/arcanist123/abaplint/issues/28) to
-[#31](https://github.com/arcanist123/abaplint/issues/31) (see "Later"), and `BIG ENDIAN` of `OPEN DATASET`
+[arcanist123/abaplint#29](https://github.com/arcanist123/abaplint/issues/29) to
+[#31](https://github.com/arcanist123/abaplint/issues/31) (see "Later"; #28 is closed, as abaplint no longer rejects that
+code), and `BIG ENDIAN` of `OPEN DATASET`
 ([arcanist123/abaplint#54](https://github.com/arcanist123/abaplint/issues/54)). None affects milestone 1, so they are
 out of scope until it is reached: no tests and no fixes (see "Rules").
 
@@ -644,7 +645,6 @@ Valid ABAP that abaplint mistypes, fails to parse or rejects:
 
 | Issue | What | Pick up with |
 |---|---|---|
-| [arcanist123/abaplint#28](https://github.com/arcanist123/abaplint/issues/28) | `strlen( )` and `numofchar( )` of a flat character-like structure are reported as not compatible: valid code rejected | structures |
 | [arcanist123/abaplint#29](https://github.com/arcanist123/abaplint/issues/29) | a move of an `x`, `xstring` or `i` field into a flat character-like structure is reported as incompatible: valid code rejected | structure assignments |
 | [arcanist123/abaplint#30](https://github.com/arcanist123/abaplint/issues/30) | `SET BIT` and `GET BIT` of a parameter of type `data` or `simple` are reported as not byte-like: valid code rejected | parameters of subroutines and methods |
 | [arcanist123/abaplint#31](https://github.com/arcanist123/abaplint/issues/31) | the obsolete `ADD ... THEN ... UNTIL ... RANGE` and `WHILE ... VARY ... RANGE` do not parse | structures |

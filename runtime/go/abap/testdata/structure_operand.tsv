@@ -7,7 +7,8 @@
 # Expected: the data objects the column names, name=value (text in [], a structure as {value value ...}), then
 # ` sy-subrc=<n>` where the statement sets it.
 # A statement without a period is a comparison with one of the operators CO, CN, CA, NA, CS, NS, CP, NP, evaluated as
-# the condition of IF; its expected column is T or F, then ` sy-fdpos=<n>` afterwards.
+# the condition of IF; its expected column is T or F, then ` sy-fdpos=<n>` afterwards. A statement r = strlen( p ). or
+# r = numofchar( p )., also with + or * a number, sets the i field r.
 #type cs {x:c2 y:n2}
 #type cc {x:c3 y:c3}
 #type kk {x:c1 y:c1}
@@ -93,3 +94,18 @@ p CP q	p=string[ab ] q=cc{[ab ] [   ]}	F sy-fdpos=3
 p CP q	p=c1[a] q=kk{[#] [a]}	T sy-fdpos=0
 p CP q	p=c1[A] q=kk{[#] [a]}	F sy-fdpos=1
 m-h NP q	m=mix{5 {[ab] [cd]}} q=c3[*D]	F sy-fdpos=3
+r = strlen( p ).	r=i[0] p=cs{[ab] [12]}	r=4
+r = strlen( p ).	r=i[0] p=cc{[a  ] [   ]}	r=1
+r = strlen( p ).	r=i[0] p=cc{[a  ] [b  ]}	r=4
+r = strlen( p ).	r=i[0] p=cc{[   ] [   ]}	r=0
+r = strlen( p ).	r=i[0] p=cs{[ab] [1 ]}	r=3
+r = strlen( p ).	r=i[0] p=dt{[00000000] [000000]}	r=14
+r = strlen( p ).	r=i[0] p=nest{[a] {[  ] [12]}}	r=5
+r = strlen( m-h ).	r=i[0] m=mix{5 {[ab] [  ]}}	r=2
+r = strlen( p ) + 1.	r=i[0] p=kk{[x] [ ]}	r=2
+r = numofchar( p ).	r=i[0] p=cs{[ab] [12]}	r=4
+r = numofchar( p ).	r=i[0] p=cc{[ab ] [c  ]}	r=4
+r = numofchar( p ).	r=i[0] p=cc{[   ] [   ]}	r=0
+r = numofchar( p ).	r=i[0] p=k1{[ ]}	r=0
+r = numofchar( m-h ).	r=i[0] m=mix{-4 {[ a] [b ]}}	r=3
+r = numofchar( p ) * 2.	r=i[0] p=dt{[20261211] [2359  ]}	r=24
