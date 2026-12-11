@@ -240,7 +240,8 @@ and the ABAP compiler.
       and table types; the lowering refuses what of them it does not compile yet. Not carried, as abaplint does not
       report them: the alias of the primary key and `INITIAL SIZE`. Measured: see
       [compiler_performance.md](compiler_performance.md), "Measurement after step 2.3"
-3. [ ] **Structures**: moves, fragment views, `MOVE-CORRESPONDING`, comparisons, `CLEAR`, `FREE`, `IS INITIAL`, flat
+3. [x] **Structures** (done 2026-12-11; what of it needs tables, references or the table forms is listed with steps
+   4, 5 and 10): moves, fragment views, `MOVE-CORRESPONDING`, comparisons, `CLEAR`, `FREE`, `IS INITIAL`, flat
    character-like structures as operands, dictionary structures. Every move that is valid ABAP is compiled from the
    two types, by the fragment views, without a layout ([aot_for_abap.md](aot_for_abap.md), "Fragment views without a
    layout", 2026-12-10).
@@ -266,18 +267,16 @@ and the ABAP compiler.
    components of the same name, resolved from the two types at build time; the table form, and nested tables with
    `EXPANDING NESTED TABLES`, as `abap.CorrespondingRows`, whose rows take the components by moves compiled the same
    way; a nested table moved into one of another kind or key, or with `KEEPING TARGET LINES`, as `abap.MoveRows`, rows
-   of the same type only. 58 of its 70 valid cells run end to end; the other 12 declare table types that step 4
-   compiles (hashed tables, tables of tables, rows holding tables, the key `table_line`), and the end-to-end runner
-   takes a refusal of such a type as not run.
+   of the same type only. 58 of its 70 valid cells run end to end; the other 12 come with step 4.
    Comparisons (2026-12-11): specified ([spec/comparison.md](spec/comparison.md), "Structures"), with their cells in
    `structure_comparison.tsv`, run on the generic path (`runtime/go/abap/compare_struct.go`) and compiled: compatible
    structures by a Go function per pair of types that compares the components in order, flat structures of other types
    by that of the longer type with the shorter moved into it, a flat structure and an elementary field through a `c`;
-   all 110 valid cells run end to end. Structures with table components wait for the comparison of tables (step 4)
+   all 110 valid cells run end to end. Structures with table components come with the comparison of tables (step 4).
    `IS INITIAL` (2026-12-11): specified ([spec/comparison.md](spec/comparison.md), "Structures"), every component
    initial by the rules of its type, not by the bytes; its 52 cells in `structure_initial.tsv`, flat, nested and deep
    structures with table components, run on the generic path (`abap.IsInitial`) and compiled as a Go function per
-   structured type (`initialSn`), all of them end to end. `IS INITIAL` of an internal table waits for step 4.
+   structured type (`initialSn`), all of them end to end.
    `FREE` (2026-12-11): specified as `CLEAR` on a structure and its components, tables included
    ([spec/tables.md](spec/tables.md), "Structures"), compiled as `CLEAR` is; its 9 cells in `structure.tsv` run end
    to end with the rest (72).
@@ -295,8 +294,7 @@ and the ABAP compiler.
       `SECTION`) and `CLEAR … WITH` take the structure as source, separator, pattern, mask or target: the lowering
       takes it as a whole there and, in character mode, as a source of kind `structure_text`, a `c` of its length,
       read as the components joined and written back cut at them. Not here, as the statements are not compiled at
-      all yet: `SEARCH`, `FIND … REGEX`, and the table forms `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of
-      other than strings (step 10)
+      all yet: `SEARCH` and `FIND … REGEX` (out of the milestone), and the table forms (step 10)
    2. [x] the string comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP`, the structure on either side
       (2026-12-11): specified ([spec/functions.md](spec/functions.md), "Structures as character-like operands"), 22
       more cells in `structure_operand.tsv` (78), run on the generic path (`abap.Operate` on the structure as a `c`
@@ -310,7 +308,7 @@ and the ABAP compiler.
       ([spec/describe.md](spec/describe.md), "Flat character-like structures"), 11 more cells in
       `structure_operand.tsv` (137), run on the generic path and compiled, all end to end: the lowering takes the data
       object as a whole and wraps it as a source of kind `structure_text`, as in 1, so the length is a constant of the
-      build; `TYPE`, `DECIMALS` and `IN BYTE MODE` of a structure are refused until step 10. `MESSAGE` with the
+      build; the other forms of `DESCRIBE FIELD` of a structure come with step 10. `MESSAGE` with the
       structure as text is not part of this step (2026-12-11): the statement is not compiled at all, and what it does
       in a program that runs without a screen (message types, `sy-msg*`, message classes) is a scope of its own still
       to be decided; the structure as its text comes with it
@@ -339,7 +337,6 @@ and the ABAP compiler.
    dictionary table type of the empty key; `test/ddic_structure.test.ts` runs each program with the dictionary
    structures and with the same structures declared with `TYPES`, and expects the same output. The dump writes the
    group of a dictionary include after the components it spans, as for `INCLUDE TYPE … AS` ([dump_format.md](dump_format.md)).
-   Waiting with their equivalents in `TYPES`: a dictionary table type with a key (step 4), reference components (step 5).
    A named include of an included dictionary structure stays a group (2026-12-11, abaplint 2.120.143,
    arcanist123/abaplint#118), as in `INCLUDE TYPE`; `test/ddic_structure.test.ts` has the case.
    Open in this step:
@@ -355,9 +352,33 @@ and the ABAP compiler.
    hashed table, the order of insertion with gaps. In this step: `abap.SlotTableOf` with its orders and the hashed
    primary key on slot numbers, before hashed tables are compiled; the rule that chooses the form, for hashed tables
    and rows deleted in a loop (the field symbols and references that need slots come with step 5); `SORT` by the keys
-   copied out, in both forms
+   copied out, in both forms.
+   In progress (2026-12-11): `abap.SlotTableOf` built in the runtime (`runtime/go/abap/typed_slot.go`), with the
+   methods of `abap.TableOf`: blocks of slots with a generation each, the identity order, the paged order and the
+   hashed order of insertion with gaps; the hashed primary key on slot numbers (`abap.NewHashedOf`, a Go map from the
+   key's Go value); `abap.Sort` of either form by the keys copied out; references into a row that follow it
+   (`Ref`) and see it deleted. `abap.CheckTyped` checks its invariants. Its tests run it against `abap.TableOf` and a
+   model of a hashed table. Not yet chosen by the compiler.
+   The order of the rest, as for every step: the subjects one by one, each specified with its cells and run on the
+   generic path, first kinds and primary keys (`itab_types.tsv`: kinds, keys, moves between kinds and keys,
+   comparisons of tables, `DESCRIBE TABLE`), then `APPEND` and `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY` and
+   `DELETE`, `LOOP AT`, `SORT` and the table functions (the files of [milestone2_plan.md](milestone2_plan.md), "The
+   cells, by file"); only then is the compiler widened: the form chosen per table type, hashed tables compiled on
+   slots. A hashed key of type `f`, `decfloat16` or `decfloat34` stays refused by the lowering until the cells settle
+   whether it compares by value or by representation ([spec/storage.md](spec/storage.md), "Open, settled by cells"):
+   the Go value of `abap.NewHashedOf` decides it either way (a `float64` takes +0 and -0 as one key, a decfloat with
+   its scale may take 1.0 and 1.00 as two).
+   Left by step 3 for this step:
+   - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
+     tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run
+   - [ ] comparisons of structures with table components, with the comparison of tables (`structure_comparison.tsv`)
+   - [ ] `IS INITIAL` of an internal table
+   - [ ] a dictionary table type with a key, with its equivalent in `TYPES` (`test/ddic_structure.test.ts`)
 5. [ ] **Field symbols and references**: `ASSIGNING`, `REFERENCE INTO`, `ASSIGN`, `->*`, `IS ASSIGNED`, `IS BOUND`,
-   what they point at after the table changes
+   what they point at after the table changes.
+   Left by step 3 for this step:
+   - [ ] reference components of structures, dictionary structures included, with their equivalents in `TYPES`
+     (`test/ddic_structure.test.ts`)
 6. [ ] **Table expressions**: `itab[ … ]` as operand and target, chained, with `OPTIONAL` and `DEFAULT`
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step
@@ -365,7 +386,11 @@ and the ABAP compiler.
    `LOOP AT GROUP`
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
 10. [ ] **Ranges tables and `IN`**, then **the table forms of the string statements** and **`DESCRIBE FIELD`** of
-    structures, tables and references
+    structures, tables and references.
+    Left by step 3 for this step:
+    - [ ] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
+      among their operands included
+    - [ ] `DESCRIBE FIELD` of a structure with `TYPE`, `DECIMALS` and `LENGTH … IN BYTE MODE`, refused until then
 11. [ ] **Close**: an inventory of the refusals, as milestone 1 made one, every fixture within the milestone run, every
     exit criterion checked off
 
