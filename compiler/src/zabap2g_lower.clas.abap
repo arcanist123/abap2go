@@ -1387,6 +1387,24 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node      TYPE i
       RETURNING VALUE(id) TYPE i.
 
+    "! An operand of a statement on character strings that may be a structure as a whole, which character_view then
+    "! takes as a c field: a variable or a component, or else what source lowers.
+    CLASS-METHODS whole_operand
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The operand id, or where it is a flat structure whose components are all c, n, d or t a new source of kind
+    "! structure_text for it: the structure taken as a field of type c of its length, as the statements on character
+    "! strings take it in character mode (docs/spec/functions.md, "Structures as character-like operands"). 0 stays 0.
+    CLASS-METHODS character_view
+      IMPORTING id            TYPE i
+      CHANGING  ir            TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(result) TYPE i.
+
     "! The operand id lowered from the Source node of FIND, REPLACE or SPLIT, kept a template where node is one: |{ x }|
     "! is lowered to x where x is a string, but in these statements a template waits where a call or a data object does
     "! not, so it stays a template of that one part.
@@ -5536,6 +5554,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF statement-variable = 0.
       RETURN.
     ENDIF.
+    statement-variable = character_view( EXPORTING id = statement-variable CHANGING ir = ir ).
     READ TABLE ir-sources INTO target_source INDEX statement-variable.
     CASE target_source-type.
       WHEN `c` OR `n` OR `d` OR `t` OR `string`.
@@ -5602,8 +5621,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           " the places of SHIFT: a numeric expression position of type i
           id = int_calculation( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
         ELSE.
-          id = source( EXPORTING dump = dump statement = node node = child what = `operand`
-                       CHANGING ir = ir context = context ).
+          id = whole_operand( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
         ENDIF.
         IF previous = `ONLY`.
           statement-target = id.
@@ -5633,6 +5651,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     kinds = ` c n d t string `.
     IF byte = abap_true.
       kinds = ` x xstring `.
+    ELSE.
+      statement-variable = character_view( EXPORTING id = statement-variable CHANGING ir = ir ).
+      " not the places of SHIFT, a numeric position
+      IF statement-kind <> `shift` OR find( val = statement-options sub = ` by ` ) = -1.
+        statement-value = character_view( EXPORTING id = statement-value CHANGING ir = ir ).
+      ENDIF.
+      statement-target = character_view( EXPORTING id = statement-target CHANGING ir = ir ).
     ENDIF.
     READ TABLE ir-sources INTO operand INDEX statement-variable.
     IF find( val = kinds sub = | { operand-type } | ) = -1.
@@ -5682,6 +5707,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA link TYPE i.
     DATA after_into TYPE abap_bool.
     DATA kinds TYPE string.
+    DATA views TYPE zabap2g_ir=>ty_ids.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     children = zabap2g_cst=>children( dump = dump node = node ).
@@ -5717,8 +5743,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                             CHANGING ir = ir context = context ).
         APPEND id TO ids.
       ELSE.
-        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
-                     CHANGING ir = ir context = context ).
+        id = whole_operand( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
         IF keyword = `SPLIT`.
           id = kept_template( EXPORTING dump = dump node = child id = id CHANGING ir = ir ).
         ENDIF.
@@ -5743,6 +5768,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
     kinds = ` c n d t string `.
     IF find( val = statement-options sub = ` byte ` ) <> -1.
       kinds = ` x xstring `.
+    ELSE.
+      LOOP AT ids INTO id.
+        id = character_view( EXPORTING id = id CHANGING ir = ir ).
+        APPEND id TO views.
+      ENDLOOP.
+      ids = views.
+      statement-variable = character_view( EXPORTING id = statement-variable CHANGING ir = ir ).
+      statement-value = character_view( EXPORTING id = statement-value CHANGING ir = ir ).
+      statement-target = character_view( EXPORTING id = statement-target CHANGING ir = ir ).
     ENDIF.
     LOOP AT ids INTO id.
       zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link ).
@@ -5763,6 +5797,56 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     statement-arguments = link.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD whole_operand.
+    DATA inner TYPE i.
+    DATA chain TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+
+    id = -1.
+    IF is_data_object_function( dump = dump node = node ) = abap_false.
+      inner = unparenthesized( dump = dump node = node ).
+      children = zabap2g_cst=>children( dump = dump node = inner ).
+      IF lines( children ) = 1.
+        chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+      ENDIF.
+      IF chain <> 0.
+        id = field_chain( EXPORTING dump = dump statement = statement chain = chain whole = abap_true
+                          CHANGING ir = ir context = context ).
+      ENDIF.
+    ENDIF.
+    IF id = -1.
+      id = source( EXPORTING dump = dump statement = statement node = node what = `operand`
+                   CHANGING ir = ir context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD character_view.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA view TYPE zabap2g_ir=>ty_source.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+
+    result = id.
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO operand INDEX id.
+    IF operand-type <> `structure` OR zabap2g_ir=>is_flat( ir = ir structure = operand-structure ) = abap_false.
+      RETURN.
+    ENDIF.
+    leaves = zabap2g_ir=>leaves( ir = ir structure = operand-structure ).
+    LOOP AT leaves INTO leaf.
+      IF leaf-class <> `char`.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    view-kind = `structure_text`.
+    view-type = `c`.
+    view-length = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
+    view-base = id.
+    result = zabap2g_ir=>add_source( EXPORTING source = view CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD kept_template.
@@ -5897,8 +5981,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           id = zabap2g_ir=>add_source( EXPORTING source = calculation CHANGING ir = ir ).
         ENDIF.
       ELSE.
-        id = source( EXPORTING dump = dump statement = node node = child what = `operand`
-                     CHANGING ir = ir context = context ).
+        id = whole_operand( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
         id = kept_template( EXPORTING dump = dump node = child id = id CHANGING ir = ir ).
       ENDIF.
       IF id = 0.
@@ -5933,6 +6016,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     statement-arguments = link.
     WHILE link <> 0.
       READ TABLE ir-arguments INTO entry INDEX link.
+      IF ( entry-kind = `sub` OR entry-kind = `with` OR entry-kind = `object` ) AND kinds = ` c n d t string `.
+        id = character_view( EXPORTING id = entry-source CHANGING ir = ir ).
+        IF id <> entry-source.
+          IF entry-source = statement-variable.
+            statement-variable = id.
+          ENDIF.
+          entry-source = id.
+          MODIFY ir-arguments FROM entry INDEX link.
+        ENDIF.
+      ENDIF.
       READ TABLE ir-sources INTO operand INDEX entry-source.
       IF entry-kind = `sub` OR entry-kind = `with` OR entry-kind = `object`.
         IF find( val = kinds sub = | { operand-type } | ) = -1.
@@ -7821,16 +7914,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     " CLEAR dobj WITH val: dobj and val character-like, or byte-like in byte mode, val of length 1 (docs/spec/
     " functions.md, "CLEAR … WITH val"); a string or a subfield whose length is not static is checked when it runs
+    IF kinds = ` c n d t string `.
+      statement-variable = character_view( EXPORTING id = statement-variable CHANGING ir = ir ).
+      READ TABLE ir-sources INTO target_source INDEX statement-variable.
+    ENDIF.
     IF find( val = kinds sub = | { target_source-type } | ) = -1.
       message = |{ text }: the data object of type { target_source-type } is not compiled here|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
     READ TABLE children INTO value_node INDEX 4.
-    statement-value = source( EXPORTING dump = dump statement = node node = value_node what = `operand`
-                              CHANGING ir = ir context = context ).
+    statement-value = whole_operand( EXPORTING dump = dump statement = node node = value_node
+                                     CHANGING ir = ir context = context ).
     IF statement-value = 0.
       RETURN.
+    ENDIF.
+    IF kinds = ` c n d t string `.
+      statement-value = character_view( EXPORTING id = statement-value CHANGING ir = ir ).
     ENDIF.
     READ TABLE ir-sources INTO value INDEX statement-value.
     IF find( val = kinds sub = | { value-type } | ) = -1.

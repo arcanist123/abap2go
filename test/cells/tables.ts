@@ -1010,6 +1010,46 @@ const structureInitial: Table = {
 };
 
 /**
+ * The cells of structure_operand.tsv: statement, operands, expected. An operand is name=type[value], elementary, or
+ * name=type{value ...}, a structure of a type the file declares; the expected column names the data objects it shows
+ * and ends with sy-subrc where the statement sets it.
+ */
+const STRUCTURE_OPERAND_TYPES = cellFileTypes("structure_operand.tsv");
+const SETS_SUBRC = /^(CONCATENATE|SPLIT|OVERLAY|SHIFT|FIND|REPLACE)\b/;
+const structureOperand: Table = {
+  columns: 3,
+  expected: 1,
+  cell([statement, operandColumn], want, n): Cell {
+    const types = new CellTypes(STRUCTURE_OPERAND_TYPES, n);
+    const ops = splitItems(operandColumn).map(item => {
+      const m = /^(\w+)=([\w.]+)([[{].*)$/.exec(item);
+      assert.ok(m !== null, `operand ${item}`);
+      return { name: m[1], type: m[2], value: m[3] };
+    });
+    const names = ops.map(o => o.name);
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const declarations = ops.flatMap(o => STRUCTURE_OPERAND_TYPES.has(o.type)
+      ? [`DATA ${o.name}_${n} TYPE ${types.abap(o.type)}.`, ...types.assign(`${o.name}_${n}`, o.type, o.value)]
+      : operand(`${o.name}_${n}`, o.type, unbracket(o.value)));
+    const rc = `rc_${n}`;
+    const textual = (type: string) => /^(c\d+|n\d+|d|t|string)$/.test(type);
+    const shown = [...want.replace(/\[[^\]]*\]/g, "[]").matchAll(/(?:^| )(\w+)=/g)].map(m => m[1]);
+    const show = (run: CellRun) => shown.map(name => {
+      const value = run.value(`${name}_${n}`);
+      const type = ops.find(o => o.name === name)?.type ?? "";
+      return `${name}=${textual(type) && !value.startsWith("[") ? `[${value}]` : value}`;
+    }).join(" ");
+    const subrc = SETS_SUBRC.test(statement);
+    return {
+      setup: [...types.setup, ...declarations, declare(rc, "i")],
+      tested: [rename(statement, names, n), `${rc} = sy-subrc.`],
+      outcome: run => run.end !== "" ? `${run.end} ${show(run)}`
+        : subrc ? `${show(run)} sy-subrc=${run.value(rc)}` : show(run),
+    };
+  },
+};
+
+/**
  * The cells of move_corresponding.tsv: the statement (a the source, b the target), the type of a and its value, the
  * type of b and its value before, the expected value of b. The types are those the file declares or elementary ones.
  */
@@ -1237,6 +1277,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "move_corresponding.tsv": moveCorresponding,
     "structure_comparison.tsv": structureComparison,
     "structure_initial.tsv": structureInitial,
+    "structure_operand.tsv": structureOperand,
   },
   datasets: {
     "datasets.tsv": datasetStatements,

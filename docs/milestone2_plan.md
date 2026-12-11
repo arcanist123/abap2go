@@ -143,7 +143,7 @@ to files by subject:
 
 | Step | Files |
 |---|---|
-| 3 | `structure.tsv` (nested and deep structures, `CLEAR`, `FREE`, `IS INITIAL`), `structure_move.tsv` (fragment views, a flat structure and an elementary field, a flat character-like structure as operand), `move_corresponding.tsv`, `structure_comparison.tsv` |
+| 3 | `structure.tsv` (nested and deep structures, `CLEAR`, `FREE`, `IS INITIAL`), `structure_move.tsv` (fragment views, a flat structure and an elementary field), `structure_operand.tsv` (a flat character-like structure as operand), `move_corresponding.tsv`, `structure_comparison.tsv` |
 | 4 | `itab_types.tsv` (kinds and primary keys, moves between kinds and keys, comparisons of tables, `DESCRIBE TABLE`), `itab_insert.tsv` (`APPEND`, `INSERT`), `itab_collect.tsv`, `itab_read.tsv`, `itab_change.tsv` (`MODIFY`, `DELETE`), `itab_loop.tsv`, `itab_sort.tsv`, `itab_functions.tsv` (`lines( )`, `line_exists( )`, `line_index( )`) |
 | 5 | `reference.tsv` (field symbols and references, what they point at after the table changes) |
 | 6 | `table_expression.tsv` |

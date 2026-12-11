@@ -1,0 +1,71 @@
+# Flat character-like structures as operands of the statements on character strings, see docs/spec/functions.md,
+# "Structures as character-like operands".
+# Columns: statement, operands, expected.
+# Operands: name=type[value] for an elementary data object, set as in conversion.tsv, and name=type{value value ...} for
+# a structure of a type the #type lines declare, its components set as in structure_comparison.tsv (a c, n, d or t
+# holding exactly the characters given, padded with blanks).
+# Expected: the data objects the column names, name=value (text in [], a structure as {value value ...}), then
+# ` sy-subrc=<n>` where the statement sets it.
+#type cs {x:c2 y:n2}
+#type cc {x:c3 y:c3}
+#type kk {x:c1 y:c1}
+#type k1 {x:c1}
+#type dt {x:d y:t}
+#type nest {x:c1 h:{y:c2 z:n2}}
+#type mix {k:i h:{x:c2 y:c2}}
+CONCATENATE p q INTO a.	a=string[zz] p=cs{[ab] [12]} q=c3[xy]	a=[ab12xy] sy-subrc=0
+CONCATENATE p q INTO a.	a=string[zz] p=cc{[a b] [c  ]} q=c2[de]	a=[a bcde] sy-subrc=0
+CONCATENATE p q INTO a RESPECTING BLANKS.	a=string[zz] p=cc{[a b] [c  ]} q=c2[de]	a=[a bc  de] sy-subrc=0
+CONCATENATE p q INTO a SEPARATED BY s.	a=string[zz] p=c2[ab] q=c2[cd] s=kk{[-] [ ]}	a=[ab- cd] sy-subrc=0
+CONCATENATE p q INTO a.	a=cs{[zz] [99]} p=c2[xy] q=c3[123]	a={[xy] [12]} sy-subrc=4
+CONCATENATE p q INTO a.	a=cs{[zz] [99]} p=c1[k] q=c1[m]	a={[km] [  ]} sy-subrc=0
+CONCATENATE p q INTO a.	a=string[zz] p=nest{[a] {[bc] [12]}} q=string[!]	a=[abc12!] sy-subrc=0
+CONCATENATE p q INTO a SEPARATED BY s.	a=string[] p=dt{[20261211] [235959]} q=c1[x] s=c1[/]	a=[20261211235959/x] sy-subrc=0
+CONCATENATE m-h q INTO a.	a=string[zz] m=mix{5 {[ab] [cd]}} q=c1[!]	a=[abcd!] sy-subrc=0
+CONCATENATE p q INTO a.	a=cc{[zzz] [zzz]} p=cs{[ab] [12]} q=c2[cd]	a={[ab1] [2cd]} sy-subrc=0
+CONCATENATE a q INTO a.	a=cs{[a] [  ]} q=c2[bc]	a={[ab] [c ]} sy-subrc=0
+CONCATENATE p q INTO a.	a=string[zz] p=cs{[  ] [  ]} q=c1[x]	a=[x] sy-subrc=0
+SPLIT p AT s INTO t1 t2.	p=cc{[a,b] [,c ]} s=c1[,] t1=string[zz] t2=string[zz]	t1=[a] t2=[b,c] sy-subrc=0
+SPLIT p AT s INTO t1 t2.	p=string[ab,1234567] s=c1[,] t1=cs{[zz] [99]} t2=cs{[zz] [99]}	t1={[ab] [  ]} t2={[12] [34]} sy-subrc=4
+SPLIT p AT s INTO t1 t2.	p=string[a; b] s=kk{[;] [ ]} t1=string[zz] t2=string[zz]	t1=[a] t2=[b] sy-subrc=0
+SPLIT p AT s INTO t1 t2 t3.	p=c8[x,y] s=c1[,] t1=cs{[zz] [99]} t2=string[zz] t3=cs{[zz] [99]}	t1={[x ] [  ]} t2=[y] t3={[  ] [  ]} sy-subrc=0
+SPLIT p AT s INTO t1 t2.	p=nest{[a] {[-b] [-1]}} s=c1[-] t1=string[zz] t2=string[zz]	t1=[a] t2=[b-1] sy-subrc=0
+CONDENSE a.	a=cc{[ a ] [  b]}	a={[a b] [   ]}
+CONDENSE a NO-GAPS.	a=cc{[ a ] [  b]}	a={[ab ] [   ]}
+CONDENSE a.	a=cs{[ 1] [2 ]}	a={[12] [  ]}
+CONDENSE a.	a=nest{[ ] {[a ] [ b]}}	a={[a] {[ b] [  ]}}
+CONDENSE m-h.	m=mix{7 {[ a] [ b]}}	m={7 {[a ] [b ]}}
+TRANSLATE a TO UPPER CASE.	a=cc{[abc] [d1e]}	a={[ABC] [D1E]}
+TRANSLATE a TO LOWER CASE.	a=nest{[A] {[BC] [12]}}	a={[a] {[bc] [12]}}
+TRANSLATE a USING m.	a=cs{[ab] [12]} m=c4[1x2y]	a={[ab] [xy]}
+TRANSLATE a USING m.	a=c8[ab cd] m=cc{[ab ] [ba ]}	a=[bbbcdbbb]
+TRANSLATE a USING m.	a=dt{[20261211] [235959]} m=c2[9-]	a={[20261211] [235-5-]}
+OVERLAY a WITH w.	a=cc{[a c] [ e ]} w=c6[XYZWVU]	a={[aYc] [WeU]} sy-subrc=0
+OVERLAY a WITH w.	a=c4[a  b] w=cs{[XY] [12]}	a=[aY1b] sy-subrc=0
+OVERLAY a WITH w ONLY m.	a=c6[abcabc] w=c6[XXXXXX] m=cs{[b] [  ]}	a=[aXcaXc] sy-subrc=0
+OVERLAY a WITH w.	a=cs{[ab] [12]} w=c4[WXYZ]	a={[ab] [12]} sy-subrc=4
+SHIFT a.	a=cs{[ab] [12]}	a={[b1] [2 ]} sy-subrc=0
+SHIFT a BY n PLACES RIGHT CIRCULAR.	a=cs{[ab] [12]} n=i[1]	a={[2a] [b1]} sy-subrc=0
+SHIFT a UP TO u.	a=c8[abcdefgh] u=kk{[d] [e]}	a=[defgh   ] sy-subrc=0
+SHIFT a LEFT DELETING LEADING m.	a=cs{[00] [12]} m=c1[0]	a={[12] [  ]} sy-subrc=0
+SHIFT a RIGHT DELETING TRAILING m.	a=cc{[ab ] [   ]} m=c1[ ]	a={[   ] [ ab]} sy-subrc=0
+SHIFT a UP TO u.	a=nest{[a] {[bc] [de]}} u=c1[c]	a={[c] {[de] [  ]}} sy-subrc=0
+SHIFT a UP TO u.	a=c8[abcdefgh] u=cs{[xy] [  ]}	a=[abcdefgh] sy-subrc=4
+FIND s IN p MATCH COUNT c MATCH OFFSET mo MATCH LENGTH ml.	p=cs{[ab] [12]} s=c1[1] c=i[77] mo=i[55] ml=i[66]	c=1 mo=2 ml=1 sy-subrc=0
+FIND s IN p MATCH COUNT c MATCH OFFSET mo MATCH LENGTH ml.	p=c8[xab1b1] s=kk{[b] [1]} c=i[77] mo=i[55] ml=i[66]	c=1 mo=2 ml=2 sy-subrc=0
+FIND s IN p MATCH COUNT c MATCH OFFSET mo MATCH LENGTH ml.	p=c8[abcabc] s=cc{[b] [   ]} c=i[77] mo=i[55] ml=i[66]	c=1 mo=1 ml=1 sy-subrc=0
+FIND ALL OCCURRENCES OF s IN p MATCH COUNT c MATCH OFFSET mo MATCH LENGTH ml.	p=cc{[a a] [ a ]} s=string[a ] c=i[77] mo=i[55] ml=i[66]	c=3 mo=4 ml=2 sy-subrc=0
+FIND s IN p IGNORING CASE MATCH COUNT c MATCH OFFSET mo MATCH LENGTH ml.	p=nest{[A] {[BC] [12]}} s=c2[bc] c=i[77] mo=i[55] ml=i[66]	c=1 mo=1 ml=2 sy-subrc=0
+FIND s IN p MATCH COUNT c MATCH OFFSET mo MATCH LENGTH ml.	p=cs{[ab] [12]} s=c1[x] c=i[77] mo=i[55] ml=i[66]	c=0 mo=55 ml=66 sy-subrc=4
+FIND s IN SECTION OFFSET o LENGTH l OF p MATCH COUNT c MATCH OFFSET mo MATCH LENGTH ml.	p=cs{[ab] [ab]} s=c1[a] o=i[1] l=i[3] c=i[77] mo=i[55] ml=i[66]	c=1 mo=2 ml=1 sy-subrc=0
+REPLACE s IN p WITH w REPLACEMENT COUNT c REPLACEMENT OFFSET ro REPLACEMENT LENGTH rl.	p=cs{[ab] [12]} s=c1[b] w=c2[XY] c=i[77] ro=i[55] rl=i[66]	p={[aX] [Y1]} c=1 ro=1 rl=2 sy-subrc=2
+REPLACE ALL OCCURRENCES OF s IN p WITH w REPLACEMENT COUNT c REPLACEMENT OFFSET ro REPLACEMENT LENGTH rl.	p=cc{[aba] [bab]} s=c1[b] w=string[] c=i[77] ro=i[55] rl=i[66]	p={[aaa] [   ]} c=3 ro=3 rl=0 sy-subrc=0
+REPLACE s IN p WITH w REPLACEMENT COUNT c REPLACEMENT OFFSET ro REPLACEMENT LENGTH rl.	p=c8[abcabc] s=kk{[b] [c]} w=kk{[X] [Y]} c=i[77] ro=i[55] rl=i[66]	p=[aXYabc  ] c=1 ro=1 rl=2 sy-subrc=0
+REPLACE s IN p WITH w REPLACEMENT COUNT c REPLACEMENT OFFSET ro REPLACEMENT LENGTH rl.	p=c8[abcabc] s=c1[b] w=cc{[X] [   ]} c=i[77] ro=i[55] rl=i[66]	p=[aXcabc  ] c=1 ro=1 rl=1 sy-subrc=0
+REPLACE SECTION OFFSET o LENGTH l OF p WITH w.	p=cs{[ab] [12]} o=i[1] l=i[2] w=c1[Z]	p={[aZ] [2 ]} sy-subrc=0
+REPLACE s IN m-h WITH w.	m=mix{3 {[ab] [cd]}} s=c1[c] w=c1[Z]	m={3 {[ab] [Zd]}} sy-subrc=0
+CLEAR a WITH v.	a=cs{[ab] [12]} v=c1[x]	a={[xx] [xx]}
+CLEAR a WITH v.	a=dt{[20261211] [235959]} v=c1[0]	a={[00000000] [000000]}
+CLEAR a WITH v.	a=cs{[ab] [12]} v=k1{[*]}	a={[**] [**]}
+CLEAR a WITH v IN CHARACTER MODE.	a=nest{[a] {[bc] [12]}} v=c1[ ]	a={[ ] {[  ] [  ]}}
+CLEAR m-h WITH v.	m=mix{-4 {[ab] [cd]}} v=c1[q]	m={-4 {[qq] [qq]}}

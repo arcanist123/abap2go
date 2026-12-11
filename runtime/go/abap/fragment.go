@@ -122,6 +122,30 @@ func isCharStruct(t Type) bool {
 	return true
 }
 
+// charFragment is the whole of a character-like structured type as one character-like fragment.
+func charFragment(t Type) fragment {
+	f := fragment{class: fragChar, leaves: structLeaves(t, nil, nil)}
+	for _, l := range f.leaves {
+		f.length += l.t.textLength()
+	}
+	return f
+}
+
+// CharStructText is a flat character-like structure as a field of type c of its length (docs/spec/functions.md,
+// "Structures as character-like operands"): that type and the characters of the components, joined.
+func CharStructText(t Type, v Struct) (Type, string) {
+	f := charFragment(t)
+	return TypeC(f.length), fragmentText(v, f)
+}
+
+// CharStructFrom is the value of a flat character-like structure of type t holding the characters of text, the value
+// of a c field of its length, cut at the lengths of the components without a conversion.
+func CharStructFrom(t Type, text string) Struct {
+	r := initialStruct(t)
+	setFragmentText(r, charFragment(t), text)
+	return r
+}
+
 // blankStruct is the value a structure gets where a move gives a component nothing: blanks for the character-like
 // components, which the fragment view fills as text, and the initial value for every other.
 func blankStruct(t Type) Struct {
@@ -195,10 +219,7 @@ func fieldToStruct(src Type, v any, dst Type) (any, error) {
 	r := blankStruct(dst)
 	f := fragments(dst)
 	if isCharStruct(dst) {
-		f = []fragment{{class: fragChar, leaves: structLeaves(dst, nil, nil)}}
-		for _, l := range f[0].leaves {
-			f[0].length += l.t.textLength()
-		}
+		f = []fragment{charFragment(dst)}
 	} else if src.Kind != KindC || f[0].class != fragChar || src.Length > f[0].length {
 		panic(fmt.Sprintf("abap: no conversion from %v to %v", src, dst))
 	}
@@ -215,10 +236,7 @@ func fieldToStruct(src Type, v any, dst Type) (any, error) {
 func structToField(src Type, v Struct, dst Type) (any, error) {
 	f := fragments(src)[0]
 	if isCharStruct(src) {
-		f = fragment{class: fragChar, leaves: structLeaves(src, nil, nil)}
-		for _, l := range f.leaves {
-			f.length += l.t.textLength()
-		}
+		f = charFragment(src)
 	} else if dst.Kind != KindC || f.class != fragChar || dst.Length > f.length {
 		panic(fmt.Sprintf("abap: no conversion from %v to %v", src, dst))
 	}
