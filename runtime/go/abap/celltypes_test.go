@@ -12,9 +12,11 @@ import (
 //	#type <name> <definition>
 //
 // in the file declares the type name for the cells of that file. A definition is the name of an elementary type in
-// the notation of conversion.tsv (c3, n3, p8.2, i, string, ...), the name of a type declared before it, or a structure
-// {name:definition name:definition ...} of components, nested structures written in place. The end-to-end runner reads
-// the same lines (test/cells/types.ts) and declares the types with TYPES.
+// the notation of conversion.tsv (c3, n3, p8.2, i, string, ...), the name of a type declared before it, a structure
+// {name:definition name:definition ...} of components, nested structures written in place, or a table <kind key row>:
+// kind std, sorted or hashed; key empty, default, unique:c,c,... or nonunique:c,c,... (a component, a-b for one of a
+// nested structure, or table_line); row the name of a type declared before it or an elementary type. The end-to-end
+// runner reads the same lines (test/cells/types.ts) and declares the types with TYPES.
 
 // cellFileTypes reads the types declared in a cell file of testdata.
 func cellFileTypes(t *testing.T, file string) map[string]Type {
@@ -46,15 +48,74 @@ func parseCellType(t *testing.T, types map[string]Type, def string) Type {
 		}
 		return Structure(components...)
 	}
+	if strings.HasPrefix(def, "<") {
+		return parseCellTableType(t, types, def)
+	}
 	if typ, ok := types[def]; ok {
 		return typ
 	}
 	return parseTypeName(t, def)
 }
 
+// parseCellTableType is the type of a table definition <kind key row>.
+func parseCellTableType(t *testing.T, types map[string]Type, def string) Type {
+	items := splitItems(unwrap(def, "<", ">"))
+	if len(items) != 3 || strings.HasPrefix(items[2], "{") || strings.HasPrefix(items[2], "<") {
+		t.Fatalf("table type %s", def)
+	}
+	row := parseCellType(t, types, items[2])
+	kinds := map[string]TableKind{"std": KindStandard, "sorted": KindSorted, "hashed": KindHashed}
+	kind, ok := kinds[items[0]]
+	if !ok {
+		t.Fatalf("table kind %s of %s", items[0], def)
+	}
+	key := Key{Name: PrimaryKeyName}
+	switch k, names, _ := strings.Cut(items[1], ":"); k {
+	case "empty":
+	case "default":
+		key.Components = DefaultKey(row)
+	case "unique", "nonunique":
+		key.Unique = k == "unique"
+		key.Components = KeyPaths(row, strings.Split(names, ",")...)
+	default:
+		t.Fatalf("table key %s of %s", items[1], def)
+	}
+	switch kind {
+	case KindSorted:
+		key.Access = AccessSorted
+	case KindHashed:
+		key.Access = AccessHashed
+	}
+	typ := TableTypeOf(&TableType{Kind: kind, Row: row, Primary: key})
+	if err := CheckType(typ); err != nil {
+		t.Fatalf("table type %s: %v", def, err)
+	}
+	return typ
+}
+
 // cellFileValue is a value of a cell in the notation of Notation: an elementary value as the conversion table writes a
-// source (text in brackets, a c, n, d or t holding exactly the characters given), a structure as {value value ...}.
+// source (text in brackets, a c, n, d or t holding exactly the characters given), a structure as {value value ...}, a
+// table as <row row ...> in the order the table holds its rows.
 func cellFileValue(t *testing.T, typ Type, text string) any {
+	if typ.Kind == KindTable {
+		tab := NewTable(typ)
+		var rows []any
+		for _, item := range splitItems(unwrap(text, "<", ">")) {
+			rows = append(rows, cellFileValue(t, typ.Table.Row, item))
+		}
+		// as a block: a sorted table puts rows of an equal key in their order
+		if err := insertBlock(tab, rows); err != nil {
+			t.Fatalf("table %q: %v", text, err)
+		}
+		given := make([]string, len(rows))
+		for i, r := range rows {
+			given[i] = Notation(typ.Table.Row, r)
+		}
+		if got, want := Notation(typ, tab), "<"+strings.Join(given, " ")+">"; got != want {
+			t.Fatalf("table %q is not in the order of its key: %s", text, got)
+		}
+		return tab
+	}
 	if typ.Kind == KindStruct {
 		items := splitItems(unwrap(text, "{", "}"))
 		if len(items) != len(typ.Struct.Components) {

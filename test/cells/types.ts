@@ -34,6 +34,13 @@ function isElementary(name: string): boolean {
 
 /** A definition names only elementary types and types declared before it, as the Go runners require. */
 function checkDefinition(file: string, types: Map<string, string>, def: string): void {
+  if (def.startsWith("<")) {
+    const t = table(def);
+    assert.ok(/^(std|sorted|hashed)$/.test(t.kind) && /^(empty|default|(non)?unique:[\w,-]+)$/.test(t.key),
+      `${file}: table type ${def}`);
+    checkDefinition(file, types, t.row);
+    return;
+  }
   if (def.startsWith("{")) {
     for (const c of components(def)) {
       checkDefinition(file, types, c.def);
@@ -76,10 +83,19 @@ const components = (def: string) => splitItems(def.slice(1, -1)).map(item => {
   return { name: item.slice(0, colon), def: item.slice(colon + 1) };
 });
 
+/** The parts of a table definition <kind key row>. */
+const table = (def: string) => {
+  const [kind, key, row] = splitItems(def.slice(1, -1));
+  return { kind, key, row };
+};
+
+const KINDS: Record<string, string> = { std: "STANDARD", sorted: "SORTED", hashed: "HASHED" };
+
 /** The types of one cell: the TYPES declarations it needs, and the ABAP name of each type of the file. */
 export class CellTypes {
   readonly setup: string[] = [];
   private declared = new Set<string>();
+  private rows = 0;
 
   constructor(private types: Map<string, string>, private n: number) {}
 
@@ -95,11 +111,35 @@ export class CellTypes {
       if (def.startsWith("{")) {
         const body = this.body(def);
         this.setup.push(`TYPES: BEGIN OF ${typeName},`, ...body, `END OF ${typeName}.`);
+      } else if (def.startsWith("<")) {
+        this.setup.push(`TYPES ${typeName} TYPE ${this.tableType(def)}.`);
       } else {
         this.setup.push(`TYPES ${typeName} TYPE ${this.abap(def)}.`);
       }
     }
     return typeName;
+  }
+
+  /** The ABAP of a table definition, after TYPE: its row a type of the file or an elementary type, given a name. */
+  private tableType(def: string): string {
+    const t = table(def);
+    let row: string;
+    if (this.types.has(t.row)) {
+      row = this.abap(t.row);
+    } else if (/LENGTH/.test(abapType(t.row))) {
+      // TABLE OF takes no LENGTH: an elementary row with a length gets a type of its own
+      row = `${t.row.replace(".", "_")}_${this.n}`;
+      if (!this.declared.has(row)) {
+        this.declared.add(row);
+        this.setup.push(`TYPES ${row} TYPE ${abapType(t.row)}.`);
+      }
+    } else {
+      row = abapType(t.row);
+    }
+    const [unique, components] = t.key.split(":");
+    const key = t.key === "empty" ? "EMPTY KEY" : t.key === "default" ? "DEFAULT KEY"
+      : `${unique === "unique" ? "UNIQUE" : "NON-UNIQUE"} KEY ${components.split(",").join(" ")}`;
+    return `${KINDS[t.kind]} TABLE OF ${row} WITH ${key}`;
   }
 
   /** The components of a structure, nested structures in place, each line ending with a comma. */
@@ -108,6 +148,8 @@ export class CellTypes {
     for (const c of components(def)) {
       if (c.def.startsWith("{")) {
         out.push(`BEGIN OF ${c.name},`, ...this.body(c.def), `END OF ${c.name},`);
+      } else if (c.def.startsWith("<")) {
+        out.push(`${c.name} TYPE ${this.tableType(c.def)},`);
       } else {
         out.push(`${c.name} TYPE ${this.abap(c.def)},`);
       }
@@ -118,6 +160,9 @@ export class CellTypes {
   /** The statements that give the data object target of a type of the file or an elementary type its value. */
   assign(target: string, name: string, value: string): string[] {
     const def = this.types.get(name) ?? name;
+    if (def.startsWith("<")) {
+      return this.fill(target, def, value);
+    }
     if (!def.startsWith("{")) {
       if (this.types.has(def)) {
         return this.assign(target, def, value);
@@ -130,7 +175,30 @@ export class CellTypes {
     return comps.flatMap((c, i) => this.assignDef(`${target}-${c.name}`, c.def, items[i]));
   }
 
+  /**
+   * The statements that fill the table target, empty before, with the rows of value through a work area each: a
+   * standard table by APPEND, a hashed one by INSERT in the order given, a sorted one by INSERT from the last row, so
+   * that rows of an equal key keep the order given.
+   */
+  private fill(target: string, def: string, value: string): string[] {
+    const t = table(def);
+    const rows = splitItems(value.slice(1, -1));
+    assert.ok(value.startsWith("<"), `value ${value} of ${def}`);
+    const out: string[] = [];
+    const order = t.kind === "sorted" ? [...rows.keys()].reverse() : [...rows.keys()];
+    for (const k of order) {
+      const w = `w${++this.rows}_${this.n}`;
+      const rowType = this.types.has(t.row) ? this.abap(t.row) : abapType(t.row);
+      out.push(`DATA ${w} TYPE ${rowType}.`, ...this.assign(w, t.row, rows[k]),
+        t.kind === "std" ? `APPEND ${w} TO ${target}.` : `INSERT ${w} INTO TABLE ${target}.`);
+    }
+    return out;
+  }
+
   private assignDef(target: string, def: string, value: string): string[] {
+    if (def.startsWith("<")) {
+      return this.fill(target, def, value);
+    }
     if (def.startsWith("{")) {
       const comps = components(def);
       const items = splitItems(value.slice(1, -1));

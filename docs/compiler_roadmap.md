@@ -255,7 +255,11 @@ and the ABAP compiler.
    a chain of fields; moves, `CLEAR` and the table statements take a nested structure and its components as they take
    a structure and its components, and the fragment views flatten it. `structure.tsv` has 20 cells of nested
    structures (63 in all), flat and with tables, and the 5 cells of `structure_move.tsv` with a nested structure run
-   end to end (75 of its 77 valid moves)
+   end to end (75 of its 77 valid moves).
+   `MOVE-CORRESPONDING` (2026-12-11): specified with `EXPANDING NESTED TABLES` and `KEEPING TARGET LINES`
+   ([spec/corresponding.md](spec/corresponding.md)), its 78 cells in `move_corresponding.tsv`, whose `#type` lines now
+   declare tables too, run on the generic path (`runtime/go/abap/corresponding.go`); a table moved into one of another
+   kind or key with a compatible row type comes with it. Not compiled yet
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`

@@ -951,6 +951,28 @@ const structureMove: Table = {
   },
 };
 
+/**
+ * The cells of move_corresponding.tsv: the statement (a the source, b the target), the type of a and its value, the
+ * type of b and its value before, the expected value of b. The types are those the file declares or elementary ones.
+ */
+const MOVE_CORRESPONDING_TYPES = cellFileTypes("move_corresponding.tsv");
+const moveCorresponding: Table = {
+  columns: 6,
+  expected: 1,
+  cell([statement, source, value, target, before], want, n): Cell {
+    const types = new CellTypes(MOVE_CORRESPONDING_TYPES, n);
+    const a = `a_${n}`;
+    const b = `b_${n}`;
+    const declarations = [`DATA ${a} TYPE ${types.abap(source)}.`, `DATA ${b} TYPE ${types.abap(target)}.`];
+    return {
+      setup: [...types.setup, ...declarations, ...types.assign(a, source, value), ...types.assign(b, target, before)],
+      tested: [statement.replace(/(?<= )([ab])(?=[- .])/g, `$1_${n}`)],
+      outcome: run => run.end === "" ? run.value(b)
+        : run.end.startsWith("EXC:") ? `${run.end},${run.value(b)}` : run.end,
+    };
+  },
+};
+
 /** The bytes of the notation of datasets.tsv: \n, \r, \t, \\ and \xHH escaped, everything else UTF-8. */
 function unescapeBytes(text: string): Buffer {
   const out: Buffer[] = [];
@@ -1154,6 +1176,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "structure.tsv": tableStatements,
     "itab.tsv": tableStatements,
     "structure_move.tsv": structureMove,
+    "move_corresponding.tsv": moveCorresponding,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
