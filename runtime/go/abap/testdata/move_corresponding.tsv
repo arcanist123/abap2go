@@ -1,0 +1,138 @@
+# MOVE-CORRESPONDING, see docs/spec/corresponding.md. Columns: the statement, with a the source and b the target; the
+# type of a, its value; the type of b, its value before the statement; the expected value of b afterwards.
+# Types: the elementary types of conversion.tsv and the types the #type lines declare (a structure as
+# {component:type ...}, nested structures in place; a table as <kind key row>, kind std, sorted or hashed, key empty,
+# default, unique:c,... or nonunique:c,..., row a declared or an elementary type). Values: an elementary value as the
+# conversion table writes a source (text in [], a c, n, d or t holding exactly the characters given), a structure as
+# {value value ...}, a table as <row row ...> in the order the table holds its rows. Expected: b in the same notation;
+# EXC:<class>,<value> for an exception and the value b is left with; DUMP:<runtime error> where the program ends;
+# SYNTAX for a statement that is a syntax error.
+#type f1 {a:c3 b:i c:n2}
+#type f2 {c:c2 b:p4.1 d:string}
+#type f3 {x:c3 y:c3 z:c3}
+#type f4 {z:i y:i x:i}
+#type f6 {y:i x:i z:i}
+#type f5 {p:i q:i}
+#type g1 {k:c2 s:{a:c1 b:i} t:i}
+#type g2 {s:{b:c3 x:i} k:c4}
+#type g3 {k:c2 s:{a:c1 b:c2}}
+#type g4 {s:c3 k:c1}
+#type g5 {s:string}
+#type g6 {k:c2 s:c3}
+#type g7 {u:{s:{a:c1 b:i}} k:c2}
+#type g8 {u:{s:{b:i c:i}} k:i}
+#type r1 {a:c2 b:i}
+#type r2 {b:c3 c:i}
+#type r3 {b:c3 a:c2}
+#type t1 <std empty r1>
+#type t2 <std empty r2>
+#type t3 <sorted unique:b r2>
+#type t6 <sorted nonunique:b r3>
+#type t7 <sorted unique:b r3>
+#type t8 <hashed unique:b r3>
+#type tr <std empty f5>
+#type ts1 <sorted unique:a r1>
+#type ti <std empty i>
+#type tc <std empty c3>
+#type q1 {a:c1 b:c2}
+#type tq <std empty q1>
+#type ta <sorted unique:a r1>
+#type d6 {t:ta k:c2}
+#type tsi <sorted nonunique:table_line i>
+#type tui <sorted unique:table_line i>
+#type rc {b:c3}
+#type tcr <std empty rc>
+#type dc {t:tcr}
+#type ri {b:i}
+#type tir <std empty ri>
+#type di {t:tir}
+#type d1 {k:c2 t:t1}
+#type d2 {k:c2 t:t2}
+#type d3 {t:t1 x:i}
+#type d5 {t:i}
+#type rr1 {a:c2 t:t1}
+#type rr2 {t:t2 a:c3}
+#type rr3 {t:t1 a:c3}
+#type tt1 <std empty rr1>
+#type tt2 <std empty rr2>
+#type tt3 <std empty rr3>
+#type tl1 <std empty t1>
+#type tl2 <std empty t2>
+MOVE-CORRESPONDING a TO b.	f1	{[abc] 7 [42]}	f2	{[zz] 9.9 [old]}	{[42] 7.0 [old]}
+MOVE-CORRESPONDING a TO b.	f1	{[abc] -3 [05]}	f2	{[zz] 9.9 [old]}	{[05] -3.0 [old]}
+MOVE-CORRESPONDING a TO b.	f2	{[1x] 12.3 [s]}	f1	{[zzz] 1 [99]}	{[zzz] 12 [01]}
+MOVE-CORRESPONDING a TO b.	f3	{[abc] [5] [7]}	f4	{1 2 3}	EXC:CX_SY_CONVERSION_NO_NUMBER,{7 5 0}
+MOVE-CORRESPONDING a TO b.	f3	{[1] [abc] [7]}	f4	{1 2 3}	EXC:CX_SY_CONVERSION_NO_NUMBER,{7 0 3}
+MOVE-CORRESPONDING a TO b.	f3	{[1] [2] [abc]}	f4	{1 2 3}	EXC:CX_SY_CONVERSION_NO_NUMBER,{0 2 3}
+MOVE-CORRESPONDING a TO b.	f3	{[1] [2] [3]}	f4	{0 0 0}	{3 2 1}
+MOVE-CORRESPONDING a TO b.	f5	{1 2}	f1	{[abc] 7 [42]}	{[abc] 7 [42]}
+MOVE-CORRESPONDING a TO b.	f1	{[abc] 7 [42]}	f1	{[zzz] 1 [99]}	{[abc] 7 [42]}
+MOVE-CORRESPONDING b TO b.	f1	{[abc] 7 [42]}	f1	{[zzz] 1 [99]}	{[zzz] 1 [99]}
+MOVE-CORRESPONDING a TO b.	g1	{[ab] {[x] 5} 9}	g2	{{[zzz] 1} [qqqq]}	{{[ 5 ] 1} [ab  ]}
+MOVE-CORRESPONDING a TO b.	g3	{[ab] {[x] [yz]}}	g4	{[qqq] [q]}	{[xyz] [a]}
+MOVE-CORRESPONDING a TO b.	g3	{[ab] {[x] [yz]}}	g5	{[old]}	{[xyz]}
+MOVE-CORRESPONDING a TO b.	g6	{[ab] [xyz]}	g3	{[qq] {[q] [qq]}}	{[ab] {[x] [yz]}}
+MOVE-CORRESPONDING a TO b.	g7	{{{[a] 5}} [12]}	g8	{{{1 2}} 0}	{{{5 2}} 12}
+MOVE-CORRESPONDING a-s TO b.	g1	{[ab] {[x] 5} 9}	r1	{[zz] 0}	{[x ] 5}
+MOVE-CORRESPONDING a TO b-s.	f1	{[abc] 7 [42]}	g2	{{[zzz] 1} [qqqq]}	{{[ 7 ] 1} [qqqq]}
+MOVE-CORRESPONDING a TO b.	d1	{[k1] <{[a1] 1} {[a2] 2}>}	d3	{<{[zz] 9}> 5}	{<{[a1] 1} {[a2] 2}> 5}
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	d1	{[k1] <{[a1] 1} {[a2] 2}>}	d3	{<{[zz] 9}> 5}	{<{[zz] 9} {[a1] 1} {[a2] 2}> 5}
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	d1	{[k1] <{[a1] 1} {[a2] 2}>}	d3	{<{[zz] 9}> 5}	{<{[a1] 1} {[a2] 2}> 5}
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES KEEPING TARGET LINES.	d1	{[k1] <{[a1] 1} {[a2] 2}>}	d3	{<{[zz] 9}> 5}	{<{[zz] 9} {[a1] 1} {[a2] 2}> 5}
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	d1	{[k1] <{[a1] 1} {[a2] -2}>}	d2	{[zz] <{[q] 9}>}	{[k1] <{[ 1 ] 0} {[ 2-] 0}>}
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES KEEPING TARGET LINES.	d1	{[k1] <{[a1] 1} {[a2] -2}>}	d2	{[zz] <{[q] 9}>}	{[k1] <{[q  ] 9} {[ 1 ] 0} {[ 2-] 0}>}
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	d1	{[k1] <>}	d2	{[zz] <{[q] 9}>}	{[k1] <{[q  ] 9}>}
+MOVE-CORRESPONDING a TO b.	d1	{[k1] <{[a1] 1}>}	d2	{[zz] <{[q] 9}>}	SYNTAX
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	d1	{[k1] <{[a1] 1}>}	d2	{[zz] <{[q] 9}>}	SYNTAX
+MOVE-CORRESPONDING a TO b.	d1	{[k1] <{[a1] 1}>}	d5	{7}	SYNTAX
+MOVE-CORRESPONDING a TO b.	t1	<{[a1] 1} {[a2] -2}>	t2	<{[q] 9}>	<{[ 1 ] 0} {[ 2-] 0}>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	t1	<{[a1] 1} {[a2] -2}>	t2	<{[q] 9}>	<{[q  ] 9} {[ 1 ] 0} {[ 2-] 0}>
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	t1	<{[a1] 1} {[a2] -2}>	t2	<{[q] 9}>	<{[ 1 ] 0} {[ 2-] 0}>
+MOVE-CORRESPONDING a TO b.	t1	<{[a1] 1}>	tr	<{1 2}>	<{1 2}>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	t1	<{[a1] 1}>	tr	<{1 2}>	<{1 2}>
+MOVE-CORRESPONDING a TO b.	t1	<{[a1] 1} {[a2] 2}>	t1	<{[q] 9}>	<{[a1] 1} {[a2] 2}>
+MOVE-CORRESPONDING b TO b.	t1	<{[a1] 1}>	t2	<{[q] 9} {[p] 8}>	<{[q  ] 9} {[p  ] 8}>
+MOVE-CORRESPONDING b TO b KEEPING TARGET LINES.	t1	<{[a1] 1}>	t2	<{[q] 9} {[p] 8}>	<{[q  ] 9} {[p  ] 8}>
+MOVE-CORRESPONDING a TO b.	t1	<>	t2	<{[q] 9}>	<>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	t1	<>	t2	<{[q] 9}>	<{[q  ] 9}>
+MOVE-CORRESPONDING a TO b.	t1	<{[a] 3} {[b] 1} {[c] 2}>	t3	<{[  5] 4}>	<{[ 1 ] 0} {[ 2 ] 0} {[ 3 ] 0}>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	t1	<{[a] 3} {[b] 1} {[c] 2}>	t3	<{[  5] 4}>	<{[  5] 4} {[ 1 ] 0} {[ 2 ] 0} {[ 3 ] 0}>
+MOVE-CORRESPONDING a TO b.	t1	<{[a] 1} {[b] 1}>	t3	<{[  5] 4}>	DUMP:ITAB_DUPLICATE_KEY
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	t1	<{[a] 1}>	t3	<{[ 1 ] 4}>	DUMP:ITAB_DUPLICATE_KEY
+MOVE-CORRESPONDING a TO b.	t1	<{[x] 2} {[y] 1} {[z] 1}>	t6	<{[  1] [w]}>	<{[ 1 ] [y ]} {[ 1 ] [z ]} {[ 2 ] [x ]}>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	t1	<{[x] 2} {[y] 1} {[z] 1}>	t6	<{[ 1 ] [w]}>	<{[  1] [w ]} {[ 1 ] [y ]} {[ 1 ] [z ]} {[ 2 ] [x ]}>
+MOVE-CORRESPONDING a TO b.	t1	<{[x] 2} {[y] 1} {[z] 3}>	t7	<{[  1] [w]}>	<{[ 1 ] [y ]} {[ 2 ] [x ]} {[ 3 ] [z ]}>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	t1	<{[x] 2} {[y] 4} {[z] 3}>	t7	<{[  1] [w]}>	<{[  1] [w ]} {[ 2 ] [x ]} {[ 3 ] [z ]} {[ 4 ] [y ]}>
+MOVE-CORRESPONDING a TO b.	t1	<{[x] 2} {[y] 1} {[z] 3}>	t8	<{[  9] [w]}>	<{[ 2 ] [x ]} {[ 1 ] [y ]} {[ 3 ] [z ]}>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	t1	<{[x] 2} {[y] 1} {[z] 3}>	t8	<{[  9] [w]}>	<{[  9] [w ]} {[ 2 ] [x ]} {[ 1 ] [y ]} {[ 3 ] [z ]}>
+MOVE-CORRESPONDING a TO b.	t1	<{[x] 2} {[y] 2}>	t8	<{[  9] [w]}>	DUMP:ITAB_DUPLICATE_KEY
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	t1	<{[x] 2}>	t8	<{[ 2 ] [w]}>	DUMP:ITAB_DUPLICATE_KEY
+MOVE-CORRESPONDING a TO b.	ts1	<{[a] 3} {[b] 1} {[c] 2}>	t2	<>	<{[ 3 ] 0} {[ 1 ] 0} {[ 2 ] 0}>
+MOVE-CORRESPONDING a TO b.	ti	<1 -2 300>	tc	<[zzz]>	<[ 1 ] [ 2-] [300]>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	ti	<1 -2 300>	tc	<[zzz]>	<[zzz] [ 1 ] [ 2-] [300]>
+MOVE-CORRESPONDING a TO b.	ti	<1>	t1	<{[q] 9}>	SYNTAX
+MOVE-CORRESPONDING a TO b.	t1	<{[q] 9}>	ti	<1>	SYNTAX
+MOVE-CORRESPONDING a TO b.	tc	<[1] [abc] [3]>	ti	<9>	DUMP:CONVT_NO_NUMBER
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	tc	<[1] [abc] [3]>	ti	<9>	EXC:CX_SY_CONVERSION_NO_NUMBER,<9 1 0 0>
+MOVE-CORRESPONDING a TO b.	tt1	<{[a1] <{[x] 1}>}>	tt2	<>	SYNTAX
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	tt1	<{[a1] <{[x] 1} {[y] 2}>} {[a2] <>}>	tt2	<{<{[q] 9}> [old]}>	<{<{[ 1 ] 0} {[ 2 ] 0}> [a1 ]} {<> [a2 ]}>
+MOVE-CORRESPONDING a TO b.	tt1	<{[a1] <{[x] 1} {[y] 2}>} {[a2] <>}>	tt3	<{<{[q] 9}> [old]}>	<{<{[x ] 1} {[y ] 2}> [a1 ]} {<> [a2 ]}>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	tt1	<{[a1] <{[x] 1}>}>	tt3	<{<{[q] 9}> [old]}>	<{<{[q ] 9}> [old]} {<{[x ] 1}> [a1 ]}>
+MOVE-CORRESPONDING a TO b.	t1	<{[a1] 1}>	r1	{[zz] 0}	SYNTAX
+MOVE-CORRESPONDING a TO b.	tl1	<<{[x] 1}>>	tl2	<>	SYNTAX
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	tl1	<<{[x] 1} {[y] 2}> <>>	tl2	<<{[q] 9}>>	<<{[ 1 ] 0} {[ 2 ] 0}> <>>
+MOVE-CORRESPONDING a TO b.	tl1	<<{[x] 1} {[y] 2}> <>>	tl1	<<{[q] 9}>>	<<{[x ] 1} {[y ] 2}> <>>
+MOVE-CORRESPONDING a TO b.	tc	<[abc] [xyz]>	tq	<{[q] [qq]}>	<{[q] [qq]}>
+MOVE-CORRESPONDING a TO b.	tq	<{[a] [bc]}>	tc	<[zzz]>	<[zzz]>
+MOVE-CORRESPONDING a TO b.	d1	{[k1] <{[b2] 1} {[a1] 2}>}	d6	{<{[a5] 5}> [zz]}	{<{[a1] 2} {[b2] 1}> [k1]}
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	d1	{[k1] <{[b2] 1} {[a1] 2}>}	d6	{<{[a5] 5}> [zz]}	{<{[a1] 2} {[a5] 5} {[b2] 1}> [k1]}
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	d1	{[k1] <{[b2] 1} {[a1] 2}>}	d6	{<{[a1] 5}> [zz]}	DUMP:ITAB_DUPLICATE_KEY
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES KEEPING TARGET LINES.	d1	{[k1] <{[b2] 1} {[a1] 2}>}	d6	{<{[a5] 5}> [zz]}	{<{[a1] 2} {[a5] 5} {[b2] 1}> [k1]}
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	d1	{[k1] <>}	d3	{<{[zz] 9}> 5}	{<{[zz] 9}> 5}
+MOVE-CORRESPONDING a TO b.	d1	{[k1] <>}	d3	{<{[zz] 9}> 5}	{<> 5}
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	d1	{[k1] <>}	d6	{<{[a5] 5}> [zz]}	{<{[a5] 5}> [k1]}
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	tl1	<<>>	tl2	<<{[q] 9}>>	<<>>
+MOVE-CORRESPONDING a TO b.	f3	{[1] [abc] [7]}	f6	{1 2 3}	EXC:CX_SY_CONVERSION_NO_NUMBER,{0 2 3}
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	tc	<[3] [abc]>	tsi	<5>	EXC:CX_SY_CONVERSION_NO_NUMBER,<5 3 0>
+MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.	tc	<[3] [abc] [7]>	tui	<5>	EXC:CX_SY_CONVERSION_NO_NUMBER,<5 3 0 0>
+MOVE-CORRESPONDING a TO b EXPANDING NESTED TABLES.	dc	{<{[1]} {[abc]}>}	di	{<{9}>}	EXC:CX_SY_CONVERSION_NO_NUMBER,{<{1} {0}>}
