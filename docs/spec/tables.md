@@ -27,6 +27,7 @@ the cases they leave open follow from the neighbouring cases.
 | [`itab_insert.tsv`](../../runtime/go/abap/testdata/itab_insert.tsv) | 132 | `APPEND` and `INSERT` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
 | [`itab_collect.tsv`](../../runtime/go/abap/testdata/itab_collect.tsv) | 85 | `COLLECT` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
 | [`itab_read.tsv`](../../runtime/go/abap/testdata/itab_read.tsv) | 231 | `READ TABLE` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
+| [`itab_change.tsv`](../../runtime/go/abap/testdata/itab_change.tsv) | 233 | `MODIFY` and `DELETE` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
 
 The header of each file gives its notation. These are the cells of step 3 of the self-hosted compiler
 ([compiler_history.md](../compiler_history.md)). Every cell of both files runs on the generic path
