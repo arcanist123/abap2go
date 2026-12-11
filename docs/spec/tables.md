@@ -20,7 +20,7 @@ the cases they leave open follow from the neighbouring cases.
 
 | File | Cells | Covers |
 |---|---|---|
-| [`structure.tsv`](../../runtime/go/abap/testdata/structure.tsv) | 63 | `a = b`, `a = a` and `CLEAR` of a structure and of its components, with initial values, the extremes of `i` and blanks in `string`, and the copy independent of its source afterwards; the same for a structure with a standard table of a structure, a standard table of `string` and a sorted table as components, and every table statement above on such a component; the same for nested structures (2026-12-10), flat and with tables in the nested structure: the nested structure and its components as sources and targets, `CLEAR` of each level, and the table statements on a table component of a nested structure |
+| [`structure.tsv`](../../runtime/go/abap/testdata/structure.tsv) | 72 | `a = b`, `a = a`, `CLEAR` and `FREE` of a structure and of its components, with initial values, the extremes of `i` and blanks in `string`, and the copy independent of its source afterwards; the same for a structure with a standard table of a structure, a standard table of `string` and a sorted table as components, and every table statement above on such a component; the same for nested structures (2026-12-10), flat and with tables in the nested structure: the nested structure and its components as sources and targets, `CLEAR` of each level, and the table statements on a table component of a nested structure; `FREE` of each kind of structure and of a table component (2026-12-11), and the tables filled again afterwards |
 | [`itab.tsv`](../../runtime/go/abap/testdata/itab.tsv) | 413 | every statement and function above on standard tables of a structure and of `string` and on sorted tables with unique and non-unique keys of `string`, of `i` and of both: the first, a middle and the last row, an empty table, positions 0, -1, one beyond the last row and the extremes of `i`, keys that differ only in case or in a blank, duplicates, the work area after a miss, rows appended inside a loop, nested loops, and `SPLIT` and `concat_lines_of( )` with separators of one and two characters, empty, absent, at the start and the end |
 
 The header of each file gives its notation. These are the cells of step 3 of the self-hosted compiler
@@ -40,6 +40,9 @@ tables, the others and `itab.tsv` wait for the ABAP compiler to compile tables.
 - A component may be an internal table (2026-12-05). `a = b` copies it as `t = u` below does: the copy is
   independent, so a statement on `a-t` afterwards leaves `b-t` as it was, and the other way round. `CLEAR a` leaves no
   row in it. A table component is an operand of every statement and function below as a table of its type is.
+- `FREE a` and `FREE a-k` leave what `CLEAR` leaves (keyword documentation, `abapfree_dataobject`): `FREE` works as
+  `CLEAR` on every data object but an internal table, and on a table, and on the table components of a structure, it
+  releases the memory of the rows as well, which no program can observe. A table freed is filled again as one cleared.
 
 ## Internal tables
 

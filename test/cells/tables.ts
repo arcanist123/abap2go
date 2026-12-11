@@ -986,6 +986,30 @@ const structureComparison: Table = {
 };
 
 /**
+ * The cells of structure_initial.tsv: type of a, value of a, expected T or F for "a IS INITIAL". The types are those
+ * the file declares or elementary ones. Every other cell asks "NOT a IS NOT INITIAL", which must agree.
+ */
+const STRUCTURE_INITIAL_TYPES = cellFileTypes("structure_initial.tsv");
+const structureInitial: Table = {
+  columns: 3,
+  expected: 1,
+  cell([typeA, valueA], _want, n): Cell {
+    const types = new CellTypes(STRUCTURE_INITIAL_TYPES, n);
+    const a = `a_${n}`;
+    const r = `r_${n}`;
+    const condition = n % 2 === 0 ? `${a} IS INITIAL` : `NOT ${a} IS NOT INITIAL`;
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const declaration = `DATA ${a} TYPE ${types.abap(typeA)}.`;
+    const assignments = types.assign(a, typeA, valueA);
+    return {
+      setup: [...types.setup, declaration, ...assignments, declare(r, "c1")],
+      tested: holds(condition, r),
+      outcome: run => run.end || text(run, r),
+    };
+  },
+};
+
+/**
  * The cells of move_corresponding.tsv: the statement (a the source, b the target), the type of a and its value, the
  * type of b and its value before, the expected value of b. The types are those the file declares or elementary ones.
  */
@@ -1212,6 +1236,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "structure_move.tsv": structureMove,
     "move_corresponding.tsv": moveCorresponding,
     "structure_comparison.tsv": structureComparison,
+    "structure_initial.tsv": structureInitial,
   },
   datasets: {
     "datasets.tsv": datasetStatements,

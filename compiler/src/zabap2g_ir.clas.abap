@@ -203,7 +203,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   (docs/spec/comparison.md, "Structures").
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
-    "! - initial: left IS INITIAL, left a row of the sources of an elementary type.
+    "! - initial: left IS INITIAL, left a row of the sources of an elementary or a structured type.
     "! - predicate: the predicate function left, a row of the sources of kind string_function and type bool.
     "! - not: NOT left, a condition.
     "! - and, or, equiv: left and right, both conditions.

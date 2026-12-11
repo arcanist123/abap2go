@@ -271,6 +271,35 @@ and the ABAP compiler.
    structures by a Go function per pair of types that compares the components in order, flat structures of other types
    by that of the longer type with the shorter moved into it, a flat structure and an elementary field through a `c`;
    all 110 valid cells run end to end. Structures with table components wait for the comparison of tables (step 4)
+   `IS INITIAL` (2026-12-11): specified ([spec/comparison.md](spec/comparison.md), "Structures"), every component
+   initial by the rules of its type, not by the bytes; its 52 cells in `structure_initial.tsv`, flat, nested and deep
+   structures with table components, run on the generic path (`abap.IsInitial`) and compiled as a Go function per
+   structured type (`initialSn`), all of them end to end. `IS INITIAL` of an internal table waits for step 4.
+   `FREE` (2026-12-11): specified as `CLEAR` on a structure and its components, tables included
+   ([spec/tables.md](spec/tables.md), "Structures"), compiled as `CLEAR` is; its 9 cells in `structure.tsv` run end
+   to end with the rest (72).
+   Next, flat character-like structures as operands: a flat structure whose components are all `c`, `n`, `d` or `t`
+   (at any depth) is taken as a field of type `c` of its length in almost every position that takes a character-like
+   data object, and it is part of the generic type `clike` (keyword documentation, `abendata_objects_structure` and
+   `abenoperand_type`). Not in string expressions (`&&`, string templates), not as a named argument of a string
+   function (`find( val = … )`) nor as the argument of one with a single unnamed parameter (`to_upper( )`,
+   `condense( )`), and not where `csequence` or a generic `c` is expected. The lowering refuses a structure in these
+   positions today: each statement checks its operands against a list of elementary types. The emitter has both
+   halves already, from the comparisons: `fragment_text` reads the structure as a `c`, `structure_from_text` writes a
+   `c` back. The work, each part specified, with its cells (`structure_operand.tsv`), on the generic path and
+   compiled:
+   1. the statements on character strings, the structure as source, separator, pattern or target: `CONCATENATE`
+      (also `LINES OF … INTO`, `SEPARATED BY`, `RESPECTING BLANKS`), `SPLIT` (also `INTO TABLE`), `CONDENSE`,
+      `TRANSLATE`, `OVERLAY … ONLY`, `SHIFT`, `FIND` and `REPLACE` (also `REGEX`, `SECTION`), `CLEAR … WITH`, `SEARCH`
+   2. the string comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP`, the structure on either side
+   3. `strlen( )` and `numofchar( )` of the structure
+   4. a `clike` formal parameter, `IMPORTING` and `CHANGING`, with the structure as actual parameter
+   5. `WRITE` and `WRITE … TO`, the structure as source and as target, `MESSAGE` with the structure as text, and
+      `DESCRIBE FIELD … LENGTH … IN CHARACTER MODE`
+   6. substring access `s+off(len)` on a flat structure, as operand and as target (also of a structure that is not
+      character-like; this may become an item of its own)
+   abaplint accepts some code here that is not valid ABAP (`cs && cf`, `ASSIGN` of the structure to a field symbol of
+   type `csequence` or `c`, `xstrlen( )` of it); as valid input is assumed, none of it blocks the work
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`

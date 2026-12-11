@@ -235,6 +235,19 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
       CHANGING  lines TYPE ty_strings.
 
+    "! The Go function that tells whether a structure of type number is initial: initialS and the number.
+    CLASS-METHODS initial_name
+      IMPORTING number    TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The functions of the structured types whose IS INITIAL the conditions ask, those of their nested structures
+    "! included (docs/spec/comparison.md, "Structures"): a structure is initial when every component holds the initial
+    "! value of its type, a nested structure by its own function, a table component when it has no rows; not by its
+    "! bytes, so a decfloat component holding -0 or 0.00 is initial.
+    CLASS-METHODS structure_initials
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+      CHANGING  lines TYPE ty_strings.
+
     "! Whether the components of a character-like or byte-like fragment line up in two structures: the ends of their
     "! components short of the end of the shorter fragment are the same on both sides.
     CLASS-METHODS lines_up
@@ -1035,6 +1048,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     literal_variables( EXPORTING state = state CHANGING lines = lines ).
     structure_variables( EXPORTING ir = ir CHANGING lines = lines ).
     structure_comparators( EXPORTING ir = ir CHANGING lines = lines ).
+    structure_initials( EXPORTING ir = ir CHANGING lines = lines ).
     LOOP AT body INTO line.
       APPEND line TO lines.
     ENDLOOP.
@@ -1946,6 +1960,99 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       go = |cmpS{ a }S{ b }|.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD initial_name.
+    go = |initialS{ number }|.
+  ENDMETHOD.
+
+  METHOD structure_initials.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA pair TYPE ty_pair.
+    DATA pairs TYPE ty_pairs.
+    DATA seen TYPE ty_pair_set.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA element TYPE zabap2g_ir=>ty_source.
+    DATA index TYPE i.
+    DATA number TYPE i.
+    DATA fa TYPE string.
+    DATA fn TYPE string.
+    DATA x TYPE string.
+    DATA t TYPE string.
+    DATA line TYPE string.
+
+    " a structured type as the pair of its number with itself
+    LOOP AT ir-conditions INTO condition.
+      IF condition-kind = `initial`.
+        READ TABLE ir-sources INTO source INDEX condition-left.
+        IF source-kind <> `substring` AND source-type = `structure`.
+          pair-a = source-structure.
+          pair-b = source-structure.
+          INSERT pair INTO TABLE seen.
+          IF sy-subrc = 0.
+            APPEND pair TO pairs.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+    " the types of their nested structures, which come after them
+    WHILE index < lines( pairs ).
+      index = index + 1.
+      READ TABLE pairs INTO pair INDEX index.
+      number = pair-a.
+      fn = initial_name( number ).
+      line = ``.
+      APPEND line TO lines.
+      line = |func { fn }(v s{ number }) bool \{|.
+      APPEND line TO lines.
+      x = ``.
+      LOOP AT ir-components INTO component.
+        IF component-structure = number.
+          fa = go_field( component-name ).
+          CASE component-type.
+            WHEN `i` OR `int8` OR `b` OR `s` OR `f` OR `utclong`.
+              " f: -0 equals 0, and a data object holds no NaN
+              t = |v.{ fa } == 0|.
+            WHEN `string` OR `xstring`.
+              t = |v.{ fa } == ""|.
+            WHEN `table`.
+              t = |v.{ fa }.Lines() == 0|.
+            WHEN `ref`.
+              t = |v.{ fa } == nil|.
+            WHEN `structure`.
+              t = initial_name( component-nested ).
+              t = |{ t }(v.{ fa })|.
+              CLEAR pair.
+              pair-a = component-nested.
+              pair-b = component-nested.
+              INSERT pair INTO TABLE seen.
+              IF sy-subrc = 0.
+                APPEND pair TO pairs.
+              ENDIF.
+            WHEN OTHERS.
+              " c, n, d, t, x, p and the decimal floating point types by the rules of their type
+              CLEAR element.
+              element-type = component-type.
+              element-length = component-length.
+              element-decimals = component-decimals.
+              t = go_type_value( element ).
+              t = |abap.IsInitial({ t }, v.{ fa })|.
+          ENDCASE.
+          IF x IS NOT INITIAL.
+            x = |{ x } && |.
+          ENDIF.
+          x = x && t.
+        ENDIF.
+      ENDLOOP.
+      IF x IS INITIAL.
+        x = `true`.
+      ENDIF.
+      line = |\treturn { x }|.
+      APPEND line TO lines.
+      line = `}`.
+      APPEND line TO lines.
+    ENDWHILE.
   ENDMETHOD.
 
   METHOD structure_comparators.
@@ -3913,7 +4020,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
         hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
         a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
-        go = |abap.IsInitial({ ta }, { a })|.
+        READ TABLE ir-sources INTO left INDEX row-left.
+        IF left-kind <> `substring` AND left-type = `structure`.
+          ta = initial_name( left-structure ).
+          go = |{ ta }({ a })|.
+        ELSE.
+          go = |abap.IsInitial({ ta }, { a })|.
+        ENDIF.
         go = relational( hoisted = hoisted go = go ).
       WHEN `predicate`.
         " a predicate function, a Go bool

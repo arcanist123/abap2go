@@ -1,4 +1,4 @@
-# Structures: moves and CLEAR, and the table statements on table components, see docs/spec/tables.md. Columns: statements, operands, expected.
+# Structures: moves, CLEAR and FREE, and the table statements on table components, see docs/spec/tables.md. Columns: statements, operands, expected.
 # Operands: name=type value. Types: i, string, s (a structure of k TYPE string, n TYPE i, f TYPE abap_bool), std
 # (STANDARD TABLE OF s WITH EMPTY KEY), strs (STANDARD TABLE OF string WITH EMPTY KEY), uk and nk (SORTED TABLE OF s WITH
 # UNIQUE KEY k and WITH NON-UNIQUE KEY k), un and nn (the same WITH ... KEY n), ukn (WITH UNIQUE KEY k n) and nkn (WITH
@@ -74,3 +74,12 @@ a-d = b-d. CLEAR b.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [
 INSERT w INTO TABLE a-d-u.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} w=s{[w] 9 [X]}	a={[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]} {[w] 9 [X]}>}} b={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} w={[w] 9 [X]} sy-subrc=0
 READ TABLE a-d-t INTO w INDEX 2.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} w=s{[w] 9 [X]}	a={[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} w={[b] 2 [ ]} sy-subrc=0
 n = lines( a-d-t ) + lines( b-d-l ).	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} n=i[0]	a={[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}} n=3
+FREE a.	a=s{[x] 5 [X]} b=s{[y] -3 [ ]}	a={[] 0 [ ]} b={[y] -3 [ ]}
+FREE a-n.	a=s{[x] 5 [X]} b=s{[y] -3 [ ]}	a={[x] 0 [X]} b={[y] -3 [ ]}
+FREE a.	a=ds{[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b=ds{[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}	a={[] <> <> <>} b={[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}
+FREE a-t.	a=ds{[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b=ds{[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}	a={[x] <> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b={[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}
+FREE a. APPEND w TO a-t. INSERT w INTO TABLE a-u. APPEND w-k TO a-l.	a=ds{[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b=ds{[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>} w=s{[w] 9 [X]}	a={[] <{[w] 9 [X]}> <[w]> <{[w] 9 [X]}>} b={[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>} w={[w] 9 [X]}
+a = b. FREE b.	a=ds{[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>} b=ds{[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}	a={[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>} b={[] <> <> <>}
+FREE a.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[] {[] 0 [ ]} 0} b={[y] {[q] -2 [ ]} 7}
+FREE a-s.	a=ns{[x] {[p] 1 [X]} 5} b=ns{[y] {[q] -2 [ ]} 7}	a={[x] {[] 0 [ ]} 5} b={[y] {[q] -2 [ ]} 7}
+FREE a-d.	a=dn{[o] {[x] <{[a] 1 [X]} {[b] 2 [ ]}> <[p] [q ]> <{[a] 1 [ ]} {[c] 3 [X]}>}} b=dn{[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}}	a={[o] {[] <> <> <>}} b={[r] {[y] <{[e] 5 [ ]}> <[]> <{[b] 2 [X]}>}}

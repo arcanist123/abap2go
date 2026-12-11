@@ -199,7 +199,7 @@ func splitItems(text string) []string {
 }
 
 var (
-	clearStatement      = regexp.MustCompile(`^CLEAR (\S+)$`)
+	clearStatement      = regexp.MustCompile(`^(?:CLEAR|FREE) (\S+)$`)
 	moveStatement       = regexp.MustCompile(`^(\S+) = (.+)$`)
 	appendStatement     = regexp.MustCompile(`^APPEND (\S+) TO (\S+)$`)
 	insertStatement     = regexp.MustCompile(`^INSERT (\S+) INTO TABLE (\S+)$`)
