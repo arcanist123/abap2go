@@ -1012,7 +1012,8 @@ const structureInitial: Table = {
 /**
  * The cells of structure_operand.tsv: statement, operands, expected. An operand is name=type[value], elementary, or
  * name=type{value ...}, a structure of a type the file declares; the expected column names the data objects it shows
- * and ends with sy-subrc where the statement sets it.
+ * and ends with sy-subrc where the statement sets it. A statement without a period is a comparison with a string
+ * operator: T or F and sy-fdpos.
  */
 const STRUCTURE_OPERAND_TYPES = cellFileTypes("structure_operand.tsv");
 const SETS_SUBRC = /^(CONCATENATE|SPLIT|OVERLAY|SHIFT|FIND|REPLACE)\b/;
@@ -1039,6 +1040,16 @@ const structureOperand: Table = {
       const type = ops.find(o => o.name === name)?.type ?? "";
       return `${name}=${textual(type) && !value.startsWith("[") ? `[${value}]` : value}`;
     }).join(" ");
+    if (!statement.endsWith(".")) {
+      // a comparison with a string operator, the condition of IF: its truth and sy-fdpos
+      const r = `holds_${n}`;
+      const p = `fdpos_${n}`;
+      return {
+        setup: [...types.setup, ...declarations, declare(r, "c1"), declare(p, "i")],
+        tested: [...holds(rename(statement, names, n), r), `${p} = sy-fdpos.`],
+        outcome: run => run.end || `${text(run, r)} sy-fdpos=${run.value(p)}`,
+      };
+    }
     const subrc = SETS_SUBRC.test(statement);
     return {
       setup: [...types.setup, ...declarations, declare(rc, "i")],

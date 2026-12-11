@@ -403,7 +403,9 @@ and a string template.
 `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP` take operands of the types `c`, `n`, `d`, `t` and `string`, and flat
 structures with character-like components only. Anything else is a syntax error (`i CO c`, `5 CS c`); behind a
 generic operand it is the runtime error `UC_OBJECTS_NOT_CHARLIKE`. Data objects, literals, string expressions,
-string functions and a `CONV` to a character-like type can be operands, arithmetic expressions cannot.
+string functions and a `CONV` to a character-like type can be operands, arithmetic expressions cannot. Such a
+structure is a field of type `c` of its length, its components joined ([functions.md](functions.md), "Structures as
+character-like operands", where its cells are).
 
 The operators work on UTF-16 code units, so two characters outside the Basic Multilingual Plane that share a
 surrogate share a code unit (`CA` finds it). Which trailing blanks take part:

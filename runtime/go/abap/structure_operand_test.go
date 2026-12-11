@@ -11,7 +11,8 @@ import (
 // testdata/structure_operand.tsv (its header explains the format). The statements are put together from the runtime's
 // functions as the compiler's generic path does it: each structure, or structured component, the statement names is
 // taken as a field of type c of its length (CharStructText), the statement works on those fields as on any c field,
-// and a field the statement changes is written back into its structure (CharStructFrom).
+// and a field the statement changes is written back into its structure (CharStructFrom). A comparison with a string
+// operator takes the structures on either side as those c fields.
 
 func TestStructureOperandTable(t *testing.T) {
 	types := cellFileTypes(t, "structure_operand.tsv")
@@ -26,6 +27,7 @@ var (
 	splitOfCells       = regexp.MustCompile(`^SPLIT (\w+) AT (\w+) INTO ((?:\w+ )*\w+)$`)
 	clearWithOfCells   = regexp.MustCompile(`^CLEAR (\w+) WITH (\w+)(?: IN CHARACTER MODE)?$`)
 	translateCaseCells = regexp.MustCompile(`^TRANSLATE (\w+) TO (UPPER|LOWER) CASE$`)
+	stringOperatorCell = regexp.MustCompile(`^(\w+) (CO|CN|CA|NA|CS|NS|CP|NP) (\w+)$`)
 )
 
 // structView is a structure, or a structured component of one, taken as a c field: the operand of the statement, and
@@ -88,6 +90,20 @@ func structureOperandCell(t *testing.T, types map[string]Type, cols []string, wa
 		views = append(views, structView{op: ops[alias], whole: whole, path: path, typ: typ})
 		return alias
 	})
+	if m := stringOperatorCell.FindStringSubmatch(stmt); m != nil {
+		// a comparison: the structures as c fields, as the operands of the operator
+		op, _ := cellOperator(m[2])
+		a, b := ops[m[1]], ops[m[3]]
+		if a == nil || b == nil {
+			t.Fatalf("operands of %q", stmt)
+		}
+		sy := Sy{Fdpos: -1}
+		holds, err := Operate(&sy, op, a.t, a.v, b.t, b.v)
+		if err != nil {
+			return describe(err)
+		}
+		return truth(holds) + " sy-fdpos=" + fdpos(sy)
+	}
 	subrc, err := stringStatementOn(t, stmt, ops)
 	// the fields written back into their structures
 	for _, w := range views {

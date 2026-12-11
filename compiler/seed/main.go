@@ -22893,8 +22893,15 @@ func m279_zabap2g_lower_operation(session *abap.Session, v_dump *s12, v_statemen
 	v_b := abap.Initial(abap.TypeI).(int32)
 	_ = v_b
 	v_id = int32(0)
-	v_a = m162_zabap2g_lower_comparand(session, &(*v_dump), &(*v_statement), &(*v_left), &(*v_ir), &(*v_context))
-	v_b = m162_zabap2g_lower_comparand(session, &(*v_dump), &(*v_statement), &(*v_right), &(*v_ir), &(*v_context))
+	if (((((((((*v_op) == lit1018) || ((*v_op) == lit1019)) || ((*v_op) == lit1020)) || ((*v_op) == lit1021)) || ((*v_op) == lit1022)) || ((*v_op) == lit1023)) || ((*v_op) == lit1024)) || ((*v_op) == lit1025)) {
+		v_a = m282_zabap2g_lower_whole_comparand(session, &(*v_dump), &(*v_statement), &(*v_left), &(*v_ir), &(*v_context))
+		v_b = m282_zabap2g_lower_whole_comparand(session, &(*v_dump), &(*v_statement), &(*v_right), &(*v_ir), &(*v_context))
+		v_a = m114_zabap2g_lower_character_view(session, &v_a, &(*v_ir))
+		v_b = m114_zabap2g_lower_character_view(session, &v_b, &(*v_ir))
+	} else {
+		v_a = m162_zabap2g_lower_comparand(session, &(*v_dump), &(*v_statement), &(*v_left), &(*v_ir), &(*v_context))
+		v_b = m162_zabap2g_lower_comparand(session, &(*v_dump), &(*v_statement), &(*v_right), &(*v_ir), &(*v_context))
+	}
 	if ((v_a == int32(0)) || (v_b == int32(0))) {
 		return
 	}

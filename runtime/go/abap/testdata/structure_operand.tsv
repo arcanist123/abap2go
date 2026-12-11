@@ -6,6 +6,8 @@
 # holding exactly the characters given, padded with blanks).
 # Expected: the data objects the column names, name=value (text in [], a structure as {value value ...}), then
 # ` sy-subrc=<n>` where the statement sets it.
+# A statement without a period is a comparison with one of the operators CO, CN, CA, NA, CS, NS, CP, NP, evaluated as
+# the condition of IF; its expected column is T or F, then ` sy-fdpos=<n>` afterwards.
 #type cs {x:c2 y:n2}
 #type cc {x:c3 y:c3}
 #type kk {x:c1 y:c1}
@@ -69,3 +71,25 @@ CLEAR a WITH v.	a=dt{[20261211] [235959]} v=c1[0]	a={[00000000] [000000]}
 CLEAR a WITH v.	a=cs{[ab] [12]} v=k1{[*]}	a={[**] [**]}
 CLEAR a WITH v IN CHARACTER MODE.	a=nest{[a] {[bc] [12]}} v=c1[ ]	a={[ ] {[  ] [  ]}}
 CLEAR m-h WITH v.	m=mix{-4 {[ab] [cd]}} v=c1[q]	m={-4 {[qq] [qq]}}
+p CO q	p=cs{[ab] [12]} q=c4[ab12]	T sy-fdpos=4
+p CO q	p=cs{[ab] [  ]} q=c2[ab]	F sy-fdpos=2
+p CN q	p=cs{[ab] [12]} q=kk{[a] [b]}	T sy-fdpos=2
+p CO q	p=c4[ab] q=kk{[a] [ ]}	F sy-fdpos=1
+p CO p	p=cs{[ab] [12]}	T sy-fdpos=4
+p CA q	p=cc{[xyz] [ 1 ]} q=c1[1]	T sy-fdpos=4
+p CA q	p=cc{[abc] [def]} q=kk{[x] [f]}	T sy-fdpos=5
+p NA q	p=dt{[20261211] [235959]} q=c1[7]	T sy-fdpos=14
+p NA q	p=c4[xy z] q=kk{[q] [ ]}	F sy-fdpos=2
+p CS q	p=c8[xab12x] q=cs{[ab] [12]}	T sy-fdpos=1
+p CS q	p=c8[xab x] q=cc{[ab ] [   ]}	T sy-fdpos=1
+p CS q	p=cs{[ab] [12]} q=c2[B1]	T sy-fdpos=1
+p CS q	p=cc{[ab ] [   ]} q=string[b ]	T sy-fdpos=1
+p CS q	p=cc{[   ] [   ]} q=c1[ ]	T sy-fdpos=0
+p NS q	p=nest{[a] {[bc] [12]}} q=c2[c1]	F sy-fdpos=2
+p CP q	p=cc{[ab ] [   ]} q=c2[ab]	T sy-fdpos=0
+p CP q	p=cs{[ab] [12]} q=c4[a*2]	T sy-fdpos=0
+p CP q	p=c8[xabcd] q=cc{[*b*] [   ]}	T sy-fdpos=2
+p CP q	p=string[ab ] q=cc{[ab ] [   ]}	F sy-fdpos=3
+p CP q	p=c1[a] q=kk{[#] [a]}	T sy-fdpos=0
+p CP q	p=c1[A] q=kk{[#] [a]}	F sy-fdpos=1
+m-h NP q	m=mix{5 {[ab] [cd]}} q=c3[*D]	F sy-fdpos=3
