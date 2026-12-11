@@ -5,7 +5,8 @@ CHARACTER MODE` and `DECIMALS`: what it gives for a data object of each kind and
 what happens to a result that does not fit its target. The rest of the statement is not part of milestone 1
 ([compiler_history.md](../compiler_history.md), "Milestone 1"): `COMPONENTS`, `OUTPUT-LENGTH`, `HELP-ID` and `EDIT
 MASK`, the internal variant `INTO`, and data objects that are not elementary (structures, internal tables, references,
-objects). A field symbol or a formal parameter of a generic type is a data object whose type is known only when the
+objects), with one exception of milestone 2: `LENGTH … IN CHARACTER MODE` of a flat character-like structure (see
+"Flat character-like structures"). A field symbol or a formal parameter of a generic type is a data object whose type is known only when the
 statement runs: its results are those of the generic path below.
 
 Where the keyword documentation states a result, abap2go implements that result. It states the type IDs, the lengths
@@ -101,6 +102,28 @@ and "The whole field"), and `DESCRIBE FIELD` describes that:
   a variable one that does not hold raises `CX_SY_RANGE_OUT_OF_BOUNDS` when the statement runs, and no target is
   changed. The offset and the length are converted to `i` first.
 
+## Flat character-like structures
+
+A flat structure whose components are all of type `c`, `n`, `d` or `t`, at any depth, is a flat character-like
+structure ([functions.md](functions.md), "Structures as character-like operands"). The keyword documentation lets `IN
+CHARACTER MODE` describe a data object whose type is flat and character-like, and so such a structure: `LENGTH len IN
+CHARACTER MODE` gives its length in characters, the sum of the lengths of its components (8 for a `d`, 6 for a `t`),
+as it gives that of a `c` field of that length. A structured component (`s-sub`) that is flat and character-like is
+described the same way, also where the structure around it is not.
+
+- The value makes no difference: a structure of blanks has the length of any other.
+- The result is an `i`, stored into the target as "Targets" says: `n3` takes `006` for a structure of two `c3`.
+- `IN CHARACTER MODE` of a structure that is not flat and character-like is a syntax error.
+- The other additions on a structure, `TYPE` (`u` for a flat structure, `v` for a deep one), `LENGTH … IN BYTE MODE`
+  (alignment gaps included), `DECIMALS` and `COMPONENTS`, come with `DESCRIBE FIELD` of structures, tables and
+  references ([compiler_roadmap.md](../compiler_roadmap.md), milestone 2, step 10).
+
+The cells are in [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv), with the other
+cells of flat character-like structures as operands: a structure, a nested one, a structured component of a
+character-like and of a not character-like structure, a structure of a `d` and a `t`, and targets of type `i`, `n`,
+`c` and `string`. They run on the generic path (`runtime/go/abap/structure_operand_test.go`, the structure taken as
+its `c` field) and end to end.
+
 ## Literals, constants and system fields
 
 The type of a literal is that of the literal, and `DESCRIBE FIELD` gives its length as it gives that of a data object of
@@ -168,7 +191,10 @@ it builds the program and the statement is a constant move.
 
 Compiled (step 10 of the milestone): `DESCRIBE FIELD` with `TYPE`, `LENGTH … IN BYTE MODE` or `IN CHARACTER MODE` and
 `DECIMALS`, of a literal, a constant, a variable, a component, a system field of the table above or a subfield, into
-variables, components, subfields and inline declarations. `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and
+variables, components, subfields and inline declarations, and `LENGTH … IN CHARACTER MODE` alone of a flat
+character-like structure (2026-12-11), which the lowering wraps as a source of kind `structure_text`, a `c` of its
+length, so its length is fixed when the program is built; `TYPE`, `DECIMALS` and `IN BYTE MODE` of a structure are
+refused until step 10. `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and
 `sy-mandt` are described by their type only: they are not compiled as operands anywhere else, and `DESCRIBE FIELD`
 never reads their values. Each result is that of the type of the data object (`abap.TypeID`,
 `abap.FieldLength`, `abap.FieldDecimals`), with a static type fixed when the program is built; a subfield with a

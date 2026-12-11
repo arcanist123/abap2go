@@ -1202,15 +1202,17 @@ A flat structure whose components are all of type `c`, `n`, `d` or `t`, at any d
 can stand in almost every operand position that takes a character-like data object, and is then taken as a field of
 type `c` of its length. This section specifies that for the statements on character strings, for the string
 comparison operators and for `strlen( )` and `numofchar( )`; substring access is specified in
-[substring.md](substring.md), "Structures", with its cells in the same file, and `MESSAGE` and `DESCRIBE FIELD`
-follow as steps of their own ([compiler_roadmap.md](../compiler_roadmap.md), milestone 2, step 3). `clike` parameters come
-with parameters of structures in a later milestone, and `WRITE` of a structure is out of scope.
+[substring.md](substring.md), "Structures", and `DESCRIBE FIELD … LENGTH … IN CHARACTER MODE` in
+[describe.md](describe.md), "Flat character-like structures", both with their cells in the same file. `MESSAGE` is not
+compiled at all yet, and a structure as its text comes with the statement ([compiler_roadmap.md](../compiler_roadmap.md),
+milestone 2, step 3). `clike` parameters come with parameters of structures in a later milestone, and `WRITE` of a
+structure is out of scope.
 
 ### Test cases
 
 | File | Cells | Covers |
 |---|---|---|
-| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 126 | `CONCATENATE`, `SPLIT`, `CONDENSE`, `TRANSLATE` (`TO UPPER CASE`, `TO LOWER CASE`, `USING`), `OVERLAY`, `SHIFT`, `FIND`, `REPLACE` (also `SECTION`) and `CLEAR … WITH`, with a structure as the data object, the source, the separator, the pattern, the mask, the replacement and the targets; structures with `n`, `d` and `t` components, a nested structure, a structured component of a structure that is not character-like itself, and the target among the operands; the comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP` with a structure on the left, on the right or on both sides, trailing blanks of the last components, and a pattern with `*` and `#`; `strlen( )` and `numofchar( )` of a structure and of a structured component, trailing blanks of the last components, inner blanks, an `n` component holding a blank, an initial `d` and `t`, and the functions in an arithmetic expression; subfields of flat structures, see [substring.md](substring.md), "Structures" |
+| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 137 | `CONCATENATE`, `SPLIT`, `CONDENSE`, `TRANSLATE` (`TO UPPER CASE`, `TO LOWER CASE`, `USING`), `OVERLAY`, `SHIFT`, `FIND`, `REPLACE` (also `SECTION`) and `CLEAR … WITH`, with a structure as the data object, the source, the separator, the pattern, the mask, the replacement and the targets; structures with `n`, `d` and `t` components, a nested structure, a structured component of a structure that is not character-like itself, and the target among the operands; the comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP` with a structure on the left, on the right or on both sides, trailing blanks of the last components, and a pattern with `*` and `#`; `strlen( )` and `numofchar( )` of a structure and of a structured component, trailing blanks of the last components, inner blanks, an `n` component holding a blank, an initial `d` and `t`, and the functions in an arithmetic expression; subfields of flat structures, see [substring.md](substring.md), "Structures"; `DESCRIBE FIELD … LENGTH … IN CHARACTER MODE` of a structure, of a nested one and of structured components, into an `i`, an `n`, a `c` and a `string`, see [describe.md](describe.md), "Flat character-like structures" |
 
 The cells declare their types with `#type` lines ([milestone2_plan.md](../milestone2_plan.md), "The cells, by file").
 They run on the generic path (`runtime/go/abap/structure_operand_test.go`) and end to end (`test/cells/`). The
@@ -1256,4 +1258,5 @@ character mode, wraps a flat character-like one in a source of kind `structure_t
 (`ZABAP2G_IR`). The emitter reads it as the components joined and writes a value back by cutting it at the
 components, so the statements take it as any `c` field. The string comparison operators take both operands as a
 whole and wrap them the same way (2026-12-11), as do `strlen( )` and `numofchar( )` their argument (2026-12-11), in
-every position where they are compiled. All 93 cells pass end to end.
+every position where they are compiled. Subfields and `DESCRIBE FIELD` are compiled as their sections say. All 137
+cells pass end to end.

@@ -8,7 +8,8 @@
 # ` sy-subrc=<n>` where the statement sets it.
 # A statement without a period is a comparison with one of the operators CO, CN, CA, NA, CS, NS, CP, NP, evaluated as
 # the condition of IF; its expected column is T or F, then ` sy-fdpos=<n>` afterwards. A statement r = strlen( p ). or
-# r = numofchar( p )., also with + or * a number, sets the i field r.
+# r = numofchar( p )., also with + or * a number, sets the i field r. DESCRIBE FIELD p LENGTH r IN CHARACTER MODE. sets
+# r, of any type the cell gives it.
 # A subfield of a structure, p+off(len), p+off or p(len), is a source or a target of a move (r = p+1(2) + 1. is the
 # subfield in an arithmetic expression) or cleared. EXC:<class> before the data objects for an exception, and
 # DUMP:<runtime error> alone where the program ends.
@@ -146,3 +147,14 @@ p+0(*) = v.	p=cc{[abc] [def]} v=c2[XY]	p={[XY ] [   ]}
 p(6) = v.	p=cc{[abc] [def]} v=i[42]	p={[   ] [42 ]}
 p+0(*) = v.	p=cfi{[abc] [12] 7 [xy]} v=c5[hello]	p={[hel] [lo] 0 [  ]}
 CLEAR p+1(2).	p=cc{[abc] [def]}	p={[a  ] [def]}
+DESCRIBE FIELD p LENGTH r IN CHARACTER MODE.	r=i[0] p=cs{[ab] [12]}	r=4
+DESCRIBE FIELD p LENGTH r IN CHARACTER MODE.	r=i[0] p=cc{[abc] [def]}	r=6
+DESCRIBE FIELD p LENGTH r IN CHARACTER MODE.	r=i[0] p=cc{[   ] [   ]}	r=6
+DESCRIBE FIELD p LENGTH r IN CHARACTER MODE.	r=i[0] p=k1{[x]}	r=1
+DESCRIBE FIELD p LENGTH r IN CHARACTER MODE.	r=i[0] p=dt{[00000000] [000000]}	r=14
+DESCRIBE FIELD p LENGTH r IN CHARACTER MODE.	r=i[0] p=nest{[a] {[bc] [12]}}	r=5
+DESCRIBE FIELD p-h LENGTH r IN CHARACTER MODE.	r=i[0] p=nest{[a] {[bc] [12]}}	r=4
+DESCRIBE FIELD m-h LENGTH r IN CHARACTER MODE.	r=i[0] m=mix{5 {[ab] [cd]}}	r=4
+DESCRIBE FIELD p LENGTH r IN CHARACTER MODE.	r=n3[999] p=cc{[abc] [def]}	r=[006]
+DESCRIBE FIELD p LENGTH r IN CHARACTER MODE.	r=c4[zzzz] p=dt{[20261211] [235959]}	r=[ 14 ]
+DESCRIBE FIELD p LENGTH r IN CHARACTER MODE.	r=string[x] p=kk{[a] [b]}	r=[2 ]

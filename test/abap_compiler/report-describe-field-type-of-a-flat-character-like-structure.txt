@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:6:1: DESCRIBE FIELD x LENGTH n IN CHARACTER MODE TYPE c.: TYPE and DECIMALS of a structure are not compiled yet

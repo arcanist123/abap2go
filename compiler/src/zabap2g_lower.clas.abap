@@ -231,7 +231,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context TYPE ty_context.
 
     "! DESCRIBE FIELD dobj with TYPE, LENGTH ... IN BYTE MODE or IN CHARACTER MODE and DECIMALS (docs/spec/describe.md):
-    "! dobj a literal, a constant, a data object or a subfield of an elementary type; the targets variables,
+    "! dobj a literal, a constant, a data object or a subfield of an elementary type, or with LENGTH ... IN CHARACTER
+    "! MODE alone a flat character-like structure, as a source of kind structure_text; the targets variables,
     "! components, subfields or inline declarations of an elementary type. The other additions and DESCRIBE TABLE,
     "! DISTANCE and LIST are not compiled yet.
     CLASS-METHODS describe_statement
@@ -6178,6 +6179,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA link TYPE i.
     DATA last TYPE i.
     DATA entry TYPE zabap2g_ir=>ty_argument.
+    DATA structure TYPE abap_bool.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     statement-kind = `describe`.
@@ -6214,8 +6216,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF operand-kind IS NOT INITIAL.
           id = zabap2g_ir=>add_source( EXPORTING source = operand CHANGING ir = ir ).
         ELSE.
-          id = source( EXPORTING dump = dump statement = node node = child what = `operand`
-                       CHANGING ir = ir context = context ).
+          " a flat character-like structure is a c field of its length for LENGTH ... IN CHARACTER MODE
+          " (docs/spec/describe.md, "Flat character-like structures")
+          id = whole_operand( EXPORTING dump = dump statement = node node = child what = `operand`
+                              CHANGING ir = ir context = context ).
+          id = character_view( EXPORTING id = id CHANGING ir = ir ).
         ENDIF.
         IF id = 0.
           RETURN.
@@ -6223,6 +6228,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         statement-value = id.
         READ TABLE ir-sources INTO operand INDEX id.
         CASE operand-kind.
+          WHEN `structure_text`.
+            structure = abap_true.
           WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
           WHEN OTHERS.
             message = |{ text }: an operand that is not a data object is not compiled yet|.
@@ -6249,7 +6256,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
           RETURN.
       ENDCASE.
+      IF structure = abap_true AND addition <> `field` AND addition <> `length`.
+        message = |{ text }: TYPE and DECIMALS of a structure are not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
     ENDLOOP.
+    IF structure = abap_true AND statement-options <> ` character `.
+      message = |{ text }: LENGTH ... IN BYTE MODE of a structure is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
     statement-arguments = link.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.

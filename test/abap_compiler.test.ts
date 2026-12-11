@@ -349,6 +349,21 @@ for (const [name, source, refused] of [
     "c = x+0(*).", "x(4) = c.", "c = y(*).", "IF x+o(1) = 'a'.", "ENDIF.",
     "CASE y+o(2).", "WHEN 'ab'.", "x+1 = c.", "ENDCASE.",
   ].join("\n"), false],
+  ["DESCRIBE FIELD LENGTH IN CHARACTER MODE of flat character-like structures", [
+    "REPORT zprobe.", "TYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE n LENGTH 2, END OF t1.",
+    "TYPES: BEGIN OF t2, k TYPE i, s TYPE t1, d TYPE d, END OF t2.", "DATA x TYPE t1.", "DATA y TYPE t2.",
+    "DATA n TYPE i.", "DATA c TYPE c LENGTH 4.",
+    "DESCRIBE FIELD x LENGTH n IN CHARACTER MODE.", "DESCRIBE FIELD y-s LENGTH c IN CHARACTER MODE.",
+    "DESCRIBE FIELD x LENGTH DATA(l) IN CHARACTER MODE.",
+  ].join("\n"), false],
+  ["DESCRIBE FIELD TYPE of a flat character-like structure", [
+    "REPORT zprobe.", "TYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE n LENGTH 2, END OF t1.", "DATA x TYPE t1.",
+    "DATA n TYPE i.", "DATA c TYPE c LENGTH 1.", "DESCRIBE FIELD x LENGTH n IN CHARACTER MODE TYPE c.",
+  ].join("\n"), true],
+  ["DESCRIBE FIELD LENGTH IN BYTE MODE of a flat character-like structure", [
+    "REPORT zprobe.", "TYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE n LENGTH 2, END OF t1.", "DATA x TYPE t1.",
+    "DATA n TYPE i.", "DESCRIBE FIELD x LENGTH n IN BYTE MODE.",
+  ].join("\n"), true],
   ["CLEAR with an addition and of a subfield",
     "REPORT zprobe.\nDATA c TYPE c LENGTH 3.\nDATA x TYPE xstring.\nDATA b TYPE x LENGTH 1.\nDATA o TYPE i.\nCLEAR c WITH 'a'.\nCLEAR c+1(1).\nCLEAR c+o(1) WITH `b` IN CHARACTER MODE.\nCLEAR x WITH b IN BYTE MODE.", false],
   ["a move to a component", "REPORT zprobe.\nDATA: BEGIN OF s, a TYPE i, END OF s.\ns-a = 1.", true],

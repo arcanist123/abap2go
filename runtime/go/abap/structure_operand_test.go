@@ -14,9 +14,9 @@ import (
 // functions as the compiler's generic path does it: each structure, or structured component, the statement names is
 // taken as a field of type c of its length (CharStructText), the statement works on those fields as on any c field,
 // and a field the statement changes is written back into its structure (CharStructFrom). A comparison with a string
-// operator takes the structures on either side as those c fields, strlen( ) and numofchar( ) their argument. A
-// subfield of a flat structure (structSubfield) is a subfield of the c field of its first fragment, which is all of
-// it for a character-like one.
+// operator takes the structures on either side as those c fields, strlen( ) and numofchar( ) their argument, and
+// DESCRIBE FIELD ... LENGTH ... IN CHARACTER MODE its data object. A subfield of a flat structure (structSubfield) is a
+// subfield of the c field of its first fragment, which is all of it for a character-like one.
 
 func TestStructureOperandTable(t *testing.T) {
 	types := cellFileTypes(t, "structure_operand.tsv")
@@ -33,6 +33,7 @@ var (
 	translateCaseCells = regexp.MustCompile(`^TRANSLATE (\w+) TO (UPPER|LOWER) CASE$`)
 	stringOperatorCell = regexp.MustCompile(`^(\w+) (CO|CN|CA|NA|CS|NS|CP|NP) (\w+)$`)
 	lengthOfCells      = regexp.MustCompile(`^(\w+) = (strlen|numofchar)\( (\w+) \)(?: ([+*]) (\d+))?$`)
+	describeOfCells    = regexp.MustCompile(`^DESCRIBE FIELD (\w+) LENGTH (\w+) IN CHARACTER MODE$`)
 )
 
 // structView is a structure, or a structured component of one, taken as a c field: the operand of the statement, and
@@ -155,6 +156,21 @@ func stringStatementOn(t *testing.T, stmt string, ops map[string]*calcCellOperan
 	store := func(op *calcCellOperand, v string) {
 		checkValue(t, op.t, v)
 		op.v = v
+	}
+	if m := describeOfCells.FindStringSubmatch(stmt); m != nil {
+		// the length in characters of the c field, stored into the target as DESCRIBE FIELD stores it
+		n, err := FieldLength(operand(m[1]).t, true)
+		if err != nil {
+			return -1, err
+		}
+		target := operand(m[2])
+		v, err := StatementStore(TypeI, n, target.t)
+		if err != nil {
+			return -1, err
+		}
+		checkValue(t, target.t, v)
+		target.v = v
+		return -1, nil
 	}
 	if m := lengthOfCells.FindStringSubmatch(stmt); m != nil {
 		// strlen( ) or numofchar( ) of the c field, then + or * a number, into an i

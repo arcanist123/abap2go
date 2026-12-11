@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:5:1: DESCRIBE FIELD x LENGTH n IN BYTE MODE.: LENGTH ... IN BYTE MODE of a structure is not compiled yet
