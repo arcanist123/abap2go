@@ -300,11 +300,12 @@ and the ABAP compiler.
       field) and compiled, all end to end: the lowering takes both operands as a whole and wraps a flat
       character-like structure as a source of kind `structure_text`, as in 1.
    3. `strlen( )` and `numofchar( )` of the structure
-   4. a `clike` formal parameter, `IMPORTING` and `CHANGING`, with the structure as actual parameter
-   5. `WRITE` and `WRITE … TO`, the structure as source and as target, `MESSAGE` with the structure as text, and
-      `DESCRIBE FIELD … LENGTH … IN CHARACTER MODE`
-   6. substring access `s+off(len)` on a flat structure, as operand and as target (also of a structure that is not
+   4. `MESSAGE` with the structure as text, and `DESCRIBE FIELD … LENGTH … IN CHARACTER MODE`
+   5. substring access `s+off(len)` on a flat structure, as operand and as target (also of a structure that is not
       character-like; this may become an item of its own)
+   Not in this step (2026-12-11): a `clike` formal parameter with the structure as actual parameter, which comes with
+   structures as parameters in a later milestone ("The root"), and `WRITE` and `WRITE … TO` of the structure, out of
+   scope as `WRITE` takes strings only ("Purpose").
    abaplint accepts some code here that is not valid ABAP (`cs && cf`, `ASSIGN` of the structure to a field symbol of
    type `csequence` or `c`, `xstrlen( )` of it); as valid input is assumed, none of it blocks the work
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
