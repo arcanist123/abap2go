@@ -1,0 +1,138 @@
+# COLLECT into internal tables, see docs/spec/table_statements.md. Columns: the statement; the type of t, its value;
+# the type of w, its value (empty where the statement has no w); the expected result.
+# Types and values in the notation of itab_types.tsv: the elementary types of conversion.tsv and the types the #type
+# lines declare (a structure as {component:type ...}; a table as <kind key row>), a c holding exactly the characters
+# given, a table as <row row ...> in the order the table holds its rows. An f is written as the hex digits of its
+# bits, a decfloat as d.ddd with a four-digit exponent, as conversion.tsv reads them.
+# Expected: t afterwards, then sy-subrc and sy-tabix, both 99 before the statement; EXC:<class>,<t> for an exception
+# and the value t is left with; SYNTAX for a statement that is a syntax error.
+#type r {k:c3 n:i}
+#type r2 {k:c3 a:i b:i}
+#type rnn {a:i b:i}
+#type rp {k:c3 p:p4.1}
+#type rf {k:c3 f:f}
+#type rd {k:c3 d:decfloat34}
+#type rd16 {k:c3 d:decfloat16}
+#type r8 {k:c3 n:int8}
+#type rb {k:c3 b:b}
+#type rs {k:c3 s:s}
+#type rx {k:c3 c:c3 n:i}
+#type rst {k:string n:i}
+#type rnest {k:c3 s:{a:i p:p4.1}}
+#type rkn {n:i v:i}
+#type rip {k:c3 a:i p:p4.1}
+#type rpi {k:c3 p:p4.1 a:i}
+#type ti <std empty i>
+#type tid <std default i>
+#type tis <sorted nonunique:table_line i>
+#type tiu <sorted unique:table_line i>
+#type tih <hashed unique:table_line i>
+#type tr <std empty r>
+#type trd <std default r>
+#type trs <sorted nonunique:k r>
+#type tru <sorted unique:k r>
+#type trh <hashed unique:k r>
+#type trkn <sorted unique:k,n r>
+#type tr2 <sorted unique:k r2>
+#type tnn <std empty rnn>
+#type tnnd <std default rnn>
+#type tp <hashed unique:k rp>
+#type tf <hashed unique:k rf>
+#type td <hashed unique:k rd>
+#type td16 <hashed unique:k rd16>
+#type t8 <hashed unique:k r8>
+#type tb <hashed unique:k rb>
+#type ts <hashed unique:k rs>
+#type txd <std default rx>
+#type txs <sorted unique:k rx>
+#type tst <std default rst>
+#type tnest <sorted unique:k rnest>
+#type tkn <sorted unique:n rkn>
+#type tkh <hashed unique:n rkn>
+#type tip <hashed unique:k rip>
+#type tpi <hashed unique:k rpi>
+COLLECT w INTO t.	trd	<>	r	{[a  ] 5}	<{[a  ] 5}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[c  ] 5}	<{[a  ] 1} {[b  ] 2} {[c  ] 5}> sy-subrc=0 sy-tabix=3
+COLLECT w INTO t.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[b  ] 5}	<{[a  ] 1} {[b  ] 7}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	trd	<{[a  ] 1} {[b  ] 2} {[a  ] 3}>	r	{[a  ] 10}	<{[a  ] 11} {[b  ] 2} {[a  ] 3}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	trd	<{[b  ] 1} {[a  ] 2} {[b  ] 3}>	r	{[b  ] 10}	<{[b  ] 11} {[a  ] 2} {[b  ] 3}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	trd	<{[a  ] 1}>	r	{[a  ] -1}	<{[a  ] 0}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	trd	<{[a  ] 1}>	r	{[   ] 0}	<{[a  ] 1} {[   ] 0}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	trd	<{[a  ] 1}>	r	{[A  ] 2}	<{[a  ] 1} {[A  ] 2}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	tr	<{[a  ] 1}>	r	{[a  ] 2}	SYNTAX
+COLLECT w INTO t.	tnn	<>	rnn	{1 2}	<{1 2}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tnn	<{1 2} {3 4}>	rnn	{10 20}	<{11 22} {3 4}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tnnd	<{1 2} {3 4}>	rnn	{10 20}	<{11 22} {3 4}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	ti	<1 2>	i	5	<6 2> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	ti	<>	i	5	<5> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tid	<1 2>	i	2	<1 2> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	tid	<1 2>	i	5	<1 2 5> sy-subrc=0 sy-tabix=3
+COLLECT w INTO t.	tis	<1 3 3>	i	3	<1 3 3> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	tis	<1 3>	i	2	<1 2 3> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	tiu	<1 3>	i	3	<1 3> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	tih	<3 1>	i	2	<3 1 2> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	tih	<3 1>	i	3	<3 1> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	trs	<>	r	{[b  ] 5}	<{[b  ] 5}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	trs	<{[a  ] 1} {[c  ] 2}>	r	{[b  ] 5}	<{[a  ] 1} {[b  ] 5} {[c  ] 2}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	trs	<{[a  ] 1} {[c  ] 2}>	r	{[0  ] 5}	<{[0  ] 5} {[a  ] 1} {[c  ] 2}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	trs	<{[a  ] 1} {[c  ] 2}>	r	{[d  ] 5}	<{[a  ] 1} {[c  ] 2} {[d  ] 5}> sy-subrc=0 sy-tabix=3
+COLLECT w INTO t.	trs	<{[a  ] 1} {[c  ] 2}>	r	{[c  ] 5}	<{[a  ] 1} {[c  ] 7}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	trs	<{[a  ] 1} {[c  ] 2} {[c  ] 3} {[d  ] 4}>	r	{[c  ] 5}	<{[a  ] 1} {[c  ] 7} {[c  ] 3} {[d  ] 4}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	tru	<{[a  ] 1} {[c  ] 2}>	r	{[c  ] 5}	<{[a  ] 1} {[c  ] 7}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	tru	<{[a  ] 1} {[c  ] 2}>	r	{[b  ] 5}	<{[a  ] 1} {[b  ] 5} {[c  ] 2}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	trh	<{[c  ] 1} {[a  ] 2}>	r	{[b  ] 5}	<{[c  ] 1} {[a  ] 2} {[b  ] 5}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	trh	<{[c  ] 1} {[a  ] 2} {[b  ] 3}>	r	{[a  ] 5}	<{[c  ] 1} {[a  ] 7} {[b  ] 3}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	trh	<>	r	{[a  ] 5}	<{[a  ] 5}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	trkn	<{[a  ] 1} {[c  ] 2}>	r	{[a  ] 1}	<{[a  ] 1} {[c  ] 2}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	trkn	<{[a  ] 1} {[c  ] 2}>	r	{[a  ] 3}	<{[a  ] 1} {[a  ] 3} {[c  ] 2}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	tkn	<{1 5} {3 6}>	rkn	{3 4}	<{1 5} {3 10}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	tkn	<{1 5} {3 6}>	rkn	{-1 4}	<{-1 4} {1 5} {3 6}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tkh	<{3 6} {1 5}>	rkn	{1 4}	<{3 6} {1 9}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	tr2	<{[a  ] 1 2}>	r2	{[a  ] 10 20}	<{[a  ] 11 22}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tr2	<{[a  ] 1 2147483647}>	r2	{[a  ] 5 1}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] 6 -2147483648}>
+COLLECT w INTO t.	tr2	<{[a  ] 2147483647 1}>	r2	{[a  ] 1 5}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] -2147483648 1}>
+COLLECT w INTO t.	trd	<{[a  ] 2147483647}>	r	{[a  ] 1}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] -2147483648}>
+COLLECT w INTO t.	trd	<{[a  ] -2147483647}>	r	{[a  ] -1}	<{[a  ] -2147483648}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	trd	<{[a  ] -2147483647}>	r	{[a  ] -2}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] 2147483647}>
+COLLECT w INTO t.	trd	<{[a  ] 2147483647}>	r	{[a  ] -1}	<{[a  ] 2147483646}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tp	<{[a  ] 1.5} {[b  ] 2.0}>	rp	{[a  ] 2.5}	<{[a  ] 4.0} {[b  ] 2.0}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	tp	<{[a  ] 999999.9}>	rp	{[a  ] 0.1}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] 999999.9}>
+COLLECT w INTO t.	tp	<{[a  ] -999999.9}>	rp	{[a  ] 999999.9}	<{[a  ] 0.0}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	tp	<{[a  ] -999999.9}>	rp	{[a  ] -0.1}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] -999999.9}>
+COLLECT w INTO t.	tf	<{[a  ] 0.5}>	rf	{[a  ] 0.25}	<{[a  ] 3FE8000000000000}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	tf	<{[a  ] 0.1}>	rf	{[a  ] 0.2}	<{[a  ] 3FD3333333333334}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	tf	<{[a  ] 1E308}>	rf	{[a  ] 1E308}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] 7FF0000000000000}>
+COLLECT w INTO t.	td	<{[a  ] -1.10}>	rd	{[a  ] 0.35}	<{[a  ] -7.5E-0001}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	td	<{[a  ] 1.0}>	rd	{[a  ] 1.00}	<{[a  ] 2.00E+0000}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	td	<{[a  ] 1E6144}>	rd	{[a  ] 9E6144}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] +Infinity}>
+COLLECT w INTO t.	td16	<{[a  ] 1234567890123456}>	rd16	{[a  ] 0.5}	<{[a  ] 1.234567890123457E+0015}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	td16	<{[a  ] 9.999999999999999E384}>	rd16	{[a  ] 9.999999999999999E384}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] +Infinity}>
+COLLECT w INTO t.	t8	<{[a  ] 9007199254740993}>	r8	{[a  ] 1}	<{[a  ] 9007199254740994}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	t8	<{[a  ] 9223372036854775807}>	r8	{[a  ] 1}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] -9223372036854775808}>
+COLLECT w INTO t.	tb	<{[a  ] 200}>	rb	{[a  ] 55}	<{[a  ] 255}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	tb	<{[a  ] 200}>	rb	{[a  ] 56}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] 0}>
+COLLECT w INTO t.	ts	<{[a  ] 32767}>	rs	{[a  ] 1}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] -32768}>
+COLLECT w INTO t.	ts	<{[a  ] -32768}>	rs	{[a  ] -1}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] 32767}>
+COLLECT w INTO t.	ts	<{[a  ] 30000}>	rs	{[a  ] -1}	<{[a  ] 29999}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	tnest	<{[a  ] {1 0.5}}>	rnest	{[a  ] {2 0.3}}	<{[a  ] {3 0.8}}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tst	<{[a] 1} {[a ] 2}>	rst	{[a] 5}	<{[a] 6} {[a ] 2}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tst	<{[a] 1}>	rst	{[a ] 5}	<{[a] 1} {[a ] 5}> sy-subrc=0 sy-tabix=2
+COLLECT w INTO t.	txd	<{[a  ] [x  ] 1}>	rx	{[a  ] [x  ] 1}	<{[a  ] [x  ] 2}> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	txs	<{[a  ] [x  ] 1}>	rx	{[a  ] [y  ] 1}	SYNTAX
+COLLECT w INTO t.	trd	<{[a  ] 1}>	i	5	SYNTAX
+COLLECT w INTO t.	trd	<{[a  ] 1}>	c3	[a  ]	SYNTAX
+COLLECT w INTO t.	ti	<1>	c3	[2  ]	SYNTAX
+COLLECT VALUE #( k = 'a' n = 2 ) INTO t.	trd	<{[a  ] 1}>			SYNTAX
+COLLECT 5 INTO t.	ti	<1>			<6> sy-subrc=0 sy-tabix=1
+COLLECT 2 + 3 INTO t.	ti	<1>			SYNTAX
+COLLECT VALUE r( k = 'a' n = 2 ) INTO t.	trd	<{[a  ] 1}>			<{[a  ] 3}> sy-subrc=0 sy-tabix=1
+COLLECT CONV i( 2 ) INTO t.	ti	<1>			<3> sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tf	<{[a  ] -1E308}>	rf	{[a  ] -1E308}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] FFF0000000000000}>
+COLLECT w INTO t.	td	<{[a  ] -9E6144}>	rd	{[a  ] -9E6144}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] -Infinity}>
+COLLECT w INTO t.	td16	<{[a  ] -9.999999999999999E384}>	rd16	{[a  ] -9.999999999999999E384}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] -Infinity}>
+COLLECT w INTO t.	tip	<{[a  ] 1 999999.9}>	rip	{[a  ] 5 0.1}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] 6 999999.9}>
+COLLECT w INTO t.	tpi	<{[a  ] 999999.9 1}>	rpi	{[a  ] 0.1 5}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] 999999.9 1}>
+COLLECT w INTO t.	tpi	<{[a  ] 1.0 2147483647}>	rpi	{[a  ] 0.5 1}	EXC:CX_SY_ARITHMETIC_OVERFLOW,<{[a  ] 1.5 -2147483648}>
+COLLECT w INTO t.	td	<{[a  ] 1.10}>	rd	{[a  ] 2.205}	<{[a  ] 3.305E+0000}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	td16	<{[a  ] 9999999999999999}>	rd16	{[a  ] 1}	<{[a  ] 1.000000000000000E+0016}> sy-subrc=0 sy-tabix=0
+COLLECT w INTO t.	tb	<{[a  ] 0}>	rb	{[a  ] 0}	<{[a  ] 0}> sy-subrc=0 sy-tabix=0

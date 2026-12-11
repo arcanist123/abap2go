@@ -25,6 +25,7 @@ the cases they leave open follow from the neighbouring cases.
 
 | [`itab_types.tsv`](../../runtime/go/abap/testdata/itab_types.tsv) | 87 | the table kinds and keys of step 4 of milestone 2: moves between standard, sorted and hashed tables with empty, default, explicit and `table_line` keys, rows that are converted, duplicates, conversion errors and tables of tables ([conversion.md](conversion.md), "Internal tables"); comparisons of tables ([comparison.md](comparison.md), "Internal tables"); `IS INITIAL`; `DESCRIBE TABLE` (below) |
 | [`itab_insert.tsv`](../../runtime/go/abap/testdata/itab_insert.tsv) | 132 | `APPEND` and `INSERT` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
+| [`itab_collect.tsv`](../../runtime/go/abap/testdata/itab_collect.tsv) | 85 | `COLLECT` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
 
 The header of each file gives its notation. These are the cells of step 3 of the self-hosted compiler
 ([compiler_history.md](../compiler_history.md)). Every cell of both files runs on the generic path
