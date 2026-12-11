@@ -158,8 +158,9 @@ each twice does not scale. Step 2 decides a notation in which a cell file declar
 tests and by `test/cells` alike, before the first new cell file is written. Decided with step 3 (2026-12-10): a line
 `#type <name> <definition>` declares a type for the cells of its file, a definition being an elementary type in the
 notation of `conversion.tsv`, a type declared before it, or a structure `{name:definition ...}` with nested structures
-in place; `runtime/go/abap/celltypes_test.go` and `test/cells/types.ts` read it. Table types join the notation with
-step 4.
+in place; `runtime/go/abap/celltypes_test.go` and `test/cells/types.ts` read it. Table types joined the notation
+with `MOVE-CORRESPONDING` (2026-12-11): `<kind key row>`, kind `std`, `sorted` or `hashed`, key `empty`, `default`,
+`unique:c,...` or `nonunique:c,...`, row a declared or an elementary type.
 
 ## What the dump lacks
 
