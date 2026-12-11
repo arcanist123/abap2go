@@ -120,9 +120,10 @@ func MoveTableOf[R any](dst, src *TableOf[R]) {
 	dst.rows = append(dst.rows[:0:0], src.rows...)
 }
 
-// Order compares two key components of a table key: an i by its value, text (string, and c) by its UTF-16 code
-// units, which the big-endian storage orders as Go orders strings.
-func Order[T int32 | string](a, b T) int { return cmp.Compare(a, b) }
+// Order compares two values of one integer kind (i, int8, b, s, utclong) by their values, or of text (string, c, n,
+// d, t, x, xstring) by their code units or bytes, which the big-endian storage orders as Go orders strings: the
+// components of a table key and of compared structures.
+func Order[T ~int16 | ~int32 | ~int64 | ~uint8 | ~string](a, b T) int { return cmp.Compare(a, b) }
 
 // SplitIntoRows is SplitIntoTable for a table of string of compiled code.
 func SplitIntoRows(s, sep string, t *TableOf[string]) int32 {

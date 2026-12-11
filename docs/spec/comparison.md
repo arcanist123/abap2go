@@ -310,6 +310,54 @@ a text value is rounded: `p_3 * p_2` has one decimal, so it equals `'6.04'`, whi
 **The values** after `WHEN` are extended functional operand positions: a data object, or `abs( )`, `sqrt( )` or
 `strlen( )` of a single data object. An arithmetic expression there, `ipow( )` among them, is a syntax error.
 
+## Structures
+
+Comparisons of structures with structures and with elementary fields (step 3 of milestone 2, 2026-12-11), after the
+keyword documentation page *rel_exp - Comparing Structures*. The fragment view, flat and character-like structures
+are those of [conversion.md](conversion.md), "Structures", and the comparison relies on the moves defined there.
+
+**Compatible structures** are compared component by component, in their order, nested structures resolved
+recursively: each pair of components by the rules of its type (section 1 with two operands of one type), and the
+first pair that differs decides. They are equal when every pair is. The names of the components do not count, as for
+compatibility. Deep structures compare this way too: a `string` component as a `string`, where `ab` is less than
+`ab ` and a prefix is smaller; a table component by the rules of internal tables, which come with step 4.
+
+**Flat structures of other types** are compared by their fragment views, which must be the same over the length of
+the shorter structure, the last fragment of the shorter one possibly the start of the other's, as for a move. The
+shorter structure is padded to the longer: it is taken as moved into the type of the longer one, character-like
+components behind it holding blanks and the others their initial value. Then the fragments are compared in order,
+the first that differs deciding: a character-like fragment as text, its components joined, so `c3 c5` holding `abc`
+and `defgh` equals `c5 c3` holding `abcde` and `fgh`, and an `n`, `d` or `t` component in it compares by its
+characters, not by its value; a byte-like fragment by its bytes; a numeric fragment component by component by value.
+Two `p` fragments of one length and other decimals are expected to compare by their digits, as the move between them
+takes the digits (an educated guess; the documentation says nothing about it).
+
+**A flat structure and an elementary field.**
+- A character-like structure is taken as a field of type `c` of its length, and compared with the field by the rules
+  of section 1: with an `i` in the comparison type `i` (`' 1'` and `'23 '` equal 123, `'ab'` and `'123'` end the
+  program with `CONVT_NO_NUMBER`), with a `string` in `string` (trailing blanks of the `c` dropped), with an `n` in
+  `p`, with a `d` in `c` by the rules for `d` against text, with an `x` in `c`, the bytes as hexadecimal digits.
+- Any other flat structure is compared only with a field of type `c` at most as long as its first fragment, which is
+  character-like: the field is put into a structure of the type of the other as a move puts it there, its other
+  components blank or initial, and the two structures are compared as compatible ones. A `c2 i` holding `ab` and 7 is
+  greater than the `c2` field `ab`.
+
+**Syntax errors.** Deep structures of types that are not compatible, flat structures whose fragment views differ
+over the shorter one (an alignment gap included, as for a move), a deep structure and an elementary field, and a
+structure that is not character-like and any field but a `c` short enough. Valid ABAP is assumed
+([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"): abap2go does not check the fragment views.
+
+**What abap2go compiles.** Every valid comparison above, on the generic path (`abap.Compare`,
+`runtime/go/abap/compare_struct.go`) and in compiled code, emitted from the two types: compatible structures by a Go
+function per pair of types that compares their components in order and calls that of a nested pair; flat structures
+of other types by the function of the longer type, the shorter structure moved into it as a move does; a
+character-like structure as the `c` of its components joined, compared with the field by `abap.MustCompare`; any other
+structure with the `c` field moved into its type. Not compiled yet: structures with table components (step 4) and
+internal tables. `IS INITIAL` of a structure follows.
+
+The cells are in [`testdata/structure_comparison.tsv`](../../runtime/go/abap/testdata/structure_comparison.tsv) (115:
+104 run, 11 syntax errors), in the notation of `structure_move.tsv`, with the expected result of `comparison.tsv`.
+
 ## Predicate expressions and comparison operators
 
 The comparison types of section 1 do **not** apply to the string, byte and bit operators: nothing is converted, the
@@ -507,9 +555,9 @@ program, while the same error in an arithmetic expression is a catchable excepti
 ## Open points
 
 - **Not covered yet**: the predicate expressions `IS ASSIGNED`, `IS BOUND`, `IS SUPPLIED` and `IS INSTANCE OF`, the
-  predicate functions, comparisons of string and bit expressions, enumerated types, structures (also as operands of
-  the string operators) and internal tables (also `IS INITIAL` of them), reference variables, and the places that
-  compare without an `IF`: `READ TABLE … WITH KEY`, table keys, `SORT` (with `AS TEXT`),
+  predicate functions, comparisons of string and bit expressions, enumerated types, structures as operands of the
+  string operators and `IS INITIAL` of them, internal tables (also `IS INITIAL` of them), reference variables, and the
+  places that compare without an `IF`: `READ TABLE … WITH KEY`, table keys, `SORT` (with `AS TEXT`),
   `DELETE ADJACENT DUPLICATES`, `COLLECT`.
 - **Values the grid has no cells for**: `c` with lengths beyond 40, `p` with more than 3 decimals against text, and
   `d`/`t` against `n` lengths other than 4, 6, 8 and 10 follow the rules above by construction, without cells.

@@ -265,7 +265,12 @@ and the ABAP compiler.
    way; a nested table moved into one of another kind or key, or with `KEEPING TARGET LINES`, as `abap.MoveRows`, rows
    of the same type only. 58 of its 70 valid cells run end to end; the other 12 declare table types that step 4
    compiles (hashed tables, tables of tables, rows holding tables, the key `table_line`), and the end-to-end runner
-   takes a refusal of such a type as not run
+   takes a refusal of such a type as not run.
+   Comparisons (2026-12-11): specified ([spec/comparison.md](spec/comparison.md), "Structures"), with their cells in
+   `structure_comparison.tsv`, run on the generic path (`runtime/go/abap/compare_struct.go`) and compiled: compatible
+   structures by a Go function per pair of types that compares the components in order, flat structures of other types
+   by that of the longer type with the shorter moved into it, a flat structure and an elementary field through a `c`;
+   all 104 valid cells run end to end. Structures with table components wait for the comparison of tables (step 4)
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`

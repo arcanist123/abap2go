@@ -1,0 +1,164 @@
+# Comparisons of structures with structures and with elementary fields, see docs/spec/comparison.md, "Structures".
+# Columns: type of a, value of a, type of b, value of b, expected result of comparing a with b.
+# Types: the elementary types of conversion.tsv and the types the #type lines declare (a structure as
+# {component:type ...}, nested structures in place). Values: an elementary value as the conversion table writes a source
+# (text in [], a c, n, d or t holding exactly the characters given, padded with blanks, any other type the text
+# converted to it, x and xstring as hex digits), a structure as {value value ...}. Both operands have static types.
+# Expected: < = or >, a compared with b (the operators < <= = <> >= > all agree with it), DUMP:<runtime error> for a
+# runtime error that cannot be caught, SYNTAX for a comparison that is a syntax error.
+#type ck {k:c3 n:i f:c1}
+#type ck2 {x:c3 y:i z:c1}
+#type nd {n:n3 d:d t:t}
+#type pf {p:p8.2 f:f}
+#type df {d:decfloat34}
+#type xs {x:x2}
+#type ints {a:int8 b:b c:s}
+#type nest {a:c1 s:{b:c2 c:i} d:c1}
+#type ds {k:string n:i}
+#type dx {x:xstring}
+#type s35 {a:c3 b:c5}
+#type s53 {a:c5 b:c3}
+#type s4 {a:c4}
+#type s23 {a:c2 b:c3}
+#type s125 {a:c1 b:c2 c:c5}
+#type n3s {a:n3}
+#type c3s {a:c3}
+#type ci {a:c2 i:i}
+#type cicj {a:c2 i:i c:c3 d:i}
+#type ipc1 {a:i p:p8.0 c:c1}
+#type ipc5 {a:i p:p8.0 c:c5 o:p8.0}
+#type ix2 {a:i x:x2}
+#type ix4 {a:i x:x4}
+#type dt {d:d t:t}
+#type s86 {a:c8 b:c6}
+#type i1s {a:i}
+#type i2s {a:i b:i}
+#type cnest {a:c1 s:{b:c2 c:n2}}
+#type s55 {a:c5 b:c5}
+#type c2n3 {a:c2 b:n3}
+#type c4i {a:c4 i:i}
+#type c1x1 {a:c1 x:x1}
+#type c1c1 {a:c1 b:c1}
+#type c1i {a:c1 i:i}
+#type ii8 {a:i b:int8}
+#type iii {a:i b:i c:i}
+#type ds2 {k:string n:i m:i}
+#type x1i {a:x1 i:i}
+#type x2i {a:x2 i:i}
+#type p8s {a:p8.0}
+#type p4s {a:p4.0}
+ck	{[abc] 1 [X]}	ck	{[abc] 1 [X]}	=
+ck	{[abc] 1 [X]}	ck	{[abd] 0 [ ]}	<
+ck	{[abc] 2 [ ]}	ck	{[abc] 1 [X]}	>
+ck	{[abc] 1 [ ]}	ck	{[abc] 1 [X]}	<
+ck	{[ab] 1 [X]}	ck	{[abc] 1 [X]}	<
+ck	{[b] 0 [ ]}	ck	{[abc] 9 [X]}	>
+ck	{[abc] -5 [X]}	ck	{[abc] 3 [X]}	<
+ck	{[abc] 3 [X]}	ck	{[abc] -5 [X]}	>
+ck	{[] 0 [ ]}	ck	{[] 0 [ ]}	=
+ck	{[abc] 1 [X]}	ck2	{[abc] 1 [X]}	=
+ck2	{[abc] 7 [ ]}	ck	{[abc] 7 [X]}	<
+nd	{[010] [20261211] [120000]}	nd	{[009] [20261231] [000000]}	>
+nd	{[010] [20261211] [120000]}	nd	{[010] [20261231] [000000]}	<
+nd	{[010] [20261211] [120000]}	nd	{[010] [20261211] [115959]}	>
+pf	{-1.50 0.5}	pf	{1.00 0.25}	<
+pf	{1.00 0.5}	pf	{1.00 0.25}	>
+pf	{1.00 0.25}	pf	{1.00 0.25}	=
+df	{1.0}	df	{1.00}	=
+df	{-2}	df	{1}	<
+xs	{FF00}	xs	{00FF}	>
+xs	{00FF}	xs	{0100}	<
+ints	{-1 255 7}	ints	{-1 255 -7}	>
+ints	{-1 0 7}	ints	{-1 255 -7}	<
+ints	{-9223372036854775808 0 0}	ints	{9223372036854775807 0 0}	<
+nest	{[a] {[bc] 1} [z]}	nest	{[a] {[bc] 1} [z]}	=
+nest	{[a] {[bc] 1} [z]}	nest	{[a] {[bc] 2} [a]}	<
+nest	{[a] {[bd] -1} [a]}	nest	{[a] {[bc] 2} [z]}	>
+nest	{[b] {[aa] 0} [a]}	nest	{[a] {[zz] 9} [z]}	>
+ds	{[ab] 1}	ds	{[ab ] 0}	<
+ds	{[ab] 1}	ds	{[ab] 0}	>
+ds	{[b] 0}	ds	{[ab] 9}	>
+ds	{[] 0}	ds	{[] 0}	=
+dx	{AB}	dx	{AB00}	<
+dx	{AB01}	dx	{AB00}	>
+s35	{[abc] [defgh]}	s53	{[abcde] [fgh]}	=
+s35	{[abc] [defgh]}	s53	{[abcde] [fgz]}	<
+s53	{[abcde] [fgz]}	s35	{[abc] [defgh]}	>
+s35	{[ab] [cdefg]}	s53	{[abcde] [fg]}	<
+s4	{[abcd]}	s23	{[ab] [cde]}	<
+s4	{[abcd]}	s23	{[ab] [cd]}	=
+s23	{[ab] [cd]}	s4	{[abcd]}	=
+s23	{[ab] [c]}	s4	{[abd]}	<
+s125	{[a] [bc] [defgh]}	s23	{[ab] [cde]}	>
+s125	{[a] [bc] [de]}	s23	{[ab] [cde]}	=
+n3s	{[005]}	c3s	{[5]}	<
+n3s	{[005]}	c3s	{[005]}	=
+n3s	{[123]}	c3s	{[12]}	>
+c3s	{[a b]}	n3s	{[000]}	>
+ci	{[xy] 7}	cicj	{[xy] 7 [] 0}	=
+ci	{[xy] 7}	cicj	{[xy] 7 [a] 0}	<
+ci	{[xy] 7}	cicj	{[xy] 7 [] -1}	>
+ci	{[xy] 7}	cicj	{[xy] 6 [zzz] 9}	>
+cicj	{[xy] 7 [] 1}	ci	{[xy] 7}	>
+ipc1	{1 2 [x]}	ipc5	{1 2 [x] 0}	=
+ipc1	{1 2 [x]}	ipc5	{1 2 [x] 1}	<
+ipc1	{1 2 [x]}	ipc5	{1 2 [x   y] -1}	<
+ipc5	{1 -3 [] 0}	ipc1	{1 2 [x]}	<
+ix2	{3 ABCD}	ix4	{3 ABCD0000}	=
+ix2	{3 ABCD}	ix4	{3 ABCD0001}	<
+ix2	{3 ABCE}	ix4	{3 ABCDFFFF}	>
+ix4	{-1 FFFFFFFF}	ix2	{0 0000}	<
+dt	{[20261210] [235959]}	s86	{[20261210] [235959]}	=
+dt	{[20261210] [235959]}	s86	{[2026121] [235959]}	>
+s86	{[ab cd] [x1]}	dt	{[ab cd] [x1]}	=
+s86	{[ab cd] [x1]}	dt	{[ab cd] [x2]}	<
+i1s	{5}	i2s	{5 0}	=
+i1s	{5}	i2s	{5 -1}	>
+i2s	{4 9}	i1s	{5}	<
+cnest	{[a] {[bc] [de]}}	s55	{[abcde] []}	=
+cnest	{[a] {[bc] [de]}}	s55	{[abcde] [f]}	<
+s55	{[abcdf] []}	cnest	{[a] {[bc] [de]}}	>
+p8s	{5}	p8s	{-5}	>
+c2n3	{[ 1] [23]}	i	[123]	=
+c2n3	{[ 1] [24]}	i	[123]	>
+i	[123]	c2n3	{[ 1] [23]}	=
+c2n3	{[  ] [45-]}	i	[-45]	=
+c2n3	{[ab] [123]}	i	[5]	DUMP:CONVT_NO_NUMBER
+c2n3	{[00] [012]}	n3	[012]	=
+c2n3	{[00] [013]}	n3	[012]	>
+c2n3	{[ 1] [2.5]}	p8.1	[12.5]	=
+c2n3	{[ 1] [2.5]}	f	[12.25]	>
+s23	{[ab] [cde]}	c5	[abcde]	=
+s23	{[ab] [cde]}	c3	[abc]	>
+s23	{[ab] [c]}	c3	[abc]	=
+c3	[abd]	s23	{[ab] [c]}	>
+s23	{[ab] [c]}	string	[abc]	=
+s23	{[ab] [c]}	string	[abc ]	<
+string	[ab]	s23	{[ab] [c]}	<
+s23	{[AB] [CD]}	x2	[ABCD]	=
+s23	{[AB] [CE]}	x2	[ABCD]	>
+dt	{[20261210] [120000]}	d	[20261210]	>
+dt	{[20261210] []}	d	[20261210]	=
+s23	{[20] [261]}	d	[20261210]	<
+s23	{[12] [345]}	int8	[12345]	=
+s23	{[ 1] [E1]}	decfloat34	[10]	=
+c4i	{[ab] 0}	c2	[ab]	=
+c4i	{[ab] 7}	c2	[ab]	>
+c4i	{[ab] -1}	c2	[ab]	<
+c4i	{[abcd] 0}	c4	[abcd]	=
+c4i	{[abcd] 0}	c4	[abce]	<
+c4i	{[a] 0}	c1	[a]	=
+c4i	{[ab] -1}	c1	[a]	>
+c2	[ab]	c4i	{[ab] 7}	<
+c4	[abcd]	c4i	{[abcc] 9}	>
+c1x1	{[a] 00}	c1c1	{[a] [a]}	SYNTAX
+c1i	{[a] 1}	ci	{[a] 1}	SYNTAX
+ii8	{1 2}	iii	{1 2 0}	SYNTAX
+ds	{[a] 1}	ds2	{[a] 1 0}	SYNTAX
+x1i	{AB 1}	x2i	{AB00 1}	SYNTAX
+p8s	{1}	p4s	{1}	SYNTAX
+ds	{[a] 1}	string	[a]	SYNTAX
+c4i	{[ab] 0}	c5	[ab]	SYNTAX
+c4i	{[ab] 0}	string	[ab]	SYNTAX
+c4i	{[1] 0}	i	[1]	SYNTAX
+c4i	{[12] 0}	n2	[12]	SYNTAX

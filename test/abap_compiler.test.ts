@@ -225,6 +225,16 @@ for (const [name, source, refused] of [
     "x-s-a = 1.", "x-d-s = x-s.", "y = x.", "z = y-d-s.", "CLEAR x-d.", "CLEAR x-s-b.", "c = z.", "z = c.",
     "x-s = c.", "APPEND `a` TO x-d-l.", "x-s-a = x-d-s-a + y-s-a.",
   ].join("\n"), false],
+  ["comparisons of structures", [
+    "REPORT zprobe.", "TYPES: BEGIN OF t1, b TYPE c LENGTH 2, a TYPE i, END OF t1.",
+    "TYPES: BEGIN OF t2, s TYPE t1, k TYPE string, END OF t2.", "TYPES: BEGIN OF t3, x TYPE c LENGTH 2, y TYPE i, END OF t3.",
+    "TYPES: BEGIN OF t4, c TYPE c LENGTH 2, d TYPE n LENGTH 2, END OF t4.",
+    "TYPES: BEGIN OF t5, b TYPE c LENGTH 2, a TYPE i, n TYPE i, END OF t5.", "DATA x TYPE t2.", "DATA y TYPE t2.",
+    "DATA z TYPE t1.", "DATA w TYPE t3.", "DATA v TYPE t4.", "DATA u TYPE t5.", "DATA c TYPE c LENGTH 2.",
+    "DATA i TYPE i.",
+    "IF x = y.", "ENDIF.", "IF x-s < y-s OR z <> w.", "ENDIF.", "IF z = c AND c >= z.", "ENDIF.",
+    "IF v = i OR i < v OR v = x-s-b.", "ENDIF.", "IF z < u AND u > w.", "ENDIF.", "IF z BETWEEN w AND y-s.", "ENDIF.",
+  ].join("\n"), false],
   ["tables, moves between them and CLEAR, also as components", [
     "REPORT zprobe.", "TYPES tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
     "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
@@ -301,7 +311,7 @@ for (const [name, source, refused] of [
   ["a structure as an elementary operand", [
     "REPORT zprobe.", "TYPES: BEGIN OF ty, a TYPE c LENGTH 2, END OF ty.", "DATA x TYPE ty.", "DATA c TYPE c LENGTH 2.",
     "c = x.", "x = c.", "IF x = c.", "ENDIF.",
-  ].join("\n"), true],
+  ].join("\n"), false],
   ["CLEAR with an addition and of a subfield",
     "REPORT zprobe.\nDATA c TYPE c LENGTH 3.\nDATA x TYPE xstring.\nDATA b TYPE x LENGTH 1.\nDATA o TYPE i.\nCLEAR c WITH 'a'.\nCLEAR c+1(1).\nCLEAR c+o(1) WITH `b` IN CHARACTER MODE.\nCLEAR x WITH b IN BYTE MODE.", false],
   ["a move to a component", "REPORT zprobe.\nDATA: BEGIN OF s, a TYPE i, END OF s.\ns-a = 1.", true],
