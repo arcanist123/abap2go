@@ -185,10 +185,14 @@ follow from the type, recursively through the nested structures:
 
 **Included components.** `INCLUDE TYPE | STRUCTURE`, with or without `RENAMING WITH SUFFIX`, adds the components of
 the included structure as components of their own, at its place, with the suffix appended to their names; a dictionary
-structure with an `.INCLUDE` is typed the same way. Their storage is that of any component. `AS name` adds a *group*:
-`StructType.Groups` lists each with its name, the position of its first component and the number of its components.
-A group has no storage: `s-name` is a view of the components it spans, a structure of the included type. Reading it
-copies them, writing it writes them, and a field symbol or a reference to it points at the span (below). Groups do not
+structure with an `.INCLUDE` is typed the same way. Their storage is that of any component. `AS name` adds a *group*,
+and so does a dictionary include with a group name: `StructType.Groups` lists each with its name, the position of its
+first component, the number of its components and the suffix their names end with.
+A group has no storage: `s-name` is a view of the components it spans, a structure of the included type, whose
+components have the names without the suffix (`abap.GroupType`), so `s-name-k` is the component `k` with the suffix.
+Reading it copies them, writing it writes them, and a field symbol or a reference to it points at the span (below).
+`MOVE-CORRESPONDING` does not see the name of a group, only the components it spans, by their names with the suffix
+(keyword documentation, `abapinclude_type`). Groups do not
 count for the components, for compatibility or for the fragment view.
 
 **Compatibility.** A move is allowed between compatible types, the same component types in the same order
@@ -402,7 +406,10 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   A nested structure of type m is a field of type `sm` in place (2026-12-10), so `a-s-k` is `v_a.F_s.F_k`; where it
   holds a table at some depth, `initSn`, `copySn`, `moveSn` and `clearSn` call those of `sm` for it, as for a table
   component, and otherwise it is assigned as a value. The rows of a table are still elementary or flat structures:
-  a row type that holds a table at any depth is refused.
+  a row type that holds a table at any depth is refused. A group is no field (2026-12-11): `a-g-k` is the field of
+  the component it views, `a-g` read is the value `sm{…}` of the included type m built from the fields it spans, and a
+  move into it, `CLEAR`, `FREE` and `MOVE-CORRESPONDING` write that value back into them, field by field. Other
+  statements do not take a group as a target yet, nor a subfield of one.
 - **A table** of table type n is a `*tn`, `abap.TableOf` of the Go type of its row, its rows as Go values next to
   each other. A move into a table is `abap.MoveTableOf(dst, src)` and `CLEAR` is `Clear()`, both keeping the table, so
   a reference to the table stays on it.

@@ -180,7 +180,9 @@ The components of a structured type are rows one after the other, in the order o
 comes before the structure in `types.tsv`. `INCLUDE TYPE | STRUCTURE` adds the included components as components of
 their own, with their suffix; with `AS name` a row for the group `name` follows them (added 2026-12-10): it has the
 included structure's type and spans the components right before it, as many as `group` says, the rows of other groups
-not counted. A group has no storage: `s-name` is a view of the components it spans.
+not counted. A group has no storage: `s-name` is a view of the components it spans. A dictionary include with a group
+name gives a group row too, also after the components (2026-12-11): abaplint lists that group in front of them, and
+the writer moves it, the side it spans checked by the types of the components.
 
 ### `keys.tsv`
 

@@ -30,10 +30,16 @@ var (
 	// cellNs is the type ns: k TYPE string, s TYPE s, n TYPE i; cellDn the type dn: k TYPE string, d TYPE ds.
 	cellNs = Structure(Component{Name: "k", Type: TypeString}, Component{Name: "s", Type: cellS},
 		Component{Name: "n", Type: TypeI})
-	cellDn    = Structure(Component{Name: "k", Type: TypeString}, Component{Name: "d", Type: cellDs})
+	cellDn = Structure(Component{Name: "k", Type: TypeString}, Component{Name: "d", Type: cellDs})
+	// cellGs is the type gs: k TYPE string, INCLUDE TYPE s AS g RENAMING WITH SUFFIX _g, n TYPE i; the group g spans
+	// k_g, n_g and f_g.
+	cellGs = Type{Kind: KindStruct, Struct: &StructType{
+		Components: []Component{{Name: "k", Type: TypeString}, {Name: "k_g", Type: TypeString}, {Name: "n_g", Type: TypeI},
+			{Name: "f_g", Type: TypeC(1)}, {Name: "n", Type: TypeI}},
+		Groups: []Group{{Name: "g", First: 1, Count: 3, Suffix: "_g"}}}}
 	cellTypes = map[string]Type{
 		"i": TypeI, "string": TypeString, "s": cellS, "std": cellStd, "strs": cellStrs, "ds": cellDs,
-		"ns": cellNs, "dn": cellDn,
+		"ns": cellNs, "dn": cellDn, "gs": cellGs,
 		"uk": cellUk, "nk": SortedTable(cellS, false, "k"), "un": SortedTable(cellS, true, "n"),
 		"nn": SortedTable(cellS, false, "n"), "ukn": SortedTable(cellS, true, "k", "n"),
 		"nkn": SortedTable(cellS, false, "n", "k"),
@@ -475,6 +481,16 @@ func (r *cellRun) place(name string) (Type, any, func(any)) {
 				s := v.(Struct)
 				typ, v, set, found = c.Type, s[i], func(x any) { s[i] = moveValue(s[i], x) }, true
 				break
+			}
+		}
+		// a group has no storage: a view of the components it spans, which a move writes
+		if !found {
+			for _, g := range typ.Struct.Groups {
+				if g.Name == component {
+					view := v.(Struct)[g.First : g.First+g.Count : g.First+g.Count]
+					typ, v, set, found = GroupType(typ, g), view, func(x any) { MoveStruct(view, x.(Struct)) }, true
+					break
+				}
 			}
 		}
 		if !found {

@@ -294,10 +294,35 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 parts     TYPE ty_parts
       RETURNING VALUE(go) TYPE string.
 
-    "! The Go expression of the component name of the structure variable source.
+    "! The Go expression of the component name of the structure variable source; of a group, of the component of the
+    "! structure it views.
     CLASS-METHODS component_of
       IMPORTING source    TYPE zabap2g_ir=>ty_source
                 name      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The name of the structure the group source views, and in pairs its components, each as name:viewed_name
+    "! (docs/spec/storage.md, "Structures").
+    CLASS-METHODS group_pairs
+      IMPORTING source      TYPE zabap2g_ir=>ty_source
+      CHANGING  pairs       TYPE ty_strings
+      RETURNING VALUE(base) TYPE string.
+
+    "! The Go expression of the structure the group source views.
+    CLASS-METHODS group_base
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! The value of the group source: a structure of its type built from the components it spans, in parentheses.
+    CLASS-METHODS group_value
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go statements, separated by semicolons, that write the Go structure value of the group's type into the
+    "! components the group source spans.
+    CLASS-METHODS group_scatter
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+                value     TYPE string
       RETURNING VALUE(go) TYPE string.
 
     "! The value of a component of a character-like or byte-like fragment that holds nothing, blanks or bytes 00, or
@@ -1601,6 +1626,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
           value = type_value( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
           go = |abap.Initial({ value }).(string)|.
           line = assign( EXPORTING ir = ir target = statement-variable value = go CHANGING state = state ).
+        ELSEIF source-kind = `group`.
+          " a group: the components it spans, cleared as a structure of its type that holds them
+          go = go_name( source ).
+          value = group_scatter( source = source value = `grp` ).
+          line = |\{ grp := { go }; clearS{ source-structure }(&grp); { value } \}|.
         ELSEIF source-type = `structure`.
           " the tables of table components and the table itself stay (docs/spec/storage.md, "Storage that stays")
           go = go_name( source ).
@@ -1739,22 +1769,29 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " the source is of a compatible type: written into the storage of the target, which shares nothing with it
     " afterwards (docs/spec/storage.md, "Storage that stays")
     IF target-type = `structure`.
+      " a group: moved into a structure of its type that holds the components it spans, which are then written
+      IF target-kind = `group`.
+        name = `grp`.
+      ENDIF.
       IF source-type = `structure` AND ( source-structure = target-structure
           OR zabap2g_ir=>is_flat( ir = ir structure = target-structure ) = abap_false ).
         go = |moveS{ target-structure }(&{ name }, { value })|.
-        RETURN.
-      ENDIF.
-      " a flat structure of another type, or an elementary data object (docs/spec/conversion.md, "Structures")
-      IF source-type = `structure`.
+      ELSEIF source-type = `structure`.
+        " a flat structure of another type, or an elementary data object (docs/spec/conversion.md, "Structures")
         text = structure_from_structure( ir = ir target = target source = source ).
         go = |{ name } = { text }|.
-        RETURN.
+      ELSE.
+        leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
+        size = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
+        text = c_text( EXPORTING ir = ir id = statement-value value = value size = size CHANGING state = state ).
+        text = structure_from_text( ir = ir target = target text = text ).
+        go = |{ name } = { text }|.
       ENDIF.
-      leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
-      size = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
-      text = c_text( EXPORTING ir = ir id = statement-value value = value size = size CHANGING state = state ).
-      text = structure_from_text( ir = ir target = target text = text ).
-      go = |{ name } = { text }|.
+      IF target-kind = `group`.
+        text = go_name( target ).
+        cell = group_scatter( source = target value = name ).
+        go = |\{ { name } := { text }; { go }; { cell } \}|.
+      ENDIF.
       RETURN.
     ENDIF.
     " a flat structure into an elementary data object: the characters of its first fragment, the whole structure when
@@ -2449,11 +2486,119 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD component_of.
     DATA plain TYPE zabap2g_ir=>ty_source.
+    DATA pairs TYPE ty_strings.
+    DATA pair TYPE string.
+    DATA head TYPE string.
+    DATA rest TYPE string.
+    DATA base TYPE string.
+    DATA own TYPE string.
+    DATA position TYPE i.
 
     plain = source.
     plain-kind = `component`.
     plain-name = |{ source-name }-{ name }|.
+    " of a group, the component of the structure it views
+    IF source-kind = `group`.
+      head = name.
+      rest = ``.
+      position = find( val = name sub = `-` ).
+      IF position >= 0.
+        head = name+0(position).
+        rest = name+position.
+      ENDIF.
+      base = group_pairs( EXPORTING source = source CHANGING pairs = pairs ).
+      LOOP AT pairs INTO pair.
+        position = find( val = pair sub = `:` ).
+        own = pair+0(position).
+        IF own = head.
+          position = position + 1.
+          own = pair+position.
+          plain-name = |{ base }-{ own }{ rest }|.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
     go = go_name( plain ).
+  ENDMETHOD.
+
+  METHOD group_pairs.
+    DATA words TYPE ty_strings.
+    DATA word TYPE string.
+    DATA index TYPE i.
+
+    SPLIT source-value AT ` ` INTO TABLE words.
+    CLEAR pairs.
+    LOOP AT words INTO word.
+      index = index + 1.
+      IF index = 1.
+        base = word.
+      ELSE.
+        APPEND word TO pairs.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD group_base.
+    DATA plain TYPE zabap2g_ir=>ty_source.
+    DATA pairs TYPE ty_strings.
+
+    plain = source.
+    plain-name = group_pairs( EXPORTING source = source CHANGING pairs = pairs ).
+    plain-kind = `variable`.
+    IF find( val = plain-name sub = `-` ) >= 0.
+      plain-kind = `component`.
+    ENDIF.
+    go = go_name( plain ).
+  ENDMETHOD.
+
+  METHOD group_value.
+    DATA pairs TYPE ty_strings.
+    DATA pair TYPE string.
+    DATA own TYPE string.
+    DATA viewed TYPE string.
+    DATA base TYPE string.
+    DATA fields TYPE string.
+    DATA position TYPE i.
+
+    base = group_pairs( EXPORTING source = source CHANGING pairs = pairs ).
+    base = group_base( source ).
+    LOOP AT pairs INTO pair.
+      position = find( val = pair sub = `:` ).
+      own = pair+0(position).
+      own = go_field( own ).
+      position = position + 1.
+      viewed = pair+position.
+      viewed = go_field( viewed ).
+      IF fields IS NOT INITIAL.
+        fields = fields && `, `.
+      ENDIF.
+      fields = |{ fields }{ own }: { base }.{ viewed }|.
+    ENDLOOP.
+    go = |(s{ source-structure }\{{ fields }\})|.
+  ENDMETHOD.
+
+  METHOD group_scatter.
+    DATA pairs TYPE ty_strings.
+    DATA pair TYPE string.
+    DATA own TYPE string.
+    DATA viewed TYPE string.
+    DATA base TYPE string.
+    DATA position TYPE i.
+
+    base = group_pairs( EXPORTING source = source CHANGING pairs = pairs ).
+    base = group_base( source ).
+    go = ``.
+    LOOP AT pairs INTO pair.
+      position = find( val = pair sub = `:` ).
+      own = pair+0(position).
+      own = go_field( own ).
+      position = position + 1.
+      viewed = pair+position.
+      viewed = go_field( viewed ).
+      IF go IS NOT INITIAL.
+        go = go && `; `.
+      ENDIF.
+      go = |{ go }{ base }.{ viewed } = { value }.{ own }|.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD blank_leaf.
@@ -6044,7 +6189,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         internal_error( `a template where only a data object is emitted` ).
       WHEN `variable` OR `attribute`.
         go = go_name( source ).
-      WHEN `component`.
+      WHEN `component` OR `group`.
         go = go_name( source ).
       WHEN `system_field`.
         IF source-name = `subrc`.
@@ -6133,6 +6278,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA fields TYPE ty_strings.
     DATA plain TYPE zabap2g_ir=>ty_source.
 
+    " a group: a structure of its type built from the components it spans, in parentheses so that it is a single
+    " operand also in the head of an if (docs/spec/storage.md, "Structures")
+    IF source-kind = `group`.
+      go = group_value( source ).
+      RETURN.
+    ENDIF.
     " ref->attr: a field of the object, which me always is; through any other reference, the initial one ends the
     " program
     IF source-kind = `attribute`.

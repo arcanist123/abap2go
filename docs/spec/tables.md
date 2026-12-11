@@ -43,6 +43,11 @@ tables, the others and `itab.tsv` wait for the ABAP compiler to compile tables.
 - `FREE a` and `FREE a-k` leave what `CLEAR` leaves (keyword documentation, `abapfree_dataobject`): `FREE` works as
   `CLEAR` on every data object but an internal table, and on a table, and on the table components of a structure, it
   releases the memory of the rows as well, which no program can observe. A table freed is filled again as one cleared.
+- `INCLUDE TYPE s AS g [RENAMING WITH SUFFIX _x]` makes the components of `s` components of their own, with the
+  suffix, and the group `g` (2026-12-11; keyword documentation, `abapinclude_type`): `a-g` is a structure of type
+  `s`, a view of those components with the names of `s`, so `a-g-k` is `a-k_x`. `a-g = w` writes the components it
+  spans, `w = a-g` reads them, `CLEAR a-g` and `FREE a-g` clear them and leave the others; a move afterwards into one
+  of `a-g` and `b-g` leaves the other as it was. A dictionary include with a group name is the same group.
 
 ## Internal tables
 

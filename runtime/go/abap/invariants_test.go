@@ -193,6 +193,9 @@ func TestCheckValue(t *testing.T) {
 		{RefType(TypeC(0)), DataRef{}, false},
 		{Type{Kind: KindStruct, Struct: &StructType{Components: cellS.Struct.Components, Groups: []Group{{Name: "k", First: 0, Count: 1}}}}, nil, false},
 		{Type{Kind: KindStruct, Struct: &StructType{Components: cellS.Struct.Components, Groups: []Group{{Name: "g", First: 2, Count: 2}}}}, nil, false},
+		// the components a group spans end with its suffix, and have a name beyond it
+		{Type{Kind: KindStruct, Struct: &StructType{Components: cellS.Struct.Components, Groups: []Group{{Name: "g", First: 0, Count: 2, Suffix: "_g"}}}}, nil, false},
+		{Type{Kind: KindStruct, Struct: &StructType{Components: cellS.Struct.Components, Groups: []Group{{Name: "g", First: 0, Count: 1, Suffix: "k"}}}}, nil, false},
 		{Type{}, nil, false},
 	}
 	for _, c := range cases {

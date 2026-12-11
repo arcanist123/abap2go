@@ -322,6 +322,21 @@ and the ABAP compiler.
    scope as `WRITE` takes strings only ("Purpose").
    abaplint accepts some code here that is not valid ABAP (`cs && cf`, `ASSIGN` of the structure to a field symbol of
    type `csequence` or `c`, `xstrlen( )` of it); as valid input is assumed, none of it blocks the work
+   Groups (2026-12-11): `INCLUDE TYPE … AS name [RENAMING WITH SUFFIX]` specified ([spec/tables.md](spec/tables.md),
+   "Structures"; [spec/storage.md](spec/storage.md), "Structures"), 14 more cells in `structure.tsv` (86) with a
+   type `gs`, run on the generic path (the group as a view of the `Struct`, `abap.GroupType` without the suffix) and
+   compiled, all end to end. A group has no Go field: `a-g-k` is the field it views, `a-g` read is a value of the
+   included type built from the fields it spans, and a move into it, `CLEAR`, `FREE` and `MOVE-CORRESPONDING` write
+   that value back field by field; `MOVE-CORRESPONDING` ignores the group's name. Other statements refuse a group as a
+   target, and a subfield of a group, until they need it.
+   Dictionary structures (2026-12-11): a `TABL` of kind structure of the package is typed by abaplint as its
+   structure and dumped as one declared with `TYPES`, so it compiles wherever the same structure declared with `TYPES`
+   does, with nothing of its own in the compiler. Components of data elements, of data elements with a domain and of
+   built-in dictionary types, substructures, `.INCLUDE` with and without a suffix and with a group name, a string and a
+   dictionary table type of the empty key; `test/ddic_structure.test.ts` runs each program with the dictionary
+   structures and with the same structures declared with `TYPES`, and expects the same output. The dump writes the
+   group of a dictionary include after the components it spans, as for `INCLUDE TYPE … AS` ([dump_format.md](dump_format.md)).
+   Waiting with their equivalents in `TYPES`: a dictionary table type with a key (step 4), reference components (step 5)
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`
