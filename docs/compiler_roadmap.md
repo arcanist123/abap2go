@@ -340,8 +340,8 @@ and the ABAP compiler.
    structures and with the same structures declared with `TYPES`, and expects the same output. The dump writes the
    group of a dictionary include after the components it spans, as for `INCLUDE TYPE … AS` ([dump_format.md](dump_format.md)).
    Waiting with their equivalents in `TYPES`: a dictionary table type with a key (step 4), reference components (step 5).
-   A dictionary include of a structure that has a named include loses that group in abaplint, which types it as a
-   component with storage (arcanist123/abaplint#118); such a structure is to wait for the fix.
+   A named include of an included dictionary structure stays a group (2026-12-11, abaplint 2.120.143,
+   arcanist123/abaplint#118), as in `INCLUDE TYPE`; `test/ddic_structure.test.ts` has the case.
    Open in this step:
    - [x] a structured component or a group as the source of a move into an elementary field (`c = o-n`, `c = s-g`),
      as a structure variable (`c = s`) is: the characters of its first fragment. Done 2026-12-11, compiled through a

@@ -39,6 +39,9 @@ const dictionary = {
   ]),
   // includes with a group name, with and without a suffix
   ...tabl("ZGROUPS", [dd03p("A", char(3)), dd03p(".INCLU-_S", include("ZINC", "G")), dd03p(".INCLUDE", include("ZINC", "H"))]),
+  // a named include of an included structure: G stays a group of ZOUTER
+  ...tabl("ZMID", [dd03p("M", char(2)), dd03p(".INCLUDE", include("ZINC", "G"))]),
+  ...tabl("ZOUTER", [dd03p("B", char(1)), dd03p(".INCLUDE", include("ZMID"))]),
   // flat and character-like
   ...tabl("ZCHAR", [dd03p("A", element("ZDT")), dd03p("B", element("ZDV")), dd03p(".INCLUDE", include("ZINC"))]),
   // deep: a string and a table of the empty key
@@ -63,6 +66,14 @@ TYPES a TYPE c LENGTH 3.
 INCLUDE TYPE zinc AS g RENAMING WITH SUFFIX _s.
 INCLUDE TYPE zinc AS h.
 TYPES END OF zgroups.
+TYPES BEGIN OF zmid.
+TYPES m TYPE c LENGTH 2.
+INCLUDE TYPE zinc AS g.
+TYPES END OF zmid.
+TYPES BEGIN OF zouter.
+TYPES b TYPE c LENGTH 1.
+INCLUDE TYPE zmid.
+TYPES END OF zouter.
 TYPES BEGIN OF zchar.
 TYPES: a TYPE c LENGTH 4, b TYPE n LENGTH 3.
 INCLUDE TYPE zinc.
@@ -136,6 +147,24 @@ r = |{ r }/{ c }/{ d }|.
 c = f-s.
 r = |{ r }/{ c }|.
 WRITE r.`, "defgh/pqrst/def/kklll");
+});
+
+test("a named include of an included structure stays a group", () => {
+  same(`DATA s TYPE zouter.
+DATA i TYPE zinc.
+DATA r TYPE string.
+s-b = 'b'. s-m = 'mm'. s-x = 'xx'. s-g-y = 'yyy'.
+r = |{ s-g-x }{ s-y }/{ strlen( s ) }|.
+i = s-g.
+r = |{ r }/{ i-x }{ i-y }|.
+i-x = 'pp'.
+s-g = i.
+r = |{ r }/{ s-x }{ s-y }|.
+CLEAR s-g.
+IF s-g IS INITIAL. r = r && \` init\`. ENDIF.
+MOVE-CORRESPONDING i TO s.
+r = |{ r }/{ s-b }{ s-m }{ s-x }{ s-y }|.
+WRITE r.`, "xxyyy/8/xxyyy/ppyyy init/bmmppyyy");
 });
 
 test("a flat character-like dictionary structure as a character-like operand", () => {
