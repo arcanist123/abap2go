@@ -120,6 +120,24 @@ r = |{ r }/{ i-x }{ i-y }/{ strlen( s ) }|.
 WRITE r.`, "defgh/pqrst/defgh/pqrst eq init/zzfgh/abc/pqrst/13");
 });
 
+test("a structured component and a group as the source of a move into an elementary field", () => {
+  same(`DATA s TYPE zgroups.
+DATA f TYPE zflat.
+DATA c TYPE c LENGTH 5.
+DATA d TYPE c LENGTH 3.
+DATA r TYPE string.
+s-x_s = 'de'. s-y_s = 'fgh'. s-x = 'pq'. s-y = 'rst'.
+f-s-x = 'kk'. f-s-y = 'lll'.
+c = s-g.
+r = c.
+c = s-h.
+d = s-g.
+r = |{ r }/{ c }/{ d }|.
+c = f-s.
+r = |{ r }/{ c }|.
+WRITE r.`, "defgh/pqrst/def/kklll");
+});
+
 test("a flat character-like dictionary structure as a character-like operand", () => {
   same(`DATA c TYPE zchar.
 DATA n TYPE i.

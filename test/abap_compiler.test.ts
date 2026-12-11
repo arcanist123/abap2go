@@ -319,6 +319,12 @@ for (const [name, source, refused] of [
     "REPORT zprobe.", "TYPES: BEGIN OF ty, a TYPE c LENGTH 2, END OF ty.", "DATA x TYPE ty.", "DATA c TYPE c LENGTH 2.",
     "c = x.", "x = c.", "IF x = c.", "ENDIF.",
   ].join("\n"), false],
+  ["a structured component and a group as the source of a move into a field", [
+    "REPORT zprobe.", "TYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE n LENGTH 2, END OF t1.", "TYPES BEGIN OF t2.",
+    "TYPES k TYPE i.", "TYPES s TYPE t1.", "INCLUDE TYPE t1 AS g RENAMING WITH SUFFIX _g.", "TYPES END OF t2.",
+    "TYPES: BEGIN OF t3, o TYPE t2, END OF t3.", "DATA y TYPE t2.", "DATA z TYPE t3.", "DATA c TYPE c LENGTH 4.",
+    "DATA n TYPE i.", "c = y-s.", "c = y-g.", "c = ( z-o-s ).", "c = z-o-g.", "n = z-o-s.",
+  ].join("\n"), false],
   ["flat character-like structures as operands of the string statements", [
     "REPORT zprobe.", "TYPES: BEGIN OF t1, a TYPE c LENGTH 2, b TYPE n LENGTH 2, END OF t1.",
     "TYPES: BEGIN OF t2, k TYPE i, s TYPE t1, END OF t2.", "DATA x TYPE t1.", "DATA y TYPE t2.",
