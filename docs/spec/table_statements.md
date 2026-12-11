@@ -16,9 +16,10 @@ ends the program for a block; that comes with the secondary keys.
 | File | Cells | Covers |
 |---|---|---|
 | [`itab_insert.tsv`](../../runtime/go/abap/testdata/itab_insert.tsv) | 132 | `APPEND` and `INSERT` of a work area, an expression, `INITIAL LINE` and `LINES OF` with `FROM`, `TO` and `STEP`, into standard tables with an empty and the default key, sorted tables with a unique and a non-unique key and hashed tables; `APPEND … SORTED BY`; `INSERT` by the key and by the line number: rows in order, out of order, equal keys, duplicates, conversions of the row and their errors, indexes of 0, -1 and beyond the last row, empty blocks, a table appended or inserted into itself, a table of tables, and `sy-subrc` and `sy-tabix` afterwards |
+| [`itab_collect.tsv`](../../runtime/go/abap/testdata/itab_collect.tsv) | 85 | `COLLECT` into standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key and hashed tables: a new key at the start, in the middle and at the end, an existing key, the first of several rows of a key, keys that differ in case or in a trailing blank of a `string`, a key of numeric components, rows of every numeric type and a nested structure, sums at the limits of each type and beyond them, a sum that overflows behind and in front of another component, literals and constructor expressions as the work area, the syntax errors of non-numeric components and of incompatible work areas, and `sy-subrc` and `sy-tabix` afterwards |
 
-The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`); end to end they wait for the compiler to
-compile these statements (`test/cells/tables.ts`, `itabInsert`).
+The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`); end to end they
+wait for the compiler to compile these statements (`test/cells/tables.ts`, `itabInsert`, `itabCollect`).
 
 ## The rows of a statement
 
@@ -102,3 +103,47 @@ appends them.
   neighbour is taken by a non-unique key on either side of it.
 - `sy-subrc` is 0 otherwise, also for a block without rows. `INSERT LINES OF t INTO t INDEX 2` reads the rows of `t`
   before it puts them in.
+
+## COLLECT
+
+`COLLECT wa INTO itab` (keyword documentation, `abapcollect`) puts `wa` into the table as a new row, or adds its
+numeric components to a row of the same primary key.
+
+- **The work area is compatible with the row type.** Another data object is a syntax error, and so is a table whose
+  row type has a component outside the primary key that is not numeric (`i`, `int8`, `p`, `f`, `decfloat16`,
+  `decfloat34`, also `b` and `s`). A component of a nested structure counts by its elementary components. `wa` is a
+  functional operand position: a numeric literal into a table of `i` is taken (`COLLECT 5 INTO t`), as is a
+  constructor expression of the row type (`VALUE r( … )`, `CONV i( … )`); `VALUE #( … )`, which has no type to
+  derive, and an arithmetic expression such as `2 + 3` are syntax errors.
+- **The row of the same key** is searched by the primary key: in a standard table the first row in the order of the
+  table whose key equals that of `wa`, in a sorted table the first row of that key (a non-unique key may hold more),
+  in a hashed table the row of that key. Keys compare as in a `READ TABLE … WITH TABLE KEY`: `a` and `A` are two keys,
+  and so are the `string` keys `a` and `a ` (with a trailing blank); a numeric key component compares by its value.
+- **Where there is one**, each component outside the key is added to the row's, one after the other in the order of the
+  row type, and the row stays where it is. Every component of the key keeps its value; where every component is part
+  of the key (`table_line` of an elementary row, or the default key of a table of `i`) the row is not changed at all.
+- **Where there is none**, `wa` is put in as `INSERT wa INTO TABLE itab` puts it: behind the last row of a standard
+  table and of the order of a hashed table, where its key belongs in a sorted one.
+- **A standard table with an empty primary key** (also the default key of a row whose components are all numeric) has
+  every row of the same key: `wa` is added to the first row, and goes in as a row only into an empty table. The syntax
+  check warns of this.
+- **`sy-tabix`** is the line number of the row added to or put in, for a standard and a sorted table; 0 for a hashed
+  table. **`sy-subrc`** is 0.
+
+**The sums.** Each sum is calculated in the type of its component, not in a calculation type: a `b` 200 + 55 is 255,
+an `int8` sum is exact over the full range of `int8`, a `p` sum keeps the decimals of the component, `f` adds as
+binary floating point (0.1 + 0.2 is `0.30000000000000004`), a decimal floating point sum is rounded to the precision
+of its type half away from zero (`decfloat16` 1234567890123456 + 0.5 is 1234567890123457) and has the larger scale
+of the two (`decfloat34` 1.0 + 1.00 is 2.00, -1.10 + 0.35 is -0.75). A sum beyond the range of the component's type
+raises `CX_SY_ARITHMETIC_OVERFLOW`, which can be caught. As far as we know, the kernel then leaves the row as follows,
+and abap2go keeps to it (the keyword documentation does not say what the row holds):
+
+- the components before the one that overflows hold their sums, the components behind it their values;
+- an `i`, `int8`, `b` or `s` component holds the sum wrapped around the range of its type, as two's complement:
+  `i` 2147483647 + 1 gives -2147483648, `b` 200 + 56 gives 0, `s` -32768 + -1 gives 32767;
+- an `f`, `decfloat16` or `decfloat34` component holds the infinity of the sign of the sum
+  ([special_values.md](special_values.md));
+- a `p` component keeps its value.
+
+A unique secondary key that a new row would give a duplicate ends the program; that comes with the secondary keys.
+The additions `ASSIGNING` and `REFERENCE INTO` come with step 5.

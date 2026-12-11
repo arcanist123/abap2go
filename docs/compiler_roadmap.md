@@ -381,7 +381,12 @@ and the ABAP compiler.
    order, duplicates, indexes and conversions, `sy-subrc` and `sy-tabix`; run on the generic path
    (`runtime/go/abap/table_insert.go`), every valid cell but the five with an expression as the work area passing.
    Not compiled yet: the end-to-end runner (`itabInsert` in `test/cells/tables.ts`) joins the tables run end to end
-   with the compiler. Next: `COLLECT`.
+   with the compiler.
+   `COLLECT` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "COLLECT") with its 85
+   cells in `itab_collect.tsv`: every kind and key, the first row of a key, sums in every numeric type, the overflow
+   and what the row holds after it, `sy-subrc` and `sy-tabix`; run on the generic path
+   (`runtime/go/abap/table_collect.go`), every valid cell but the two with a constructor expression as the work area
+   passing. Not compiled yet (`itabCollect` in `test/cells/tables.ts`). Next: `READ TABLE`.
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run
