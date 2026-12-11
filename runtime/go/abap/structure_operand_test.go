@@ -12,7 +12,7 @@ import (
 // functions as the compiler's generic path does it: each structure, or structured component, the statement names is
 // taken as a field of type c of its length (CharStructText), the statement works on those fields as on any c field,
 // and a field the statement changes is written back into its structure (CharStructFrom). A comparison with a string
-// operator takes the structures on either side as those c fields.
+// operator takes the structures on either side as those c fields, strlen( ) and numofchar( ) their argument.
 
 func TestStructureOperandTable(t *testing.T) {
 	types := cellFileTypes(t, "structure_operand.tsv")
@@ -28,6 +28,7 @@ var (
 	clearWithOfCells   = regexp.MustCompile(`^CLEAR (\w+) WITH (\w+)(?: IN CHARACTER MODE)?$`)
 	translateCaseCells = regexp.MustCompile(`^TRANSLATE (\w+) TO (UPPER|LOWER) CASE$`)
 	stringOperatorCell = regexp.MustCompile(`^(\w+) (CO|CN|CA|NA|CS|NS|CP|NP) (\w+)$`)
+	lengthOfCells      = regexp.MustCompile(`^(\w+) = (strlen|numofchar)\( (\w+) \)(?: ([+*]) (\d+))?$`)
 )
 
 // structView is a structure, or a structured component of one, taken as a c field: the operand of the statement, and
@@ -147,6 +148,26 @@ func stringStatementOn(t *testing.T, stmt string, ops map[string]*calcCellOperan
 	store := func(op *calcCellOperand, v string) {
 		checkValue(t, op.t, v)
 		op.v = v
+	}
+	if m := lengthOfCells.FindStringSubmatch(stmt); m != nil {
+		// strlen( ) or numofchar( ) of the c field, then + or * a number, into an i
+		a := operand(m[3])
+		n := StrlenOf(a.t, text(m[3]))
+		if m[2] == "numofchar" {
+			n = Numofchar(text(m[3]))
+		}
+		var k int32
+		fmt.Sscan(m[5], &k)
+		switch m[4] {
+		case "+":
+			n += k
+		case "*":
+			n *= k
+		}
+		target := operand(m[1])
+		checkValue(t, target.t, n)
+		target.v = n
+		return -1, nil
 	}
 	if m := concatenateOfCells.FindStringSubmatch(stmt); m != nil {
 		respecting := strings.Contains(m[3], " RESPECTING BLANKS")

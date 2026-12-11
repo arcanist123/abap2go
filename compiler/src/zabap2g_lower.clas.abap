@@ -1387,12 +1387,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node      TYPE i
       RETURNING VALUE(id) TYPE i.
 
-    "! An operand of a statement on character strings that may be a structure as a whole, which character_view then
-    "! takes as a c field: a variable or a component, or else what source lowers.
+    "! An operand of a statement on character strings or of strlen( ) or numofchar( ) that may be a structure as a
+    "! whole, which character_view then takes as a c field: a variable or a component, or else what source lowers,
+    "! what naming the operand in its findings.
     CLASS-METHODS whole_operand
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 node      TYPE i
+                what      TYPE string
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
@@ -4299,8 +4301,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
         argument = function_argument( dump = dump param = param name = `val` ).
         row-kind = name.
         what = |{ name }( ) of|.
-        row-source = source( EXPORTING dump = dump statement = statement node = argument what = what
-                             CHANGING ir = ir context = context ).
+        IF name = `strlen` OR name = `numofchar`.
+          " a flat character-like structure is a c field of its length (docs/spec/functions.md, "Structures as
+          " character-like operands")
+          row-source = whole_operand( EXPORTING dump = dump statement = statement node = argument what = what
+                                      CHANGING ir = ir context = context ).
+          row-source = character_view( EXPORTING id = row-source CHANGING ir = ir ).
+        ELSE.
+          row-source = source( EXPORTING dump = dump statement = statement node = argument what = what
+                               CHANGING ir = ir context = context ).
+        ENDIF.
         IF row-source = 0.
           RETURN.
         ENDIF.
@@ -5630,7 +5640,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           " the places of SHIFT: a numeric expression position of type i
           id = int_calculation( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
         ELSE.
-          id = whole_operand( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+          id = whole_operand( EXPORTING dump = dump statement = node node = child what = `operand` CHANGING ir = ir context = context ).
         ENDIF.
         IF previous = `ONLY`.
           statement-target = id.
@@ -5752,7 +5762,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                             CHANGING ir = ir context = context ).
         APPEND id TO ids.
       ELSE.
-        id = whole_operand( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        id = whole_operand( EXPORTING dump = dump statement = node node = child what = `operand` CHANGING ir = ir context = context ).
         IF keyword = `SPLIT`.
           id = kept_template( EXPORTING dump = dump node = child id = id CHANGING ir = ir ).
         ENDIF.
@@ -5826,7 +5836,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF id = -1.
-      id = source( EXPORTING dump = dump statement = statement node = node what = `operand`
+      id = source( EXPORTING dump = dump statement = statement node = node what = what
                    CHANGING ir = ir context = context ).
     ENDIF.
   ENDMETHOD.
@@ -5990,7 +6000,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           id = zabap2g_ir=>add_source( EXPORTING source = calculation CHANGING ir = ir ).
         ENDIF.
       ELSE.
-        id = whole_operand( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        id = whole_operand( EXPORTING dump = dump statement = node node = child what = `operand` CHANGING ir = ir context = context ).
         id = kept_template( EXPORTING dump = dump node = child id = id CHANGING ir = ir ).
       ENDIF.
       IF id = 0.
@@ -7933,7 +7943,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE children INTO value_node INDEX 4.
-    statement-value = whole_operand( EXPORTING dump = dump statement = node node = value_node
+    statement-value = whole_operand( EXPORTING dump = dump statement = node node = value_node what = `operand`
                                      CHANGING ir = ir context = context ).
     IF statement-value = 0.
       RETURN.
