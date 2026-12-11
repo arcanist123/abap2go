@@ -1032,8 +1032,13 @@ from the program.
     existing storage (`moveSn`, `clearSn`, `abap.MoveTableOf`, `Clear`), so that a field symbol or a reference,
     `abap.RefOf[T]` (a typed pointer and the row cell it lies in), stays on what it points at. A row that a field
     symbol or a reference points at has to stay in place while the table changes; only the table types whose rows are
-    pointed at somewhere in the program hold their rows as cells, as cells for every table made the compiler about 30%
-    slower ([spec/storage.md](spec/storage.md), "The compiled form").
+    pointed at somewhere in the program were to hold their rows as cells, as cells for every table made the compiler
+    about 30% slower. Revised 2026-12-11: `LOOP AT … ASSIGNING` points at the rows of almost every table, so the
+    question is whether a pointer into the rows may be used after the rows were inserted, deleted, sorted, cleared or
+    moved into. A table type where it may, a hashed table, and one whose rows are deleted one by one in a loop hold
+    their rows in slots that never move (`abap.SlotTableOf`); every other keeps them next to each other
+    (`abap.TableOf`), with plain Go pointers into them. Both forms have the same methods, which compiled code calls
+    ([spec/storage.md](spec/storage.md), "The compiled form").
 
 - **Integer operands: a floating point value is converted where it is written (2026-12-10).** Where ABAP expects an
   integer, an operand whose type is `f`, `decfloat16` or `decfloat34` at build time is out of scope: abap2go wants the

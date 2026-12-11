@@ -410,57 +410,79 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   the component it views, `a-g` read is the value `sm{…}` of the included type m built from the fields it spans, and a
   move into it, `CLEAR`, `FREE` and `MOVE-CORRESPONDING` write that value back into them, field by field. Other
   statements do not take a group as a target yet, nor a subfield of one.
-- **A table** of table type n is a `*tn`, `abap.TableOf` of the Go type of its row, its rows as Go values next to
-  each other. A move into a table is `abap.MoveTableOf(dst, src)` and `CLEAR` is `Clear()`, both keeping the table, so
-  a reference to the table stays on it.
-- **Row cells only where a row is pointed at** (decided 2026-12-10). The rows of a table stay where they are
-  (*Rows stay where they are*): a field symbol or a reference to a row is expected to follow it through inserts,
-  deletes, `SORT` and `MODIFY`, and to be unassigned once the row is deleted, the table cleared or moved into. Rows next to each other in a
-  Go slice move with an insert or a delete, so a pointer into them can end up on another row. Giving every row a cell
-  of its own, as the generic path does, was built and measured: the ABAP compiler alone took about 30% longer on its
-  own source, almost all of it in the garbage collector, as every row became an object of its own with pointers to
-  follow ([compiler_performance.md](../compiler_performance.md), "Measurement after step 2.3"). So only the table
-  types whose rows a field symbol or a reference points at get row cells: the program is a closed world and every
-  `ASSIGNING`, `REFERENCE INTO`, `REF #( )` and `ASSIGN` of milestone 2 names its table statically, so the compiler
-  knows them at build time. Such a table type holds its rows as cells, each with its value, its insertion number and
-  whether it is still in the table, allocated in blocks; every other table keeps its rows next to each other and pays
-  nothing. A move between two compatible table types of which one has cells copies the row values. This comes with
-  step 5, which compiles the first statements that point at rows.
-- **Two alternatives to row cells, to be measured with step 5** (2026-12-10). A Go pointer into rows next to each
-  other cannot be kept: an insert or a delete before the row shifts it, `SORT` permutes it, and an `append` beyond
-  the capacity copies every row into a new array, after which the old pointer reads and writes a stale copy. So a
-  form without cells resolves the reference on each use. Step 5 measures both against the cells of the decision above,
-  on real uses (`LOOP AT … ASSIGNING` without changes of the table in the loop, and with inserts or deletes on each
-  pass), and the rule of this section is revised to the one chosen.
-  - *A handle.* The reference holds the table, the insertion number of the row, and the position of the row with the
-    table's count of changes when it was last resolved. The table keeps the insertion number of each row in a slice of
-    its own, beside the rows, which holds no pointer and so costs the collector nothing; an insert, a delete and a
-    `SORT` (which moves the numbers with the rows) count as a change. A use checks the count: unchanged, the cached
-    position is the row's, at the cost of a comparison and an index; changed, the number is looked up again, through
-    an index from numbers to positions built when needed, and a number no longer there means the row was deleted, so
-    the field symbol is unassigned. A reference to a component holds its path as an accessor the compiler writes
-    (`&t.rows[pos].F_v`), whose pointer is taken on each use and never kept. Every table keeps one form and pays
-    nothing per row but its number, or only the table types that are pointed at keep numbers; each use of a field
-    symbol or a reference goes through the table, a lookup where the table changed since its last use.
-  - *Slots that stay.* The rows lie in blocks of a fixed size that never move, and the order of the table is a slice of
-    `int32` slot numbers. A pointer into a block stays valid, so a reference is a Go pointer, used as directly as with
-    cells, and a generation per slot tells whether its row was deleted. `SORT`, inserts and deletes move the slot
-    numbers, not the rows; access by index reads the slot number first. A deleted slot goes to a free list for the next
-    row; the blocks are never compacted, as no reference into them can be ruled out. The collector scans a few blocks
-    and slices without pointers instead of one object per row, which is where the cost of the cells was; a small table
-    still needs two allocations, its block and its order.
+- **A table** of table type n is a `*tn` of one of two forms, chosen per table type at build time (decided
+  2026-12-11, below): `abap.TableOf` of the Go type of its row, its rows as Go values next to each other, or
+  `abap.SlotTableOf`, its rows in slots that never move. Both have the same methods, and compiled code calls only them,
+  never reaching the rows itself. A move into a table is `abap.MoveTableOf(dst, src)` and `CLEAR` is `Clear()`, both
+  keeping the table, so a reference to the table stays on it; a move between compatible table types of the two forms
+  copies the rows.
+- **Why two forms** (decided 2026-12-11; it replaces "row cells only where a row is pointed at" of 2026-12-10). The
+  rows of a table stay where they are (*Rows stay where they are*): a field symbol or a reference to a row is expected
+  to follow it through inserts, deletes, `SORT` and `MODIFY`, and to be unassigned once the row is deleted, the table
+  cleared or moved into. A Go pointer into rows next to each other cannot be kept: an insert or a delete before the row
+  shifts it, `SORT` permutes it, and an `append` beyond the capacity copies every row into a new array, after which the
+  old pointer reads and writes a stale copy, silently. The rule of 2026-12-10 gave row cells (an object per row) to the
+  table types whose rows a field symbol or a reference points at; but `LOOP AT … ASSIGNING` is the usual way ABAP loops
+  over a table, so almost every table type would have had them, at the cost measured for them (about 30% on the
+  compiler, twice the collector's time at a million rows). open-steamgate's Go backend takes that road: every table of a
+  row type that an `ASSIGNING` or a `REFERENCE INTO` names holds its rows as `[]*T`. The measurements
+  ([compiler_performance.md](../compiler_performance.md), "The forms of a compiled table") show each form ahead where
+  the other is behind: rows next to each other on small tables that nothing points into (the compiler's own tables,
+  15–20% faster than slots) and for reading at random; slots on everything that moves rows or keeps a reference, by two
+  to three orders of magnitude at a million rows, and on building a large table (five times faster, a sixth of the
+  memory allocated). So the question is narrower than whether anything points at the rows: **whether a pointer into
+  the rows may still be used after the rows were inserted, deleted, sorted, cleared or moved into.**
+- **The rule.** A table type gets slots when
+  - a field symbol or a data reference into its rows may be used after such a change of a table of the type: a field
+    symbol of `LOOP AT … ASSIGNING` whose loop changes the table or calls what may, or that is used after the loop
+    while the table may have changed; a `REFERENCE INTO`, `REF #( )`, `ASSIGN` or `READ TABLE … ASSIGNING` whose
+    target outlives such a change, the target stored in a table, an attribute or a returning parameter counting as
+    living for the whole program;
+  - it is a hashed table: its index points at slots, which no change moves;
+  - rows are deleted one by one inside a `LOOP` over a table of the type, which moves the rows behind each one again
+    and again.
+  Otherwise it keeps its rows next to each other, and a field symbol into them is a plain Go pointer. The analysis
+  works on table types, not variables: the types that moves, parameters passed by reference and field symbols or
+  references to whole tables connect have one form, so a parameter never takes both; a change through a reference, a
+  field symbol or a parameter counts for every table of its type; a call counts as a change where the method, or
+  anything it calls, may change a table of the type. Where the analysis cannot tell, the type gets slots: that costs
+  speed, while the other mistake writes into a stale copy. In the cells, a table of rows next to each other counts its
+  changes, and each pointer into it checks that the count did not move while it was used, so a wrong proof fails a
+  cell. The rows deleted in a loop are a rule of speed, to be tuned by measurement as programs show it.
+- **Slots** (`abap.SlotTableOf`). The rows lie in blocks of 8, 16, … 512 and then 1024 rows each, which never move,
+  with a generation per slot that a delete raises. A deleted slot goes to a free list for the next row; the blocks are
+  never compacted, as no reference into them can be ruled out. `CLEAR` keeps the blocks for the next rows, `FREE` drops
+  them; both raise the generation of every slot first. A field symbol or a data reference into a row is a Go pointer
+  to the row with its slot's generation and the value of it when the pointer was taken: unchanged, the row is the
+  same; changed, the row was deleted. The order of the rows:
+  - *the identity*, while nothing deleted a row, inserted one in the middle or sorted: row i is slot i, and the table
+    has no order of its own;
+  - *a paged order* of a standard or sorted table after its first such change: the slot numbers in pages of up to
+    2048 (a full page splits into two of 1024, an empty one goes), the first row index of each page beside them and a
+    directory per 1024 rows for reading by index. A delete or an insert moves at most one page and then the starts of
+    the pages behind it (under a microsecond at a million rows); the first change builds the pages (2.3 ms at a million
+    rows, once);
+  - *the order of insertion with gaps* of a hashed table, which nothing reads by index: each slot knows its place in
+    the order, a delete leaves a gap that a `LOOP` skips, and the order is compacted once half of it is gaps. `SORT`
+    of a hashed table makes the order again.
+  A hash index and a sorted secondary index point at slot numbers, which no insert, delete or `SORT` changes.
+- **`SORT`**, in both forms, copies the key of each row out with its position, sorts these pairs with Go's
+  unstable sort, the position breaking ties, which makes the result stable, and then puts the rows in that order: a
+  table of slots takes it as its order, rows next to each other move once each along the permutation. A comparison
+  reads the pairs, next to each other, instead of two rows somewhere in the table (0.35 s for a million rows with a
+  string key, against 1.4 s comparing the rows themselves).
 - **Keys.** The order of a sorted primary key is the generated function `keyTn(a, b *row) int`. A hashed key and the
   secondary keys come with the statements that use them (steps 4 and 7): a description generated per table type that
   the table points to, with per key its order or a function giving a comparable Go value of its components for a Go
-  map, and the indexes as on the generic path. Until then the lowering refuses those table types.
-- **Field symbols and data references** are `abap.RefOf[T]`: `P`, a typed pointer to the place (a Go variable, a field
-  of a struct, the value of a row cell or a field of it), and `Row`, the row cell the place lies in, nil outside a
-  table. `Bound` and `IsInitial` follow *What they point at*. A reference to a group is a pointer to the structure
-  with the span, and a reference to a constant is refused at build time where it is written through; both come with
-  step 5, as do the writes into key components.
+  map, and the indexes as on the generic path, over slot numbers. Until then the lowering refuses those table types.
+- **Field symbols and data references** are `abap.RefOf[T]`: today `P`, a typed pointer to the place (a Go variable or
+  a field of a struct), and `Row`, which tells whether the row the place lies in is still in its table, nil outside a
+  table; into a table of slots it gains the generation, as above. `Bound` and `IsInitial` follow *What they point at*.
+  A reference to a group is a pointer to the structure with the span, and a reference to a constant is refused at
+  build time where it is written through; both come with step 5, as do the writes into key components.
 
 The cells of the end-to-end runner check the compiled values with `abap.CheckTyped` (no table reached twice, and the
-row cells of a table once it has them) and then their generic form (`abap.Generic`) with `abap.CheckValue`.
+invariants of the form of the table once it has some of its own) and then their generic form (`abap.Generic`) with `abap.CheckValue`.
 
 ## Open, settled by cells
 

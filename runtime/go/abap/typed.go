@@ -18,9 +18,9 @@ import (
 
 // TableOf is the value of an internal table in compiled code: its rows as Go values in the order of the table, the
 // index of a row counting from 1 in this order. A table without rows is its zero value. The rows lie next to each
-// other, so an insert or a delete moves them: a field symbol or a reference to a row (step 5 of milestone 2) needs
-// row cells that stay in place, which only the table types whose rows are pointed at get (docs/spec/storage.md, "The
-// compiled form").
+// other, so an insert or a delete moves them: the form of the table types whose rows no pointer outlives a change of
+// the table. The others hold their rows in slots that never move, with the same methods; compiled code reaches the
+// rows only through the methods (docs/spec/storage.md, "The compiled form").
 type TableOf[R any] struct {
 	rows []R
 }

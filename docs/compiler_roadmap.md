@@ -229,7 +229,10 @@ and the ABAP compiler.
       invariant of the specification, `abap.CheckDisjoint` that no storage is shared. In compiled code moves and
       `CLEAR` of structures and tables keep the tables (`moveSn`, `clearSn`, `abap.MoveTableOf`), `abap.RefOf` is a
       reference, and the cells check the compiled values with `abap.CheckTyped`. Rows stay next to each other in a Go
-      slice: only the table types whose rows a field symbol or a reference points at get row cells, with step 5, as
+      slice (revised 2026-12-11: rows next to each other or slots that never move, chosen per table type by whether
+      a pointer into the rows may outlive a change of the table, [spec/storage.md](spec/storage.md), "The compiled
+      form"); only the table types whose rows a field symbol or a reference points at were to get row cells, with
+      step 5, as
       row cells for every table cost the compiler about 30% (decided 2026-12-10, [spec/storage.md](spec/storage.md),
       "The compiled form"); the compiled hashed and secondary indexes come with steps 4 and 7. The dump
       carries every table type (hashed, the default key resolved, keys of standard tables, `table_line`, nested
@@ -345,7 +348,14 @@ and the ABAP compiler.
      nested structure too (`c = z-o-g`); `test/ddic_structure.test.ts` runs it with dictionary structures
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
-   with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`
+   with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`.
+   The form of a compiled table is decided (2026-12-11, [spec/storage.md](spec/storage.md), "The compiled form";
+   numbers in [compiler_performance.md](compiler_performance.md), "The forms of a compiled table"): rows next to each
+   other (`abap.TableOf`), or slots that never move (`abap.SlotTableOf`) in the identity order, a paged order or, for a
+   hashed table, the order of insertion with gaps. In this step: `abap.SlotTableOf` with its orders and the hashed
+   primary key on slot numbers, before hashed tables are compiled; the rule that chooses the form, for hashed tables
+   and rows deleted in a loop (the field symbols and references that need slots come with step 5); `SORT` by the keys
+   copied out, in both forms
 5. [ ] **Field symbols and references**: `ASSIGNING`, `REFERENCE INTO`, `ASSIGN`, `->*`, `IS ASSIGNED`, `IS BOUND`,
    what they point at after the table changes
 6. [ ] **Table expressions**: `itab[ … ]` as operand and target, chained, with `OPTIONAL` and `DEFAULT`

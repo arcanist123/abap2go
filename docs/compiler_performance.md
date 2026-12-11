@@ -240,13 +240,148 @@ Two forms of compiled tables were measured:
   intermediate slice in `SPLIT … INTO TABLE` brought it from about +60% to about +30%; what was left is the
   representation itself. The compiler has many small tables that live briefly, so it pays more than most programs
   would, but every program would pay.
-- **So only the table types whose rows are pointed at get row cells** (decided 2026-12-10), with step 5. As built,
+- **So only the table types whose rows are pointed at get row cells** (decided 2026-12-10, withdrawn 2026-12-11:
+  `LOOP AT … ASSIGNING` points at the rows of almost every table; see "The forms of a compiled table"). As built,
   step 2.3 keeps the rows of compiled tables next to each other and only writes moves and `CLEAR` into the existing
   storage: the compiler takes the time it took, within the variation of the runs.
 
 **How it was taken.** As after step 2.2, the compiler alone: the baseline seed built in a worktree of 393e34b, the
 new seed from this tree, each on its own copy of one dump of `compiler/`, in turns; the CPU from `pprof` profiles of
 both, three each.
+
+## The forms of a compiled table (2026-12-11)
+
+The candidates of [spec/storage.md](spec/storage.md), "The compiled form", measured before step 4 builds the hashed
+primary key on one of them. Each was built behind the methods of `abap.TableOf`, so the compiler and the Go it writes
+stay the same: every variant compiles the compiler's own source into the seed, byte for byte, and passes the tests
+of the runtime package.
+
+**On the compiler** (its own source, 16 MB of dump; the compiler has many small tables, read by index, appended to,
+moved and cleared, and no field symbols yet). Nine runs each, in turns:
+
+| Form | Wall clock, median | CPU, median | Peak working set |
+|---|---|---|---|
+| rows next to each other (as built) | 1.79 s | 1.77 s | 165–195 MB |
+| the same, rows numbered from the first handle on | 1.82 s (+2%) | 1.88 s | 160–194 MB |
+| the same, every row numbered | 2.00 s (+12%) | 2.22 s | 160–192 MB |
+| slots, blocks of 8, 16, 32, … | 2.10 s (+17%) | 2.33 s | 194–200 MB |
+
+A second round, on a busier machine, gave the same order (+3%, +15%, +18%); slots in blocks of 8 and then 128 each,
+cheaper to address, came out the same as the doubling blocks. The profile of slots puts the difference in the address
+of a row, worked out on every access by index (6% of the CPU on its own), and in the collector's scanning of the
+blocks.
+
+**What the compiler does not do yet** (Go benchmarks of the forms alone, rows of 200 bytes, 10,000 rows):
+
+| Operation | Rows next to each other | Handle | Slots |
+|---|---|---|---|
+| `LOOP AT … ASSIGNING`, two fields of each row written | 17 µs, a proven loop's plain pointer | 49 µs | 45–49 µs |
+| `LOOP AT … INTO`, for comparison | 48 µs | | |
+| `SORT`, 10,000 rows | 8.8 ms sorting the rows, 3.4–4.1 ms by a permutation | | 3.7–4.2 ms |
+| `SORT`, 100,000 rows | 148 ms sorting the rows, 98–107 ms by a permutation | | 112–120 ms |
+| `DELETE` of the current row on every other pass of a `LOOP` | 255–275 ms | | 1.3 ms |
+| a reference kept while a row is inserted in front, then used | | 138 µs | 0.6 µs |
+| hashed: `DELETE TABLE … WITH TABLE KEY` and the row inserted again | 297 µs, the map's positions moved up | | 0.83 µs |
+
+- **On the compiler's own work, rows next to each other win**: numbered only once a handle points in, they cost what
+  they cost today; slots cost about a sixth more.
+- **A field symbol costs as much as a copy unless the loop is proven**: the handle and slots both take about what
+  `INTO` takes for a row of 200 bytes, three times the plain pointer.
+- **`SORT` by a permutation is as fast as slots**, and twice as fast as sorting wide rows themselves.
+- **Where rows go and references are kept, slots win by two orders of magnitude**: a delete moves 4 bytes per row
+  behind it instead of the row, a kept reference needs no lookup, and a hash index points at a slot that no delete
+  moves. Rows next to each other would need their own answers there: tombstones for hashed tables and deletes in a
+  loop, an index from numbers to positions for the handle.
+
+**At a million rows** (the same row of 200 bytes, a string key among its fields; 1,000,000 rows; three counts each;
+"cells" is one heap object per row, the form open-steamgate gives a table whose rows a field symbol points at):
+
+| Operation | Rows next to each other | Slots, doubling blocks | Slots, blocks of 1024 | Cells |
+|---|---|---|---|---|
+| `APPEND` of all rows into an empty table | 190–230 ms, 1.15 GB allocated | 47–50 ms, 231 MB | 41–45 ms, 221 MB | 67–73 ms, 237 MB in 1,000,000 objects |
+| a full collection with the table alive | 9.3–10.1 ms | 8.9–9.2 ms | 6.8–7.9 ms | 17.1–17.6 ms |
+| `LOOP AT … ASSIGNING`, two fields written, proven loop | 9.2–9.5 ms | 11.8–11.9 ms | 13.7–14.1 ms | 8.4–8.5 ms |
+| the same, not proven (handle; slot with generation) | 15.1–15.2 ms | 16.5–16.9 ms | 16.4–17.1 ms | |
+| `LOOP AT … INTO`, for comparison | 10.4–10.7 ms | | | |
+| `READ TABLE … INDEX`, 1,000,000 random indexes | 12.0–12.1 ms | 40–46 ms | 35–36 ms | 15.7–16.2 ms |
+| `SORT` by the string key | 2.23–2.27 s sorting the rows, 1.42–1.46 s by a permutation | 1.55–1.56 s | 1.39–1.42 s | 1.26–1.28 s |
+| `DELETE` of one row in the middle | 6.7 ms | 0.17–0.19 ms | | 0.34–0.37 ms |
+| a reference kept while a row is inserted in front, then used | 0.31 ms (handle) | 1.4 ns | | |
+| hashed: delete by key and insert again | 160–162 ms | 0.31–0.32 ms | | |
+
+- **At this size the advantage of rows next to each other shrinks and its costs grow.** A proven loop is 20% faster
+  than one over slots, but building the table is four times slower and allocates five times the memory, as every
+  growth of the array copies all rows; a delete in the middle is 40 times slower, a hashed delete 500 times.
+- **The weak point of slots is reading by index in random order**, three times the time of rows next to each other
+  and twice that of cells, with fixed blocks as with doubling ones; the cause is not profiled yet. Binary search on a
+  sorted key reads in that pattern too.
+- **Cells do better at this size than on the compiler's small tables**, apart from the collector, which takes twice
+  as long with the table alive.
+
+**Slots in the identity order** (2026-12-11): while nothing has deleted, inserted in the middle or sorted, row i is
+slot i and the table has no order slice; the first such change builds it. The rows lie in dense blocks of 8, 16, …
+512 rows, then 1024 each, the generations of the slots in blocks of their own beside them.
+
+| At a million rows | Rows next to each other | Slots, identity order |
+|---|---|---|
+| `APPEND` of all rows | 183–207 ms, 1.15 GB allocated | 40–41 ms, 196 MB |
+| a full collection with the table alive | 7.6–8.2 ms | 8.7–9.9 ms |
+| `READ TABLE … INDEX`, random | 12.2–12.4 ms | 18.1–19.1 ms |
+| `LOOP AT … ASSIGNING`, proven loop | 9.2–9.5 ms | 8.4–8.7 ms |
+| the same, not proven (generation checked) | 15.1–15.2 ms (handle) | 16.8–17.1 ms |
+
+On the compiler, ten runs each in turns (medians): rows next to each other 1.81–1.83 s; numbered from the first
+handle on 1.84–1.88 s; slots 2.11–2.14 s; slots in the identity order 2.09 s with rows and generations in one slot,
+2.23 s with them in blocks of their own; the identity order takes the least memory (142–160 MB at the peak, against
+164–204 MB). The profile puts the cost in the compiler's many small tables of `int32`, created, moved and dropped
+all the time: each new block of slots is two allocations (rows and generations) where a slice is one, a move copies
+block by block, and `ReadIndex` and `At` of a structured row are too large for Go to inline, which it does for the
+slice.
+
+- **The identity order closes the gap on large tables**: random reads 1.5 times those of rows next to each other
+  instead of 3 to 4 times, a proven loop as fast, building five times faster with a sixth of the memory allocated.
+- **On small tables that nothing points into, slots still cost 15–20%**, in allocations and calls rather than in
+  reading rows.
+
+**A paged order** (2026-12-11). With one flat slice as the order, a delete or an insert in the middle of a million
+rows moves the slot numbers behind it, 0.2 ms each. A paged order keeps the slot numbers in pages of up to 2048 (a
+full page splits into two of 1024, an empty one goes) with the first row index of each page beside them; a change
+moves at most one page and then the starts of the pages behind it. A table stays in the identity order until its
+first such change, which builds the pages. A hashed table needs no order by position, as nothing reads it by index:
+its order is the slots in the order they came in, a delete leaves a gap that a `LOOP` skips, every slot knows its
+place in the order, and the order is compacted once half of it is gaps.
+
+| At a million rows | Slots, flat order | Slots, paged order |
+|---|---|---|
+| `DELETE` of one row in the middle | 0.17–0.19 ms | 0.75–0.79 µs |
+| `INSERT` at index 1 | (a move of the whole order) | 0.97–1.01 µs |
+| `DELETE` of every other row inside a `LOOP` (500,000 deletes) | quadratic | 180–186 ms |
+| the first change of a table in the identity order (the pages built) | | 2.3–2.4 ms, once |
+| `READ TABLE … INDEX`, random | 35–46 ms | 82–84 ms with a directory of the pages per 1024 rows (145 ms without) |
+| `LOOP AT … ASSIGNING`, proven loop | 11.8–14.1 ms | 12.4–12.6 ms |
+| `SORT` by the string key | 1.39–1.56 s | 1.45–1.48 s, the pages built again |
+| hashed: read, delete and insert by key | 0.31 ms | 0.75–0.81 µs |
+
+The identity order keeps its numbers for a table that nothing deletes from or inserts into in the middle: reading at
+random 18 ms, building 40 ms.
+
+**`SORT` by the keys copied out** (2026-12-11). Every `SORT` above compares rows where they lie, two random reads per
+comparison, and `slices.SortStableFunc` makes n log² n comparisons. Copying the key of each row out with its position
+and sorting those pairs with Go's unstable sort, the position breaking ties (so the result is stable), at a million
+rows with a string key:
+
+| Form | Comparing the rows | By the keys copied out |
+|---|---|---|
+| slots | 1.39–1.56 s stable, 0.94–1.02 s unstable | 0.35–0.40 s |
+| rows next to each other | 2.23–2.27 s moving the rows, 1.42–1.46 s by a permutation | 0.42–0.51 s, each row moved once |
+
+Most of the time went into reading rows at random, not into the number of comparisons: the unstable sort comparing
+rows still takes a second.
+
+**How it was taken.** The seed of a15dc8d, built against a copy of the runtime per form with only `TableOf` changed;
+each on its own copy of one dump of `compiler/`, in turns, ten rounds with the first left out; the CPU and the
+working set from the process, the profile from `pprof`, three runs each. The benchmarks: `go test -bench`, three
+counts of 2 s each, the forms written out on their own with the operations as the runtime would do them.
 
 ## Next
 
