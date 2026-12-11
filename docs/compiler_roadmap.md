@@ -393,7 +393,14 @@ and the ABAP compiler.
    more, `BINARY SEARCH` on unsorted rows, `INTO` with conversions, `COMPARING`, `TRANSPORTING`, `TRANSPORTING NO
    FIELDS`, `sy-subrc` and `sy-tabix`; run on the generic path (`runtime/go/abap/table_read.go`), every valid cell
    passing but the three with an expression the generic-path test does not build. Not compiled yet (`itabRead` in
-   `test/cells/tables.ts`). Next: `MODIFY` and `DELETE`.
+   `test/cells/tables.ts`).
+   `MODIFY` and `DELETE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "MODIFY",
+   "DELETE" and "The WHERE condition") with their 233 cells in `itab_change.tsv`: `MODIFY` by `INDEX`, by the key and
+   by `WHERE`, with and without `TRANSPORTING`, a change of a key component; `DELETE` by `INDEX`, by the key, of an
+   interval with `FROM`, `TO` and `STEP`, by `WHERE` and `ADJACENT DUPLICATES`; conversions and their errors, `sy-subrc`
+   and `sy-tabix`; run on the generic path (`runtime/go/abap/table_change.go`), every valid cell passing but the three
+   with a constructor expression as the work area and the two short forms, which come with `LOOP AT`. Not compiled yet
+   (`itabChange` in `test/cells/tables.ts`). Next: `LOOP AT`.
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run

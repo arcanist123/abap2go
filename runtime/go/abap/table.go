@@ -472,24 +472,7 @@ var errInvalidIndex = &RuntimeError{Name: "TABLE_INVALID_INDEX", Text: "an index
 // TableModify is MODIFY t FROM row INDEX n, for a standard table: row n takes a copy of row as its value. It returns
 // sy-subrc, 4 where n is beyond the last row and nothing changes, or the runtime error for an n of 0 or less.
 func TableModify(t *Table, row any, n int32) (int32, error) {
-	if n < 1 {
-		return 0, errInvalidIndex
-	}
-	if int64(n) > int64(len(t.rows)) {
-		return 4, nil
-	}
-	r := t.rows[n-1]
-	r.Value = moveValue(r.Value, row)
-	for i, ix := range t.secondary {
-		// the key components may have changed: MODIFY updates a unique key directly, a non-unique one lazily
-		if !ix.stale {
-			ix.stale, ix.sorted, ix.hash = true, nil, nil
-			if t.typ.Secondary[i].Unique {
-				t.SecondaryIndex(i)
-			}
-		}
-	}
-	return 0, nil
+	return TableModifyIndex(t, n, copyValue(row), nil)
 }
 
 // moveValue writes a copy of src into the storage of dst, a structure or a table, and returns dst; an elementary
