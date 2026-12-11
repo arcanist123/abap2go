@@ -336,7 +336,13 @@ and the ABAP compiler.
    dictionary table type of the empty key; `test/ddic_structure.test.ts` runs each program with the dictionary
    structures and with the same structures declared with `TYPES`, and expects the same output. The dump writes the
    group of a dictionary include after the components it spans, as for `INCLUDE TYPE … AS` ([dump_format.md](dump_format.md)).
-   Waiting with their equivalents in `TYPES`: a dictionary table type with a key (step 4), reference components (step 5)
+   Waiting with their equivalents in `TYPES`: a dictionary table type with a key (step 4), reference components (step 5).
+   A dictionary include of a structure that has a named include loses that group in abaplint, which types it as a
+   component with storage (arcanist123/abaplint#118); such a structure is to wait for the fix.
+   Open in this step:
+   - [ ] a structured component or a group as the source of a move into an elementary field (`c = o-n`, `c = s-g`):
+     refused, "a structure is compiled only as a whole in moves and CLEAR yet", where a structure variable (`c = s`)
+     compiles; the other direction (`o-n = c`, `s-g = c`) and the comparisons (`c = o-n` in `IF`) compile
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`
