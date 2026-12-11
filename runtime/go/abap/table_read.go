@@ -1,0 +1,333 @@
+package abap
+
+// READ TABLE on the generic path (docs/spec/table_statements.md, "READ TABLE"): a row found by its line number, by the
+// primary key or by a free key, then copied into a work area, in whole or in part, or only its line number given. The
+// Find functions return the position of the row found, from 0, or -1, with sy-subrc and sy-tabix; TableReadInto
+// takes the row found into the work area.
+
+import "slices"
+
+// ReadResult is what a search of READ TABLE gives: the position of the row found, from 0, or -1 where none is, and
+// sy-subrc and sy-tabix.
+type ReadResult struct {
+	At    int
+	Subrc int32
+	Tabix int32
+}
+
+// notFound is a search without a row, sy-subrc 4 and sy-tabix tabix.
+func notFound(tabix int32) ReadResult { return ReadResult{At: -1, Subrc: 4, Tabix: tabix} }
+
+// atEnd is a binary search that reached the end of the table: sy-subrc 8 and sy-tabix the number of rows + 1.
+func atEnd(t *Table) ReadResult { return ReadResult{At: -1, Subrc: 8, Tabix: int32(len(t.rows) + 1)} }
+
+// found is the row at position at, sy-subrc 0 and sy-tabix its line number, 0 in a hashed table.
+func found(t *Table, at int) ReadResult {
+	if t.typ.Kind == KindHashed {
+		return ReadResult{At: at, Tabix: 0}
+	}
+	return ReadResult{At: at, Tabix: int32(at + 1)}
+}
+
+// TableFindIndex is READ TABLE t INDEX n: row n, or sy-subrc 4 and sy-tabix 0 where there is none.
+func TableFindIndex(t *Table, n int32) ReadResult {
+	if n < 1 || int64(n) > int64(len(t.rows)) {
+		return notFound(0)
+	}
+	return found(t, int(n-1))
+}
+
+// TableFindKey is READ TABLE t WITH TABLE KEY: key holds the values of the primary key's components, in the order of
+// the key definition, each of its component's type. A standard table is searched from its first row, a sorted table by
+// its key, sy-subrc 4 and sy-tabix the line number the key belongs at where it holds no such row, 8 and the number of
+// rows + 1 where every key is smaller; a hashed table by its hash, sy-subrc 4 and sy-tabix 0 where it has no such row.
+// A standard table with an empty key gives its first row.
+func TableFindKey(t *Table, key []any) ReadResult {
+	tt := t.typ
+	switch tt.Kind {
+	case KindSorted:
+		at := lowerBoundKey(tt, t, key)
+		switch {
+		case at == len(t.rows):
+			return atEnd(t)
+		case compareKeyValues(tt.Row, tt.Primary, t.rows[at].Value, key) != 0:
+			return notFound(int32(at + 1))
+		}
+		return found(t, at)
+	case KindHashed:
+		r, ok := t.hash[encodeKeyValues(tt.Row, tt.Primary, key)]
+		if !ok {
+			return notFound(0)
+		}
+		return found(t, slices.Index(t.rows, r))
+	}
+	at := slices.IndexFunc(t.rows, func(r *Row) bool { return compareKeyValues(tt.Row, tt.Primary, r.Value, key) == 0 })
+	if at < 0 {
+		return notFound(0)
+	}
+	return found(t, at)
+}
+
+// TableFindFrom is READ TABLE t FROM wa: TableFindKey with the values of wa's key components, wa a value of the row
+// type.
+func TableFindFrom(t *Table, wa any) ReadResult {
+	tt := t.typ
+	key := make([]any, len(tt.Primary.Components))
+	for i, path := range tt.Primary.Components {
+		_, key[i] = keyPart(tt.Row, wa, path)
+	}
+	return TableFindKey(t, key)
+}
+
+// encodeKeyValues is encodeKey for the values of the key components.
+func encodeKeyValues(row Type, k Key, key []any) string {
+	var b []byte
+	for i, path := range k.Components {
+		t, _ := keyPart(row, Initial(row), path)
+		b = encodeValue(b, t, key[i])
+	}
+	return string(b)
+}
+
+// FreeComponent is a component of a free key, WITH KEY comp = operand: the path of the component from the row
+// (table_line the empty path) and, for a subfield comp+off(len) of a flat character-like component, its offset and
+// length (Len 0 without a subfield).
+type FreeComponent struct {
+	Path     []int
+	Off, Len int32
+}
+
+// FreeComponentType is the type of a component of a free key: that of the component, or of its subfield.
+func FreeComponentType(row Type, c FreeComponent) Type {
+	t, _ := keyPart(row, Initial(row), c.Path)
+	if c.Len > 0 {
+		st, _ := Substring(t, initialText(t), c.Off, c.Len, true)
+		return st
+	}
+	return t
+}
+
+// initialText is the initial value of a flat character-like type, as a string.
+func initialText(t Type) string { return Initial(t).(string) }
+
+// freePart is the value of the component c of a row of type row: the component, or its subfield.
+func freePart(row Type, v any, c FreeComponent) (Type, any) {
+	t, x := keyPart(row, v, c.Path)
+	if c.Len > 0 {
+		return Substring(t, x.(string), c.Off, c.Len, true)
+	}
+	return t, x
+}
+
+// compareFree compares the components cs of a row with the values of the free key, in the order of cs.
+func compareFree(row Type, v any, cs []FreeComponent, values []any) int {
+	for i, c := range cs {
+		t, x := freePart(row, v, c)
+		if r := compareSame(t, x, values[i]); r != 0 {
+			return r
+		}
+	}
+	return 0
+}
+
+// TableFindFree is READ TABLE t WITH KEY c1 = v1 c2 = v2 … [BINARY SEARCH]: values holds the operands, each converted to
+// the type of its component (FreeComponentType). The first row in the order of the table whose components equal the
+// values is found; how it is searched, and the sy-subrc and sy-tabix of a search without a row, depend on the table:
+//
+//   - BINARY SEARCH on a standard table: a binary search by the components in the order given, as freeBinary does;
+//   - a sorted table whose free key covers an initial part of its primary key (BINARY SEARCH adds nothing there): a
+//     binary search by that part, then the rows of that part one after the other, as freeSorted does;
+//   - a hashed table whose free key covers its whole primary key: its hash, then the other components of that one
+//     row; sy-subrc 4 and sy-tabix 0 without a row;
+//   - every other one row by row from the first; sy-subrc 4 and sy-tabix 0 without a row.
+func TableFindFree(t *Table, cs []FreeComponent, values []any, binary bool) ReadResult {
+	tt := t.typ
+	match := func(r *Row) bool { return compareFree(tt.Row, r.Value, cs, values) == 0 }
+	switch {
+	case binary && tt.Kind == KindStandard:
+		return freeBinary(t, cs, values)
+	case tt.Kind == KindSorted:
+		if part := keyPrefix(tt.Primary, cs); part > 0 {
+			return freeSorted(t, cs, values, part)
+		}
+	case tt.Kind == KindHashed:
+		if key, ok := keyValues(tt.Primary, cs, values); ok {
+			r, ok := t.hash[encodeKeyValues(tt.Row, tt.Primary, key)]
+			if !ok || !match(r) {
+				return notFound(0)
+			}
+			return found(t, slices.Index(t.rows, r))
+		}
+	}
+	at := slices.IndexFunc(t.rows, match)
+	if at < 0 {
+		return notFound(0)
+	}
+	return found(t, at)
+}
+
+// keyPrefix is the number of the first components of the key k that the free key cs names, each as a whole
+// component: the length of the initial part of k the binary search of a sorted table uses.
+func keyPrefix(k Key, cs []FreeComponent) int {
+	n := 0
+	for _, path := range k.Components {
+		if !slices.ContainsFunc(cs, func(c FreeComponent) bool { return c.Len == 0 && slices.Equal(c.Path, path) }) {
+			break
+		}
+		n++
+	}
+	return n
+}
+
+// keyValues is the values of the free key for the components of k, in the order of k, and whether the free key names
+// every one of them as a whole component.
+func keyValues(k Key, cs []FreeComponent, values []any) ([]any, bool) {
+	key := make([]any, len(k.Components))
+	for i, path := range k.Components {
+		at := slices.IndexFunc(cs, func(c FreeComponent) bool { return c.Len == 0 && slices.Equal(c.Path, path) })
+		if at < 0 {
+			return nil, false
+		}
+		key[i] = values[at]
+	}
+	return key, true
+}
+
+// freeSorted is the search of a sorted table by a free key that names the first part components of its primary key:
+// the first row of that part by a binary search, then the rows of that part one after the other up to the first whose
+// other components equal the free key's too. Without a row:
+//
+//   - every row's part is smaller: sy-subrc 8, sy-tabix the number of rows + 1;
+//   - no row has the part: sy-subrc 4, sy-tabix the line number of the first row with a greater part;
+//   - the rows of the part are the last row alone: sy-subrc 8, sy-tabix the number of rows + 1;
+//   - otherwise sy-subrc 4, and sy-tabix the line number of the first row of the part where the part is the whole key,
+//     -1 where it is not.
+func freeSorted(t *Table, cs []FreeComponent, values []any, part int) ReadResult {
+	tt := t.typ
+	key := tt.Primary.Components[:part]
+	prefix := Key{Components: key}
+	pv := make([]any, part)
+	for i, path := range key {
+		at := slices.IndexFunc(cs, func(c FreeComponent) bool { return c.Len == 0 && slices.Equal(c.Path, path) })
+		pv[i] = values[at]
+	}
+	cmp := func(r *Row) int { return compareKeyValues(tt.Row, prefix, r.Value, pv) }
+	lb, _ := slices.BinarySearchFunc(t.rows, 0, func(r *Row, _ int) int { return cmp(r) })
+	n := len(t.rows)
+	switch {
+	case lb == n:
+		return atEnd(t)
+	case cmp(t.rows[lb]) != 0:
+		return notFound(int32(lb + 1))
+	}
+	for at := lb; at < n && cmp(t.rows[at]) == 0; at++ {
+		if compareFree(tt.Row, t.rows[at].Value, cs, values) == 0 {
+			return found(t, at)
+		}
+	}
+	switch {
+	case lb == n-1:
+		return atEnd(t)
+	case part == len(tt.Primary.Components):
+		return notFound(int32(lb + 1))
+	}
+	return notFound(-1)
+}
+
+// freeBinary is BINARY SEARCH on a standard table, by the components of the free key in the order given: where the
+// last row is smaller than the key, sy-subrc 8 and sy-tabix the number of rows + 1; otherwise a binary search from the
+// whole table, which halves the rows from the middle row, (first + last) / 2, and goes on in the lower half where that
+// row is not smaller than the key, keeping the last row equal to the key it meets. That row is found; without one,
+// sy-subrc 4 and sy-tabix the line number of the row the search ended in front of. On a table sorted by the key this is
+// its first row with the key, or where the key belongs; on one that is not, the search depends on the rows as this
+// describes.
+func freeBinary(t *Table, cs []FreeComponent, values []any) ReadResult {
+	tt := t.typ
+	n := len(t.rows)
+	cmp := func(at int) int { return compareFree(tt.Row, t.rows[at].Value, cs, values) }
+	if n == 0 || cmp(n-1) < 0 {
+		return atEnd(t)
+	}
+	lo, hi, hit := 0, n-1, -1
+	for lo <= hi {
+		mid := (lo + hi) / 2
+		if c := cmp(mid); c < 0 {
+			lo = mid + 1
+		} else {
+			if c == 0 {
+				hit = mid
+			}
+			hi = mid - 1
+		}
+	}
+	if hit >= 0 {
+		return found(t, hit)
+	}
+	return notFound(int32(lo + 1))
+}
+
+// ReadComponent is a component of COMPARING or TRANSPORTING: a path from the row (table_line the empty path) and, for a
+// subfield comp+off(len), its offset and length (Len 0 without one).
+type ReadComponent = FreeComponent
+
+// ReadInto is how READ TABLE … INTO wa takes the row: Comparing, the components compared with those of wa before
+// anything is taken, CompareAll for COMPARING ALL FIELDS; Transporting, the components taken, nil for the whole row
+// (also TRANSPORTING ALL FIELDS).
+type ReadInto struct {
+	Comparing    []ReadComponent
+	CompareAll   bool
+	Transporting []ReadComponent
+}
+
+// TableReadInto takes the row r found by a READ TABLE into wa of type wt, and returns sy-subrc: 2 where a component
+// named after COMPARING (every one for COMPARING ALL FIELDS) differs from wa's, 0 otherwise. The row is taken whatever
+// the comparison gives: as a whole, copied where wa is compatible with the row type and converted otherwise (a
+// conversion error ends the program, StatementStore), or the components named after TRANSPORTING only, wa then of the
+// row type. It returns wa's new value.
+func TableReadInto(t *Table, res ReadResult, wt Type, wa any, into ReadInto) (any, int32, error) {
+	if res.At < 0 {
+		return wa, res.Subrc, nil
+	}
+	row := t.typ.Row
+	v := t.rows[res.At].Value
+	subrc := res.Subrc
+	if into.CompareAll && compareSame(row, v, wa) != 0 {
+		subrc = 2
+	}
+	for _, c := range into.Comparing {
+		ct, x := freePart(row, v, c)
+		_, y := freePart(row, wa, c)
+		if compareSame(ct, x, y) != 0 {
+			subrc = 2
+		}
+	}
+	if into.Transporting == nil {
+		r, err := TableRowFrom(row, v, wt)
+		if err != nil {
+			return wa, subrc, err
+		}
+		return r, subrc, nil
+	}
+	w := copyValue(wa)
+	for _, c := range into.Transporting {
+		w = transportPart(row, w, v, c)
+	}
+	return w, subrc, nil
+}
+
+// transportPart is w with its component c set to that of the row v, both of type row.
+func transportPart(row Type, w, v any, c ReadComponent) any {
+	ct, x := keyPart(row, v, c.Path)
+	if c.Len > 0 {
+		_, y := keyPart(row, w, c.Path)
+		ys, xs := y.(string), x.(string)
+		u := unitWidth(ct.Kind)
+		x = ys[:int(c.Off)*u] + xs[int(c.Off)*u:int(c.Off+c.Len)*u] + ys[int(c.Off+c.Len)*u:]
+	}
+	if len(c.Path) == 0 {
+		return copyValue(x)
+	}
+	_, parent := keyPart(row, w, c.Path[:len(c.Path)-1])
+	parent.(Struct)[c.Path[len(c.Path)-1]] = copyValue(x)
+	return w
+}

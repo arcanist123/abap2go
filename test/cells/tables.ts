@@ -1226,6 +1226,42 @@ export const itabCollect: Table = {
   },
 };
 
+/**
+ * The cells of itab_read.tsv: the statement (t the table, w the work area), the type of t and its value, the type of w
+ * and its value (empty where the statement has none), the expected result: w afterwards where the statement has one,
+ * then sy-subrc and sy-tabix, both 99 before the statement. A type named in the statement (VALUE r( … ), VALUE
+ * rnest-s( … )) is the one the file declares. Not in GROUPS yet: the compiler does not compile READ TABLE in these
+ * forms (step 4 of milestone 2); it joins the structures group when it does.
+ */
+const ITAB_READ_TYPES = cellFileTypes("itab_read.tsv");
+export const itabRead: Table = {
+  columns: 6,
+  expected: 1,
+  cell([statement, typeT, valueT, typeW, valueW], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    const types = new CellTypes(ITAB_READ_TYPES, n);
+    const t = `t_${n}`;
+    const w = `w_${n}`;
+    const [rc, tabix] = [`rc_${n}`, `tabix_${n}`];
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const data = [`DATA ${t} TYPE ${types.abap(typeT)}.`, ...types.assign(t, typeT, valueT)];
+    if (typeW !== "") {
+      data.push(`DATA ${w} TYPE ${types.abap(typeW)}.`, ...types.assign(w, typeW, valueW));
+    }
+    const tested = statement.replace(/(?<=^| )([tw])(?=[ .])/g, `$1_${n}`)
+      .replace(/(?<=VALUE )(\w+)(?=[-(])/, name => types.abap(name));
+    const result = (run: CellRun) =>
+      `${typeW !== "" ? `${run.value(w)} ` : ""}sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
+    return {
+      setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i")],
+      tested: ["sy-subrc = 99.", "sy-tabix = 99.", tested, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`],
+      outcome: run => run.end === "" ? result(run) : run.end,
+    };
+  },
+};
+
 /** The bytes of the notation of datasets.tsv: \n, \r, \t, \\ and \xHH escaped, everything else UTF-8. */
 function unescapeBytes(text: string): Buffer {
   const out: Buffer[] = [];
@@ -1442,9 +1478,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
  * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_types.tsv,
- * itab_insert.tsv and itab_collect.tsv wait for the compiler to compile their statements (itabTypes, itabInsert,
- * itabCollect).
+ * itab_insert.tsv, itab_collect.tsv and itab_read.tsv wait for the compiler to compile their statements (itabTypes,
+ * itabInsert, itabCollect, itabRead).
  */
 export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_collect.tsv",
-  "itab_insert.tsv", "itab_types.tsv"];
+  "itab_insert.tsv", "itab_read.tsv", "itab_types.tsv"];
 
