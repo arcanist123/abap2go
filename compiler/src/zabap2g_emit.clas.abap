@@ -200,6 +200,35 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 source    TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
 
+    "! The base of a subfield as a Go expression of its value: for a base of kind structure_text the characters of the
+    "! first fragment of its structure (docs/spec/substring.md, "Structures"), else the operand.
+    CLASS-METHODS subfield_base
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                base      TYPE zabap2g_ir=>ty_source
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The runtime function that takes a subfield of base: FragmentSubstring for a base of kind structure_text over a
+    "! structure that is not character-like, whose subfields beyond the first fragment end the program, else Substring.
+    CLASS-METHODS subfield_function
+      IMPORTING ir              TYPE zabap2g_ir=>ty_ir
+                base            TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(function) TYPE string.
+
+    "! Assigns text, a Go expression of the characters of the first fragment of the flat structure, to that fragment:
+    "! cut at its components, without a conversion; the components behind it keep their values.
+    CLASS-METHODS text_into_structure
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                structure TYPE zabap2g_ir=>ty_source
+                text      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! Whether every component of the flat structure, at any depth, is c, n, d or t.
+    CLASS-METHODS is_char_structure
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                structure   TYPE i
+      RETURNING VALUE(char) TYPE abap_bool.
+
     "! The condition row, compare_structure, compare_fragments or compare_field, with the Go operator op
     "! (docs/spec/comparison.md, "Structures"): compatible structures by their comparator; flat structures of other
     "! types by the comparator of the longer one, the shorter moved into its type; a character-like structure and an
@@ -3287,6 +3316,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA operand TYPE zabap2g_ir=>ty_source.
     DATA base TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE zabap2g_ir=>ty_list.
+    DATA function TYPE string.
     DATA name TYPE string.
     DATA off TYPE string.
     DATA len TYPE string.
@@ -3315,12 +3345,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |{ name }Off, { name }Len := int32({ off }), int32({ len })|.
         APPEND line TO lines.
         type_value = go_type_value( base ).
-        base_name = operand( EXPORTING source = base CHANGING state = state ).
+        base_name = subfield_base( EXPORTING ir = ir base = base CHANGING state = state ).
+        function = subfield_function( ir = ir base = base ).
         has_length = `false`.
         IF operand-sub_length <> 0.
           has_length = `true`.
         ENDIF.
-        after = |abap.Substring({ type_value }, { base_name }, { name }Off, { name }Len, { has_length })|.
+        after = |abap.{ function }({ type_value }, { base_name }, { name }Off, { name }Len, { has_length })|.
         after = |{ name }T, { name } = { after }|.
       ENDIF.
     ENDIF.
@@ -5641,6 +5672,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA type_value TYPE string.
     DATA base_name TYPE string.
     DATA has_length TYPE string.
+    DATA function TYPE string.
     DATA name TYPE string.
     DATA call TYPE string.
     DATA line TYPE string.
@@ -5701,12 +5733,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO base INDEX source-base.
     type_value = go_type_value( base ).
-    base_name = operand( EXPORTING source = base CHANGING state = state ).
+    base_name = subfield_base( EXPORTING ir = ir base = base CHANGING state = state ).
+    function = subfield_function( ir = ir base = base ).
     has_length = `false`.
     IF source-sub_length <> 0.
       has_length = `true`.
     ENDIF.
-    line = |abap.Substring({ type_value }, { base_name }, { off }, { len }, { has_length })|.
+    line = |abap.{ function }({ type_value }, { base_name }, { off }, { len }, { has_length })|.
     line = |{ name }T, { name } := { line }|.
     APPEND line TO lines.
     line = |_, _ = { name }T, { name }|.
@@ -5878,6 +5911,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD assign.
     DATA target_source TYPE zabap2g_ir=>ty_source.
     DATA base TYPE zabap2g_ir=>ty_source.
+    DATA structure TYPE zabap2g_ir=>ty_source.
     DATA name TYPE string.
     DATA current TYPE string.
     DATA off TYPE string.
@@ -5890,20 +5924,91 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO base INDEX target_source-base.
-    name = go_name( base ).
     IF target_source-kind = `structure_text`.
-      " the characters of the c field cut at the lengths of the components, without a conversion
-      current = structure_from_text( ir = ir target = base text = value ).
-      go = |{ name } = { current }|.
+      go = text_into_structure( ir = ir structure = base text = value ).
       RETURN.
     ENDIF.
-    current = operand( EXPORTING source = base CHANGING state = state ).
+    current = subfield_base( EXPORTING ir = ir base = base CHANGING state = state ).
     type_value = go_type_value( base ).
     off = `0`.
     IF target_source-offset <> 0.
       off = to_i( EXPORTING ir = ir id = target_source-offset CHANGING state = state ).
     ENDIF.
-    go = |{ name } = abap.Overwrite({ type_value }, { current }, { off }, { value })|.
+    current = |abap.Overwrite({ type_value }, { current }, { off }, { value })|.
+    IF base-kind = `structure_text`.
+      READ TABLE ir-sources INTO structure INDEX base-base.
+      go = text_into_structure( ir = ir structure = structure text = current ).
+      RETURN.
+    ENDIF.
+    name = go_name( base ).
+    go = |{ name } = { current }|.
+  ENDMETHOD.
+
+  METHOD text_into_structure.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA name TYPE string.
+    DATA part TYPE string.
+    DATA parts TYPE string.
+    DATA from TYPE i.
+    DATA to TYPE i.
+
+    name = go_name( structure ).
+    IF is_char_structure( ir = ir structure = structure-structure ) = abap_true.
+      " the characters of the c field cut at the lengths of the components, without a conversion
+      part = structure_from_text( ir = ir target = structure text = text ).
+      go = |{ name } = { part }|.
+      RETURN.
+    ENDIF.
+    " the components of the first fragment only, the others as they are
+    leaves = zabap2g_ir=>leaves( ir = ir structure = structure-structure ).
+    LOOP AT leaves INTO leaf.
+      IF leaf-fragment <> 1.
+        EXIT.
+      ENDIF.
+      from = 2 * leaf-offset.
+      to = leaf-offset + leaf-size.
+      to = 2 * to.
+      part = component_of( source = structure name = leaf-name ).
+      parts = |{ parts }{ part } = t[{ from }:{ to }]; |.
+    ENDLOOP.
+    go = |func(t string) \{ { parts }\}({ text })|.
+  ENDMETHOD.
+
+  METHOD subfield_base.
+    DATA structure TYPE zabap2g_ir=>ty_source.
+
+    IF base-kind <> `structure_text`.
+      go = operand( EXPORTING source = base CHANGING state = state ).
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO structure INDEX base-base.
+    go = fragment_text( ir = ir source = structure ).
+  ENDMETHOD.
+
+  METHOD subfield_function.
+    DATA structure TYPE zabap2g_ir=>ty_source.
+
+    function = `Substring`.
+    IF base-kind = `structure_text`.
+      READ TABLE ir-sources INTO structure INDEX base-base.
+      IF is_char_structure( ir = ir structure = structure-structure ) = abap_false.
+        function = `FragmentSubstring`.
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD is_char_structure.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+
+    char = abap_true.
+    leaves = zabap2g_ir=>leaves( ir = ir structure = structure ).
+    LOOP AT leaves INTO leaf.
+      IF leaf-class <> `char`.
+        char = abap_false.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD start.

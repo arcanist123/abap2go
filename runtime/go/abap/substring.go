@@ -60,6 +60,26 @@ func Substring(t Type, v string, off, length int32, hasLength bool) (Type, strin
 	panic("abap: no subfields of " + t.String())
 }
 
+// errStructOffsetLength ends the program where a subfield of a flat structure that is not character-like reaches
+// beyond its first fragment.
+var errStructOffsetLength = &RuntimeError{Name: "DATA_UC_STRUCT_C_OFFSET_LENGTH",
+	Text: "the offset or length of a subfield of a structure is too large"}
+
+// FragmentSubstring is Substring of the first fragment of a flat structure that is not character-like, v its
+// characters as a c field of type t (docs/spec/substring.md, "Structures"). A subfield not within that fragment ends
+// the program with DATA_UC_STRUCT_C_OFFSET_LENGTH, not with CX_SY_RANGE_OUT_OF_BOUNDS.
+func FragmentSubstring(t Type, v string, off, length int32, hasLength bool) (st Type, sv string) {
+	defer func() {
+		if r := recover(); r != nil {
+			if e, ok := r.(*Exception); ok && e.Class == CxRangeOutOfBounds {
+				panic(errStructOffsetLength)
+			}
+			panic(r)
+		}
+	}()
+	return Substring(t, v, off, length, hasLength)
+}
+
 // Overwrite is v of flat type t with the subfield starting at off replaced by sub, which has the subfield's type
 // (Substring gives it and checks the bounds).
 func Overwrite(t Type, v string, off int32, sub string) string {

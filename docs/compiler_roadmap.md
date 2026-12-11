@@ -304,8 +304,12 @@ and the ABAP compiler.
       and compiled, all end to end: the lowering takes the argument as a whole and wraps it as a source of kind
       `structure_text`, as in 1, in every position where the two functions are compiled.
    4. `MESSAGE` with the structure as text, and `DESCRIBE FIELD … LENGTH … IN CHARACTER MODE`
-   5. substring access `s+off(len)` on a flat structure, as operand and as target (also of a structure that is not
-      character-like; this may become an item of its own)
+   5. [x] substring access `p+off(len)` on a flat structure, as operand and as target (2026-12-11): specified
+      ([spec/substring.md](spec/substring.md), "Structures"), also of a structure that is not character-like within
+      its first fragment, 33 more cells in `structure_operand.tsv` (126), run on the generic path and compiled, all end
+      to end: the lowering takes a structure with an offset or length as a whole and makes the subfield one of a
+      source of kind `structure_text` over the first fragment; `p+0`, `p(*)` and `p+0(*)` are the structure itself,
+      which the syntax check of abap2go now leaves to the rules of the position
    Not in this step (2026-12-11): a `clike` formal parameter with the structure as actual parameter, which comes with
    structures as parameters in a later milestone ("The root"), and `WRITE` and `WRITE … TO` of the structure, out of
    scope as `WRITE` takes strings only ("Purpose").
