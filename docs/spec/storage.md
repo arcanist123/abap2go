@@ -463,8 +463,9 @@ Compiled code holds the model of the sections above typed, without boxing a comp
     the pages behind it (under a microsecond at a million rows); the first change builds the pages (2.3 ms at a million
     rows, once);
   - *the order of insertion with gaps* of a hashed table, which nothing reads by index: each slot knows its place in
-    the order, a delete leaves a gap that a `LOOP` skips, and the order is compacted once half of it is gaps. `SORT`
-    of a hashed table makes the order again.
+    the order, a delete leaves a gap that a `LOOP` skips, and the order is compacted once half of it is gaps, or
+    before a row is read by its position, which counts rows, not places. `SORT` of a hashed table makes the order
+    again.
   A hash index and a sorted secondary index point at slot numbers, which no insert, delete or `SORT` changes.
 - **`SORT`**, in both forms, copies the key of each row out with its position, sorts these pairs with Go's
   unstable sort, the position breaking ties, which makes the result stable, and then puts the rows in that order: a

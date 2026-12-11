@@ -353,6 +353,12 @@ and the ABAP compiler.
    primary key on slot numbers, before hashed tables are compiled; the rule that chooses the form, for hashed tables
    and rows deleted in a loop (the field symbols and references that need slots come with step 5); `SORT` by the keys
    copied out, in both forms.
+   In progress (2026-12-11): `abap.SlotTableOf` built in the runtime (`runtime/go/abap/typed_slot.go`), with the
+   methods of `abap.TableOf`: blocks of slots with a generation each, the identity order, the paged order and the
+   hashed order of insertion with gaps; the hashed primary key on slot numbers (`abap.NewHashedOf`, a Go map from the
+   key's Go value); `abap.Sort` of either form by the keys copied out; references into a row that follow it
+   (`Ref`) and see it deleted. `abap.CheckTyped` checks its invariants. Its tests run it against `abap.TableOf` and a
+   model of a hashed table. Not yet chosen by the compiler.
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run
