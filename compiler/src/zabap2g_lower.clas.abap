@@ -1307,6 +1307,20 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! The subfield of the flat structure base, a variable or a component, given by its FieldOffset and FieldLength
+    "! nodes (docs/spec/substring.md, "Structures"): base itself for p+0, p(*), p+0(*) and, of a character-like
+    "! structure, a length of all of it; any other a subfield, as subfield gives it, of a source of kind structure_text
+    "! over the first fragment, a c field of its length, which is all of a character-like structure. 0 with a finding
+    "! at the statement for a structure that is not flat or whose first fragment is not character-like.
+    CLASS-METHODS structure_subfield
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                base      TYPE i
+                bounds    TYPE zabap2g_ir=>ty_ids
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The children of a FieldOffset or FieldLength that are not +, ( or ): its value.
     CLASS-METHODS bound_values
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
@@ -8119,6 +8133,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA names TYPE zabap2g_ir=>ty_ids.
     DATA next TYPE i.
     DATA count TYPE i.
+    DATA base_source TYPE zabap2g_ir=>ty_source.
 
     id = -1.
     READ TABLE children INTO field INDEX 1.
@@ -8182,9 +8197,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
           EXIT.
         ENDIF.
         count = count - 1.
-        " a structure on the way to the last component is taken whole
+        " a structure on the way to the last component is taken whole, and so is one with a subfield
         whole_field = abap_true.
-        IF count = 0.
+        IF count = 0 AND lines( bounds ) = 0.
           whole_field = whole.
         ENDIF.
         id = component( EXPORTING dump = dump statement = statement base = id node = name_node
@@ -8192,17 +8207,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
                         CHANGING ir = ir context = context ).
       ENDLOOP.
     ELSE.
-      " a structure is a data object of its own only where it is taken whole
+      " a structure is a data object of its own only where it is taken whole or has a subfield
       whole_field = abap_false.
-      IF whole = abap_true AND lines( bounds ) = 0.
+      IF whole = abap_true OR lines( bounds ) > 0.
         whole_field = abap_true.
       ENDIF.
       id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = whole_field
                         CHANGING ir = ir context = context ).
     ENDIF.
     IF id <> 0 AND lines( bounds ) > 0.
-      id = subfield( EXPORTING dump = dump statement = statement base = id bounds = bounds
-                     CHANGING ir = ir context = context ).
+      READ TABLE ir-sources INTO base_source INDEX id.
+      IF base_source-type = `structure`.
+        id = structure_subfield( EXPORTING dump = dump statement = statement base = id bounds = bounds
+                                 CHANGING ir = ir context = context ).
+      ELSE.
+        id = subfield( EXPORTING dump = dump statement = statement base = id bounds = bounds
+                       CHANGING ir = ir context = context ).
+      ENDIF.
     ENDIF.
   ENDMETHOD.
 
@@ -8342,6 +8363,80 @@ CLASS zabap2g_lower IMPLEMENTATION.
     result-offset = offset.
     result-sub_length = length.
     id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD structure_subfield.
+    DATA base_source TYPE zabap2g_ir=>ty_source.
+    DATA view TYPE zabap2g_ir=>ty_source.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA offset_node TYPE i.
+    DATA length_node TYPE i.
+    DATA offset_text TYPE string.
+    DATA length_text TYPE string.
+    DATA text TYPE string.
+    DATA part TYPE string.
+    DATA message TYPE string.
+    DATA char TYPE abap_bool.
+    DATA size TYPE i.
+    DATA view_id TYPE i.
+
+    id = 0.
+    READ TABLE ir-sources INTO base_source INDEX base.
+    text = base_source-name.
+    LOOP AT bounds INTO node.
+      READ TABLE dump-nodes INTO row INDEX node.
+      IF row-kind = `FieldOffset` AND offset_node = 0.
+        offset_node = node.
+      ELSEIF row-kind = `FieldLength` AND length_node = 0.
+        length_node = node.
+      ENDIF.
+      part = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      text = text && part.
+    ENDLOOP.
+    offset_text = bound_static( dump = dump node = offset_node ).
+    length_text = bound_text( dump = dump node = length_node ).
+    IF length_text <> `*`.
+      length_text = bound_static( dump = dump node = length_node ).
+    ENDIF.
+    " p+0, p(*) and p+0(*) are the structure, also one that takes no subfields
+    IF ( offset_node = 0 OR offset_text = `0` ) AND ( length_node = 0 OR length_text = `*` ).
+      id = base.
+      RETURN.
+    ENDIF.
+    IF zabap2g_ir=>is_flat( ir = ir structure = base_source-structure ) = abap_false.
+      message = |{ text }: offset/length access to a structure that is not flat is not compiled|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    leaves = zabap2g_ir=>leaves( ir = ir structure = base_source-structure ).
+    READ TABLE leaves INTO leaf INDEX 1.
+    IF sy-subrc <> 0 OR leaf-class <> `char`.
+      message = |{ text }: offset/length access to a structure whose first fragment is not character-like is not compiled|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    char = abap_true.
+    LOOP AT leaves INTO leaf.
+      IF leaf-class <> `char`.
+        char = abap_false.
+      ENDIF.
+    ENDLOOP.
+    size = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
+    " a length of all of a character-like structure from offset 0 is the structure
+    IF char = abap_true AND ( offset_node = 0 OR offset_text = `0` ) AND length_text = |{ size }|.
+      id = base.
+      RETURN.
+    ENDIF.
+    view-kind = `structure_text`.
+    view-type = `c`.
+    view-length = size.
+    view-base = base.
+    view_id = zabap2g_ir=>add_source( EXPORTING source = view CHANGING ir = ir ).
+    id = subfield( EXPORTING dump = dump statement = statement base = view_id bounds = bounds
+                   CHANGING ir = ir context = context ).
   ENDMETHOD.
 
   METHOD bound_values.

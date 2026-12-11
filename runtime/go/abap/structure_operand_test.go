@@ -1,8 +1,10 @@
 package abap
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -12,7 +14,9 @@ import (
 // functions as the compiler's generic path does it: each structure, or structured component, the statement names is
 // taken as a field of type c of its length (CharStructText), the statement works on those fields as on any c field,
 // and a field the statement changes is written back into its structure (CharStructFrom). A comparison with a string
-// operator takes the structures on either side as those c fields, strlen( ) and numofchar( ) their argument.
+// operator takes the structures on either side as those c fields, strlen( ) and numofchar( ) their argument. A
+// subfield of a flat structure (structSubfield) is a subfield of the c field of its first fragment, which is all of
+// it for a character-like one.
 
 func TestStructureOperandTable(t *testing.T) {
 	types := cellFileTypes(t, "structure_operand.tsv")
@@ -60,6 +64,9 @@ func structureOperandCell(t *testing.T, types map[string]Type, cols []string, wa
 		checkValue(t, typ, v)
 		ops[name] = &calcCellOperand{t: typ, v: v}
 		order = append(order, name)
+	}
+	if out, ok := structSubfieldCell(t, cols[0], ops, want); ok {
+		return out
 	}
 	// every structure the statement names becomes a c field of a name of its own, a-b written a_b_c, a a_c
 	stmt := strings.TrimSuffix(cols[0], ".")
@@ -299,4 +306,159 @@ func stringStatementOn(t *testing.T, stmt string, ops map[string]*calcCellOperan
 	}
 	store(a, r)
 	return subrc, nil
+}
+
+var (
+	// a subfield of a structure or a structured component: p+1(2), m-h+o, p(*)
+	structSubfieldForm = regexp.MustCompile(`^(\w+(?:-\w+)*)(\+\w+)?(\((?:\w+|\*)\))?$`)
+	// CLEAR of a subfield, or a move from or to one, the source perhaps followed by + or * a number
+	structSubfieldCells = regexp.MustCompile(`^(?:CLEAR (\S+)|(\S+) = (\S+)(?: ([+*]) (\d+))?)\.$`)
+)
+
+// structSubfieldCell runs a cell whose statement has a subfield of a structure in it: CLEAR of the subfield, or a
+// move from or to it, the target resolved first. false for any other cell.
+func structSubfieldCell(t *testing.T, stmt string, ops map[string]*calcCellOperand, want string) (string, bool) {
+	m := structSubfieldCells.FindStringSubmatch(stmt)
+	if m == nil {
+		return "", false
+	}
+	isSub := func(text string) bool {
+		f := structSubfieldForm.FindStringSubmatch(text)
+		if f == nil || f[2] == "" && f[3] == "" {
+			return false
+		}
+		op := ops[strings.Split(f[1], "-")[0]]
+		return op != nil && op.t.Kind == KindStruct
+	}
+	if !isSub(m[1]) && !isSub(m[2]) && !isSub(m[3]) {
+		return "", false
+	}
+	resolve := func(text string) (resolved, error) {
+		if isSub(text) {
+			return structSubfield(t, ops, text)
+		}
+		op := ops[text]
+		if op == nil {
+			t.Fatalf("operand %q", text)
+		}
+		return resolved{op.t, op.v, func(v any) { op.v = v }}, nil
+	}
+	run := func() error {
+		if m[1] != "" {
+			target, err := resolve(m[1])
+			if err != nil {
+				return err
+			}
+			target.write(Initial(target.t))
+			return nil
+		}
+		target, err := resolve(m[2])
+		if err != nil {
+			return err
+		}
+		source, err := resolve(m[3])
+		if err != nil {
+			return err
+		}
+		st, sv := source.t, source.v
+		if m[4] != "" {
+			// the source in an arithmetic expression of type i
+			r, err := Convert(st, sv, TypeI)
+			if err != nil {
+				return err
+			}
+			k, _ := strconv.Atoi(m[5])
+			n := r.(int32)
+			if m[4] == "+" {
+				n += int32(k)
+			} else {
+				n *= int32(k)
+			}
+			st, sv = TypeI, n
+		}
+		r, err := Convert(st, sv, target.t)
+		checkLeft(t, target.t, r, err)
+		if err != nil {
+			return err
+		}
+		target.write(r)
+		return nil
+	}
+	err := run()
+	var rte *RuntimeError
+	if errors.As(err, &rte) {
+		return describe(err), true
+	}
+	var parts []string
+	if err != nil {
+		parts = append(parts, describe(err))
+	}
+	for _, name := range shownObjects(want) {
+		op := ops[name]
+		checkValue(t, op.t, op.v)
+		parts = append(parts, name+"="+objectNotation(op.t, op.v))
+	}
+	return strings.Join(parts, " "), true
+}
+
+// structSubfield resolves a subfield of a flat structure, or of a structured component (docs/spec/substring.md,
+// "Structures"). p+0, p(*), p+0(*) and, of a character-like structure, p(n) with n its length are the structure itself.
+// Any other is the subfield of a c field of the characters of the first fragment, which has to be character-like and is
+// all of a character-like structure; a value written to it is cut at the components of that fragment. A subfield
+// beyond that fragment of a structure that is not character-like ends the program.
+func structSubfield(t *testing.T, ops map[string]*calcCellOperand, text string) (resolved, error) {
+	f := structSubfieldForm.FindStringSubmatch(text)
+	parts := strings.Split(f[1], "-")
+	whole := ops[parts[0]]
+	typ, path := whole.t, []int(nil)
+	for _, name := range parts[1:] {
+		i := typ.Struct.component(name)
+		typ, path = typ.Struct.Components[i].Type, append(path, i)
+	}
+	if !IsFlat(typ) {
+		t.Fatalf("%s is not flat", f[1])
+	}
+	v := whole.v.(Struct)
+	for _, i := range path {
+		v = v[i].(Struct)
+	}
+	char := isCharStruct(typ)
+	frag := fragments(typ)[0]
+	if char {
+		frag = charFragment(typ)
+	} else if frag.class != fragChar {
+		t.Fatalf("the first fragment of %s is not character-like", f[1])
+	}
+	off, length := strings.TrimPrefix(f[2], "+"), strings.Trim(f[3], "()")
+	n, err := strconv.Atoi(length)
+	if (off == "" || off == "0") && (length == "" || length == "*" || char && err == nil && n == frag.length) {
+		return resolved{typ, v, func(x any) {
+			if len(path) == 0 {
+				whole.v = x
+				return
+			}
+			leafSet(whole.v.(Struct), path, x)
+		}}, nil
+	}
+	view := &calcCellOperand{t: TypeC(frag.length), v: fragmentText(v, frag)}
+	sub := map[string]*calcCellOperand{"view": view}
+	for name, op := range ops {
+		if name != "view" {
+			sub[name] = op
+		}
+	}
+	r, err := resolveSubfield(t, sub, "view"+f[2]+f[3])
+	var exc *Exception
+	if !char && errors.As(err, &exc) && exc.Class == CxRangeOutOfBounds {
+		err = errStructOffsetLength
+	}
+	if err != nil {
+		return resolved{}, err
+	}
+	write := r.write
+	r.write = func(x any) {
+		write(x)
+		setFragmentText(v, frag, view.v.(string))
+	}
+	return r, nil
 }

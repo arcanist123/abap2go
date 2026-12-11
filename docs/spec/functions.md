@@ -1201,15 +1201,16 @@ A flat structure whose components are all of type `c`, `n`, `d` or `t`, at any d
 (`abendata_objects_structure`). Per the keyword documentation (`abenoperand_type`, `abenstring_processing_operands`) it
 can stand in almost every operand position that takes a character-like data object, and is then taken as a field of
 type `c` of its length. This section specifies that for the statements on character strings, for the string
-comparison operators and for `strlen( )` and `numofchar( )`; `MESSAGE`, `DESCRIBE FIELD` and substring access follow
-as steps of their own ([compiler_roadmap.md](../compiler_roadmap.md), milestone 2, step 3). `clike` parameters come
+comparison operators and for `strlen( )` and `numofchar( )`; substring access is specified in
+[substring.md](substring.md), "Structures", with its cells in the same file, and `MESSAGE` and `DESCRIBE FIELD`
+follow as steps of their own ([compiler_roadmap.md](../compiler_roadmap.md), milestone 2, step 3). `clike` parameters come
 with parameters of structures in a later milestone, and `WRITE` of a structure is out of scope.
 
 ### Test cases
 
 | File | Cells | Covers |
 |---|---|---|
-| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 93 | `CONCATENATE`, `SPLIT`, `CONDENSE`, `TRANSLATE` (`TO UPPER CASE`, `TO LOWER CASE`, `USING`), `OVERLAY`, `SHIFT`, `FIND`, `REPLACE` (also `SECTION`) and `CLEAR … WITH`, with a structure as the data object, the source, the separator, the pattern, the mask, the replacement and the targets; structures with `n`, `d` and `t` components, a nested structure, a structured component of a structure that is not character-like itself, and the target among the operands; the comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP` with a structure on the left, on the right or on both sides, trailing blanks of the last components, and a pattern with `*` and `#`; `strlen( )` and `numofchar( )` of a structure and of a structured component, trailing blanks of the last components, inner blanks, an `n` component holding a blank, an initial `d` and `t`, and the functions in an arithmetic expression |
+| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 126 | `CONCATENATE`, `SPLIT`, `CONDENSE`, `TRANSLATE` (`TO UPPER CASE`, `TO LOWER CASE`, `USING`), `OVERLAY`, `SHIFT`, `FIND`, `REPLACE` (also `SECTION`) and `CLEAR … WITH`, with a structure as the data object, the source, the separator, the pattern, the mask, the replacement and the targets; structures with `n`, `d` and `t` components, a nested structure, a structured component of a structure that is not character-like itself, and the target among the operands; the comparison operators `CO`, `CN`, `CA`, `NA`, `CS`, `NS`, `CP`, `NP` with a structure on the left, on the right or on both sides, trailing blanks of the last components, and a pattern with `*` and `#`; `strlen( )` and `numofchar( )` of a structure and of a structured component, trailing blanks of the last components, inner blanks, an `n` component holding a blank, an initial `d` and `t`, and the functions in an arithmetic expression; subfields of flat structures, see [substring.md](substring.md), "Structures" |
 
 The cells declare their types with `#type` lines ([milestone2_plan.md](../milestone2_plan.md), "The cells, by file").
 They run on the generic path (`runtime/go/abap/structure_operand_test.go`) and end to end (`test/cells/`). The

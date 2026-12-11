@@ -7,8 +7,8 @@ the order of evaluation. The keyword documentation section is "Offset/Length Spe
 neighbouring cases and from experience, and decided as "Documentation enforced behaviour" in
 [aot_for_abap.md](../aot_for_abap.md) says.
 
-Not covered: structures, field symbols, references and generically typed operands (outside milestone 1), and `ASSIGN`,
-whose offsets and lengths have rules of their own.
+Structures have a section of their own, "Structures". Not covered: field symbols, references and generically typed
+operands, and `ASSIGN`, whose offsets and lengths have rules of their own.
 
 ## Test cases
 
@@ -16,6 +16,7 @@ whose offsets and lengths have rules of their own.
 |---|---|---|
 | [`substring.tsv`](../../runtime/go/abap/testdata/substring.tsv) | 942 | sources: variable and literal bounds, the whole-field forms, operand types, inline declarations |
 | [`substring_target.tsv`](../../runtime/go/abap/testdata/substring_target.tsv) | 583 | targets: bounds, sources of every kind, the whole-field forms, operand types, overlaps, order |
+| [`structure_operand.tsv`](../../runtime/go/abap/testdata/structure_operand.tsv) | 33 of 126 | subfields of flat structures, see "Structures" |
 
 Both run on the generic path (`runtime/go/abap/substring_table_test.go`) and end to end (`test/cells/`). The order
 against a calculation and calculations into subfields are end-to-end tests (`test/substring.test.ts`).
@@ -131,6 +132,37 @@ So `c+off(1) = 1 / zero` raises `CX_SY_RANGE_OUT_OF_BOUNDS` for an offset outsid
 known statically, so the offset and length are literals or constants: `DATA(r) = c+1(2).` is a `c` of length 2,
 `DATA(r) = d+4(2).` an `n` of length 2, and the whole-field forms declare the type of the field (`DATA(r) = d+0(8).`
 is a `d`). A subfield of a `string` or `xstring` declares a `string` or `xstring`, with variables too.
+
+## Structures
+
+A flat structure takes an offset and a length (`abenoffset_length`) where it is character-like, every component `c`,
+`n`, `d` or `t` at any depth, or where its first fragment is character-like and the subfield lies within that fragment
+([conversion.md](conversion.md), "Structures", for the fragment view). A structured component (`m-h+1(2)`) is a
+structure here like any other.
+
+- The subfield is one of the field of type `c` that holds the characters of the first fragment, the components
+  joined; of a character-like structure that is all of it. Its bounds are those of a flat field of that length, and
+  the subfield has type `c`, whatever the types of the components it covers.
+- `p+0`, `p(*)` and `p+0(*)` are `p` itself, the structure with its type, also where `p` takes no offset or length at
+  all; so is `p(L)` and `p+0(L)` of a character-like structure, `L` its length. The rules of the position then decide,
+  such as those of a move between a structure and an elementary field. Of a structure that is not character-like
+  `p(L)` with `L` the length of the first fragment is a `c` field of that length, not the structure.
+- Bounds outside the first fragment that can be known statically are a syntax error, as is a subfield of a structure
+  that is not flat or whose first fragment is not character-like. Without a length, or with `*`, a subfield from an
+  offset other than 0 reaches to the end of the structure, so it is valid only for a character-like structure.
+- With a variable offset or length the bounds are checked when the statement runs: outside a character-like structure
+  `CX_SY_RANGE_OUT_OF_BOUNDS`, as for a flat field; outside the first fragment of a structure that is not
+  character-like the program ends with the runtime error `DATA_UC_STRUCT_C_OFFSET_LENGTH`.
+- As a target the subfield takes the source converted into its `c` type, and the characters of the fragment are cut at
+  its components without a conversion: `p+2(2) = 7` of a `c2` and an `n2` component stores `7` and a blank in the `n`
+  component. The components behind the first fragment keep their values. `CLEAR` gives the subfield blanks.
+- Order and overlaps are those of a flat field.
+
+Compiled (2026-12-11): the lowering takes a structure with an offset or length as a whole and, for any form other
+than the structure itself, makes the subfield one of a source of kind `structure_text` over the first fragment
+(`ZABAP2G_IR`). The emitter reads it as the characters of the fragment's components joined, takes the subfield with
+`abap.Substring`, or with `abap.FragmentSubstring` for a structure that is not character-like, and writes a value back
+into the components of the fragment only. The 33 cells pass on the generic path and end to end.
 
 ## Compiler status
 

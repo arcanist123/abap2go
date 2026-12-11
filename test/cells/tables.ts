@@ -1013,7 +1013,7 @@ const structureInitial: Table = {
  * The cells of structure_operand.tsv: statement, operands, expected. An operand is name=type[value], elementary, or
  * name=type{value ...}, a structure of a type the file declares; the expected column names the data objects it shows
  * and ends with sy-subrc where the statement sets it. A statement without a period is a comparison with a string
- * operator: T or F and sy-fdpos.
+ * operator: T or F and sy-fdpos. A runtime error is DUMP:<name> alone.
  */
 const STRUCTURE_OPERAND_TYPES = cellFileTypes("structure_operand.tsv");
 const SETS_SUBRC = /^(CONCATENATE|SPLIT|OVERLAY|SHIFT|FIND|REPLACE)\b/;
@@ -1054,7 +1054,8 @@ const structureOperand: Table = {
     return {
       setup: [...types.setup, ...declarations, declare(rc, "i")],
       tested: [rename(statement, names, n), `${rc} = sy-subrc.`],
-      outcome: run => run.end !== "" ? `${run.end} ${show(run)}`
+      outcome: run => run.end.startsWith("DUMP:") ? run.end
+        : run.end !== "" ? `${run.end} ${show(run)}`
         : subrc ? `${show(run)} sy-subrc=${run.value(rc)}` : show(run),
     };
   },
