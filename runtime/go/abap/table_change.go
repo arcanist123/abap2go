@@ -118,18 +118,15 @@ func deleteFound(t *Table, res ReadResult) int32 {
 // n of 0 or less with ITAB_ILLEGAL_STEP_SIZE. The condition is applied to every row before any is deleted. It returns
 // sy-subrc, 0 where a row was deleted, 4 otherwise.
 func TableDeleteLines(t *Table, iv Interval, where Where) (int32, error) {
-	if where == nil && (iv.HasFrom && iv.From < 1 || iv.HasTo && iv.To < 1) {
+	if iv.HasFrom && iv.From < 1 || iv.HasTo && iv.To < 1 {
 		return 0, errInvalidIndex
-	}
-	if iv.HasTo && iv.To < 1 {
-		return 4, nil
 	}
 	if iv.HasStep && iv.Step < 1 {
 		return 0, errIllegalStep
 	}
 	from, to, step := 1, len(t.rows), 1
 	if iv.HasFrom {
-		from = max(int(iv.From), 1)
+		from = int(iv.From)
 	}
 	if iv.HasTo && int(iv.To) < to {
 		to = int(iv.To)

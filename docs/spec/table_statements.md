@@ -333,9 +333,8 @@ numeric expression positions of type `i`.
 - `FROM` and `TO` are for a standard or a sorted table, a syntax error for a hashed one; `STEP` and `WHERE` are for
   every kind (`STEP 2` of a hashed table deletes the first, the third, … row of its order).
 - An `idx1` beyond the last row, or greater than `idx2`, deletes nothing, `sy-subrc` 4.
-- Without `WHERE`, an `idx1` or `idx2` of 0 or less ends the program with `TABLE_INVALID_INDEX`, also where `idx1` is
-  beyond the last row (`FROM 6 TO 0`). With `WHERE`, an `idx1` of 0 or less starts at the first row, an `idx2` of 0 or
-  less deletes nothing.
+- An `idx1` or `idx2` of 0 or less ends the program with `TABLE_INVALID_INDEX`, also with `WHERE` and where `idx1`
+  is beyond the last row (`FROM 6 TO 0`), unlike the same additions of `LOOP`.
 - `STEP n` takes rows `idx1`, `idx1 + n`, `idx1 + 2n`, … (`STEP 2` of 1 2 3 4 5 deletes 1, 3 and 5, `FROM 2 STEP 2`
   deletes 2 and 4, `STEP 9` the first row only). An `n` of 0 or less ends the program with `ITAB_ILLEGAL_STEP_SIZE`,
   also where no row is in the interval; a constant `n` of 0 or less, or an arithmetic expression, is a syntax error, and
