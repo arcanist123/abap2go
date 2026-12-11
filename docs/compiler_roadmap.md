@@ -303,7 +303,14 @@ and the ABAP compiler.
       "Structures as character-like operands"), 15 more cells in `structure_operand.tsv` (93), run on the generic path
       and compiled, all end to end: the lowering takes the argument as a whole and wraps it as a source of kind
       `structure_text`, as in 1, in every position where the two functions are compiled.
-   4. `MESSAGE` with the structure as text, and `DESCRIBE FIELD … LENGTH … IN CHARACTER MODE`
+   4. [x] `DESCRIBE FIELD … LENGTH … IN CHARACTER MODE` of the structure (2026-12-11): specified
+      ([spec/describe.md](spec/describe.md), "Flat character-like structures"), 11 more cells in
+      `structure_operand.tsv` (137), run on the generic path and compiled, all end to end: the lowering takes the data
+      object as a whole and wraps it as a source of kind `structure_text`, as in 1, so the length is a constant of the
+      build; `TYPE`, `DECIMALS` and `IN BYTE MODE` of a structure are refused until step 10. `MESSAGE` with the
+      structure as text is not part of this step (2026-12-11): the statement is not compiled at all, and what it does
+      in a program that runs without a screen (message types, `sy-msg*`, message classes) is a scope of its own still
+      to be decided; the structure as its text comes with it
    5. [x] substring access `p+off(len)` on a flat structure, as operand and as target (2026-12-11): specified
       ([spec/substring.md](spec/substring.md), "Structures"), also of a structure that is not character-like within
       its first fragment, 33 more cells in `structure_operand.tsv` (126), run on the generic path and compiled, all end
