@@ -679,9 +679,20 @@ func encodeValue(b []byte, t Type, v any) []byte {
 			b = encodeValue(b, c.Type, v.(Struct)[i])
 		}
 		return b
+	case KindDecfloat16, KindDecfloat34:
+		// by value, as the key compares (docs/spec/tables.md, "Keys"): 1.0 and 1.00 are one key, and so are 0 and -0
+		d := v.(Decfloat)
+		b = append(b, byte(d.form))
+		if d.form != formFinite {
+			return append(b, boolByte(d.neg))
+		}
+		n := d.decimal().normalized()
+		b = append(b, boolByte(n.neg))
+		b = byteorder.BigEndian.AppendUint32(b, uint32(int32(n.exp)))
+		return append(b, n.coef.String()...)
 	}
-	// docs/spec/storage.md, "Open, settled by cells": whether a hash key of f or decimal floating point compares by
-	// value or by representation is settled before such a key is compiled
+	// docs/spec/storage.md, "Open, settled by cells": whether a hash key of f compares by value or by representation
+	// is settled before such a key is compiled
 	panic(fmt.Sprintf("abap: a hash key component of type %v is not specified yet", t))
 }
 
@@ -913,4 +924,11 @@ func tableNotation(t Type, v *Table) string {
 		parts[i] = Notation(t.Table.Row, r.Value)
 	}
 	return "<" + strings.Join(parts, " ") + ">"
+}
+
+func boolByte(b bool) byte {
+	if b {
+		return 1
+	}
+	return 0
 }

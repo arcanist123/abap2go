@@ -23,6 +23,8 @@ the cases they leave open follow from the neighbouring cases.
 | [`structure.tsv`](../../runtime/go/abap/testdata/structure.tsv) | 72 | `a = b`, `a = a`, `CLEAR` and `FREE` of a structure and of its components, with initial values, the extremes of `i` and blanks in `string`, and the copy independent of its source afterwards; the same for a structure with a standard table of a structure, a standard table of `string` and a sorted table as components, and every table statement above on such a component; the same for nested structures (2026-12-10), flat and with tables in the nested structure: the nested structure and its components as sources and targets, `CLEAR` of each level, and the table statements on a table component of a nested structure; `FREE` of each kind of structure and of a table component (2026-12-11), and the tables filled again afterwards |
 | [`itab.tsv`](../../runtime/go/abap/testdata/itab.tsv) | 413 | every statement and function above on standard tables of a structure and of `string` and on sorted tables with unique and non-unique keys of `string`, of `i` and of both: the first, a middle and the last row, an empty table, positions 0, -1, one beyond the last row and the extremes of `i`, keys that differ only in case or in a blank, duplicates, the work area after a miss, rows appended inside a loop, nested loops, and `SPLIT` and `concat_lines_of( )` with separators of one and two characters, empty, absent, at the start and the end |
 
+| [`itab_types.tsv`](../../runtime/go/abap/testdata/itab_types.tsv) | 87 | the table kinds and keys of step 4 of milestone 2: moves between standard, sorted and hashed tables with empty, default, explicit and `table_line` keys, rows that are converted, duplicates, conversion errors and tables of tables ([conversion.md](conversion.md), "Internal tables"); comparisons of tables ([comparison.md](comparison.md), "Internal tables"); `IS INITIAL`; `DESCRIBE TABLE` (below) |
+
 The header of each file gives its notation. These are the cells of step 3 of the self-hosted compiler
 ([compiler_history.md](../compiler_history.md)). Every cell of both files runs on the generic path
 (`runtime/go/abap/structure_test.go`); end to end (`test/cells/`) run the cells of `structure.tsv` without internal
@@ -118,3 +120,40 @@ per segment:
 behind the other with `sep` between two of them, as a `string`: an empty table gives an empty string, one row the row
 itself, and empty rows contribute nothing but their separators. The blanks of the rows and of `sep` count. The
 arguments are read before the result is assigned, so the target may be one of them.
+
+## Table kinds and keys
+
+Step 4 of milestone 2 (2026-12-11), after the keyword documentation pages *itab - Primary Table Key*, *itab - Standard
+Key*, *itab - Empty Table Key*, *Conversion Rules for Internal Tables* and *DESCRIBE TABLE*.
+
+**Kinds and primary keys.** A table is a standard, a sorted or a hashed table. Its primary key is
+- empty (`WITH EMPTY KEY`, standard tables only);
+- the standard key (`WITH DEFAULT KEY`, and a standard table declared with `DATA` without a key): for a structured row
+  every character-like and byte-like component, nested structures resolved, in their order; for an elementary row
+  the whole row; empty for a structured row without such components and for a row that is a table, which only a
+  standard table may have;
+- the components named (`WITH [UNIQUE | NON-UNIQUE] KEY c1 c2 …`), or the whole row (`table_line`), a structured one
+  included.
+A sorted table's key is unique or non-unique, a hashed table's always unique; neither is ever empty.
+
+**The order of a hashed table** is that in which its rows were inserted, or that of its last `SORT`; a move into one
+keeps the source's order ([conversion.md](conversion.md), "Internal tables").
+
+**Keys compare by value**, by the comparison rules of their types: `decfloat34` 1.0 and 1.00 are one key, and so are
+0 and -0. Whether `f` +0 and -0 are one key is open ([storage.md](storage.md), "Open, settled by cells").
+
+**Moves** between tables of other kinds, keys or convertible row types: [conversion.md](conversion.md), "Internal
+tables". **Comparisons**: [comparison.md](comparison.md), "Internal tables". **`IS INITIAL`**: a table without rows,
+whatever its kind; one row, initial or not, makes it not initial.
+
+**`DESCRIBE TABLE itab [KIND k] [LINES l] [OCCURS o]`** sets
+- `KIND`: `T` for a standard, `S` for a sorted and `H` for a hashed table, into a target of type `c` length 1;
+- `LINES`: the number of rows, as `lines( )`;
+- `OCCURS`: the `INITIAL SIZE` of the table type, 0 where it has none;
+- always `sy-tfill`, the number of rows, and `sy-tleng`, the length of a row in bytes: for an elementary row type
+  that of `DESCRIBE FIELD … LENGTH … IN BYTE MODE` (4 for `i`, 6 for `c3`, 8 for `string`, 16 for `decfloat34`).
+  For a structured row type it depends on the alignment of the components and comes with step 10.
+Without an addition only `sy-tfill` and `sy-tleng` are set.
+
+The cells of this section run on the generic path (`runtime/go/abap/itab_types_test.go`); end to end they wait for the
+compiler to compile these statements (`test/cells/tables.ts`, `itabTypes`).

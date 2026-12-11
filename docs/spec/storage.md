@@ -489,7 +489,9 @@ invariants of the form of the table once it has some of its own) and then their 
 
 These depend on what ABAP does and are settled by the cells of the step named, before what depends on them is
 compiled:
-- whether a hash key of type `f`, `decfloat16` or `decfloat34` compares by value or by representation (step 4)
+- whether a hash key of type `f` compares by value or by representation, +0 and -0 in particular (step 4). A key of
+  `decfloat16` or `decfloat34` compares by value (2026-12-11, [tables.md](tables.md), "Table kinds and keys"): 1.0 and
+  1.00 are one key, and so are 0 and -0
 - the order of rows with an equal sorted key after block operations into a table that already has such rows, for the
   primary and for secondary keys (steps 4 and 7)
 - how a refused write through a field symbol or a reference ends (step 5)

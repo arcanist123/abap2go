@@ -143,21 +143,34 @@ func appendConverted(srcType Type, src *Table, dstType Type, dst *Table) error {
 	return insertBlock(dst, rows)
 }
 
-// convertTable is the move of a table into a table of another kind or key with a compatible row type: a table of the
-// target type with a copy of every row, put in as a block.
+// convertTable is the move of a table into a table of another type (docs/spec/tables.md, "Moves"): a table of the
+// target type with each row of the source, a copy where the row types are compatible and converted by the rules of
+// the row types where they are not, put in as a block. An exception of a row's conversion leaves the target with
+// the rows converted before it and is raised then; a runtime error ends the program.
 func convertTable(src Type, v *Table, dst Type) (any, error) {
-	if !Compatible(src.Table.Row, dst.Table.Row) {
-		panic(fmt.Sprintf("abap: no conversion from %v to %v", src, dst))
-	}
 	t := NewTable(dst)
-	rows := make([]any, v.Len())
-	for k, r := range v.rows {
-		rows[k] = copyValue(r.Value)
+	compatible := Compatible(src.Table.Row, dst.Table.Row)
+	rows := make([]any, 0, v.Len())
+	var failed error
+	for _, r := range v.rows {
+		if compatible {
+			rows = append(rows, copyValue(r.Value))
+			continue
+		}
+		row, err := Convert(src.Table.Row, r.Value, dst.Table.Row)
+		if err != nil {
+			if _, ok := err.(*Exception); !ok {
+				return nil, err
+			}
+			failed = err
+			break
+		}
+		rows = append(rows, row)
 	}
 	if err := insertBlock(t, rows); err != nil {
 		return nil, err
 	}
-	return t, nil
+	return t, failed
 }
 
 // insertBlock puts rows, values the table then owns, into t as a block: a standard or a hashed table appends them in

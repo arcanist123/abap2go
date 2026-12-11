@@ -320,7 +320,9 @@ are those of [conversion.md](conversion.md), "Structures", and the comparison re
 recursively: each pair of components by the rules of its type (section 1 with two operands of one type), and the
 first pair that differs decides. They are equal when every pair is. The names of the components do not count, as for
 compatibility. Deep structures compare this way too: a `string` component as a `string`, where `ab` is less than
-`ab ` and a prefix is smaller; a table component by the rules of internal tables, which come with step 4.
+`ab ` and a prefix is smaller; a table component by the rules of internal tables below. Deep structures whose types
+differ only in the kinds and keys of their table components, the rows of each pair of tables compatible, compare the
+same way, component by component (step 4, 2026-12-11).
 
 **Flat structures of other types** are compared by their fragment views, which must be the same over the length of
 the shorter structure, the last fragment of the shorter one possibly the start of the other's, as for a move. The
@@ -342,7 +344,7 @@ digits: 999 in a `p LENGTH 2 DECIMALS 0` equals 0.999 in a `p LENGTH 2 DECIMALS 
   components blank or initial, and the two structures are compared as compatible ones. A `c2 i` holding `ab` and 7 is
   greater than the `c2` field `ab`.
 
-**Syntax errors.** Deep structures of types that are not compatible, flat structures whose fragment views differ
+**Syntax errors.** Deep structures of types that are not compatible (but for the kinds and keys of their tables), flat structures whose fragment views differ
 over the shorter one (an alignment gap included, as for a move), a deep structure and an elementary field, and a
 structure that is not character-like and any field but a `c` short enough. Valid ABAP is assumed
 ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"): abap2go does not check the fragment views.
@@ -352,8 +354,7 @@ structure that is not character-like and any field but a `c` short enough. Valid
 function per pair of types that compares their components in order and calls that of a nested pair; flat structures
 of other types by the function of the longer type, the shorter structure moved into it as a move does; a
 character-like structure as the `c` of its components joined, compared with the field by `abap.MustCompare`; any other
-structure with the `c` field moved into its type. Not compiled yet: structures with table components (step 4) and
-internal tables.
+structure with the `c` field moved into its type. Not compiled yet: structures with table components and internal tables (step 4).
 
 The cells are in [`testdata/structure_comparison.tsv`](../../runtime/go/abap/testdata/structure_comparison.tsv) (121:
 110 run, 11 syntax errors), in the notation of `structure_move.tsv`, with the expected result of `comparison.tsv`.
@@ -364,10 +365,30 @@ The cells are in [`testdata/structure_comparison.tsv`](../../runtime/go/abap/tes
 component by its type, not the bytes of the structure, so a `decfloat34` component holding `-0`, `0.00` or `0E+10`
 leaves the structure initial, while an `n`, `d` or `t` component of blanks, an `xstring` holding a byte 00 or a table
 holding one initial row does not. `IS NOT INITIAL` is its negation. Compiled code checks a structured type by a Go
-function of its own that checks the components in order and calls that of a nested structure. `IS INITIAL` of an
-internal table comes with step 4. The cells are in
+function of its own that checks the components in order and calls that of a nested structure. An internal table is
+initial when it has no rows, whatever its kind and key ([tables.md](tables.md)). The cells are in
 [`testdata/structure_initial.tsv`](../../runtime/go/abap/testdata/structure_initial.tsv) (52, all run): flat, nested
 and deep structures, components of every elementary type and of table types.
+
+## Internal tables
+
+Comparisons of internal tables (step 4 of milestone 2, 2026-12-11), after the keyword documentation page *rel_exp -
+Comparing Internal Tables*. Two tables can be compared when their row types are comparable; the kinds and keys do not
+count.
+- The table with more rows is the greater, and no row is compared then: a table of one `string` row `abc` is less
+  than a table of two `i` rows, although `abc` is no number.
+- Tables with as many rows are compared row by row, each table in its own order (the index for standard and sorted
+  tables, the order of insertion or of the last `SORT` for a hashed one), each pair of rows by the rules of their types:
+  elementary rows by section 1 (an `i` row 10 is greater than a `c3` row `9`, a `string` row `a` equals a `c3` row
+  `a`), structured rows as structures above, rows that are tables recursively. The first pair that differs decides;
+  tables whose rows are all equal are equal, two empty tables too.
+- A conversion error in a pair of rows ends the program, as for elementary operands: a `string` row `abc` against an
+  `i` row gives `CONVT_NO_NUMBER`.
+- A table and an elementary field or a structure cannot be compared: a syntax error.
+
+The cells are in [`testdata/itab_types.tsv`](../../runtime/go/abap/testdata/itab_types.tsv), with the moves of tables
+([tables.md](tables.md)). They run on the generic path (`abap.Compare`); the compiler does not compile comparisons of
+tables yet.
 
 ## Predicate expressions and comparison operators
 

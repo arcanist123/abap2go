@@ -356,6 +356,32 @@ syntax errors); it declares its types in `#type` lines, the notation of `runtime
 them, an `x` and an `xstring` field moved into a character-like structure, are not run end to end: abaplint reports a
 type error for them, to be fixed upstream.
 
+## Internal tables
+
+Moves between internal tables (step 4 of milestone 2, 2026-12-11), after the keyword documentation page *Conversion
+Rules for Internal Tables*. A table can be moved only into a table, and only where the row types are compatible or
+convertible; the kinds and keys of the two tables do not count. Moving a table into an elementary field or a
+structure, or the other way round, and moving between tables whose row types cannot be converted (a table of tables
+into a table of `i`, a table of a structure with an `i` component into a table of `i`) are syntax errors.
+- The target's rows are deleted first. Then each row of the source, in the source's order, becomes a row of the
+  target: a copy where the row types are compatible, the row converted by the rules of its type where they are not
+  (`c3` rows into `string` rows lose their trailing blanks, `i` rows into `c3` rows are right-aligned with the sign
+  behind them, a flat structure into an elementary row by the rules of *Structures* above, a table row into a table
+  row of another kind or key by these rules in turn).
+- The rows go into the target as a block: a standard table takes them in the source's order, a hashed table too (its
+  order of insertion), a sorted table puts each where its key belongs, rows of an equal key in the source's order
+  ([tables.md](tables.md), "The order of the rows").
+- A duplicate of a unique key of the target, among the rows or with one another, ends the program with
+  `ITAB_DUPLICATE_KEY`, which cannot be caught. A key compares by value, as the comparison does: `decfloat34` rows
+  1.0 and 1.00, or 0 and -0, are duplicates of a unique `table_line` key.
+- A row whose conversion raises an exception (`CX_SY_CONVERSION_NO_NUMBER`, `CX_SY_CONVERSION_OVERFLOW`) stops the
+  move: the target holds the rows converted before it, its old rows gone, and the exception can be caught.
+- A table moved into itself is unchanged.
+
+The cells are in [`testdata/itab_types.tsv`](../../runtime/go/abap/testdata/itab_types.tsv) and run on the generic
+path (`abap.Convert`). The compiler compiles moves between tables of one type and, with `MOVE-CORRESPONDING`, of
+another kind or key with rows of the same type (`abap.MoveRows`); the rest comes with step 4.
+
 ## Known gaps
 
 - The rules specified on 2026-11-28 (the largest time stamp for a time within the last second of 9999-12-31, the

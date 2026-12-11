@@ -11,6 +11,9 @@ func compareStruct(ta Type, a any, tb Type, b any) (int, error) {
 	switch {
 	case Compatible(ta, tb):
 		return compareComponents(ta, a.(Struct), b.(Struct))
+	case ta.Kind == KindStruct && tb.Kind == KindStruct && sameShape(ta, tb):
+		// deep structures whose table components differ in kind or key only: component by component
+		return comparePairs(ta, a.(Struct), tb, b.(Struct))
 	case ta.Kind == KindStruct && !IsFlat(ta) || tb.Kind == KindStruct && !IsFlat(tb):
 	case ta.Kind == KindStruct && tb.Kind == KindStruct:
 		// the shorter structure padded to the type of the longer one, as a move pads it
@@ -29,14 +32,53 @@ func compareStruct(ta Type, a any, tb Type, b any) (int, error) {
 
 // compareComponents compares two values of one structured type component by component, nested structures in turn:
 // the first pair that differs decides.
-func compareComponents(t Type, a, b Struct) (int, error) {
-	for i, c := range t.Struct.Components {
-		if c.Type.Kind == KindTable {
-			panic(fmt.Sprintf("abap: a comparison of the table component %s is not compiled yet", c.Name))
-		}
-		r, err := Compare(c.Type, a[i], c.Type, b[i])
+func compareComponents(t Type, a, b Struct) (int, error) { return comparePairs(t, a, t, b) }
+
+// comparePairs compares two structures of the same shape component by component, a table component as a table.
+func comparePairs(ta Type, a Struct, tb Type, b Struct) (int, error) {
+	for i, c := range ta.Struct.Components {
+		r, err := Compare(c.Type, a[i], tb.Struct.Components[i].Type, b[i])
 		if r != 0 || err != nil {
 			return r, err
+		}
+	}
+	return 0, nil
+}
+
+// sameShape reports whether two types are the same apart from the kinds and keys of the tables they hold: compatible
+// elementary types, structures with components of the same shape, tables of compatible row types.
+func sameShape(a, b Type) bool {
+	if a.Kind != b.Kind {
+		return false
+	}
+	switch a.Kind {
+	case KindStruct:
+		if len(a.Struct.Components) != len(b.Struct.Components) {
+			return false
+		}
+		for i, c := range a.Struct.Components {
+			if !sameShape(c.Type, b.Struct.Components[i].Type) {
+				return false
+			}
+		}
+		return true
+	case KindTable:
+		return Compatible(a.Table.Row, b.Table.Row)
+	}
+	return Compatible(a, b)
+}
+
+// compareTables compares two tables whose row types are comparable (docs/spec/comparison.md, "Internal tables"): the
+// one with more rows is the greater; with as many rows, the first pair of rows that differs, each table in its own
+// order, decides. No row is converted where the numbers of rows differ.
+func compareTables(ta Type, a *Table, tb Type, b *Table) (int, error) {
+	if a.Len() != b.Len() {
+		return cmpInt(int64(a.Len()), int64(b.Len())), nil
+	}
+	for i, r := range a.rows {
+		c, err := Compare(ta.Table.Row, r.Value, tb.Table.Row, b.rows[i].Value)
+		if c != 0 || err != nil {
+			return c, err
 		}
 	}
 	return 0, nil

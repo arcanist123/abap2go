@@ -13,9 +13,10 @@ import (
 //
 // in the file declares the type name for the cells of that file. A definition is the name of an elementary type in
 // the notation of conversion.tsv (c3, n3, p8.2, i, string, ...), the name of a type declared before it, a structure
-// {name:definition name:definition ...} of components, nested structures written in place, or a table <kind key row>:
-// kind std, sorted or hashed; key empty, default, unique:c,c,... or nonunique:c,c,... (a component, a-b for one of a
-// nested structure, or table_line); row the name of a type declared before it or an elementary type. The end-to-end
+// {name:definition name:definition ...} of components, nested structures written in place, or a table <kind key row>
+// or <kind key row size:n>: kind std, sorted or hashed; key empty, default, unique:c,c,... or nonunique:c,c,... (a
+// component, a-b for one of a nested structure, or table_line); row the name of a type declared before it or an
+// elementary type; n the INITIAL SIZE. The end-to-end
 // runner reads the same lines (test/cells/types.ts) and declares the types with TYPES.
 
 // cellFileTypes reads the types declared in a cell file of testdata.
@@ -60,8 +61,15 @@ func parseCellType(t *testing.T, types map[string]Type, def string) Type {
 // parseCellTableType is the type of a table definition <kind key row>.
 func parseCellTableType(t *testing.T, types map[string]Type, def string) Type {
 	items := splitItems(unwrap(def, "<", ">"))
-	if len(items) != 3 || strings.HasPrefix(items[2], "{") || strings.HasPrefix(items[2], "<") {
+	if len(items) < 3 || len(items) > 4 || strings.HasPrefix(items[2], "{") || strings.HasPrefix(items[2], "<") {
 		t.Fatalf("table type %s", def)
+	}
+	size := 0
+	if len(items) == 4 {
+		n, ok := strings.CutPrefix(items[3], "size:")
+		if _, err := fmt.Sscan(n, &size); !ok || err != nil {
+			t.Fatalf("table type %s: %s", def, items[3])
+		}
 	}
 	row := parseCellType(t, types, items[2])
 	kinds := map[string]TableKind{"std": KindStandard, "sorted": KindSorted, "hashed": KindHashed}
@@ -86,7 +94,7 @@ func parseCellTableType(t *testing.T, types map[string]Type, def string) Type {
 	case KindHashed:
 		key.Access = AccessHashed
 	}
-	typ := TableTypeOf(&TableType{Kind: kind, Row: row, Primary: key})
+	typ := TableTypeOf(&TableType{Kind: kind, Row: row, Primary: key, InitialSize: size})
 	if err := CheckType(typ); err != nil {
 		t.Fatalf("table type %s: %v", def, err)
 	}
