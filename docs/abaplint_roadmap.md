@@ -737,11 +737,16 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-The pinned release is 2.120.141 (2026-12-10). It contains every PR abap2go needs, so there is no patch, and
+The pinned release is 2.120.143 (2026-12-11). It contains every PR abap2go needs, so there is no patch, and
 `package.json` has neither the `postinstall` hook nor `patch-package`. There are no waiting PRs on the fork.
 `patches/abaplint-skipped.txt` lists what a patch would leave out.
 
 Released and out of the patch:
+- by 2.120.143: [#5051](https://github.com/abaplint/abaplint/pull/5051) (the alias of the primary key in
+  `LOOP … USING KEY`), [#5052](https://github.com/abaplint/abaplint/pull/5052) (`INITIAL SIZE` of table types),
+  [#5053](https://github.com/abaplint/abaplint/pull/5053) and [#5057](https://github.com/abaplint/abaplint/pull/5057)
+  (moves and comparisons of structures), [#5072](https://github.com/abaplint/abaplint/pull/5072) (the groups of a
+  dictionary structure included in another, arcanist123/abaplint#118)
 - by 2.120.141: [#5018](https://github.com/abaplint/abaplint/pull/5018) (`DATA(var)` and `FINAL(var)` as subfields,
   arcanist123/abaplint#110) and [#5019](https://github.com/abaplint/abaplint/pull/5019) (the type of a text literal
   with doubled quotes or parts joined with `&`, arcanist123/abaplint#113)
