@@ -400,7 +400,15 @@ and the ABAP compiler.
    interval with `FROM`, `TO` and `STEP`, by `WHERE` and `ADJACENT DUPLICATES`; conversions and their errors, `sy-subrc`
    and `sy-tabix`; run on the generic path (`runtime/go/abap/table_change.go`), every valid cell passing but the three
    with a constructor expression as the work area and the two short forms, which come with `LOOP AT`. Not compiled yet
-   (`itabChange` in `test/cells/tables.ts`). Next: `LOOP AT`.
+   (`itabChange` in `test/cells/tables.ts`).
+   `LOOP AT` (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "LOOP AT") with its 176
+   cells in `itab_loop.tsv`: `INTO` and `TRANSPORTING NO FIELDS` on every kind, `FROM`, `TO` (evaluated before every
+   pass), `STEP` forwards and backwards and `WHERE`, `sy-subrc` and `sy-tabix` behind `ENDLOOP`, rows inserted and
+   deleted in the body in front of, at and behind the current row, the whole table replaced in the body, and the short
+   forms `MODIFY itab FROM wa`, `DELETE itab` and `INSERT … INTO itab`; run on the generic path
+   (`runtime/go/abap/table_loop.go`, `abap.TableLoop` and the position of the current row the table keeps), every
+   valid cell passing but the four with `SORT`, which comes next. The two short forms of `itab_change.tsv` pass now.
+   Not compiled yet (`itabLoop` in `test/cells/tables.ts`). Next: `SORT`.
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run

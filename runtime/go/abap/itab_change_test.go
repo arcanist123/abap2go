@@ -111,7 +111,8 @@ func (c *changeCell) run() (int32, error) {
 		case hasWhere:
 			return TableModifyWhere(c.tab, c.wv, comps, where)
 		case !hasIndex:
-			panic(notRun("the short form, which belongs to LOOP AT"))
+			// the short form, outside a LOOP
+			return TableModifyCurrent(c.tab, nil, wa, comps)
 		}
 		if comps == nil {
 			// a work area of another type is converted to the row type, as the whole row is taken
@@ -172,7 +173,8 @@ func (c *changeCell) run() (int32, error) {
 	case c.peek("DELETE", "t"):
 		c.at += 2
 		if c.at == len(c.toks) {
-			panic(notRun("the short form, which belongs to LOOP AT"))
+			// the short form, outside a LOOP
+			return TableDeleteCurrent(c.tab, nil)
 		}
 		var iv Interval
 		var where Where

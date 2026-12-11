@@ -104,10 +104,19 @@ type secondaryIndex struct {
 	stale  bool
 }
 
-// Loop is the position of a LOOP running over a table: the index of its current row, from 1, 0 before the first.
+// Loop is a LOOP running over a table: the position of its current row in the order of the table, from 1, 0 before
+// the first; the number of passes so far; whether it holds the current row itself (ASSIGNING, REFERENCE INTO), so
+// that replacing the whole table ends the program; and what TableLoop gave it to select the rows.
 type Loop struct {
-	Current int
-	table   *Table
+	Current  int
+	Passes   int
+	HoldsRow bool
+	table    *Table
+	step     int
+	from     int
+	hasFrom  bool
+	where    Where
+	started  bool
 }
 
 // StandardTable is STANDARD TABLE OF row WITH EMPTY KEY.
@@ -262,7 +271,9 @@ func (t *Table) insertRow(at int, v any) *Row {
 }
 
 // removeRow takes row at (0 to Len()-1) of the order of the table out of the table and every index, as insertRow
-// puts one in. Positions of LOOPs behind it move back by one.
+// puts one in. Positions of LOOPs behind it move back by one, and so does the position of a forward LOOP at it, whose
+// next row is then the one behind it; a backward LOOP at it keeps its position, so that the next row it reads is the
+// one in front.
 func (t *Table) removeRow(at int) {
 	r := t.rows[at]
 	t.rows = slices.Delete(t.rows, at, at+1)
@@ -283,7 +294,7 @@ func (t *Table) removeRow(at int) {
 		}
 	}
 	for _, l := range t.loops {
-		if at < l.Current-1 {
+		if at < l.Current-1 || at == l.Current-1 && l.step >= 0 {
 			l.Current--
 		}
 	}
@@ -366,30 +377,46 @@ func CopyTable(v *Table) *Table {
 	return c
 }
 
-// errTableFreeInLoop ends the program where a table is replaced as a whole while a LOOP runs over it.
+// errTableFreeInLoop ends the program where a table is replaced as a whole while a LOOP that holds its current row
+// (ASSIGNING, REFERENCE INTO) runs over it. A LOOP … INTO or TRANSPORTING NO FIELDS goes on from the position of its
+// current row in the rows the table holds then.
 var errTableFreeInLoop = &RuntimeError{Name: "TABLE_FREE_IN_LOOP", Text: "a table was replaced inside a LOOP over it"}
+
+// freeInLoop is the runtime error of replacing t as a whole, nil where no LOOP over it holds its current row.
+func (t *Table) freeInLoop() error {
+	for _, l := range t.loops {
+		if l.HoldsRow {
+			return errTableFreeInLoop
+		}
+	}
+	return nil
+}
 
 // MoveTable is a move of src into dst, compatible tables: dst keeps its storage and takes copies of the rows of src,
 // in their order; its rows before are deleted. A move of a table into itself changes nothing. It returns the runtime
-// error where a LOOP runs over dst.
+// error where a LOOP that holds its current row runs over dst; a LOOP … INTO keeps its position, and goes on with the
+// row behind it in the new rows.
 func MoveTable(dst, src *Table) error {
 	if dst == src {
 		return nil
 	}
-	if len(dst.loops) > 0 {
-		return errTableFreeInLoop
+	if err := dst.freeInLoop(); err != nil {
+		return err
 	}
+	loops := dst.loops
+	dst.loops = nil
 	dst.removeAll()
 	for _, r := range src.rows {
 		dst.insertRow(len(dst.rows), copyValue(r.Value))
 	}
+	dst.loops = loops
 	return nil
 }
 
 // ClearTable is CLEAR and FREE of a table: every row deleted, the storage kept.
 func ClearTable(t *Table) error {
-	if len(t.loops) > 0 {
-		return errTableFreeInLoop
+	if err := t.freeInLoop(); err != nil {
+		return err
 	}
 	t.removeAll()
 	return nil
