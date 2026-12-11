@@ -70,3 +70,13 @@ with a non-unique key, `<[3] [abc]>` and `KEEPING TARGET LINES` leave `<0 3 5>` 
 unique key in step 3 ends the program first.
 
 `MOVE-CORRESPONDING itab TO itab` changes nothing, with or without `KEEPING TARGET LINES`.
+
+## The compiled form
+
+Both operands' types are known at build time, so the compiler resolves the names then. The structure form is the
+moves of the pairs of components, in the order of `dst`, each compiled as a move between them. Two tables, of the
+table form or nested with `EXPANDING NESTED TABLES`, become `abap.CorrespondingRows`: a function literal assigns a
+source row to a new row by the same rules, and the runtime clears the target, collects the block, puts it in by the
+key of the target and raises the exception of a row afterwards. A nested table without `EXPANDING NESTED TABLES` is
+moved as a whole; into one of another kind or key, or with `KEEPING TARGET LINES`, by `abap.MoveRows`, which the
+compiler takes for rows of the same type only.

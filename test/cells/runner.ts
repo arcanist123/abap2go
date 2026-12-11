@@ -15,7 +15,8 @@ import { DDIC } from "./values";
 //     time (SYNTAX or SCOPE). Compile-time refusals are not tested end to end: a refused cell would refuse the whole
 //     program it is in, and building that program again without it costs the build of every other cell of it.
 // Every program is built once, but for one refused for an operand of type f or decfloat where an integer is expected
-// (src/scope/float_integer_argument.ts): the cells it is about are not run, and it is built again without them. In a
+// (src/scope/float_integer_argument.ts), or for a type a cell declares that the compiler does not compile yet (a table
+// type of a later step of the roadmap): the cells it is about are not run, and it is built again without them. In a
 // table of which no cell is compiled yet (its list records no passing and no pending cell), any refusal is taken the
 // same way; the number of passing cells then shows when the compiler starts compiling one. Any other refusal fails the
 // table with the cells it is about.
@@ -247,12 +248,11 @@ async function runProgram(cells: Runnable[], results: Results, none: boolean, us
   const work = Object.assign({}, ...cells.map(cell => cell.code.files ?? {})) as Record<string, string>;
   const run = await pool.run(source.join("\n") + "\n", DDIC, work, user);
   if (!("stdout" in run)) {
-    const floatInteger = floatIntegerCells(run.refused, owners);
-    const refused = floatInteger ?? (none ? findingCells(run.refused, owners, () => true) : undefined);
+    const refused = refusedCells(run.refused, owners, none);
     if (refused === undefined) {
       assert.fail(`a program of cells is refused:\n${refusal(run.refused, owners)}`);
     }
-    refused.forEach(() => results.notRun.add(floatInteger !== undefined ? FLOAT_INTEGER : NOT_COMPILED_YET));
+    refused.forEach(reason => results.notRun.add(reason));
     const rest = cells.filter(cell => !refused.has(cell));
     if (rest.length > 0) {
       await runProgram(rest, results, none, user);
@@ -286,37 +286,44 @@ async function runProgram(cells: Runnable[], results: Results, none: boolean, us
   });
 }
 
+/**
+ * An operand of type f or decfloat where an integer is expected (src/scope/float_integer_argument.ts). A table states
+ * what the documented conversion gives, which the generic path still does; with the operand typed statically it is out
+ * of scope.
+ */
 const FLOAT_INTEGER = "an operand of type f or decfloat where an integer is expected, a refusal at compile time (SCOPE), "
   + "not tested end to end";
 
 /**
- * The cells a refusal is about when each of its findings is an operand of type f or decfloat where an integer is
- * expected (src/scope/float_integer_argument.ts), undefined for any other refusal. A table states what the documented
- * conversion gives, which the generic path still does; with the operand typed statically it is out of scope.
+ * A data object of a type the compiler does not compile yet, such as a table type of a later step of the roadmap. The
+ * cell runs on the generic path; end to end it waits for the type.
  */
-function floatIntegerCells(message: string, owners: (Runnable | undefined)[]): Set<Runnable> | undefined {
-  return findingCells(message, owners, text => text.endsWith("[float_integer_argument]"));
-}
+const TYPE_NOT_COMPILED = "a type the compiler does not compile yet, refused at compile time, not tested end to end";
+const TYPE_FINDING = /^\S+: (type .* is not compiled yet(, only elementary types)?|a structure with components of other than elementary types is not compiled yet)$/;
 
 const NOT_COMPILED_YET = "refused at compile time in a table of which no cell is compiled yet";
 
 /**
- * The cells a refusal is about when each of its findings is about a cell and is one that taken accepts, undefined
- * otherwise.
+ * The cells a refusal is about, each with the reason it is not run, when every finding is about a cell and is one the
+ * runner takes (see the top of this file); undefined otherwise. none: the table compiles no cell yet.
  */
-function findingCells(message: string, owners: (Runnable | undefined)[], taken: (finding: string) => boolean):
-    Set<Runnable> | undefined {
-  const cells = new Set<Runnable>();
+function refusedCells(message: string, owners: (Runnable | undefined)[], none: boolean):
+    Map<Runnable, string> | undefined {
+  const cells = new Map<Runnable, string>();
   for (const text of message.split("\n")) {
     const finding = /zprobe\.prog\.abap:(\d+):\d+: (.*)$/i.exec(text);
     if (finding === null) {
       continue;
     }
     const cell = owners[Number(finding[1])];
-    if (cell === undefined || !taken(finding[2])) {
+    const reason = finding[2].endsWith("[float_integer_argument]") ? FLOAT_INTEGER
+      : TYPE_FINDING.test(finding[2]) ? TYPE_NOT_COMPILED : none ? NOT_COMPILED_YET : undefined;
+    if (cell === undefined || reason === undefined) {
       return undefined;
     }
-    cells.add(cell);
+    if (!cells.has(cell)) {
+      cells.set(cell, reason);
+    }
   }
   return cells.size > 0 ? cells : undefined;
 }

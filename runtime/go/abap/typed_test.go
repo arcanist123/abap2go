@@ -146,3 +146,42 @@ func rowValues[R any](t *TableOf[R]) []R {
 	}
 	return out
 }
+
+// CorrespondingRows puts the rows in as a block by the key, keeps the block on an exception and raises it afterwards,
+// and ends with ITAB_DUPLICATE_KEY before any row goes in.
+func TestCorrespondingRows(t *testing.T) {
+	failure := &RuntimeError{Name: "TEST"}
+	initial := func() typedRow { return typedRow{"", 0} }
+	assign := func(row *typedRow, s string) {
+		if s == "!" {
+			panic(failure)
+		}
+		row.F_k = s
+	}
+	raised := func(f func()) (r any) {
+		defer func() { r = recover() }()
+		f()
+		return nil
+	}
+	dst := &TableOf[typedRow]{rows: []typedRow{{"b", 0}}}
+	src := &TableOf[string]{rows: []string{"c", "b", "a"}}
+	CorrespondingRows(dst, src, true, initial, assign, typedKey, false)
+	if want := []typedRow{{"a", 0}, {"b", 0}, {"b", 0}, {"c", 0}}; !reflect.DeepEqual(rowValues(dst), want) {
+		t.Fatalf("rows %v, want %v", rowValues(dst), want)
+	}
+	src.rows = []string{"z", "!", "y"}
+	if r := raised(func() { CorrespondingRows(dst, src, false, initial, assign, nil, false) }); r != failure {
+		t.Fatalf("raised %v", r)
+	}
+	if want := []typedRow{{"z", 0}, {"", 0}, {"", 0}}; !reflect.DeepEqual(rowValues(dst), want) {
+		t.Fatalf("rows after the exception %v, want %v", rowValues(dst), want)
+	}
+	dst.rows = []typedRow{{"a", 0}}
+	src.rows = []string{"b", "a"}
+	if r := raised(func() { CorrespondingRows(dst, src, true, initial, assign, typedKey, true) }); r != errDuplicateKey {
+		t.Fatalf("raised %v, want ITAB_DUPLICATE_KEY", r)
+	}
+	if want := []typedRow{{"a", 0}}; !reflect.DeepEqual(rowValues(dst), want) {
+		t.Fatalf("rows after the duplicate %v, want %v", rowValues(dst), want)
+	}
+}

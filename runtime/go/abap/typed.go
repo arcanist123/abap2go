@@ -142,6 +142,83 @@ func SplitIntoRows(s, sep string, t *TableOf[string]) int32 {
 	return 0
 }
 
+// CorrespondingRows is MOVE-CORRESPONDING src TO dst between tables of compiled code whose row types have a component
+// name in common (docs/spec/corresponding.md, "Internal tables"): dst cleared unless keeping, then a row per row of
+// src, in its order, each initial() given the components of its source row by assign, the rows put into dst as a
+// block. compare is the order of the key of a sorted dst, nil for a standard table; unique its key is unique. An
+// exception of assign stops the assignment, the rows behind it stay initial, the block still goes in, and then the
+// exception is raised again. A table moved into itself changes nothing.
+func CorrespondingRows[R, S any](dst *TableOf[R], src *TableOf[S], keeping bool, initial func() R,
+	assign func(row *R, src S), compare func(a, b *R) int, unique bool) {
+	if any(dst) == any(src) {
+		return
+	}
+	if !keeping {
+		dst.Clear()
+	}
+	block := make([]R, len(src.rows))
+	for k := range block {
+		block[k] = initial()
+	}
+	var failed any
+	func() {
+		defer func() { failed = recover() }()
+		for k, r := range src.rows {
+			assign(&block[k], r)
+		}
+	}()
+	if err := dst.insertBlock(block, compare, unique); err != nil {
+		panic(err)
+	}
+	if failed != nil {
+		panic(failed)
+	}
+}
+
+// MoveRows is the move of src into dst, tables of compiled code of compatible row types and another kind or key, and
+// with keeping the rows of src added to those of dst (docs/spec/corresponding.md, "Structures"): copies of the rows
+// of src put into dst as a block, as CorrespondingRows puts them. A table moved into itself changes nothing.
+func MoveRows[R any](dst, src *TableOf[R], keeping bool, compare func(a, b *R) int, unique bool) {
+	if dst == src {
+		return
+	}
+	block := slices.Clone(src.rows)
+	if !keeping {
+		dst.Clear()
+	}
+	if err := dst.insertBlock(block, compare, unique); err != nil {
+		panic(err)
+	}
+}
+
+// insertBlock puts rows into t as a block: a standard table (compare nil) appends them in their order; a sorted table
+// puts each where its key belongs, the rows of the block in their order and in front of the rows of an equal key that
+// t held. A unique key that would hold a duplicate, among the rows or with a row of t, gives ITAB_DUPLICATE_KEY, and
+// nothing is inserted.
+func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique bool) error {
+	if compare == nil {
+		t.rows = append(t.rows, rows...)
+		return nil
+	}
+	sorted := slices.Clone(rows)
+	slices.SortStableFunc(sorted, func(a, b R) int { return compare(&a, &b) })
+	if unique {
+		for k := range sorted {
+			if k > 0 && compare(&sorted[k-1], &sorted[k]) == 0 {
+				return errDuplicateKey
+			}
+			if at := t.lowerBound(&sorted[k], compare); at < len(t.rows) && compare(&t.rows[at], &sorted[k]) == 0 {
+				return errDuplicateKey
+			}
+		}
+	}
+	// from the last: each goes in front of every row of an equal key, those of the block inserted before it included
+	for k := len(sorted) - 1; k >= 0; k-- {
+		t.rows = slices.Insert(t.rows, t.lowerBound(&sorted[k], compare), sorted[k])
+	}
+	return nil
+}
+
 // ConcatLines is ConcatLinesOf for a table of string of compiled code.
 func ConcatLines(t *TableOf[string], sep string) string { return Concatenate(t.rows, sep) }
 

@@ -259,7 +259,13 @@ and the ABAP compiler.
    `MOVE-CORRESPONDING` (2026-12-11): specified with `EXPANDING NESTED TABLES` and `KEEPING TARGET LINES`
    ([spec/corresponding.md](spec/corresponding.md)), its 78 cells in `move_corresponding.tsv`, whose `#type` lines now
    declare tables too, run on the generic path (`runtime/go/abap/corresponding.go`); a table moved into one of another
-   kind or key with a compatible row type comes with it. Not compiled yet
+   kind or key with a compatible row type comes with it. Compiled (2026-12-11): the structure form as the moves of the
+   components of the same name, resolved from the two types at build time; the table form, and nested tables with
+   `EXPANDING NESTED TABLES`, as `abap.CorrespondingRows`, whose rows take the components by moves compiled the same
+   way; a nested table moved into one of another kind or key, or with `KEEPING TARGET LINES`, as `abap.MoveRows`, rows
+   of the same type only. 58 of its 70 valid cells run end to end; the other 12 declare table types that step 4
+   compiles (hashed tables, tables of tables, rows holding tables, the key `table_line`), and the end-to-end runner
+   takes a refusal of such a type as not run
 4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`
