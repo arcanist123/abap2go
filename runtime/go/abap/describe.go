@@ -139,3 +139,22 @@ func MustFieldLength(t Type, characters bool) int32 {
 	}
 	return n
 }
+
+// DescribeTable is DESCRIBE TABLE of a table of type t (docs/spec/tables.md, "DESCRIBE TABLE"): the KIND (T, S or H),
+// the LINES and the OCCURS, the INITIAL SIZE of the type or 0. sy-tfill is the LINES as well.
+func DescribeTable(t Type, v *Table) (kind string, lines, occurs int32) {
+	kinds := map[TableKind]string{KindStandard: "T", KindSorted: "S", KindHashed: "H"}
+	return kinds[t.Table.Kind], int32(v.Len()), int32(t.Table.InitialSize)
+}
+
+// TableRowLength is the sy-tleng DESCRIBE TABLE sets for a table of type t: the length of a row in bytes, for an
+// elementary row type that of DESCRIBE FIELD ... IN BYTE MODE. ok is false for a structured row type, whose length
+// in bytes depends on the alignment of its components (step 10 of milestone 2).
+func TableRowLength(t Type) (length int32, ok bool) {
+	row := t.Table.Row
+	if row.Kind == KindStruct || row.Kind == KindTable || row.Kind == KindRef {
+		return 0, false
+	}
+	n, _ := FieldLength(row, false)
+	return n, true
+}

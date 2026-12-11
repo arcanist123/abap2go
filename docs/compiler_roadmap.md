@@ -368,11 +368,19 @@ and the ABAP compiler.
    whether it compares by value or by representation ([spec/storage.md](spec/storage.md), "Open, settled by cells"):
    the Go value of `abap.NewHashedOf` decides it either way (a `float64` takes +0 and -0 as one key, a decfloat with
    its scale may take 1.0 and 1.00 as two).
+   Kinds and primary keys (2026-12-11): specified ([spec/tables.md](spec/tables.md), "Table kinds and keys";
+   [spec/conversion.md](spec/conversion.md) and [spec/comparison.md](spec/comparison.md), "Internal tables"), with
+   their 87 cells in `itab_types.tsv`: moves between kinds and keys and of convertible rows, comparisons of tables,
+   `IS INITIAL` and `DESCRIBE TABLE`, run on the generic path, every valid cell passing. A key of `decfloat16` or
+   `decfloat34` compares by value (1.0 and 1.00 are one key, 0 and -0 too); one of `f` stays open. The type notation
+   of the cells takes `INITIAL SIZE` (`size:n`). Not compiled yet: the end-to-end runner (`itabTypes` in
+   `test/cells/tables.ts`) joins the tables run end to end when the compiler compiles these statements.
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run
-   - [ ] comparisons of structures with table components, with the comparison of tables (`structure_comparison.tsv`)
-   - [ ] `IS INITIAL` of an internal table
+   - [ ] comparisons of structures with table components, with the comparison of tables (`structure_comparison.tsv`;
+     specified with `itab_types.tsv`, not compiled yet)
+   - [ ] `IS INITIAL` of an internal table (specified with `itab_types.tsv`, not compiled yet)
    - [ ] a dictionary table type with a key, with its equivalent in `TYPES` (`test/ddic_structure.test.ts`)
 5. [ ] **Field symbols and references**: `ASSIGNING`, `REFERENCE INTO`, `ASSIGN`, `->*`, `IS ASSIGNED`, `IS BOUND`,
    what they point at after the table changes.

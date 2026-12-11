@@ -16,6 +16,9 @@ func Compare(ta Type, a any, tb Type, b any) (int, error) {
 	if ta.Kind == KindStruct || tb.Kind == KindStruct {
 		return compareStruct(ta, a, tb, b)
 	}
+	if ta.Kind == KindTable || tb.Kind == KindTable {
+		return compareTables(ta, a.(*Table), tb, b.(*Table))
+	}
 	// two integers compare in i or int8, both of which hold their values exactly: as int64, without a decimal
 	if x, ok := integerValue(ta, a); ok {
 		if y, ok := integerValue(tb, b); ok {

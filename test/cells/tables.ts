@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { Cell, CellRun, Table } from "./runner";
 import { abapType, assign, constructorTypes, declare, operand, rename } from "./values";
-import { CellTypes, cellFileTypes } from "./types";
+import { CellTypes, cellFileTypes, table } from "./types";
 
 // What the cells of each rule table are in ABAP. The header of a table explains its columns.
 
@@ -1092,6 +1092,72 @@ const moveCorresponding: Table = {
   },
 };
 
+/**
+ * The cells of itab_types.tsv: the statement, the type of a and its value, the type of b and its value (empty where
+ * the statement has none), the expected result. A move (b = a.) gives b, a comparison (a ? b) < = or >, IS INITIAL T or
+ * F, DESCRIBE TABLE its targets, sy-tfill and, for an elementary row type, sy-tleng. The types are those the file
+ * declares or elementary ones. Not in GROUPS yet: the compiler does not compile moves between table kinds, comparisons
+ * of tables or DESCRIBE TABLE (step 4 of milestone 2); it joins the structures group when it does.
+ */
+const ITAB_TYPES = cellFileTypes("itab_types.tsv");
+export const itabTypes: Table = {
+  columns: 6,
+  expected: 1,
+  cell([statement, typeA, valueA, typeB, valueB], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    const types = new CellTypes(ITAB_TYPES, n);
+    const a = `a_${n}`;
+    const b = `b_${n}`;
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const data = [`DATA ${a} TYPE ${types.abap(typeA)}.`, ...types.assign(a, typeA, valueA)];
+    if (typeB !== "") {
+      data.push(`DATA ${b} TYPE ${types.abap(typeB)}.`, ...types.assign(b, typeB, valueB));
+    }
+    if (statement === "a ? b") {
+      // the six operators agree with the result: a cell evaluates three of them, every other cell the others
+      const { operators, results } = OPERATORS[n % 2];
+      const flags = operators.map((_, k) => `x${k}_${n}`);
+      return {
+        setup: [...types.setup, ...data, ...flags.map(x => `DATA ${x} TYPE c LENGTH 1.`)],
+        tested: operators.flatMap((op, k) => [`IF ${a} ${op} ${b}.`, `  ${flags[k]} = 'T'.`, "ENDIF."]),
+        outcome: run => run.end || (results[flags.map(x => text(run, x) === "T" ? "T" : "F").join("")]
+          ?? `${operators.join(" ")} give ${flags.map(x => text(run, x)).join("")}`),
+      };
+    }
+    if (statement === "a IS INITIAL") {
+      const r = `r_${n}`;
+      const condition = n % 2 === 0 ? `${a} IS INITIAL` : `NOT ${a} IS NOT INITIAL`;
+      return {
+        setup: [...types.setup, ...data, declare(r, "c1")],
+        tested: holds(condition, r),
+        outcome: run => run.end || text(run, r),
+      };
+    }
+    if (statement.startsWith("DESCRIBE TABLE")) {
+      const targets = [...statement.matchAll(/ (?:KIND|LINES|OCCURS) ([klo])\b/g)].map(m => m[1]);
+      const row = table(ITAB_TYPES.get(typeA) ?? "").row;
+      const rowDef = ITAB_TYPES.get(row);
+      const elementary = rowDef === undefined || !/^[{<]/.test(rowDef);
+      const [tfill, tleng] = [`tfill_${n}`, `tleng_${n}`];
+      return {
+        setup: [...types.setup, ...data, declare(`k_${n}`, "c1"), declare(`l_${n}`, "i"), declare(`o_${n}`, "i"),
+          declare(tfill, "i"), declare(tleng, "i")],
+        tested: [statement.replace(/(?<= )([aklo])(?=[ .])/g, `$1_${n}`), `${tfill} = sy-tfill.`, `${tleng} = sy-tleng.`],
+        outcome: run => run.end || [...targets.map(t => `${t}=${text(run, `${t}_${n}`)}`),
+          `sy-tfill=${text(run, tfill)}`, ...elementary ? [`sy-tleng=${text(run, tleng)}`] : []].join(" "),
+      };
+    }
+    return {
+      setup: [...types.setup, ...data],
+      tested: [statement.replace(/(?<=^| )([ab])(?=[ .])/g, `$1_${n}`)],
+      outcome: run => run.end === "" ? run.value(b)
+        : run.end.startsWith("EXC:") ? `${run.end},${run.value(b)}` : run.end,
+    };
+  },
+};
+
 /** The bytes of the notation of datasets.tsv: \n, \r, \t, \\ and \xHH escaped, everything else UTF-8. */
 function unescapeBytes(text: string): Buffer {
   const out: Buffer[] = [];
@@ -1306,8 +1372,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: IN takes an internal table, and escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
+ * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_types.tsv waits for the
+ * compiler to compile its statements (itabTypes).
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_types.tsv"];
 

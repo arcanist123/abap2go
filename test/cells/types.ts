@@ -36,7 +36,8 @@ function isElementary(name: string): boolean {
 function checkDefinition(file: string, types: Map<string, string>, def: string): void {
   if (def.startsWith("<")) {
     const t = table(def);
-    assert.ok(/^(std|sorted|hashed)$/.test(t.kind) && /^(empty|default|(non)?unique:[\w,-]+)$/.test(t.key),
+    assert.ok(/^(std|sorted|hashed)$/.test(t.kind) && /^(empty|default|(non)?unique:[\w,-]+)$/.test(t.key) &&
+      (t.size === undefined || /^size:\d+$/.test(t.size)),
       `${file}: table type ${def}`);
     checkDefinition(file, types, t.row);
     return;
@@ -83,10 +84,10 @@ const components = (def: string) => splitItems(def.slice(1, -1)).map(item => {
   return { name: item.slice(0, colon), def: item.slice(colon + 1) };
 });
 
-/** The parts of a table definition <kind key row>. */
-const table = (def: string) => {
-  const [kind, key, row] = splitItems(def.slice(1, -1));
-  return { kind, key, row };
+/** The parts of a table definition <kind key row> or <kind key row size:n>, n the INITIAL SIZE. */
+export const table = (def: string) => {
+  const [kind, key, row, size] = splitItems(def.slice(1, -1));
+  return { kind, key, row, size };
 };
 
 const KINDS: Record<string, string> = { std: "STANDARD", sorted: "SORTED", hashed: "HASHED" };
@@ -139,7 +140,8 @@ export class CellTypes {
     const [unique, components] = t.key.split(":");
     const key = t.key === "empty" ? "EMPTY KEY" : t.key === "default" ? "DEFAULT KEY"
       : `${unique === "unique" ? "UNIQUE" : "NON-UNIQUE"} KEY ${components.split(",").join(" ")}`;
-    return `${KINDS[t.kind]} TABLE OF ${row} WITH ${key}`;
+    const size = t.size === undefined ? "" : ` INITIAL SIZE ${t.size.slice("size:".length)}`;
+    return `${KINDS[t.kind]} TABLE OF ${row}${size} WITH ${key}`;
   }
 
   /** The components of a structure, nested structures in place, each line ending with a comma. */

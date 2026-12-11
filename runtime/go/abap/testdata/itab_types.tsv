@@ -1,0 +1,134 @@
+# Internal tables as a whole: the kinds and primary keys, moves between kinds and keys, comparisons of tables, IS
+# INITIAL and DESCRIBE TABLE, see docs/spec/tables.md. Columns: the statement; the type of a, its value; the type of b,
+# its value (empty where the statement has no b); the expected result.
+# Types: the elementary types of conversion.tsv and the types the #type lines declare (a structure as
+# {component:type ...}; a table as <kind key row> or <kind key row size:n>, kind std, sorted or hashed, key empty,
+# default, unique:c,... or nonunique:c,... (table_line for the whole row), row a declared or an elementary type, n the
+# INITIAL SIZE). Values: an elementary value as the conversion table writes a source (text in [], a c, n, d or t
+# holding exactly the characters given), a structure as {value value ...}, a table as <row row ...> in the order the
+# table holds its rows.
+# Statements and their expected results:
+# - b = a. (also b = b.): b afterwards; EXC:<class>,<value> for an exception and the value b is left with;
+#   DUMP:<runtime error> where the program ends; SYNTAX for a statement that is a syntax error.
+# - a ? b: the comparison of a with b, < = or > (the operators < <= = <> >= > all agree with it); DUMP or SYNTAX.
+# - a IS INITIAL: T or F (a IS NOT INITIAL is its negation).
+# - DESCRIBE TABLE a [KIND k] [LINES l] [OCCURS o].: name=value of each target given, then sy-tfill and, for a table
+#   of an elementary row type, sy-tleng.
+#type r {k:c3 n:i}
+#type ab {a:c3 b:c3}
+#type ti <std empty i>
+#type tid <std default i>
+#type tis <sorted nonunique:table_line i>
+#type tiu <sorted unique:table_line i>
+#type tih <hashed unique:table_line i>
+#type tc3 <std empty c3>
+#type tc6 <std empty c6>
+#type tc20 <std empty c20>
+#type ts <std empty string>
+#type tss <sorted nonunique:table_line string>
+#type tn2 <std empty n2>
+#type tp <std empty p2.0>
+#type tdf <std empty decfloat34>
+#type tdfs <sorted unique:table_line decfloat34>
+#type tdfh <hashed unique:table_line decfloat34>
+#type tr <std empty r>
+#type trd <std default r>
+#type trs <sorted nonunique:k r>
+#type tru <sorted unique:k r>
+#type trh <hashed unique:k r>
+#type trl <sorted unique:table_line r>
+#type tab <std empty ab>
+#type tt <std empty ti>
+#type tts <std empty tis>
+#type ttu <std empty tiu>
+#type st {k:c1 t:ti}
+#type st2 {k:c1 t:tis}
+#type ti10 <std empty i size:10>
+#type tih10 <hashed unique:table_line i size:10>
+b = a.	ti	<3 1 2>	tis	<>	<1 2 3>
+b = a.	ti	<2 1 2>	tis	<9>	<1 2 2>
+b = a.	ti	<2 1 2>	tiu	<>	DUMP:ITAB_DUPLICATE_KEY
+b = a.	ti	<3 1 2>	tiu	<5>	<1 2 3>
+b = a.	ti	<3 1 2>	tih	<>	<3 1 2>
+b = a.	ti	<3 1 3>	tih	<>	DUMP:ITAB_DUPLICATE_KEY
+b = a.	tis	<1 2 3>	ti	<7 8>	<1 2 3>
+b = a.	tih	<3 1 2>	ti	<>	<3 1 2>
+b = a.	tih	<3 1 2>	tis	<>	<1 2 3>
+b = a.	tih	<3 1 2>	tih	<5>	<3 1 2>
+b = a.	ti	<>	tis	<1 2>	<>
+b = a.	tid	<2 1>	ti	<>	<2 1>
+b = a.	ti	<2 1>	tid	<5>	<2 1>
+b = a.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 0}>	trs	<>	<{[a  ] 2} {[b  ] 1} {[b  ] 0}>
+b = a.	tr	<{[b  ] 0} {[a  ] 2} {[b  ] 1}>	trs	<>	<{[a  ] 2} {[b  ] 0} {[b  ] 1}>
+b = a.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 0}>	tru	<>	DUMP:ITAB_DUPLICATE_KEY
+b = a.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 0}>	trh	<>	DUMP:ITAB_DUPLICATE_KEY
+b = a.	tr	<{[b  ] 1} {[a  ] 2}>	trh	<{[c  ] 3}>	<{[b  ] 1} {[a  ] 2}>
+b = a.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 0}>	trl	<>	<{[a  ] 2} {[b  ] 0} {[b  ] 1}>
+b = a.	trs	<{[a  ] 2} {[b  ] 1}>	trd	<>	<{[a  ] 2} {[b  ] 1}>
+b = a.	trd	<{[b  ] 1} {[a  ] 2}>	tr	<>	<{[b  ] 1} {[a  ] 2}>
+b = a.	trh	<{[b  ] 1} {[a  ] 2}>	tru	<>	<{[a  ] 2} {[b  ] 1}>
+b = a.	tc3	<[ab ] [x  ]>	ts	<>	<[ab] [x]>
+b = a.	ts	<[ab ] [x]>	tc3	<>	<[ab ] [x  ]>
+b = a.	ts	<[abcd]>	tc3	<[z  ]>	<[abc]>
+b = a.	ti	<12 -3>	tc3	<>	<[12 ] [ 3-]>
+b = a.	ts	<[12] [abc] [7]>	ti	<9>	EXC:CX_SY_CONVERSION_NO_NUMBER,<12>
+b = a.	tc20	<[Perl                ] [C                   ] [ABAP                ]>	tss	<>	<[ABAP] [C] [Perl]>
+b = a.	ti	<999 1000>	tp	<>	EXC:CX_SY_CONVERSION_OVERFLOW,<999>
+b = a.	ti	<5 -5>	tn2	<>	<[05] [05]>
+b = a.	tab	<{[ab ] [cd ]}>	tc6	<>	<[ab cd ]>
+b = a.	tc6	<[abcdef]>	tab	<>	<{[abc] [def]}>
+b = a.	ti	<1 20>	ts	<>	<[1 ] [20 ]>
+b = a.	tdf	<[1.0] [1.00]>	tdfs	<>	DUMP:ITAB_DUPLICATE_KEY
+b = a.	tdf	<[1.0] [1.00]>	tdfh	<>	DUMP:ITAB_DUPLICATE_KEY
+b = a.	tdf	<[1.00] [-0] [0]>	tdf	<>	<1.00E+0000 -0E+0000 0E+0000>
+b = a.	tdf	<[0] [-0]>	tdfh	<>	DUMP:ITAB_DUPLICATE_KEY
+b = b.	ti	<>	tis	<1 2>	<1 2>
+b = a.	tt	<<3 1> <2>>	tts	<>	<<1 3> <2>>
+b = a.	tts	<<1 3>>	tt	<<5>>	<<1 3>>
+b = a.	tt	<<1 1>>	ttu	<>	DUMP:ITAB_DUPLICATE_KEY
+b = a.	tt	<<1>>	ti	<>	SYNTAX
+b = a.	ti	<1>	i	0	SYNTAX
+b = a.	tr	<{[a  ] 1}>	ti	<>	SYNTAX
+a ? b	ti	<1 2>	ti	<1 2>	=
+a ? b	ti	<1 2>	ti	<1 2 3>	<
+a ? b	ti	<9>	ti	<1 2>	<
+a ? b	ti	<1 3 3>	ti	<1 2 3>	>
+a ? b	ti	<>	ti	<>	=
+a ? b	ti	<>	ti	<0>	<
+a ? b	ti	<2 1>	tis	<1 2>	>
+a ? b	tih	<3 1>	ti	<3 1>	=
+a ? b	tis	<1 2>	tih	<2 1>	<
+a ? b	tis	<1 3>	tiu	<1 3>	=
+a ? b	ti	<10>	tc3	<[9  ]>	>
+a ? b	ts	<[a]>	tc3	<[a  ]>	=
+a ? b	ts	<[abc]>	ti	<1>	DUMP:CONVT_NO_NUMBER
+a ? b	ts	<[abc]>	ti	<1 2>	<
+a ? b	tr	<{[a  ] 1}>	tr	<{[a  ] 2}>	<
+a ? b	tr	<{[a  ] 2} {[b  ] 1}>	trs	<{[a  ] 2} {[b  ] 1}>	=
+a ? b	tr	<{[b  ] 1}>	tru	<{[a  ] 9}>	>
+a ? b	tt	<<1 2>>	tt	<<1 3>>	<
+a ? b	tt	<<1> <2>>	tts	<<1> <2>>	=
+a ? b	tt	<<1 2> <1>>	tt	<<3> <1 2>>	>
+a ? b	tdf	<[1.0]>	tdf	<[1.00]>	=
+a ? b	st	{[a] <1>}	st	{[a] <2>}	<
+a ? b	st	{[a] <1 2>}	st	{[a] <3>}	>
+a ? b	st	{[a] <>}	st	{[b] <1>}	<
+a ? b	st	{[b] <>}	st2	{[b] <>}	=
+a ? b	ti	<1>	i	1	SYNTAX
+a IS INITIAL	ti	<>			T
+a IS INITIAL	ti	<0>			F
+a IS INITIAL	tih	<>			T
+a IS INITIAL	tt	<<>>			F
+a IS INITIAL	tr	<{[   ] 0}>			F
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	ti	<1 2>			k=T l=2 o=0 sy-tfill=2 sy-tleng=4
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	tis	<>			k=S l=0 o=0 sy-tfill=0 sy-tleng=4
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	tih	<5>			k=H l=1 o=0 sy-tfill=1 sy-tleng=4
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	tc3	<[a  ]>			k=T l=1 o=0 sy-tfill=1 sy-tleng=6
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	ts	<[a] [b] [c]>			k=T l=3 o=0 sy-tfill=3 sy-tleng=8
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	tdf	<[1]>			k=T l=1 o=0 sy-tfill=1 sy-tleng=16
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	trs	<{[a  ] 1} {[b  ] 2}>			k=S l=2 o=0 sy-tfill=2
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	ti10	<1>			k=T l=1 o=10 sy-tfill=1 sy-tleng=4
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	tih10	<>			k=H l=0 o=10 sy-tfill=0 sy-tleng=4
+DESCRIBE TABLE a LINES l.	tt	<<1> <2 3>>			l=2 sy-tfill=2
+DESCRIBE TABLE a.	ti	<4 5 6>			sy-tfill=3 sy-tleng=4
+DESCRIBE TABLE a KIND k.	tr	<>			k=T sy-tfill=0
