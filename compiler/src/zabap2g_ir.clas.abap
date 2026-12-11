@@ -26,6 +26,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! written to it is cut at the lengths of the components, without a conversion.
     "! A component is base-name of the structure variable base: component its position in the structure, from 1, its
     "! type that of the component, name the whole name base-name.
+    "! A group is base-name of a group of the structure variable or component base (INCLUDE ... AS name, kind group,
+    "! type structure, structure the group's structured type; docs/spec/storage.md, "Structures"): it has no storage of
+    "! its own and reads as a structure of its type built from the components it spans; component the position of the
+    "! first of them in the structure of base, name the whole name base-name, value the name of base and then, for each
+    "! component of the group's type, its name and that of the component of base it views, as name:base_name, all
+    "! separated by blanks. A component of a group is the component of base it views.
     "! table: of a table, its row of the tables.
     "! reference: a variable that is an IMPORTING or CHANGING parameter of the method being lowered, passed by
     "! reference; it names the actual parameter of the caller. Of a component, its base is such a parameter.
@@ -264,6 +270,19 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_component.
     TYPES ty_components TYPE STANDARD TABLE OF ty_component WITH EMPTY KEY.
 
+    "! A group of a structured type (INCLUDE ... AS name): structure its number, name in lower case, first the position
+    "! of the first component it spans, from 1, count their number, nested the number of its structured type, whose
+    "! components line up with those it spans one by one. A group has no storage (docs/spec/storage.md, "Structures"):
+    "! it is not one of the components.
+    TYPES BEGIN OF ty_group.
+      TYPES structure TYPE i.
+      TYPES name TYPE string.
+      TYPES first TYPE i.
+      TYPES count TYPE i.
+      TYPES nested TYPE i.
+    TYPES END OF ty_group.
+    TYPES ty_groups TYPE STANDARD TABLE OF ty_group WITH EMPTY KEY.
+
     "! A table type: STANDARD TABLE OF its row type WITH EMPTY KEY, or, with sorted set, SORTED TABLE OF it WITH
     "! [NON-]UNIQUE KEY and keys, the names of the key components in lower case, in the order of the key, separated
     "! by blanks. The row type is as in the sources: an elementary type, or a structure (row_structure) whose
@@ -327,6 +346,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES expressions TYPE ty_expressions.
       TYPES structures TYPE i.
       TYPES components TYPE ty_components.
+      TYPES groups TYPE ty_groups.
       TYPES tables TYPE ty_tables.
       TYPES arguments TYPE ty_arguments.
       TYPES methods TYPE ty_methods.

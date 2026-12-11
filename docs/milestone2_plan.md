@@ -188,7 +188,8 @@ follows. The open questions of step 1 were checked on 2026-12-09 by dumping a pr
 - **`INCLUDE … AS name`**: abaplint lists the included components with their suffix (`k_x`, `v_x`) and, after them,
   the group `name` as one more component of the included structure's type, marked `asInclude` with the suffix. As
   `components.tsv` has it today the group would be a component with storage of its own. It needs a column that marks
-  it as a view of the components before it, so that `s-name` addresses them.
+  it as a view of the components before it, so that `s-name` addresses them. Done 2026-12-10 (the column `group`);
+  groups compiled with step 3 (2026-12-11).
 - **the types of constructor expressions**: `definitions.tsv` gives the type of `CONV` and `EXACT`. abaplint reports
   the inferred type of `VALUE`, `CORRESPONDING`, `REF`, `REDUCE`, `FILTER`, `COND` and `SWITCH` too, with `#` and with
   a type name, and the writer already takes them: nothing to add beyond the types themselves.
@@ -202,7 +203,8 @@ follows. The open questions of step 1 were checked on 2026-12-09 by dumping a pr
   as key (`T`) `table_line`, and the secondary keys of `DD43V`. A gap in abaplint: the empty key (`KEYDEF` `E`) is
   read as the key type `USER` without fields, the same as a key not specified (`G`), so the dump cannot tell an
   empty key from a generic one. To be fixed upstream before dictionary table types with an empty key are compiled.
-  A test like those of `test/ddic.test.ts` for data elements and domains comes with step 3.
+  The structures came with step 3 (2026-12-11, `test/ddic_structure.test.ts`); the table types with a key come with
+  step 4.
 
 ## What the runtime lacks
 

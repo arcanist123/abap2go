@@ -209,3 +209,16 @@ export const dtel = (name: string, fields: string) => ({
 export const doma = (name: string, fields: string) => ({
   [`${name.toLowerCase()}.doma.xml`]: abapgit("LCL_OBJECT_DOMA", `   <DD01V><DOMNAME>${name}</DOMNAME><DDLANGUAGE>E</DDLANGUAGE>${fields}<DDTEXT>t</DDTEXT></DD01V>`),
 });
+/** A dictionary structure (TABL of kind structure) of the given DD03P rows, made with dd03p. */
+export const tabl = (name: string, fields: string[]) => ({
+  [`${name.toLowerCase()}.tabl.xml`]: abapgit("LCL_OBJECT_TABL", `   <DD02V><TABNAME>${name}</TABNAME><DDLANGUAGE>E</DDLANGUAGE><TABCLASS>INTTAB</TABCLASS><DDTEXT>t</DDTEXT><EXCLASS>1</EXCLASS></DD02V>
+   <DD03P_TABLE>
+${fields.map(f => `    ${f}`).join("\n")}
+   </DD03P_TABLE>`),
+});
+/** A component of a dictionary structure: its name and the fields that type it. */
+export const dd03p = (name: string, fields: string) => `<DD03P><FIELDNAME>${name}</FIELDNAME><ADMINFIELD>0</ADMINFIELD>${fields}</DD03P>`;
+/** A dictionary table type (TTYP) of a structured row type, a standard table with the key definition keydef. */
+export const ttyp = (name: string, row: string, keydef: string) => ({
+  [`${name.toLowerCase()}.ttyp.xml`]: abapgit("LCL_OBJECT_TTYP", `   <DD40V><TYPENAME>${name}</TYPENAME><DDLANGUAGE>E</DDLANGUAGE><ROWTYPE>${row}</ROWTYPE><ROWKIND>S</ROWKIND><DATATYPE>STRU</DATATYPE><ACCESSMODE>T</ACCESSMODE><KEYDEF>${keydef}</KEYDEF><KEYKIND>N</KEYKIND><DDTEXT>t</DDTEXT></DD40V>`),
+});

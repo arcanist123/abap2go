@@ -18,12 +18,14 @@ type StructType struct {
 }
 
 // Group is a group of components, INCLUDE TYPE | STRUCTURE … AS name: its name, lower case, the position of its first
-// component and the number of its components. A group has no storage: s-name is a view of the components it spans,
-// a structure of the included type.
+// component, the number of its components and the suffix of RENAMING WITH SUFFIX, lower case, that their names end
+// with. A group has no storage: s-name is a view of the components it spans, a structure of the included type, whose
+// components have the names without the suffix.
 type Group struct {
-	Name  string
-	First int
-	Count int
+	Name   string
+	First  int
+	Count  int
+	Suffix string
 }
 
 // component is the position of the component name, -1 where there is none.
@@ -36,9 +38,14 @@ func (st *StructType) component(name string) int {
 	return -1
 }
 
-// GroupType is the structured type of the group g of the structured type t: the components it spans.
+// GroupType is the structured type of the group g of the structured type t: the components it spans, without the
+// suffix of their names.
 func GroupType(t Type, g Group) Type {
-	return Structure(t.Struct.Components[g.First : g.First+g.Count]...)
+	components := make([]Component, g.Count)
+	for i, c := range t.Struct.Components[g.First : g.First+g.Count] {
+		components[i] = Component{Name: strings.TrimSuffix(c.Name, g.Suffix), Type: c.Type}
+	}
+	return Structure(components...)
 }
 
 // Component is a component of a structured type: its name, lower case, and its type.
@@ -170,6 +177,11 @@ func checkStructType(t Type) error {
 		names[g.Name] = true
 		if g.First < 0 || g.Count < 1 || g.First+g.Count > len(t.Struct.Components) {
 			return fmt.Errorf("the group %s outside the components", g.Name)
+		}
+		for _, c := range t.Struct.Components[g.First : g.First+g.Count] {
+			if !strings.HasSuffix(c.Name, g.Suffix) || len(c.Name) == len(g.Suffix) {
+				return fmt.Errorf("the group %s: the component %s without the suffix %q", g.Name, c.Name, g.Suffix)
+			}
 		}
 	}
 	return nil

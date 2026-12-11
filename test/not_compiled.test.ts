@@ -154,10 +154,10 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
 
 // The dump carries every type of milestone 2 (docs/dump_format.md); what the lowering does not compile of them yet is
 // refused, never compiled as another type.
-test("not compiled yet: hashed tables, keys of standard tables, secondary keys, groups and data references", () => {
+test("not compiled yet: hashed tables, keys of standard tables, secondary keys, subfields of groups and data references", () => {
   expect(report(
     "TYPES BEGIN OF ty_inc.",
-    "  TYPES x TYPE i.",
+    "  TYPES x TYPE c LENGTH 2.",
     "TYPES END OF ty_inc.",
     "TYPES BEGIN OF ty_s.",
     "  TYPES k TYPE string.",
@@ -168,12 +168,13 @@ test("not compiled yet: hashed tables, keys of standard tables, secondary keys, 
     "DATA secondary TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line WITH NON-UNIQUE SORTED KEY s COMPONENTS table_line.",
     "DATA s TYPE ty_s.",
     "DATA r TYPE REF TO i.",
+    "s-grp+1(1) = 'a'.",
   ), [
     [9, /hashed: type .* is not compiled yet/],
     [10, /keyed: type .* is not compiled yet/],
     [11, /secondary: type .* is not compiled yet/],
-    [12, /s: a structure with components of other than elementary types is not compiled yet/],
     [13, /r: a data reference is not compiled yet/],
+    [14, /s-grp: a group is compiled as a target only of a move, CLEAR, FREE and MOVE-CORRESPONDING, and without a subfield, yet/],
   ]);
 });
 

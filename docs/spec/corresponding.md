@@ -5,8 +5,10 @@
 examples are `abenmove_corresponding_struc_abexa`, `abenmove_corresponding_abexa` and
 `abencorresponding_variants_s_abexa`. The component operator `CORRESPONDING` comes with the constructor expressions
 (step 9) and follows these rules where the documentation says it does. Not part of milestone 2: `EXACT`, generic
-operands (field symbols of type `any`, formal parameters), `CASTING`, customizing includes and meshes. The names that
-`INCLUDE … AS name` defines come with `INCLUDE` (step 3). The cells are in
+operands (field symbols of type `any`, formal parameters), `CASTING`, customizing includes and meshes. The name of a
+group that `INCLUDE … AS name` defines is not a component here: the components it spans take part by their names with
+the suffix, and the group as an operand is a structure of the included type with its names (2026-12-11, keyword
+documentation, `abapinclude_type`; [tables.md](tables.md), "Structures"). The cells are in
 `runtime/go/abap/testdata/move_corresponding.tsv`.
 
 ## The two forms

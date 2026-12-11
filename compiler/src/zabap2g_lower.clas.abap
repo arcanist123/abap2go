@@ -1141,13 +1141,29 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir             TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(message) TYPE string.
 
-    "! The component at position of the structure base, a row of the sources, as a row of the sources.
+    "! The component at position of the structure base, a row of the sources, as a row of the sources. Of a group, the
+    "! component of the structure it views.
     CLASS-METHODS component_source
       IMPORTING base      TYPE i
                 component TYPE zabap2g_ir=>ty_component
                 position  TYPE i
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(id) TYPE i.
+
+    "! The group of the structure base, a row of the sources, as a row of the sources of kind group. Of a group, the
+    "! group of the structure that one views.
+    CLASS-METHODS group_source
+      IMPORTING base      TYPE i
+                group     TYPE zabap2g_ir=>ty_group
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! The component at position, from 1, of the structured type structure.
+    CLASS-METHODS component_at
+      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
+                structure      TYPE i
+                position       TYPE i
+      RETURNING VALUE(component) TYPE zabap2g_ir=>ty_component.
 
     "! CLEAR or FREE target, a variable, a component or a subfield, and CLEAR target WITH val [IN CHARACTER|BYTE MODE].
     CLASS-METHODS clear_statement
@@ -1544,8 +1560,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(same) TYPE abap_bool.
 
     "! The component that the ComponentName node names of the variable base, a row of the sources, as a source of kind
-    "! component; 0 with a finding at the statement when base is no structure, or when the component is a table and
-    "! whole is not set.
+    "! component, or the group it names as one of kind group; 0 with a finding at the statement when base is no
+    "! structure, or when the component is a table, a structure or a group and whole is not set.
     CLASS-METHODS component
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -5393,7 +5409,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " valid ABAP is assumed (docs/aot_for_abap.md, "Valid input is assumed"): the fragment views are not checked
     message = ``.
     IF target-type = `structure` AND value-type = `structure`.
-      IF value-kind <> `variable` AND value-kind <> `component`.
+      IF value-kind <> `variable` AND value-kind <> `component` AND value-kind <> `group`.
         message = `only a variable or a component is compiled as the source of a structure of another type yet`.
         RETURN.
       ENDIF.
@@ -7667,8 +7683,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO target_source INDEX target_id.
     READ TABLE ir-sources INTO value_source INDEX value_id.
-    IF ( target_source-kind <> `variable` AND target_source-kind <> `component` )
-        OR ( value_source-kind <> `variable` AND value_source-kind <> `component` ).
+    IF ( target_source-kind <> `variable` AND target_source-kind <> `component` AND target_source-kind <> `group` )
+        OR ( value_source-kind <> `variable` AND value_source-kind <> `component` AND value_source-kind <> `group` ).
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -7906,19 +7922,84 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD component_source.
     DATA base_source TYPE zabap2g_ir=>ty_source.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA viewed TYPE zabap2g_ir=>ty_component.
+    DATA real_base TYPE i.
+    DATA real_position TYPE i.
 
     READ TABLE ir-sources INTO base_source INDEX base.
+    real_base = base.
+    real_position = position.
+    viewed = component.
+    " a component of a group is the component of the structure the group views, at the same place in its span
+    IF base_source-kind = `group`.
+      real_base = base_source-base.
+      real_position = base_source-component + position - 1.
+      READ TABLE ir-sources INTO base_source INDEX real_base.
+      viewed = component_at( ir = ir structure = base_source-structure position = real_position ).
+    ENDIF.
     source-kind = `component`.
-    source-type = component-type.
-    source-table = component-table.
-    source-structure = component-nested.
-    source-length = component-length.
-    source-decimals = component-decimals.
-    source-name = |{ base_source-name }-{ component-name }|.
-    source-base = base.
-    source-component = position.
+    source-type = viewed-type.
+    source-table = viewed-table.
+    source-structure = viewed-nested.
+    source-length = viewed-length.
+    source-decimals = viewed-decimals.
+    source-name = |{ base_source-name }-{ viewed-name }|.
+    source-base = real_base.
+    source-component = real_position.
     source-reference = base_source-reference.
     id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD group_source.
+    DATA base_source TYPE zabap2g_ir=>ty_source.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_component.
+    DATA viewed TYPE zabap2g_ir=>ty_component.
+    DATA written TYPE string.
+    DATA position TYPE i.
+    DATA at TYPE i.
+
+    READ TABLE ir-sources INTO base_source INDEX base.
+    written = |{ base_source-name }-{ group-name }|.
+    source-base = base.
+    source-component = group-first.
+    " a group of a group is one of the structure that one views
+    IF base_source-kind = `group`.
+      source-base = base_source-base.
+      source-component = base_source-component + group-first - 1.
+      READ TABLE ir-sources INTO base_source INDEX source-base.
+    ENDIF.
+    source-kind = `group`.
+    source-type = `structure`.
+    source-structure = group-nested.
+    source-name = written.
+    source-reference = base_source-reference.
+    source-value = base_source-name.
+    LOOP AT ir-components INTO row.
+      IF row-structure = group-nested.
+        at = source-component + position.
+        viewed = component_at( ir = ir structure = base_source-structure position = at ).
+        position = position + 1.
+        source-value = |{ source-value } { row-name }:{ viewed-name }|.
+      ENDIF.
+    ENDLOOP.
+    id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD component_at.
+    DATA row TYPE zabap2g_ir=>ty_component.
+    DATA count TYPE i.
+
+    CLEAR component.
+    LOOP AT ir-components INTO row.
+      IF row-structure = structure.
+        count = count + 1.
+        IF count = position.
+          component = row.
+          RETURN.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD clear_statement.
@@ -7960,6 +8041,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF kinds IS INITIAL.
       " a subfield is cleared to the initial value of its type, the rest of the field stays
       zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    IF target_source-kind = `group`.
+      message = |{ text }: a group is compiled as a target only of a move, CLEAR, FREE and MOVE-CORRESPONDING, and without a subfield, yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
     " CLEAR dobj WITH val: dobj and val character-like, or byte-like in byte mode, val of length 1 (docs/spec/
@@ -8151,6 +8237,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA next TYPE i.
     DATA count TYPE i.
     DATA base_source TYPE zabap2g_ir=>ty_source.
+    DATA message TYPE string.
 
     id = -1.
     READ TABLE children INTO field INDEX 1.
@@ -8231,6 +8318,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = whole_field
                         CHANGING ir = ir context = context ).
+    ENDIF.
+    " a group has no storage of its own (docs/spec/storage.md, "Structures"): a move, CLEAR, FREE and
+    " MOVE-CORRESPONDING write the components it spans; other statements do not take it as a target yet, nor its
+    " subfields
+    IF id > 0.
+      READ TABLE ir-sources INTO base_source INDEX id.
+      READ TABLE dump-nodes INTO row INDEX statement.
+      IF base_source-kind = `group` AND ( lines( bounds ) > 0 OR ( field_kind = `TargetField`
+          AND row-kind <> `Move` AND row-kind <> `Clear` AND row-kind <> `Free` AND row-kind <> `MoveCorresponding` ) ).
+        message = |{ base_source-name }: a group is compiled as a target only of a move, CLEAR, FREE and MOVE-CORRESPONDING, and without a subfield, yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        id = 0.
+        RETURN.
+      ENDIF.
     ENDIF.
     IF id <> 0 AND lines( bounds ) > 0.
       READ TABLE ir-sources INTO base_source INDEX id.
@@ -9343,6 +9444,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA component_type TYPE zabap2g_dump=>ty_type.
     DATA component TYPE zabap2g_ir=>ty_component.
     DATA components TYPE zabap2g_ir=>ty_components.
+    DATA group TYPE zabap2g_ir=>ty_group.
+    DATA groups TYPE zabap2g_ir=>ty_groups.
 
     READ TABLE context-structures INTO known WITH TABLE KEY type = type.
     IF sy-subrc = 0.
@@ -9353,8 +9456,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT dump-components INTO row.
       IF row-structure = type.
         READ TABLE dump-types INTO component_type INDEX row-type.
-        " groups (INCLUDE ... AS name) and data references are not compiled yet
-        IF component_type-kind = `other` OR component_type-kind = `dref` OR row-group <> 0.
+        " a group (INCLUDE ... AS name) has no storage: a view of the components right before it, which line up with
+        " those of its type (docs/spec/storage.md, "Structures")
+        IF row-group <> 0.
+          CLEAR group.
+          group-name = row-name.
+          group-count = row-group.
+          group-first = lines( components ) - row-group + 1.
+          group-nested = structure_type( EXPORTING dump = dump type = row-type CHANGING ir = ir context = context ).
+          IF group-nested = 0.
+            RETURN.
+          ENDIF.
+          APPEND group TO groups.
+          CONTINUE.
+        ENDIF.
+        " data references are not compiled yet
+        IF component_type-kind = `other` OR component_type-kind = `dref`.
           RETURN.
         ENDIF.
         component-table = 0.
@@ -9384,6 +9501,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       component-structure = id.
       APPEND component TO ir-components.
     ENDLOOP.
+    LOOP AT groups INTO group.
+      group-structure = id.
+      APPEND group TO ir-groups.
+    ENDLOOP.
     known-type = type.
     known-structure = id.
     INSERT known INTO TABLE context-structures.
@@ -9395,7 +9516,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
     DATA row TYPE zabap2g_ir=>ty_component.
     DATA position TYPE i.
-    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA group TYPE zabap2g_ir=>ty_group.
 
     id = 0.
     READ TABLE ir-sources INTO base_source INDEX base.
@@ -9420,19 +9541,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
             not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
             RETURN.
           ENDIF.
-          source-kind = `component`.
-          source-type = row-type.
-          source-table = row-table.
-          source-structure = row-nested.
-          source-length = row-length.
-          source-decimals = row-decimals.
-          source-name = |{ base_source-name }-{ name }|.
-          source-base = base.
-          source-component = position.
-          source-reference = base_source-reference.
-          id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
+          id = component_source( EXPORTING base = base component = row position = position CHANGING ir = ir ).
           RETURN.
         ENDIF.
+      ENDIF.
+    ENDLOOP.
+    " a group (INCLUDE ... AS name): a structure without storage of its own
+    LOOP AT ir-groups INTO group.
+      IF group-structure = base_source-structure AND group-name = name.
+        IF whole = abap_false.
+          message = |{ base_source-name }-{ name }: a structure is compiled only as a whole in moves and CLEAR yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+        id = group_source( EXPORTING base = base group = group CHANGING ir = ir ).
+        RETURN.
       ENDIF.
     ENDLOOP.
     message = |{ base_source-name } has no component { name }|.

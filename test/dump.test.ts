@@ -169,3 +169,30 @@ DATA empty TYPE zt_empty.
   assert.equal(`${typeOf("empty").access} [${key("empty")}]`, "standard []");
   assert.equal(typeOf("standard").row, typeOf("s").id);
 });
+
+// abaplint puts the group of a dictionary include in front of the components it spans; the dump has it after them, as
+// for INCLUDE TYPE ... AS (docs/dump_format.md, "components.tsv"). Two includes of the same structure in a row span
+// components of the same types on both sides of the second group: the side of the dictionary is taken first.
+test("the dump writes the groups of dictionary includes after the components they span", () => {
+  const field = (name: string, rest: string) => `<DD03P><FIELDNAME>${name}</FIELDNAME><ADMINFIELD>0</ADMINFIELD>${rest}</DD03P>`;
+  const char = "<INTTYPE>C</INTTYPE><INTLEN>000004</INTLEN><DATATYPE>CHAR</DATATYPE><LENG>000002</LENG><MASK>  CHAR</MASK>";
+  const include = (fieldname: string, group: string) =>
+    field(fieldname, `<PRECFIELD>ZINC</PRECFIELD><GROUPNAME>${group}</GROUPNAME><MASK>      S</MASK><COMPTYPE>S</COMPTYPE>`);
+  const tabl = (name: string, fields: string) => abapgit("LCL_OBJECT_TABL", `   <DD02V><TABNAME>${name}</TABNAME>` +
+    `<DDLANGUAGE>E</DDLANGUAGE><TABCLASS>INTTAB</TABCLASS><DDTEXT>t</DDTEXT><EXCLASS>1</EXCLASS></DD02V>
+   <DD03P_TABLE>${fields}</DD03P_TABLE>`);
+  const { dir: input } = writePackage("prog", `REPORT zprobe.
+DATA s TYPE zgroups.
+`, {
+    "zinc.tabl.xml": tabl("ZINC", field("X", char) + field("Y", char)),
+    "zgroups.tabl.xml": tabl("ZGROUPS", field("K", char) + include(".INCLU-_A", "A") + include(".INCLU-_B", "B")),
+  });
+  const dir = path.join(tmp, "dump-ddic-groups");
+  dump([input], dir);
+  const types = readTable(dir, "types");
+  const components = readTable(dir, "components");
+  const definitions = readTable(dir, "definitions");
+  const s = types[Number(definitions.find(d => d.name === "s")!.type) - 1];
+  const rows = components.filter(c => c.structure === s.id).map(c => `${c.name}${c.group ? `/${c.group}` : ""}`);
+  assert.deepEqual(rows, ["k", "x_a", "y_a", "a/2", "x_b", "y_b", "b/2"]);
+});

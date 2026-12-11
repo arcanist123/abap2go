@@ -256,10 +256,13 @@ class Writer {
    * (INCLUDE ... AS name) follows the components it spans, with their number.
    */
   private structure(type: abaplint.BasicTypes.StructureType): string {
-    const components = type.getComponents().map(c => ({
+    const rows = type.getComponents().map(c => ({
       name: c.name.toLowerCase(), type: this.type(c.type),
       group: c.asInclude === true && c.type instanceof BasicTypes.StructureType ? String(storageCount(c.type)) : "",
+      spans: c.asInclude === true && c.type instanceof BasicTypes.StructureType
+        ? c.type.getComponents().filter(i => i.asInclude !== true).map(i => this.type(i.type)) : [],
     }));
+    const components = groupsAfterSpans(rows, type.getDDICName() !== undefined).map(({ spans: _, ...c }) => c);
     const key = components.map(c => `${c.name} ${c.type} ${c.group}`);
     return this.typeId({ kind: "structure", length: "", decimals: "", text: "" }, key,
       id => components.forEach(c => this.components.push({ structure: id, ...c })));
@@ -285,6 +288,38 @@ class Writer {
 
 /** The kinds of table the dump has, by abaplint's access type; INDEX and ANY are generic. */
 const TABLE_ACCESS: Record<string, string | undefined> = { STANDARD: "standard", SORTED: "sorted", HASHED: "hashed" };
+
+/**
+ * The components of a structured type with each group right after the components it spans, as the dump has them
+ * (docs/dump_format.md, "components.tsv"). abaplint puts the group of INCLUDE TYPE ... AS name after them, and that of
+ * an include with a group name of a dictionary structure in front of them; which side a group spans is checked by the
+ * types of the components against those of the group's type, the side of its origin tried first.
+ */
+function groupsAfterSpans<T extends { name: string; type: string; group: string; spans: string[] }>(rows: T[],
+    dictionary: boolean): T[] {
+  const storage = rows.filter(r => r.group === "");
+  const ends = new Map<T, number>();
+  let seen = 0;
+  for (const row of rows) {
+    if (row.group === "") {
+      seen++;
+      continue;
+    }
+    const n = row.spans.length;
+    const fits = (start: number) => start >= 0 && start + n <= storage.length
+      && row.spans.every((type, k) => storage[start + k].type === type);
+    const start = (dictionary ? [seen, seen - n] : [seen - n, seen]).find(fits);
+    if (start === undefined) {
+      throw new Error(`dump: the group ${row.name} spans no components of its type`);
+    }
+    ends.set(row, start + n);
+  }
+  const out: T[] = [];
+  const groupsEndingAt = (end: number) => rows.filter(r => ends.get(r) === end);
+  storage.forEach((row, i) => out.push(...groupsEndingAt(i), row));
+  out.push(...groupsEndingAt(storage.length));
+  return out;
+}
 
 /** The number of components of a structured type that have storage: all but its groups. */
 function storageCount(type: abaplint.BasicTypes.StructureType): number {

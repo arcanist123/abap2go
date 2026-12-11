@@ -842,6 +842,10 @@ const tableStatements: Table = {
         need("ds");
         setup.push(`TYPES BEGIN OF ${typeName("dn")}.`, "TYPES k TYPE string.", `TYPES d TYPE ${typeName("ds")}.`,
           `TYPES END OF ${typeName("dn")}.`);
+      } else if (type === "gs") {
+        need("s");
+        setup.push(`TYPES BEGIN OF ${typeName("gs")}.`, "TYPES k TYPE string.",
+          `INCLUDE TYPE ${typeName("s")} AS g RENAMING WITH SUFFIX _g.`, "TYPES n TYPE i.", `TYPES END OF ${typeName("gs")}.`);
       } else {
         const table = CELL_TABLES[type];
         need(table.row);
@@ -890,6 +894,11 @@ const tableStatements: Table = {
         const [k, inner] = splitItems(unwrap(value, "{", "}"));
         setup.push(text(`${variable}-k`, k));
         deep(`${variable}-d`, inner);
+      } else if (type === "gs") {
+        // the components the group spans by their own names, so that the setup does not depend on the group
+        const [k, kg, ng, fg, number] = splitItems(unwrap(value, "{", "}"));
+        setup.push(text(`${variable}-k`, k), text(`${variable}-k_g`, kg), `${variable}-n_g = ${unbracket(ng)}.`,
+          `${variable}-f_g = '${unbracket(fg)}'.`, `${variable}-n = ${unbracket(number)}.`);
       } else {
         assert.ok(CELL_TABLES[type] !== undefined, `operand ${op}: type ${type}`);
         fill(variable, type, value);
