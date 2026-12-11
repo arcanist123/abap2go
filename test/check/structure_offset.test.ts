@@ -34,11 +34,8 @@ const wrong: [string, string][] = [
   ["flat+16(i) = c.", offset(16, 16)],
   ["c = mixed+1(*).", rest(4)],
   ["c = header(5).", exceed(4)],
-  ["c = number(1).", NO_PART],
-  ["c = number+i.", NO_PART],
-  ["number+0(4) = c.", NO_PART],
   ["CONDENSE number(4).", NO_PART],
-  ["deep+0(2) = c.", DEEP],
+  ["CONDENSE deep+0(2).", DEEP],
 ];
 
 test("offsets and lengths a structure does not allow", () => {
@@ -49,11 +46,16 @@ test("offsets and lengths a structure does not allow", () => {
 
 // forms of the same rules that abaplint reports; its findings stop layer 2 for the object
 test("offsets and lengths that abaplint reports", () => {
-  const findings = syntaxCheck("prog", [DECL, "c = mixed(5).", "c = mixed+4(1).", "c = deep(4)."].join("\n"));
+  const findings = syntaxCheck("prog", [DECL, "c = mixed(5).", "c = mixed+4(1).", "c = deep(4).",
+    "c = number(1).", "c = number+i.", "number+0(4) = c.", "deep+0(2) = c."].join("\n"));
   assert.deepEqual(findings.map(f => f.replace(/:\d+:/, ":")), [
     `${FIRST}: Length 5 exceeds the character-like initial part of length 4 of the structure [check_syntax]`,
     `${FIRST + 1}: Offset 4 exceeds the character-like initial part of length 4 of the structure [check_syntax]`,
     `${FIRST + 2}: Incompatible types [check_syntax]`,
+    `${FIRST + 3}: Incompatible types [check_syntax]`,
+    `${FIRST + 4}: Incompatible types [check_syntax]`,
+    `${FIRST + 5}: Incompatible types [check_syntax]`,
+    `${FIRST + 6}: Incompatible types [check_syntax]`,
   ]);
 });
 
