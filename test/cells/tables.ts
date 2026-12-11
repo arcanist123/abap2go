@@ -952,6 +952,40 @@ const structureMove: Table = {
 };
 
 /**
+ * The cells of structure_comparison.tsv: type of a, value of a, type of b, value of b, expected, as comparison.tsv. The
+ * types are those the file declares (#type lines) or elementary ones.
+ */
+const STRUCTURE_COMPARISON_TYPES = cellFileTypes("structure_comparison.tsv");
+const structureComparison: Table = {
+  columns: 5,
+  expected: 1,
+  cell([typeA, valueA, typeB, valueB], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    const types = new CellTypes(STRUCTURE_COMPARISON_TYPES, n);
+    const a = `a_${n}`;
+    const b = `b_${n}`;
+    const declarations = [`DATA ${a} TYPE ${types.abap(typeA)}.`, `DATA ${b} TYPE ${types.abap(typeB)}.`];
+    const assignments = [...types.assign(a, typeA, valueA), ...types.assign(b, typeB, valueB)];
+    // the six operators agree with the result: a cell evaluates three of them, every other cell the others
+    const { operators, results } = OPERATORS[n % 2];
+    const flags = operators.map((_, k) => `x${k}_${n}`);
+    return {
+      setup: [...types.setup, ...declarations, ...assignments, ...flags.map(x => `DATA ${x} TYPE c LENGTH 1.`)],
+      tested: operators.flatMap((op, k) => [`IF ${a} ${op} ${b}.`, `  ${flags[k]} = 'T'.`, "ENDIF."]),
+      outcome: run => {
+        if (run.end !== "") {
+          return run.end;
+        }
+        const pattern = flags.map(x => text(run, x) === "T" ? "T" : "F").join("");
+        return results[pattern] ?? `${operators.join(" ")} give ${pattern}`;
+      },
+    };
+  },
+};
+
+/**
  * The cells of move_corresponding.tsv: the statement (a the source, b the target), the type of a and its value, the
  * type of b and its value before, the expected value of b. The types are those the file declares or elementary ones.
  */
@@ -1177,6 +1211,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "itab.tsv": tableStatements,
     "structure_move.tsv": structureMove,
     "move_corresponding.tsv": moveCorresponding,
+    "structure_comparison.tsv": structureComparison,
   },
   datasets: {
     "datasets.tsv": datasetStatements,

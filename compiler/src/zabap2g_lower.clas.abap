@@ -603,6 +603,29 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! An operand of a comparison that may be a structure as a whole: a variable or a component, or else what
+    "! comparand lowers.
+    CLASS-METHODS whole_comparand
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The kind of the condition that compares the sources a and b (docs/spec/comparison.md, "Structures"): compare
+    "! when neither is a structure; compare_structure for compatible structures, compare_fragments for flat structures
+    "! of other types, compare_field for a flat structure and an elementary data object; empty, with a finding at the
+    "! statement, for what is not compiled yet: tables, and structures with table components.
+    CLASS-METHODS structure_comparison
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                statement   TYPE i
+                ir          TYPE zabap2g_ir=>ty_ir
+                a           TYPE i
+                b           TYPE i
+      CHANGING  context     TYPE ty_context
+      RETURNING VALUE(kind) TYPE string.
+
     "! left op right with a string, byte or bit operator (CO … NP, BYTE-CO … BYTE-NS, O, Z, M) between two data objects
     "! or functions of data objects (docs/spec/comparison.md); the string and byte operators set sy-fdpos.
     CLASS-METHODS operation
@@ -1237,11 +1260,13 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A FieldChain that is sy-index, a variable, a component of a structure variable or a subfield of either
     "! (lowerFieldChain in src/lower_common.ts); 0 with a finding at the statement when its variable is not compiled,
-    "! -1 for any other chain (other system fields, references, ...).
+    "! -1 for any other chain (other system fields, references, ...). With whole, a structure or a table as a whole
+    "! too.
     CLASS-METHODS field_chain
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 chain     TYPE i
+                whole     TYPE abap_bool
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
@@ -3100,17 +3125,100 @@ CLASS zabap2g_lower IMPLEMENTATION.
       b = calc_operand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
       condition-kind = `compare_calc`.
     ELSE.
-      a = comparand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
-      b = comparand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
-      condition-kind = `compare`.
+      a = whole_comparand( EXPORTING dump = dump statement = statement node = left
+                           CHANGING ir = ir context = context ).
+      b = whole_comparand( EXPORTING dump = dump statement = statement node = right
+                           CHANGING ir = ir context = context ).
+      IF a <> 0 AND b <> 0.
+        condition-kind = structure_comparison( EXPORTING dump = dump statement = statement ir = ir a = a b = b
+                                               CHANGING context = context ).
+      ENDIF.
     ENDIF.
-    IF a = 0 OR b = 0.
+    IF a = 0 OR b = 0 OR condition-kind IS INITIAL.
       RETURN.
     ENDIF.
     condition-op = op.
     condition-left = a.
     condition-right = b.
     id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD whole_comparand.
+    DATA inner TYPE i.
+    DATA chain TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+
+    IF is_data_object_function( dump = dump node = node ) = abap_false.
+      inner = unparenthesized( dump = dump node = node ).
+      children = zabap2g_cst=>children( dump = dump node = inner ).
+      IF lines( children ) = 1.
+        chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+      ENDIF.
+      IF chain <> 0.
+        id = field_chain( EXPORTING dump = dump statement = statement chain = chain whole = abap_true
+                          CHANGING ir = ir context = context ).
+        IF id <> -1.
+          RETURN.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+    id = comparand( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+  ENDMETHOD.
+
+  METHOD structure_comparison.
+    DATA sa TYPE zabap2g_ir=>ty_source.
+    DATA sb TYPE zabap2g_ir=>ty_source.
+    DATA structure TYPE zabap2g_ir=>ty_source.
+    DATA field TYPE zabap2g_ir=>ty_source.
+    DATA message TYPE string.
+
+    kind = `compare`.
+    READ TABLE ir-sources INTO sa INDEX a.
+    READ TABLE ir-sources INTO sb INDEX b.
+    IF sa-type = `table` OR sb-type = `table`.
+      kind = ``.
+      message = |{ sa-name } and { sb-name }: a comparison of internal tables is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    IF sa-type <> `structure` AND sb-type <> `structure`.
+      RETURN.
+    ENDIF.
+    IF sa-type = `structure` AND sb-type = `structure`.
+      IF compatible( ir = ir a = sa-structure b = sb-structure ) = abap_true.
+        kind = `compare_structure`.
+        IF zabap2g_ir=>has_tables( ir = ir structure = sa-structure ) = abap_true.
+          kind = ``.
+          message = |{ sa-name } and { sb-name }: a comparison of structures with table components is not compiled yet|.
+        ENDIF.
+      ELSEIF zabap2g_ir=>is_flat( ir = ir structure = sa-structure ) = abap_true
+          AND zabap2g_ir=>is_flat( ir = ir structure = sb-structure ) = abap_true.
+        kind = `compare_fragments`.
+      ELSE.
+        kind = ``.
+        message = |{ sa-name } and { sb-name }: structures of other types are compared only when they are flat|.
+      ENDIF.
+    ELSE.
+      " a flat structure and an elementary data object (valid ABAP is assumed: the fragment view is not checked)
+      IF sa-type = `structure`.
+        structure = sa.
+        field = sb.
+      ELSE.
+        structure = sb.
+        field = sa.
+      ENDIF.
+      kind = `compare_field`.
+      IF zabap2g_ir=>is_flat( ir = ir structure = structure-structure ) = abap_false.
+        kind = ``.
+        message = |{ structure-name }: a structure that is not flat is compared only with a compatible one|.
+      ELSEIF field-type = `ref`.
+        kind = ``.
+        message = |{ field-name }: a reference is not compared with a structure|.
+      ENDIF.
+    ENDIF.
+    IF kind IS INITIAL.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD operation.
@@ -3414,7 +3522,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSEIF row-level = `expression` AND row-kind = `FieldChain`.
       index = index + 1.
       word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
-      source_id = field_chain( EXPORTING dump = dump statement = statement chain = child
+      source_id = field_chain( EXPORTING dump = dump statement = statement chain = child whole = abap_false
                                CHANGING ir = ir context = context ).
       IF source_id = -1.
         message = |{ word }: only variables, components and their subfields are compiled as operands yet|.
@@ -3879,7 +3987,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       source_id = constant( EXPORTING dump = dump statement = statement constant = node
                             CHANGING ir = ir context = context ).
     ELSEIF row-level = `expression` AND row-kind = `FieldChain`.
-      source_id = field_chain( EXPORTING dump = dump statement = statement chain = node
+      source_id = field_chain( EXPORTING dump = dump statement = statement chain = node whole = abap_false
                                CHANGING ir = ir context = context ).
       IF source_id = -1.
         message = |{ text }: only variables, components and their subfields are compiled as operands yet|.
@@ -6763,7 +6871,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF row-level = `expression` AND row-kind = `FieldChain`.
-      id = field_chain( EXPORTING dump = dump statement = statement chain = node CHANGING ir = ir context = context ).
+      id = field_chain( EXPORTING dump = dump statement = statement chain = node whole = abap_false
+                        CHANGING ir = ir context = context ).
       IF id <> -1.
         RETURN.
       ENDIF.
@@ -7801,7 +7910,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
     ENDIF.
     IF chain <> 0.
-      id = field_chain( EXPORTING dump = dump statement = statement chain = chain CHANGING ir = ir context = context ).
+      id = field_chain( EXPORTING dump = dump statement = statement chain = chain whole = abap_false
+                        CHANGING ir = ir context = context ).
       IF id <> -1.
         RETURN.
       ENDIF.
@@ -7870,7 +7980,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
-                               whole = abap_false
+                               whole = whole
                      CHANGING ir = ir context = context ).
   ENDMETHOD.
 

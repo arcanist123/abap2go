@@ -198,6 +198,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A logical expression (IRCondition in src/ir.ts). kind:
     "! - compare: left op right, both rows of the sources; op in its symbolic form (=, <>, <, >, <=, >=).
+    "! - compare_structure, compare_fragments, compare_field: left op right, both rows of the sources, compatible
+    "!   structures, flat structures of other types, and a flat structure and an elementary data object
+    "!   (docs/spec/comparison.md, "Structures").
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
     "! - initial: left IS INITIAL, left a row of the sources of an elementary type.

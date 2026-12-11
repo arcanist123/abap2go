@@ -34,6 +34,14 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_part.
     TYPES ty_parts TYPE STANDARD TABLE OF ty_part WITH EMPTY KEY.
 
+    "! Two structured types, by their numbers, compared by a function of compiled code (structure_comparators).
+    TYPES BEGIN OF ty_pair.
+      TYPES a TYPE i.
+      TYPES b TYPE i.
+    TYPES END OF ty_pair.
+    TYPES ty_pairs TYPE STANDARD TABLE OF ty_pair WITH EMPTY KEY.
+    TYPES ty_pair_set TYPE SORTED TABLE OF ty_pair WITH UNIQUE KEY a b.
+
     "! The Go temporary of an operand, by its id in the sources of the IR.
     TYPES BEGIN OF ty_temporary.
       TYPES source TYPE i.
@@ -174,6 +182,58 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 target    TYPE zabap2g_ir=>ty_source
                 text      TYPE string
       RETURNING VALUE(go) TYPE string.
+
+    "! The elementary data object id, of the Go value value, as the text of a c field of length size, converted by
+    "! the conversion rules: a Go string expression.
+    CLASS-METHODS c_text
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                value     TYPE string
+                size      TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The characters of the components of the first fragment of the flat structure source, joined, a Go string
+    "! expression; empty when that fragment is not character-like.
+    CLASS-METHODS fragment_text
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! The condition row, compare_structure, compare_fragments or compare_field, with the Go operator op
+    "! (docs/spec/comparison.md, "Structures"): compatible structures by their comparator; flat structures of other
+    "! types by the comparator of the longer one, the shorter moved into its type; a character-like structure and an
+    "! elementary data object as a c field of the structure's length and that data object (abap.MustCompare); any
+    "! other flat structure and a c field by the comparator of the structure, the field moved into its type.
+    CLASS-METHODS structure_compare
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                row       TYPE zabap2g_ir=>ty_condition
+                op        TYPE string
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! Whether the flat structure a is shorter than the flat structure b of another type: valid ABAP compares only
+    "! structures whose fragment views are the same over the shorter one, its last fragment possibly the start of the
+    "! other's, so the number of fragments decides and then the length of the last one.
+    CLASS-METHODS structure_shorter
+      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
+                a              TYPE i
+                b              TYPE i
+      RETURNING VALUE(shorter) TYPE abap_bool.
+
+    "! The Go function that compares a structure of type a with one of the compatible type b: cmpS and the number of
+    "! a, followed by S and the number of b when they differ.
+    CLASS-METHODS comparator_name
+      IMPORTING a         TYPE i
+                b         TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The comparators of the structured types the conditions compare, those of their nested structures included: a
+    "! function per pair of compatible types that compares their components in order, nested structures by their own
+    "! comparator, and gives the result of the first pair that differs, -1, 0 or +1.
+    CLASS-METHODS structure_comparators
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+      CHANGING  lines TYPE ty_strings.
 
     "! Whether the components of a character-like or byte-like fragment line up in two structures: the ends of their
     "! components short of the end of the shorter fragment are the same on both sides.
@@ -974,6 +1034,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO lines.
     literal_variables( EXPORTING state = state CHANGING lines = lines ).
     structure_variables( EXPORTING ir = ir CHANGING lines = lines ).
+    structure_comparators( EXPORTING ir = ir CHANGING lines = lines ).
     LOOP AT body INTO line.
       APPEND line TO lines.
     ENDLOOP.
@@ -1619,10 +1680,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA field TYPE zabap2g_ir=>ty_source.
     DATA leaves TYPE zabap2g_ir=>ty_leaves.
-    DATA leaf TYPE zabap2g_ir=>ty_leaf.
     DATA size TYPE i.
     DATA text TYPE string.
-    DATA part TYPE string.
     DATA value TYPE string.
     DATA name TYPE string.
     DATA from TYPE string.
@@ -1649,23 +1708,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       leaves = zabap2g_ir=>leaves( ir = ir structure = target-structure ).
       size = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
-      CLEAR field.
-      field-kind = `variable`.
-      field-type = `c`.
-      field-length = size.
-      to = |abap.TypeC({ size })|.
-      from = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
-      cell = ``.
-      IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
-        cell = go_cell( source = source target = field value = value from = from to = to ).
-      ENDIF.
-      IF cell IS INITIAL.
-        text = |abap.Must(abap.Convert({ from }, { value }, { to })).(string)|.
-      ELSEIF source-type = `c` AND source-length = size AND source-kind <> `substring`.
-        text = value.
-      ELSE.
-        text = |abap.Must({ cell })|.
-      ENDIF.
+      text = c_text( EXPORTING ir = ir id = statement-value value = value size = size CHANGING state = state ).
       text = structure_from_text( ir = ir target = target text = text ).
       go = |{ name } = { text }|.
       RETURN.
@@ -1675,16 +1718,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF source-type = `structure`.
       leaves = zabap2g_ir=>leaves( ir = ir structure = source-structure ).
       size = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
-      text = ``.
-      LOOP AT leaves INTO leaf.
-        IF leaf-fragment = 1 AND leaf-class = `char`.
-          IF text IS NOT INITIAL.
-            text = text && ` + `.
-          ENDIF.
-          part = component_of( source = source name = leaf-name ).
-          text = text && part.
-        ENDIF.
-      ENDLOOP.
+      text = fragment_text( ir = ir source = source ).
       " a first fragment that is not character-like: invalid ABAP, whose result is undefined
       IF text IS INITIAL.
         text = `""`.
@@ -1731,6 +1765,317 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     go = store( EXPORTING ir = ir target = statement-variable fn = `Move` args = |{ from }, { value }|
                 CHANGING state = state ).
+  ENDMETHOD.
+
+  METHOD c_text.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA field TYPE zabap2g_ir=>ty_source.
+    DATA from TYPE string.
+    DATA to TYPE string.
+    DATA cell TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    field-kind = `variable`.
+    field-type = `c`.
+    field-length = size.
+    to = |abap.TypeC({ size })|.
+    from = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
+    IF source-kind <> `substring` AND source-kind <> `function` AND source-kind <> `result`.
+      cell = go_cell( source = source target = field value = value from = from to = to ).
+    ENDIF.
+    IF cell IS INITIAL.
+      go = |abap.Must(abap.Convert({ from }, { value }, { to })).(string)|.
+    ELSEIF source-type = `c` AND source-length = size AND source-kind <> `substring`.
+      go = value.
+    ELSE.
+      go = |abap.Must({ cell })|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD fragment_text.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA part TYPE string.
+
+    leaves = zabap2g_ir=>leaves( ir = ir structure = source-structure ).
+    LOOP AT leaves INTO leaf.
+      IF leaf-fragment = 1 AND leaf-class = `char`.
+        IF go IS NOT INITIAL.
+          go = go && ` + `.
+        ENDIF.
+        part = component_of( source = source name = leaf-name ).
+        go = go && part.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD structure_compare.
+    DATA a TYPE zabap2g_ir=>ty_source.
+    DATA b TYPE zabap2g_ir=>ty_source.
+    DATA structure TYPE zabap2g_ir=>ty_source.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA va TYPE string.
+    DATA vb TYPE string.
+    DATA vs TYPE string.
+    DATA vf TYPE string.
+    DATA tf TYPE string.
+    DATA text TYPE string.
+    DATA fn TYPE string.
+    DATA size TYPE i.
+    DATA field_id TYPE i.
+    DATA char TYPE abap_bool.
+    DATA left TYPE abap_bool.
+
+    READ TABLE ir-sources INTO a INDEX row-left.
+    READ TABLE ir-sources INTO b INDEX row-right.
+    va = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+    vb = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
+    CASE row-kind.
+      WHEN `compare_structure`.
+        fn = comparator_name( a = a-structure b = b-structure ).
+        go = |({ fn }({ va }, { vb }) { op } 0)|.
+      WHEN `compare_fragments`.
+        " the shorter structure padded to the longer one, as a move pads it
+        IF structure_shorter( ir = ir a = a-structure b = b-structure ) = abap_true.
+          text = structure_from_structure( ir = ir target = b source = a ).
+          fn = comparator_name( a = b-structure b = b-structure ).
+          go = |({ fn }({ text }, { vb }) { op } 0)|.
+        ELSE.
+          text = structure_from_structure( ir = ir target = a source = b ).
+          fn = comparator_name( a = a-structure b = a-structure ).
+          go = |({ fn }({ va }, { text }) { op } 0)|.
+        ENDIF.
+      WHEN OTHERS.
+        left = abap_false.
+        IF a-type = `structure`.
+          left = abap_true.
+          structure = a.
+          vs = va.
+          vf = vb.
+          field_id = row-right.
+        ELSE.
+          structure = b.
+          vs = vb.
+          vf = va.
+          field_id = row-left.
+        ENDIF.
+        leaves = zabap2g_ir=>leaves( ir = ir structure = structure-structure ).
+        size = zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
+        char = abap_true.
+        LOOP AT leaves INTO leaf.
+          IF leaf-class <> `char`.
+            char = abap_false.
+          ENDIF.
+        ENDLOOP.
+        IF char = abap_true.
+          " a character-like structure as a c field of its length
+          text = fragment_text( ir = ir source = structure ).
+          tf = type_value( EXPORTING ir = ir id = field_id CHANGING state = state ).
+          IF left = abap_true.
+            go = |(abap.MustCompare(abap.TypeC({ size }), { text }, { tf }, { vf }) { op } 0)|.
+          ELSE.
+            go = |(abap.MustCompare({ tf }, { vf }, abap.TypeC({ size }), { text }) { op } 0)|.
+          ENDIF.
+          RETURN.
+        ENDIF.
+        " the c field put into a structure of the type of the other, as a move puts it there
+        text = c_text( EXPORTING ir = ir id = field_id value = vf size = size CHANGING state = state ).
+        text = structure_from_text( ir = ir target = structure text = text ).
+        fn = comparator_name( a = structure-structure b = structure-structure ).
+        IF left = abap_true.
+          go = |({ fn }({ vs }, { text }) { op } 0)|.
+        ELSE.
+          go = |({ fn }({ text }, { vs }) { op } 0)|.
+        ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD structure_shorter.
+    DATA la TYPE zabap2g_ir=>ty_leaves.
+    DATA lb TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA last TYPE zabap2g_ir=>ty_leaf.
+    DATA fa TYPE i.
+    DATA fb TYPE i.
+    DATA na TYPE i.
+    DATA nb TYPE i.
+
+    la = zabap2g_ir=>leaves( ir = ir structure = a ).
+    lb = zabap2g_ir=>leaves( ir = ir structure = b ).
+    LOOP AT la INTO leaf.
+      fa = leaf-fragment.
+      last = leaf.
+    ENDLOOP.
+    LOOP AT lb INTO leaf.
+      fb = leaf-fragment.
+    ENDLOOP.
+    shorter = abap_false.
+    IF fa <> fb.
+      IF fa < fb.
+        shorter = abap_true.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    IF last-class = `char` OR last-class = `byte`.
+      na = zabap2g_ir=>fragment_size( leaves = la fragment = fa ).
+      nb = zabap2g_ir=>fragment_size( leaves = lb fragment = fb ).
+      IF na < nb.
+        shorter = abap_true.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    LOOP AT la INTO leaf.
+      IF leaf-fragment = fa.
+        na = na + 1.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT lb INTO leaf.
+      IF leaf-fragment = fb.
+        nb = nb + 1.
+      ENDIF.
+    ENDLOOP.
+    IF na < nb.
+      shorter = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD comparator_name.
+    IF a = b.
+      go = |cmpS{ a }|.
+    ELSE.
+      go = |cmpS{ a }S{ b }|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD structure_comparators.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA a TYPE zabap2g_ir=>ty_source.
+    DATA b TYPE zabap2g_ir=>ty_source.
+    DATA pair TYPE ty_pair.
+    DATA nested TYPE ty_pair.
+    DATA pairs TYPE ty_pairs.
+    DATA seen TYPE ty_pair_set.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA other TYPE zabap2g_ir=>ty_component.
+    DATA left TYPE zabap2g_ir=>ty_components.
+    DATA right TYPE zabap2g_ir=>ty_components.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA index TYPE i.
+    DATA position TYPE i.
+    DATA count TYPE i.
+    DATA fa TYPE string.
+    DATA fb TYPE string.
+    DATA fn TYPE string.
+    DATA x TYPE string.
+    DATA line TYPE string.
+
+    LOOP AT ir-conditions INTO condition.
+      READ TABLE ir-sources INTO a INDEX condition-left.
+      READ TABLE ir-sources INTO b INDEX condition-right.
+      CLEAR pair.
+      CASE condition-kind.
+        WHEN `compare_structure`.
+          pair-a = a-structure.
+          pair-b = b-structure.
+        WHEN `compare_fragments`.
+          pair-a = a-structure.
+          IF structure_shorter( ir = ir a = a-structure b = b-structure ) = abap_true.
+            pair-a = b-structure.
+          ENDIF.
+          pair-b = pair-a.
+        WHEN `compare_field`.
+          IF a-type <> `structure`.
+            a = b.
+          ENDIF.
+          " a character-like structure is compared as a c field
+          leaves = zabap2g_ir=>leaves( ir = ir structure = a-structure ).
+          LOOP AT leaves INTO leaf.
+            IF leaf-class <> `char`.
+              pair-a = a-structure.
+              pair-b = a-structure.
+            ENDIF.
+          ENDLOOP.
+      ENDCASE.
+      IF pair-a <> 0.
+        INSERT pair INTO TABLE seen.
+        IF sy-subrc = 0.
+          APPEND pair TO pairs.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+    " the pairs of their nested structures, which come after them
+    WHILE index < lines( pairs ).
+      index = index + 1.
+      READ TABLE pairs INTO pair INDEX index.
+      CLEAR left.
+      CLEAR right.
+      LOOP AT ir-components INTO component.
+        IF component-structure = pair-a.
+          APPEND component TO left.
+        ENDIF.
+        IF component-structure = pair-b.
+          APPEND component TO right.
+        ENDIF.
+      ENDLOOP.
+      position = 0.
+      LOOP AT left INTO component.
+        position = position + 1.
+        READ TABLE right INTO other INDEX position.
+        IF component-type = `structure`.
+          nested-a = component-nested.
+          nested-b = other-nested.
+          INSERT nested INTO TABLE seen.
+          IF sy-subrc = 0.
+            APPEND nested TO pairs.
+          ENDIF.
+        ENDIF.
+      ENDLOOP.
+      fn = comparator_name( a = pair-a b = pair-b ).
+      line = ``.
+      APPEND line TO lines.
+      line = |func { fn }(a s{ pair-a }, b s{ pair-b }) int \{|.
+      APPEND line TO lines.
+      count = lines( left ).
+      position = 0.
+      LOOP AT left INTO component.
+        position = position + 1.
+        READ TABLE right INTO other INDEX position.
+        fa = go_field( component-name ).
+        fb = go_field( other-name ).
+        CASE component-type.
+          WHEN `p`.
+            x = |abap.CompareP(a.{ fa }, { component-decimals }, b.{ fb }, { other-decimals })|.
+          WHEN `f`.
+            x = |abap.CompareDataFloat(a.{ fa }, b.{ fb })|.
+          WHEN `decfloat16` OR `decfloat34`.
+            x = |abap.CompareDecfloat(a.{ fa }, b.{ fb })|.
+          WHEN `structure`.
+            x = comparator_name( a = component-nested b = other-nested ).
+            x = |{ x }(a.{ fa }, b.{ fb })|.
+          WHEN OTHERS.
+            x = |abap.Order(a.{ fa }, b.{ fb })|.
+        ENDCASE.
+        IF position = count.
+          line = |\treturn { x }|.
+          APPEND line TO lines.
+        ELSE.
+          line = |\tif r := { x }; r != 0 \{|.
+          APPEND line TO lines.
+          line = |\t\treturn r|.
+          APPEND line TO lines.
+          line = |\t\}|.
+          APPEND line TO lines.
+        ENDIF.
+      ENDLOOP.
+      IF count = 0.
+        line = |\treturn 0|.
+        APPEND line TO lines.
+      ENDIF.
+      line = `}`.
+      APPEND line TO lines.
+    ENDWHILE.
   ENDMETHOD.
 
   METHOD structure_from_structure.
@@ -3506,6 +3851,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
           b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
           go = |(abap.MustCompare({ ta }, { a }, { tb }, { b }) { op } 0)|.
         ENDIF.
+        go = relational( hoisted = hoisted go = go ).
+      WHEN `compare_structure` OR `compare_fragments` OR `compare_field`.
+        op = go_compare( row-op ).
+        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+        hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        go = structure_compare( EXPORTING ir = ir row = row op = op CHANGING state = state ).
         go = relational( hoisted = hoisted go = go ).
       WHEN `compare_calc`.
         op = go_compare( row-op ).

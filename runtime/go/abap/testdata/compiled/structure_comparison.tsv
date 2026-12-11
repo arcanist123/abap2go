@@ -1,0 +1,3 @@
+# The cells of ../structure_comparison.tsv compiled and run end to end, see test/cells/runner.ts: how many pass, and then,
+# line for line, those that differ. Remove a line once its cell passes.
+passes	110
