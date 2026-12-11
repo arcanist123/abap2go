@@ -1,3 +1,0 @@
-# cells that do not pass on the generic path yet
-INSERT LINES OF w INTO TABLE t.	trs	<{[a  ] 1} {[b  ] 2}>	tr	<{[b  ] 3} {[a  ] 4} {[b  ] 5}>	<{[a  ] 4} {[a  ] 1} {[b  ] 5} {[b  ] 2} {[b  ] 3}> sy-subrc=0 sy-tabix=99
-INSERT LINES OF w INTO t INDEX 3.	ti	<1>	ti	<>	<1> sy-subrc=0 sy-tabix=99

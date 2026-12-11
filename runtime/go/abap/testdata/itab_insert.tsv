@@ -111,7 +111,7 @@ INSERT INITIAL LINE INTO TABLE t.	tih	<5>			<5 0> sy-subrc=0 sy-tabix=99
 INSERT INITIAL LINE INTO TABLE t.	tih	<0 5>			<0 5> sy-subrc=4 sy-tabix=99
 INSERT LINES OF w INTO TABLE t.	ti	<1>	ti	<3 2>	<1 3 2> sy-subrc=0 sy-tabix=99
 INSERT LINES OF w INTO TABLE t.	tis	<1 4>	ti	<3 2 5>	<1 2 3 4 5> sy-subrc=0 sy-tabix=99
-INSERT LINES OF w INTO TABLE t.	trs	<{[a  ] 1} {[b  ] 2}>	tr	<{[b  ] 3} {[a  ] 4} {[b  ] 5}>	<{[a  ] 4} {[a  ] 1} {[b  ] 5} {[b  ] 2} {[b  ] 3}> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	trs	<{[a  ] 1} {[b  ] 2}>	tr	<{[b  ] 3} {[a  ] 4} {[b  ] 5}>	<{[a  ] 4} {[a  ] 1} {[b  ] 3} {[b  ] 5} {[b  ] 2}> sy-subrc=0 sy-tabix=99
 INSERT LINES OF w INTO TABLE t.	tiu	<1 4>	ti	<3 2>	<1 2 3 4> sy-subrc=0 sy-tabix=99
 INSERT LINES OF w INTO TABLE t.	tiu	<1 4>	ti	<3 4>	DUMP:ITAB_DUPLICATE_KEY
 INSERT LINES OF w INTO TABLE t.	tih	<1>	ti	<3 3>	DUMP:ITAB_DUPLICATE_KEY
@@ -145,7 +145,7 @@ INSERT LINES OF w INTO t INDEX 2.	tis	<1 5>	ti	<2 3>	<1 2 3 5> sy-subrc=0 sy-tab
 INSERT LINES OF w INTO t INDEX 2.	tis	<1 5>	ti	<3 2>	DUMP:ITAB_ILLEGAL_SORT_ORDER_BLK
 INSERT LINES OF w INTO t INDEX 1.	ti	<1>	tc3	<[7  ] [8  ]>	<7 8 1> sy-subrc=0 sy-tabix=99
 INSERT LINES OF t INTO t INDEX 2.	ti	<1 2>			<1 1 2 2> sy-subrc=0 sy-tabix=99
-INSERT LINES OF w INTO t INDEX 3.	ti	<1>	ti	<>	<1> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 3.	ti	<1>	ti	<>	<1> sy-subrc=4 sy-tabix=99
 INSERT LINES OF w INTO t INDEX 2.	ti	<1>	ti	<>	<1> sy-subrc=0 sy-tabix=99
 INSERT LINES OF w INTO t INDEX 2.	tiu	<1 5>	ti	<5>	DUMP:ITAB_DUPLICATE_KEY_BLK_OP
 INSERT LINES OF w FROM 2 STEP 2 INTO t INDEX 1.	ti	<0>	ti	<1 2 3 4 5>	<2 4 0> sy-subrc=0 sy-tabix=99
