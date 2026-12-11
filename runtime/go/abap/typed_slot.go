@@ -372,8 +372,9 @@ func (t *SlotTableOf[R]) permute(perm []int32) {
 	t.pages = pagedOrderOf(slots)
 }
 
-// NewHashedOf is an empty hashed table whose key is key: the Go value of the key components of a row, which compares
-// as the key does.
+// NewHashedOf is an empty hashed table whose key is key: the Go value of the key components of a row, which must be
+// equal exactly where ABAP takes two keys as equal. For components of type f, decfloat16 and decfloat34 that is open
+// (docs/spec/storage.md, "Open, settled by cells"), and the lowering refuses such keys until it is settled.
 func NewHashedOf[R any, K comparable](key func(*R) K) *SlotTableOf[R] {
 	return &SlotTableOf[R]{hash: &hashKey[R, K]{key: key, slots: map[K]int32{}}, seq: &insertionOrder{}}
 }

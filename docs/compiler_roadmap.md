@@ -359,6 +359,15 @@ and the ABAP compiler.
    key's Go value); `abap.Sort` of either form by the keys copied out; references into a row that follow it
    (`Ref`) and see it deleted. `abap.CheckTyped` checks its invariants. Its tests run it against `abap.TableOf` and a
    model of a hashed table. Not yet chosen by the compiler.
+   The order of the rest, as for every step: the subjects one by one, each specified with its cells and run on the
+   generic path, first kinds and primary keys (`itab_types.tsv`: kinds, keys, moves between kinds and keys,
+   comparisons of tables, `DESCRIBE TABLE`), then `APPEND` and `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY` and
+   `DELETE`, `LOOP AT`, `SORT` and the table functions (the files of [milestone2_plan.md](milestone2_plan.md), "The
+   cells, by file"); only then is the compiler widened: the form chosen per table type, hashed tables compiled on
+   slots. A hashed key of type `f`, `decfloat16` or `decfloat34` stays refused by the lowering until the cells settle
+   whether it compares by value or by representation ([spec/storage.md](spec/storage.md), "Open, settled by cells"):
+   the Go value of `abap.NewHashedOf` decides it either way (a `float64` takes +0 and -0 as one key, a decfloat with
+   its scale may take 1.0 and 1.00 as two).
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run
