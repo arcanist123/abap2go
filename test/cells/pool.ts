@@ -5,10 +5,11 @@ import { tmp, type CellsRun } from "../harness";
 
 /**
  * How many programs of cells are built and run at once, each in a worker thread of its own (test/cells/worker.ts):
- * CELLS_JOBS, else 8 at most. A build takes about a gigabyte and every core go build gets, so more is not always
- * faster; on a machine that is unstable under load, set it lower.
+ * CELLS_JOBS, else 32 on a machine of 64 cores or more and 8 at most on any other. A build takes about a gigabyte and
+ * every core go build gets, so more is not always faster; on a machine that is unstable under load, set it lower.
  */
-export const JOBS = Number(process.env.CELLS_JOBS) || Math.min(8, Math.max(1, os.availableParallelism() - 1));
+const CORES = os.availableParallelism();
+export const JOBS = Number(process.env.CELLS_JOBS) || (CORES >= 64 ? 32 : Math.min(8, Math.max(1, CORES - 1)));
 
 interface Job {
   source: string;
