@@ -232,6 +232,18 @@ for (const [name, source, refused] of [
     "TYPES u TYPE srt.", "TYPES END OF ty.", "DATA x TYPE ty.", "DATA y TYPE ty.", "DATA a TYPE tab.", "DATA b TYPE srt.",
     "a = x-t.", "x-t = a.", "y = x.", "b = y-u.", "CLEAR b.", "CLEAR x-u.",
   ].join("\n"), false],
+  ["MOVE-CORRESPONDING of structures and tables", [
+    "REPORT zprobe.", "TYPES: BEGIN OF r1, a TYPE c LENGTH 2, b TYPE i, END OF r1.",
+    "TYPES: BEGIN OF r2, b TYPE c LENGTH 3, c TYPE i, END OF r2.", "TYPES t1 TYPE STANDARD TABLE OF r1 WITH EMPTY KEY.",
+    "TYPES t2 TYPE SORTED TABLE OF r2 WITH UNIQUE KEY b.", "TYPES ts TYPE SORTED TABLE OF r1 WITH UNIQUE KEY a.",
+    "TYPES ti TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "TYPES tstr TYPE STANDARD TABLE OF string WITH EMPTY KEY.",
+    "TYPES: BEGIN OF d1, k TYPE c LENGTH 2, s TYPE r1, t TYPE t1, END OF d1.",
+    "TYPES: BEGIN OF d2, s TYPE r2, t TYPE ts, k TYPE i, END OF d2.", "DATA x TYPE d1.", "DATA y TYPE d2.",
+    "DATA a TYPE t1.", "DATA b TYPE t2.", "DATA c TYPE ti.", "DATA s TYPE tstr.",
+    "MOVE-CORRESPONDING x TO y.", "MOVE-CORRESPONDING x TO y KEEPING TARGET LINES.",
+    "MOVE-CORRESPONDING x TO y EXPANDING NESTED TABLES.", "MOVE-CORRESPONDING a TO b KEEPING TARGET LINES.",
+    "MOVE-CORRESPONDING x-t TO b.", "MOVE-CORRESPONDING c TO s.",
+  ].join("\n"), false],
   ["APPEND, INSERT INTO TABLE and sy-subrc", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
     "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.", "TYPES BEGIN OF ty.",

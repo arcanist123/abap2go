@@ -413,6 +413,16 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! MOVE-CORRESPONDING between tables (docs/spec/corresponding.md, "Internal tables"), statement corresponding, as
+    "! abap.CorrespondingRows: its body, in a function literal of the new row and the source row, assigns the one to
+    "! the other; with the option nonempty only where the source has rows. Statement move_rows, the move of a table
+    "! into one of another kind or key, or with the option keeping its rows added, as abap.MoveRows.
+    CLASS-METHODS corresponding
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
     "! The assignment of row, a Go expression of the Go type of the row, to the work area target, a row of the
     "! sources.
     CLASS-METHODS row_assignment
@@ -1380,6 +1390,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       WHEN `loop`.
         loop_at( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `corresponding` OR `move_rows`.
+        corresponding( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `split_table` OR `concat_lines`.
         " two arguments: the text and the separator of SPLIT, the table and the separator of concat_lines_of( )
         READ TABLE ir-arguments INTO argument INDEX statement-arguments.
@@ -3073,6 +3085,78 @@ CLASS zabap2g_emit IMPLEMENTATION.
     loop( EXPORTING ir = ir head = head before = before start = start after = after sets_index = abap_false
                     body = statement-body
           CHANGING state = state lines = lines ).
+  ENDMETHOD.
+
+  METHOD corresponding.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_source.
+    DATA source_row TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA body TYPE ty_strings.
+    DATA dst TYPE string.
+    DATA src TYPE string.
+    DATA name TYPE string.
+    DATA source_name TYPE string.
+    DATA type TYPE string.
+    DATA source_type TYPE string.
+    DATA initial TYPE string.
+    DATA compare TYPE string VALUE `nil`.
+    DATA unique TYPE string VALUE `false`.
+    DATA keeping TYPE string VALUE `false`.
+    DATA prefix TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-sources INTO target INDEX statement-variable.
+    READ TABLE ir-tables INTO table INDEX target-table.
+    dst = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+    src = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    " the order of the key of a sorted table; a standard table appends
+    IF table-sorted = abap_true.
+      compare = |keyT{ target-table }|.
+      unique = go_bool( table-unique ).
+    ENDIF.
+    IF find( val = statement-options sub = ` keeping` ) >= 0.
+      keeping = `true`.
+    ENDIF.
+    IF statement-kind = `move_rows`.
+      line = |abap.MoveRows({ dst }, { src }, { keeping }, { compare }, { unique })|.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO row INDEX statement-target.
+    READ TABLE ir-sources INTO source_row INDEX statement-index.
+    name = go_name( row ).
+    source_name = go_name( source_row ).
+    type = go_type( row ).
+    source_type = go_type( source_row ).
+    IF row-type = `structure`.
+      initial = |initS{ row-structure }|.
+    ELSE.
+      initial = go_initial( row ).
+      initial = |func() { type } \{ return { initial } \}|.
+    ENDIF.
+    IF find( val = statement-options sub = ` nonempty` ) >= 0.
+      line = |if { src }.Lines() > 0 \{|.
+      APPEND line TO lines.
+      prefix = |\t|.
+    ENDIF.
+    " the new row is a variable of the body, written back when the body ends, also by an exception
+    line = |{ prefix }abap.CorrespondingRows({ dst }, { src }, { keeping }, { initial }, |
+        && |func(row *{ type }, { source_name } { source_type }) \{|.
+    APPEND line TO lines.
+    line = |{ prefix }\t{ name } := *row|.
+    APPEND line TO lines.
+    line = |{ prefix }\tdefer func() \{ *row = { name } \}()|.
+    APPEND line TO lines.
+    block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
+    line = |{ prefix }\t|.
+    add_lines( EXPORTING more = body prefix = line CHANGING lines = lines ).
+    line = |{ prefix }\}, { compare }, { unique })|.
+    APPEND line TO lines.
+    IF prefix IS NOT INITIAL.
+      line = `}`.
+      APPEND line TO lines.
+    ENDIF.
   ENDMETHOD.
 
   METHOD row_assignment.

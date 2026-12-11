@@ -1070,6 +1070,61 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! MOVE-CORRESPONDING source TO target [EXPANDING NESTED TABLES] [KEEPING TARGET LINES] of two structures or two
+    "! tables, each a variable or a component (docs/spec/corresponding.md): the structure form as the moves of the
+    "! components of the same name, the table form as a statement corresponding.
+    CLASS-METHODS corresponding_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! Appends to list the structure form of MOVE-CORRESPONDING value TO target, two structures, rows of the sources:
+    "! for each component of target in its order that value has one of the same name, two structures in turn, two
+    "! tables by corresponding_tables, any other pair as a move. Why it is not compiled, empty when it is. Valid ABAP is
+    "! assumed: a pair that is a syntax error, a table and a component of another kind, gives nothing.
+    CLASS-METHODS corresponding_components
+      IMPORTING target         TYPE i
+                value          TYPE i
+                expanding      TYPE abap_bool
+                keeping        TYPE abap_bool
+                list           TYPE i
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(message) TYPE string.
+
+    "! Appends to list the move of the table component value into the table component target in the structure form:
+    "! with expanding the table form, which leaves target as it is where value has no rows; with keeping the rows of
+    "! value added to those of target, otherwise a move. Why it is not compiled, empty when it is.
+    CLASS-METHODS corresponding_tables
+      IMPORTING target         TYPE i
+                value          TYPE i
+                expanding      TYPE abap_bool
+                keeping        TYPE abap_bool
+                list           TYPE i
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(message) TYPE string.
+
+    "! Appends to list the table form of MOVE-CORRESPONDING value TO target, two tables, rows of the sources: a
+    "! statement corresponding whose body assigns a row of value to a new row of target, nothing where the row types
+    "! have no component name in common. options: keeping, and nonempty where a table value without rows leaves target
+    "! as it is. Why it is not compiled, empty when it is.
+    CLASS-METHODS corresponding_rows
+      IMPORTING target         TYPE i
+                value          TYPE i
+                options        TYPE string
+                list           TYPE i
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(message) TYPE string.
+
+    "! The component at position of the structure base, a row of the sources, as a row of the sources.
+    CLASS-METHODS component_source
+      IMPORTING base      TYPE i
+                component TYPE zabap2g_ir=>ty_component
+                position  TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
     "! CLEAR or FREE target, a variable, a component or a subfield, and CLEAR target WITH val [IN CHARACTER|BYTE MODE].
     CLASS-METHODS clear_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
@@ -2213,6 +2268,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         data( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Move` OR `Compute`.
         move( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `MoveCorresponding`.
+        corresponding_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Add`.
         calculation_statement( EXPORTING dump = dump node = node list = list op = `+` words = ` ADD TO`
                                form = `ADD source TO target`
@@ -7285,6 +7342,331 @@ CLASS zabap2g_lower IMPLEMENTATION.
       message = |{ text }: a row of another type than the row type of the table is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
+  ENDMETHOD.
+
+  METHOD corresponding_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA chain_children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA chain TYPE i.
+    DATA source_node TYPE i.
+    DATA target_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA exact TYPE abap_bool.
+    DATA expanding TYPE abap_bool.
+    DATA keeping TYPE abap_bool.
+    DATA options TYPE string.
+    DATA target_id TYPE i.
+    DATA value_id TYPE i.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        CASE word.
+          WHEN `EXACT`.
+            exact = abap_true.
+          WHEN `EXPANDING`.
+            expanding = abap_true.
+          WHEN `KEEPING`.
+            keeping = abap_true.
+        ENDCASE.
+      ELSEIF row-kind = `Source`.
+        source_node = child.
+      ELSEIF row-kind = `SimpleTarget`.
+        target_node = child.
+      ENDIF.
+    ENDLOOP.
+    IF exact = abap_true.
+      message = |{ text }: MOVE-CORRESPONDING EXACT is not compiled|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    " the operands: the target first, as in a move, then the source, each a variable or a component
+    target_id = target( EXPORTING dump = dump statement = node node = target_node
+                        CHANGING ir = ir context = context ).
+    value_id = -1.
+    chain_children = zabap2g_cst=>children( dump = dump node = source_node ).
+    chain = 0.
+    IF lines( chain_children ) = 1.
+      chain = zabap2g_cst=>direct_child( dump = dump node = source_node level = `expression` kind = `FieldChain` ).
+    ENDIF.
+    IF chain <> 0.
+      chain_children = zabap2g_cst=>children( dump = dump node = chain ).
+      value_id = designator( EXPORTING dump = dump statement = node children = chain_children
+                                       field_kind = `SourceField` whole = abap_true
+                             CHANGING ir = ir context = context ).
+    ENDIF.
+    IF target_id = 0 OR value_id = 0.
+      RETURN.
+    ENDIF.
+    message = |{ text }: only a variable or a component is compiled as an operand of MOVE-CORRESPONDING yet|.
+    IF value_id = -1.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO target_source INDEX target_id.
+    READ TABLE ir-sources INTO value_source INDEX value_id.
+    IF ( target_source-kind <> `variable` AND target_source-kind <> `component` )
+        OR ( value_source-kind <> `variable` AND value_source-kind <> `component` ).
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    " any other pair than two structures or two tables is a syntax error: valid ABAP is assumed
+    message = ``.
+    IF target_source-type = `structure` AND value_source-type = `structure`.
+      message = corresponding_components( EXPORTING target = target_id value = value_id expanding = expanding
+                                                    keeping = keeping list = list
+                                          CHANGING ir = ir ).
+    ELSEIF target_source-type = `table` AND value_source-type = `table`.
+      IF expanding = abap_true.
+        options = ` expanding`.
+      ENDIF.
+      IF keeping = abap_true.
+        options = options && ` keeping`.
+      ENDIF.
+      message = corresponding_rows( EXPORTING target = target_id value = value_id options = options list = list
+                                    CHANGING ir = ir ).
+    ENDIF.
+    IF message IS NOT INITIAL.
+      message = |{ text }: { message }|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD corresponding_components.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA target_component TYPE zabap2g_ir=>ty_source.
+    DATA value_component TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_component.
+    DATA other TYPE zabap2g_ir=>ty_component.
+    DATA targets TYPE zabap2g_ir=>ty_components.
+    DATA values TYPE zabap2g_ir=>ty_components.
+    DATA position TYPE i.
+    DATA other_position TYPE i.
+    DATA found TYPE i.
+    DATA target_id TYPE i.
+    DATA value_id TYPE i.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    message = ``.
+    READ TABLE ir-sources INTO target_source INDEX target.
+    READ TABLE ir-sources INTO value_source INDEX value.
+    LOOP AT ir-components INTO row.
+      IF row-structure = target_source-structure.
+        APPEND row TO targets.
+      ENDIF.
+      IF row-structure = value_source-structure.
+        APPEND row TO values.
+      ENDIF.
+    ENDLOOP.
+    " the components of target in their order, each with the one of value of the same name
+    LOOP AT targets INTO row.
+      position = position + 1.
+      found = 0.
+      other_position = 0.
+      LOOP AT values INTO other.
+        other_position = other_position + 1.
+        IF other-name = row-name.
+          found = other_position.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+      IF found = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE values INTO other INDEX found.
+      target_id = component_source( EXPORTING base = target component = row position = position CHANGING ir = ir ).
+      value_id = component_source( EXPORTING base = value component = other position = found CHANGING ir = ir ).
+      IF row-type = `structure` AND other-type = `structure`.
+        message = corresponding_components( EXPORTING target = target_id value = value_id expanding = expanding
+                                                      keeping = keeping list = list
+                                            CHANGING ir = ir ).
+      ELSEIF row-type = `table` AND other-type = `table`.
+        message = corresponding_tables( EXPORTING target = target_id value = value_id expanding = expanding
+                                                  keeping = keeping list = list
+                                        CHANGING ir = ir ).
+      ELSEIF row-type = `table` OR other-type = `table`.
+        " a table and a component of another kind: a syntax error
+        CONTINUE.
+      ELSEIF row-type = `ref` OR other-type = `ref`.
+        message = `a component of a reference type is not compiled in MOVE-CORRESPONDING yet`.
+      ELSE.
+        IF row-type = `structure` OR other-type = `structure`.
+          READ TABLE ir-sources INTO target_component INDEX target_id.
+          READ TABLE ir-sources INTO value_component INDEX value_id.
+          message = structure_move( ir = ir target = target_component value = value_component ).
+        ENDIF.
+        IF message IS INITIAL.
+          CLEAR statement.
+          statement-kind = `move`.
+          statement-variable = target_id.
+          statement-value = value_id.
+          zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+        ENDIF.
+      ENDIF.
+      IF message IS NOT INITIAL.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD corresponding_tables.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA target_table TYPE zabap2g_ir=>ty_table.
+    DATA value_table TYPE zabap2g_ir=>ty_table.
+    DATA options TYPE string.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    message = ``.
+    IF expanding = abap_true.
+      options = ` nonempty expanding`.
+      IF keeping = abap_true.
+        options = options && ` keeping`.
+      ENDIF.
+      message = corresponding_rows( EXPORTING target = target value = value options = options list = list
+                                    CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO target_source INDEX target.
+    READ TABLE ir-sources INTO value_source INDEX value.
+    statement-variable = target.
+    statement-value = value.
+    IF keeping = abap_false
+        AND compatible_tables( ir = ir a = target_source-table b = value_source-table ) = abap_true.
+      statement-kind = `move`.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    " the rows added, or moved into a table of another kind or key: rows of the same type only, as their Go type
+    READ TABLE ir-tables INTO target_table INDEX target_source-table.
+    READ TABLE ir-tables INTO value_table INDEX value_source-table.
+    IF target_table-row_type <> value_table-row_type OR target_table-row_length <> value_table-row_length
+        OR target_table-row_decimals <> value_table-row_decimals
+        OR target_table-row_structure <> value_table-row_structure.
+      message = `a table of another row type is compiled in MOVE-CORRESPONDING only with EXPANDING NESTED TABLES yet`.
+      RETURN.
+    ENDIF.
+    statement-kind = `move_rows`.
+    IF keeping = abap_true.
+      statement-options = ` keeping`.
+    ENDIF.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD corresponding_rows.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA target_table TYPE zabap2g_ir=>ty_table.
+    DATA value_table TYPE zabap2g_ir=>ty_table.
+    DATA target_row TYPE zabap2g_ir=>ty_source.
+    DATA value_row TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_component.
+    DATA other TYPE zabap2g_ir=>ty_component.
+    DATA shared TYPE abap_bool.
+    DATA expanding TYPE abap_bool.
+    DATA number TYPE i.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA row_move TYPE zabap2g_ir=>ty_statement.
+
+    message = ``.
+    READ TABLE ir-sources INTO target_source INDEX target.
+    READ TABLE ir-sources INTO value_source INDEX value.
+    READ TABLE ir-tables INTO target_table INDEX target_source-table.
+    READ TABLE ir-tables INTO value_table INDEX value_source-table.
+    " nothing where the row types have no component name in common; a row that is no structure counts as one
+    " component of a name all such rows share
+    IF target_table-row_type = `structure` AND value_table-row_type <> `structure`.
+      RETURN.
+    ENDIF.
+    IF target_table-row_type <> `structure` AND value_table-row_type = `structure`.
+      RETURN.
+    ENDIF.
+    IF target_table-row_type = `structure`.
+      shared = abap_false.
+      LOOP AT ir-components INTO row.
+        IF row-structure = target_table-row_structure.
+          LOOP AT ir-components INTO other.
+            IF other-structure = value_table-row_structure AND other-name = row-name.
+              shared = abap_true.
+            ENDIF.
+          ENDLOOP.
+        ENDIF.
+      ENDLOOP.
+      IF shared = abap_false.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    " the new row and the source row, variables of the body of the statement, named as no ABAP name can be
+    number = lines( ir-sources ).
+    target_row-kind = `variable`.
+    target_row-type = target_table-row_type.
+    target_row-length = target_table-row_length.
+    target_row-decimals = target_table-row_decimals.
+    target_row-structure = target_table-row_structure.
+    target_row-name = |%row{ number }|.
+    statement-target = zabap2g_ir=>add_source( EXPORTING source = target_row CHANGING ir = ir ).
+    value_row-kind = `variable`.
+    value_row-type = value_table-row_type.
+    value_row-length = value_table-row_length.
+    value_row-decimals = value_table-row_decimals.
+    value_row-structure = value_table-row_structure.
+    value_row-name = |%source{ number }|.
+    statement-index = zabap2g_ir=>add_source( EXPORTING source = value_row CHANGING ir = ir ).
+    statement-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    IF target_row-type = `structure`.
+      " the rows take the components of the same name, EXPANDING NESTED TABLES passed on, KEEPING TARGET LINES not
+      expanding = abap_false.
+      IF find( val = options sub = ` expanding` ) >= 0.
+        expanding = abap_true.
+      ENDIF.
+      message = corresponding_components( EXPORTING target = statement-target value = statement-index
+                                                    expanding = expanding keeping = abap_false
+                                                    list = statement-body
+                                          CHANGING ir = ir ).
+      IF message IS NOT INITIAL.
+        RETURN.
+      ENDIF.
+    ELSE.
+      " rows that are no structures are moved; tables of tables are not compiled yet
+      row_move-kind = `move`.
+      row_move-variable = statement-target.
+      row_move-value = statement-index.
+      zabap2g_ir=>append_statement( EXPORTING list = statement-body statement = row_move CHANGING ir = ir ).
+    ENDIF.
+    statement-kind = `corresponding`.
+    statement-variable = target.
+    statement-value = value.
+    statement-options = options.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD component_source.
+    DATA base_source TYPE zabap2g_ir=>ty_source.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    READ TABLE ir-sources INTO base_source INDEX base.
+    source-kind = `component`.
+    source-type = component-type.
+    source-table = component-table.
+    source-structure = component-nested.
+    source-length = component-length.
+    source-decimals = component-decimals.
+    source-name = |{ base_source-name }-{ component-name }|.
+    source-base = base.
+    source-component = position.
+    source-reference = base_source-reference.
+    id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD clear_statement.
