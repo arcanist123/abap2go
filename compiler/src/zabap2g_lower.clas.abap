@@ -1246,14 +1246,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 value          TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(message) TYPE string.
 
-    "! Whether a Source is the name of a structure variable, perhaps in parentheses.
+    "! Whether a Source names a structure, perhaps in parentheses: a structure variable, or a chain of component
+    "! names from a structure variable whose last is a structured component or a group.
     CLASS-METHODS names_structure
       IMPORTING dump             TYPE zabap2g_dump=>ty_dump
                 node             TYPE i
       RETURNING VALUE(structure) TYPE abap_bool.
 
-    "! The structure variable a Source names, as the source of a move into the elementary data object target; 0 with
-    "! a finding at the statement when structure_move does not allow the move.
+    "! The structure a Source names (names_structure), as the source of a move into the elementary data object
+    "! target; 0 with a finding at the statement when structure_move does not allow the move.
     CLASS-METHODS structure_source
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -5445,20 +5446,82 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA token TYPE zabap2g_dump=>ty_token.
     DATA definition TYPE zabap2g_dump=>ty_definition.
     DATA type TYPE zabap2g_dump=>ty_type.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA chain TYPE i.
+    DATA child TYPE i.
+    DATA dash TYPE i.
+    DATA name_node TYPE i.
+    DATA name_row TYPE zabap2g_dump=>ty_node.
+    DATA names TYPE ty_strings.
+    DATA name TYPE string.
+    DATA dash_text TYPE string.
+    DATA from TYPE i.
+    DATA next TYPE i.
+    DATA type_id TYPE i.
+    DATA component TYPE zabap2g_dump=>ty_component.
+    DATA found TYPE abap_bool.
 
     structure = abap_false.
     inner = unparenthesized( dump = dump node = node ).
     text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
-    IF is_simple_name( text ) = abap_false.
-      RETURN.
-    ENDIF.
     READ TABLE dump-nodes INTO row INDEX inner.
+    IF is_simple_name( text ) = abap_false.
+      " name-component-...: names only, no subfield, no dereference
+      children = zabap2g_cst=>children( dump = dump node = inner ).
+      IF lines( children ) <> 1.
+        RETURN.
+      ENDIF.
+      chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+      IF chain = 0.
+        RETURN.
+      ENDIF.
+      children = zabap2g_cst=>children( dump = dump node = chain ).
+      READ TABLE children INTO child INDEX 1.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level <> `expression` OR row-kind <> `SourceField` OR lines( children ) < 3.
+        RETURN.
+      ENDIF.
+      from = 2.
+      WHILE from < lines( children ).
+        READ TABLE children INTO dash INDEX from.
+        next = from + 1.
+        READ TABLE children INTO name_node INDEX next.
+        READ TABLE dump-nodes INTO name_row INDEX name_node.
+        dash_text = zabap2g_cst=>concat_tokens( dump = dump node = dash ).
+        IF dash_text <> `-`
+            OR name_row-level <> `expression` OR name_row-kind <> `ComponentName`.
+          RETURN.
+        ENDIF.
+        name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
+        name = to_lower( name ).
+        APPEND name TO names.
+        from = from + 2.
+      ENDWHILE.
+      IF from <= lines( children ).
+        RETURN.
+      ENDIF.
+    ENDIF.
     READ TABLE dump-tokens INTO token INDEX row-first.
     IF token-definition = 0.
       RETURN.
     ENDIF.
     READ TABLE dump-definitions INTO definition INDEX token-definition.
-    READ TABLE dump-types INTO type INDEX definition-type.
+    type_id = definition-type.
+    " each name a component or a group of the structure before it; a group has the type of the structure it views
+    LOOP AT names INTO name.
+      found = abap_false.
+      LOOP AT dump-components INTO component.
+        IF component-structure = type_id AND component-name = name.
+          found = abap_true.
+          type_id = component-type.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+      IF found = abap_false.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    READ TABLE dump-types INTO type INDEX type_id.
     IF type-kind = `structure`.
       structure = abap_true.
     ENDIF.
@@ -5467,15 +5530,31 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD structure_source.
     DATA inner TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
+    DATA chain TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
     DATA value TYPE zabap2g_ir=>ty_source.
     DATA reason TYPE string.
     DATA text TYPE string.
     DATA message TYPE string.
 
     inner = unparenthesized( dump = dump node = node ).
+    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
     READ TABLE dump-nodes INTO row INDEX inner.
-    id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
-                      CHANGING ir = ir context = context ).
+    IF is_simple_name( text ) = abap_true.
+      id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
+                        CHANGING ir = ir context = context ).
+    ELSE.
+      " a structured component or a group (names_structure)
+      chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+      children = zabap2g_cst=>children( dump = dump node = chain ).
+      id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
+                                 whole = abap_true
+                       CHANGING ir = ir context = context ).
+      IF id = -1.
+        message = |{ text } names no structure|.
+        internal_error( dump = dump node = statement message = message ).
+      ENDIF.
+    ENDIF.
     IF id = 0.
       RETURN.
     ENDIF.
@@ -5483,7 +5562,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     reason = structure_move( ir = ir target = target value = value ).
     IF reason IS NOT INITIAL.
       id = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
       message = |{ text }: { reason }|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
