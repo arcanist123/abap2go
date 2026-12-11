@@ -1,0 +1,156 @@
+# APPEND and INSERT into internal tables, see docs/spec/table_statements.md. Columns: the statement; the type of t,
+# its value; the type of w, its value (empty where the statement has no w); the expected result.
+# Types and values in the notation of itab_types.tsv: the elementary types of conversion.tsv and the types the #type
+# lines declare (a structure as {component:type ...}; a table as <kind key row> or <kind key row size:n>), a c holding
+# exactly the characters given, a table as <row row ...> in the order the table holds its rows.
+# Expected: t afterwards, then sy-subrc and sy-tabix, both 99 before the statement; EXC:<class>,<t> for an exception
+# and the value t is left with; DUMP:<runtime error> where the program ends; SYNTAX for a statement that is a syntax
+# error.
+#type r {k:c3 n:i}
+#type ti <std empty i>
+#type tid <std default i>
+#type tis <sorted nonunique:table_line i>
+#type tiu <sorted unique:table_line i>
+#type tih <hashed unique:table_line i>
+#type tc3 <std empty c3>
+#type ts <std empty string>
+#type tp <std empty p4.1>
+#type tr <std empty r>
+#type trd <std default r>
+#type trs <sorted nonunique:k r>
+#type tru <sorted unique:k r>
+#type trh <hashed unique:k r>
+#type tr3 <std empty r size:3>
+#type tt <std empty ti>
+APPEND w TO t.	ti	<>	i	5	<5> sy-subrc=99 sy-tabix=1
+APPEND w TO t.	ti	<1 2>	i	5	<1 2 5> sy-subrc=99 sy-tabix=3
+APPEND w TO t.	tid	<1 2>	i	2	<1 2 2> sy-subrc=99 sy-tabix=3
+APPEND w TO t.	tis	<1 3>	i	5	<1 3 5> sy-subrc=99 sy-tabix=3
+APPEND w TO t.	tis	<1 3>	i	3	<1 3 3> sy-subrc=99 sy-tabix=3
+APPEND w TO t.	tis	<1 3>	i	2	DUMP:ITAB_ILLEGAL_SORT_ORDER
+APPEND w TO t.	tiu	<1 3>	i	3	DUMP:ITAB_DUPLICATE_KEY_IDX_OP
+APPEND w TO t.	tiu	<1 3>	i	5	<1 3 5> sy-subrc=99 sy-tabix=3
+APPEND w TO t.	tiu	<>	i	5	<5> sy-subrc=99 sy-tabix=1
+APPEND w TO t.	tih	<1>	i	5	SYNTAX
+APPEND w TO t.	trs	<{[a  ] 1} {[c  ] 2}>	r	{[c  ] 0}	<{[a  ] 1} {[c  ] 2} {[c  ] 0}> sy-subrc=99 sy-tabix=3
+APPEND w TO t.	tru	<{[a  ] 1} {[c  ] 2}>	r	{[c  ] 0}	DUMP:ITAB_DUPLICATE_KEY_IDX_OP
+APPEND w TO t.	tru	<{[a  ] 1} {[c  ] 2}>	r	{[b  ] 9}	DUMP:ITAB_ILLEGAL_SORT_ORDER
+APPEND w TO t.	ti	<1>	c3	[12 ]	<1 12> sy-subrc=99 sy-tabix=2
+APPEND w TO t.	ti	<1>	c3	[ab ]	DUMP:CONVT_NO_NUMBER
+APPEND w TO t.	tc3	<>	string	[abcdef]	<[abc]> sy-subrc=99 sy-tabix=1
+APPEND w TO t.	ti	<>	p4.1	2.5	<3> sy-subrc=99 sy-tabix=1
+APPEND w TO t.	tr	<>	c3	[ab ]	<{[ab ] 0}> sy-subrc=99 sy-tabix=1
+APPEND w TO t.	tis	<1 5>	c3	[7  ]	<1 5 7> sy-subrc=99 sy-tabix=3
+APPEND w TO t.	tis	<1 5>	c3	[3  ]	DUMP:ITAB_ILLEGAL_SORT_ORDER
+APPEND 7 / 2 TO t.	ti	<>			<4> sy-subrc=99 sy-tabix=1
+APPEND 7 / 2 TO t.	tp	<>			<3.5> sy-subrc=99 sy-tabix=1
+APPEND 2147483647 + 1 TO t.	ti	<1>			EXC:CX_SY_ARITHMETIC_OVERFLOW,<1>
+APPEND `ab` && `cd` TO t.	tc3	<>			<[abc]> sy-subrc=99 sy-tabix=1
+APPEND 'x ' TO t.	ts	<>			<[x]> sy-subrc=99 sy-tabix=1
+APPEND w TO t.	tt	<>	ti	<1 2>	<<1 2>> sy-subrc=99 sy-tabix=1
+APPEND INITIAL LINE TO t.	ti	<1 2>			<1 2 0> sy-subrc=99 sy-tabix=3
+APPEND INITIAL LINE TO t.	tr	<{[a  ] 1}>			<{[a  ] 1} {[   ] 0}> sy-subrc=99 sy-tabix=2
+APPEND INITIAL LINE TO t.	tis	<1 2>			DUMP:ITAB_ILLEGAL_SORT_ORDER
+APPEND INITIAL LINE TO t.	tis	<>			<0> sy-subrc=99 sy-tabix=1
+APPEND INITIAL LINE TO t.	tis	<-2 0>			<-2 0 0> sy-subrc=99 sy-tabix=3
+APPEND INITIAL LINE TO t.	tiu	<-2 0>			DUMP:ITAB_DUPLICATE_KEY_IDX_OP
+APPEND INITIAL LINE TO t.	tih	<>			SYNTAX
+APPEND LINES OF w TO t.	ti	<1>	ti	<2 3>	<1 2 3> sy-subrc=99 sy-tabix=3
+APPEND LINES OF w TO t.	ti	<1>	ti	<>	<1> sy-subrc=99 sy-tabix=1
+APPEND LINES OF w TO t.	ti	<>	tis	<1 2>	<1 2> sy-subrc=99 sy-tabix=2
+APPEND LINES OF w TO t.	ti	<1>	tih	<3 1 2>	<1 3 1 2> sy-subrc=99 sy-tabix=4
+APPEND LINES OF w TO t.	ti	<1>	tc3	<[7  ] [8  ]>	<1 7 8> sy-subrc=99 sy-tabix=3
+APPEND LINES OF w TO t.	ti	<1>	tc3	<[7  ] [x  ]>	DUMP:CONVT_NO_NUMBER
+APPEND LINES OF w TO t.	tis	<1 2>	ti	<2 3>	<1 2 2 3> sy-subrc=99 sy-tabix=4
+APPEND LINES OF w TO t.	tis	<1 2>	ti	<3 2>	DUMP:ITAB_ILLEGAL_SORT_ORDER_BLK
+APPEND LINES OF w TO t.	tiu	<1 2>	ti	<2 3>	DUMP:ITAB_DUPLICATE_KEY_BLK_OP
+APPEND LINES OF w TO t.	tiu	<1 2>	ti	<3 3>	DUMP:ITAB_DUPLICATE_KEY_BLK_OP
+APPEND LINES OF w TO t.	tih	<1>	ti	<2>	SYNTAX
+APPEND LINES OF t TO t.	ti	<1 2>			<1 2 1 2> sy-subrc=99 sy-tabix=4
+APPEND LINES OF w FROM 2 TO t.	ti	<>	ti	<1 2 3>	<2 3> sy-subrc=99 sy-tabix=2
+APPEND LINES OF w FROM 0 TO t.	ti	<>	ti	<1 2 3>	DUMP:TABLE_INVALID_INDEX
+APPEND LINES OF w FROM 4 TO t.	ti	<>	ti	<1 2 3>	<> sy-subrc=99 sy-tabix=0
+APPEND LINES OF w TO 2 TO t.	ti	<>	ti	<1 2 3>	<1 2> sy-subrc=99 sy-tabix=2
+APPEND LINES OF w TO 0 TO t.	ti	<>	ti	<1 2 3>	DUMP:TABLE_INVALID_INDEX
+APPEND LINES OF w TO 5 TO t.	ti	<>	ti	<1 2 3>	<1 2 3> sy-subrc=99 sy-tabix=3
+APPEND LINES OF w FROM 3 TO 2 TO t.	ti	<>	ti	<1 2 3>	<> sy-subrc=99 sy-tabix=0
+APPEND LINES OF w STEP 2 TO t.	ti	<>	ti	<1 2 3>	<1 3> sy-subrc=99 sy-tabix=2
+APPEND LINES OF w FROM 2 TO 5 STEP 2 TO t.	ti	<>	ti	<1 2 3 4 5>	<2 4> sy-subrc=99 sy-tabix=2
+APPEND LINES OF w STEP 9 TO t.	ti	<>	ti	<1 2 3>	<1> sy-subrc=99 sy-tabix=1
+APPEND LINES OF w STEP -1 TO t.	ti	<>	ti	<1 2 3>	SYNTAX
+APPEND LINES OF w STEP 0 TO t.	ti	<>	ti	<1 2 3>	SYNTAX
+APPEND LINES OF w FROM -5 TO 1 TO t.	ti	<>	ti	<1 2 3>	DUMP:TABLE_INVALID_INDEX
+APPEND w TO t SORTED BY n.	tr3	<>	r	{[a  ] 5}	<{[a  ] 5}> sy-subrc=0 sy-tabix=1
+APPEND w TO t SORTED BY n.	tr3	<{[a  ] 9} {[b  ] 5}>	r	{[c  ] 7}	<{[a  ] 9} {[c  ] 7} {[b  ] 5}> sy-subrc=0 sy-tabix=2
+APPEND w TO t SORTED BY n.	tr3	<{[a  ] 9} {[b  ] 7} {[c  ] 5}>	r	{[d  ] 8}	<{[a  ] 9} {[d  ] 8} {[b  ] 7}> sy-subrc=0 sy-tabix=2
+APPEND w TO t SORTED BY n.	tr3	<{[a  ] 9} {[b  ] 7} {[c  ] 5}>	r	{[d  ] 1}	<{[a  ] 9} {[b  ] 7} {[c  ] 5}> sy-subrc=0 sy-tabix=0
+APPEND w TO t SORTED BY n.	tr3	<{[a  ] 9} {[b  ] 7}>	r	{[d  ] 7}	<{[a  ] 9} {[b  ] 7} {[d  ] 7}> sy-subrc=0 sy-tabix=3
+APPEND w TO t SORTED BY n.	tr3	<{[a  ] 5}>	r	{[d  ] 9}	<{[d  ] 9} {[a  ] 5}> sy-subrc=0 sy-tabix=1
+APPEND w TO t SORTED BY n.	tr	<{[a  ] 5}>	r	{[d  ] 9}	<{[a  ] 5}> sy-subrc=0 sy-tabix=0
+APPEND w TO t SORTED BY n.	tr3	<{[a  ] 1} {[b  ] 9}>	r	{[c  ] 5}	<{[a  ] 1} {[b  ] 9} {[c  ] 5}> sy-subrc=0 sy-tabix=3
+APPEND w TO t SORTED BY n.	tr3	<{[a  ] 9} {[b  ] 7} {[c  ] 5} {[d  ] 3}>	r	{[e  ] 8}	<{[a  ] 9} {[e  ] 8} {[b  ] 7} {[c  ] 5}> sy-subrc=0 sy-tabix=2
+APPEND w TO t SORTED BY k.	trs	<{[a  ] 1}>	r	{[b  ] 2}	SYNTAX
+INSERT w INTO TABLE t.	ti	<1 2>	i	0	<1 2 0> sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	tid	<1 2>	i	1	<1 2 1> sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	tih	<3 1>	i	2	<3 1 2> sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	tih	<3 1>	i	1	<3 1> sy-subrc=4 sy-tabix=99
+INSERT w INTO TABLE t.	trh	<{[a  ] 1} {[b  ] 2}>	r	{[a  ] 9}	<{[a  ] 1} {[b  ] 2}> sy-subrc=4 sy-tabix=99
+INSERT w INTO TABLE t.	trh	<{[b  ] 1} {[a  ] 2}>	r	{[c  ] 0}	<{[b  ] 1} {[a  ] 2} {[c  ] 0}> sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	trd	<{[b  ] 1} {[a  ] 2}>	r	{[b  ] 1}	<{[b  ] 1} {[a  ] 2} {[b  ] 1}> sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	ti	<1>	c3	[5  ]	SYNTAX
+INSERT 5 INTO TABLE t.	ti	<1>			<1 5> sy-subrc=0 sy-tabix=99
+INSERT 'ab' INTO TABLE t.	tc3	<>			SYNTAX
+INSERT 'abc' INTO TABLE t.	tc3	<>			<[abc]> sy-subrc=0 sy-tabix=99
+INSERT `x` INTO TABLE t.	tc3	<>			SYNTAX
+INSERT CONV #( w ) INTO TABLE t.	tis	<1 5>	c3	[3  ]	<1 3 5> sy-subrc=0 sy-tabix=99
+INSERT 7 / 2 INTO TABLE t.	ti	<>			<4> sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	tt	<<1>>	ti	<2>	<<1> <2>> sy-subrc=0 sy-tabix=99
+INSERT INITIAL LINE INTO TABLE t.	tis	<-1 1>			<-1 0 1> sy-subrc=0 sy-tabix=99
+INSERT INITIAL LINE INTO TABLE t.	tiu	<0 1>			<0 1> sy-subrc=4 sy-tabix=99
+INSERT INITIAL LINE INTO TABLE t.	tih	<5>			<5 0> sy-subrc=0 sy-tabix=99
+INSERT INITIAL LINE INTO TABLE t.	tih	<0 5>			<0 5> sy-subrc=4 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	ti	<1>	ti	<3 2>	<1 3 2> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	tis	<1 4>	ti	<3 2 5>	<1 2 3 4 5> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	trs	<{[a  ] 1} {[b  ] 2}>	tr	<{[b  ] 3} {[a  ] 4} {[b  ] 5}>	<{[a  ] 4} {[a  ] 1} {[b  ] 3} {[b  ] 5} {[b  ] 2}> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	tiu	<1 4>	ti	<3 2>	<1 2 3 4> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	tiu	<1 4>	ti	<3 4>	DUMP:ITAB_DUPLICATE_KEY
+INSERT LINES OF w INTO TABLE t.	tih	<1>	ti	<3 3>	DUMP:ITAB_DUPLICATE_KEY
+INSERT LINES OF w INTO TABLE t.	tih	<1>	ti	<3 2>	<1 3 2> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	ti	<1>	tc3	<[2  ]>	<1 2> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w FROM 2 TO 3 INTO TABLE t.	tis	<>	ti	<5 4 3 2>	<3 4> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	tis	<1>	ti	<>	<1> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	tiu	<1>	ti	<>	<1> sy-subrc=0 sy-tabix=99
+INSERT LINES OF t INTO TABLE t.	tis	<1 2>			<1 1 2 2> sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 1.	ti	<1 2>	i	9	<9 1 2> sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 2.	ti	<1 2>	i	9	<1 9 2> sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 3.	ti	<1 2>	i	9	<1 2 9> sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 4.	ti	<1 2>	i	9	<1 2> sy-subrc=4 sy-tabix=99
+INSERT w INTO t INDEX 0.	ti	<1 2>	i	9	DUMP:TABLE_INVALID_INDEX
+INSERT w INTO t INDEX -1.	ti	<1 2>	i	9	DUMP:TABLE_INVALID_INDEX
+INSERT w INTO t INDEX 1.	ti	<>	i	9	<9> sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 1.	ti	<1>	c3	[7  ]	<7 1> sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 1.	ti	<1>	c3	[x  ]	DUMP:CONVT_NO_NUMBER
+INSERT w INTO t INDEX 2.	tis	<1 5>	i	3	<1 3 5> sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 1.	tis	<1 5>	i	3	DUMP:ITAB_ILLEGAL_SORT_ORDER
+INSERT w INTO t INDEX 2.	tis	<1 5>	i	5	<1 5 5> sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 2.	tiu	<1 5>	i	5	DUMP:ITAB_DUPLICATE_KEY_IDX_OP
+INSERT w INTO t INDEX 4.	tiu	<1 5>	i	9	<1 5> sy-subrc=4 sy-tabix=99
+INSERT w INTO t INDEX 4.	tiu	<1 5>	i	5	<1 5> sy-subrc=4 sy-tabix=99
+INSERT w INTO t INDEX 1.	tih	<1>	i	9	SYNTAX
+INSERT INITIAL LINE INTO t INDEX 2.	tr	<{[a  ] 1} {[b  ] 2}>			<{[a  ] 1} {[   ] 0} {[b  ] 2}> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 2.	ti	<1 2>	ti	<7 8>	<1 7 8 2> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 4.	ti	<1 2>	ti	<7 8>	<1 2> sy-subrc=4 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 0.	ti	<1 2>	ti	<7 8>	DUMP:TABLE_INVALID_INDEX
+INSERT LINES OF w INTO t INDEX 2.	tis	<1 5>	ti	<2 3>	<1 2 3 5> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 2.	tis	<1 5>	ti	<3 2>	DUMP:ITAB_ILLEGAL_SORT_ORDER_BLK
+INSERT LINES OF w INTO t INDEX 1.	ti	<1>	tc3	<[7  ] [8  ]>	<7 8 1> sy-subrc=0 sy-tabix=99
+INSERT LINES OF t INTO t INDEX 2.	ti	<1 2>			<1 1 2 2> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 3.	ti	<1>	ti	<>	<1> sy-subrc=4 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 2.	ti	<1>	ti	<>	<1> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 2.	tiu	<1 5>	ti	<5>	DUMP:ITAB_DUPLICATE_KEY_BLK_OP
+INSERT LINES OF w FROM 2 STEP 2 INTO t INDEX 1.	ti	<0>	ti	<1 2 3 4 5>	<2 4 0> sy-subrc=0 sy-tabix=99
+APPEND w TO t.	tp	<>	i	99999	<99999.0> sy-subrc=99 sy-tabix=1
+APPEND w TO t.	ti	<>	string	[99999999999]	DUMP:CONVT_OVERFLOW
+APPEND LINES OF w STEP 1 - 2 TO t.	ti	<>	ti	<1 2 3>	DUMP:ITAB_ILLEGAL_STEP_SIZE
+APPEND LINES OF w STEP 1 - 1 TO t.	ti	<>	ti	<1 2 3>	DUMP:ITAB_ILLEGAL_STEP_SIZE
+APPEND w TO t.	tp	<>	i	9999999	DUMP:BCD_FIELD_OVERFLOW

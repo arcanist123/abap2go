@@ -415,11 +415,23 @@ func TableAppend(t *Table, row any) {
 	t.insertRow(len(t.rows), copyValue(row))
 }
 
-// TableInsert is INSERT row INTO TABLE t, for a sorted table of type typ: a copy of row where its key belongs, in front of
-// the rows with the same key. With a unique key and a row of the same key in t nothing is inserted. It returns
-// sy-subrc: 4 where nothing was inserted, 0 otherwise.
+// TableInsert is INSERT row INTO TABLE t, t of type typ: a copy of row as the last row of a standard table, whatever its
+// key; in a sorted table where its key belongs, in front of the rows with the same key; at the end of the order of a
+// hashed table. With a unique key and a row of the same key in t nothing is inserted. It returns sy-subrc: 4 where
+// nothing was inserted, 0 otherwise.
 func TableInsert(typ Type, t *Table, row any) int32 {
 	tt := typ.Table
+	switch tt.Kind {
+	case KindStandard:
+		t.insertRow(len(t.rows), copyValue(row))
+		return 0
+	case KindHashed:
+		if _, ok := t.hash[encodeKey(tt.Row, tt.Primary, row)]; ok {
+			return 4
+		}
+		t.insertRow(len(t.rows), copyValue(row))
+		return 0
+	}
 	at := lowerBound(tt, t, row)
 	if tt.Primary.Unique && at < len(t.rows) && compareRows(tt.Row, tt.Primary, t.rows[at].Value, row) == 0 {
 		return 4

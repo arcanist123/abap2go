@@ -837,6 +837,9 @@ from the program.
       the base.
     - `INSERT LINES OF` into a sorted table with a non-unique key, and assigning a standard table to one: the order
       the documentation describes (above).
+    - `INSERT LINES OF jtab INTO itab INDEX idx` with an `idx` greater than the number of rows plus one sets
+      `sy-subrc` to 4, as the documentation's table of `sy-subrc` says, also where `jtab` has no rows (2026-12-11,
+      [spec/table_statements.md](spec/table_statements.md)).
     - `DECIMALS` below 0 on an `f` and on a decimal floating point number is handled like 0, for every value; a
       decimal floating point number has no other limit on `dec` (2147483647 included).
     - `DECIMALS` on an `f` gives the decimal places of the scientific notation, and a value above 16 is handled

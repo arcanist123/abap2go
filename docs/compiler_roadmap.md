@@ -375,6 +375,13 @@ and the ABAP compiler.
    `decfloat34` compares by value (1.0 and 1.00 are one key, 0 and -0 too); one of `f` stays open. The type notation
    of the cells takes `INITIAL SIZE` (`size:n`). Not compiled yet: the end-to-end runner (`itabTypes` in
    `test/cells/tables.ts`) joins the tables run end to end when the compiler compiles these statements.
+   `APPEND` and `INSERT` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md)) with their
+   132 cells in `itab_insert.tsv`: a work area, an expression, `INITIAL LINE` and `LINES OF` with `FROM`, `TO` and
+   `STEP`, `APPEND … SORTED BY`, `INSERT` by the key into every kind and by the line number, the runtime errors of
+   order, duplicates, indexes and conversions, `sy-subrc` and `sy-tabix`; run on the generic path
+   (`runtime/go/abap/table_insert.go`), every valid cell but the five with an expression as the work area passing.
+   Not compiled yet: the end-to-end runner (`itabInsert` in `test/cells/tables.ts`) joins the tables run end to end
+   with the compiler. Next: `COLLECT`.
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run
