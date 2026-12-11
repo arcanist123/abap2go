@@ -24,6 +24,7 @@ the cases they leave open follow from the neighbouring cases.
 | [`itab.tsv`](../../runtime/go/abap/testdata/itab.tsv) | 413 | every statement and function above on standard tables of a structure and of `string` and on sorted tables with unique and non-unique keys of `string`, of `i` and of both: the first, a middle and the last row, an empty table, positions 0, -1, one beyond the last row and the extremes of `i`, keys that differ only in case or in a blank, duplicates, the work area after a miss, rows appended inside a loop, nested loops, and `SPLIT` and `concat_lines_of( )` with separators of one and two characters, empty, absent, at the start and the end |
 
 | [`itab_types.tsv`](../../runtime/go/abap/testdata/itab_types.tsv) | 87 | the table kinds and keys of step 4 of milestone 2: moves between standard, sorted and hashed tables with empty, default, explicit and `table_line` keys, rows that are converted, duplicates, conversion errors and tables of tables ([conversion.md](conversion.md), "Internal tables"); comparisons of tables ([comparison.md](comparison.md), "Internal tables"); `IS INITIAL`; `DESCRIBE TABLE` (below) |
+| [`itab_insert.tsv`](../../runtime/go/abap/testdata/itab_insert.tsv) | 132 | `APPEND` and `INSERT` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
 
 The header of each file gives its notation. These are the cells of step 3 of the self-hosted compiler
 ([compiler_history.md](../compiler_history.md)). Every cell of both files runs on the generic path
@@ -65,6 +66,9 @@ order, whatever `t` held before. The copy is independent: `APPEND`, `INSERT`, `M
 of them leave the other as it was. `t = t` changes nothing. `CLEAR t` leaves no row.
 
 **`lines( t )`** is the number of rows, 0 for an empty table.
+
+The rest of `APPEND` and `INSERT` (sorted and hashed tables, `INITIAL LINE`, `LINES OF`, `INDEX`, `SORTED BY`,
+conversions of the work area, `sy-tabix`) is in [table_statements.md](table_statements.md).
 
 **`APPEND wa TO t`** (standard tables) adds a copy of `wa` as the last row; `wa` is unchanged and a later change of
 `wa` does not reach the row. `wa` may be a row read from `t` before.
