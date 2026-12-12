@@ -25,9 +25,10 @@ single row and ends the program for a block; that comes with the secondary keys.
 | [`itab_functions.tsv`](../../runtime/go/abap/testdata/itab_functions.tsv) | 203 | `lines( )` of every kind, an empty table, a table of tables, a constructor expression and in a calculation; `line_exists( )` by a line number (0, -1, beyond the last row, an expression, a text, `KEY primary_key INDEX`), by a free key, by `KEY primary_key` and by `TABLE KEY primary_key`, with and without `COMPONENTS`; `line_index( )` by the same keys; on standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key of one and of two components and hashed tables: the first, a middle and the last row, an empty table, duplicates, keys that differ in case or in a trailing blank, operands converted to the component (also to `decfloat34`, `f` and from a structure) and their errors on tables with and without rows, arithmetic expressions and their exceptions, components of nested structures and subfields, free keys that give the primary key, a part of it and more, `NOT`, `AND` and `OR`; the syntax errors of the forms, and `sy-subrc` and `sy-tabix` afterwards |
 
 The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`,
-`itab_read_test.go`, `itab_change_test.go`, `itab_loop_test.go`, `itab_sort_test.go`, `itab_functions_test.go`); end to
-end they wait for the compiler to compile these statements and functions (`test/cells/tables.ts`, `itabInsert`,
-`itabCollect`, `itabRead`, `itabChange`, `itabLoop`, `itabSort`, `itabFunctions`).
+`itab_read_test.go`, `itab_change_test.go`, `itab_loop_test.go`, `itab_sort_test.go`, `itab_functions_test.go`). End to
+end (`test/cells/tables.ts`) the cells of `APPEND` and `INSERT` run (`itabInsert`); the others wait for the compiler to
+compile their statements and functions (`itabCollect`, `itabRead`, `itabChange`, `itabLoop`, `itabSort`,
+`itabFunctions`). In compiled code the statements are the functions of `runtime/go/abap/typed_insert.go`.
 
 ## The rows of a statement
 

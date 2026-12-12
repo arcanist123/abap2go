@@ -380,8 +380,7 @@ and the ABAP compiler.
    `STEP`, `APPEND … SORTED BY`, `INSERT` by the key into every kind and by the line number, the runtime errors of
    order, duplicates, indexes and conversions, `sy-subrc` and `sy-tabix`; run on the generic path
    (`runtime/go/abap/table_insert.go`), every valid cell but the five with an expression as the work area passing.
-   Not compiled yet: the end-to-end runner (`itabInsert` in `test/cells/tables.ts`) joins the tables run end to end
-   with the compiler.
+   Compiled 2026-12-12, see below.
    `COLLECT` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "COLLECT") with its 85
    cells in `itab_collect.tsv`: every kind and key, the first row of a key, sums in every numeric type, the overflow
    and what the row holds after it, `sy-subrc` and `sy-tabix`; run on the generic path
@@ -439,8 +438,19 @@ and the ABAP compiler.
    of table types) and of structures with table components, also of the same shape with tables of other kinds,
    `IS INITIAL` of a table, `DESCRIBE TABLE` with its `INITIAL SIZE` read from the declaration, and `sy-tabix`,
    `sy-tfill` and `sy-tleng` as operands. All 83 valid cells of `itab_types.tsv` run end to end, and the 12 cells of
-   `move_corresponding.tsv` that waited for these table types (70 of 70). Next: `APPEND` and `INSERT` in all their
-   forms (`itab_insert.tsv`), which needs `sy-subrc` and `sy-tabix` as targets.
+   `move_corresponding.tsv` that waited for these table types (70 of 70).
+   `APPEND` and `INSERT` compiled (2026-12-12): every form of `itab_insert.tsv`, a work area, an expression,
+   `INITIAL LINE` and `LINES OF` with `FROM`, `TO` and `STEP`, into standard, sorted and hashed tables, `APPEND …
+   SORTED BY` with the `INITIAL SIZE` read from the declaration, and `INSERT` by the key and at a line number, the
+   position checked before the rows are taken. A work area or an expression that is not a data object of the Go type of
+   the row is moved into a new row first, the move of `move` and `calculate`; a conversion of a data object, also of
+   the rows of `LINES OF`, ends the program where it raises an exception (`abap.StatementConvert`). The statements are
+   the functions of `runtime/go/abap/typed_insert.go`, on both forms of a table (`abap.Tab`). `sy-subrc` and `sy-tabix`
+   compile as targets. 114 cells of `itab_insert.tsv` run end to end, all passing; besides the ten syntax errors,
+   eight valid cells are not run until abaplint takes them: six with `STEP` in `LINES OF`, which it does not parse
+   (arcanist123/abaplint#119), and two with a work area of another type than the row in `INSERT … INDEX`, which its
+   syntax check refuses (arcanist123/abaplint#120).
+   Next: `COLLECT` (`itab_collect.tsv`).
    Left by step 3 for this step:
    - [x] the 12 cells of `move_corresponding.tsv` whose table types were not compiled (2026-12-12)
    - [x] comparisons of structures with table components, with the comparison of tables (2026-12-12, the cells of

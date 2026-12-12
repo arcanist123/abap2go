@@ -8,8 +8,13 @@ type Tab[R any] interface {
 	Lines() int32
 	At(i int) R
 	Clear()
+	// Delete is DELETE t INDEX n (TableOf.Delete).
+	Delete(n int32) (int32, error)
 	// row is the place of row i, counting from 0.
 	row(i int32) *R
+	// insertAt puts row, which the table then owns, in front of row i, counting from 0, of a standard or a sorted
+	// table; i of Lines() appends it.
+	insertAt(i int32, row R)
 	// copyRow is a copy of a row that shares no table with it.
 	copyRow(row R) R
 	// insertBlock puts rows the table then owns into it as a block (TableOf.insertBlock).

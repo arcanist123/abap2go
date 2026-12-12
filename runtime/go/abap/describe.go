@@ -106,16 +106,25 @@ func StatementStore(from Type, v any, to Type) (any, error) {
 		return r, nil
 	}
 	if exc, ok := err.(*Exception); ok {
-		switch {
-		case exc.Class == CxConversionNoNumber:
-			return nil, &RuntimeError{Name: "CONVT_NO_NUMBER", Text: "not a number"}
-		case exc.Class == CxConversionOverflow && to.Kind == KindP:
-			return nil, &RuntimeError{Name: "BCD_FIELD_OVERFLOW", Text: "a packed number is too short for the value"}
-		case exc.Class == CxConversionOverflow:
-			return nil, &RuntimeError{Name: "CONVT_OVERFLOW", Text: "overflow of a conversion"}
+		if rt := statementError(exc, to.Kind == KindP); rt != nil {
+			return nil, rt
 		}
 	}
 	return nil, err
+}
+
+// statementError is the runtime error that ends the program where a statement converts a value and the conversion
+// raises exc, packed telling whether the target is of type p; nil for an exception that stays one.
+func statementError(exc *Exception, packed bool) error {
+	switch {
+	case exc.Class == CxConversionNoNumber:
+		return &RuntimeError{Name: "CONVT_NO_NUMBER", Text: "not a number"}
+	case exc.Class == CxConversionOverflow && packed:
+		return &RuntimeError{Name: "BCD_FIELD_OVERFLOW", Text: "a packed number is too short for the value"}
+	case exc.Class == CxConversionOverflow:
+		return &RuntimeError{Name: "CONVT_OVERFLOW", Text: "overflow of a conversion"}
+	}
+	return nil
 }
 
 // DescribeMove is the store of a result of DESCRIBE FIELD into a variable of type to (StatementStore): a conversion
