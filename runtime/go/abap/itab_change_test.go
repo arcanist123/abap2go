@@ -78,9 +78,10 @@ func (c *changeCell) run() (int32, error) {
 		return TableModifyKey(c.tab, wa, c.transporting())
 	case c.peek("MODIFY", "t"):
 		c.at += 2
-		var wa any
+		var wa, srcV any
+		var srcT Type
 		var n int32
-		var hasIndex, hasWhere bool
+		var hasIndex, hasWhere, hasSrc bool
 		var comps []ReadComponent
 		var where Where
 		var err error
@@ -88,6 +89,13 @@ func (c *changeCell) run() (int32, error) {
 			switch c.toks[c.at] {
 			case "FROM":
 				c.at++
+				if tok := c.toks[c.at]; tok != "w" && !strings.HasPrefix(tok, "VALUE") &&
+					(c.at+1 >= len(c.toks) || !strings.Contains("+-/", c.toks[c.at+1])) {
+					// a literal, converted to the row type only where the row exists
+					srcT, srcV = c.single()
+					hasSrc = true
+					continue
+				}
 				wa, err = c.workArea()
 			case "INDEX":
 				c.at++
@@ -112,7 +120,16 @@ func (c *changeCell) run() (int32, error) {
 			return TableModifyWhere(c.tab, c.wv, comps, where)
 		case !hasIndex:
 			// the short form, outside a LOOP
+			if hasSrc {
+				if wa, err = StatementStore(srcT, srcV, c.row); err != nil {
+					return 0, err
+				}
+			}
 			return TableModifyCurrent(c.tab, nil, wa, comps)
+		case comps == nil && hasSrc:
+			return TableModifyIndexFrom(c.tab, n, srcT, srcV, comps)
+		case comps == nil && c.isW:
+			return TableModifyIndexFrom(c.tab, n, c.wt, c.wv, comps)
 		}
 		if comps == nil {
 			// a work area of another type is converted to the row type, as the whole row is taken

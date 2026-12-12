@@ -206,6 +206,29 @@ DELETE t WHERE k CP 'b*'.	trd	<{[a  ] 1} {[ba ] 2} {[b  ] 3}>			<{[a  ] 1}> sy-s
 DELETE t WHERE n BETWEEN 2 AND 3.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>			<{[a  ] 1}> sy-subrc=0 sy-tabix=99
 DELETE t WHERE n = '2'.	trd	<{[a  ] 1} {[b  ] 2}>			<{[a  ] 1}> sy-subrc=0 sy-tabix=99
 DELETE t WHERE n = 'x'.	trd	<{[a  ] 1} {[b  ] 2}>			DUMP:CONVT_NO_NUMBER
+DELETE TABLE t WITH TABLE KEY n = 'x'.	trk	<>			DUMP:CONVT_NO_NUMBER
+DELETE TABLE t WITH TABLE KEY n = 'x'.	trk	<{[a  ] 1}>			DUMP:CONVT_NO_NUMBER
+DELETE TABLE t WITH TABLE KEY k = 'a' n = 'x'.	trkn	<>			DUMP:CONVT_NO_NUMBER
+DELETE TABLE t WITH TABLE KEY k = 'zz' n = 'x'.	trkn	<{[a  ] 1 1} {[b  ] 2 2}>			DUMP:CONVT_NO_NUMBER
+DELETE TABLE t WITH TABLE KEY k = 'a' n = 'x'.	thkn	<>			DUMP:CONVT_NO_NUMBER
+DELETE TABLE t WITH TABLE KEY k = 'x' n = 'x'.	thkn	<{[a  ] 1 1} {[b  ] 2 2}>			DUMP:CONVT_NO_NUMBER
+DELETE TABLE t WITH TABLE KEY n = 2147483647 + 1.	trk	<>			EXC:CX_SY_ARITHMETIC_OVERFLOW,<>
+DELETE t WHERE n = 'x'.	trd	<>			<> sy-subrc=4 sy-tabix=99
+MODIFY t FROM w TRANSPORTING n WHERE n = 'x'.	trd	<>	r	{[a  ] 1}	<> sy-subrc=4 sy-tabix=99
+MODIFY t INDEX 1 FROM 'x'.	ti	<>			<> sy-subrc=4 sy-tabix=99
+MODIFY t INDEX 3 FROM 'x'.	ti	<5>			<5> sy-subrc=4 sy-tabix=99
+MODIFY t INDEX 1 FROM 'x'.	ti	<5>			DUMP:CONVT_NO_NUMBER
+MODIFY t INDEX 0 FROM 'x'.	ti	<>			DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX 'x'.	ti	<>			DUMP:CONVT_NO_NUMBER
+DELETE t FROM 'x'.	ti	<>			DUMP:CONVT_NO_NUMBER
+DELETE t INDEX 'x'.	ti	<5>			DUMP:CONVT_NO_NUMBER
+DELETE t FROM 'x'.	ti	<5 6>			DUMP:CONVT_NO_NUMBER
+DELETE t TO 'x'.	ti	<>			DUMP:CONVT_NO_NUMBER
+DELETE t TO 'x'.	ti	<5 6>			DUMP:CONVT_NO_NUMBER
+DELETE t FROM 2 TO 'x'.	ti	<>			DUMP:CONVT_NO_NUMBER
+MODIFY t INDEX 'x' FROM 1.	ti	<>			DUMP:CONVT_NO_NUMBER
+MODIFY t INDEX 'x' FROM 1.	ti	<5>			DUMP:CONVT_NO_NUMBER
+MODIFY t INDEX 'x' FROM 'y'.	ti	<>			DUMP:CONVT_NO_NUMBER
 DELETE t WHERE table_line = 2.	tid	<>			<> sy-subrc=4 sy-tabix=99
 DELETE t WHERE 2 = table_line.	ti	<1 2 3>			SYNTAX
 DELETE t WHERE s-a = 1.	tnest	<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}>			<{[b  ] {2 [y ]}}> sy-subrc=0 sy-tabix=99

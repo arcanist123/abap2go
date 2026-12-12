@@ -29,6 +29,18 @@ func found(t *Table, at int) ReadResult {
 	return ReadResult{At: at, Tabix: int32(at + 1)}
 }
 
+// TableOperandStore converts an operand that specifies the row of READ TABLE, line_exists( ) or line_index( ), v of
+// type from, to the type to of its component, or to i for a line number, as an assignment converts it. Only a table
+// with rows converts it: an empty one has no row whatever the operand holds, so it gives the initial value of to and no
+// error, with which every search of the empty table ends as it does without a row. An arithmetic expression as the
+// operand is calculated before, also for an empty table.
+func TableOperandStore(t *Table, from Type, v any, to Type) (any, error) {
+	if len(t.rows) == 0 {
+		return Initial(to), nil
+	}
+	return StatementStore(from, v, to)
+}
+
 // TableFindIndex is READ TABLE t INDEX n: row n, or sy-subrc 4 and sy-tabix 0 where there is none.
 func TableFindIndex(t *Table, n int32) ReadResult {
 	if n < 1 || int64(n) > int64(len(t.rows)) {

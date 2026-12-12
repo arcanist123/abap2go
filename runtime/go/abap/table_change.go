@@ -59,6 +59,20 @@ func TableModifyIndex(t *Table, n int32, wa any, transporting []ReadComponent) (
 	return 0, modifyRow(t, int(n-1), wa, transporting)
 }
 
+// TableModifyIndexFrom is TableModifyIndex for a work area v of type src, converted to the row type (TableRowFrom)
+// only where row n exists: an n of 0 or less ends the program with TABLE_INVALID_INDEX and an n beyond the last row
+// gives sy-subrc 4, whatever v holds.
+func TableModifyIndexFrom(t *Table, n int32, src Type, v any, transporting []ReadComponent) (int32, error) {
+	if n < 1 || int64(n) > int64(len(t.rows)) {
+		return TableModifyIndex(t, n, nil, transporting)
+	}
+	wa, err := TableRowFrom(src, v, t.typ.Row)
+	if err != nil {
+		return 0, err
+	}
+	return TableModifyIndex(t, n, wa, transporting)
+}
+
 // TableModifyKey is MODIFY TABLE t FROM wa [TRANSPORTING …]: the first row whose primary key equals that of wa, as
 // READ TABLE … FROM wa finds it (the first row of a standard table with an empty key), takes wa as modifyRow gives it.
 // It returns sy-subrc, 4 where there is no such row. A key whose components are all initial is a key as any other.

@@ -388,17 +388,18 @@ and the ABAP compiler.
    (`runtime/go/abap/table_collect.go`), every valid cell but the two with a constructor expression as the work area
    passing. Not compiled yet (`itabCollect` in `test/cells/tables.ts`).
    `READ TABLE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "READ TABLE") with its
-   231 cells in `itab_read.tsv`: `INDEX`, `FROM wa`, `WITH TABLE KEY`, `WITH KEY` with and without `BINARY SEARCH` on
+   244 cells in `itab_read.tsv`: `INDEX`, `FROM wa`, `WITH TABLE KEY`, `WITH KEY` with and without `BINARY SEARCH` on
    every kind and key, operands converted to their components, the search of a sorted table by a part of its key and
    more, `BINARY SEARCH` on unsorted rows, `INTO` with conversions, `COMPARING`, `TRANSPORTING`, `TRANSPORTING NO
-   FIELDS`, `sy-subrc` and `sy-tabix`; run on the generic path (`runtime/go/abap/table_read.go`), every valid cell
-   passing but the three with an expression the generic-path test does not build. Not compiled yet (`itabRead` in
+   FIELDS`, `sy-subrc` and `sy-tabix`, and the operands of an empty table, which are not converted (added
+   2026-12-12); run on the generic path (`runtime/go/abap/table_read.go`), every valid cell passing but the three with
+   an expression the generic-path test does not build. Not compiled yet (`itabRead` in
    `test/cells/tables.ts`).
    `MODIFY` and `DELETE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "MODIFY",
-   "DELETE" and "The WHERE condition") with their 233 cells in `itab_change.tsv`: `MODIFY` by `INDEX`, by the key and
+   "DELETE" and "The WHERE condition") with their 256 cells in `itab_change.tsv`: `MODIFY` by `INDEX`, by the key and
    by `WHERE`, with and without `TRANSPORTING`, a change of a key component; `DELETE` by `INDEX`, by the key, of an
-   interval with `FROM`, `TO` and `STEP`, by `WHERE` and `ADJACENT DUPLICATES`; conversions and their errors, `sy-subrc`
-   and `sy-tabix`; run on the generic path (`runtime/go/abap/table_change.go`), every valid cell passing but the three
+   interval with `FROM`, `TO` and `STEP`, by `WHERE` and `ADJACENT DUPLICATES`; conversions and their errors, also in an
+   empty table (added 2026-12-12), `sy-subrc` and `sy-tabix`; run on the generic path (`runtime/go/abap/table_change.go`), every valid cell passing but the three
    with a constructor expression as the work area and the two short forms, which come with `LOOP AT`. Not compiled yet
    (`itabChange` in `test/cells/tables.ts`).
    `LOOP AT` (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "LOOP AT") with its 176
@@ -416,7 +417,16 @@ and the ABAP compiler.
    (`runtime/go/abap/table_sort.go`, `abap.TableSort`), every valid cell passing, and with it the four cells of
    `itab_loop.tsv` that sort in the body. `SORT` without `STABLE` keeps rows of an equal key in their order, as with
    `STABLE` ([aot_for_abap.md](aot_for_abap.md), "Unspecified but deterministic behaviour"). Not compiled yet
-   (`itabSort` in `test/cells/tables.ts`). Next: the table functions (`itab_functions.tsv`).
+   (`itabSort` in `test/cells/tables.ts`).
+   The table functions (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "Table
+   functions") with their 203 cells in `itab_functions.tsv`: `lines( )`, `line_exists( )` by a line number, a free key,
+   `KEY primary_key` and `TABLE KEY primary_key` (both a free key that names the key inside these functions), and
+   `line_index( )` by the same keys, -1 for a hashed table and 0 without a row; the operands converted only where the
+   table has rows, as `READ TABLE` converts them, an arithmetic expression calculated before on an empty table too; run on the generic path
+   (`runtime/go/abap/table_functions.go`), every valid cell passing but the three with a constructor expression the
+   generic-path test does not build. Not compiled yet (`itabFunctions` in `test/cells/tables.ts`). With them every
+   subject of this step is specified. Next: the compiler widened, the form of a compiled table chosen per table type
+   and hashed tables compiled on slots.
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run

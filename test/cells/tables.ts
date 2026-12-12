@@ -1380,6 +1380,39 @@ export const itabSort: Table = {
   },
 };
 
+/**
+ * The cells of itab_functions.tsv: the expression (t the table), the type of t and its value, the expected result: the
+ * value of the expression, true or false for a logical one, then sy-subrc and sy-tabix behind it, both 99 before it.
+ * A type named in the expression (VALUE ti( … )) is the one the file declares.
+ * Not in GROUPS yet: the compiler does not compile lines( ), line_exists( ) and line_index( ) on these tables (step 4
+ * of milestone 2); it joins the structures group when it does.
+ */
+const ITAB_FUNCTIONS_TYPES = cellFileTypes("itab_functions.tsv");
+export const itabFunctions: Table = {
+  columns: 4,
+  expected: 1,
+  cell([expression, typeT, valueT], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    const types = new CellTypes(ITAB_FUNCTIONS_TYPES, n);
+    const t = `t_${n}`;
+    const [r, rc, tabix] = [`r_${n}`, `rc_${n}`, `tabix_${n}`];
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const data = [`DATA ${t} TYPE ${types.abap(typeT)}.`, ...types.assign(t, typeT, valueT)];
+    const code = expression.replace(/(?<=[ (])t(?=\[| )/g, t)
+      .replace(/(?<=VALUE )(\w+)(?=\( )/g, name => types.abap(name));
+    const logical = /line_exists\(/.test(expression);
+    return {
+      setup: [...types.setup, ...data, declare(r, logical ? "string" : "i"), declare(rc, "i"), declare(tabix, "i")],
+      tested: ["sy-subrc = 99.", "sy-tabix = 99.",
+        ...(logical ? [`IF ${code}.`, `${r} = \`true\`.`, "ELSE.", `${r} = \`false\`.`, "ENDIF."] : [`${r} = ${code}.`]),
+        `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`],
+      outcome: run => run.end === "" ? `${run.value(r)} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}` : run.end,
+    };
+  },
+};
+
 /** The bytes of the notation of datasets.tsv: \n, \r, \t, \\ and \xHH escaped, everything else UTF-8. */
 function unescapeBytes(text: string): Buffer {
   const out: Buffer[] = [];
@@ -1596,9 +1629,10 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
  * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_types.tsv,
- * itab_insert.tsv, itab_collect.tsv, itab_read.tsv, itab_change.tsv, itab_loop.tsv and itab_sort.tsv wait for the
- * compiler to compile their statements (itabTypes, itabInsert, itabCollect, itabRead, itabChange, itabLoop, itabSort).
+ * itab_insert.tsv, itab_collect.tsv, itab_read.tsv, itab_change.tsv, itab_loop.tsv, itab_sort.tsv and
+ * itab_functions.tsv wait for the compiler to compile their statements and functions (itabTypes, itabInsert,
+ * itabCollect, itabRead, itabChange, itabLoop, itabSort, itabFunctions).
  */
 export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_change.tsv",
-  "itab_collect.tsv", "itab_insert.tsv", "itab_loop.tsv", "itab_read.tsv", "itab_sort.tsv", "itab_types.tsv"];
+  "itab_collect.tsv", "itab_functions.tsv", "itab_insert.tsv", "itab_loop.tsv", "itab_read.tsv", "itab_sort.tsv", "itab_types.tsv"];
 

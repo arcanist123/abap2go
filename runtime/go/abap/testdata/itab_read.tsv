@@ -161,6 +161,19 @@ READ TABLE t WITH KEY k(1) = 'a' INTO w.	trs	<{[a  ] 1} {[ab ] 2}>	r	{[x  ] 9}	{
 READ TABLE t WITH KEY k = 'a' k = 'b' INTO w.	trd	<{[a  ] 1}>	r	{[x  ] 9}	SYNTAX
 READ TABLE t WITH KEY n = '2' INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	{[b  ] 2} sy-subrc=0 sy-tabix=2
 READ TABLE t WITH KEY n = 'x' INTO w.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[x  ] 9}	DUMP:CONVT_NO_NUMBER
+READ TABLE t WITH KEY n = 'x' TRANSPORTING NO FIELDS.	trd	<>			sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY n = 'x' INTO w.	trd	<>	r	{[x  ] 9}	{[x  ] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY n = 'x' BINARY SEARCH TRANSPORTING NO FIELDS.	trd	<>			sy-subrc=8 sy-tabix=1
+READ TABLE t WITH KEY n = '2147483648' TRANSPORTING NO FIELDS.	trd	<>			sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY n = 2147483647 + 1 TRANSPORTING NO FIELDS.	trd	<>			EXC:CX_SY_ARITHMETIC_OVERFLOW
+READ TABLE t WITH TABLE KEY n = 'x' TRANSPORTING NO FIELDS.	trk	<>			sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY k = 'a' n = 'x' TRANSPORTING NO FIELDS.	trkn	<>			sy-subrc=8 sy-tabix=1
+READ TABLE t WITH TABLE KEY k = 'a' n = 'x' TRANSPORTING NO FIELDS.	thkn	<>			sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY k = 'a' n = 'x' TRANSPORTING NO FIELDS.	trs	<>			sy-subrc=8 sy-tabix=1
+READ TABLE t WITH KEY k = 'zz' n = 'x' TRANSPORTING NO FIELDS.	trs	<{[a  ] 1} {[b  ] 2}>			DUMP:CONVT_NO_NUMBER
+READ TABLE t WITH KEY n = 'x' TRANSPORTING NO FIELDS.	trh	<>			sy-subrc=4 sy-tabix=0
+READ TABLE t INDEX 'x' TRANSPORTING NO FIELDS.	ti	<>			sy-subrc=4 sy-tabix=0
+READ TABLE t INDEX 'x' TRANSPORTING NO FIELDS.	ti	<5 6>			DUMP:CONVT_NO_NUMBER
 READ TABLE t WITH KEY n = '2.5' INTO w.	trd	<{[a  ] 2} {[b  ] 3}>	r	{[x  ] 9}	{[b  ] 3} sy-subrc=0 sy-tabix=2
 READ TABLE t WITH KEY k = 'abcd' INTO w.	trd	<{[abc] 1}>	r	{[x  ] 9}	{[abc] 1} sy-subrc=0 sy-tabix=1
 READ TABLE t WITH KEY d = '1.00' INTO w.	tdd	<{[a  ] 2} {[b  ] 1.0}>	rd	{[x  ] 0}	{[b  ] 1.0E+0000} sy-subrc=0 sy-tabix=2
