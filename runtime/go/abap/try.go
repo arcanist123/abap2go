@@ -41,6 +41,7 @@ func (s *Session) Try(body func() string, catches [][]string, handler func(k int
 func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func()) (k int, x *Exception, jump string) {
 	index := s.Sy.Index
 	depth := len(s.handlers)
+	loops := len(s.loops)
 	s.handlers = append(s.handlers, catches)
 	defer func() {
 		s.handlers = s.handlers[:depth]
@@ -57,6 +58,8 @@ func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func(
 			panic(e) // nobody catches it: the program ends, no CLEANUP runs
 		}
 		s.Sy.Index = index
+		// the LOOPs the exception left end
+		s.endLoops(loops, false)
 		if k < 0 {
 			s.cleanup(cleanup)
 			panic(e)
