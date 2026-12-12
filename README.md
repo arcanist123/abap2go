@@ -28,7 +28,9 @@ We want ABAP to run as a native program, without changing what it does:
 
 - no ABAP application server and no JavaScript runtime: the result of a build is one executable;
 - speed from execution, not from a changed language: only what the program can reach is compiled, into typed native
-  code, and no language features, checks or security layers are added;
+  code, and no language features, authorisation checks or security layers are added;
+- safer and faster execution from a smaller language: abap2go refuses on purpose some valid ABAP, such as code it can
+  tell at build time will end in a run-time error, so that what it accepts runs without guards for those cases;
 - no new bugs from compiling ahead of time: for every program, the compiler either refuses at build time, naming what
   it cannot compile faithfully, or produces an executable that behaves exactly as SAP would run the program. The few
   exceptions are decided one by one and listed in [docs/aot_for_abap.md](docs/aot_for_abap.md).

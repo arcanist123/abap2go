@@ -255,7 +255,8 @@ calculation itself, and every exception under `EXACT`, keeps the result field (s
 
 The literal of a `VALUE` addition is expected to be a **syntax error** when its conversion to the type of the data
 object would raise an exception, or is not supported. The same literal in a move (`i = 'abc'.`, `b = 300.`) is valid
-code, which raises when it runs.
+code, which raises when it runs. abap2go refuses such a move at build time, also inside `TRY … CATCH`
+([aot_for_abap.md](../aot_for_abap.md), "Which failures are refused"); the refusal is not built yet.
 
 | Data object | Syntax error |
 |---|---|
