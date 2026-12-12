@@ -688,13 +688,9 @@ func fromInteger(v int64, wide bool, to Type) (any, error) {
 	panic(fmt.Sprintf("abap: no conversion to %v", to))
 }
 
-func ConvIntC(v int64, _, to Type) (string, error) {
-	return FromUTF8(numberToC(decimalFromInt64(v), to.Length)), nil
-}
+func ConvIntC(v int64, _, to Type) (string, error) { return integerC(v, to.Length), nil }
 
-func ConvIntString(v int64, _, _ Type) (string, error) {
-	return FromUTF8(numberToString(decimalFromInt64(v))), nil
-}
+func ConvIntString(v int64, _, _ Type) (string, error) { return integerString(v), nil }
 
 func ConvIntN(v int64, _, to Type) (string, error) { return integerN(v, to), nil }
 func ConvIntD(v int64, _, _ Type) (string, error)  { return integerD(v), nil }
@@ -725,7 +721,18 @@ func ConvIntDecfloat34(v int64, _, _ Type) (Decfloat, error) {
 
 // integerN is the absolute value of v in n LENGTH to.Length: zeros in front, cut on the left.
 func integerN(v int64, to Type) string {
-	return FromUTF8(fitRight(decimalFromInt64(v).digits(), to.Length, "0"))
+	var buf [20]byte
+	digits := integerDigits(&buf, v)
+	n := to.Length
+	b := make([]byte, 2*n)
+	k := min(len(digits), n)
+	for i := 0; i < n-k; i++ {
+		b[2*i+1] = '0'
+	}
+	for i, c := range digits[len(digits)-k:] {
+		b[2*(n-k+i)+1] = c
+	}
+	return string(b)
 }
 
 // integerD is the date of day number v; an int8 counts with its lower four bytes as an i.
