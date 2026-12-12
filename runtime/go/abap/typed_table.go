@@ -1,0 +1,62 @@
+package abap
+
+// What the two forms of a table of compiled code share (docs/spec/storage.md, "The compiled form"): the operations on
+// whole tables, written once for both.
+
+// Tab is a table of compiled code of either form, rows next to each other (TableOf) or in slots (SlotTableOf).
+type Tab[R any] interface {
+	Lines() int32
+	At(i int) R
+	Clear()
+	// row is the place of row i, counting from 0.
+	row(i int32) *R
+	// copyRow is a copy of a row that shares no table with it.
+	copyRow(row R) R
+	// insertBlock puts rows the table then owns into it as a block (TableOf.insertBlock).
+	insertBlock(rows []R, compare func(a, b *R) int, unique bool) error
+}
+
+// ConvertRows is the move of src into dst, tables of row types that are not compatible (docs/spec/tables.md, "Moves"):
+// each row of src converted to a new row by convert, which starts from initial(), and the rows put into dst, cleared
+// before, as a block. An exception of a conversion stops it: dst takes the rows converted before, and then the
+// exception is raised again. A unique key that would hold a duplicate ends the program (ITAB_DUPLICATE_KEY).
+func ConvertRows[R, S any](dst Tab[R], src Tab[S], initial func() R, convert func(row *R, src S),
+	compare func(a, b *R) int, unique bool) {
+	block := make([]R, 0, src.Lines())
+	var failed any
+	func() {
+		defer func() { failed = recover() }()
+		for k := range src.Lines() {
+			row := initial()
+			convert(&row, *src.row(k))
+			block = append(block, row)
+		}
+	}()
+	dst.Clear()
+	if err := dst.insertBlock(block, compare, unique); err != nil {
+		panic(err)
+	}
+	if failed != nil {
+		panic(failed)
+	}
+}
+
+// CompareTables compares two tables of compiled code whose rows compare (docs/spec/comparison.md, "Internal tables"):
+// the one with more rows is the greater; with as many rows, the first pair of rows that differs, each table in its
+// own order, decides. No row is compared where the numbers of rows differ.
+func CompareTables[R, S any](a Tab[R], b Tab[S], compare func(a *R, b *S) int) int {
+	if n, m := a.Lines(), b.Lines(); n != m {
+		return cmpInt(int64(n), int64(m))
+	}
+	for k := range a.Lines() {
+		if r := compare(a.row(k), b.row(k)); r != 0 {
+			return r
+		}
+	}
+	return 0
+}
+
+// DecfloatKey is the value of a decfloat16 or decfloat34 as a component of a hashed key: equal exactly where the
+// values are, whatever their scale (1.0 and 1.00, 0 and -0 are one key; docs/spec/storage.md, "Open, settled by
+// cells").
+func DecfloatKey(d Decfloat) string { return string(encodeValue(nil, TypeDecfloat34, d)) }

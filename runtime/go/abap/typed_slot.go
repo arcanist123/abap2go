@@ -55,6 +55,18 @@ type SlotTableOf[R any] struct {
 	pages  *pagedOrder     // nil: the identity, or a hashed table
 	hash   hashIndex[R]    // nil: a standard or sorted table
 	seq    *insertionOrder // a hashed table's order
+	copy   func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
+}
+
+// NewSlotTableOf is an empty standard or sorted table of slots; copy as for NewTableOf.
+func NewSlotTableOf[R any](copy func(R) R) *SlotTableOf[R] { return &SlotTableOf[R]{copy: copy} }
+
+// copyRow is a copy of row that shares no table with it.
+func (t *SlotTableOf[R]) copyRow(row R) R {
+	if t.copy == nil {
+		return row
+	}
+	return t.copy(row)
 }
 
 // slot is the row in slot s.
@@ -145,7 +157,7 @@ type slotRow struct {
 func (r slotRow) In() bool { return *r.gen == r.at }
 
 // Append is APPEND row TO t, for a standard table: row as the last row.
-func (t *SlotTableOf[R]) Append(row R) { t.appendRow(row) }
+func (t *SlotTableOf[R]) Append(row R) { t.appendRow(t.copyRow(row)) }
 
 func (t *SlotTableOf[R]) appendRow(row R) int32 {
 	s := t.newSlot(row)
@@ -176,6 +188,11 @@ func (t *SlotTableOf[R]) insertAt(i int32, row R) {
 // of the rows with the same key; for a hashed table, under its key. With a unique key and a row of the same key in t
 // nothing is inserted. It returns sy-subrc: 4 where nothing was inserted, 0 otherwise.
 func (t *SlotTableOf[R]) Insert(row R, unique bool, compare func(a, b *R) int) int32 {
+	return t.insert(t.copyRow(row), unique, compare)
+}
+
+// insert is Insert of a row the table then owns.
+func (t *SlotTableOf[R]) insert(row R, unique bool, compare func(a, b *R) int) int32 {
 	if t.hash != nil {
 		if _, ok := t.hash.find(&row); ok {
 			return 4
@@ -231,7 +248,7 @@ func (t *SlotTableOf[R]) Modify(row R, n int32) (int32, error) {
 	if n > t.lines {
 		return 4, nil
 	}
-	*t.row(n - 1) = row
+	*t.row(n - 1) = t.copyRow(row)
 	return 0, nil
 }
 
@@ -331,7 +348,7 @@ func (t *SlotTableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique
 			seen.put(&rows[k], 0)
 		}
 		for _, r := range rows {
-			t.Insert(r, true, nil)
+			t.insert(r, true, nil)
 		}
 		return nil
 	}
@@ -375,13 +392,14 @@ func (t *SlotTableOf[R]) permute(perm []int32) {
 // NewHashedOf is an empty hashed table whose key is key: the Go value of the key components of a row, which must be
 // equal exactly where ABAP takes two keys as equal. For components of type f, decfloat16 and decfloat34 that is open
 // (docs/spec/storage.md, "Open, settled by cells"), and the lowering refuses such keys until it is settled.
-func NewHashedOf[R any, K comparable](key func(*R) K) *SlotTableOf[R] {
-	return &SlotTableOf[R]{hash: &hashKey[R, K]{key: key, slots: map[K]int32{}}, seq: &insertionOrder{}}
+// copy is as for NewTableOf.
+func NewHashedOf[R any, K comparable](key func(*R) K, copy func(R) R) *SlotTableOf[R] {
+	return &SlotTableOf[R]{hash: &hashKey[R, K]{key: key, slots: map[K]int32{}}, seq: &insertionOrder{}, copy: copy}
 }
 
 // CopySlotTableOf is a copy of a table that shares nothing with it, for a new table.
 func CopySlotTableOf[R any](t *SlotTableOf[R]) *SlotTableOf[R] {
-	c := &SlotTableOf[R]{}
+	c := &SlotTableOf[R]{copy: t.copy}
 	if t.hash != nil {
 		c.hash, c.seq = t.hash.empty(), &insertionOrder{}
 	}
@@ -401,7 +419,7 @@ func MoveSlotTableOf[R any](dst, src *SlotTableOf[R]) {
 
 func (t *SlotTableOf[R]) copyRows(src *SlotTableOf[R]) {
 	for i := range src.lines {
-		r := *src.row(i)
+		r := t.copyRow(*src.row(i))
 		s := t.appendRow(r)
 		if t.hash != nil {
 			t.hash.put(&r, s)

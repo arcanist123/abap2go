@@ -136,7 +136,13 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - assert: ASSERT condition.
     "! - exit, continue, return, retry: as IRExit, IRContinue, IRReturn and IRRetry.
     "! - try: TRY with the list body, the CATCH clauses as branches and CLEANUP as otherwise (IRTry).
-    "! - append: APPEND value TO variable, a standard table; insert: INSERT value INTO TABLE variable, a sorted table.
+    "! - append: APPEND value TO variable, a standard table; insert: INSERT value INTO TABLE variable, a table of any
+    "!   kind: a standard table appends it.
+    "! - move_rows: the move of the table value into the table variable of another kind or key with rows of the same
+    "!   type, with the option keeping its rows added; convert_rows: the move of the table value into the table
+    "!   variable of another row type, the list body moving the row index, a variable of the body, into the new row
+    "!   target (docs/spec/tables.md, "Moves").
+    "! - describe_table: what DESCRIBE TABLE variable sets besides its targets: sy-tfill and sy-tleng.
     "! - read: READ TABLE variable INTO target (0 for TRANSPORTING NO FIELDS), INDEX index or, with index 0, WITH
     "!   TABLE KEY and the values of the key components, in the order of the key, as the chain of arguments.
     "! - modify: MODIFY variable FROM value INDEX index, a standard table. delete: DELETE variable INDEX index.
@@ -214,7 +220,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   (docs/spec/comparison.md, "Structures").
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
-    "! - initial: left IS INITIAL, left a row of the sources of an elementary or a structured type.
+    "! - initial: left IS INITIAL, left a row of the sources of an elementary, a structured or a table type.
+    "! - compare_table: left op right, both rows of the sources, tables whose rows compare (docs/spec/comparison.md,
+    "!   "Internal tables").
     "! - predicate: the predicate function left, a row of the sources of kind string_function and type bool.
     "! - not: NOT left, a condition.
     "! - and, or, equiv: left and right, both conditions.
@@ -283,18 +291,25 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_group.
     TYPES ty_groups TYPE STANDARD TABLE OF ty_group WITH EMPTY KEY.
 
-    "! A table type: STANDARD TABLE OF its row type WITH EMPTY KEY, or, with sorted set, SORTED TABLE OF it WITH
-    "! [NON-]UNIQUE KEY and keys, the names of the key components in lower case, in the order of the key, separated
-    "! by blanks. The row type is as in the sources: an elementary type, or a structure (row_structure) whose
-    "! components are elementary.
+    "! A table type: kind standard, sorted or hashed (sorted set for a sorted table), its primary key unique or not,
+    "! keys the components of the primary key in the order of the key, separated by blanks, each the name of a
+    "! component in lower case, a-b for a component of a nested structure or table_line for the row; empty for the
+    "! empty key. The row type is as in the sources: an elementary type, a structure (row_structure) or a table
+    "! (row_table, its row of the tables). slots: the table is held in slots that never move (abap.SlotTableOf), not
+    "! as rows next to each other (abap.TableOf; docs/spec/storage.md, "The compiled form"). size: its INITIAL SIZE,
+    "! 0 for none.
     TYPES BEGIN OF ty_table.
+      TYPES kind TYPE string.
       TYPES row_type TYPE string.
       TYPES row_length TYPE i.
       TYPES row_decimals TYPE i.
       TYPES row_structure TYPE i.
+      TYPES row_table TYPE i.
       TYPES sorted TYPE abap_bool.
       TYPES unique TYPE abap_bool.
       TYPES keys TYPE string.
+      TYPES slots TYPE abap_bool.
+      TYPES size TYPE i.
     TYPES END OF ty_table.
     TYPES ty_tables TYPE STANDARD TABLE OF ty_table WITH EMPTY KEY.
 
@@ -426,6 +441,15 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir          TYPE ty_ir
                 structure   TYPE i
       RETURNING VALUE(flat) TYPE abap_bool.
+
+    "! The key component path of the table at row table of the tables (a component, a-b for one of a nested
+    "! structure, table_line for the row) as a component: its type, length, decimals, table and nested structure.
+    "! structure is 0 where the path names nothing.
+    CLASS-METHODS key_component
+      IMPORTING ir               TYPE ty_ir
+                table            TYPE i
+                path             TYPE string
+      RETURNING VALUE(component) TYPE ty_component.
 
     "! Whether a structure has a table component, at any depth.
     CLASS-METHODS has_tables
@@ -623,6 +647,46 @@ CLASS zabap2g_ir IMPLEMENTATION.
         flat = abap_false.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD key_component.
+    DATA entry TYPE ty_table.
+    DATA names TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+    DATA name TYPE string.
+    DATA structure TYPE i.
+    DATA row TYPE ty_component.
+    DATA found TYPE abap_bool.
+
+    CLEAR component.
+    READ TABLE ir-tables INTO entry INDEX table.
+    IF path = `table_line`.
+      component-structure = -1.
+      component-name = path.
+      component-type = entry-row_type.
+      component-length = entry-row_length.
+      component-decimals = entry-row_decimals.
+      component-nested = entry-row_structure.
+      component-table = entry-row_table.
+      RETURN.
+    ENDIF.
+    SPLIT path AT `-` INTO TABLE names.
+    structure = entry-row_structure.
+    LOOP AT names INTO name.
+      found = abap_false.
+      LOOP AT ir-components INTO row.
+        IF row-structure = structure AND row-name = name.
+          found = abap_true.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+      IF found = abap_false OR structure = 0.
+        CLEAR component.
+        RETURN.
+      ENDIF.
+      component = row.
+      structure = row-nested.
+    ENDLOOP.
+    component-name = path.
   ENDMETHOD.
 
   METHOD has_tables.

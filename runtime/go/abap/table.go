@@ -124,6 +124,13 @@ func StandardTable(row Type) Type {
 	return TableTypeOf(&TableType{Kind: KindStandard, Row: row, Primary: Key{Name: PrimaryKeyName}})
 }
 
+// StandardTableKey is STANDARD TABLE OF row WITH NON-UNIQUE KEY and the components named by key, as SortedTable
+// names them; DEFAULT KEY resolved to its components.
+func StandardTableKey(row Type, key ...string) Type {
+	return TableTypeOf(&TableType{Kind: KindStandard, Row: row, Primary: Key{
+		Name: PrimaryKeyName, Components: KeyPaths(row, key...)}})
+}
+
 // SortedTable is SORTED TABLE OF row WITH [NON-]UNIQUE KEY and the components named by key, in that order: a
 // component of the row, a-b for a component of a nested structure, or table_line.
 func SortedTable(row Type, unique bool, key ...string) Type {

@@ -1,6 +1,5 @@
 refused: the root uses ABAP that abap2go does not compile yet:
 <input>/src/zprobe.prog.abap:12:1: APPEND w TO u.: APPEND to a sorted table is not compiled yet
-<input>/src/zprobe.prog.abap:13:1: INSERT w INTO TABLE t.: INSERT INTO TABLE of a standard table is not compiled yet
 <input>/src/zprobe.prog.abap:14:1: c: a row of another type than the row type of the table is not compiled yet
 <input>/src/zprobe.prog.abap:15:1: APPEND w TO t ASSIGNING FIELD-SYMBOL(<f>).: only APPEND row TO itab is compiled yet
 <input>/src/zprobe.prog.abap:16:1: APPEND LINES OF t TO t.: only APPEND row TO itab is compiled yet

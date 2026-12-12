@@ -26,13 +26,21 @@ type t1 = abap.TableOf[string]
 
 func initS1() s1 {
 	v := zeroS1
-	v.F_l = &t1{}
+	v.F_l = newT1()
 	return v
 }
 
 func copyS1(v s1) s1 {
-	v.F_l = abap.CopyTableOf(v.F_l)
+	v.F_l = copyT1(v.F_l)
 	return v
+}
+
+func newT1() *t1 {
+	return abap.NewTableOf[string](nil)
+}
+
+func copyT1(t *t1) *t1 {
+	return abap.CopyTableOf(t)
 }
 
 func moveS1(dst *s1, src s1) {
@@ -52,7 +60,7 @@ func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
 		list := abap.NewList(0)
-		v_r := &t1{}
+		v_r := newT1()
 		_ = v_r
 		v_x := initS1()
 		_ = v_x

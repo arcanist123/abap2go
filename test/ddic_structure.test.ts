@@ -10,7 +10,7 @@ import { dd03p, doma, dtel, run, tabl, ttyp } from "./harness";
 // to give the same result with the dictionary structures as with the same structures declared with TYPES. An include
 // with a group name is a group, as INCLUDE TYPE ... AS name declares one: the group addresses the components it spans
 // as a structure of the included type, under the names without the suffix, and MOVE-CORRESPONDING ignores its name.
-// Not here: components of a table type with a key and reference components, which come with steps 4 and 5.
+// Not here: reference components, which come with step 5.
 
 const digits = (n: number) => String(n).padStart(6, "0");
 const builtIn = (type: string, inttype: string, intlen: number, length: number, decimals = 0) =>
@@ -46,6 +46,8 @@ const dictionary = {
   ...tabl("ZCHAR", [dd03p("A", element("ZDT")), dd03p("B", element("ZDV")), dd03p(".INCLUDE", include("ZINC"))]),
   // deep: a string and a table of the empty key
   ...ttyp("ZROWS", "ZINC", "E"),
+  // the standard key: the character-like components of the row
+  ...ttyp("ZROWSD", "ZINC", "D"),
   ...tabl("ZDEEP", [
     dd03p("A", char(2)),
     dd03p("STR", "<INTTYPE>g</INTTYPE><INTLEN>000008</INTLEN><DATATYPE>STRG</DATATYPE><MASK>  STRG</MASK>"),
@@ -79,6 +81,7 @@ TYPES: a TYPE c LENGTH 4, b TYPE n LENGTH 3.
 INCLUDE TYPE zinc.
 TYPES END OF zchar.
 TYPES zrows TYPE STANDARD TABLE OF zinc WITH EMPTY KEY.
+TYPES zrowsd TYPE STANDARD TABLE OF zinc WITH DEFAULT KEY.
 TYPES: BEGIN OF zdeep, a TYPE c LENGTH 2, str TYPE string, t TYPE zrows, END OF zdeep.
 `;
 
@@ -199,6 +202,28 @@ r = |{ r } { lines( e-t ) }|.
 CLEAR e.
 IF e IS INITIAL. r = r && \` init\`. ENDIF.
 WRITE r.`, "ab/xyz /2/12 ni 0 init");
+});
+
+test("a dictionary table type with the standard key: moves into tables of other keys and kinds, comparisons", () => {
+  same(`DATA t TYPE zrowsd.
+DATA d TYPE STANDARD TABLE OF zinc WITH DEFAULT KEY.
+DATA s TYPE SORTED TABLE OF zinc WITH NON-UNIQUE KEY y x.
+DATA h TYPE HASHED TABLE OF zinc WITH UNIQUE KEY x.
+DATA w TYPE zinc.
+DATA n TYPE i.
+DATA r TYPE string.
+w-x = 'b'. w-y = '2'. APPEND w TO t. w-x = 'a'. w-y = '1'. APPEND w TO t.
+d = t.
+s = t.
+h = t.
+LOOP AT s INTO w. r = r && w-x && w-y. ENDLOOP.
+r = r && '/'.
+LOOP AT h INTO w. r = r && w-x. ENDLOOP.
+IF d = t. r = r && \` eq\`. ENDIF.
+IF s < t. r = r && \` lt\`. ENDIF.
+DESCRIBE TABLE h LINES n.
+r = |{ r } { n }|.
+WRITE r.`, "a1b2/ba eq lt 2");
 });
 
 test("a dictionary structure in TYPES, LIKE, an inline declaration and as the type of its component", () => {

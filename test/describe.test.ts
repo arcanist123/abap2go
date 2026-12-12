@@ -55,8 +55,8 @@ test("describe: sy-tabix, sy-datum, sy-uzeit, sy-langu and sy-mandt by their typ
   assert.deepEqual(run("clas", classrun(DECLARATIONS + body)), { stdout: "I 4 0\nD 8\nT 6\nC 1\nC 3\n" });
 });
 
-test("describe: the value of sy-tabix is still not compiled", () => {
-  const result = run("clas", classrun(DECLARATIONS + "r = sy-tabix."));
+test("describe: the value of sy-datum is still not compiled", () => {
+  const result = run("clas", classrun(DECLARATIONS + "r = sy-datum."));
   assert.notEqual(result.refused, undefined);
 });
 

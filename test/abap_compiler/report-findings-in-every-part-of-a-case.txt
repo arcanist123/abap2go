@@ -1,5 +1,5 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:3:1: comparison of sy-tabix: only a literal, a variable, a component or a subfield is compiled yet
+<input>/src/zprobe.prog.abap:3:1: comparison of sy-dbcnt: only a literal, a variable, a component or a subfield is compiled yet
 <input>/src/zprobe.prog.abap:4:1: WRITE of 1: WRITE takes strings only, a text literal, a template or a string
 <input>/src/zprobe.prog.abap:6:1: WRITE of a: WRITE takes strings only, a text literal, a template or a string
 <input>/src/zprobe.prog.abap:8:1: WRITE of 2: WRITE takes strings only, a text literal, a template or a string
