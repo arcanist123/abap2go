@@ -92,6 +92,12 @@ types and the object attributes as TSV files ([dump_format.md](dump_format.md)).
 only the dump, so the compiler written in ABAP can take over the same input without abaplint having to run in ABAP.
 abaplint can be translated to ABAP later, when that is needed.
 
+**The scope pass is part of the compiler written in ABAP (2026-12-12).** Code has to be valid before abap2go can
+say anything about it, since abaplint must parse it first, so the frontend reports the syntax errors, and the
+compiler then runs its own checks of the smaller language abap2go takes on the dump: the scope pass, and the
+refusals of "Execution safety by a smaller language", which need the analysis of data flow and the runtime's cells.
+The rules of `src/scope/` run in the frontend until they are ported.
+
 ## The syntax check in two layers
 
 **Whether the input is valid ABAP is decided in two layers (2026-11-27, replacing "No syntax check of its own" of
@@ -123,13 +129,14 @@ Not a syntax check, so part of abap2go:
 | Kind | What it means | Where |
 |---|---|---|
 | Syntax error | invalid ABAP, as far as layers 1 and 2 catch it (see "Valid input is assumed") | layers 1 and 2, above |
-| Out of scope | valid ABAP that abap2go does not compile by design | the scope pass, `src/scope/` |
+| Out of scope | valid ABAP that abap2go does not compile by design | the scope pass, in the compiler (`src/scope/` until ported) |
 | Not compiled yet | valid ABAP in scope that the lowering cannot compile yet | the lowering |
 | Internal error | a case the checks before the lowering rule out: a bug in abap2go, or invalid ABAP that they let through | the lowering |
 
-`src/load.ts` runs layer 1, layer 2 and the scope pass over the whole world, and reports every finding of the
-three before any lowering, under two headings: "do not pass the syntax check" and "use ABAP that abap2go does not
-support". The user can tell code that is wrong from code that abap2go does not take.
+`src/load.ts` runs layer 1 and layer 2 over the whole world and reports their findings under "do not pass the
+syntax check" before anything else; the scope pass then reports its findings under "use ABAP that abap2go does not
+support" (while its rules run in the frontend, `src/load.ts` reports them together). The user can tell code that is
+wrong from code that abap2go does not take.
 
 **The scope pass.** A rule is in scope when it has a reason that holds whatever the lowering learns: the
 restrictions of AOT compilation (code named dynamically, `CASTING`, `GENERATE SUBROUTINE POOL`, ...), program
@@ -143,7 +150,7 @@ numeric built-in function as the right operand of a string, byte or bit operator
 to end in a run-time error where the compiler can know it (see "Execution safety by a smaller language" in "Goal and
 scope"; its rules are open), and what the compiler, written in the bootstrap subset, cannot see (a text
 literal holding U+0000 or U+FEFF, which the Go source cannot hold in UTF-8, see
-[bootstrap_subset.md](bootstrap_subset.md)). A rule goes when its reason does. Its checks may look at the whole program, not one statement, so it is a pass over the registry, like layer 2.
+[bootstrap_subset.md](bootstrap_subset.md)). A rule goes when its reason does. Its checks may look at the whole program, not one statement, so it is a pass over the whole world.
 An abaplint rule that reports such cases, such as `ambiguous_statement`, is turned on in `src/validation.ts` and its
 findings are moved from layer 1 to the scope pass (`SCOPE_RULES`), so that they do not keep layer 2 from checking the
 object. The lowering assumes what the scope pass guarantees, as it does for the syntax check.
@@ -184,19 +191,20 @@ error has its own error class, so that it reads as a bug in abap2go, not as a li
   This does not change what an accepted program does: it still behaves exactly as SAP would run it (see "Guiding
   principle"). A refusal is never a different result, only valid ABAP that abap2go does not take, reported by the
   scope pass as "out of scope". Earlier refusals of this kind are "Integer operands" (in Decisions) and the
-  comparisons the documentation rules out ([spec/comparison.md](spec/comparison.md)). The rules still open are in
-  "Open points".
+  comparisons the documentation rules out ([spec/comparison.md](spec/comparison.md)). The rules:
   - *What counts as known (2026-12-12):* whatever the compiler's analysis proves, data flow through variables
-    included; for a refusal, within one procedure (see "Which failures are refused" below). What is refused may grow from one release of abap2go to the next as the analysis learns more, as Rust's
-    constant propagation refuses more arithmetic overflows and panicking indexes over its releases. The growth is
-    managed rather than avoided:
-    - a case the analysis newly proves is a warning in the release that first finds it, and a refusal only later; the
-      build manifest can pin the level of the analysis, so a user takes on new refusals when they choose;
+    included; for a refusal, within one procedure (see "Which failures are refused" below). What is refused may grow
+    from one version of abap2go to the next as the analysis learns more, as Rust's constant propagation refuses more
+    arithmetic overflows and panicking indexes over its releases.
+    - *No warnings and no pinned level for now:* abap2go has no releases and nothing depends on it, so a case the
+      analysis newly proves is refused at once. Once there are releases and users, the growth is to be managed as
+      Rust manages it: a warning in the release that first finds a case and a refusal only later, and a level of the
+      analysis pinned in the build manifest.
     - all packages are treated alike. Rust caps lints in dependencies because their code cannot be changed; ABAP has
       no dependencies, and the code a user cannot change, SAP's own, is never compiled: what a program uses of it is
       provided by abap2go (`lib/` and the runtime). So every package in a build is code its user or abap2go can
       change, an abapGit repository copied into the packages included, and a refusal in `lib/` is a bug of abap2go;
-    - before a warning becomes a refusal, the analysis is run over the compiler's own source and the test programs;
+    - before the analysis refuses more, it is run over the compiler's own source and the test programs;
     - each step of the analysis is written down in [spec/](spec/), so that every refusal can be traced to a rule.
   - *Refusal and optimisation share the analysis but differ in what they may get wrong:* a refusal that is too eager
     costs a build and is managed as above; a guard removed on a wrong proof is a different result, which the guiding
@@ -226,7 +234,8 @@ error has its own error class, so that it reads as a bug in abap2go, not as a li
       refusal: the build must refuse it. With field symbols, the same cells are run end to end through generic field
       symbols as well, as tests of the run-time errors, which needs values that the analysis does not trace.
     - *Unreachable code (2026-12-12):* a statement that is certain to fail is refused only where the analysis cannot
-      prove that it never runs; where it can, the build warns instead, and the statement is not compiled. A statement
+      prove that it never runs; where it can, the statement is accepted and not compiled, without a warning (abap2go
+      has no warnings). A statement
       that never runs never ends in a run-time error, so the goal does not ask for its refusal. Reachability is the
       one abap2go already has: a method that is not reachable from the root is not compiled, and within a procedure
       the analysis that traces values finds what never runs (a branch on a constant condition, code after `RETURN`,
@@ -234,11 +243,19 @@ error has its own error class, so that it reads as a bug in abap2go, not as a li
       - *Unlike Rust and C#:* they check each function before they know its callers and refuse in dead branches too
         (C# refuses `if (false) { int x = int.MaxValue + 1; }`). abap2go knows what the root reaches, so it can
         refuse only what can run.
-      - *Growth is harmless here:* as the analysis proves more code unreachable, refusals turn into warnings, so no
-        build breaks by it and no warning comes first.
-      - *A toggle behaves as the program does:* `IF c_new_format = abap_true.` with the constant off keeps a failure
-        in its branch a warning; the build that turns the constant on refuses it.
+      - *Growth is harmless here:* as the analysis proves more code unreachable, refusals go away, so no build
+        breaks by it.
+      - *A toggle behaves as the program does:* `IF c_new_format = abap_true.` with the constant off accepts a
+        failure in its branch; the build that turns the constant on refuses it.
       - *What it costs:* reachability is per root, so the same code can build for one root and be refused for another.
+    - *Where it is decided (2026-12-12):* the compiler written in ABAP links the Go runtime, so it finds whether a
+      known value fails, and folds it where it does not, by running the same cell the executable runs. The rules stay
+      written once, in the runtime.
+    - *Certain means certain:* a failure that depends on a value not known is not refused. `j / 0` with `j` not known
+      is accepted, since ABAP gives 0 for `0 / 0`; only the division by zero of a known `j` that is not 0 is refused.
+    - *Where it stands (2026-12-12):* nothing is refused for a certain run-time error and nothing is folded yet:
+      `i = 'abc'.`, `t = d.` (`MOVE_NOT_SUPPORTED`, which cannot be caught) and `i = 2147483647 + 1.` compile into
+      calls that raise every time they run, and a literal is converted on every run.
 - Writing the Open SQL translation to real SQL is out of scope: it is I/O-bound and existing shims can be ported.
   Its semantics are not: whatever ABAP gives for a statement (order of text, trailing blanks, initial values,
   aggregates), the ported translation must give too (see "Data-dependent differences" in Decisions).
@@ -1185,20 +1202,7 @@ than configured at run time. Applications are unaffected.
 
 ## Open points
 
-- The rules of "Execution safety by a smaller language" (in "Goal and scope"). Today nothing is refused for a
-  certain run-time error, and nothing is folded: `i = 'abc'.`, `t = d.` (`MOVE_NOT_SUPPORTED`, which cannot be
-  caught) and `i = 2147483647 + 1.` compile into calls that raise every time they run, and a literal is converted
-  on every run. What counts as known, which failures are refused and unreachable code were settled on 2026-12-12
-  (see the goal). To be settled:
-  1. *Where it is decided:* the compiler links the Go runtime, so it can fold an operand by running the same cell the
-     executable runs, and the rules stay written once.
-  2. *Not certain:* `j / 0` is not certain to fail, since ABAP gives 0 for `0 / 0`.
-
-- Whether the scope pass stays in the frontend or moves to the compiler written in ABAP. For now it runs in the
-  frontend, before the dump (see "The frontend and the dump").
-
-- The order of duplicates after `INSERT LINES OF` into, or assignment to, a sorted table with a non-unique key: the
-  documented order or the kernel's (see "Unspecified but deterministic behaviour").
+None at the moment.
 
 Unspecified but deterministic behaviour was settled on 2026-11-25 (case by case, speed first, elementary types
 exact).

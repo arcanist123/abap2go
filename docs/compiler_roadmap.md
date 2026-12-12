@@ -29,8 +29,9 @@ Priority, when choosing what to pick up next (revised 2026-12-08):
   or a PR
 - nothing that would stop ABAP from compiling ahead of time: nothing that needs a JS host or a compiler at run time
 - every feature is compiled by the ABAP compiler only (`compiler/src`); the frontend (abaplint, the checks of
-  `src/check/`, the scope pass and the dump writer) stays TypeScript ([aot_for_abap.md](aot_for_abap.md), "The
-  frontend and the dump"). The compiler's own source may use a feature once the compiler compiles it, where that
+  `src/check/` and the dump writer) stays TypeScript ([aot_for_abap.md](aot_for_abap.md), "The frontend and the
+  dump"). The scope pass is part of the ABAP compiler (2026-12-12); `src/scope/` runs in the frontend until it is
+  ported. The compiler's own source may use a feature once the compiler compiles it, where that
   helps; a change of the compiler is followed by `npm run seed`
 - out of scope: the transpiler's JS runtime. Its issues matter as cells of the specification (a snippet with
   ABAP's expected behaviour), not as JS fixes, which are tracked with the transpiler, not here
@@ -492,7 +493,16 @@ and the ABAP compiler.
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
   `field: value, field: value` line, a table as a header row and tab-separated rows)
 - [ ] the scope pass ([aot_for_abap.md](aot_for_abap.md), "Four kinds of refusal"): the restrictions of AOT
-  compilation the lowering refuses today (code named dynamically, `CASTING`, ...), moved there as they come up
+  compilation the lowering refuses today (code named dynamically, `CASTING`, ...), moved there as they come up; part
+  of the ABAP compiler since 2026-12-12, so `src/scope/` is ported to it when its rules are next touched or as a step
+  of its own
+- [ ] **execution safety** ([aot_for_abap.md](aot_for_abap.md), "Execution safety by a smaller language"): the
+  refusal of failures certain within a procedure and the folding of known values, by an analysis of the procedure's
+  data flow. A milestone after the one that compiles procedures, or part of it, not milestone 2: its roots have no
+  procedures, `RAISE EXCEPTION`, `RETURN` and calls come with procedures, the analysis must know every write
+  (field symbols and references, step 5), and the run-time errors of the cells that raise are then tested through
+  field symbols. Milestone 2 builds the static path without it and runs every cell end to end, those that raise
+  included
 
 ## Critical path: the specification of ABAP's rule tables
 
