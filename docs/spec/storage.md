@@ -481,7 +481,15 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   generated `hashTn(r *row) K`, the Go value of its components, a Go struct `hTn` where it has more than one: equal
   exactly where the keys are, a decfloat by its value (`abap.DecfloatKey`), so `abap.NewHashedOf` keeps it in a Go
   map over slot numbers; a hashed key of type `f` stays refused until the cells settle it. Each table type has its
-  constructor `newTn()`, the table empty with its key and the copy of its rows, and `copyTn`. The secondary keys come
+  constructor `newTn()`, the table empty with its key and the copy of its rows, and `copyTn`. `COLLECT` into a
+  standard table with a key (2026-12-12) passes the Go value of the key the same way, as a function literal, and the
+  table keeps a *COLLECT index* from it: a Go map from each key to the line of its first row, the counterpart of the
+  temporary hash administration that the keyword documentation describes for a standard table filled by `COLLECT`
+  only (`abapcollect`). `COLLECT` keeps it up to date; every other change of the rows drops it, and so does every way
+  to a row that a write could go through (`Ref`, later a field symbol), since the index cannot see such a write. After
+  a drop the next `COLLECT` searches the rows from the first, and the one after it builds the index again, so a table
+  changed between every two `COLLECT`s costs no more than that search. The index finds the row the search finds, so it
+  changes only the time `COLLECT` takes; `abap.CheckTyped` checks it against the rows. The secondary keys come
   with step 7, their indexes as on the generic path, over slot numbers; until then the lowering refuses those table
   types.
 - **Field symbols and data references** are `abap.RefOf[T]`: today `P`, a typed pointer to the place (a Go variable or

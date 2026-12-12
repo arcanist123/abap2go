@@ -330,6 +330,7 @@ for (const [name, source, refused] of [
     "DATA m TYPE STANDARD TABLE OF int8 WITH EMPTY KEY.",
     "COLLECT w INTO t.", "COLLECT w INTO u.", "COLLECT w INTO h.", "COLLECT w-s INTO e.", "COLLECT 5 INTO l.",
     "COLLECT CONV int8( 2 ) INTO m.",
+    "TYPES std2 TYPE STANDARD TABLE OF ty_row WITH NON-UNIQUE KEY k s-d.", "DATA t2 TYPE std2.", "COLLECT w INTO t2.",
   ].join("\n"), false],
   ["a sorted key of type p, rows that hold tables and comparisons of tables", [
     "REPORT zprobe.", "TYPES tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",

@@ -19,6 +19,9 @@ type Tab[R any] interface {
 	copyRow(row R) R
 	// insertBlock puts rows the table then owns into it as a block (TableOf.insertBlock).
 	insertBlock(rows []R, compare func(a, b *R) int, unique bool) error
+	// collecting is the COLLECT index of a standard table (collectIndex), which every change of the rows other than
+	// COLLECT drops, as does every way to a row that a write could go through.
+	collecting() *collectIndex[R]
 }
 
 // ConvertRows is the move of src into dst, tables of row types that are not compatible (docs/spec/tables.md, "Moves"):

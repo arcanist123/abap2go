@@ -47,15 +47,16 @@ func blockSize(b int) int {
 // A standard or sorted table without rows is its zero value; a hashed one is made by NewHashedOf, which gives it the
 // key.
 type SlotTableOf[R any] struct {
-	blocks [][]R
-	gens   [][]uint32
-	used   int32   // the slots handed out: 0 to used - 1, each a row or in free
-	free   []int32 // the deleted slots, for the next rows
-	lines  int32
-	pages  *pagedOrder     // nil: the identity, or a hashed table
-	hash   hashIndex[R]    // nil: a standard or sorted table
-	seq    *insertionOrder // a hashed table's order
-	copy   func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
+	blocks  [][]R
+	gens    [][]uint32
+	used    int32   // the slots handed out: 0 to used - 1, each a row or in free
+	free    []int32 // the deleted slots, for the next rows
+	lines   int32
+	pages   *pagedOrder     // nil: the identity, or a hashed table
+	hash    hashIndex[R]    // nil: a standard or sorted table
+	seq     *insertionOrder // a hashed table's order
+	copy    func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
+	collect collectIndex[R] // see collectIndex
 }
 
 // NewSlotTableOf is an empty standard or sorted table of slots; copy as for NewTableOf.
@@ -140,8 +141,13 @@ func (t *SlotTableOf[R]) At(i int) R { return *t.slot(t.rowSlot(int32(i - 1))) }
 // row is the place of row i of t, counting from 0.
 func (t *SlotTableOf[R]) row(i int32) *R { return t.slot(t.rowSlot(i)) }
 
+// collecting is the COLLECT index of t.
+func (t *SlotTableOf[R]) collecting() *collectIndex[R] { return &t.collect }
+
 // Ref is a reference to row i of t (1 to Lines()), which stays on the row until it is deleted.
 func (t *SlotTableOf[R]) Ref(i int) RefOf[R] {
+	// a write through the reference may change the key of the row
+	t.collect.drop()
 	s := t.rowSlot(int32(i - 1))
 	g := t.gen(s)
 	return RefOf[R]{P: t.slot(s), Row: slotRow{g, *g}}
@@ -160,6 +166,7 @@ func (r slotRow) In() bool { return *r.gen == r.at }
 func (t *SlotTableOf[R]) Append(row R) { t.appendRow(t.copyRow(row)) }
 
 func (t *SlotTableOf[R]) appendRow(row R) int32 {
+	t.collect.drop()
 	s := t.newSlot(row)
 	switch {
 	case t.seq != nil:
@@ -179,6 +186,7 @@ func (t *SlotTableOf[R]) insertAt(i int32, row R) {
 		t.appendRow(row)
 		return
 	}
+	t.collect.drop()
 	p := t.paged()
 	p.insert(i, t.newSlot(row))
 	t.lines++
@@ -248,6 +256,7 @@ func (t *SlotTableOf[R]) Modify(row R, n int32) (int32, error) {
 	if n > t.lines {
 		return 4, nil
 	}
+	t.collect.drop()
 	*t.row(n - 1) = t.copyRow(row)
 	return 0, nil
 }
@@ -261,6 +270,7 @@ func (t *SlotTableOf[R]) Delete(n int32) (int32, error) {
 	if n > t.lines {
 		return 4, nil
 	}
+	t.collect.drop()
 	if t.hash != nil {
 		t.deleteSlot(t.seq.at(n - 1))
 		return 0, nil
@@ -300,6 +310,7 @@ func (t *SlotTableOf[R]) deleteSlot(s int32) {
 
 // Clear is CLEAR of a table: every row deleted, the blocks kept for the next rows.
 func (t *SlotTableOf[R]) Clear() {
+	t.collect.drop()
 	var zero R
 	for s := range t.used {
 		*t.gen(s)++
@@ -378,6 +389,7 @@ func (t *SlotTableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique
 
 // permute puts the rows in the order perm: row i is the row perm[i] was, counting from 0. The rows stay in their slots.
 func (t *SlotTableOf[R]) permute(perm []int32) {
+	t.collect.drop()
 	slots := make([]int32, len(perm))
 	for i, p := range perm {
 		slots[i] = t.rowSlot(p)
@@ -468,6 +480,7 @@ func (t *TableOf[R]) row(i int32) *R { return &t.rows[i] }
 
 // permute moves the rows along the cycles of perm, each row once: row i takes the row perm[i] was.
 func (t *TableOf[R]) permute(perm []int32) {
+	t.collect.drop()
 	done := make([]bool, len(perm))
 	for i := range perm {
 		if done[i] || perm[i] == int32(i) {
@@ -500,6 +513,9 @@ func (t *SlotTableOf[R]) values() []any {
 // compiled form": each slot handed out either a row or free, once; the identity with no free slot; the pages and the
 // insertion order consistent; the hash index holding exactly the rows, each under its own key.
 func (t *SlotTableOf[R]) check() error {
+	if err := checkCollect(t); err != nil {
+		return err
+	}
 	if t.used < 0 || t.lines < 0 || t.lines+int32(len(t.free)) != t.used {
 		return fmt.Errorf("a table of slots: %d rows and %d free slots of %d", t.lines, len(t.free), t.used)
 	}

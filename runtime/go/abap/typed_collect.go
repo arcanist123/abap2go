@@ -4,13 +4,17 @@ package abap
 // table_collect.go does on the generic path. The row of the same primary key is found as there; add, which the compiler
 // writes per statement, adds the components outside the key one after the other with the Collect functions below.
 
-import "math"
+import (
+	"fmt"
+	"math"
+)
 
-// CollectRow is COLLECT row INTO t for a standard or a sorted table, compare the order of its primary key: nil for a
-// standard table with an empty key, whose every row has the key of row. Where t holds a row of that key, the first
-// one in the order of the table, add adds row to it; otherwise a copy of row goes in, behind the last row of a
-// standard table, in front of the first row of a greater key in a sorted one. It returns sy-tabix, the line number of
-// the row added to or put in; sy-subrc is always 0. An exception of add leaves the row as add left it.
+// CollectRow is COLLECT row INTO t for a sorted table, compare the order of its primary key, or for a standard table
+// with an empty key, compare nil, whose every row has the key of row (a standard table with a key takes
+// CollectStandard). Where t holds a row of that key, the first one in the order of the table, add adds row to it;
+// otherwise a copy of row goes in, behind the last row of a standard table, in front of the first row of a greater
+// key in a sorted one. It returns sy-tabix, the line number of the row added to or put in; sy-subrc is always 0. An
+// exception of add leaves the row as add left it.
 func CollectRow[R any](t Tab[R], row R, compare func(a, b *R) int, sorted bool, add func(dst, src *R)) int32 {
 	n := t.Lines()
 	at := n
@@ -31,17 +35,8 @@ func CollectRow[R any](t Tab[R], row R, compare func(a, b *R) int, sorted bool, 
 			return lo + 1
 		}
 		at = lo
-	case compare == nil:
-		if n > 0 {
-			at = 0
-		}
-	default:
-		for i := range n {
-			if compare(t.row(i), &row) == 0 {
-				at = i
-				break
-			}
-		}
+	case n > 0:
+		at = 0
 	}
 	if at == n {
 		t.insertAt(n, t.copyRow(row))
@@ -49,6 +44,96 @@ func CollectRow[R any](t Tab[R], row R, compare func(a, b *R) int, sorted bool, 
 	}
 	add(t.row(at), &row)
 	return at + 1
+}
+
+// CollectStandard is COLLECT row INTO t for a standard table with a key, key the Go value of the key of a row, equal
+// exactly where two keys are (as for NewHashedOf). Where t holds a row of the key of row, the first one, add adds row
+// to it; otherwise a copy of row goes in behind the last row. It returns sy-tabix, the line number of that row;
+// sy-subrc is always 0. An exception of add leaves the row as add left it.
+//
+// The row is found by the COLLECT index of t (collectIndex) where t has one; otherwise by a search from the first row,
+// and the next COLLECT, unless something else changed the table in between, builds the index from the rows.
+func CollectStandard[R any, K comparable](t Tab[R], row R, key func(*R) K, add func(dst, src *R)) int32 {
+	c := t.collecting()
+	n := t.Lines()
+	if c.lines == nil && (n == 0 || c.primed) {
+		h := &hashKey[R, K]{key: key, slots: make(map[K]int32, n)}
+		// from the last row, so that the first row of a key is the one that stays
+		for i := n - 1; i >= 0; i-- {
+			h.put(t.row(i), i)
+		}
+		c.lines = h
+	}
+	at := n
+	if c.lines != nil {
+		if i, ok := c.lines.find(&row); ok {
+			at = i
+		}
+	} else {
+		k := key(&row)
+		for i := range n {
+			if key(t.row(i)) == k {
+				at = i
+				break
+			}
+		}
+	}
+	if at == n {
+		lines := c.lines
+		t.insertAt(n, t.copyRow(row))
+		c.lines, c.primed = lines, true
+		if lines != nil {
+			lines.put(&row, n)
+		}
+		return n + 1
+	}
+	c.primed = true
+	add(t.row(at), &row)
+	return at + 1
+}
+
+// collectIndex is the COLLECT index of a standard table with a key, the counterpart of the temporary hash
+// administration that the keyword documentation describes for a standard table filled by COLLECT only (abapcollect):
+// the line, counting from 0, of the first row of each key, so that COLLECT does not search the rows. COLLECT keeps it.
+// Every other change of the rows drops it, and so does every way to a row that a write could go through (a reference,
+// a field symbol), since the index cannot see such a write. COLLECT finds the row an index search would find, so
+// whether there is an index changes only the time it takes.
+//
+// After a drop the next COLLECT searches the rows; the one after it, if nothing else changed the table in between,
+// builds the index again from the rows. A table changed between every two COLLECTs thus costs no more than the search.
+type collectIndex[R any] struct {
+	lines  hashIndex[R] // nil: no index
+	primed bool         // the last change of the table was a COLLECT
+}
+
+func (c *collectIndex[R]) drop() { c.lines, c.primed = nil, false }
+
+// checkCollect reports a COLLECT index of t that does not hold exactly the first row of each key of t.
+func checkCollect[R any](t Tab[R]) error {
+	h := t.collecting().lines
+	if h == nil {
+		return nil
+	}
+	first := 0
+	for i := range t.Lines() {
+		j, ok := h.find(t.row(i))
+		switch {
+		case !ok:
+			return fmt.Errorf("a COLLECT index without row %d", i+1)
+		case j > i || j < 0:
+			return fmt.Errorf("a COLLECT index with row %d under the key of row %d", j+1, i+1)
+		case j == i:
+			first++
+		default:
+			if k, _ := h.find(t.row(j)); k != j {
+				return fmt.Errorf("a COLLECT index with row %d under the key of row %d", j+1, i+1)
+			}
+		}
+	}
+	if first != h.size() {
+		return fmt.Errorf("a COLLECT index of %d keys for %d keys", h.size(), first)
+	}
+	return nil
 }
 
 // CollectHashed is COLLECT row INTO t for a hashed table: add adds row to the row of its key, or a copy of row goes in
