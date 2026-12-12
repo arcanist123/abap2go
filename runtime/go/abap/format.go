@@ -214,3 +214,71 @@ func decfloatToC(d decimal, n int) (string, error) {
 	}
 	return "", errOverflow
 }
+
+// integerDigits writes the digits of |v| to the end of buf and returns them; MinInt64 included.
+func integerDigits(buf *[20]byte, v int64) []byte {
+	u := uint64(v)
+	if v < 0 {
+		u = -u
+	}
+	i := len(buf)
+	for {
+		i--
+		buf[i] = byte('0' + u%10)
+		u /= 10
+		if u == 0 {
+			return buf[i:]
+		}
+	}
+}
+
+// integerC is numberToC for an integer, written straight into the text: right-aligned digits with the sign
+// character after them, the blank of a positive number dropped if that makes it fit. Only a number that does not
+// fit takes the general path for its * form.
+func integerC(v int64, n int) string {
+	if s, ok := integerCFit(v, n); ok {
+		return s
+	}
+	return FromUTF8(numberToC(decimalFromInt64(v), n))
+}
+
+// integerCFit is integerC where the number fits into n characters; ok is false where it needs the * form.
+func integerCFit(v int64, n int) (s string, ok bool) {
+	var buf [20]byte
+	digits := integerDigits(&buf, v)
+	l := len(digits) + 1 // with the sign character
+	if v >= 0 && l == n+1 {
+		l = n // a positive number drops its blank to fit
+	}
+	if l > n {
+		return "", false
+	}
+	b := make([]byte, 2*n)
+	for i := 1; i < 2*n; i += 2 {
+		b[i] = ' '
+	}
+	at := 2*(n-l) + 1
+	for _, c := range digits {
+		b[at] = c
+		at += 2
+	}
+	if v < 0 {
+		b[at] = '-'
+	}
+	return string(b), true
+}
+
+// integerString is numberToString for an integer: the digits, then '-' or a blank.
+func integerString(v int64) string {
+	var buf [20]byte
+	digits := integerDigits(&buf, v)
+	b := make([]byte, 2*len(digits)+2)
+	for i, c := range digits {
+		b[2*i+1] = c
+	}
+	b[len(b)-1] = ' '
+	if v < 0 {
+		b[len(b)-1] = '-'
+	}
+	return string(b)
+}

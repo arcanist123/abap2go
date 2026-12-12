@@ -667,6 +667,32 @@ func ResultPP(x PInterim, to Type) (Packed, error) {
 	}
 	return arithmeticOverflow(decimalPP(x.dec(), to))
 }
+// ResultIntPC to ResultIntPP move the result of a p calculation that the types prove to be an integer of at most 18
+// digits, calculated in int64 instead (docs/p_arithmetic.md, "Integer calculations"), as ResultPC to ResultPP move
+// it: c, n and string written directly where the number fits, anything else through the p result cell.
+func ResultIntPC(v int64, to Type) (string, error) {
+	if s, ok := integerCFit(v, to.Length); ok {
+		return s, nil
+	}
+	return ResultPC(IntOperand(v), to)
+}
+func ResultIntPString(v int64, _ Type) (string, error) { return integerString(v), nil }
+func ResultIntPN(v int64, to Type) (string, error) {
+	if v >= 0 && v < pow10i64(to.Length) {
+		return integerN(v, to), nil
+	}
+	return ResultPN(IntOperand(v), to)
+}
+func ResultIntPP(v int64, to Type) (Packed, error) { return ResultPP(IntOperand(v), to) }
+
+// pow10i64 is 10 to the power of n as an int64, math.MaxInt64 from n = 19 on.
+func pow10i64(n int) int64 {
+	if n >= 19 {
+		return math.MaxInt64
+	}
+	return int64(pow10u64[n])
+}
+
 func ResultPDecfloat16(x PInterim, _ Type) (Decfloat, error) {
 	return arithmeticOverflow(decimalPDecfloat(x.dec(), decfloat16Format))
 }
