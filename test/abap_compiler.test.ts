@@ -319,6 +319,18 @@ for (const [name, source, refused] of [
     "INSERT LINES OF t INTO TABLE h.", "INSERT INITIAL LINE INTO TABLE h.", "INSERT CONV #( c ) INTO TABLE l.",
     "INSERT w INTO t INDEX n.", "INSERT LINES OF l INTO l INDEX 1 + n.", "INSERT INITIAL LINE INTO u INDEX 1.",
   ].join("\n"), false],
+  ["COLLECT into every kind of table", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_sum.", "TYPES p TYPE p LENGTH 8 DECIMALS 2.", "TYPES d TYPE decfloat34.",
+    "TYPES END OF ty_sum.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES s TYPE ty_sum.",
+    "TYPES f TYPE f.", "TYPES END OF ty_row.",
+    "TYPES srt TYPE SORTED TABLE OF ty_row WITH NON-UNIQUE KEY k.", "TYPES hsh TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY k n.",
+    "TYPES std TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.",
+    "DATA t TYPE std.", "DATA u TYPE srt.", "DATA h TYPE hsh.", "DATA w TYPE ty_row.",
+    "DATA e TYPE STANDARD TABLE OF ty_sum WITH EMPTY KEY.", "DATA l TYPE STANDARD TABLE OF i WITH DEFAULT KEY.",
+    "DATA m TYPE STANDARD TABLE OF int8 WITH EMPTY KEY.",
+    "COLLECT w INTO t.", "COLLECT w INTO u.", "COLLECT w INTO h.", "COLLECT w-s INTO e.", "COLLECT 5 INTO l.",
+    "COLLECT CONV int8( 2 ) INTO m.",
+  ].join("\n"), false],
   ["a sorted key of type p, rows that hold tables and comparisons of tables", [
     "REPORT zprobe.", "TYPES tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
     "TYPES k TYPE p LENGTH 8 DECIMALS 2.", "TYPES END OF ty_row.",

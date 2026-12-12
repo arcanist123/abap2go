@@ -26,9 +26,10 @@ single row and ends the program for a block; that comes with the secondary keys.
 
 The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`,
 `itab_read_test.go`, `itab_change_test.go`, `itab_loop_test.go`, `itab_sort_test.go`, `itab_functions_test.go`). End to
-end (`test/cells/tables.ts`) the cells of `APPEND` and `INSERT` run (`itabInsert`); the others wait for the compiler to
-compile their statements and functions (`itabCollect`, `itabRead`, `itabChange`, `itabLoop`, `itabSort`,
-`itabFunctions`). In compiled code the statements are the functions of `runtime/go/abap/typed_insert.go`.
+end (`test/cells/tables.ts`) the cells of `APPEND` and `INSERT` (`itabInsert`) and of `COLLECT` (`itabCollect`) run; the
+others wait for the compiler to compile their statements and functions (`itabRead`, `itabChange`, `itabLoop`,
+`itabSort`, `itabFunctions`). In compiled code the statements are the functions of `runtime/go/abap/typed_insert.go`
+and `runtime/go/abap/typed_collect.go`.
 
 ## The rows of a statement
 

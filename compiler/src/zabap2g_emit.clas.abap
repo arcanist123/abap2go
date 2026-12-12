@@ -1089,6 +1089,23 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 path      TYPE string
       RETURNING VALUE(go) TYPE string.
 
+    "! The Go function literal that orders two rows of Go type type by the primary key of the table at row table of the
+    "! tables, as keyT does for a sorted table; nil for an empty key.
+    CLASS-METHODS key_order
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                type      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go function literal of COLLECT for the table at row table of the tables, rows of Go type type: it adds the
+    "! components of the row src outside the primary key to those of the row dst, one after the other in the order of
+    "! the row type (docs/spec/table_statements.md, "COLLECT").
+    CLASS-METHODS collect_add
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                type      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
     "! The Go comparison of two values a and b of one elementary type, as a key orders them: negative, 0 or positive.
     CLASS-METHODS order_of
       IMPORTING leaf      TYPE zabap2g_ir=>ty_leaf
@@ -1439,7 +1456,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         " the subfields first, the target's before the source's
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
-      WHEN `append` OR `insert`.
+      WHEN `append` OR `insert` OR `collect`.
         " the subfields of the work area, then the line numbers in the order written, calculated
         CLEAR ids.
         APPEND statement-value TO ids.
@@ -1654,7 +1671,24 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
 
     " the statement
-    IF statement-kind = `append`.
+    IF statement-kind = `collect`.
+      type = go_type( row_type ).
+      value = collect_add( ir = ir table = source-table type = type ).
+      CASE table-kind.
+        WHEN `hashed`.
+          line = |abap.CollectHashed({ go }, { row }, { value })|.
+          APPEND line TO statement_lines.
+          line = `session.Sy.Tabix = 0`.
+        WHEN `sorted`.
+          line = |session.Sy.Tabix = abap.CollectRow({ go }, { row }, { compare }, true, { value })|.
+        WHEN OTHERS.
+          order = key_order( ir = ir table = source-table type = type ).
+          line = |session.Sy.Tabix = abap.CollectRow({ go }, { row }, { order }, false, { value })|.
+      ENDCASE.
+      APPEND line TO statement_lines.
+      line = `session.Sy.Subrc = 0`.
+      APPEND line TO statement_lines.
+    ELSEIF statement-kind = `append`.
       position = find( val = statement-options sub = ` sorted_by:` ).
       IF position >= 0.
         " SORTED BY comp: the ranking list of INITIAL SIZE rows, by the order of comp
@@ -1777,7 +1811,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `move`.
         line = move( EXPORTING ir = ir statement = statement CHANGING state = state ).
         APPEND line TO lines.
-      WHEN `append` OR `insert`.
+      WHEN `append` OR `insert` OR `collect`.
         row_statement( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `read`.
         read_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
@@ -7263,6 +7297,107 @@ CLASS zabap2g_emit IMPLEMENTATION.
       field = go_field( name ).
       go = |{ go }.{ field }|.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD key_order.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA a TYPE string.
+    DATA b TYPE string.
+    DATA x TYPE string.
+    DATA count TYPE i.
+    DATA position TYPE i.
+
+    leaves = key_leaves( ir = ir table = table ).
+    count = lines( leaves ).
+    IF count = 0.
+      go = `nil`.
+      RETURN.
+    ENDIF.
+    go = |func(a, b *{ type }) int \{ |.
+    LOOP AT leaves INTO leaf.
+      position = position + 1.
+      a = key_access( row = `a` path = leaf-name ).
+      b = key_access( row = `b` path = leaf-name ).
+      x = order_of( leaf = leaf a = a b = b ).
+      IF position = count.
+        go = |{ go }return { x } \}|.
+      ELSE.
+        go = |{ go }if r := { x }; r != 0 \{ return r \}; |.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD collect_add.
+    DATA table_row TYPE zabap2g_ir=>ty_table.
+    DATA keys TYPE zabap2g_ir=>ty_leaves.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA names TYPE string VALUE ` `.
+    DATA a TYPE string.
+    DATA b TYPE string.
+    DATA x TYPE string.
+    DATA adds TYPE string.
+
+    READ TABLE ir-tables INTO table_row INDEX table.
+    keys = key_leaves( ir = ir table = table ).
+    LOOP AT keys INTO leaf.
+      names = |{ names }{ leaf-name } |.
+    ENDLOOP.
+    IF table_row-row_type = `structure`.
+      leaves = zabap2g_ir=>leaves( ir = ir structure = table_row-row_structure ).
+    ELSE.
+      leaf-name = `table_line`.
+      leaf-type = table_row-row_type.
+      leaf-length = table_row-row_length.
+      leaf-decimals = table_row-row_decimals.
+      APPEND leaf TO leaves.
+    ENDIF.
+    " every component outside the key is numeric, which the syntax check makes sure of
+    LOOP AT leaves INTO leaf.
+      IF find( val = names sub = | { leaf-name } | ) >= 0.
+        CONTINUE.
+      ENDIF.
+      a = key_access( row = `dst` path = leaf-name ).
+      b = key_access( row = `src` path = leaf-name ).
+      CASE leaf-type.
+        WHEN `i`.
+          x = |abap.CollectI(&{ a }, { b })|.
+        WHEN `int8`.
+          x = |abap.CollectInt8(&{ a }, { b })|.
+        WHEN `b`.
+          x = |abap.CollectB(&{ a }, { b })|.
+        WHEN `s`.
+          x = |abap.CollectS(&{ a }, { b })|.
+        WHEN `f`.
+          x = |abap.CollectF(&{ a }, { b })|.
+        WHEN `p`.
+          CLEAR source.
+          source-type = leaf-type.
+          source-length = leaf-length.
+          source-decimals = leaf-decimals.
+          x = go_type_value( source ).
+          x = |abap.CollectP(&{ a }, { b }, { x })|.
+        WHEN `decfloat16` OR `decfloat34`.
+          CLEAR source.
+          source-type = leaf-type.
+          x = go_type_value( source ).
+          x = |abap.CollectDecfloat(&{ a }, { b }, { x })|.
+        WHEN OTHERS.
+          CONTINUE.
+      ENDCASE.
+      IF adds IS INITIAL.
+        adds = x.
+      ELSE.
+        adds = |{ adds }; { x }|.
+      ENDIF.
+    ENDLOOP.
+    IF adds IS INITIAL.
+      go = |func(_, _ *{ type }) \{\}|.
+    ELSE.
+      go = |func(dst, src *{ type }) \{ { adds } \}|.
+    ENDIF.
   ENDMETHOD.
 
   METHOD order_of.

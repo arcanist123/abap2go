@@ -146,6 +146,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   each with its kind: index for INDEX n, from, to and step for LINES OF. The option sorted_by:comp is APPEND
     "!   ... SORTED BY comp, comp the path of an elementary component of the row, or table_line, with the INITIAL SIZE
     "!   of the table as an argument of kind size, an i literal.
+    "! - collect: COLLECT value INTO variable, a table of any kind, value one row as for append, or with value 0 the
+    "!   new row target that the list body sets (docs/spec/table_statements.md, "COLLECT").
     "! - move_rows: the move of the table value into the table variable of another kind or key with rows of the same
     "!   type, with the option keeping its rows added; convert_rows: the move of the table value into the table
     "!   variable of another row type, the list body moving the row index, a variable of the body, into the new row
