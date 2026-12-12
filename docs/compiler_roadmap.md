@@ -399,8 +399,8 @@ and the ABAP compiler.
    by `WHERE`, with and without `TRANSPORTING`, a change of a key component; `DELETE` by `INDEX`, by the key, of an
    interval with `FROM`, `TO` and `STEP`, by `WHERE` and `ADJACENT DUPLICATES`; conversions and their errors, also in an
    empty table (added 2026-12-12), `sy-subrc` and `sy-tabix`; run on the generic path (`runtime/go/abap/table_change.go`), every valid cell passing but the three
-   with a constructor expression as the work area and the two short forms, which come with `LOOP AT`. Not compiled yet
-   (`itabChange` in `test/cells/tables.ts`).
+   with a constructor expression as the work area and the two short forms, which come with `LOOP AT`. Compiled
+   2026-12-12, see below.
    `LOOP AT` (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "LOOP AT") with its 176
    cells in `itab_loop.tsv`: `INTO` and `TRANSPORTING NO FIELDS` on every kind, `FROM`, `TO` (evaluated before every
    pass), `STEP` forwards and backwards and `WHERE`, `sy-subrc` and `sy-tabix` behind `ENDLOOP`, rows inserted and
@@ -472,7 +472,25 @@ and the ABAP compiler.
    cells are not run: three with `VALUE` (step 9), two with a subfield after `COMPARING` or `TRANSPORTING`, which
    abaplint does not parse (arcanist123/abaplint#121), and one with `TRANSPORTING table_line`, which its syntax check
    refuses (arcanist123/abaplint#122).
-   Next: `MODIFY` and `DELETE` (`itab_change.tsv`).
+   `MODIFY` and `DELETE` compiled (2026-12-12): `MODIFY … INDEX`, `MODIFY TABLE` and `MODIFY … TRANSPORTING … WHERE`,
+   with `TRANSPORTING` of components, components of nested structures, subfields and `table_line`; `DELETE … INDEX`,
+   `DELETE TABLE … FROM` and `WITH TABLE KEY`, `DELETE` of an interval with `FROM` and `TO` and by `WHERE`, and `DELETE
+   ADJACENT DUPLICATES` with and without `COMPARING`, on every kind of table (`runtime/go/abap/typed_change.go`). A line
+   number of another type than `i` and the operands of `WITH TABLE KEY` are converted first, also in an empty table, a
+   conversion error ending the program; a work area of another type than the row is converted only where the row
+   exists, an arithmetic expression calculated before. A row given by the key is searched as `READ TABLE … FROM wa`
+   searches it. A whole row into a sorted table by its line number checks that the key stays
+   (`ITAB_ACTIVE_KEY_VIOLATION`). The condition of `WHERE` is lowered as any logical expression, its components naming
+   those of the row, and compiled as a Go function of a pointer to the row, an exception of it ending the program;
+   `DELETE … WHERE` applies it to every row before any is deleted. 215 cells of `itab_change.tsv` run end to end, all
+   passing, those with `STEP` in `DELETE` through the waiting PR
+   [arcanist123/abaplint#125](https://github.com/arcanist123/abaplint/pull/125) in the patch
+   ([arcanist123/abaplint#123](https://github.com/arcanist123/abaplint/issues/123)); besides the 27 syntax errors, 14
+   valid cells are not run: eleven ambiguous statements, which abap2go refuses
+   ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)): `DELETE itab FROM idx`, the short forms `DELETE
+   itab` and `MODIFY itab FROM wa`, and three with `VALUE` (step 9). abaplint reports `DELETE itab.` outside a `LOOP`
+   as an error ([arcanist123/abaplint#124](https://github.com/arcanist123/abaplint/issues/124)).
+   Next: `LOOP AT` (`itab_loop.tsv`).
    Left by step 3 for this step:
    - [x] the 12 cells of `move_corresponding.tsv` whose table types were not compiled (2026-12-12)
    - [x] comparisons of structures with table components, with the comparison of tables (2026-12-12, the cells of

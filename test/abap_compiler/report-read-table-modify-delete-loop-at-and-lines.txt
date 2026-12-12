@@ -113,11 +113,12 @@ func main() {
 				}
 			}
 			{
-				rc, err := v_t.Modify(v_w, int32(1))
-				if err != nil {
-					panic(err)
+				r := abap.RowAt(v_t, int32(1))
+				session.Sy.Subrc = 4
+				if r != nil {
+					session.Sy.Subrc = 0
+					abap.PutRow(v_t, r, v_w, nil)
 				}
-				session.Sy.Subrc = rc
 			}
 			{
 				rc, err := v_u.Delete(v_n)

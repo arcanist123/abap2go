@@ -163,7 +163,23 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   otherwise, which moves label, a variable of the row type holding the row found, into target; the arguments
     "!   of kind "compare path" and "transport path" are the components of COMPARING and TRANSPORTING (option
     "!   transporting), option compare_all for COMPARING ALL FIELDS.
-    "! - modify: MODIFY variable FROM value INDEX index, a standard table. delete: DELETE variable INDEX index.
+    "! - modify: MODIFY variable (docs/spec/table_statements.md, "MODIFY"). The row by the options: index, INDEX index;
+    "!   table, the row of the primary key of the work area value, searched as READ TABLE ... FROM value; where, every
+    "!   row the condition selects. The work area: value, of the row type, or with index and without TRANSPORTING the
+    "!   new row target that the list body sets, as for append: with the option convert a move of a data object, run
+    "!   where row index exists, whose exceptions end the program, otherwise a calculation run before the row is
+    "!   looked up. With the option transporting the arguments of kind "transport path" or "transport path offset
+    "!   length" are the components taken from value.
+    "! - delete: DELETE variable ("DELETE"), by the options: index, INDEX index; table from, the row of the primary key
+    "!   of value, a work area of the row type; table key, the row of the key row value, a variable of the row type
+    "!   whose components take the operands of WITH TABLE KEY; lines, the rows of the interval of the arguments of
+    "!   kind from, to and step, with where those the condition selects; adjacent, ADJACENT DUPLICATES, the components
+    "!   compared the arguments of kind "compare path" or "compare path offset length", option compare_all for ALL
+    "!   FIELDS, the primary key without either.
+    "!   In both, the list otherwise converts the line numbers of another type than i into variables of type i and the
+    "!   operands of WITH TABLE KEY into the key row, first and in an empty table too, its exceptions ending the
+    "!   program; an arithmetic line number is a calculation of type i. A condition of WHERE is condition, label the
+    "!   variable of the row type that stands for the row it is applied to.
     "! - loop: LOOP AT variable INTO target [FROM index] with the list body; index 0 without FROM.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
     "!   dropped.
