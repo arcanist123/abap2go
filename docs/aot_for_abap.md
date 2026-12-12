@@ -139,7 +139,9 @@ twice in an object; see [abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsi
 documentation rules out but that is expected to pass the syntax check, where abap2go follows the documentation (a
 numeric built-in function as the right operand of a string, byte or bit operator, see
 [spec/comparison.md](spec/comparison.md)), valid ABAP that abap2go wants written more explicitly (an operand of type
-`f` or decimal floating point where an integer is expected, see "Integer operands" below), and what the compiler, written in the bootstrap subset, cannot see (a text
+`f` or decimal floating point where an integer is expected, see "Integer operands" below), valid ABAP that is certain
+to end in a run-time error where the compiler can know it (see "Execution safety by a smaller language" in "Goal and
+scope"; its rules are open), and what the compiler, written in the bootstrap subset, cannot see (a text
 literal holding U+0000 or U+FEFF, which the Go source cannot hold in UTF-8, see
 [bootstrap_subset.md](bootstrap_subset.md)). A rule goes when its reason does. Its checks may look at the whole program, not one statement, so it is a pass over the registry, like layer 2.
 An abaplint rule that reports such cases, such as `ambiguous_statement`, is turned on in `src/validation.ts` and its
@@ -169,8 +171,57 @@ error has its own error class, so that it reads as a bug in abap2go, not as a li
 - **Semantics:** classic modern ABAP is the reference: the current on-premise language with its modern syntax
   (7.40 and later). ABAP Cloud is not a reference, a model or a target.
 - **What gets better is execution, not the language.** The gain comes from compiling less (only what can be
-  reached) and from typed native code. No language improvements, and no checks, policies or security layers that
-  classic ABAP does not have. Whatever classic ABAP does at run time, the executable does too.
+  reached) and from typed native code. No language improvements, and no authorisation checks, policies or security
+  layers that classic ABAP does not have. Whatever classic ABAP does at run time, the executable does too.
+- **Execution safety by a smaller language (2026-12-12).** An ahead-of-time compiler can refuse what an
+  interpreting kernel has to run. abap2go compiles a deliberately reduced part of valid ABAP, and the reduction is
+  chosen to serve two aims at once:
+  - *Efficiency:* what is refused needs no run-time path. Code that is accepted needs no guard for a case the
+    compiler has ruled out, and an operand known at build time is converted and calculated at build time.
+  - *Predictable execution:* a program that is certain to end in a run-time error, where the compiler can know it,
+    is refused at build time instead of being compiled into an executable that fails when it gets there.
+
+  This does not change what an accepted program does: it still behaves exactly as SAP would run it (see "Guiding
+  principle"). A refusal is never a different result, only valid ABAP that abap2go does not take, reported by the
+  scope pass as "out of scope". Earlier refusals of this kind are "Integer operands" (in Decisions) and the
+  comparisons the documentation rules out ([spec/comparison.md](spec/comparison.md)). The rules still open are in
+  "Open points".
+  - *What counts as known (2026-12-12):* whatever the compiler's analysis proves, data flow through variables
+    included; for a refusal, within one procedure (see "Which failures are refused" below). What is refused may grow from one release of abap2go to the next as the analysis learns more, as Rust's
+    constant propagation refuses more arithmetic overflows and panicking indexes over its releases. The growth is
+    managed rather than avoided:
+    - a case the analysis newly proves is a warning in the release that first finds it, and a refusal only later; the
+      build manifest can pin the level of the analysis, so a user takes on new refusals when they choose;
+    - packages the user does not own (such as `lib/`) get warnings only, as Rust caps lints in dependencies;
+    - before a warning becomes a refusal, the analysis is run over the compiler's own source and the test programs;
+    - each step of the analysis is written down in [spec/](spec/), so that every refusal can be traced to a rule.
+  - *Refusal and optimisation share the analysis but differ in what they may get wrong:* a refusal that is too eager
+    costs a build and is managed as above; a guard removed on a wrong proof is a different result, which the guiding
+    principle forbids. Every fact the optimiser uses must be proven: field symbols, references, `CHANGING` parameters,
+    attributes changed by a call and every other way a statement writes a variable count. Go's own compiler already
+    folds what it sees after inlining (an `abap.AddI` of two constants), so abap2go's analysis starts where Go's stops,
+    for example at a literal parsed by a conversion cell.
+  - *Which failures are refused (2026-12-12), the rule of Rust and C#:* a failure of an operation of the language
+    that is certain within one procedure is refused, whether or not a `TRY` catches it. Rust refuses
+    `let x: u8 = 255 + 1;` and `1 / 0` inside `catch_unwind` too (`arithmetic_overflow`, `unconditional_panic`), and
+    C# refuses `(byte)300` and `int.MaxValue + 1` inside `try … catch` (CS0221, CS0220); neither asks for a handler.
+    - *Refused:* a move, a conversion, a calculation, a comparison, a subfield or any other operation of a statement
+      that is certain to end in an exception or a run-time error, catchable or not, with the value traced through
+      the procedure's own data flow: `i = 'abc'.`, `t = d.`, `i = 2147483647 + 1.`, and `x = 'abc'. i = x.` as well.
+      The category of the exception (`CX_STATIC_CHECK`, `CX_DYNAMIC_CHECK`, `CX_NO_CHECK`) does not matter.
+    - *Not refused:* an exception raised on purpose, by `RAISE EXCEPTION` or `THROW`, which is how a program raises
+      one; and a failure that is certain only across a call. A method that is known to raise is like Rust's `Err`
+      or C#'s `int.Parse("abc")`, never refused, so a unit test that calls `cut->parse( 'abc' )` stays valid.
+      What the optimiser learns across calls is used only to compile the raise directly.
+    - *Why the operation, not the handler:* in ABAP the same move is both the language's conversion and the usual
+      way to parse input, so C#'s line between a cast and `int.Parse` cannot be drawn from what is written. It is
+      drawn by what is known: input is never known, so `i = input.` is never refused, and a test of a conversion with
+      a fixed value, `TRY. i = 'abc'. CATCH … ENDTRY.`, is refused and is written with `RAISE EXCEPTION`, or takes its
+      value from where the compiler cannot see it.
+    - *Tests:* the cells of the rule tables keep their exceptions on the generic path (`abap.Convert`,
+      `abap.Calculate`, `abap.Compare`). End to end with static operands, a cell that raises becomes a test of the
+      refusal: the build must refuse it. With field symbols, the same cells are run end to end through generic field
+      symbols as well, as tests of the run-time errors, which needs values that the analysis does not trace.
 - Writing the Open SQL translation to real SQL is out of scope: it is I/O-bound and existing shims can be ported.
   Its semantics are not: whatever ABAP gives for a statement (order of text, trailing blanks, initial values,
   aggregates), the ported translation must give too (see "Data-dependent differences" in Decisions).
@@ -997,7 +1048,10 @@ from the program.
     abap.IntOperand(int64(int32(3)))), abap.TypeP(8, 2)))`.
   - *Same results on both paths:* every test case of the rule tables (the TSV files) is run against `abap.Convert`,
     `abap.Calculate` and `abap.Compare`, and end to end against compiled code with static operands; the two must
-    agree, including the exception and the value a target is left with after it.
+    agree, including the exception and the value a target is left with after it. Since 2026-12-12 a cell that
+    raises is a refusal end to end, and its exception is checked through field symbols once they are compiled (see
+    "Which failures are refused" in "Goal and scope"); until the refusal is built, the end-to-end runner checks the
+    exception as before.
   - *Order:* this comes after `ASSERT` and control flow (`IF`, `ELSEIF`, `ELSE`, `CASE`, `WHILE`, `DO`) are
     compiled. Those decide what programs can be written, and so what can be measured; specialising first would
     optimise a compiler that runs only straight-line code. Until then the run-time path is correct, only slower.
@@ -1113,6 +1167,17 @@ open-steamgate already does it for its SEGW and search-help registries. Framewor
 than configured at run time. Applications are unaffected.
 
 ## Open points
+
+- The rules of "Execution safety by a smaller language" (in "Goal and scope"). Today nothing is refused for a
+  certain run-time error, and nothing is folded: `i = 'abc'.`, `t = d.` (`MOVE_NOT_SUPPORTED`, which cannot be
+  caught) and `i = 2147483647 + 1.` compile into calls that raise every time they run, and a literal is converted
+  on every run. What counts as known and which failures are refused were settled on 2026-12-12 (see the goal). To be
+  settled:
+  1. *Where it is decided:* the compiler links the Go runtime, so it can fold an operand by running the same cell the
+     executable runs, and the rules stay written once.
+  2. *Unreachable code:* a statement certain to fail on a path that never runs is refused as well, unless reachability
+     is part of the rule.
+  3. *Not certain:* `j / 0` is not certain to fail, since ABAP gives 0 for `0 / 0`.
 
 - Whether the scope pass stays in the frontend or moves to the compiler written in ABAP. For now it runs in the
   frontend, before the dump (see "The frontend and the dump").
