@@ -43,6 +43,23 @@ index c7f7264..1f1a47d 100644
      toCDS(): string;
  }
  
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js
+index 4018d51..37c76a5 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js
+@@ -4,9 +4,11 @@ exports.TransportingFields = void 0;
+ const combi_1 = require("../combi");
+ const dynamic_1 = require("./dynamic");
+ const field_sub_1 = require("./field_sub");
++const field_offset_1 = require("./field_offset");
++const field_length_1 = require("./field_length");
+ class TransportingFields extends combi_1.Expression {
+     getRunnable() {
+-        const fields = (0, combi_1.plus)((0, combi_1.alt)((0, combi_1.seq)("INTO", (0, combi_1.failStar)()), field_sub_1.FieldSub));
++        const fields = (0, combi_1.plus)((0, combi_1.alt)((0, combi_1.seq)("INTO", (0, combi_1.failStar)()), (0, combi_1.seq)(field_sub_1.FieldSub, (0, combi_1.opt)(field_offset_1.FieldOffset), (0, combi_1.opt)(field_length_1.FieldLength))));
+         return (0, combi_1.altPrio)(dynamic_1.Dynamic, fields);
+     }
+ }
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js
 index 8d9aea7..4647b3e 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js
@@ -75,6 +92,91 @@ index d1f5905..7d85715 100644
          const src = (0, combi_1.alt)(expressions_1.SimpleSource4, (0, combi_1.ver)(version_1.Release.v740sp02, expressions_1.Source, { also: combi_1.AlsoIn.OpenABAP }));
          const tab = (0, combi_1.seq)("TABLE", expressions_1.Source);
          const ret = (0, combi_1.seq)("INSERT", (0, combi_1.altPrio)(tab, (0, combi_1.seq)((0, combi_1.altPrio)(initial, lines, src), foo)));
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/read_table.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/read_table.js
+index ed913f4..e0c06fa 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/read_table.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/read_table.js
+@@ -7,7 +7,9 @@ const version_1 = require("../../../version");
+ const transporting_fields_1 = require("../expressions/transporting_fields");
+ class ReadTable {
+     getMatcher() {
+-        const comparing = (0, combi_1.seq)("COMPARING", (0, combi_1.alt)((0, combi_1.plus)(expressions_1.FieldSub), (0, combi_1.plus)(expressions_1.Dynamic)));
++        // a component can have an offset and length, TRANSPORTING ends the list
++        const field = (0, combi_1.seq)(expressions_1.FieldSub, (0, combi_1.opt)(expressions_1.FieldOffset), (0, combi_1.opt)(expressions_1.FieldLength));
++        const comparing = (0, combi_1.seq)("COMPARING", (0, combi_1.alt)((0, combi_1.plus)((0, combi_1.alt)((0, combi_1.seq)("TRANSPORTING", (0, combi_1.failStar)()), field)), (0, combi_1.plus)(expressions_1.Dynamic)));
+         const index = (0, combi_1.seq)("INDEX", expressions_1.Source);
+         // Dynamic key name or dynamic component name blocked in KeyUser
+         const components = (0, combi_1.seq)((0, combi_1.verNotLang)(version_1.LanguageVersion.KeyUser, (0, combi_1.alt)(expressions_1.Field, expressions_1.Dynamic)), "COMPONENTS", expressions_1.ComponentCompareSimple);
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
+index acfcb9d..5f022b7 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
+@@ -614,7 +614,8 @@ class BasicTypes {
+             if (this.isOccurs(node)) {
+                 return new Types.TableType(row, {
+                     withHeader: text.includes(" WITH HEADER LINE"),
+-                    keyType: Types.TableKeyType.default
++                    keyType: Types.TableKeyType.default,
++                    initialSize: this.occursSize(node)
+                 }, qualifiedName);
+             }
+             return row;
+@@ -660,7 +661,11 @@ class BasicTypes {
+             }
+             found = this.resolveLikeName(sub);
+             if (found && this.isOccurs(node)) {
+-                found = new Types.TableType(found, { withHeader: text.includes("WITH HEADER LINE"), keyType: Types.TableKeyType.default }, qualifiedName);
++                found = new Types.TableType(found, {
++                    withHeader: text.includes("WITH HEADER LINE"),
++                    keyType: Types.TableKeyType.default,
++                    initialSize: this.occursSize(node)
++                }, qualifiedName);
+             }
+             else if (text.endsWith(" WITH HEADER LINE") && found instanceof Types.TableType) {
+                 found = new Types.TableType(found.getRowType(), { withHeader: true, keyType: Types.TableKeyType.default }, qualifiedName);
+@@ -692,7 +697,11 @@ class BasicTypes {
+             found = this.resolveTypeName(typeName, this.findLength(node), this.findDecimals(node), qualifiedName);
+             const concat = node.concatTokens().toUpperCase();
+             if (found && this.isOccurs(node)) {
+-                found = new Types.TableType(found, { withHeader: concat.includes(" WITH HEADER LINE"), keyType: Types.TableKeyType.default }, qualifiedName);
++                found = new Types.TableType(found, {
++                    withHeader: concat.includes(" WITH HEADER LINE"),
++                    keyType: Types.TableKeyType.default,
++                    initialSize: this.occursSize(node)
++                }, qualifiedName);
+             }
+             else if (found && concat.includes(" WITH HEADER LINE")) {
+                 if (found instanceof Types.VoidType) {
+@@ -719,7 +728,11 @@ class BasicTypes {
+                 }
+                 found = new Types.CharacterType(length, { qualifiedName: qualifiedName }); // fallback
+                 if (this.isOccurs(node)) {
+-                    found = new Types.TableType(found, { withHeader: concat.includes(" WITH HEADER LINE"), keyType: Types.TableKeyType.default }, qualifiedName);
++                    found = new Types.TableType(found, {
++                        withHeader: concat.includes(" WITH HEADER LINE"),
++                        keyType: Types.TableKeyType.default,
++                        initialSize: this.occursSize(node)
++                    }, qualifiedName);
+                 }
+             }
+         }
+@@ -747,6 +760,16 @@ class BasicTypes {
+         }
+         return false;
+     }
++    /** n of "OCCURS n", undefined when OCCURS is followed by a field, then the value is not known statically */
++    occursSize(node) {
++        var _a;
++        var _b;
++        const after = (_b = node.findExpressionAfterToken("OCCURS")) !== null && _b !== void 0 ? _b : (_a = node.findFirstExpression(Expressions.TypeTable)) === null || _a === void 0 ? void 0 : _a.findExpressionAfterToken("OCCURS");
++        if ((after === null || after === void 0 ? void 0 : after.get()) instanceof Expressions.Integer) {
++            return parseInt(after.concatTokens(), 10);
++        }
++        return undefined;
++    }
+     getRAPBaseEntityName(name) {
+         const association = name.indexOf("\\_");
+         const path = name.indexOf("\\\\");
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
 index 51748e0..5e2b4e2 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
@@ -107,6 +209,118 @@ index 2979465..70d9d00 100644
                  error = true;
              }
              else if (sourceType instanceof basic_1.CharacterType
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/read_table.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/read_table.js
+index a392449..1b8b0fb 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/read_table.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/read_table.js
+@@ -168,18 +168,21 @@ class ReadTable {
+             && !(rowType instanceof basic_1.VoidType)
+             && !(rowType instanceof basic_1.UnknownType)
+             && !(rowType instanceof basic_1.AnyType)) {
+-            if (!(rowType instanceof basic_1.StructureType)) {
++            const fields = transporting.findDirectExpressions(Expressions.FieldSub)
++                .map(f => f.concatTokens())
++                // the pseudo component table_line is the whole row, for any row type
++                .filter(f => f.toUpperCase() !== "TABLE_LINE");
++            if (fields.length > 0 && !(rowType instanceof basic_1.StructureType)) {
+                 const message = "READ TABLE, source not structured";
+                 input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
+                 return;
+             }
+-            for (const t of (transporting === null || transporting === void 0 ? void 0 : transporting.findDirectExpressions(Expressions.FieldSub)) || []) {
+-                const field = t.concatTokens();
++            for (const field of fields) {
+                 if (field.includes("-")) {
+                     // todo
+                     continue;
+                 }
+-                if (rowType.getComponentByName(field) === undefined) {
++                if (rowType instanceof basic_1.StructureType && rowType.getComponentByName(field) === undefined) {
+                     const message = "READ TABLE, field " + field + " not found in source";
+                     input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
+                     return;
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/data.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/data.js
+index 94ee124..7d1b5d3 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/data.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/data.js
+@@ -65,6 +65,7 @@ class Data {
+             name = new identifier_1.Identifier(name.getStart(), nameExpr.concatTokens());
+         }
+         let table = false;
++        let initialSize = undefined;
+         const values = {};
+         const components = [];
+         for (const c of node.getChildren()) {
+@@ -92,6 +93,10 @@ class Data {
+             else if (c instanceof nodes_1.StatementNode && ctyp instanceof Statements.DataBegin) {
+                 if (c.findDirectTokenByText("OCCURS")) {
+                     table = true;
++                    const size = c.findExpressionAfterToken("OCCURS");
++                    if ((size === null || size === void 0 ? void 0 : size.get()) instanceof Expressions.Integer) {
++                        initialSize = parseInt(size.concatTokens(), 10);
++                    }
+                 }
+             }
+             else if (c instanceof nodes_1.StatementNode && ctyp instanceof Statements.IncludeType) {
+@@ -99,7 +104,7 @@ class Data {
+                 const found = new include_type_1.IncludeType().runSyntax(c, input);
+                 if (found instanceof Basic.VoidType) {
+                     if (table === true) {
+-                        const ttyp = new Basic.TableType(found, { withHeader: true, keyType: Basic.TableKeyType.default });
++                        const ttyp = new Basic.TableType(found, { withHeader: true, keyType: Basic.TableKeyType.default, initialSize });
+                         return new _typed_identifier_1.TypedIdentifier(name, input.filename, ttyp);
+                     }
+                     else {
+@@ -115,7 +120,7 @@ class Data {
+             }
+         }
+         if (table === true) {
+-            return new _typed_identifier_1.TypedIdentifier(name, input.filename, new Basic.TableType(new Basic.StructureType(components), { withHeader: true, keyType: Basic.TableKeyType.default }));
++            return new _typed_identifier_1.TypedIdentifier(name, input.filename, new Basic.TableType(new Basic.StructureType(components), { withHeader: true, keyType: Basic.TableKeyType.default, initialSize }));
+         }
+         else {
+             const val = Object.keys(values).length > 0 ? values : undefined;
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/statics.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/statics.js
+index d244f45..1d769fa 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/statics.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/statics.js
+@@ -48,6 +48,7 @@ class Statics {
+         var _a, _b;
+         const name = node.findFirstExpression(Expressions.DefinitionName).getFirstToken();
+         let table = false;
++        let initialSize = undefined;
+         const components = [];
+         for (const c of node.getChildren()) {
+             const ctyp = c.get();
+@@ -66,6 +67,10 @@ class Statics {
+             else if (c instanceof nodes_1.StatementNode && ctyp instanceof Statements.StaticBegin) {
+                 if (c.findDirectTokenByText("OCCURS")) {
+                     table = true;
++                    const size = c.findExpressionAfterToken("OCCURS");
++                    if ((size === null || size === void 0 ? void 0 : size.get()) instanceof Expressions.Integer) {
++                        initialSize = parseInt(size.concatTokens(), 10);
++                    }
+                 }
+             }
+             else if (c instanceof nodes_1.StatementNode && ctyp instanceof Statements.IncludeType) {
+@@ -83,7 +88,7 @@ class Statics {
+                 }
+                 if (found instanceof Basic.VoidType) {
+                     if (table === true) {
+-                        const ttyp = new Basic.TableType(found, { withHeader: true, keyType: Basic.TableKeyType.default });
++                        const ttyp = new Basic.TableType(found, { withHeader: true, keyType: Basic.TableKeyType.default, initialSize });
+                         return new _typed_identifier_1.TypedIdentifier(name, input.filename, ttyp);
+                     }
+                     else {
+@@ -104,7 +109,7 @@ class Statics {
+             }
+         }
+         if (table === true) {
+-            const ttyp = new Basic.TableType(new Basic.StructureType(components), { withHeader: true, keyType: Basic.TableKeyType.default });
++            const ttyp = new Basic.TableType(new Basic.StructureType(components), { withHeader: true, keyType: Basic.TableKeyType.default, initialSize });
+             return new _typed_identifier_1.TypedIdentifier(name, input.filename, ttyp);
+         }
+         else {
 diff --git a/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js b/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js
 index ff529c6..236ca44 100644
 --- a/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js

@@ -562,12 +562,49 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state  TYPE ty_state
                 lines  TYPE ty_strings.
 
-    "! READ TABLE: the row, a copy, into the work area where one is found, and sy-subrc.
+    "! READ TABLE (docs/spec/table_statements.md, "READ TABLE"): the operands of the key converted into the key row
+    "! where the table has rows, the search by the kind of the table and of the key (abap.ReadIndex, ReadLinear,
+    "! ReadSorted, ReadHashed, ReadBinary), sy-subrc, sy-tabix, sy-tfill and sy-tleng, and where a row is found the
+    "! components of COMPARING compared and the row, or the components of TRANSPORTING, taken into the work area.
     CLASS-METHODS read_table
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 statement TYPE zabap2g_ir=>ty_statement
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
+
+    "! The statements of list, each move between data objects of different types run by abap.StatementConvert, whose
+    "! exceptions end the program (the conversions of a table statement).
+    CLASS-METHODS statement_conversions
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                list  TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
+    "! The comparisons of the rows that the Go pointers a and b point at, rows of the table at row table of the tables,
+    "! by the components items, each "path" or "path offset length" for a subfield of a flat character-like
+    "! component, in their order: one Go expression of type int for each elementary component, a structured one
+    "! compared component by component.
+    CLASS-METHODS row_comparisons
+      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
+                table        TYPE i
+                items        TYPE ty_strings
+                a            TYPE string
+                b            TYPE string
+      RETURNING VALUE(found) TYPE ty_strings.
+
+    "! The Go function literal over a row r of Go type type that holds where every comparison of comparisons gives 0,
+    "! the comparisons of r with the key row key; nil where there are none.
+    CLASS-METHODS match_function
+      IMPORTING comparisons TYPE ty_strings
+                type        TYPE string
+      RETURNING VALUE(go)   TYPE string.
+
+    "! The Go function literal over a row r of Go type type that orders it by the comparisons, the first one that is
+    "! not 0 deciding.
+    CLASS-METHODS order_function
+      IMPORTING comparisons TYPE ty_strings
+                type        TYPE string
+      RETURNING VALUE(go)   TYPE string.
 
     "! LOOP AT itab INTO wa [FROM n]: the rows from n on up to the last one there is before each pass, each a copy in
     "! the work area; sy-subrc 0 after the loop where it made a pass, 4 where it made none.
@@ -1501,6 +1538,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
           APPEND argument-source TO ids.
           next = argument-next.
         ENDWHILE.
+        hoist_with_calculations( EXPORTING ir = ir ids = ids CHANGING state = state lines = lines ).
+      WHEN `read`.
+        " the line number, calculated also for an empty table; the operands of a key are moved by the statement
+        CLEAR ids.
+        APPEND statement-index TO ids.
         hoist_with_calculations( EXPORTING ir = ir ids = ids CHANGING state = state lines = lines ).
       WHEN `modify` OR `open_dataset` OR `read_dataset` OR `close_dataset` OR `set_country`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
@@ -4189,62 +4231,388 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD read_table.
     DATA table TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA row_type TYPE zabap2g_ir=>ty_source.
+    DATA key_source TYPE zabap2g_ir=>ty_source.
+    DATA work TYPE zabap2g_ir=>ty_source.
+    DATA found_row TYPE zabap2g_ir=>ty_source.
     DATA argument TYPE zabap2g_ir=>ty_argument.
-    DATA names TYPE ty_strings.
-    DATA name TYPE string.
-    DATA position TYPE i.
+    DATA body TYPE ty_strings.
+    DATA free TYPE ty_strings.
+    DATA whole TYPE ty_strings.
+    DATA keys TYPE ty_strings.
+    DATA prefix TYPE ty_strings.
+    DATA others TYPE ty_strings.
+    DATA compared TYPE ty_strings.
+    DATA transported TYPE ty_strings.
+    DATA comparisons TYPE ty_strings.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
     DATA next TYPE i.
+    DATA count TYPE i.
+    DATA position TYPE i.
     DATA go TYPE string.
+    DATA type TYPE string.
     DATA value TYPE string.
-    DATA keys TYPE string.
     DATA call TYPE string.
+    DATA match TYPE string.
+    DATA order TYPE string.
+    DATA item TYPE string.
+    DATA path TYPE string.
+    DATA kind TYPE string.
+    DATA name TYPE string.
+    DATA target TYPE string.
     DATA line TYPE string.
+    DATA hashed TYPE string VALUE `false`.
+    DATA all_named TYPE abap_bool.
+    DATA found TYPE abap_bool.
 
     READ TABLE ir-sources INTO table INDEX statement-variable.
+    READ TABLE ir-tables INTO table_type INDEX table-table.
     go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
-    IF statement-index <> 0.
-      value = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
-      call = |{ go }.ReadIndex({ value })|.
-    ELSE.
-      " the values of the key components, in the order of the key, in a row of their own that the order of the key
-      " compares with the rows
-      READ TABLE ir-tables INTO table_type INDEX table-table.
-      SPLIT table_type-keys AT ` ` INTO TABLE names.
-      next = statement-arguments.
-      WHILE next <> 0.
-        position = position + 1.
-        READ TABLE ir-arguments INTO argument INDEX next.
-        READ TABLE names INTO name INDEX position.
-        name = go_field( name ).
-        value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-        IF keys IS NOT INITIAL.
-          keys = keys && `, `.
-        ENDIF.
-        keys = |{ keys }{ name }: { value }|.
-        next = argument-next.
-      ENDWHILE.
-      call = |{ go }.ReadKey(&s{ table_type-row_structure }\{{ keys }\}, keyT{ table-table })|.
+    row_type-type = table_type-row_type.
+    row_type-length = table_type-row_length.
+    row_type-decimals = table_type-row_decimals.
+    row_type-structure = table_type-row_structure.
+    row_type-table = table_type-row_table.
+    type = go_type( row_type ).
+    IF table_type-kind = `hashed`.
+      hashed = `true`.
     ENDIF.
     line = `{`.
     APPEND line TO lines.
-    line = |\trow, rc := { call }|.
-    APPEND line TO lines.
-    line = |\tsession.Sy.Subrc = rc|.
-    APPEND line TO lines.
-    IF statement-target = 0.
-      line = |\t_ = row|.
+    " the operands converted where the table has rows (docs/spec/table_statements.md, "The operands of an empty table")
+    IF statement-body <> 0.
+      statement_conversions( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
+      line = |\tif { go }.Lines() > 0 \{|.
       APPEND line TO lines.
-    ELSE.
-      line = |\tif rc == 0 \{|.
-      APPEND line TO lines.
-      go = row_assignment( EXPORTING ir = ir target = statement-target row = `row` CHANGING state = state ).
-      line = |\t\t{ go }|.
-      APPEND line TO lines.
+      add_lines( EXPORTING more = body prefix = |\t\t| CHANGING lines = lines ).
       line = |\t\}|.
       APPEND line TO lines.
     ENDIF.
+    " the key row: the work area of FROM or the variable the operands of the key are in
+    IF statement-value <> 0.
+      READ TABLE ir-sources INTO key_source INDEX statement-value.
+      value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+      IF key_source-kind = `variable` OR key_source-kind = `component`.
+        line = |\tkey := &{ value }|.
+      ELSE.
+        line = |\tkeyValue := { value }|.
+        APPEND line TO lines.
+        line = |\tkey := &keyValue|.
+      ENDIF.
+      APPEND line TO lines.
+      line = |\t_ = key|.
+      APPEND line TO lines.
+    ENDIF.
+    " the components: of the free key, of COMPARING and of TRANSPORTING
+    next = statement-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      position = find( val = argument-kind sub = ` ` ).
+      kind = argument-kind+0(position).
+      position = position + 1.
+      item = argument-kind+position.
+      CASE kind.
+        WHEN `free`.
+          APPEND item TO free.
+          IF find( val = item sub = ` ` ) < 0.
+            APPEND item TO whole.
+          ENDIF.
+        WHEN `compare`.
+          APPEND item TO compared.
+        WHEN `transport`.
+          APPEND item TO transported.
+      ENDCASE.
+      next = argument-next.
+    ENDWHILE.
+    SPLIT table_type-keys AT ` ` INTO TABLE keys.
+
+    " the search
+    IF find( val = statement-options sub = ` index` ) >= 0.
+      value = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
+      call = |abap.ReadIndex({ go }, { value })|.
+    ELSEIF find( val = statement-options sub = ` free` ) < 0.
+      " the primary key: WITH TABLE KEY or FROM wa
+      CASE table_type-kind.
+        WHEN `sorted`.
+          call = |abap.ReadSorted({ go }, func(r *{ type }) int \{ return keyT{ table-table }(r, key) \}, nil, true)|.
+        WHEN `hashed`.
+          call = |abap.ReadHashed({ go }, key, nil)|.
+        WHEN OTHERS.
+          comparisons = row_comparisons( ir = ir table = table-table items = keys a = `r` b = `key` ).
+          match = match_function( comparisons = comparisons type = type ).
+          call = |abap.ReadLinear({ go }, { match }, false)|.
+      ENDCASE.
+    ELSE.
+      comparisons = row_comparisons( ir = ir table = table-table items = free a = `r` b = `key` ).
+      match = match_function( comparisons = comparisons type = type ).
+      " the initial part of the primary key that the free key names, each as a whole component
+      count = 0.
+      LOOP AT keys INTO path.
+        all_named = abap_false.
+        LOOP AT whole INTO item.
+          IF item = path.
+            all_named = abap_true.
+          ENDIF.
+        ENDLOOP.
+        IF all_named = abap_false.
+          EXIT.
+        ENDIF.
+        count = count + 1.
+        APPEND path TO prefix.
+      ENDLOOP.
+      all_named = abap_false.
+      IF count = lines( keys ) AND count > 0.
+        all_named = abap_true.
+      ENDIF.
+      LOOP AT free INTO item.
+        found = abap_false.
+        LOOP AT prefix INTO path.
+          IF item = path.
+            found = abap_true.
+          ENDIF.
+        ENDLOOP.
+        IF found = abap_false.
+          APPEND item TO others.
+        ENDIF.
+      ENDLOOP.
+      IF find( val = statement-options sub = ` binary` ) >= 0 AND table_type-kind = `standard`.
+        order = order_function( comparisons = comparisons type = type ).
+        call = |abap.ReadBinary({ go }, { order })|.
+      ELSEIF table_type-kind = `sorted` AND count > 0.
+        comparisons = row_comparisons( ir = ir table = table-table items = prefix a = `r` b = `key` ).
+        order = order_function( comparisons = comparisons type = type ).
+        comparisons = row_comparisons( ir = ir table = table-table items = others a = `r` b = `key` ).
+        match = match_function( comparisons = comparisons type = type ).
+        value = go_bool( all_named ).
+        call = |abap.ReadSorted({ go }, { order }, { match }, { value })|.
+      ELSEIF table_type-kind = `hashed` AND all_named = abap_true.
+        comparisons = row_comparisons( ir = ir table = table-table items = others a = `r` b = `key` ).
+        match = match_function( comparisons = comparisons type = type ).
+        call = |abap.ReadHashed({ go }, key, { match })|.
+      ELSE.
+        call = |abap.ReadLinear({ go }, { match }, { hashed })|.
+      ENDIF.
+    ENDIF.
+    line = |\trow, rc, tabix := { call }|.
+    APPEND line TO lines.
+    line = |\tsession.Sy.Subrc = rc|.
+    APPEND line TO lines.
+    line = |\tsession.Sy.Tabix = tabix|.
+    APPEND line TO lines.
+    line = |\tsession.Sy.Tfill = { go }.Lines()|.
+    APPEND line TO lines.
+    CASE table_type-row_type.
+      WHEN `structure` OR `table` OR `ref`.
+      WHEN OTHERS.
+        value = go_type_value( row_type ).
+        line = |\tsession.Sy.Tleng = abap.MustFieldLength({ value }, false)|.
+        APPEND line TO lines.
+    ENDCASE.
+
+    " the result
+    IF statement-target = 0.
+      line = |\t_ = row|.
+      APPEND line TO lines.
+      line = `}`.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO work INDEX statement-target.
+    target = go_name( work ).
+    line = |\tif row != nil \{|.
+    APPEND line TO lines.
+    IF compared IS NOT INITIAL OR find( val = statement-options sub = ` compare_all` ) >= 0.
+      line = |\t\twa := &{ target }|.
+      APPEND line TO lines.
+      IF compared IS INITIAL.
+        IF table_type-row_type = `structure`.
+          leaves = zabap2g_ir=>leaves( ir = ir structure = table_type-row_structure ).
+          LOOP AT leaves INTO leaf.
+            APPEND leaf-name TO compared.
+          ENDLOOP.
+        ELSE.
+          path = `table_line`.
+          APPEND path TO compared.
+        ENDIF.
+      ENDIF.
+      comparisons = row_comparisons( ir = ir table = table-table items = compared a = `row` b = `wa` ).
+      CLEAR value.
+      LOOP AT comparisons INTO item.
+        IF value IS NOT INITIAL.
+          value = value && ` || `.
+        ENDIF.
+        value = |{ value }{ item } != 0|.
+      ENDLOOP.
+      line = |\t\tif { value } \{|.
+      APPEND line TO lines.
+      line = |\t\t\tsession.Sy.Subrc = 2|.
+      APPEND line TO lines.
+      line = |\t\t\}|.
+      APPEND line TO lines.
+    ENDIF.
+    IF statement-label <> 0.
+      " converted into the work area: a move of the row found, whose exceptions end the program
+      READ TABLE ir-sources INTO found_row INDEX statement-label.
+      name = go_name( found_row ).
+      line = |\t\t{ name } := *row|.
+      APPEND line TO lines.
+      CLEAR body.
+      statement_conversions( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = body ).
+      add_lines( EXPORTING more = body prefix = |\t\t| CHANGING lines = lines ).
+    ELSEIF transported IS NOT INITIAL.
+      " the components of TRANSPORTING, each into the same component of the work area
+      LOOP AT transported INTO path.
+        IF path = `table_line`.
+          line = row_assignment( EXPORTING ir = ir target = statement-target row = `*row` CHANGING state = state ).
+        ELSE.
+          value = key_access( row = `row` path = path ).
+          name = key_access( row = target path = path ).
+          line = |{ name } = { value }|.
+        ENDIF.
+        line = |\t\t{ line }|.
+        APPEND line TO lines.
+      ENDLOOP.
+    ELSE.
+      line = row_assignment( EXPORTING ir = ir target = statement-target row = `*row` CHANGING state = state ).
+      line = |\t\t{ line }|.
+      APPEND line TO lines.
+    ENDIF.
+    line = |\t\}|.
+    APPEND line TO lines.
     line = `}`.
     APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD statement_conversions.
+    DATA entry TYPE zabap2g_ir=>ty_list.
+    DATA row TYPE zabap2g_ir=>ty_statement.
+    DATA variable TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA one TYPE ty_strings.
+    DATA next TYPE i.
+    DATA packed TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-lists INTO entry INDEX list.
+    next = entry-first.
+    WHILE next <> 0.
+      READ TABLE ir-statements INTO row INDEX next.
+      next = row-next.
+      IF row-kind = `data`.
+        CONTINUE.
+      ENDIF.
+      CLEAR one.
+      statement( EXPORTING ir = ir statement = row CHANGING state = state lines = one ).
+      READ TABLE ir-sources INTO variable INDEX row-variable.
+      READ TABLE ir-sources INTO value INDEX row-value.
+      IF row-kind = `move` AND value-type = variable-type AND value-length = variable-length
+          AND value-decimals = variable-decimals AND value-structure = variable-structure
+          AND value-kind <> `substring` AND variable-kind <> `substring`.
+        add_lines( EXPORTING more = one prefix = `` CHANGING lines = lines ).
+        CONTINUE.
+      ENDIF.
+      packed = `false`.
+      IF variable-type = `p`.
+        packed = `true`.
+      ENDIF.
+      line = |abap.StatementConvert({ packed }, func() \{|.
+      APPEND line TO lines.
+      add_lines( EXPORTING more = one prefix = |\t| CHANGING lines = lines ).
+      line = `})`.
+      APPEND line TO lines.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD row_comparisons.
+    DATA parts TYPE ty_strings.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA item TYPE string.
+    DATA path TYPE string.
+    DATA x TYPE string.
+    DATA y TYPE string.
+    DATA go TYPE string.
+    DATA first TYPE i.
+    DATA last TYPE i.
+
+    LOOP AT items INTO item.
+      CLEAR parts.
+      SPLIT item AT ` ` INTO TABLE parts.
+      READ TABLE parts INTO path INDEX 1.
+      component = zabap2g_ir=>key_component( ir = ir table = table path = path ).
+      IF lines( parts ) = 3.
+        " a subfield of a flat character-like component: its characters, two bytes each
+        READ TABLE parts INTO x INDEX 2.
+        READ TABLE parts INTO y INDEX 3.
+        first = x.
+        last = y.
+        last = ( first + last ) * 2.
+        first = first * 2.
+        x = key_access( row = a path = path ).
+        y = key_access( row = b path = path ).
+        go = |abap.Order({ x }[{ first }:{ last }], { y }[{ first }:{ last }])|.
+        APPEND go TO found.
+        CONTINUE.
+      ENDIF.
+      CLEAR leaves.
+      IF component-type = `structure`.
+        leaves = zabap2g_ir=>leaves( ir = ir structure = component-nested ).
+      ELSE.
+        CLEAR leaf.
+        leaf-type = component-type.
+        leaf-length = component-length.
+        leaf-decimals = component-decimals.
+        APPEND leaf TO leaves.
+      ENDIF.
+      LOOP AT leaves INTO leaf.
+        IF component-type <> `structure`.
+          leaf-name = path.
+        ELSEIF path <> `table_line`.
+          leaf-name = |{ path }-{ leaf-name }|.
+        ENDIF.
+        x = key_access( row = a path = leaf-name ).
+        y = key_access( row = b path = leaf-name ).
+        go = order_of( leaf = leaf a = x b = y ).
+        APPEND go TO found.
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD match_function.
+    DATA comparison TYPE string.
+    DATA all TYPE string.
+
+    IF comparisons IS INITIAL.
+      go = `nil`.
+      RETURN.
+    ENDIF.
+    LOOP AT comparisons INTO comparison.
+      IF all IS NOT INITIAL.
+        all = all && ` && `.
+      ENDIF.
+      all = |{ all }{ comparison } == 0|.
+    ENDLOOP.
+    go = |func(r *{ type }) bool \{ return { all } \}|.
+  ENDMETHOD.
+
+  METHOD order_function.
+    DATA comparison TYPE string.
+    DATA body TYPE string.
+    DATA count TYPE i.
+    DATA position TYPE i.
+
+    count = lines( comparisons ).
+    LOOP AT comparisons INTO comparison.
+      position = position + 1.
+      IF position = count.
+        body = |{ body }return { comparison }|.
+      ELSE.
+        body = |{ body }if c := { comparison }; c != 0 \{ return c \}; |.
+      ENDIF.
+    ENDLOOP.
+    go = |func(r *{ type }) int \{ { body } \}|.
   ENDMETHOD.
 
   METHOD loop_at.

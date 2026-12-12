@@ -153,8 +153,16 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   variable of another row type, the list body moving the row index, a variable of the body, into the new row
     "!   target (docs/spec/tables.md, "Moves").
     "! - describe_table: what DESCRIBE TABLE variable sets besides its targets: sy-tfill and sy-tleng.
-    "! - read: READ TABLE variable INTO target (0 for TRANSPORTING NO FIELDS), INDEX index or, with index 0, WITH
-    "!   TABLE KEY and the values of the key components, in the order of the key, as the chain of arguments.
+    "! - read: READ TABLE variable INTO target (0 for TRANSPORTING NO FIELDS; docs/spec/table_statements.md, "READ
+    "!   TABLE"). The row by the options: index, INDEX index; from, FROM value, a work area of the row type; key, WITH
+    "!   TABLE KEY, and free, WITH KEY, with binary for BINARY SEARCH: value is the key row, a variable of the row type
+    "!   whose components the operands are moved into, and the arguments of kind "free path" or "free path offset
+    "!   length" are the components of the free key in the order written, each source the component or subfield of
+    "!   the key row. The list body converts the operands, also the index of another type than i, and runs only where
+    "!   the table has rows. The result: target takes the row found, as a copy, or with label set by the list
+    "!   otherwise, which moves label, a variable of the row type holding the row found, into target; the arguments
+    "!   of kind "compare path" and "transport path" are the components of COMPARING and TRANSPORTING (option
+    "!   transporting), option compare_all for COMPARING ALL FIELDS.
     "! - modify: MODIFY variable FROM value INDEX index, a standard table. delete: DELETE variable INDEX index.
     "! - loop: LOOP AT variable INTO target [FROM index] with the list body; index 0 without FROM.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is

@@ -1,2 +1,5 @@
 abaplint#5093
 abaplint#5095
+abaplint#5096
+abaplint#5097
+abaplint#5098

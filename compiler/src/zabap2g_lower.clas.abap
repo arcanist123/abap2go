@@ -483,14 +483,36 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! READ TABLE itab INTO wa or TRANSPORTING NO FIELDS, INDEX n or WITH TABLE KEY and the full key of a sorted
-    "! table.
+    "! READ TABLE itab result { INDEX idx | FROM wa | WITH TABLE KEY ... | WITH KEY ... [BINARY SEARCH] }, result INTO
+    "! wa [COMPARING ...] [TRANSPORTING ...] or TRANSPORTING NO FIELDS (kind read; docs/spec/table_statements.md,
+    "! "READ TABLE"). The operands of a key are moved into the components of a key row, a variable of the row type:
+    "! an arithmetic expression or a function before the statement, any other operand in the body, which runs only
+    "! where the table has rows.
     CLASS-METHODS read_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
                 list    TYPE i
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
+
+    "! The part of the variable base, a row of the sources of a structured or elementary type, that the component path
+    "! of READ TABLE names (table_line the whole of it, a component, a-b one of a nested structure), with the subfield
+    "! +off(len) where offset or length is not empty, as a row of the sources; 0 where the path names nothing.
+    CLASS-METHODS path_source
+      IMPORTING base      TYPE i
+                path      TYPE string
+                offset    TYPE string
+                length    TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! A component of READ TABLE as written, comp, a-b, table_line or comp+off(len), split into its path, lower case,
+    "! and the offset and length of its subfield, empty where not given.
+    CLASS-METHODS split_component
+      IMPORTING text   TYPE string
+      CHANGING  path   TYPE string
+                offset TYPE string
+                length TYPE string.
 
     "! MODIFY itab FROM wa INDEX n of a standard table, and DELETE itab INDEX n (kind modify or delete).
     CLASS-METHODS index_statement
@@ -7888,141 +7910,534 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD read_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
-    DATA child TYPE i.
-    DATA into TYPE i.
-    DATA compare TYPE i.
-    DATA key_position TYPE i.
     DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA fields TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
     DATA part TYPE i.
+    DATA field TYPE i.
+    DATA position TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
-    DATA form TYPE string.
-    DATA into_form TYPE string.
+    DATA part_row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA mode TYPE string.
     DATA text TYPE string.
     DATA message TYPE string.
+    DATA table_node TYPE i.
+    DATA index_node TYPE i.
+    DATA from_node TYPE i.
+    DATA result_node TYPE i.
+    DATA target_node TYPE i.
+    DATA table_key TYPE abap_bool.
+    DATA binary TYPE abap_bool.
+    DATA transport_all TYPE abap_bool.
+    DATA no_fields TYPE abap_bool.
+    DATA unsupported TYPE abap_bool.
+    DATA key_names TYPE ty_strings.
+    DATA key_nodes TYPE zabap2g_ir=>ty_ids.
+    DATA compare_names TYPE ty_strings.
+    DATA transport_names TYPE ty_strings.
+    DATA items TYPE ty_strings.
     DATA name TYPE string.
-    DATA names TYPE ty_strings.
-    DATA keys TYPE ty_strings.
-    DATA key TYPE string.
-    DATA value_nodes TYPE zabap2g_ir=>ty_ids.
+    DATA path TYPE string.
+    DATA offset TYPE string.
+    DATA length TYPE string.
+    DATA kind TYPE string.
+    DATA count TYPE i.
+    DATA findings TYPE i.
+    DATA id TYPE i.
+    DATA link TYPE i.
+    DATA last TYPE i.
     DATA value_node TYPE i.
-    DATA position TYPE i.
-    DATA found TYPE abap_bool.
-    DATA value TYPE i.
+    DATA into_list TYPE i.
     DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA declaration TYPE zabap2g_ir=>ty_statement.
+    DATA conversion TYPE zabap2g_ir=>ty_statement.
     DATA table_source TYPE zabap2g_ir=>ty_source.
     DATA table TYPE zabap2g_ir=>ty_table.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA work TYPE zabap2g_ir=>ty_source.
+    DATA new_row TYPE zabap2g_ir=>ty_source.
     DATA component TYPE zabap2g_ir=>ty_component.
-    DATA value_source TYPE zabap2g_ir=>ty_source.
-    DATA link TYPE i.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA same TYPE abap_bool.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    form = shape( dump = dump node = node ).
     children = zabap2g_cst=>children( dump = dump node = node ).
-    " the result comes before or after the key: READ TABLE itab WITH TABLE KEY k = v INTO wa is the same statement
-    key_position = 8.
-    IF form = `READ TABLE _ WITH TABLE KEY _ _ .`.
-      form = `READ TABLE _ _ WITH TABLE KEY _ .`.
-      READ TABLE children INTO into INDEX 8.
-      key_position = 7.
+    " the additions in any order: the words set the mode in which the expressions after them are read
+    LOOP AT children INTO child.
+      position = position + 1.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF position = 3.
+        table_node = child.
+        CONTINUE.
+      ENDIF.
+      IF position < 3.
+        CONTINUE.
+      ENDIF.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        CASE word.
+          WHEN `INDEX`.
+            mode = `index`.
+          WHEN `FROM`.
+            mode = `from`.
+          WHEN `WITH`.
+            mode = `with`.
+          WHEN `TABLE`.
+            table_key = abap_true.
+          WHEN `KEY`.
+            IF mode = `with`.
+              mode = `key`.
+            ELSE.
+              unsupported = abap_true.
+            ENDIF.
+          WHEN `BINARY` OR `SEARCH`.
+            binary = abap_true.
+          WHEN `COMPARING`.
+            mode = `comparing`.
+          WHEN `TRANSPORTING`.
+            mode = `transporting`.
+          WHEN `ALL`.
+            IF mode = `transporting`.
+              transport_all = abap_true.
+            ELSE.
+              unsupported = abap_true.
+            ENDIF.
+          WHEN `NO`.
+            IF mode = `transporting`.
+              no_fields = abap_true.
+            ELSE.
+              unsupported = abap_true.
+            ENDIF.
+          WHEN `FIELDS` OR `.`.
+          WHEN OTHERS.
+            " USING KEY, CASTING and WITH KEY = dobj
+            unsupported = abap_true.
+        ENDCASE.
+        CONTINUE.
+      ENDIF.
+      CASE row-kind.
+        WHEN `ReadTableTarget`.
+          result_node = child.
+        WHEN `Source`.
+          IF mode = `index`.
+            index_node = child.
+          ELSEIF mode = `from`.
+            from_node = child.
+          ELSE.
+            unsupported = abap_true.
+          ENDIF.
+        WHEN `ComponentCompareSimple`.
+          " comp = operand, one pair after the other
+          parts = zabap2g_cst=>children( dump = dump node = child ).
+          LOOP AT parts INTO part.
+            READ TABLE dump-nodes INTO part_row INDEX part.
+            IF part_row-level = `expression` AND part_row-kind = `ComponentChainSimple`.
+              name = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+              APPEND name TO key_names.
+            ELSEIF part_row-level = `expression` AND part_row-kind = `Source`.
+              APPEND part TO key_nodes.
+            ELSEIF part_row-level = `expression`.
+              unsupported = abap_true.
+            ENDIF.
+          ENDLOOP.
+        WHEN `FieldSub`.
+          name = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          word = to_upper( name ).
+          IF mode = `comparing` AND word = `TRANSPORTING`.
+            " abaplint reads COMPARING c1 TRANSPORTING c2 as fields of COMPARING
+            mode = `transporting`.
+          ELSEIF mode = `comparing`.
+            APPEND name TO compare_names.
+          ELSE.
+            APPEND name TO transport_names.
+          ENDIF.
+        WHEN `TransportingFields`.
+          fields = zabap2g_cst=>children( dump = dump node = child ).
+          LOOP AT fields INTO field.
+            READ TABLE dump-nodes INTO part_row INDEX field.
+            IF part_row-kind = `FieldSub`.
+              name = zabap2g_cst=>concat_tokens( dump = dump node = field ).
+              APPEND name TO transport_names.
+            ELSE.
+              unsupported = abap_true.
+            ENDIF.
+          ENDLOOP.
+        WHEN OTHERS.
+          unsupported = abap_true.
+      ENDCASE.
+    ENDLOOP.
+    IF result_node <> 0.
+      word = shape( dump = dump node = result_node ).
+      IF word = `INTO _`.
+        target_node = zabap2g_cst=>direct_child( dump = dump node = result_node level = `expression` kind = `Target` ).
+      ELSEIF word = `TRANSPORTING NO FIELDS`.
+        no_fields = abap_true.
+      ELSE.
+        unsupported = abap_true.
+      ENDIF.
     ELSE.
-      READ TABLE children INTO into INDEX 4.
+      unsupported = abap_true.
     ENDIF.
-    IF into <> 0.
-      into_form = shape( dump = dump node = into ).
+    IF lines( key_names ) <> lines( key_nodes ).
+      unsupported = abap_true.
     ENDIF.
-    message = |{ text }: only READ TABLE itab INTO wa or TRANSPORTING NO FIELDS, INDEX n or WITH TABLE KEY, is compiled yet|.
-    IF ( form <> `READ TABLE _ _ INDEX _ .` AND form <> `READ TABLE _ _ WITH TABLE KEY _ .` )
-        OR ( into_form <> `INTO _` AND into_form <> `TRANSPORTING NO FIELDS` ).
+    IF unsupported = abap_true OR ( index_node = 0 AND from_node = 0 AND key_nodes IS INITIAL ).
+      message = |{ text }: only READ TABLE itab INTO wa or TRANSPORTING NO FIELDS with INDEX, FROM, WITH TABLE KEY or |
+          && |WITH KEY is compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
+    " COMPARING ALL FIELDS and NO FIELDS, read as two fields each
+    IF lines( compare_names ) = 2.
+      READ TABLE compare_names INTO name INDEX 1.
+      READ TABLE compare_names INTO word INDEX 2.
+      name = to_upper( name ).
+      word = to_upper( word ).
+      IF word = `FIELDS` AND name = `ALL`.
+        CLEAR compare_names.
+        statement-options = ` compare_all`.
+      ELSEIF word = `FIELDS` AND name = `NO`.
+        CLEAR compare_names.
+      ENDIF.
+    ENDIF.
+
     statement-kind = `read`.
-    READ TABLE children INTO child INDEX 3.
-    statement-variable = table_operand( EXPORTING dump = dump statement = node node = child
+    statement-variable = table_operand( EXPORTING dump = dump statement = node node = table_node
                                         CHANGING ir = ir context = context ).
     IF statement-variable = 0.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO table_source INDEX statement-variable.
     READ TABLE ir-tables INTO table INDEX table_source-table.
-    IF into_form = `INTO _`.
-      child = zabap2g_cst=>direct_child( dump = dump node = into level = `expression` kind = `Target` ).
-      statement-target = row_target( EXPORTING dump = dump statement = node node = child table = table_source-table
-                                     CHANGING ir = ir context = context ).
-      IF statement-target = 0.
-        RETURN.
+    findings = lines( context-findings ).
+
+    " the row: its line number, a work area or the key row
+    IF index_node <> 0.
+      statement-options = statement-options && ` index`.
+      IF is_arithmetic( dump = dump node = index_node ) = abap_true.
+        statement-index = int_calculation( EXPORTING dump = dump statement = node node = index_node
+                                           CHANGING ir = ir context = context ).
+      ELSE.
+        statement-index = source( EXPORTING dump = dump statement = node node = index_node what = `index`
+                                  CHANGING ir = ir context = context ).
+        READ TABLE ir-sources INTO value INDEX statement-index.
+        IF statement-index <> 0 AND value-type <> `i`.
+          " converted to i only where the table has rows
+          CLEAR new_row.
+          new_row-kind = `variable`.
+          new_row-type = `i`.
+          count = lines( ir-sources ).
+          new_row-name = |%index{ count }|.
+          id = zabap2g_ir=>add_source( EXPORTING source = new_row CHANGING ir = ir ).
+          CLEAR declaration.
+          declaration-kind = `data`.
+          declaration-variable = id.
+          zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
+          statement-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
+          CLEAR conversion.
+          conversion-kind = `move`.
+          conversion-variable = id.
+          conversion-value = statement-index.
+          zabap2g_ir=>append_statement( EXPORTING list = statement-body statement = conversion CHANGING ir = ir ).
+          statement-index = id.
+        ENDIF.
       ENDIF.
-    ENDIF.
-    IF form = `READ TABLE _ _ INDEX _ .`.
-      READ TABLE children INTO child INDEX 6.
-      statement-index = index_operand( EXPORTING dump = dump statement = node node = child
-                                       CHANGING ir = ir context = context ).
       IF statement-index = 0.
         RETURN.
       ENDIF.
-      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
-      RETURN.
-    ENDIF.
-    " WITH TABLE KEY: the components and their values, then the values in the order of the key
-    IF table-sorted = abap_false.
-      message = |{ text }: READ TABLE WITH TABLE KEY of a standard table is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-      RETURN.
-    ENDIF.
-    READ TABLE children INTO compare INDEX key_position.
-    parts = zabap2g_cst=>children( dump = dump node = compare ).
-    LOOP AT parts INTO part.
-      READ TABLE dump-nodes INTO row INDEX part.
-      IF row-level = `expression` AND row-kind = `ComponentChainSimple`.
-        name = zabap2g_cst=>concat_tokens( dump = dump node = part ).
-        name = to_lower( name ).
-        APPEND name TO names.
-      ELSEIF row-level = `expression` AND row-kind = `Source`.
-        APPEND part TO value_nodes.
+    ELSEIF from_node <> 0.
+      statement-options = statement-options && ` from`.
+      statement-value = row_operand( EXPORTING dump = dump statement = node node = from_node
+                                               table = table_source-table
+                                     CHANGING ir = ir context = context ).
+      IF statement-value = 0.
+        RETURN.
       ENDIF.
-    ENDLOOP.
-    SPLIT table-keys AT ` ` INTO TABLE keys.
-    IF lines( names ) <> lines( keys ) OR lines( value_nodes ) <> lines( keys ).
-      message = |{ text }: only the full table key is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-      RETURN.
-    ENDIF.
-    LOOP AT keys INTO key.
-      found = abap_false.
+    ELSE.
+      IF table_key = abap_true.
+        statement-options = statement-options && ` key`.
+      ELSE.
+        statement-options = statement-options && ` free`.
+      ENDIF.
+      IF binary = abap_true.
+        statement-options = statement-options && ` binary`.
+      ENDIF.
+      " the key row, a variable of the row type
+      CLEAR new_row.
+      new_row-kind = `variable`.
+      new_row-type = table-row_type.
+      new_row-length = table-row_length.
+      new_row-decimals = table-row_decimals.
+      new_row-structure = table-row_structure.
+      new_row-table = table-row_table.
+      count = lines( ir-sources ).
+      new_row-name = |%key{ count }|.
+      statement-value = zabap2g_ir=>add_source( EXPORTING source = new_row CHANGING ir = ir ).
+      CLEAR declaration.
+      declaration-kind = `data`.
+      declaration-variable = statement-value.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
       position = 0.
-      LOOP AT names INTO name.
+      LOOP AT key_names INTO name.
         position = position + 1.
-        IF name = key.
-          found = abap_true.
-          READ TABLE value_nodes INTO value_node INDEX position.
+        READ TABLE key_nodes INTO value_node INDEX position.
+        split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
+        component = zabap2g_ir=>key_component( ir = ir table = table_source-table path = path ).
+        IF component-structure = 0 OR component-type = `table`
+            OR ( component-type = `structure` AND zabap2g_ir=>has_tables( ir = ir structure = component-nested ) = abap_true ).
+          message = |{ text }: the key component { name } is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
         ENDIF.
+        id = path_source( EXPORTING base = statement-value path = path offset = offset length = length
+                          CHANGING ir = ir ).
+        IF id = 0.
+          message = |{ text }: the key component { name } is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+        " an arithmetic expression or a function is calculated also for an empty table, any other operand
+        " converted only where the table has rows
+        IF is_arithmetic( dump = dump node = value_node ) = abap_true.
+          into_list = list.
+        ELSE.
+          IF statement-body = 0.
+            statement-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
+          ENDIF.
+          into_list = statement-body.
+        ENDIF.
+        assign( EXPORTING dump = dump node = node target_node = 0 target_id = id source_node = value_node
+                          inline_node = 0 operator = `=` exact = abap_false calculation = abap_false list = into_list
+                CHANGING ir = ir context = context ).
+        IF lines( context-findings ) > findings.
+          RETURN.
+        ENDIF.
+        IF offset IS INITIAL AND length IS INITIAL.
+          kind = |free { path }|.
+        ELSE.
+          IF offset IS INITIAL.
+            offset = `0`.
+          ENDIF.
+          IF length IS INITIAL.
+            length = `0`.
+          ENDIF.
+          kind = |free { path } { offset } { length }|.
+        ENDIF.
+        link = statement-arguments.
+        zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link ).
+        statement-arguments = link.
+        last = lines( ir-arguments ).
+        READ TABLE ir-arguments INTO argument INDEX last.
+        argument-kind = kind.
+        MODIFY ir-arguments FROM argument INDEX last.
       ENDLOOP.
-      IF found = abap_false.
-        message = |{ text }: only the full table key is compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+    ENDIF.
+
+    " the result: the work area, copied or converted, and the components compared and taken
+    IF target_node <> 0 AND no_fields = abap_false.
+      statement-target = target( EXPORTING dump = dump statement = node node = target_node
+                                 CHANGING ir = ir context = context ).
+      IF statement-target = 0.
         RETURN.
       ENDIF.
-      value = source( EXPORTING dump = dump statement = node node = value_node what = `key value`
-                      CHANGING ir = ir context = context ).
-      IF value = 0.
-        RETURN.
+      READ TABLE ir-sources INTO work INDEX statement-target.
+      same = abap_false.
+      IF work-kind = `substring`.
+        same = abap_false.
+      ELSEIF table-row_type = `structure`.
+        IF work-type = `structure`.
+          same = compatible( ir = ir a = table-row_structure b = work-structure ).
+        ENDIF.
+      ELSEIF work-type = table-row_type AND work-length = table-row_length AND work-decimals = table-row_decimals
+          AND work-table = table-row_table.
+        same = abap_true.
       ENDIF.
-      LOOP AT ir-components INTO component.
-        IF component-structure = table-row_structure AND component-name = key.
-          READ TABLE ir-sources INTO value_source INDEX value.
-          IF value_source-type <> component-type OR value_source-length <> component-length
-              OR value_source-decimals <> component-decimals.
-            message = |{ text }: a key value of another type than its component is not compiled yet|.
+      IF same = abap_false.
+        IF work-type = `table` OR table-row_type = `table` OR compare_names IS NOT INITIAL
+            OR transport_names IS NOT INITIAL OR find( val = statement-options sub = ` compare_all` ) >= 0.
+          message = |{ text }: a work area of another type than the row type of the table is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+        " the row found moved into the work area, a variable of the list otherwise
+        CLEAR new_row.
+        new_row-kind = `variable`.
+        new_row-type = table-row_type.
+        new_row-length = table-row_length.
+        new_row-decimals = table-row_decimals.
+        new_row-structure = table-row_structure.
+        new_row-table = table-row_table.
+        count = lines( ir-sources ).
+        new_row-name = |%found{ count }|.
+        statement-label = zabap2g_ir=>add_source( EXPORTING source = new_row CHANGING ir = ir ).
+        IF table-row_type = `structure` OR work-type = `structure`.
+          READ TABLE ir-sources INTO new_row INDEX statement-label.
+          message = structure_move( ir = ir target = work value = new_row ).
+          IF message IS NOT INITIAL.
+            message = |{ text }: { message }|.
             not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
             RETURN.
           ENDIF.
         ENDIF.
+        statement-otherwise = zabap2g_ir=>new_list( CHANGING ir = ir ).
+        CLEAR conversion.
+        conversion-kind = `move`.
+        conversion-variable = statement-target.
+        conversion-value = statement-label.
+        zabap2g_ir=>append_statement( EXPORTING list = statement-otherwise statement = conversion CHANGING ir = ir ).
+      ENDIF.
+    ENDIF.
+    " the components of COMPARING, then of TRANSPORTING, as arguments compare and transport of the work area
+    IF statement-target <> 0.
+      LOOP AT compare_names INTO name.
+        kind = |compare { name }|.
+        APPEND kind TO items.
       ENDLOOP.
+      IF transport_all = abap_false.
+        LOOP AT transport_names INTO name.
+          kind = |transport { name }|.
+          APPEND kind TO items.
+        ENDLOOP.
+      ENDIF.
+    ENDIF.
+    LOOP AT items INTO kind.
+      position = find( val = kind sub = ` ` ).
+      name = kind+position.
+      name = name+1.
+      kind = kind+0(position).
+      split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
+      component = zabap2g_ir=>key_component( ir = ir table = table_source-table path = path ).
+      IF component-structure = 0 OR component-type = `table` OR offset IS NOT INITIAL OR length IS NOT INITIAL
+          OR ( component-type = `structure` AND zabap2g_ir=>has_tables( ir = ir structure = component-nested ) = abap_true ).
+        message = |{ text }: the component { name } of COMPARING or TRANSPORTING is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
       link = statement-arguments.
-      zabap2g_ir=>append_argument( EXPORTING source = value CHANGING ir = ir first = link ).
+      zabap2g_ir=>append_argument( EXPORTING source = statement-target CHANGING ir = ir first = link ).
       statement-arguments = link.
+      last = lines( ir-arguments ).
+      READ TABLE ir-arguments INTO argument INDEX last.
+      argument-kind = |{ kind } { path }|.
+      MODIFY ir-arguments FROM argument INDEX last.
+      IF kind = `transport` AND find( val = statement-options sub = ` transporting` ) < 0.
+        statement-options = statement-options && ` transporting`.
+      ENDIF.
     ENDLOOP.
+    IF find( val = statement-options sub = ` compare_all` ) >= 0 AND table-row_type = `structure`
+        AND zabap2g_ir=>has_tables( ir = ir structure = table-row_structure ) = abap_true.
+      message = |{ text }: COMPARING ALL FIELDS of rows with tables is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD path_source.
+    DATA names TYPE ty_strings.
+    DATA name TYPE string.
+    DATA base_source TYPE zabap2g_ir=>ty_source.
+    DATA sub TYPE zabap2g_ir=>ty_source.
+    DATA literal TYPE zabap2g_ir=>ty_source.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA position TYPE i.
+    DATA found TYPE abap_bool.
+    DATA size TYPE i.
+    DATA start TYPE i.
+
+    id = base.
+    IF path <> `table_line`.
+      SPLIT path AT `-` INTO TABLE names.
+      LOOP AT names INTO name.
+        READ TABLE ir-sources INTO base_source INDEX id.
+        IF base_source-type <> `structure`.
+          id = 0.
+          RETURN.
+        ENDIF.
+        position = 0.
+        found = abap_false.
+        LOOP AT ir-components INTO component.
+          IF component-structure = base_source-structure.
+            position = position + 1.
+            IF component-name = name.
+              found = abap_true.
+              EXIT.
+            ENDIF.
+          ENDIF.
+        ENDLOOP.
+        IF found = abap_false.
+          id = 0.
+          RETURN.
+        ENDIF.
+        id = component_source( EXPORTING base = id component = component position = position CHANGING ir = ir ).
+      ENDLOOP.
+    ENDIF.
+    IF offset IS INITIAL AND length IS INITIAL.
+      RETURN.
+    ENDIF.
+    " a subfield of a flat character-like component, its bounds literals
+    READ TABLE ir-sources INTO base_source INDEX id.
+    CASE base_source-type.
+      WHEN `c` OR `n` OR `d` OR `t`.
+      WHEN OTHERS.
+        id = 0.
+        RETURN.
+    ENDCASE.
+    sub = base_source.
+    sub-kind = `substring`.
+    sub-name = ``.
+    sub-base = id.
+    sub-offset = 0.
+    sub-sub_length = 0.
+    start = 0.
+    IF offset IS NOT INITIAL.
+      start = offset.
+      literal = integer_literal( offset ).
+      sub-offset = zabap2g_ir=>add_source( EXPORTING source = literal CHANGING ir = ir ).
+    ENDIF.
+    size = base_source-length.
+    IF base_source-type = `d`.
+      size = 8.
+    ELSEIF base_source-type = `t`.
+      size = 6.
+    ENDIF.
+    IF length IS NOT INITIAL.
+      size = length.
+      literal = integer_literal( length ).
+      sub-sub_length = zabap2g_ir=>add_source( EXPORTING source = literal CHANGING ir = ir ).
+    ELSE.
+      size = size - start.
+    ENDIF.
+    sub-length = size.
+    IF base_source-type <> `c`.
+      sub-type = `n`.
+    ENDIF.
+    id = zabap2g_ir=>add_source( EXPORTING source = sub CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD split_component.
+    DATA rest TYPE string.
+    DATA position TYPE i.
+
+    path = to_lower( text ).
+    offset = ``.
+    length = ``.
+    position = find( val = path sub = `(` ).
+    IF position >= 0.
+      rest = path+position.
+      path = path+0(position).
+      position = find( val = rest sub = `)` ).
+      position = position - 1.
+      length = rest+1(position).
+    ENDIF.
+    position = find( val = path sub = `+` ).
+    IF position >= 0.
+      rest = path+position.
+      path = path+0(position).
+      offset = rest+1.
+    ENDIF.
   ENDMETHOD.
 
   METHOD index_statement.
