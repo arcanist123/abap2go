@@ -78,24 +78,38 @@ func main() {
 		_ = v_n
 		v_s := abap.Initial(abap.TypeString).(string)
 		_ = v_s
+		v__key11 := initS1()
+		_ = v__key11
 		func() {
 			{
-				row, rc := v_t.ReadIndex(v_n)
+				row, rc, tabix := abap.ReadIndex(v_t, v_n)
 				session.Sy.Subrc = rc
-				if rc == 0 {
-					v_w = row
+				session.Sy.Tabix = tabix
+				session.Sy.Tfill = v_t.Lines()
+				if row != nil {
+					v_w = *row
 				}
 			}
 			{
-				row, rc := v_t.ReadIndex(int32(2))
+				row, rc, tabix := abap.ReadIndex(v_t, int32(2))
 				session.Sy.Subrc = rc
+				session.Sy.Tabix = tabix
+				session.Sy.Tfill = v_t.Lines()
 				_ = row
 			}
 			{
-				row, rc := v_u.ReadKey(&s1{F_k: v_s, F_n: v_n}, keyT2)
+				if v_u.Lines() > 0 {
+					v__key11.F_n = v_n
+					v__key11.F_k = v_s
+				}
+				key := &v__key11
+				_ = key
+				row, rc, tabix := abap.ReadSorted(v_u, func(r *s1) int { return keyT2(r, key) }, nil, true)
 				session.Sy.Subrc = rc
-				if rc == 0 {
-					v_w = row
+				session.Sy.Tabix = tabix
+				session.Sy.Tfill = v_u.Lines()
+				if row != nil {
+					v_w = *row
 				}
 			}
 			{

@@ -393,8 +393,7 @@ and the ABAP compiler.
    more, `BINARY SEARCH` on unsorted rows, `INTO` with conversions, `COMPARING`, `TRANSPORTING`, `TRANSPORTING NO
    FIELDS`, `sy-subrc` and `sy-tabix`, and the operands of an empty table, which are not converted (added
    2026-12-12); run on the generic path (`runtime/go/abap/table_read.go`), every valid cell passing but the three with
-   an expression the generic-path test does not build. Not compiled yet (`itabRead` in
-   `test/cells/tables.ts`).
+   an expression the generic-path test does not build. Compiled 2026-12-12, see below.
    `MODIFY` and `DELETE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "MODIFY",
    "DELETE" and "The WHERE condition") with their 256 cells in `itab_change.tsv`: `MODIFY` by `INDEX`, by the key and
    by `WHERE`, with and without `TRANSPORTING`, a change of a key component; `DELETE` by `INDEX`, by the key, of an
@@ -460,7 +459,20 @@ and the ABAP compiler.
    `runtime/go/abap/typed_collect.go`), whose sums and overflows the generic path shares. 77 cells of
    `itab_collect.tsv` run end to end, all passing; besides the seven syntax errors, the cell with `VALUE r( … )` as the
    work area is not run until the constructor expressions are compiled (step 9).
-   Next: `READ TABLE` (`itab_read.tsv`).
+   `READ TABLE` compiled (2026-12-12): `INDEX`, `FROM wa`, `WITH TABLE KEY` and `WITH KEY` with and without `BINARY
+   SEARCH` on every kind of table, `INTO wa` copied or converted, `COMPARING`, `TRANSPORTING` and `TRANSPORTING NO
+   FIELDS`, `sy-subrc`, `sy-tabix`, `sy-tfill` and `sy-tleng`. The operands of a key are moved into a key row, a
+   variable of the row type: an arithmetic expression before the statement, any other operand only where the table has
+   rows, a conversion error ending the program; an index of another type than `i` likewise. The search is chosen at
+   build time by the kind of table and key (`runtime/go/abap/typed_read.go`): row by row (`abap.ReadLinear`), a
+   binary search of a sorted table by its key or an initial part of it (`abap.ReadSorted`), the hash of a hashed table
+   where the key names all of its key (`abap.ReadHashed`), `BINARY SEARCH` on a standard table (`abap.ReadBinary`),
+   each comparing a row with the key row by the comparisons of its components. A work area of another type takes the
+   row by a move. 220 cells of `itab_read.tsv` run end to end, all passing; besides the 18 syntax errors, six valid
+   cells are not run: three with `VALUE` (step 9), two with a subfield after `COMPARING` or `TRANSPORTING`, which
+   abaplint does not parse (arcanist123/abaplint#121), and one with `TRANSPORTING table_line`, which its syntax check
+   refuses (arcanist123/abaplint#122).
+   Next: `MODIFY` and `DELETE` (`itab_change.tsv`).
    Left by step 3 for this step:
    - [x] the 12 cells of `move_corresponding.tsv` whose table types were not compiled (2026-12-12)
    - [x] comparisons of structures with table components, with the comparison of tables (2026-12-12, the cells of
