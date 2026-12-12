@@ -192,7 +192,10 @@ error has its own error class, so that it reads as a bug in abap2go, not as a li
     managed rather than avoided:
     - a case the analysis newly proves is a warning in the release that first finds it, and a refusal only later; the
       build manifest can pin the level of the analysis, so a user takes on new refusals when they choose;
-    - packages the user does not own (such as `lib/`) get warnings only, as Rust caps lints in dependencies;
+    - all packages are treated alike. Rust caps lints in dependencies because their code cannot be changed; ABAP has
+      no dependencies, and the code a user cannot change, SAP's own, is never compiled: what a program uses of it is
+      provided by abap2go (`lib/` and the runtime). So every package in a build is code its user or abap2go can
+      change, an abapGit repository copied into the packages included, and a refusal in `lib/` is a bug of abap2go;
     - before a warning becomes a refusal, the analysis is run over the compiler's own source and the test programs;
     - each step of the analysis is written down in [spec/](spec/), so that every refusal can be traced to a rule.
   - *Refusal and optimisation share the analysis but differ in what they may get wrong:* a refusal that is too eager
@@ -222,6 +225,20 @@ error has its own error class, so that it reads as a bug in abap2go, not as a li
       `abap.Calculate`, `abap.Compare`). End to end with static operands, a cell that raises becomes a test of the
       refusal: the build must refuse it. With field symbols, the same cells are run end to end through generic field
       symbols as well, as tests of the run-time errors, which needs values that the analysis does not trace.
+    - *Unreachable code (2026-12-12):* a statement that is certain to fail is refused only where the analysis cannot
+      prove that it never runs; where it can, the build warns instead, and the statement is not compiled. A statement
+      that never runs never ends in a run-time error, so the goal does not ask for its refusal. Reachability is the
+      one abap2go already has: a method that is not reachable from the root is not compiled, and within a procedure
+      the analysis that traces values finds what never runs (a branch on a constant condition, code after `RETURN`,
+      `RAISE EXCEPTION` or `LEAVE PROGRAM`). So a dead branch is treated as a dead method is.
+      - *Unlike Rust and C#:* they check each function before they know its callers and refuse in dead branches too
+        (C# refuses `if (false) { int x = int.MaxValue + 1; }`). abap2go knows what the root reaches, so it can
+        refuse only what can run.
+      - *Growth is harmless here:* as the analysis proves more code unreachable, refusals turn into warnings, so no
+        build breaks by it and no warning comes first.
+      - *A toggle behaves as the program does:* `IF c_new_format = abap_true.` with the constant off keeps a failure
+        in its branch a warning; the build that turns the constant on refuses it.
+      - *What it costs:* reachability is per root, so the same code can build for one root and be refused for another.
 - Writing the Open SQL translation to real SQL is out of scope: it is I/O-bound and existing shims can be ported.
   Its semantics are not: whatever ABAP gives for a statement (order of text, trailing blanks, initial values,
   aggregates), the ported translation must give too (see "Data-dependent differences" in Decisions).
@@ -1171,13 +1188,11 @@ than configured at run time. Applications are unaffected.
 - The rules of "Execution safety by a smaller language" (in "Goal and scope"). Today nothing is refused for a
   certain run-time error, and nothing is folded: `i = 'abc'.`, `t = d.` (`MOVE_NOT_SUPPORTED`, which cannot be
   caught) and `i = 2147483647 + 1.` compile into calls that raise every time they run, and a literal is converted
-  on every run. What counts as known and which failures are refused were settled on 2026-12-12 (see the goal). To be
-  settled:
+  on every run. What counts as known, which failures are refused and unreachable code were settled on 2026-12-12
+  (see the goal). To be settled:
   1. *Where it is decided:* the compiler links the Go runtime, so it can fold an operand by running the same cell the
      executable runs, and the rules stay written once.
-  2. *Unreachable code:* a statement certain to fail on a path that never runs is refused as well, unless reachability
-     is part of the rule.
-  3. *Not certain:* `j / 0` is not certain to fail, since ABAP gives 0 for `0 / 0`.
+  2. *Not certain:* `j / 0` is not certain to fail, since ABAP gives 0 for `0 / 0`.
 
 - Whether the scope pass stays in the frontend or moves to the compiler written in ABAP. For now it runs in the
   frontend, before the dump (see "The frontend and the dump").
