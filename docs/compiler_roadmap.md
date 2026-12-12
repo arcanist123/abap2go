@@ -388,11 +388,12 @@ and the ABAP compiler.
    (`runtime/go/abap/table_collect.go`), every valid cell but the two with a constructor expression as the work area
    passing. Not compiled yet (`itabCollect` in `test/cells/tables.ts`).
    `READ TABLE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "READ TABLE") with its
-   231 cells in `itab_read.tsv`: `INDEX`, `FROM wa`, `WITH TABLE KEY`, `WITH KEY` with and without `BINARY SEARCH` on
+   244 cells in `itab_read.tsv`: `INDEX`, `FROM wa`, `WITH TABLE KEY`, `WITH KEY` with and without `BINARY SEARCH` on
    every kind and key, operands converted to their components, the search of a sorted table by a part of its key and
    more, `BINARY SEARCH` on unsorted rows, `INTO` with conversions, `COMPARING`, `TRANSPORTING`, `TRANSPORTING NO
-   FIELDS`, `sy-subrc` and `sy-tabix`; run on the generic path (`runtime/go/abap/table_read.go`), every valid cell
-   passing but the three with an expression the generic-path test does not build. Not compiled yet (`itabRead` in
+   FIELDS`, `sy-subrc` and `sy-tabix`, and the operands of an empty table, which are not converted (added
+   2026-12-12); run on the generic path (`runtime/go/abap/table_read.go`), every valid cell passing but the three with
+   an expression the generic-path test does not build. Not compiled yet (`itabRead` in
    `test/cells/tables.ts`).
    `MODIFY` and `DELETE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "MODIFY",
    "DELETE" and "The WHERE condition") with their 233 cells in `itab_change.tsv`: `MODIFY` by `INDEX`, by the key and
@@ -421,7 +422,7 @@ and the ABAP compiler.
    functions") with their 203 cells in `itab_functions.tsv`: `lines( )`, `line_exists( )` by a line number, a free key,
    `KEY primary_key` and `TABLE KEY primary_key` (both a free key that names the key inside these functions), and
    `line_index( )` by the same keys, -1 for a hashed table and 0 without a row; the operands converted only where the
-   table has rows, an arithmetic expression calculated before on an empty table too; run on the generic path
+   table has rows, as `READ TABLE` converts them, an arithmetic expression calculated before on an empty table too; run on the generic path
    (`runtime/go/abap/table_functions.go`), every valid cell passing but the three with a constructor expression the
    generic-path test does not build. Not compiled yet (`itabFunctions` in `test/cells/tables.ts`). With them every
    subject of this step is specified. Next: the compiler widened, the form of a compiled table chosen per table type

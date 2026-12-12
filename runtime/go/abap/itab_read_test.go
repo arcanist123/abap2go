@@ -65,7 +65,7 @@ func TestItabReadTable(t *testing.T) {
 				r, err := Calculate(Binary(op, Operand(src, v), Operand(TypeI, int32(n))), to)
 				return r, i + 2, err
 			}
-			r, err := StatementStore(src, v, to)
+			r, err := TableOperandStore(tab, src, v, to)
 			return r, i, err
 		}
 		component := func(name string) FreeComponent {

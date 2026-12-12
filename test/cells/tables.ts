@@ -1383,7 +1383,7 @@ export const itabSort: Table = {
 /**
  * The cells of itab_functions.tsv: the expression (t the table), the type of t and its value, the expected result: the
  * value of the expression, true or false for a logical one, then sy-subrc and sy-tabix behind it, both 99 before it.
- * A type named in the expression (VALUE ti( … )) is the one the file declares.
+ * A type named in the expression (VALUE ti( â€¦ )) is the one the file declares.
  * Not in GROUPS yet: the compiler does not compile lines( ), line_exists( ) and line_index( ) on these tables (step 4
  * of milestone 2); it joins the structures group when it does.
  */

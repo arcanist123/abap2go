@@ -131,7 +131,7 @@ func (c *functionCell) rowSpec(index bool) (ReadResult, error) {
 	case index && c.next() != "KEY" && c.next() != "TABLE" && c.toks[c.i+1] != "=":
 		var n any
 		if n, err = c.operand(TypeI); err == nil {
-			res = TableExprIndex(c.tab, n)
+			res = TableFindIndex(c.tab, n.(int32))
 		}
 	default:
 		switch c.next() {
@@ -154,7 +154,7 @@ func (c *functionCell) rowSpec(index bool) (ReadResult, error) {
 			cs, values = append(cs, fc), append(values, v)
 		}
 		if err == nil {
-			res = TableExprFind(c.tab, cs, values)
+			res = TableFindFree(c.tab, cs, values, false)
 		}
 	}
 	if err == nil {
@@ -188,5 +188,5 @@ func (c *functionCell) operand(to Type) (any, error) {
 		r, _ := c.number()
 		return Calculate(Binary(op, Operand(src, v), Operand(TypeI, r)), to)
 	}
-	return TableExprStore(c.tab, src, v, to)
+	return TableOperandStore(c.tab, src, v, to)
 }
