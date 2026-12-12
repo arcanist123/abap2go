@@ -399,6 +399,24 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 pair      TYPE abap_bool
       RETURNING VALUE(go) TYPE string.
 
+    "! Whether the p calculation of the arithmetic expression at id for a result field of type target can be done in
+    "! int64 with the same result (docs/p_arithmetic.md, "Integer calculations"): every operand an i, b or s or a
+    "! length, only + - * DIV MOD, - abs sign ceil floor trunc frac nmax nmin, p_bounds proving an integer of at most
+    "! 18 digits, and no * for a string, which would show the scale of the product.
+    CLASS-METHODS integer_calculation
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                target    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(ok) TYPE abap_bool.
+
+    "! Whether the arithmetic expression at id has only the operands and operations integer_calculation allows; a
+    "! product clears ok where product is not set.
+    CLASS-METHODS integer_operations
+      IMPORTING ir      TYPE zabap2g_ir=>ty_ir
+                id      TYPE i
+                product TYPE abap_bool
+      CHANGING  ok      TYPE abap_bool.
+
     "! The arithmetic expression at id calculated in p, an abap.PInterim: as a function that abap.CalculateP restarts
     "! with 63 digits when an interim result needs more than 31 before the point; where the types prove that none can,
     "! once, by abap.P31 (docs/p_arithmetic.md).
@@ -3314,6 +3332,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF static = abap_false.
       RETURN.
     ENDIF.
+    IF rank = 3 AND integer_calculation( ir = ir id = id target = target ) = abap_true.
+      value = static_expr( EXPORTING ir = ir id = id rank = 2 CHANGING state = state ).
+      pair = abap_true.
+      to = go_type_value( target ).
+      go = |abap.ResultIntP{ kind_name( target-type ) }({ value }, { to })|.
+      RETURN.
+    ENDIF.
     IF rank = 3.
       value = p_calculation( EXPORTING ir = ir id = id CHANGING state = state ).
       pair = abap_true.
@@ -3348,6 +3373,81 @@ CLASS zabap2g_emit IMPLEMENTATION.
     from = go_type_value( source ).
     to = go_type_value( target ).
     go = go_cell( source = source target = target value = value from = from to = to ).
+  ENDMETHOD.
+
+  METHOD integer_calculation.
+    DATA digits TYPE i.
+    DATA decimals TYPE i.
+    DATA bounded TYPE abap_bool.
+    DATA product TYPE abap_bool.
+
+    ok = abap_false.
+    IF target-type <> `p` AND target-type <> `c` AND target-type <> `n` AND target-type <> `string`.
+      RETURN.
+    ENDIF.
+    product = abap_true.
+    IF target-type = `string`.
+      product = abap_false.
+    ENDIF.
+    ok = abap_true.
+    integer_operations( EXPORTING ir = ir id = id product = product CHANGING ok = ok ).
+    IF ok = abap_false.
+      RETURN.
+    ENDIF.
+    digits = 0.
+    decimals = 0.
+    bounded = abap_true.
+    p_bounds( EXPORTING ir = ir id = id CHANGING digits = digits decimals = decimals bounded = bounded ).
+    IF bounded = abap_false OR digits > 18 OR decimals <> 0.
+      ok = abap_false.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD integer_operations.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE i.
+
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand`.
+        READ TABLE ir-sources INTO source INDEX row-source.
+        IF source-kind = `substring` OR source-kind = `function` OR source-kind = `result`.
+          ok = abap_false.
+        ENDIF.
+        IF source-type <> `i` AND source-type <> `b` AND source-type <> `s`.
+          ok = abap_false.
+        ENDIF.
+      WHEN `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
+      WHEN `binary`.
+        CASE row-op.
+          WHEN `+` OR `-` OR `DIV` OR `MOD`.
+          WHEN `*`.
+            IF product = abap_false.
+              ok = abap_false.
+            ENDIF.
+          WHEN OTHERS.
+            ok = abap_false.
+        ENDCASE.
+        integer_operations( EXPORTING ir = ir id = row-left product = product CHANGING ok = ok ).
+        integer_operations( EXPORTING ir = ir id = row-right product = product CHANGING ok = ok ).
+      WHEN `unary`.
+        CASE row-op.
+          WHEN `-` OR `abs` OR `sign` OR `ceil` OR `floor` OR `trunc` OR `frac`.
+          WHEN OTHERS.
+            ok = abap_false.
+        ENDCASE.
+        integer_operations( EXPORTING ir = ir id = row-left product = product CHANGING ok = ok ).
+      WHEN `nmax` OR `nmin`.
+        argument = row-left.
+        WHILE argument <> 0.
+          READ TABLE ir-expressions INTO row INDEX argument.
+          integer_operations( EXPORTING ir = ir id = row-left product = product CHANGING ok = ok ).
+          argument = row-right.
+        ENDWHILE.
+      WHEN OTHERS.
+        ok = abap_false.
+    ENDCASE.
   ENDMETHOD.
 
   METHOD p_calculation.
