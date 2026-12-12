@@ -36,7 +36,7 @@ type t2 = abap.TableOf[s2]
 
 func initS1() s1 {
 	v := zeroS1
-	v.F_t = &t1{}
+	v.F_t = newT1()
 	return v
 }
 
@@ -46,12 +46,28 @@ func initS2() s2 {
 }
 
 func copyS1(v s1) s1 {
-	v.F_t = abap.CopyTableOf(v.F_t)
+	v.F_t = copyT1(v.F_t)
 	return v
 }
 
 func copyS2(v s2) s2 {
 	return v
+}
+
+func newT1() *t1 {
+	return abap.NewTableOf[string](nil)
+}
+
+func copyT1(t *t1) *t1 {
+	return abap.CopyTableOf(t)
+}
+
+func newT2() *t2 {
+	return abap.NewTableOf[s2](nil)
+}
+
+func copyT2(t *t2) *t2 {
+	return abap.CopyTableOf(t)
 }
 
 func keyT2(a, b *s2) int {
@@ -86,7 +102,7 @@ func main() {
 		list := abap.NewList(0)
 		v_x := initS1()
 		_ = v_x
-		v_u := &t2{}
+		v_u := newT2()
 		_ = v_u
 		v_w := initS2()
 		_ = v_w

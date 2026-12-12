@@ -69,7 +69,7 @@ test("not compiled yet: CASE, its operand, the statements before WHEN, the value
     "DATA i TYPE i.",
     "CASE dbmaxlen( `i` ).",
     "  WAIT UP TO i SECONDS.",
-    "  WHEN sy-tabix OR sy-dbcnt.",
+    "  WHEN sy-dbcnt OR sy-dbcnt.",
     "    WAIT UP TO i SECONDS.",
     "  WHEN OTHERS.",
     "    WAIT UP TO i SECONDS.",
@@ -77,7 +77,6 @@ test("not compiled yet: CASE, its operand, the statements before WHEN, the value
   ), [
     [3, /dbmaxlen\( `i` \)/],
     [4, /statement Wait/],
-    [5, /sy-tabix/],
     [5, /sy-dbcnt/],
     [6, /statement Wait/],
     [8, /statement Wait/],
@@ -132,7 +131,7 @@ test("not compiled yet: TRY, CATCH and CLEANUP", () => {
 test("not compiled yet: a structure that is not compiled, and what its blocks lack", () => {
   expect(report(
     "DATA i TYPE i.",
-    "DATA itab TYPE STANDARD TABLE OF i.",
+    "DATA itab TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line WITH NON-UNIQUE SORTED KEY s COMPONENTS table_line.",
     "LOOP AT itab INTO i.",
     "  i = i + 1.",
     "  IF i = 1.",
@@ -154,7 +153,7 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
 
 // The dump carries every type of milestone 2 (docs/dump_format.md); what the lowering does not compile of them yet is
 // refused, never compiled as another type.
-test("not compiled yet: hashed tables, keys of standard tables, secondary keys, subfields of groups and data references", () => {
+test("not compiled yet: secondary keys, subfields of groups and data references", () => {
   expect(report(
     "TYPES BEGIN OF ty_inc.",
     "  TYPES x TYPE c LENGTH 2.",
@@ -163,29 +162,25 @@ test("not compiled yet: hashed tables, keys of standard tables, secondary keys, 
     "  TYPES k TYPE string.",
     "  INCLUDE TYPE ty_inc AS grp.",
     "TYPES END OF ty_s.",
-    "DATA hashed TYPE HASHED TABLE OF ty_s WITH UNIQUE KEY k.",
-    "DATA keyed TYPE STANDARD TABLE OF ty_s WITH NON-UNIQUE KEY k.",
     "DATA secondary TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line WITH NON-UNIQUE SORTED KEY s COMPONENTS table_line.",
     "DATA s TYPE ty_s.",
     "DATA r TYPE REF TO i.",
     "s-grp+1(1) = 'a'.",
   ), [
-    [9, /hashed: type .* is not compiled yet/],
-    [10, /keyed: type .* is not compiled yet/],
-    [11, /secondary: type .* is not compiled yet/],
-    [13, /r: a data reference is not compiled yet/],
-    [14, /s-grp: a group is compiled as a target only of a move, CLEAR, FREE and MOVE-CORRESPONDING, and without a subfield, yet/],
+    [9, /secondary: type .* is not compiled yet/],
+    [11, /r: a data reference is not compiled yet/],
+    [12, /s-grp: a group is compiled as a target only of a move, CLEAR, FREE and MOVE-CORRESPONDING, and without a subfield, yet/],
   ]);
 });
 
 test("not compiled yet: both sides of a logical expression and of a comparison", () => {
   expect(report(
     "DATA i TYPE i.",
-    "ASSERT i IN i AND ( sy-tabix = 1 OR dbmaxlen( `1` ) = dbmaxlen( `2` ) ).",
+    "ASSERT i IN i AND ( sy-dbcnt = 1 OR dbmaxlen( `1` ) = dbmaxlen( `2` ) ).",
     "ASSERT dbmaxlen( `3` ) BETWEEN dbmaxlen( `4` ) AND 5.",
   ), [
     [3, /not IN or other predicates/],
-    [3, /comparison of sy-tabix/],
+    [3, /comparison of sy-dbcnt/],
     [3, /dbmaxlen\( `1` \)/],
     [3, /dbmaxlen\( `2` \)/],
     // the operand of BETWEEN is compared twice and reported once

@@ -100,6 +100,12 @@ type Sy struct {
 	// Subrc is sy-subrc: the return code the last statement that sets it gave, such as INSERT ... INTO TABLE and
 	// READ TABLE. 0 at the start.
 	Subrc int32
+	// Tabix is sy-tabix: the line number of the row a table statement found, inserted or is at. 0 at the start.
+	Tabix int32
+	// Tfill is sy-tfill: the number of rows of the table that DESCRIBE TABLE described last. 0 at the start.
+	Tfill int32
+	// Tleng is sy-tleng: the length in bytes of a row of an elementary type of that table. 0 at the start.
+	Tleng int32
 }
 
 // userRecord is one user in the user setup file. Fields left out take the value of DefaultSettings.

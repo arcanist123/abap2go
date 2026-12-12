@@ -427,13 +427,27 @@ and the ABAP compiler.
    generic-path test does not build. Not compiled yet (`itabFunctions` in `test/cells/tables.ts`). With them every
    subject of this step is specified. Next: the compiler widened, the form of a compiled table chosen per table type
    and hashed tables compiled on slots.
+   The compiler widened, kinds and primary keys (2026-12-12): every table type of the step compiles, the three kinds
+   with every key form (the empty key, the standard key resolved, keys of standard tables, `table_line`, key
+   components of every elementary type, a hashed key of `f` aside), tables of tables and rows that hold tables, which
+   the table copies as they come in ([spec/storage.md](spec/storage.md), "The compiled form"). A hashed table is
+   `abap.SlotTableOf` with its key in a Go map (`hashTn`), every other table `abap.TableOf`; the rule's other cases for
+   slots, rows deleted in a loop and field symbols, come with `LOOP AT` and step 5. Both forms share `abap.Tab`, on
+   which the operations on whole tables are written once. Compiled: `INSERT … INTO TABLE` of every kind, moves
+   between compatible tables, into another kind or key (`abap.MoveRows`) and with rows converted (`abap.ConvertRows`,
+   the conversion of a row compiled as a move), comparisons of tables (`abap.CompareTables` with a comparator per pair
+   of table types) and of structures with table components, also of the same shape with tables of other kinds,
+   `IS INITIAL` of a table, `DESCRIBE TABLE` with its `INITIAL SIZE` read from the declaration, and `sy-tabix`,
+   `sy-tfill` and `sy-tleng` as operands. All 83 valid cells of `itab_types.tsv` run end to end, and the 12 cells of
+   `move_corresponding.tsv` that waited for these table types (70 of 70). Next: `APPEND` and `INSERT` in all their
+   forms (`itab_insert.tsv`), which needs `sy-subrc` and `sy-tabix` as targets.
    Left by step 3 for this step:
-   - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
-     tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run
-   - [ ] comparisons of structures with table components, with the comparison of tables (`structure_comparison.tsv`;
-     specified with `itab_types.tsv`, not compiled yet)
-   - [ ] `IS INITIAL` of an internal table (specified with `itab_types.tsv`, not compiled yet)
-   - [ ] a dictionary table type with a key, with its equivalent in `TYPES` (`test/ddic_structure.test.ts`)
+   - [x] the 12 cells of `move_corresponding.tsv` whose table types were not compiled (2026-12-12)
+   - [x] comparisons of structures with table components, with the comparison of tables (2026-12-12, the cells of
+     `itab_types.tsv`)
+   - [x] `IS INITIAL` of an internal table (2026-12-12, the cells of `itab_types.tsv`)
+   - [x] a dictionary table type with a key, with its equivalent in `TYPES` (2026-12-12, the standard key,
+     `test/ddic_structure.test.ts`)
 5. [ ] **Field symbols and references**: `ASSIGNING`, `REFERENCE INTO`, `ASSIGN`, `->*`, `IS ASSIGNED`, `IS BOUND`,
    what they point at after the table changes.
    Left by step 3 for this step:

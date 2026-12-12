@@ -407,8 +407,10 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   `CLEAR` is `clearSn(&v)`, which keeps the tables and clears them. `copySn` makes new storage, for a new data object.
   A nested structure of type m is a field of type `sm` in place (2026-12-10), so `a-s-k` is `v_a.F_s.F_k`; where it
   holds a table at some depth, `initSn`, `copySn`, `moveSn` and `clearSn` call those of `sm` for it, as for a table
-  component, and otherwise it is assigned as a value. The rows of a table are still elementary or flat structures:
-  a row type that holds a table at any depth is refused. A group is no field (2026-12-11): `a-g-k` is the field of
+  component, and otherwise it is assigned as a value. A row may hold tables (2026-12-12): a table of tables, or of
+  structures with table components; the table copies every row that comes into it with the copy of the row type
+  (`copyTn` or `copySn`, given to `abap.NewTableOf` and its siblings), so that it owns its tables, and a row read
+  into a work area is moved into it (`abap.MoveTableOf`, `moveSn`), which keeps the work area's tables. A group is no field (2026-12-11): `a-g-k` is the field of
   the component it views, `a-g` read is the value `sm{…}` of the included type m built from the fields it spans, and a
   move into it, `CLEAR`, `FREE` and `MOVE-CORRESPONDING` write that value back into them, field by field. Other
   statements do not take a group as a target yet, nor a subfield of one.
@@ -474,10 +476,14 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   table of slots takes it as its order, rows next to each other move once each along the permutation. A comparison
   reads the pairs, next to each other, instead of two rows somewhere in the table (0.35 s for a million rows with a
   string key, against 1.4 s comparing the rows themselves).
-- **Keys.** The order of a sorted primary key is the generated function `keyTn(a, b *row) int`. A hashed key and the
-  secondary keys come with the statements that use them (steps 4 and 7): a description generated per table type that
-  the table points to, with per key its order or a function giving a comparable Go value of its components for a Go
-  map, and the indexes as on the generic path, over slot numbers. Until then the lowering refuses those table types.
+- **Keys.** The order of a sorted primary key is the generated function `keyTn(a, b *row) int`, its components one
+  after the other, a `table_line` key of a structure as its components. A hashed primary key (2026-12-12) is the
+  generated `hashTn(r *row) K`, the Go value of its components, a Go struct `hTn` where it has more than one: equal
+  exactly where the keys are, a decfloat by its value (`abap.DecfloatKey`), so `abap.NewHashedOf` keeps it in a Go
+  map over slot numbers; a hashed key of type `f` stays refused until the cells settle it. Each table type has its
+  constructor `newTn()`, the table empty with its key and the copy of its rows, and `copyTn`. The secondary keys come
+  with step 7, their indexes as on the generic path, over slot numbers; until then the lowering refuses those table
+  types.
 - **Field symbols and data references** are `abap.RefOf[T]`: today `P`, a typed pointer to the place (a Go variable or
   a field of a struct), and `Row`, which tells whether the row the place lies in is still in its table, nil outside a
   table; into a table of slots it gains the generation, as above. `Bound` and `IsInitial` follow *What they point at*.

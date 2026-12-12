@@ -1096,8 +1096,7 @@ const moveCorresponding: Table = {
  * The cells of itab_types.tsv: the statement, the type of a and its value, the type of b and its value (empty where
  * the statement has none), the expected result. A move (b = a.) gives b, a comparison (a ? b) < = or >, IS INITIAL T or
  * F, DESCRIBE TABLE its targets, sy-tfill and, for an elementary row type, sy-tleng. The types are those the file
- * declares or elementary ones. Not in GROUPS yet: the compiler does not compile moves between table kinds, comparisons
- * of tables or DESCRIBE TABLE (step 4 of milestone 2); it joins the structures group when it does.
+ * declares or elementary ones.
  */
 const ITAB_TYPES = cellFileTypes("itab_types.tsv");
 export const itabTypes: Table = {
@@ -1620,6 +1619,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "structure_comparison.tsv": structureComparison,
     "structure_initial.tsv": structureInitial,
     "structure_operand.tsv": structureOperand,
+    "itab_types.tsv": itabTypes,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1628,11 +1628,11 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_types.tsv,
- * itab_insert.tsv, itab_collect.tsv, itab_read.tsv, itab_change.tsv, itab_loop.tsv, itab_sort.tsv and
- * itab_functions.tsv wait for the compiler to compile their statements and functions (itabTypes, itabInsert,
- * itabCollect, itabRead, itabChange, itabLoop, itabSort, itabFunctions).
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_insert.tsv,
+ * itab_collect.tsv, itab_read.tsv, itab_change.tsv, itab_loop.tsv, itab_sort.tsv and itab_functions.tsv wait for
+ * the compiler to compile their statements and functions (itabInsert, itabCollect, itabRead, itabChange, itabLoop,
+ * itabSort, itabFunctions).
  */
 export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_change.tsv",
-  "itab_collect.tsv", "itab_functions.tsv", "itab_insert.tsv", "itab_loop.tsv", "itab_read.tsv", "itab_sort.tsv", "itab_types.tsv"];
+  "itab_collect.tsv", "itab_functions.tsv", "itab_insert.tsv", "itab_loop.tsv", "itab_read.tsv", "itab_sort.tsv"];
 

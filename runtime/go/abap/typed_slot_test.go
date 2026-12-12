@@ -166,7 +166,7 @@ func TestSlotTableReferences(t *testing.T) {
 }
 
 func hashedTypedRow() *SlotTableOf[typedRow] {
-	return NewHashedOf(func(r *typedRow) string { return r.F_k })
+	return NewHashedOf(func(r *typedRow) string { return r.F_k }, nil)
 }
 
 // A hashed table against a map and a slice: rows in the order of insertion, gaps skipped, the key unique.

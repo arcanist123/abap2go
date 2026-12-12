@@ -38,8 +38,8 @@ func initS1() s1 {
 
 func initS2() s2 {
 	v := zeroS2
-	v.F_t = &t1{}
-	v.F_u = &t2{}
+	v.F_t = newT1()
+	v.F_u = newT2()
 	return v
 }
 
@@ -48,9 +48,25 @@ func copyS1(v s1) s1 {
 }
 
 func copyS2(v s2) s2 {
-	v.F_t = abap.CopyTableOf(v.F_t)
-	v.F_u = abap.CopyTableOf(v.F_u)
+	v.F_t = copyT1(v.F_t)
+	v.F_u = copyT2(v.F_u)
 	return v
+}
+
+func newT1() *t1 {
+	return abap.NewTableOf[string](nil)
+}
+
+func copyT1(t *t1) *t1 {
+	return abap.CopyTableOf(t)
+}
+
+func newT2() *t2 {
+	return abap.NewTableOf[s1](nil)
+}
+
+func copyT2(t *t2) *t2 {
+	return abap.CopyTableOf(t)
 }
 
 func keyT2(a, b *s1) int {
@@ -94,9 +110,9 @@ func main() {
 		_ = v_x
 		v_y := initS2()
 		_ = v_y
-		v_a := &t1{}
+		v_a := newT1()
 		_ = v_a
-		v_b := &t2{}
+		v_b := newT2()
 		_ = v_b
 		func() {
 			abap.MoveTableOf(v_a, v_x.F_t)

@@ -50,7 +50,7 @@ func initS1() s1 {
 
 func initS2() s2 {
 	v := zeroS2
-	v.F_l = &t1{}
+	v.F_l = newT1()
 	return v
 }
 
@@ -65,13 +65,21 @@ func copyS1(v s1) s1 {
 }
 
 func copyS2(v s2) s2 {
-	v.F_l = abap.CopyTableOf(v.F_l)
+	v.F_l = copyT1(v.F_l)
 	return v
 }
 
 func copyS3(v s3) s3 {
 	v.F_d = copyS2(v.F_d)
 	return v
+}
+
+func newT1() *t1 {
+	return abap.NewTableOf[string](nil)
+}
+
+func copyT1(t *t1) *t1 {
+	return abap.CopyTableOf(t)
 }
 
 func moveS1(dst *s1, src s1) {

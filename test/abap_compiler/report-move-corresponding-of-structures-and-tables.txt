@@ -71,7 +71,7 @@ func initS1() s1 {
 
 func initS2() s2 {
 	v := zeroS2
-	v.F_t = &t1{}
+	v.F_t = newT1()
 	return v
 }
 
@@ -82,7 +82,7 @@ func initS3() s3 {
 
 func initS4() s4 {
 	v := zeroS4
-	v.F_t = &t2{}
+	v.F_t = newT2()
 	return v
 }
 
@@ -91,7 +91,7 @@ func copyS1(v s1) s1 {
 }
 
 func copyS2(v s2) s2 {
-	v.F_t = abap.CopyTableOf(v.F_t)
+	v.F_t = copyT1(v.F_t)
 	return v
 }
 
@@ -100,16 +100,56 @@ func copyS3(v s3) s3 {
 }
 
 func copyS4(v s4) s4 {
-	v.F_t = abap.CopyTableOf(v.F_t)
+	v.F_t = copyT2(v.F_t)
 	return v
+}
+
+func newT1() *t1 {
+	return abap.NewTableOf[s1](nil)
+}
+
+func copyT1(t *t1) *t1 {
+	return abap.CopyTableOf(t)
+}
+
+func newT2() *t2 {
+	return abap.NewTableOf[s1](nil)
+}
+
+func copyT2(t *t2) *t2 {
+	return abap.CopyTableOf(t)
 }
 
 func keyT2(a, b *s1) int {
 	return abap.Order(a.F_a, b.F_a)
 }
 
+func newT3() *t3 {
+	return abap.NewTableOf[s3](nil)
+}
+
+func copyT3(t *t3) *t3 {
+	return abap.CopyTableOf(t)
+}
+
 func keyT3(a, b *s3) int {
 	return abap.Order(a.F_b, b.F_b)
+}
+
+func newT4() *t4 {
+	return abap.NewTableOf[int32](nil)
+}
+
+func copyT4(t *t4) *t4 {
+	return abap.CopyTableOf(t)
+}
+
+func newT5() *t5 {
+	return abap.NewTableOf[string](nil)
+}
+
+func copyT5(t *t5) *t5 {
+	return abap.CopyTableOf(t)
 }
 
 func moveS1(dst *s1, src s1) {
@@ -164,13 +204,13 @@ func main() {
 		_ = v_x
 		v_y := initS4()
 		_ = v_y
-		v_a := &t1{}
+		v_a := newT1()
 		_ = v_a
-		v_b := &t3{}
+		v_b := newT3()
 		_ = v_b
-		v_c := &t4{}
+		v_c := newT4()
 		_ = v_c
-		v_s := &t5{}
+		v_s := newT5()
 		_ = v_s
 		func() {
 			abap.To(&v_y.F_s.F_b).Set(abap.ConvIntC(int64(v_x.F_s.F_b), abap.TypeI, abap.TypeC(3)))

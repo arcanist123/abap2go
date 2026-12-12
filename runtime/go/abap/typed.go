@@ -23,6 +23,19 @@ import (
 // rows only through the methods (docs/spec/storage.md, "The compiled form").
 type TableOf[R any] struct {
 	rows []R
+	copy func(R) R // the copy of a row that holds tables, nil where a Go assignment copies a row
+}
+
+// NewTableOf is an empty table of rows next to each other; copy makes a row that holds tables a copy that shares
+// none of them, nil for a row type that holds none.
+func NewTableOf[R any](copy func(R) R) *TableOf[R] { return &TableOf[R]{copy: copy} }
+
+// copyRow is a copy of row that shares no table with it.
+func (t *TableOf[R]) copyRow(row R) R {
+	if t.copy == nil {
+		return row
+	}
+	return t.copy(row)
 }
 
 // Lines is lines( t ): the number of rows.
@@ -32,7 +45,7 @@ func (t *TableOf[R]) Lines() int32 { return int32(len(t.rows)) }
 func (t *TableOf[R]) At(i int) R { return t.rows[i-1] }
 
 // Append is APPEND row TO t, for a standard table: row as the last row.
-func (t *TableOf[R]) Append(row R) { t.rows = append(t.rows, row) }
+func (t *TableOf[R]) Append(row R) { t.rows = append(t.rows, t.copyRow(row)) }
 
 // Insert is INSERT row INTO TABLE t, for a sorted table whose key compare orders: row where its key belongs, in front
 // of the rows with the same key. With a unique key and a row of the same key in t nothing is inserted. It returns
@@ -42,7 +55,7 @@ func (t *TableOf[R]) Insert(row R, unique bool, compare func(a, b *R) int) int32
 	if unique && at < len(t.rows) && compare(&t.rows[at], &row) == 0 {
 		return 4
 	}
-	t.rows = slices.Insert(t.rows, at, row)
+	t.rows = slices.Insert(t.rows, at, t.copyRow(row))
 	return 0
 }
 
@@ -79,7 +92,7 @@ func (t *TableOf[R]) Modify(row R, n int32) (int32, error) {
 	if int64(n) > int64(len(t.rows)) {
 		return 4, nil
 	}
-	t.rows[n-1] = row
+	t.rows[n-1] = t.copyRow(row)
 	return 0, nil
 }
 
@@ -108,7 +121,13 @@ func (t *TableOf[R]) lowerBound(key *R, compare func(a, b *R) int) int {
 
 // CopyTableOf is a copy of a table that shares nothing with it, for a new table.
 func CopyTableOf[R any](t *TableOf[R]) *TableOf[R] {
-	return &TableOf[R]{rows: slices.Clone(t.rows)}
+	c := &TableOf[R]{rows: slices.Clone(t.rows), copy: t.copy}
+	if c.copy != nil {
+		for k := range c.rows {
+			c.rows[k] = c.copy(c.rows[k])
+		}
+	}
+	return c
 }
 
 // MoveTableOf is a move of src into dst, compatible tables: dst keeps its storage and takes copies of the rows of
@@ -118,6 +137,11 @@ func MoveTableOf[R any](dst, src *TableOf[R]) {
 		return
 	}
 	dst.rows = append(dst.rows[:0:0], src.rows...)
+	if dst.copy != nil {
+		for k := range dst.rows {
+			dst.rows[k] = dst.copy(dst.rows[k])
+		}
+	}
 }
 
 // Order compares two values of one integer kind (i, int8, b, s, utclong) by their values, or of text (string, c, n,
@@ -149,7 +173,7 @@ func SplitIntoRows(s, sep string, t *TableOf[string]) int32 {
 // block. compare is the order of the key of a sorted dst, nil for a standard table; unique its key is unique. An
 // exception of assign stops the assignment, the rows behind it stay initial, the block still goes in, and then the
 // exception is raised again. A table moved into itself changes nothing.
-func CorrespondingRows[R, S any](dst *TableOf[R], src *TableOf[S], keeping bool, initial func() R,
+func CorrespondingRows[R, S any](dst Tab[R], src Tab[S], keeping bool, initial func() R,
 	assign func(row *R, src S), compare func(a, b *R) int, unique bool) {
 	if any(dst) == any(src) {
 		return
@@ -157,15 +181,15 @@ func CorrespondingRows[R, S any](dst *TableOf[R], src *TableOf[S], keeping bool,
 	if !keeping {
 		dst.Clear()
 	}
-	block := make([]R, len(src.rows))
+	block := make([]R, src.Lines())
 	for k := range block {
 		block[k] = initial()
 	}
 	var failed any
 	func() {
 		defer func() { failed = recover() }()
-		for k, r := range src.rows {
-			assign(&block[k], r)
+		for k := range block {
+			assign(&block[k], *src.row(int32(k)))
 		}
 	}()
 	if err := dst.insertBlock(block, compare, unique); err != nil {
@@ -179,11 +203,14 @@ func CorrespondingRows[R, S any](dst *TableOf[R], src *TableOf[S], keeping bool,
 // MoveRows is the move of src into dst, tables of compiled code of compatible row types and another kind or key, and
 // with keeping the rows of src added to those of dst (docs/spec/corresponding.md, "Structures"): copies of the rows
 // of src put into dst as a block, as CorrespondingRows puts them. A table moved into itself changes nothing.
-func MoveRows[R any](dst, src *TableOf[R], keeping bool, compare func(a, b *R) int, unique bool) {
-	if dst == src {
+func MoveRows[R any](dst, src Tab[R], keeping bool, compare func(a, b *R) int, unique bool) {
+	if any(dst) == any(src) {
 		return
 	}
-	block := slices.Clone(src.rows)
+	block := make([]R, src.Lines())
+	for k := range block {
+		block[k] = dst.copyRow(*src.row(int32(k)))
+	}
 	if !keeping {
 		dst.Clear()
 	}

@@ -250,8 +250,18 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 b              TYPE i
       RETURNING VALUE(shorter) TYPE abap_bool.
 
+    "! The comparator of the pair of table types -pair-a and -pair-b, rows of the tables: abap.CompareTables with a
+    "! function literal that compares two rows, the pairs of row types it calls the comparators of added to pairs.
+    CLASS-METHODS table_comparator
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                pair  TYPE ty_pair
+      CHANGING  pairs TYPE ty_pairs
+                seen  TYPE ty_pair_set
+                lines TYPE ty_strings.
+
     "! The Go function that compares a structure of type a with one of the compatible type b: cmpS and the number of
-    "! a, followed by S and the number of b when they differ.
+    "! a, followed by S and the number of b when they differ. A negative a and b are the table types -a and -b, rows of
+    "! the tables, whose comparator is cmpT and the number of -a, then T and the number of -b.
     CLASS-METHODS comparator_name
       IMPORTING a         TYPE i
                 b         TYPE i
@@ -1039,11 +1049,51 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! number of compiled code, one field per component (docs/aot_for_abap.md, "Typed structures in compiled code"),
     "! with its initial value initS, its copy copyS, which copies the table components, and moveS and clearS, a move
     "! into a structure and its CLEAR, which keep the tables of its table components (docs/spec/storage.md, "Storage
-    "! that stays"). Each table type is the variable table and its number, the Go type t and its number, an
-    "! abap.TableOf of the Go type of its row, and for a sorted table the order of its key, keyT.
+    "! that stays"). Each table type as table_type_lines writes it.
     CLASS-METHODS structure_variables
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
       CHANGING  lines TYPE ty_strings.
+
+    "! The Go of the table type at row number of the tables: its abap.Type, the variable table and its number, in
+    "! variables; the Go type t and its number, abap.TableOf or, for a table of slots, abap.SlotTableOf of the Go type
+    "! of its row, in types; and in functions newT, a new table of the type, copyT, a copy that shares nothing with
+    "! it, for a sorted table keyT, the order of its key, and for a hashed table hashT, the Go value of the key of a
+    "! row, of the Go type hT where the key has more than one component (docs/spec/storage.md, "The compiled form").
+    CLASS-METHODS table_type_lines
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                number    TYPE i
+      CHANGING  variables TYPE ty_strings
+                types     TYPE ty_strings
+                functions TYPE ty_strings.
+
+    "! The elementary components of the key of the table at row table of the tables, in its order: a table_line key
+    "! of a structure is each of its components, nested ones flattened. name is the path, a-b, or table_line for an
+    "! elementary row.
+    CLASS-METHODS key_leaves
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                table         TYPE i
+      RETURNING VALUE(leaves) TYPE zabap2g_ir=>ty_leaves.
+
+    "! The Go of the key component path (see key_leaves) of the row that the Go pointer row points at.
+    CLASS-METHODS key_access
+      IMPORTING row       TYPE string
+                path      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go comparison of two values a and b of one elementary type, as a key orders them: negative, 0 or positive.
+    CLASS-METHODS order_of
+      IMPORTING leaf      TYPE zabap2g_ir=>ty_leaf
+                a         TYPE string
+                b         TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The function of the runtime for a table of the table type at row table of the tables: abap. and name, then
+    "! TableOf or, for a table of slots, SlotTableOf (Copy and Move).
+    CLASS-METHODS table_function
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                name      TYPE string
+      RETURNING VALUE(go) TYPE string.
 
     "! The Go field of a component: F_ and its name, every character other than a to z, 0 to 9 and _ as _. The field
     "! is exported, so that abap.Generic can read it.
@@ -1489,10 +1539,38 @@ CLASS zabap2g_emit IMPLEMENTATION.
         from = go_bool( table-unique ).
         go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
         value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
-        line = |session.Sy.Subrc = { go }.Insert({ value }, { from }, keyT{ source-table })|.
+        " a standard table appends the row; a hashed table finds its place by its hash
+        CASE table-kind.
+          WHEN `sorted`.
+            line = |session.Sy.Subrc = { go }.Insert({ value }, { from }, keyT{ source-table })|.
+          WHEN `hashed`.
+            line = |session.Sy.Subrc = { go }.Insert({ value }, true, nil)|.
+          WHEN OTHERS.
+            line = |{ go }.Append({ value })|.
+            APPEND line TO lines.
+            line = `session.Sy.Subrc = 0`.
+        ENDCASE.
         APPEND line TO lines.
       WHEN `read`.
         read_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `describe_table`.
+        " sy-tfill the number of rows, sy-tleng the length of an elementary row in bytes
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        READ TABLE ir-tables INTO table INDEX source-table.
+        go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+        line = |session.Sy.Tfill = { go }.Lines()|.
+        APPEND line TO lines.
+        CASE table-row_type.
+          WHEN `structure` OR `table` OR `ref`.
+          WHEN OTHERS.
+            CLEAR integer.
+            integer-type = table-row_type.
+            integer-length = table-row_length.
+            integer-decimals = table-row_decimals.
+            value = go_type_value( integer ).
+            line = |session.Sy.Tleng = abap.MustFieldLength({ value }, false)|.
+            APPEND line TO lines.
+        ENDCASE.
       WHEN `modify` OR `delete`.
         go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
         from = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
@@ -1520,7 +1598,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       WHEN `loop`.
         loop_at( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
-      WHEN `corresponding` OR `move_rows`.
+      WHEN `corresponding` OR `move_rows` OR `convert_rows`.
         corresponding( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `split_table` OR `concat_lines`.
         " two arguments: the text and the separator of SPLIT, the table and the separator of concat_lines_of( )
@@ -1823,7 +1901,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF target-type = `table`.
-      go = |abap.MoveTableOf({ name }, { value })|.
+      go = table_function( ir = ir table = target-table name = `Move` ).
+      go = |{ go }({ name }, { value })|.
       RETURN.
     ENDIF.
     IF ( target-kind = `variable` OR target-kind = `component` OR target-kind = `attribute` )
@@ -1915,6 +1994,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
     CASE row-kind.
       WHEN `compare_structure`.
         fn = comparator_name( a = a-structure b = b-structure ).
+        go = |({ fn }({ va }, { vb }) { op } 0)|.
+      WHEN `compare_table`.
+        size = 0 - a-table.
+        field_id = 0 - b-table.
+        fn = comparator_name( a = size b = field_id ).
         go = |({ fn }({ va }, { vb }) { op } 0)|.
       WHEN `compare_fragments`.
         " the shorter structure padded to the longer one, as a move pads it
@@ -2021,7 +2105,86 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD table_comparator.
+    DATA left TYPE zabap2g_ir=>ty_table.
+    DATA right TYPE zabap2g_ir=>ty_table.
+    DATA ra TYPE zabap2g_ir=>ty_source.
+    DATA rb TYPE zabap2g_ir=>ty_source.
+    DATA nested TYPE ty_pair.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA ta TYPE i.
+    DATA tb TYPE i.
+    DATA fn TYPE string.
+    DATA x TYPE string.
+    DATA tva TYPE string.
+    DATA tvb TYPE string.
+    DATA line TYPE string.
+
+    ta = 0 - pair-a.
+    tb = 0 - pair-b.
+    READ TABLE ir-tables INTO left INDEX ta.
+    READ TABLE ir-tables INTO right INDEX tb.
+    ra-type = left-row_type.
+    ra-length = left-row_length.
+    ra-decimals = left-row_decimals.
+    ra-structure = left-row_structure.
+    ra-table = left-row_table.
+    rb-type = right-row_type.
+    rb-length = right-row_length.
+    rb-decimals = right-row_decimals.
+    rb-structure = right-row_structure.
+    rb-table = right-row_table.
+    CLEAR nested.
+    IF ra-type = `structure` AND rb-type = `structure`.
+      nested-a = ra-structure.
+      nested-b = rb-structure.
+    ELSEIF ra-type = `table` AND rb-type = `table`.
+      nested-a = 0 - ra-table.
+      nested-b = 0 - rb-table.
+    ENDIF.
+    IF nested-a <> 0.
+      INSERT nested INTO TABLE seen.
+      IF sy-subrc = 0.
+        APPEND nested TO pairs.
+      ENDIF.
+      x = comparator_name( a = nested-a b = nested-b ).
+      x = |{ x }(*x, *y)|.
+    ELSEIF ra-type = rb-type AND ra-length = rb-length AND ra-decimals = rb-decimals.
+      leaf-type = ra-type.
+      leaf-decimals = ra-decimals.
+      x = order_of( leaf = leaf a = `*x` b = `*y` ).
+      IF ra-type = `f`.
+        x = `abap.CompareDataFloat(*x, *y)`.
+      ENDIF.
+    ELSE.
+      " rows of two elementary types, compared by the rules of the pair (docs/spec/comparison.md)
+      tva = go_type_value( ra ).
+      tvb = go_type_value( rb ).
+      x = |abap.MustCompare({ tva }, *x, { tvb }, *y)|.
+    ENDIF.
+    fn = comparator_name( a = pair-a b = pair-b ).
+    tva = go_type( ra ).
+    tvb = go_type( rb ).
+    line = ``.
+    APPEND line TO lines.
+    line = |func { fn }(a *t{ ta }, b *t{ tb }) int \{|.
+    APPEND line TO lines.
+    line = |\treturn abap.CompareTables(a, b, func(x *{ tva }, y *{ tvb }) int \{ return { x } \})|.
+    APPEND line TO lines.
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
   METHOD comparator_name.
+    DATA ta TYPE i.
+    DATA tb TYPE i.
+
+    IF a < 0.
+      ta = 0 - a.
+      tb = 0 - b.
+      go = |cmpT{ ta }T{ tb }|.
+      RETURN.
+    ENDIF.
     IF a = b.
       go = |cmpS{ a }|.
     ELSE.
@@ -2153,6 +2316,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
         WHEN `compare_structure`.
           pair-a = a-structure.
           pair-b = b-structure.
+        WHEN `compare_table`.
+          pair-a = 0 - a-table.
+          pair-b = 0 - b-table.
         WHEN `compare_fragments`.
           pair-a = a-structure.
           IF structure_shorter( ir = ir a = a-structure b = b-structure ) = abap_true.
@@ -2183,6 +2349,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     WHILE index < lines( pairs ).
       index = index + 1.
       READ TABLE pairs INTO pair INDEX index.
+      IF pair-a < 0.
+        table_comparator( EXPORTING ir = ir pair = pair CHANGING pairs = pairs seen = seen lines = lines ).
+        CONTINUE.
+      ENDIF.
       CLEAR left.
       CLEAR right.
       LOOP AT ir-components INTO component.
@@ -2200,6 +2370,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
         IF component-type = `structure`.
           nested-a = component-nested.
           nested-b = other-nested.
+          INSERT nested INTO TABLE seen.
+          IF sy-subrc = 0.
+            APPEND nested TO pairs.
+          ENDIF.
+        ENDIF.
+        IF component-type = `table`.
+          nested-a = 0 - component-table.
+          nested-b = 0 - other-table.
           INSERT nested INTO TABLE seen.
           IF sy-subrc = 0.
             APPEND nested TO pairs.
@@ -2227,6 +2405,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
             x = |abap.CompareDecfloat(a.{ fa }, b.{ fb })|.
           WHEN `structure`.
             x = comparator_name( a = component-nested b = other-nested ).
+            x = |{ x }(a.{ fa }, b.{ fb })|.
+          WHEN `table`.
+            nested-a = 0 - component-table.
+            nested-b = 0 - other-table.
+            x = comparator_name( a = nested-a b = nested-b ).
             x = |{ x }(a.{ fa }, b.{ fb })|.
           WHEN OTHERS.
             x = |abap.Order(a.{ fa }, b.{ fb })|.
@@ -3770,8 +3953,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       prefix = |\t|.
     ENDIF.
     " the new row is a variable of the body, written back when the body ends, also by an exception
-    line = |{ prefix }abap.CorrespondingRows({ dst }, { src }, { keeping }, { initial }, |
-        && |func(row *{ type }, { source_name } { source_type }) \{|.
+    IF statement-kind = `convert_rows`.
+      line = |abap.ConvertRows({ dst }, { src }, { initial }, func(row *{ type }, { source_name } { source_type }) \{|.
+    ELSE.
+      line = |{ prefix }abap.CorrespondingRows({ dst }, { src }, { keeping }, { initial }, |
+          && |func(row *{ type }, { source_name } { source_type }) \{|.
+    ENDIF.
     APPEND line TO lines.
     line = |{ prefix }\t{ name } := *row|.
     APPEND line TO lines.
@@ -3795,6 +3982,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-sources INTO source INDEX target.
     name = go_name( source ).
     go = |{ name } = { row }|.
+    " a work area that holds tables keeps them and takes copies of the rows
+    IF source-type = `table`.
+      go = table_function( ir = ir table = source-table name = `Move` ).
+      go = |{ go }({ name }, { row })|.
+    ELSEIF source-type = `structure`.
+      IF zabap2g_ir=>has_tables( ir = ir structure = source-structure ) = abap_true.
+        go = |moveS{ source-structure }(&{ name }, { row })|.
+      ENDIF.
+    ENDIF.
   ENDMETHOD.
 
   METHOD try_statement.
@@ -4136,7 +4332,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = |(abap.MustCompare({ ta }, { a }, { tb }, { b }) { op } 0)|.
         ENDIF.
         go = relational( hoisted = hoisted go = go ).
-      WHEN `compare_structure` OR `compare_fragments` OR `compare_field`.
+      WHEN `compare_structure` OR `compare_fragments` OR `compare_field` OR `compare_table`.
         op = go_compare( row-op ).
         hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
@@ -4201,6 +4397,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         IF left-kind <> `substring` AND left-type = `structure`.
           ta = initial_name( left-structure ).
           go = |{ ta }({ a })|.
+        ELSEIF left-type = `table`.
+          go = |({ a }.Lines() == 0)|.
         ELSE.
           go = |abap.IsInitial({ ta }, { a })|.
         ENDIF.
@@ -6198,6 +6396,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = `session.Sy.Fdpos`.
         ELSEIF source-name = `index`.
           go = `session.Sy.Index`.
+        ELSEIF source-name = `tabix`.
+          go = `session.Sy.Tabix`.
+        ELSEIF source-name = `tfill`.
+          go = `session.Sy.Tfill`.
+        ELSEIF source-name = `tleng`.
+          go = `session.Sy.Tleng`.
         ELSE.
           " the system fields DESCRIBE FIELD describes by their type only
           internal_error( |the value of sy-{ source-name } is not compiled| ).
@@ -6522,11 +6726,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
           APPEND line TO types.
           " a table component gets a new table of its own in every initial value and every copy
           IF component-type = `table`.
-            line = |\tv.{ name } = &t{ component-table }\{\}|.
+            line = |\tv.{ name } = newT{ component-table }()|.
             APPEND line TO init.
-            line = |\tv.{ name } = abap.CopyTableOf(v.{ name })|.
+            line = |\tv.{ name } = copyT{ component-table }(v.{ name })|.
             APPEND line TO copy.
-            line = |\tabap.MoveTableOf(dst.{ name }, src.{ name })|.
+            line = table_function( ir = ir table = component-table name = `Move` ).
+            line = |\t{ line }(dst.{ name }, src.{ name })|.
             APPEND line TO move.
             line = |\tsrc.{ name } = dst.{ name }|.
             APPEND line TO move.
@@ -6583,53 +6788,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     number = 0.
     LOOP AT ir-tables INTO table.
       number = number + 1.
-      CLEAR source.
-      source-type = table-row_type.
-      source-length = table-row_length.
-      source-decimals = table-row_decimals.
-      source-structure = table-row_structure.
-      type_value = go_type_value( source ).
-      type = go_type( source ).
-      line = ``.
-      APPEND line TO types.
-      line = |type t{ number } = abap.TableOf[{ type }]|.
-      APPEND line TO types.
-      IF table-sorted = abap_false.
-        line = |\ttable{ number } = abap.StandardTable({ type_value })|.
-      ELSE.
-        unique = go_bool( table-unique ).
-        components = ``.
-        SPLIT table-keys AT ` ` INTO TABLE keys.
-        LOOP AT keys INTO key.
-          name = go_utf8( key ).
-          components = |{ components }, { name }|.
-        ENDLOOP.
-        line = |\ttable{ number } = abap.SortedTable({ type_value }, { unique }{ components })|.
-        " the order of the key: its components one after the other, each an i or a text
-        line = ``.
-        APPEND line TO copy.
-        line = |func keyT{ number }(a, b *{ type }) int \{|.
-        APPEND line TO copy.
-        count = lines( keys ).
-        LOOP AT keys INTO key.
-          name = go_field( key ).
-          count = count - 1.
-          IF count = 0.
-            line = |\treturn abap.Order(a.{ name }, b.{ name })|.
-          ELSE.
-            line = |\tif r := abap.Order(a.{ name }, b.{ name }); r != 0 \{|.
-            APPEND line TO copy.
-            line = |\t\treturn r|.
-            APPEND line TO copy.
-            line = |\t\}|.
-          ENDIF.
-          APPEND line TO copy.
-        ENDLOOP.
-        line = `}`.
-        APPEND line TO copy.
-        line = |\ttable{ number } = abap.SortedTable({ type_value }, { unique }{ components })|.
-      ENDIF.
-      APPEND line TO lines.
+      table_type_lines( EXPORTING ir = ir number = number CHANGING variables = lines types = types functions = copy ).
     ENDLOOP.
     LOOP AT zero INTO line.
       APPEND line TO lines.
@@ -6653,6 +6812,243 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDLOOP.
     line = ``.
     APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD table_type_lines.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA type TYPE string.
+    DATA type_value TYPE string.
+    DATA form TYPE string.
+    DATA copy_row TYPE string VALUE `nil`.
+    DATA components TYPE string.
+    DATA keys TYPE ty_strings.
+    DATA key TYPE string.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA count TYPE i.
+    DATA position TYPE i.
+    DATA x TYPE string.
+    DATA field TYPE string.
+    DATA fields TYPE string.
+    DATA key_type TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-tables INTO table INDEX number.
+    CLEAR source.
+    source-type = table-row_type.
+    source-length = table-row_length.
+    source-decimals = table-row_decimals.
+    source-structure = table-row_structure.
+    source-table = table-row_table.
+    type_value = go_type_value( source ).
+    type = go_type( source ).
+    " a row that holds tables is copied into a table, so that the table owns its tables
+    IF table-row_type = `table`.
+      copy_row = |copyT{ table-row_table }|.
+    ELSEIF table-row_type = `structure`.
+      IF zabap2g_ir=>has_tables( ir = ir structure = table-row_structure ) = abap_true.
+        copy_row = |copyS{ table-row_structure }|.
+      ENDIF.
+    ENDIF.
+    form = `TableOf`.
+    IF table-slots = abap_true.
+      form = `SlotTableOf`.
+    ENDIF.
+    line = ``.
+    APPEND line TO types.
+    line = |type t{ number } = abap.{ form }[{ type }]|.
+    APPEND line TO types.
+    components = ``.
+    SPLIT table-keys AT ` ` INTO TABLE keys.
+    LOOP AT keys INTO key.
+      x = go_utf8( key ).
+      components = |{ components }, { x }|.
+    ENDLOOP.
+    CASE table-kind.
+      WHEN `sorted`.
+        x = go_bool( table-unique ).
+        line = |\ttable{ number } = abap.SortedTable({ type_value }, { x }{ components })|.
+      WHEN `hashed`.
+        line = |\ttable{ number } = abap.HashedTable({ type_value }{ components })|.
+      WHEN OTHERS.
+        IF components IS INITIAL.
+          line = |\ttable{ number } = abap.StandardTable({ type_value })|.
+        ELSE.
+          line = |\ttable{ number } = abap.StandardTableKey({ type_value }{ components })|.
+        ENDIF.
+    ENDCASE.
+    APPEND line TO variables.
+    line = ``.
+    APPEND line TO functions.
+    line = |func newT{ number }() *t{ number } \{|.
+    APPEND line TO functions.
+    IF table-kind = `hashed`.
+      line = |\treturn abap.NewHashedOf(hashT{ number }, { copy_row })|.
+    ELSE.
+      line = |\treturn abap.New{ form }[{ type }]({ copy_row })|.
+    ENDIF.
+    APPEND line TO functions.
+    line = `}`.
+    APPEND line TO functions.
+    line = ``.
+    APPEND line TO functions.
+    line = |func copyT{ number }(t *t{ number }) *t{ number } \{|.
+    APPEND line TO functions.
+    line = |\treturn abap.Copy{ form }(t)|.
+    APPEND line TO functions.
+    line = `}`.
+    APPEND line TO functions.
+    leaves = key_leaves( ir = ir table = number ).
+    count = lines( leaves ).
+    IF table-kind = `sorted`.
+      " the order of the key: its components one after the other
+      line = ``.
+      APPEND line TO functions.
+      line = |func keyT{ number }(a, b *{ type }) int \{|.
+      APPEND line TO functions.
+      position = 0.
+      LOOP AT leaves INTO leaf.
+        position = position + 1.
+        field = key_access( row = `a` path = leaf-name ).
+        fields = key_access( row = `b` path = leaf-name ).
+        x = order_of( leaf = leaf a = field b = fields ).
+        IF position = count.
+          line = |\treturn { x }|.
+          APPEND line TO functions.
+        ELSE.
+          line = |\tif r := { x }; r != 0 \{|.
+          APPEND line TO functions.
+          line = |\t\treturn r|.
+          APPEND line TO functions.
+          line = |\t\}|.
+          APPEND line TO functions.
+        ENDIF.
+      ENDLOOP.
+      IF count = 0.
+        line = |\treturn 0|.
+        APPEND line TO functions.
+      ENDIF.
+      line = `}`.
+      APPEND line TO functions.
+    ENDIF.
+    IF table-kind = `hashed`.
+      " the key of a row as a Go value that is equal exactly where the keys are: a decfloat by its value
+      fields = ``.
+      key_type = ``.
+      position = 0.
+      LOOP AT leaves INTO leaf.
+        position = position + 1.
+        CLEAR source.
+        source-type = leaf-type.
+        source-length = leaf-length.
+        source-decimals = leaf-decimals.
+        x = key_access( row = `r` path = leaf-name ).
+        field = go_type( source ).
+        IF leaf-type = `decfloat16` OR leaf-type = `decfloat34`.
+          x = |abap.DecfloatKey({ x })|.
+          field = `string`.
+        ENDIF.
+        IF count = 1.
+          key_type = field.
+          fields = x.
+        ELSE.
+          key_type = |{ key_type }\tK{ position } { field }\n|.
+          IF fields IS NOT INITIAL.
+            fields = fields && `, `.
+          ENDIF.
+          fields = |{ fields }K{ position }: { x }|.
+        ENDIF.
+      ENDLOOP.
+      IF count > 1.
+        line = ``.
+        APPEND line TO types.
+        line = |type hT{ number } struct \{\n{ key_type }\}|.
+        APPEND line TO types.
+        key_type = |hT{ number }|.
+        fields = |hT{ number }\{{ fields }\}|.
+      ENDIF.
+      line = ``.
+      APPEND line TO functions.
+      line = |func hashT{ number }(r *{ type }) { key_type } \{|.
+      APPEND line TO functions.
+      line = |\treturn { fields }|.
+      APPEND line TO functions.
+      line = `}`.
+      APPEND line TO functions.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD key_leaves.
+    DATA table_row TYPE zabap2g_ir=>ty_table.
+    DATA keys TYPE ty_strings.
+    DATA key TYPE string.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA inner TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+
+    READ TABLE ir-tables INTO table_row INDEX table.
+    SPLIT table_row-keys AT ` ` INTO TABLE keys.
+    LOOP AT keys INTO key.
+      component = zabap2g_ir=>key_component( ir = ir table = table path = key ).
+      IF component-type = `structure`.
+        inner = zabap2g_ir=>leaves( ir = ir structure = component-nested ).
+        LOOP AT inner INTO leaf.
+          IF key <> `table_line`.
+            leaf-name = |{ key }-{ leaf-name }|.
+          ENDIF.
+          APPEND leaf TO leaves.
+        ENDLOOP.
+      ELSE.
+        CLEAR leaf.
+        leaf-name = key.
+        leaf-type = component-type.
+        leaf-length = component-length.
+        leaf-decimals = component-decimals.
+        APPEND leaf TO leaves.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD key_access.
+    DATA names TYPE ty_strings.
+    DATA name TYPE string.
+    DATA field TYPE string.
+
+    IF path = `table_line`.
+      go = |(*{ row })|.
+      RETURN.
+    ENDIF.
+    go = row.
+    SPLIT path AT `-` INTO TABLE names.
+    LOOP AT names INTO name.
+      field = go_field( name ).
+      go = |{ go }.{ field }|.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD order_of.
+    CASE leaf-type.
+      WHEN `p`.
+        go = |abap.CompareP({ a }, { leaf-decimals }, { b }, { leaf-decimals })|.
+      WHEN `f`.
+        go = |abap.CompareDataFloat({ a }, { b })|.
+      WHEN `decfloat16` OR `decfloat34`.
+        go = |abap.CompareDecfloat({ a }, { b })|.
+      WHEN OTHERS.
+        go = |abap.Order({ a }, { b })|.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD table_function.
+    DATA table_row TYPE zabap2g_ir=>ty_table.
+
+    READ TABLE ir-tables INTO table_row INDEX table.
+    IF table_row-slots = abap_true.
+      go = |abap.{ name }SlotTableOf|.
+    ELSE.
+      go = |abap.{ name }TableOf|.
+    ENDIF.
   ENDMETHOD.
 
   METHOD go_field.
@@ -6680,7 +7076,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `structure`.
         go = |initS{ source-structure }()|.
       WHEN `table`.
-        go = |&t{ source-table }\{\}|.
+        go = |newT{ source-table }()|.
       WHEN OTHERS.
         type_value = go_type_value( source ).
         type = go_type( source ).

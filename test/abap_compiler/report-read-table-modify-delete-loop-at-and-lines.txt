@@ -32,6 +32,22 @@ func copyS1(v s1) s1 {
 	return v
 }
 
+func newT1() *t1 {
+	return abap.NewTableOf[s1](nil)
+}
+
+func copyT1(t *t1) *t1 {
+	return abap.CopyTableOf(t)
+}
+
+func newT2() *t2 {
+	return abap.NewTableOf[s1](nil)
+}
+
+func copyT2(t *t2) *t2 {
+	return abap.CopyTableOf(t)
+}
+
 func keyT2(a, b *s1) int {
 	if r := abap.Order(a.F_k, b.F_k); r != 0 {
 		return r
@@ -52,9 +68,9 @@ func main() {
 	abap.Run(func(session *abap.Session) {
 		_ = session
 		list := abap.NewList(0)
-		v_t := &t1{}
+		v_t := newT1()
 		_ = v_t
-		v_u := &t2{}
+		v_u := newT2()
 		_ = v_u
 		v_w := initS1()
 		_ = v_w
