@@ -45,7 +45,7 @@ START-OF-SELECTION.
 const findings = (body: string) => syntaxCheck("prog", DECLARATIONS + body).map(f => f.replace(/^\d+:\d+: /, ""));
 const caseOf = (operand: string, value = "1") => findings(`CASE ${operand}.\n  WHEN ${value}.\nENDCASE.`);
 
-const CASE_PARENTHESES = "Parentheses after CASE only around a calculation, not around a single operand [case_operand]";
+const CASE_PARENTHESES = "Parentheses are only allowed around a calculation here [check_syntax]";
 
 const single = ["( a )", "( ( a ) )", "( 1 )", "( -1 )", "( 'x' )", "( `x` )", "( |x| )", "( c+1(2) )", "( ref->* )",
   "( <i> )", "( text-001 )", "( lcl=>attr )", "( sy-index )", "( lcl=>get( ) )", "( lcl=>get( a + 1 ) )",
@@ -115,7 +115,7 @@ refuseByAbaplint("Arithmetic expression not allowed after WHEN", "b + 1", "b - 1
   "abs( b ) + 1", "lines( tab ) + 1", "CONV i( b ) + 1", "ipow( base = b exp = 2 )", "nmax( val1 = a val2 = b )",
   "nmin( val1 = a val2 = b )", "round( val = f dec = 1 )", "abs( b + 0 )", "abs( - b )", "abs( strlen( s ) )",
   "1 OR abs( b + 0 )", "( abs( strlen( s ) ) )");
-refuse("Parentheses not allowed after WHEN", "( b )", "( ( b ) )", "( 1 )", "( lcl=>get( ) )", "( abs( b ) )",
+refuseByAbaplint("Parentheses not allowed after WHEN", "( b )", "( ( b ) )", "( 1 )", "( lcl=>get( ) )", "( abs( b ) )",
   "( CONV i( b ) )", "2 OR ( b )", "( b ) OR 2", "1 OR ( ( b ) ) OR 3", "( abs( lcl=>get( ) ) )", "( 'a' & 'b' )",
   "( c && s )");
 refuse("String expression not allowed after WHEN", "s && `a`", "c && s && `a`", "`a` OR s && `b`");
@@ -143,7 +143,8 @@ for (const [value, message] of refusedValues) {
 }
 
 test("WHEN refused, reported by abaplint: ( c ) && 'a'", () => {
-  assert.deepEqual(caseOf("c", "( c ) && 'a'"), ["Parentheses not allowed around an operand of && [check_syntax]"]);
+  assert.deepEqual(caseOf("c", "( c ) && 'a'"), ["Parentheses not allowed around an operand of && [check_syntax]",
+    "Parentheses not allowed after WHEN [check_syntax]"]);
 });
 
 const acceptedValues = ["b", "1", "-1", "1 OR -1 OR b", "lcl=>attr", "ref->*", "<i>", "sy-index", "lcl=>get( )",
