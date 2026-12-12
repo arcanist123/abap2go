@@ -375,6 +375,7 @@ func TestMovesInPlace(t *testing.T) {
 		t.Errorf("one structure twice is not found")
 	}
 	l := dst.(Struct)[1].(*Table).StartLoop()
+	l.HoldsRow = true
 	if err := MoveTable(dst.(Struct)[1].(*Table), src[1].(*Table)); err != errTableFreeInLoop {
 		t.Errorf("a move into a table in a LOOP: %v", err)
 	}

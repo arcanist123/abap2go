@@ -386,7 +386,29 @@ and the ABAP compiler.
    cells in `itab_collect.tsv`: every kind and key, the first row of a key, sums in every numeric type, the overflow
    and what the row holds after it, `sy-subrc` and `sy-tabix`; run on the generic path
    (`runtime/go/abap/table_collect.go`), every valid cell but the two with a constructor expression as the work area
-   passing. Not compiled yet (`itabCollect` in `test/cells/tables.ts`). Next: `READ TABLE`.
+   passing. Not compiled yet (`itabCollect` in `test/cells/tables.ts`).
+   `READ TABLE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "READ TABLE") with its
+   231 cells in `itab_read.tsv`: `INDEX`, `FROM wa`, `WITH TABLE KEY`, `WITH KEY` with and without `BINARY SEARCH` on
+   every kind and key, operands converted to their components, the search of a sorted table by a part of its key and
+   more, `BINARY SEARCH` on unsorted rows, `INTO` with conversions, `COMPARING`, `TRANSPORTING`, `TRANSPORTING NO
+   FIELDS`, `sy-subrc` and `sy-tabix`; run on the generic path (`runtime/go/abap/table_read.go`), every valid cell
+   passing but the three with an expression the generic-path test does not build. Not compiled yet (`itabRead` in
+   `test/cells/tables.ts`).
+   `MODIFY` and `DELETE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "MODIFY",
+   "DELETE" and "The WHERE condition") with their 233 cells in `itab_change.tsv`: `MODIFY` by `INDEX`, by the key and
+   by `WHERE`, with and without `TRANSPORTING`, a change of a key component; `DELETE` by `INDEX`, by the key, of an
+   interval with `FROM`, `TO` and `STEP`, by `WHERE` and `ADJACENT DUPLICATES`; conversions and their errors, `sy-subrc`
+   and `sy-tabix`; run on the generic path (`runtime/go/abap/table_change.go`), every valid cell passing but the three
+   with a constructor expression as the work area and the two short forms, which come with `LOOP AT`. Not compiled yet
+   (`itabChange` in `test/cells/tables.ts`).
+   `LOOP AT` (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "LOOP AT") with its 176
+   cells in `itab_loop.tsv`: `INTO` and `TRANSPORTING NO FIELDS` on every kind, `FROM`, `TO` (evaluated before every
+   pass), `STEP` forwards and backwards and `WHERE`, `sy-subrc` and `sy-tabix` behind `ENDLOOP`, rows inserted and
+   deleted in the body in front of, at and behind the current row, the whole table replaced in the body, and the short
+   forms `MODIFY itab FROM wa`, `DELETE itab` and `INSERT … INTO itab`; run on the generic path
+   (`runtime/go/abap/table_loop.go`, `abap.TableLoop` and the position of the current row the table keeps), every
+   valid cell passing but the four with `SORT`, which comes next. The two short forms of `itab_change.tsv` pass now.
+   Not compiled yet (`itabLoop` in `test/cells/tables.ts`). Next: `SORT`.
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run
@@ -520,9 +542,11 @@ first of this kind.
   follow from the value. Done 2026-12-04: made a runtime error for every type, as the places of `SHIFT`
   ([spec/special_values.md](spec/special_values.md), "Other statements"). Offsets and lengths of subfields are
   settled (2026-12-01, [spec/substring.md](spec/substring.md), "Offset and length operands")
-- [ ] `READ TABLE … BINARY SEARCH` on a table not sorted by the search key: decided by the same rule when it is
+- [x] `READ TABLE … BINARY SEARCH` on a table not sorted by the search key: decided by the same rule when it is
   compiled. With duplicates in a correctly sorted table the keyword documentation specifies the first hit (lowest
-  line number), so that case is exact, not open
+  line number), so that case is exact, not open. Done 2026-12-11: the binary search is specified step by step
+  ([spec/table_statements.md](spec/table_statements.md), "READ TABLE"), so its result on unsorted rows follows from
+  the rows alone, at the cost of any other binary search
 - [ ] regular expressions: a pattern must be a literal or a finite set, checked at build time against what the
   engine supports; a computed pattern is a build error; the supported subset written down with test cases
 - [ ] Open SQL semantics specified before the translation is ported: text order (binary order of code units),

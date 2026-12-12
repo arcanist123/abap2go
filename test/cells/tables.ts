@@ -1226,6 +1226,133 @@ export const itabCollect: Table = {
   },
 };
 
+/**
+ * The cells of itab_read.tsv: the statement (t the table, w the work area), the type of t and its value, the type of w
+ * and its value (empty where the statement has none), the expected result: w afterwards where the statement has one,
+ * then sy-subrc and sy-tabix, both 99 before the statement. A type named in the statement (VALUE r( … ), VALUE
+ * rnest-s( … )) is the one the file declares. Not in GROUPS yet: the compiler does not compile READ TABLE in these
+ * forms (step 4 of milestone 2); it joins the structures group when it does.
+ */
+const ITAB_READ_TYPES = cellFileTypes("itab_read.tsv");
+export const itabRead: Table = {
+  columns: 6,
+  expected: 1,
+  cell([statement, typeT, valueT, typeW, valueW], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    const types = new CellTypes(ITAB_READ_TYPES, n);
+    const t = `t_${n}`;
+    const w = `w_${n}`;
+    const [rc, tabix] = [`rc_${n}`, `tabix_${n}`];
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const data = [`DATA ${t} TYPE ${types.abap(typeT)}.`, ...types.assign(t, typeT, valueT)];
+    if (typeW !== "") {
+      data.push(`DATA ${w} TYPE ${types.abap(typeW)}.`, ...types.assign(w, typeW, valueW));
+    }
+    const tested = statement.replace(/(?<=^| )([tw])(?=[ .])/g, `$1_${n}`)
+      .replace(/(?<=VALUE )(\w+)(?=[-(])/, name => types.abap(name));
+    const result = (run: CellRun) =>
+      `${typeW !== "" ? `${run.value(w)} ` : ""}sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
+    return {
+      setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i")],
+      tested: ["sy-subrc = 99.", "sy-tabix = 99.", tested, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`],
+      outcome: run => run.end === "" ? result(run) : run.end,
+    };
+  },
+};
+
+/**
+ * The cells of itab_change.tsv: the statement (t the table, w the work area), the type of t and its value, the type of
+ * w and its value (empty where the statement has none), the expected result: t afterwards, then sy-subrc and sy-tabix,
+ * both 99 before the statement. A row type named in the statement (VALUE r( … )) is the one the file declares. Not in
+ * GROUPS yet: the compiler does not compile MODIFY and DELETE in these forms (step 4 of milestone 2); it joins the
+ * structures group when it does.
+ */
+const ITAB_CHANGE_TYPES = cellFileTypes("itab_change.tsv");
+export const itabChange: Table = {
+  columns: 6,
+  expected: 1,
+  cell([statement, typeT, valueT, typeW, valueW], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    const types = new CellTypes(ITAB_CHANGE_TYPES, n);
+    const t = `t_${n}`;
+    const w = `w_${n}`;
+    const [rc, tabix] = [`rc_${n}`, `tabix_${n}`];
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const data = [`DATA ${t} TYPE ${types.abap(typeT)}.`, ...types.assign(t, typeT, valueT)];
+    if (typeW !== "") {
+      data.push(`DATA ${w} TYPE ${types.abap(typeW)}.`, ...types.assign(w, typeW, valueW));
+    }
+    const tested = statement.replace(/(?<=^| )([tw])(?=[ .-])/g, `$1_${n}`)
+      .replace(/(?<=VALUE )(\w+)(?=\()/, name => types.abap(name));
+    return {
+      setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i")],
+      tested: ["sy-subrc = 99.", "sy-tabix = 99.", tested, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`],
+      outcome: run => run.end === "" ? `${run.value(t)} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`
+        : run.end.startsWith("EXC:") ? `${run.end},${run.value(t)}` : run.end,
+    };
+  },
+};
+
+/**
+ * The cells of itab_loop.tsv: the code (t the table, w the work area, x a variable of type i), the type of t and its
+ * value, the type of w and its value (empty where the code has none), the expected result: the passes of the first
+ * LOOP of the code, each as sy-tabix:w as it starts, t and w afterwards, then sy-subrc and sy-tabix behind the code,
+ * both 99 before it. A type named in the code (VALUE ti( … )) is the one the file declares. Each pass appends sy-tabix
+ * and w to tables of their own and gives sy-tabix back its value, as APPEND sets it. Not in GROUPS yet: the compiler
+ * does not compile LOOP AT in these forms (step 4 of milestone 2); it joins the structures group when it does.
+ */
+const ITAB_LOOP_TYPES = cellFileTypes("itab_loop.tsv");
+export const itabLoop: Table = {
+  columns: 6,
+  expected: 1,
+  cell([code, typeT, valueT, typeW, valueW], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    const types = new CellTypes(ITAB_LOOP_TYPES, n);
+    const [t, w, x] = [`t_${n}`, `w_${n}`, `x_${n}`];
+    const [rc, tabix, saved, passT, passW] = [`rc_${n}`, `tabix_${n}`, `saved_${n}`, `pt_${n}`, `pw_${n}`];
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const data = [`DATA ${t} TYPE ${types.abap(typeT)}.`, ...types.assign(t, typeT, valueT), declare(x, "i"),
+      declare(saved, "i"), `DATA ${passT} TYPE STANDARD TABLE OF i WITH EMPTY KEY.`];
+    if (typeW !== "") {
+      data.push(`DATA ${w} TYPE ${types.abap(typeW)}.`, ...types.assign(w, typeW, valueW),
+        `DATA ${passW} LIKE STANDARD TABLE OF ${w} WITH EMPTY KEY.`);
+    }
+    // t, w and x renamed outside literals, the statements split at their periods
+    const renamed = code.split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
+      : part.replace(/(?<=^|[ (])([twx])(?=[ .)-]|$)/g, `$1_${n}`)
+        .replace(/(?<=VALUE )(\w+)(?=\()/g, name => types.abap(name))).join("");
+    const statements = renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? [];
+    const tested: string[] = [];
+    let logged = false;
+    for (const statement of statements) {
+      tested.push(statement.trim());
+      if (!logged && statement.trim().startsWith("LOOP AT")) {
+        logged = true;
+        tested.push(`${saved} = sy-tabix.`, `APPEND ${saved} TO ${passT}.`,
+          ...(typeW !== "" ? [`APPEND ${w} TO ${passW}.`] : []), `sy-tabix = ${saved}.`);
+      }
+    }
+    const result = (run: CellRun) => {
+      const tabixes = splitItems(unwrap(run.value(passT), "<", ">"));
+      const values = typeW !== "" ? splitItems(unwrap(run.value(passW), "<", ">")) : [];
+      const passes = tabixes.map((p, i) => typeW !== "" ? `${p}:${values[i]}` : p).join(" ");
+      return `passes=<${passes}> t=${run.value(t)}${typeW !== "" ? ` w=${run.value(w)}` : ""}` +
+        ` sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
+    };
+    return {
+      setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i")],
+      tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...tested, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`],
+      outcome: run => run.end === "" ? result(run) : run.end,
+    };
+  },
+};
+
 /** The bytes of the notation of datasets.tsv: \n, \r, \t, \\ and \xHH escaped, everything else UTF-8. */
 function unescapeBytes(text: string): Buffer {
   const out: Buffer[] = [];
@@ -1442,9 +1569,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
  * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_types.tsv,
- * itab_insert.tsv and itab_collect.tsv wait for the compiler to compile their statements (itabTypes, itabInsert,
- * itabCollect).
+ * itab_insert.tsv, itab_collect.tsv, itab_read.tsv, itab_change.tsv and itab_loop.tsv wait for the compiler to compile
+ * their statements (itabTypes, itabInsert, itabCollect, itabRead, itabChange, itabLoop).
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_collect.tsv",
-  "itab_insert.tsv", "itab_types.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_change.tsv",
+  "itab_collect.tsv", "itab_insert.tsv", "itab_loop.tsv", "itab_read.tsv", "itab_types.tsv"];
 

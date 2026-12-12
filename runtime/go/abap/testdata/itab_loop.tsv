@@ -1,0 +1,210 @@
+# LOOP AT on internal tables, see docs/spec/table_statements.md, "LOOP AT". Columns: the code, a LOOP and its body;
+# the type of t, its value; the type of w, its value (empty where the code has no w); the expected result.
+# Types and values in the notation of itab_types.tsv: the elementary types of conversion.tsv and the types the #type
+# lines declare (a structure as {component:type ...}; a table as <kind key row>), a c holding exactly the characters
+# given, a table as <row row ...> in the order the table holds its rows. The code also has a variable x of type i,
+# initial; it runs with sy-subrc and sy-tabix set to 99.
+# Expected: passes=<…>, each pass as sy-tabix:w as the pass starts (sy-tabix only without a w), behind the first LOOP
+# statement of the code; t= and w= afterwards; then sy-subrc and sy-tabix behind the code. DUMP:<runtime error> where
+# the program ends; SYNTAX for code that is a syntax error.
+#type r {k:c3 n:i}
+#type r3 {k:c3 n:i m:i}
+#type rst {k:string n:i}
+#type rkn {k:c3 n:i v:i}
+#type rnest {k:c3 s:{a:i b:c2}}
+#type rnum {a:i b:i}
+#type tnum <std default rnum>
+#type ti <std empty i>
+#type tid <std default i>
+#type tis <sorted nonunique:table_line i>
+#type tiu <sorted unique:table_line i>
+#type tih <hashed unique:table_line i>
+#type tc <std empty c3>
+#type tst <std empty string>
+#type tr <std empty r>
+#type trd <std default r>
+#type trk <std nonunique:n r>
+#type trs <sorted nonunique:k r>
+#type tru <sorted unique:k r>
+#type trh <hashed unique:k r>
+#type trkn <sorted unique:k,n rkn>
+#type thkn <hashed unique:k,n rkn>
+#type tr3 <std default r3>
+#type trst <std default rst>
+#type tnest <std default rnest>
+LOOP AT t INTO w. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2} 3:{[c  ] 3}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	trd	<>	r	{[w  ] 9}	passes=<> t=<> w={[w  ] 9} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	tr	<{[c  ] 3} {[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<1:{[c  ] 3} 2:{[a  ] 1} 3:{[b  ] 2}> t=<{[c  ] 3} {[a  ] 1} {[b  ] 2}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2} 3:{[b  ] 3} 4:{[c  ] 4}> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> w={[c  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	trh	<{[c  ] 3} {[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<0:{[c  ] 3} 0:{[a  ] 1} 0:{[b  ] 2}> t=<{[c  ] 3} {[a  ] 1} {[b  ] 2}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	trh	<>	r	{[w  ] 9}	passes=<> t=<> w={[w  ] 9} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	ti	<5 12>	i	0	passes=<1:5 2:12> t=<5 12> w=12 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	tih	<3 1 2>	i	0	passes=<0:3 0:1 0:2> t=<3 1 2> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	ti	<5 12>	c3	[x  ]	passes=<1:[ 5 ] 2:[12 ]> t=<5 12> w=[12 ] sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	tc	<[12 ] [3  ]>	i	0	passes=<1:12 2:3> t=<[12 ] [3  ]> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	tc	<[12 ] [abc]>	i	0	DUMP:CONVT_NO_NUMBER
+LOOP AT t INTO w. ENDLOOP.	tst	<[abcd]>	c3	[x  ]	passes=<1:[abc]> t=<[abcd]> w=[abc] sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	trd	<{[a  ] 1}>	c3	[x  ]	passes=<1:[a  ]> t=<{[a  ] 1}> w=[a  ] sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	ti	<1>	r	{[w  ] 9}	SYNTAX
+LOOP AT t INTO w. w-n = 9. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2} 3:{[c  ] 3}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[c  ] 9} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. ENDLOOP.	tnest	<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}>	rnest	{[w  ] {9 [z ]}}	passes=<1:{[a  ] {1 [x ]}} 2:{[b  ] {2 [y ]}}> t=<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}> w={[b  ] {2 [y ]}} sy-subrc=0 sy-tabix=99
+LOOP AT VALUE ti( ( 7 ) ( 8 ) ) INTO w. ENDLOOP.	ti	<1>	i	0	passes=<1:7 2:8> t=<1> w=8 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 0. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 5. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 6. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w TO 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2> t=<1 2 3 4 5> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w TO 0. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w TO -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w TO 9. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2 TO 4. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2 3:3 4:4> t=<1 2 3 4 5> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 4 TO 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w FROM 2 TO 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2> t=<1 2 3 4 5> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 0 TO 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2> t=<1 2 3 4 5> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w TO 4 FROM 3. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<3:3 4:4> t=<1 2 3 4 5> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 1 + 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM -2147483648. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2147483647. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w TO 2147483647. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2. ENDLOOP.	tis	<1 2 3>	i	0	passes=<2:2 3:3> t=<1 2 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2. ENDLOOP.	tih	<1 2 3>	i	0	SYNTAX
+LOOP AT t INTO w TO 2. ENDLOOP.	tih	<1 2 3>	i	0	SYNTAX
+LOOP AT t INTO w FROM 2. ENDLOOP.	ti	<>	i	0	passes=<> t=<> w=0 sy-subrc=4 sy-tabix=99
+x = 2. LOOP AT t INTO w FROM x. x = 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+x = 3. LOOP AT t INTO w TO x. x = 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+x = 1. LOOP AT t INTO w TO x. x = 3. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2 3:3> t=<1 2 3 4 5> w=3 sy-subrc=0 sy-tabix=99
+x = 2. LOOP AT t INTO w TO x. x = x + 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 3:3 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 4:4 3:3 2:2 1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 3:3 1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP 9. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -9. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:2 3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 3 TO 1 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<3:3 2:2 1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 1 TO 3 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w FROM 3 TO 1 STEP 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w FROM 2 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2 1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w TO 3 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 4:4 3:3> t=<1 2 3 4 5> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2 TO 4 STEP 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2 4:4> t=<1 2 3 4 5> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 4 TO 2 STEP -2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<4:4 2:2> t=<1 2 3 4 5> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2 STEP 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2 4:4> t=<1 2 3 4 5> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 9 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 4:4 3:3 2:2 1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 0 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w TO 0 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 4:4 3:3 2:2 1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w TO 9 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w FROM 9 TO 2 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 4:4 3:3 2:2> t=<1 2 3 4 5> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP 2 FROM 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2 4:4> t=<1 2 3 4 5> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP 1 + 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 3:3 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP 0. ENDLOOP.	ti	<1 2 3 4 5>	i	0	SYNTAX
+x = 0. LOOP AT t INTO w STEP x. ENDLOOP.	ti	<1 2 3 4 5>	i	0	DUMP:ITAB_ILLEGAL_STEP_SIZE
+x = 0. LOOP AT t INTO w STEP x. ENDLOOP.	ti	<>	i	0	DUMP:ITAB_ILLEGAL_STEP_SIZE
+x = 0. LOOP AT t INTO w FROM 4 TO 2 STEP x. ENDLOOP.	ti	<1 2 3 4 5>	i	0	DUMP:ITAB_ILLEGAL_STEP_SIZE
+x = -2. LOOP AT t INTO w STEP x. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 3:3 1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+x = 2. LOOP AT t INTO w STEP x. x = 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 3:3 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. ENDLOOP.	tih	<3 1 2>	i	0	passes=<0:2 0:1 0:3> t=<3 1 2> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP 2. ENDLOOP.	tih	<3 1 2>	i	0	passes=<0:3 0:2> t=<3 1 2> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. ENDLOOP.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[w  ] 9}	passes=<4:{[c  ] 4} 3:{[b  ] 3} 2:{[b  ] 2} 1:{[a  ] 1}> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> w={[a  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. ENDLOOP.	ti	<>	i	0	passes=<> t=<> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w STEP 2 WHERE table_line > 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	SYNTAX
+LOOP AT t INTO w STEP -1 WHERE table_line > 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 4:4 3:3> t=<1 2 3 4 5> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP 1 WHERE table_line > 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<3:3 4:4 5:5> t=<1 2 3 4 5> w=5 sy-subrc=0 sy-tabix=99
+x = 2. LOOP AT t INTO w STEP x WHERE table_line > 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	DUMP:ITAB_ILLEGAL_STEP_SIZE
+x = -1. LOOP AT t INTO w STEP x WHERE table_line > 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 4:4 3:3> t=<1 2 3 4 5> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 4 TO 2 STEP -1 WHERE table_line <> 3. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<4:4 2:2> t=<1 2 3 4 5> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k = 'b'. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[w  ] 9}	passes=<2:{[b  ] 2} 3:{[b  ] 3}> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3}> w={[b  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k = 'z'. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[w  ] 9}	passes=<> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3}> w={[w  ] 9} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w WHERE k = 'b'. ENDLOOP.	trd	<>	r	{[w  ] 9}	passes=<> t=<> w={[w  ] 9} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w WHERE k = 'b'. ENDLOOP.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[w  ] 9}	passes=<2:{[b  ] 2} 3:{[b  ] 3}> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> w={[b  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE n > 1. ENDLOOP.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[w  ] 9}	passes=<2:{[b  ] 2} 3:{[b  ] 3} 4:{[c  ] 4}> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> w={[c  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k = 'b'. ENDLOOP.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<2:{[b  ] 2}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k > 'a' AND n < 3. ENDLOOP.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<2:{[b  ] 2}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k = 'b'. ENDLOOP.	trh	<{[c  ] 3} {[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<0:{[b  ] 2}> t=<{[c  ] 3} {[a  ] 1} {[b  ] 2}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE n >= 2. ENDLOOP.	trh	<{[c  ] 3} {[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<0:{[c  ] 3} 0:{[b  ] 2}> t=<{[c  ] 3} {[a  ] 1} {[b  ] 2}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2 WHERE table_line > 3. ENDLOOP.	ti	<5 4 3 2 1>	i	0	passes=<2:4> t=<5 4 3 2 1> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 0 WHERE table_line > 3. ENDLOOP.	ti	<5 4 3 2 1>	i	0	passes=<1:5 2:4> t=<5 4 3 2 1> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w TO 0 WHERE table_line > 3. ENDLOOP.	ti	<5 4 3 2 1>	i	0	passes=<> t=<5 4 3 2 1> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w TO 3 WHERE table_line > 1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<2:2 3:3> t=<1 2 3 4 5> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2 WHERE table_line > 1. ENDLOOP.	tih	<1 2 3>	i	0	SYNTAX
+LOOP AT t INTO w WHERE k = 'abcd'. ENDLOOP.	trd	<{[abc] 1}>	r	{[w  ] 9}	passes=<> t=<{[abc] 1}> w={[w  ] 9} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w WHERE n = '2'. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<2:{[b  ] 2}> t=<{[a  ] 1} {[b  ] 2}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE n = 'x'. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	DUMP:CONVT_NO_NUMBER
+LOOP AT t INTO w WHERE n = 'x'. ENDLOOP.	trd	<>	r	{[w  ] 9}	passes=<> t=<> w={[w  ] 9} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w WHERE k = 'b' AND n = 3. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[w  ] 9}	passes=<3:{[b  ] 3}> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3}> w={[b  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k = 'a' OR n = 3. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 3:{[b  ] 3}> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3}> w={[b  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE NOT k = 'b'. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[w  ] 9}	passes=<1:{[a  ] 1}> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3}> w={[a  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k IS INITIAL. ENDLOOP.	trd	<{[   ] 1} {[b  ] 2} {[   ] 3}>	r	{[w  ] 9}	passes=<1:{[   ] 1} 3:{[   ] 3}> t=<{[   ] 1} {[b  ] 2} {[   ] 3}> w={[   ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k IS NOT INITIAL. ENDLOOP.	trd	<{[   ] 1} {[b  ] 2} {[   ] 3}>	r	{[w  ] 9}	passes=<2:{[b  ] 2}> t=<{[   ] 1} {[b  ] 2} {[   ] 3}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k CP 'b*'. ENDLOOP.	trd	<{[a  ] 1} {[ba ] 2} {[b  ] 3}>	r	{[w  ] 9}	passes=<2:{[ba ] 2} 3:{[b  ] 3}> t=<{[a  ] 1} {[ba ] 2} {[b  ] 3}> w={[b  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE n BETWEEN 2 AND 3. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3}>	r	{[w  ] 9}	passes=<2:{[b  ] 2} 3:{[b  ] 3}> t=<{[a  ] 1} {[b  ] 2} {[b  ] 3}> w={[b  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE ( k = 'a' OR k = 'b' ) AND n > 1. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<2:{[b  ] 2}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE 2 = n. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	SYNTAX
+LOOP AT t INTO w WHERE s-a = 2. ENDLOOP.	tnest	<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}>	rnest	{[w  ] {9 [z ]}}	passes=<2:{[b  ] {2 [y ]}}> t=<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}> w={[b  ] {2 [y ]}} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k = `a `. ENDLOOP.	trst	<{[a] 1} {[a ] 2}>	rst	{[w] 9}	passes=<2:{[a ] 2}> t=<{[a] 1} {[a ] 2}> w={[a ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE k = 'a '. ENDLOOP.	trst	<{[a] 1} {[a ] 2}>	rst	{[w] 9}	passes=<1:{[a] 1}> t=<{[a] 1} {[a ] 2}> w={[a] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE table_line > 1 + 1. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<3:3 4:4> t=<1 2 3 4> w=4 sy-subrc=0 sy-tabix=99
+x = 2. LOOP AT t INTO w WHERE table_line > x. x = 0. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<3:3 4:4> t=<1 2 3 4> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE n > w-n. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 5} {[c  ] 2} {[d  ] 3}>	r	{[x  ] 0}	passes=<1:{[a  ] 1} 2:{[b  ] 5} 3:{[c  ] 2} 4:{[d  ] 3}> t=<{[a  ] 1} {[b  ] 5} {[c  ] 2} {[d  ] 3}> w={[d  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE table_line = lines( t ). DELETE t INDEX 1. ENDLOOP.	ti	<1 2 3>	i	0	passes=<3:3> t=<2 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t TRANSPORTING NO FIELDS WHERE n > 1. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<2:{[w  ] 9} 3:{[w  ] 9}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[w  ] 9} sy-subrc=0 sy-tabix=99
+LOOP AT t TRANSPORTING NO FIELDS WHERE n > 5. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[w  ] 9} sy-subrc=4 sy-tabix=99
+LOOP AT t TRANSPORTING NO FIELDS. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	SYNTAX
+LOOP AT t TRANSPORTING NO FIELDS WHERE n > 1. ENDLOOP.	trh	<{[c  ] 3} {[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<0:{[w  ] 9} 0:{[w  ] 9}> t=<{[c  ] 3} {[a  ] 1} {[b  ] 2}> w={[w  ] 9} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. EXIT. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<1:{[a  ] 1}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[a  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 2. EXIT. ENDIF. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 2. CONTINUE. ENDIF. w-n = 7. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2}> t=<{[a  ] 1} {[b  ] 2}> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. DELETE t INDEX 9. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2} 3:{[c  ] 3}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. APPEND INITIAL LINE TO t. EXIT. ENDLOOP.	trd	<{[a  ] 1}>	r	{[w  ] 9}	passes=<1:{[a  ] 1}> t=<{[a  ] 1} {[   ] 0}> w={[a  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 1. APPEND w TO t. ENDIF. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2} 3:{[a  ] 1}> t=<{[a  ] 1} {[b  ] 2} {[a  ] 1}> w={[a  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w TO 2. APPEND w TO t. ENDLOOP.	ti	<1 2>	i	0	passes=<1:1 2:2> t=<1 2 1 2> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. DELETE t INDEX sy-tabix. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 1:2 1:3> t=<> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 2. DELETE t INDEX 1. ENDIF. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<1:1 2:2 2:3 2:4> t=<4> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 1. DELETE t INDEX 3. ENDIF. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<1:1 2:2 3:4> t=<1 2 4> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 2. INSERT 9 INTO t INDEX 1. ENDIF. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 2:2 4:3> t=<9 1 2 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 2. INSERT 9 INTO t INDEX 2. ENDIF. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 2:2 4:3> t=<1 9 2 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 1. INSERT 9 INTO t INDEX 2. ENDIF. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 2:9 3:2 4:3> t=<1 9 2 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 1 TO 2. DELETE t INDEX sy-tabix. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<1:1 1:2 1:3 1:4> t=<> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. DELETE t INDEX sy-tabix. ENDLOOP.	ti	<1 2 3>	i	0	passes=<3:3 2:2 1:1> t=<> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. IF w = 2. INSERT 9 INTO t INDEX 1. ENDIF. ENDLOOP.	ti	<1 2 3>	i	0	passes=<3:3 2:2 2:1 1:9> t=<9 1 2 3> w=9 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 1. INSERT VALUE #( k = 'b' n = 2 ) INTO TABLE t. ENDIF. ENDLOOP.	trs	<{[a  ] 1} {[c  ] 3}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2} 3:{[c  ] 3}> t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 0. DELETE TABLE t FROM w. ENDIF. ENDLOOP.	trh	<{[c  ] 3} {[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<0:{[c  ] 3} 0:{[a  ] 1} 0:{[b  ] 2}> t=<> w={[b  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF w-k = 'c'. INSERT VALUE #( k = 'd' n = 4 ) INTO TABLE t. ENDIF. ENDLOOP.	trh	<{[c  ] 3} {[a  ] 1}>	r	{[w  ] 9}	passes=<0:{[c  ] 3} 0:{[a  ] 1} 0:{[d  ] 4}> t=<{[c  ] 3} {[a  ] 1} {[d  ] 4}> w={[d  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE table_line > 1. IF sy-tabix = 2. APPEND 5 TO t. ENDIF. ENDLOOP.	ti	<1 2 3>	i	0	passes=<2:2 3:3 4:5> t=<1 2 3 5> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. w = w + 10. MODIFY t FROM w. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 2:2 3:3> t=<11 12 13> w=13 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. w-n = 9. MODIFY t FROM w. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2}> t=<{[a  ] 9} {[b  ] 9}> w={[b  ] 9} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. w-n = 9. w-k = 'x'. MODIFY t FROM w TRANSPORTING n. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2}> t=<{[a  ] 9} {[b  ] 9}> w={[x  ] 9} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. w-n = 9. MODIFY t FROM w. ENDLOOP.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	passes=<1:{[a  ] 1} 2:{[b  ] 2}> t=<{[a  ] 9} {[b  ] 9}> w={[b  ] 9} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. w-k = 'x'. MODIFY t FROM w. ENDLOOP.	trs	<{[a  ] 1} {[b  ] 2}>	r	{[w  ] 9}	DUMP:ITAB_ACTIVE_KEY_VIOLATION
+LOOP AT t INTO w. w-n = 9. MODIFY t FROM w. ENDLOOP.	trh	<{[c  ] 3} {[a  ] 1}>	r	{[w  ] 9}	SYNTAX
+LOOP AT t INTO w. MODIFY t FROM 7. ENDLOOP.	ti	<1 2>	i	0	passes=<1:1 2:2> t=<7 7> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. DELETE t. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 1:2 1:3> t=<> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF w = 2. DELETE t. ENDIF. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 2:2 2:3> t=<1 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. DELETE t. ENDLOOP.	tih	<3 1 2>	i	0	SYNTAX
+LOOP AT t INTO w STEP -1. DELETE t. ENDLOOP.	ti	<1 2 3>	i	0	passes=<3:3 2:2 1:1> t=<> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 2. INSERT 9 INTO t. ENDIF. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 2:2 4:3> t=<1 9 2 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. IF sy-tabix = 1. INSERT LINES OF VALUE ti( ( 8 ) ( 9 ) ) INTO t. ENDIF. ENDLOOP.	ti	<1 2>	i	0	passes=<1:1 4:2> t=<8 9 1 2> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. INSERT w INTO t. ENDLOOP.	tis	<1 2>	i	0	passes=<1:1 3:2> t=<1 1 2 2> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. LOOP AT t INTO x WHERE table_line = 1. DELETE t. ENDLOOP. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 1:2 2:3> t=<2 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. LOOP AT t INTO x. ENDLOOP. ENDLOOP.	ti	<1 2>	i	0	passes=<1:1 2:2> t=<1 2> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. CLEAR t. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1> t=<> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. FREE t. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1> t=<> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. SORT t BY table_line DESCENDING. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 2:2 3:1> t=<3 2 1> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. t = VALUE #( ( 7 ) ( 8 ) ( 9 ) ). ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 2:8 3:9> t=<7 8 9> w=9 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. DELETE t WHERE table_line = 3. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1 2:2> t=<1 2> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. SORT t BY table_line DESCENDING. EXIT. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:1> t=<3 2 1> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 3. SORT t BY table_line DESCENDING. ENDLOOP.	ti	<1 2 3>	i	0	passes=<3:3> t=<3 2 1> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t TRANSPORTING NO FIELDS WHERE table_line > 0. SORT t BY table_line DESCENDING. ENDLOOP.	ti	<1 2 3>	i	0	passes=<1:0 2:0 3:0> t=<3 2 1> w=0 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. IF w = 3. DELETE t INDEX 1. ENDIF. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<4:4 3:3 1:2> t=<2 3 4> w=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. IF w = 3. DELETE t INDEX 4. ENDIF. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<4:4 3:3 2:2 1:1> t=<1 2 3> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. IF w = 3. INSERT 9 INTO t INDEX 4. ENDIF. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<4:4 3:3 2:2 1:1> t=<1 2 3 9 4> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. IF w = 3. INSERT 9 INTO t INDEX 3. ENDIF. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<4:4 3:3 3:9 2:2 1:1> t=<1 2 9 3 4> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -1. IF w = 3. DELETE t. ENDIF. ENDLOOP.	ti	<1 2 3 4>	i	0	passes=<4:4 3:3 2:2 1:1> t=<1 2 4> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP 2. DELETE t. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<1:1 2:3 3:5> t=<2 4> w=5 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w STEP -2. DELETE t. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 3:3 1:1> t=<2 4> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 2 TO 3 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w FROM 4 TO 4 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<4:4> t=<1 2 3 4 5> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 9 TO 9 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w FROM 0 TO 0 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<> t=<1 2 3 4 5> w=0 sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w FROM 3 TO -5 STEP -1. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<3:3 2:2 1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99
+x = 2. LOOP AT t INTO w FROM 5 TO x STEP -1. x = 4. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<5:5 4:4> t=<1 2 3 4 5> w=4 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w FROM 3 STEP -1 WHERE table_line <> 2. ENDLOOP.	ti	<1 2 3 4 5>	i	0	passes=<3:3 1:1> t=<1 2 3 4 5> w=1 sy-subrc=0 sy-tabix=99

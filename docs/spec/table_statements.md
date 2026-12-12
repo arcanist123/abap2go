@@ -7,9 +7,9 @@ kinds, keys, moves and comparisons are in [tables.md](tables.md), "Table kinds a
 subset in [tables.md](tables.md), "Internal tables", are a part of these and stay valid.
 
 Not here: `USING KEY` and the secondary keys (step 7, `spec/secondary_keys.md`), the result additions `ASSIGNING` and
-`REFERENCE INTO` (step 5, `spec/references.md`), and `INSERT … INTO itab` without `INDEX` inside a `LOOP` (with `LOOP
-AT`). A unique secondary key that a row would give a duplicate raises `CX_SY_ITAB_DUPLICATE_KEY` for a single row and
-ends the program for a block; that comes with the secondary keys.
+`REFERENCE INTO` (step 5, `spec/references.md`), and the control levels and groups of a `LOOP` (step 8,
+`spec/grouping.md`). A unique secondary key that a row would give a duplicate raises `CX_SY_ITAB_DUPLICATE_KEY` for a
+single row and ends the program for a block; that comes with the secondary keys.
 
 ## Test cases
 
@@ -17,9 +17,13 @@ ends the program for a block; that comes with the secondary keys.
 |---|---|---|
 | [`itab_insert.tsv`](../../runtime/go/abap/testdata/itab_insert.tsv) | 132 | `APPEND` and `INSERT` of a work area, an expression, `INITIAL LINE` and `LINES OF` with `FROM`, `TO` and `STEP`, into standard tables with an empty and the default key, sorted tables with a unique and a non-unique key and hashed tables; `APPEND … SORTED BY`; `INSERT` by the key and by the line number: rows in order, out of order, equal keys, duplicates, conversions of the row and their errors, indexes of 0, -1 and beyond the last row, empty blocks, a table appended or inserted into itself, a table of tables, and `sy-subrc` and `sy-tabix` afterwards |
 | [`itab_collect.tsv`](../../runtime/go/abap/testdata/itab_collect.tsv) | 85 | `COLLECT` into standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key and hashed tables: a new key at the start, in the middle and at the end, an existing key, the first of several rows of a key, keys that differ in case or in a trailing blank of a `string`, a key of numeric components, rows of every numeric type and a nested structure, sums at the limits of each type and beyond them, a sum that overflows behind and in front of another component, literals and constructor expressions as the work area, the syntax errors of non-numeric components and of incompatible work areas, and `sy-subrc` and `sy-tabix` afterwards |
+| [`itab_read.tsv`](../../runtime/go/abap/testdata/itab_read.tsv) | 231 | `READ TABLE` by `INDEX` (0, -1, beyond the last row, an expression), `FROM wa`, `WITH TABLE KEY` and `WITH KEY`, with and without `BINARY SEARCH`, on standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key of one and of two components and hashed tables: the first, a middle and the last row, an empty table, duplicates, keys that differ in case or in a trailing blank, operands converted to the component (also to `n`, `decfloat34`, `f`, and errors), arithmetic expressions, components of nested structures and subfields, free keys that give the primary key, a part of it and more, `BINARY SEARCH` on sorted and on unsorted rows, `INTO` a converted work area, `COMPARING` and `TRANSPORTING` in every form, `TRANSPORTING NO FIELDS`, the syntax errors of the forms, and `sy-subrc` and `sy-tabix` afterwards |
+| [`itab_change.tsv`](../../runtime/go/abap/testdata/itab_change.tsv) | 233 | `MODIFY` by `INDEX`, by the primary key (`MODIFY TABLE`) and by `WHERE`, with and without `TRANSPORTING`; `DELETE` by `INDEX`, by the primary key (`FROM wa`, `WITH TABLE KEY`), of an interval (`FROM`, `TO`, `STEP`), by `WHERE` and `ADJACENT DUPLICATES` with and without `COMPARING`; on standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key of one and of two components and hashed tables: the first, a middle and the last row, an empty table, indexes of 0, -1 and beyond the last row, duplicates, keys that differ in case or in a trailing blank, initial keys, work areas and operands converted to the row or the component and their errors, a change of a key component, components of nested structures and subfields, conditions with `AND`, `OR`, `NOT`, `IS INITIAL`, `BETWEEN` and `CP` and operands compared by the comparison rules, the short forms outside a loop, the syntax errors of the forms, and `sy-subrc` and `sy-tabix` afterwards |
+| [`itab_loop.tsv`](../../runtime/go/abap/testdata/itab_loop.tsv) | 176 | `LOOP AT … INTO` and `TRANSPORTING NO FIELDS` over standard tables with an empty and the default key, sorted tables with a unique and a non-unique key and hashed tables: the order and `sy-tabix` of the passes, an empty table, work areas converted and their errors, a constructor expression as the table; `FROM` and `TO` of 0, -1, beyond the last row and changed in the body; `STEP` forwards and backwards, with `FROM` and `TO` inside and outside the rows, of 0 and with `WHERE`; `WHERE` with the operands of `MODIFY … WHERE` and operands evaluated once; `EXIT`, `CONTINUE`, and `sy-subrc` and `sy-tabix` behind `ENDLOOP`; rows appended, inserted and deleted in front of, at and behind the current row, forwards and backwards; the short forms `MODIFY itab FROM wa`, `DELETE itab` and `INSERT … INTO itab`; a nested loop over the same table; `CLEAR`, `FREE`, `SORT`, a move and `DELETE … WHERE` of the whole table in the body; the syntax errors of the forms |
 
-The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`); end to end they
-wait for the compiler to compile these statements (`test/cells/tables.ts`, `itabInsert`, `itabCollect`).
+The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`,
+`itab_read_test.go`, `itab_change_test.go`, `itab_loop_test.go`); end to end they wait for the compiler to compile
+these statements (`test/cells/tables.ts`, `itabInsert`, `itabCollect`, `itabRead`, `itabChange`, `itabLoop`).
 
 ## The rows of a statement
 
@@ -147,3 +151,301 @@ and abap2go keeps to it (the keyword documentation does not say what the row hol
 
 A unique secondary key that a new row would give a duplicate ends the program; that comes with the secondary keys.
 The additions `ASSIGNING` and `REFERENCE INTO` come with step 5.
+
+## READ TABLE
+
+`READ TABLE itab result { INDEX idx | FROM wa | WITH TABLE KEY … | WITH KEY … [BINARY SEARCH] }` (keyword
+documentation, `abapread_table`, `abapread_table_index`, `abapread_table_key`, `abapread_table_free`,
+`abapread_table_outdesc`, `abapread_table_transport_options`) searches one row, the first that fits, and takes it into a
+work area or only reports where it is. `itab` is a functional operand position: a constructor expression such as
+`VALUE t( … )` is read as a table that exists only for the statement. The order of the additions is free (`INTO wa`
+before or behind the row's specification).
+
+Not here: `ASSIGNING` and `REFERENCE INTO` (step 5), `USING KEY` and `WITH [TABLE] KEY keyname COMPONENTS` (step 7),
+components named dynamically (`(name)`), which milestone 2 leaves out, and `READ TABLE … WHERE`, which is not among the
+forms milestone 2 names.
+
+**The row's specification.**
+
+- **`INDEX idx`**: the row with line number `idx`, `idx` a numeric expression position of type `i` (`INDEX 1 - 2`,
+  `INDEX lines( t )`). An `idx` of 0 or less or beyond the last row reads no row: `sy-subrc` 4, `sy-tabix` 0. Not for a
+  hashed table, where it is a syntax error.
+- **`FROM wa`**: the values of the primary key's components in `wa`, which is compatible with the row type (another
+  data object is a syntax error), searched as `WITH TABLE KEY` searches them. A standard table with an empty primary
+  key gives its first row, or `sy-subrc` 4 and `sy-tabix` 0 where it has none. `wa` is a functional operand position
+  (`FROM VALUE r( k = 'b' )`).
+- **`WITH TABLE KEY c1 = v1 …`**: every component of the primary key once, in any order; a missing, a doubled or another
+  component is a syntax error, and so is any for an empty key. `table_line` is the component of a key that is the whole
+  row. Each operand is a general expression position: it is converted to the type of its component before the search,
+  and a conversion error ends the program with its runtime error (`CONVT_NO_NUMBER`, `CONVT_OVERFLOW`); an arithmetic
+  expression is calculated in the calculation type of its operands and the component (`7 / 2` gives 4 for an `i`
+  component). So `k = 'abcd'` finds the `c3` row `abc`, the text literal `'b '` finds the `string` row `b` but not `b `
+  (the conversion to `string` drops the trailing blank), and `'12'` and `12` find the `n3` row `012`. The values then
+  compare by value as the keys do ([tables.md](tables.md), "Table kinds and keys"): `decfloat34` 1.0 is found by
+  `'1.00'`, 0 by `'-0'`.
+- **`WITH KEY c1 = v1 … [BINARY SEARCH]`**, a free key: any components, each once (a doubled one is a syntax error), a
+  component of a nested structure (`s-a`), a whole substructure (`s = VALUE …`), `table_line`, or a subfield `c+off(len)`
+  or `c(len)` of a flat character-like component, compared as a field of its length. The operands are converted as for
+  `WITH TABLE KEY`, to the type of the component or the subfield, and compared by value: an `f` component 0 is found by
+  `'-0'`.
+
+**The search.** The first row in the order of the table whose values fit is read: in a standard table the first one
+from the top, in a sorted table the first one of an equal key, in a hashed table the only one. `sy-tabix` is its line
+number, 0 in a hashed table; `sy-subrc` is 0. Without a row:
+
+- **`INDEX`, a standard table by its key or by a free key, a hashed table**: the rows one by one from the first, or the
+  hash where the key or free key gives every component of the primary key (other components of the free key are then
+  compared on that one row). `sy-subrc` 4, `sy-tabix` 0.
+- **A sorted table by its key**, also by `FROM wa`: a binary search. `sy-subrc` 4 and `sy-tabix` the line number of the
+  first row whose key is greater, where the row would be inserted; `sy-subrc` 8 and `sy-tabix` the number of rows + 1
+  where every key is smaller, also in an empty table.
+- **A sorted table by a free key that gives an initial part of its primary key** (the first component of the key, the
+  first two, …, or all of them, in any order in the statement): a binary search by that part for its first row, then the
+  rows of that part one by one until one fits the other components of the free key too. Without a row:
+  - no row has that part: as a sorted table by its key, `sy-subrc` 4 and the line number of the first greater row, or
+    8 and the number of rows + 1;
+  - the rows of that part are just the last row of the table: `sy-subrc` 8, `sy-tabix` the number of rows + 1;
+  - otherwise `sy-subrc` 4, and `sy-tabix` the line number of the first row of that part where the part is the whole
+    key, -1 where it is a shorter part.
+
+  A free key that does not give the first key component is searched row by row, as in a standard table.
+- **`BINARY SEARCH`**, on a standard table, by the components of the free key in the order of the statement: where the
+  last row is smaller than the free key, `sy-subrc` 8 and `sy-tabix` the number of rows + 1. Otherwise the search
+  starts on the whole table and halves it at its middle row, (first + last) / 2 counted from 0: where that row is
+  smaller it goes on behind it, where it is not, in front of it, and an equal row is noted. The last equal row noted is
+  read; without one `sy-subrc` is 4 and `sy-tabix` the line number of the row in front of which the search ended. On a
+  table sorted by the free key this is the first row of the key, or where it would be inserted; on one that is not, it
+  is what the search described meets (`BINARY SEARCH` for 1 in the rows 5 4 3 2 1 ends at row 1 with `sy-subrc` 4, for
+  3 it gives 8, as the last row 1 is smaller). On a sorted table `BINARY SEARCH` is only valid with an initial part of
+  the primary key, and changes nothing; on a hashed table it is a syntax error.
+
+**The result.**
+
+- **`INTO wa`**: the row, copied where `wa` is compatible with the row type, converted by the conversion rules
+  otherwise (a row `{ab 1}` into a `c3` gives `ab`, an `i` 12 into a `c3` `12 `, a `string` into a `c3` its first three
+  characters). A conversion error ends the program with its runtime error (`CONVT_NO_NUMBER`, `CONVT_OVERFLOW`); a work
+  area that the row type does not convert to (a structure from a table of `i`, a table) is a syntax error. Without a
+  row, `wa` keeps its value.
+- **`COMPARING c1 c2 … | ALL FIELDS | NO FIELDS`**, behind `INTO wa` with `wa` compatible with the row type: the
+  components named, a subfield or a substructure among them, or all of them, compared between the row found and `wa`
+  before anything is taken. Where one differs `sy-subrc` is 2, otherwise 0; the row is taken either way. `NO FIELDS`
+  compares nothing. Without a row `sy-subrc` stays 4 or 8 and nothing is compared.
+- **`TRANSPORTING c1 c2 … | ALL FIELDS`**, behind `INTO wa` (and behind `COMPARING`) with `wa` compatible with the row
+  type: only the components named are taken, each into the same component of `wa`, a subfield `c+off(len)` into the
+  same characters of `wa`'s component; the rest of `wa` keeps its value. `ALL FIELDS` takes the whole row.
+- **`TRANSPORTING NO FIELDS`**: only `sy-subrc` and `sy-tabix`. Behind `INTO wa` (an obsolete form the syntax check
+  warns of) `wa` keeps its value.
+
+`READ TABLE` also sets `sy-tfill` to the number of rows of the table and `sy-tleng` to the length of a row, as
+`DESCRIBE TABLE` sets them ([tables.md](tables.md), "Table kinds and keys").
+
+## The WHERE condition
+
+`MODIFY … WHERE` and `DELETE … WHERE` (keyword documentation, `abapmodify_itab_multiple`, `abapdelete_itab_lines`)
+change or delete every row a logical expression selects, in the order of the table. The expression is made of
+relational expressions joined by `AND`, `OR`, `NOT` and parentheses, with the precedence of any logical expression
+([comparison.md](comparison.md)); in each, the first operand is a component of the row (`table_line` the whole row,
+`s-a` a component of a nested structure), and an operand in front of it that is not one (`2 = n`) is a syntax error.
+The relational expressions are the comparisons, `BETWEEN` and the string operators such as `CP`, and `IS [NOT] INITIAL`.
+
+- **The comparison rules apply**, not a conversion to the component's type as in `WITH TABLE KEY`
+  ([comparison.md](comparison.md)): `k = 'abcd'` does not select the `c3` row `abc`, which `WITH TABLE KEY k = 'abcd'`
+  finds; the text literal `'a '` selects the `string` row `a`, the string literal `` `a ` `` the row `a `; an `i`
+  component compares with `'2'` as with 2, and a text that is no number ends the program with `CONVT_NO_NUMBER`.
+- **The other operands are evaluated once**, before any row: `DELETE t WHERE table_line = lines( t )` on the rows 3 2 1
+  deletes the row 3 only. An arithmetic expression is calculated in its calculation type (`n > 1 + 1`).
+
+Not here: `IS BOUND` and `IS INSTANCE OF` (step 5), `IN` a ranges table (step 10), and a condition given dynamically,
+`WHERE (cond_syntax)`, which milestone 2 leaves out.
+
+## MODIFY
+
+`MODIFY itab …` (keyword documentation, `abapmodify_itab`, `abapmodify_itab_single`, `abapmodify_itab_index`,
+`abapmodify_itab_table_key`, `abapmodify_itab_multiple`) changes one row given by its line number or its primary key,
+or the rows a `WHERE` condition selects. **`sy-tabix`** is never set; **`sy-subrc`** is 0 where a row was changed, 4
+where none was.
+
+**`MODIFY itab FROM wa INDEX idx [TRANSPORTING c1 c2 …]`** (`INDEX idx` may also stand in front of `FROM wa`), a
+standard or a sorted table, a hashed one is a syntax error: row `idx` takes `wa`. `idx` is a numeric expression position
+of type `i` (`INDEX 1 + 1`); an `idx` beyond the last row changes nothing, `sy-subrc` 4, and one of 0 or less ends the
+program with `TABLE_INVALID_INDEX`.
+
+- **Without `TRANSPORTING`** the whole row is taken. Into a standard table `wa` is converted to the row type where it is
+  not compatible, as `APPEND` converts it ([The rows of a statement](#the-rows-of-a-statement)): a `c3` holding `12`
+  gives an `i` row 12, an `i` 42 a `c3` row `42 `, a `c3` a row of a flat structure through its first fragment, and a
+  conversion error ends the program (`CONVT_NO_NUMBER`); a work area the row type does not convert to (a structure into
+  a table of `i`) is a syntax error. An arithmetic expression is calculated in the calculation type of the row type
+  (`FROM 7 / 2` gives 4 into a table of `i`); an exception of the calculation is raised before the row changes and can
+  be caught. Into a sorted table `wa` is to be compatible with the row type; another data object is a syntax error.
+- **`TRANSPORTING c1 c2 …`** takes only the components named, each into the same component of the row: a component of
+  a nested structure (`s-a`), a whole substructure (`s`), `table_line`, or a subfield `c+off(len)` into the same
+  characters of the row's component; the rest of the row keeps its value. `wa` is then to be compatible with the row
+  type, another data object is a syntax error.
+- **The primary key of a sorted table** (and of a hashed one, by `TABLE` or `WHERE`) cannot change: a component of it
+  named after `TRANSPORTING` is a syntax error, and a whole row whose key differs from the row's ends the program with
+  `ITAB_ACTIVE_KEY_VIOLATION`, the row unchanged, also where the new key would keep the order (`b` into `bb` between `b`
+  and `c`). A key component given the value it holds is no change. A standard table's key may change.
+
+**`MODIFY TABLE itab FROM wa [TRANSPORTING c1 c2 …]`**: the row whose primary key equals that of `wa`, searched as `READ
+TABLE … FROM wa` searches it ([READ TABLE](#read-table)), takes `wa` as above: the first row of that key in a standard
+and a sorted table, the row of that key in a hashed table, the first row in a standard table with an empty key. Where
+there is none `sy-subrc` is 4. A key whose components are all initial is searched as any other: the row with the initial
+key is changed. `wa` is to be compatible with the row type (another data object is a syntax error), in a functional
+operand position: `VALUE #( … )` and `VALUE r( … )` are taken. As the key of the row found equals that of `wa`, the row
+keeps its key and its place.
+
+**`MODIFY itab FROM wa TRANSPORTING c1 c2 … WHERE log_exp`**: every row the condition selects ([The WHERE
+condition](#the-where-condition)) takes the components named from `wa`, in every kind of table; `sy-subrc` 4 where it
+selects none, also in an empty table. `TRANSPORTING` is required with `WHERE`, `INDEX` and `WHERE` together are a
+syntax error, and so is a component of the primary key of a sorted or hashed table after `TRANSPORTING`. `wa` is
+compatible with the row type.
+
+## DELETE
+
+`DELETE …` (keyword documentation, `abapdelete_itab`, `abapdelete_itab_line`, `abapdelete_itab_index`,
+`abapdelete_itab_key`, `abapdelete_itab_lines`, `abapdelete_duplicates`) deletes one row given by its line number or its
+primary key, the rows of an interval or of a `WHERE` condition, or adjacent duplicates. The rows behind a deleted row
+move up; the order of the rest, that of a hashed table too, stays as it was. **`sy-tabix`** is never set;
+**`sy-subrc`** is 0 where a row was deleted, 4 where none was.
+
+**`DELETE itab INDEX idx`**, a standard or a sorted table, a hashed one is a syntax error: row `idx` is deleted, `idx` a
+numeric expression position of type `i` (`INDEX lines( t )`, `INDEX 1 + 1`). An `idx` beyond the last row deletes
+nothing, `sy-subrc` 4; one of 0 or less ends the program with `TABLE_INVALID_INDEX`.
+
+**`DELETE TABLE itab FROM wa`**: the row of the primary key of `wa`, searched as `READ TABLE … FROM wa` searches it,
+is deleted: the first row of that key in a standard and a sorted table, the first row of a standard table with an empty
+key; only the key components of `wa` count. `wa` is compatible with the row type (another data object is a syntax
+error), in a functional operand position (`FROM VALUE r( k = 'b' )`, `FROM 1` for a table of `i`). A key whose
+components are all initial is searched as any other.
+
+**`DELETE TABLE itab WITH TABLE KEY c1 = v1 …`**: every component of the primary key once, in any order; a missing or
+another component is a syntax error, and so is any for an empty key. Each operand is converted to the type of its
+component and the row searched as `READ TABLE … WITH TABLE KEY` searches it: `k = 'abcd'` deletes the `c3` row `abc`,
+`n = '2'` the `i` row 2, `` k = `a ` `` the `string` row `a ` and not `a`. For `table_line`, the component of a key that
+is the whole row, the operand is to be compatible with the row type: `table_line = '2'` for a table of `i` is a syntax
+error, `table_line = 2` and `table_line = 1 + 1` are not.
+
+**`DELETE itab [FROM idx1] [TO idx2] [STEP n] [WHERE log_exp]`**, at least one of them: the rows from row `idx1`, or the
+first, up to row `idx2`, or the last where `idx2` is greater or absent, every `n`-th from the first of them, that the
+condition selects ([The WHERE condition](#the-where-condition)), or all of them without one. `idx1`, `idx2` and `n` are
+numeric expression positions of type `i`.
+
+- `FROM` and `TO` are for a standard or a sorted table, a syntax error for a hashed one; `STEP` and `WHERE` are for
+  every kind (`STEP 2` of a hashed table deletes the first, the third, … row of its order).
+- An `idx1` beyond the last row, or greater than `idx2`, deletes nothing, `sy-subrc` 4.
+- An `idx1` or `idx2` of 0 or less ends the program with `TABLE_INVALID_INDEX`, also with `WHERE` and where `idx1`
+  is beyond the last row (`FROM 6 TO 0`), unlike the same additions of `LOOP`.
+- `STEP n` takes rows `idx1`, `idx1 + n`, `idx1 + 2n`, … (`STEP 2` of 1 2 3 4 5 deletes 1, 3 and 5, `FROM 2 STEP 2`
+  deletes 2 and 4, `STEP 9` the first row only). An `n` of 0 or less ends the program with `ITAB_ILLEGAL_STEP_SIZE`,
+  also where no row is in the interval; a constant `n` of 0 or less, or an arithmetic expression, is a syntax error, and
+  so is `STEP` together with `WHERE`.
+- With `WHERE`, the condition is applied to the rows of the interval (`FROM 2 WHERE table_line > 3` on 5 4 3 2 1
+  deletes 4).
+
+**`DELETE ADJACENT DUPLICATES FROM itab [COMPARING c1 c2 … | ALL FIELDS]`**: of each run of rows next to each other in
+the order of the table whose compared components are equal, every row but the first is deleted. The table is not sorted
+first: 1 1 2 2 2 1 gives 1 2 1.
+
+- **Compared** are the components named after `COMPARING`, in any order (a component of a nested structure, a subfield
+  `c+off(len)` as a field of its length, `table_line` as the whole row; a name that is no component is a syntax error),
+  the whole row for `ALL FIELDS`, and without `COMPARING` the components of the primary key: of a sorted table with a
+  unique key, or a hashed table, no row is then deleted.
+- **A standard table with an empty primary key** compares the whole row where the row type is elementary (1 1 2 of a
+  table of `i` with an empty key gives 1 2), and deletes no row where it is a structure, also where the default key of
+  a row of numeric components only is empty.
+- The components compare as the keys do ([tables.md](tables.md), "Table kinds and keys"): `a` and `a ` are two values
+  of a `string`, numbers by their value.
+
+## LOOP AT
+
+`LOOP AT itab result [FROM idx1] [TO idx2] [STEP n] [WHERE log_exp]. … ENDLOOP.` (keyword documentation,
+`abaploop_at_itab`, `abaploop_at_itab_result`, `abaploop_at_itab_cond`, `abenitab_loop_change`) runs the body once for
+each row it reads, one after the other. The additions after `itab` may stand in any order. `itab` is a functional
+operand position: a constructor expression such as `VALUE t( … )` is read as a table that exists only for the loop.
+
+Not here: `ASSIGNING` and `REFERENCE INTO` (step 5), `USING KEY` (step 7), `AT … ENDAT` and `GROUP BY` (step 8), and a
+condition given dynamically, `WHERE (cond_syntax)`, which milestone 2 leaves out.
+
+**The result.**
+
+- **`INTO wa`**: each row is taken into `wa` as the pass starts, as `READ TABLE … INTO wa` takes it
+  ([READ TABLE](#read-table)): copied where `wa` is compatible with the row type, converted otherwise (an `i` row 5 into
+  a `c3` gives ` 5 `, a `string` row `abcd` `abc`, a row `{a 1}` of a flat structure `a  `). A conversion error ends the
+  program with its runtime error (`CONVT_NO_NUMBER`); a work area the row type does not convert to (a structure from a
+  table of `i`) is a syntax error. `wa` is a copy: changing it changes no row. Behind the loop `wa` holds what the body
+  left in it, the last row read where the body does not change it; without a pass it keeps its value.
+- **`TRANSPORTING NO FIELDS`**, only together with `WHERE` (without it a syntax error): no row is taken; the body sees
+  `sy-tabix`.
+
+**The order.** A standard and a sorted table are read by ascending line number, and `sy-tabix` is the line number of
+the row in each pass. A hashed table is read in the order of its rows ([tables.md](tables.md), "Table kinds and
+keys"), and `sy-tabix` is 0.
+
+**`FROM idx1` and `TO idx2`**, numeric expression positions of type `i`, for a standard or a sorted table; for a
+hashed table they are a syntax error. The loop reads the rows from row `idx1` up to row `idx2`:
+
+- an `idx1` of 0 or less starts at row 1, an `idx2` beyond the last row stops at the last row;
+- an `idx1` beyond the last row, an `idx2` of 0 or less, or an `idx2` smaller than `idx1` reads no row. Unlike the
+  same additions of `APPEND`, `INSERT` and `DELETE`, no index ends the program.
+- `idx1` is evaluated once, as the loop starts; `idx2` before every pass, so changing it in the body moves the end
+  (`x = 3. LOOP AT t INTO w TO x. x = 1. ENDLOOP.` passes once).
+
+**`STEP n`**, a numeric expression position of type `i` (`STEP 1 + 1` too), for every kind of table, evaluated once:
+
+- `n` greater than 0 reads every `n`-th row of the interval from its first row: `STEP 2` of 1 2 3 4 5 reads 1, 3 and 5,
+  `STEP 9` the first row only.
+- `n` less than 0 reads the interval backwards, every `|n|`-th row from its last one: `STEP -2` reads 5, 3 and 1; a
+  hashed table is read in the reverse of its order. `idx1` is then the upper end of the interval and `idx2` the lower
+  one, each clamped as the other is forwards: the loop starts at row `idx1`, or the last row where `idx1` is greater or
+  absent, and stops at row `idx2`, or row 1 where `idx2` is 0 or less or absent. An `idx1` of 0 or less, an `idx2`
+  beyond the last row, or an `idx1` smaller than `idx2` reads no row (`FROM 3 TO 1 STEP -1` reads 3 2 1, `FROM 9 STEP
+  -1` of five rows 5 4 3 2 1, `TO 9 STEP -1` none, `FROM 1 TO 3 STEP -1` none).
+- A constant 0 is a syntax error; a 0 at run time ends the program with `ITAB_ILLEGAL_STEP_SIZE`, also where the table
+  has no row or the interval none. With `WHERE` only 1 and -1 are allowed: another constant is a syntax error, another
+  value at run time ends the program with `ITAB_ILLEGAL_STEP_SIZE`.
+
+**`WHERE log_exp`**, for every kind of table: the rows the condition selects, by the rules of [The WHERE
+condition](#the-where-condition), among the rows `FROM`, `TO` and `STEP` give. Its operands are evaluated once, as the
+loop starts: `LOOP AT t INTO w WHERE n > w-n` compares with `w-n` as it was before the loop, whatever the passes put
+into `w`. The rows themselves are tested one by one as the loop reaches them, so a row appended in the body that the
+condition selects is read, and a comparison that ends the program (`n = 'x'`, `CONVT_NO_NUMBER`) does so only where
+the table has a row to test.
+
+**Behind `ENDLOOP`.** The loop does not set `sy-subrc` as it starts. Behind `ENDLOOP` `sy-subrc` is 0 where the body ran
+at least once and 4 otherwise, whatever the body set it to, and `sy-tabix` has the value it had before the loop. `EXIT`
+leaves the loop, `CONTINUE` goes on with the next row; a nested `LOOP`, also over the same table, runs on its own.
+
+**Changing the table in the loop.** The loop keeps the position of its current row in the order it reads, and the
+next row it reads is the one at that position plus `n` (minus `|n|` backwards), in the rows the table holds then:
+
+- A row inserted at or in front of the current row raises the position by one: inserted in front of row 2 in the
+  pass of row 2, the next pass reads the old row 3 as row 4. A row inserted behind it is read by a forward loop, so a
+  loop that appends a row in every pass does not end.
+- A row deleted in front of the current row lowers the position by one. Deleting the current row does so in a
+  forward loop, so that the next pass reads the row that moved up into its place (`LOOP AT t INTO w. DELETE t INDEX
+  sy-tabix. ENDLOOP.` reads every row as row 1 and leaves `t` empty), and keeps the position in a backward loop, so
+  that the next pass reads the row in front (`STEP -1` reads 3 2 1 and leaves `t` empty). A row deleted behind the
+  current row is not read any more by a forward loop.
+- `TO idx2` is compared with the position, so a loop that deletes rows may read more rows than `idx2 - idx1 + 1`
+  (`FROM 1 TO 2` deleting its current row reads all four rows of 1 2 3 4).
+- A hashed table counts the position in its order in the same way; `INSERT … INTO TABLE` puts a row where it belongs
+  ([INSERT](#insert)), which in a sorted table may be in front of the current row.
+- The whole table replaced in the body, by `CLEAR`, `FREE`, a move into it, `SORT` or `DELETE … WHERE`, does not end
+  a `LOOP … INTO` or `… TRANSPORTING NO FIELDS`: it goes on from the position of its current row in the rows the table
+  holds then. `CLEAR t` ends it (no row behind position 1), a move of the rows 7 8 9 in the pass of row 1 reads 8 and
+  9 next, `SORT t BY table_line DESCENDING` of 1 2 3 in the first pass reads 2 and then 1. The syntax check warns of
+  these statements. A loop with `ASSIGNING` or `REFERENCE INTO` ends the program with `TABLE_FREE_IN_LOOP` instead
+  (step 5).
+
+**The short forms**, inside a `LOOP` over the same table, for a standard or a sorted table (over a hashed table they are
+syntax errors, as they work on a line number); each works on the current row of the innermost `LOOP` over the table:
+
+- **`MODIFY itab FROM wa [TRANSPORTING c1 c2 …]`**: the current row takes `wa` as `MODIFY itab FROM wa INDEX` gives it
+  to the row of its line number ([MODIFY](#modify)), with the same conversions and the same runtime errors
+  (`ITAB_ACTIVE_KEY_VIOLATION` for a change of the key of a sorted table).
+- **`DELETE itab`**: the current row is deleted, as by `DELETE itab INDEX sy-tabix`, and the position changes as above.
+- **`INSERT line_spec INTO itab`**: the rows go in front of the current row, as `INSERT … INTO itab INDEX` puts them
+  ([INSERT](#insert)), and the position rises by one per row; into a sorted table they have to keep its order.
+
+Outside a `LOOP` over the table, `MODIFY itab FROM wa` and `DELETE itab` end the program with `TABLE_ILLEGAL_STATEMENT`.
+What a short form does after the current row was deleted in the same pass is not specified.

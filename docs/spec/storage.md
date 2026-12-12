@@ -328,8 +328,10 @@ Which access brings a delayed index up to date, and so where a duplicate shows, 
 
 **The `LOOP`s over a table.** A table knows the loops running over it, each with the position of its current row in
 the order it runs through, so that an insert or a delete before the current row moves the position as
-`abenitab_loop_change` says, and so that replacing the whole table inside a loop can raise `TABLE_FREE_IN_LOOP`. A
-loop registers when it starts and is removed when it ends, also by `EXIT`, `RETURN` or an exception.
+`abenitab_loop_change` says ([table_statements.md](table_statements.md), "LOOP AT"), and so that replacing the whole
+table inside a loop that holds its current row (`ASSIGNING`, `REFERENCE INTO`) can raise `TABLE_FREE_IN_LOOP`; a
+`LOOP … INTO` goes on from its position. A loop registers when it starts and is removed when it ends, also by `EXIT`,
+`RETURN` or an exception.
 
 **Costs.** Every row is a heap allocation of its own (the `Row`), on top of what its value needs. `DELETE` of one row
 moves the pointers behind it in the list and in every sorted index, as `DELETE INDEX` does today for a standard table;
