@@ -140,6 +140,7 @@ func main() {
 			v_z = func(t string) s1 { return s1{F_b: t[0:4], F_a: abap.Initial(abap.TypeI).(int32)} }(v_c)
 			v_x.F_s = func(t string) s1 { return s1{F_b: t[0:4], F_a: abap.Initial(abap.TypeI).(int32)} }(v_c)
 			v_x.F_d.F_l.Append(lit1)
+			session.Sy.Tabix = v_x.F_d.F_l.Lines()
 			v_x.F_s.F_a = abap.AddI(v_x.F_d.F_s.F_a, v_y.F_s.F_a)
 		}()
 		list.End()

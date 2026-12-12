@@ -112,6 +112,9 @@ func (t *TableOf[R]) Delete(n int32) (int32, error) {
 // Clear is CLEAR and FREE of a table: every row deleted, the table kept.
 func (t *TableOf[R]) Clear() { t.rows = nil }
 
+// insertAt puts row in front of row i, counting from 0.
+func (t *TableOf[R]) insertAt(i int32, row R) { t.rows = slices.Insert(t.rows, int(i), row) }
+
 // lowerBound is the position of the first row of t whose key is not smaller than that of key, Lines() where there
 // is none.
 func (t *TableOf[R]) lowerBound(key *R, compare func(a, b *R) int) int {

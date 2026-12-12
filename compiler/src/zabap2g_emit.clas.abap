@@ -153,6 +153,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! APPEND and INSERT (docs/spec/table_statements.md): the rows of line_spec prepared, a conversion of a work area
+    "! or of the rows of LINES OF ending the program where it raises an exception, then put into the table by the
+    "! functions of the runtime, which set sy-tabix or sy-subrc.
+    CLASS-METHODS row_statement
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
     "! target = source, converted unless both have the same type.
     CLASS-METHODS move
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
@@ -1430,7 +1439,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
         " the subfields first, the target's before the source's
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
-      WHEN `append` OR `insert` OR `modify` OR `open_dataset` OR `read_dataset` OR `close_dataset` OR `set_country`.
+      WHEN `append` OR `insert`.
+        " the subfields of the work area, then the line numbers in the order written, calculated
+        CLEAR ids.
+        APPEND statement-value TO ids.
+        next = statement-arguments.
+        WHILE next <> 0.
+          READ TABLE ir-arguments INTO argument INDEX next.
+          APPEND argument-source TO ids.
+          next = argument-next.
+        ENDWHILE.
+        hoist_with_calculations( EXPORTING ir = ir ids = ids CHANGING state = state lines = lines ).
+      WHEN `modify` OR `open_dataset` OR `read_dataset` OR `close_dataset` OR `set_country`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `upper_case` OR `lower_case`.
         " a subfield is checked before anything changes
@@ -1494,6 +1514,235 @@ CLASS zabap2g_emit IMPLEMENTATION.
     statement_only( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
   ENDMETHOD.
 
+  METHOD row_statement.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA row_type TYPE zabap2g_ir=>ty_source.
+    DATA new_row TYPE zabap2g_ir=>ty_source.
+    DATA source_row TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA prepare TYPE ty_strings.
+    DATA body TYPE ty_strings.
+    DATA converted TYPE ty_strings.
+    DATA statement_lines TYPE ty_strings.
+    DATA next TYPE i.
+    DATA position TYPE i.
+    DATA blank TYPE i.
+    DATA go TYPE string.
+    DATA compare TYPE string VALUE `nil`.
+    DATA unique TYPE string VALUE `false`.
+    DATA row TYPE string.
+    DATA index TYPE string.
+    DATA interval TYPE string.
+    DATA value TYPE string.
+    DATA name TYPE string.
+    DATA source_name TYPE string.
+    DATA type TYPE string.
+    DATA source_type TYPE string.
+    DATA initial TYPE string.
+    DATA packed TYPE string VALUE `false`.
+    DATA size TYPE string.
+    DATA path TYPE string.
+    DATA order TYPE string.
+    DATA line TYPE string.
+    DATA lines_of TYPE abap_bool.
+    DATA convert TYPE abap_bool.
+
+    READ TABLE ir-sources INTO source INDEX statement-variable.
+    READ TABLE ir-tables INTO table INDEX source-table.
+    go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+    " the order of the key of a sorted table; a standard table appends, a hashed table finds the place by its hash
+    CASE table-kind.
+      WHEN `sorted`.
+        compare = |keyT{ source-table }|.
+        unique = go_bool( table-unique ).
+      WHEN `hashed`.
+        unique = `true`.
+    ENDCASE.
+    row_type-type = table-row_type.
+    row_type-length = table-row_length.
+    row_type-decimals = table-row_decimals.
+    row_type-structure = table-row_structure.
+    row_type-table = table-row_table.
+    IF table-row_type = `p`.
+      packed = `true`.
+    ENDIF.
+    IF find( val = statement-options sub = ` lines` ) >= 0.
+      lines_of = abap_true.
+    ENDIF.
+    IF find( val = statement-options sub = ` convert` ) >= 0.
+      convert = abap_true.
+    ENDIF.
+    " the line numbers: INDEX n, and FROM, TO and STEP of LINES OF
+    next = statement-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+      CASE argument-kind.
+        WHEN `index`.
+          index = value.
+        WHEN `from`.
+          interval = |{ interval }, From: { value }, HasFrom: true|.
+        WHEN `to`.
+          interval = |{ interval }, To: { value }, HasTo: true|.
+        WHEN `step`.
+          interval = |{ interval }, Step: { value }, HasStep: true|.
+        WHEN `size`.
+          size = value.
+      ENDCASE.
+      next = argument-next.
+    ENDWHILE.
+    IF interval IS NOT INITIAL.
+      interval = interval+2.
+    ENDIF.
+    interval = |abap.Interval\{{ interval }\}|.
+
+    " the row or the rows, with the lines that prepare them; a conversion of a work area or of the rows of LINES OF
+    " ends the program where it raises an exception
+    IF find( val = statement-options sub = ` initial` ) >= 0.
+      row = go_initial( row_type ).
+    ELSEIF lines_of = abap_true AND convert = abap_true.
+      value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+      READ TABLE ir-sources INTO new_row INDEX statement-target.
+      READ TABLE ir-sources INTO source_row INDEX statement-index.
+      name = go_name( new_row ).
+      source_name = go_name( source_row ).
+      type = go_type( new_row ).
+      source_type = go_type( source_row ).
+      initial = go_initial( new_row ).
+      line = |rows := abap.ConvertBlock({ value }, { interval }, func() { type } \{ return { initial } \}, |
+          && |func(row *{ type }, { source_name } { source_type }) \{|.
+      APPEND line TO prepare.
+      line = |\t{ name } := *row|.
+      APPEND line TO prepare.
+      line = |\tdefer func() \{ *row = { name } \}()|.
+      APPEND line TO prepare.
+      line = |\tabap.StatementConvert({ packed }, func() \{|.
+      APPEND line TO prepare.
+      block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
+      add_lines( EXPORTING more = body prefix = |\t\t| CHANGING lines = prepare ).
+      line = |\t\})|.
+      APPEND line TO prepare.
+      line = `})`.
+      APPEND line TO prepare.
+      row = `rows`.
+    ELSEIF lines_of = abap_true.
+      value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+      row = |abap.BlockOf({ go }, { value }, { interval })|.
+    ELSEIF statement-value <> 0.
+      row = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    ELSE.
+      " a new row that the body sets
+      READ TABLE ir-sources INTO new_row INDEX statement-target.
+      name = go_name( new_row ).
+      initial = go_initial( new_row ).
+      line = |{ name } := { initial }|.
+      APPEND line TO prepare.
+      block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
+      IF convert = abap_true.
+        line = |abap.StatementConvert({ packed }, func() \{|.
+        APPEND line TO prepare.
+        add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = prepare ).
+        line = `})`.
+        APPEND line TO prepare.
+      ELSE.
+        add_lines( EXPORTING more = body prefix = `` CHANGING lines = prepare ).
+      ENDIF.
+      row = name.
+    ENDIF.
+
+    " the statement
+    IF statement-kind = `append`.
+      position = find( val = statement-options sub = ` sorted_by:` ).
+      IF position >= 0.
+        " SORTED BY comp: the ranking list of INITIAL SIZE rows, by the order of comp
+        position = position + 11.
+        path = statement-options+position.
+        blank = find( val = path sub = ` ` ).
+        IF blank >= 0.
+          path = path+0(blank).
+        ENDIF.
+        component = zabap2g_ir=>key_component( ir = ir table = source-table path = path ).
+        leaf-type = component-type.
+        leaf-length = component-length.
+        leaf-decimals = component-decimals.
+        value = key_access( row = `a` path = path ).
+        order = key_access( row = `b` path = path ).
+        order = order_of( leaf = leaf a = value b = order ).
+        type = go_type( row_type ).
+        line = `session.Sy.Subrc = 0`.
+        APPEND line TO statement_lines.
+        line = |session.Sy.Tabix = abap.AppendSortedBy({ go }, { row }, { size }, |
+            && |func(a, b *{ type }) int \{ return { order } \})|.
+        APPEND line TO statement_lines.
+      ELSEIF lines_of = abap_true.
+        line = |session.Sy.Tabix = abap.AppendRows({ go }, { row }, { compare }, { unique })|.
+        APPEND line TO statement_lines.
+      ELSEIF table-sorted = abap_true.
+        line = |session.Sy.Tabix = abap.AppendRow({ go }, { row }, { compare }, { unique })|.
+        APPEND line TO statement_lines.
+      ELSE.
+        line = |{ go }.Append({ row })|.
+        APPEND line TO statement_lines.
+        line = |session.Sy.Tabix = { go }.Lines()|.
+        APPEND line TO statement_lines.
+      ENDIF.
+    ELSEIF find( val = statement-options sub = ` index` ) >= 0.
+      " INSERT ... INDEX n: the position checked before the rows are taken
+      IF lines_of = abap_true.
+        line = |abap.InsertIndexRows({ go }, { row }, { index }, { compare }, { unique })|.
+      ELSE.
+        line = |abap.InsertIndexRow({ go }, { row }, { index }, { compare }, { unique })|.
+      ENDIF.
+      APPEND line TO converted.
+      line = `{`.
+      APPEND line TO lines.
+      line = |\trc := abap.IndexPosition({ go }, { index })|.
+      APPEND line TO lines.
+      line = |\tif rc == 0 \{|.
+      APPEND line TO lines.
+      add_lines( EXPORTING more = prepare prefix = |\t\t| CHANGING lines = lines ).
+      add_lines( EXPORTING more = converted prefix = |\t\t| CHANGING lines = lines ).
+      line = |\t\}|.
+      APPEND line TO lines.
+      line = |\tsession.Sy.Subrc = rc|.
+      APPEND line TO lines.
+      line = `}`.
+      APPEND line TO lines.
+      RETURN.
+    ELSEIF lines_of = abap_true.
+      line = |abap.InsertRows({ go }, { row }, { compare }, { unique })|.
+      APPEND line TO statement_lines.
+      line = `session.Sy.Subrc = 0`.
+      APPEND line TO statement_lines.
+    ELSE.
+      CASE table-kind.
+        WHEN `sorted`.
+          line = |session.Sy.Subrc = { go }.Insert({ row }, { unique }, { compare })|.
+        WHEN `hashed`.
+          line = |session.Sy.Subrc = { go }.Insert({ row }, true, nil)|.
+        WHEN OTHERS.
+          line = |{ go }.Append({ row })|.
+          APPEND line TO statement_lines.
+          line = `session.Sy.Subrc = 0`.
+      ENDCASE.
+      APPEND line TO statement_lines.
+    ENDIF.
+    IF lines( prepare ) = 0.
+      add_lines( EXPORTING more = statement_lines prefix = `` CHANGING lines = lines ).
+      RETURN.
+    ENDIF.
+    " the new row in a block of its own
+    line = `{`.
+    APPEND line TO lines.
+    add_lines( EXPORTING more = prepare prefix = |\t| CHANGING lines = lines ).
+    add_lines( EXPORTING more = statement_lines prefix = |\t| CHANGING lines = lines ).
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
   METHOD statement_only.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA value TYPE string.
@@ -1528,29 +1777,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `move`.
         line = move( EXPORTING ir = ir statement = statement CHANGING state = state ).
         APPEND line TO lines.
-      WHEN `append`.
-        go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
-        value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
-        line = |{ go }.Append({ value })|.
-        APPEND line TO lines.
-      WHEN `insert`.
-        READ TABLE ir-sources INTO source INDEX statement-variable.
-        READ TABLE ir-tables INTO table INDEX source-table.
-        from = go_bool( table-unique ).
-        go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
-        value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
-        " a standard table appends the row; a hashed table finds its place by its hash
-        CASE table-kind.
-          WHEN `sorted`.
-            line = |session.Sy.Subrc = { go }.Insert({ value }, { from }, keyT{ source-table })|.
-          WHEN `hashed`.
-            line = |session.Sy.Subrc = { go }.Insert({ value }, true, nil)|.
-          WHEN OTHERS.
-            line = |{ go }.Append({ value })|.
-            APPEND line TO lines.
-            line = `session.Sy.Subrc = 0`.
-        ENDCASE.
-        APPEND line TO lines.
+      WHEN `append` OR `insert`.
+        row_statement( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `read`.
         read_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `describe_table`.
@@ -1905,7 +2133,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = |{ go }({ name }, { value })|.
       RETURN.
     ENDIF.
-    IF ( target-kind = `variable` OR target-kind = `component` OR target-kind = `attribute` )
+    IF ( target-kind = `variable` OR target-kind = `component` OR target-kind = `attribute`
+        OR target-kind = `system_field` )
         AND source-kind <> `substring`
         AND same_type( a = source b = target ) = abap_true.
       go = |{ name } = { value }|.
@@ -6486,6 +6715,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " operand also in the head of an if (docs/spec/storage.md, "Structures")
     IF source-kind = `group`.
       go = group_value( source ).
+      RETURN.
+    ENDIF.
+    " sy-subrc and sy-tabix as targets: the fields of the session
+    IF source-kind = `system_field` AND source-name = `subrc`.
+      go = `session.Sy.Subrc`.
+      RETURN.
+    ENDIF.
+    IF source-kind = `system_field` AND source-name = `tabix`.
+      go = `session.Sy.Tabix`.
       RETURN.
     ENDIF.
     " ref->attr: a field of the object, which me always is; through any other reference, the initial one ends the

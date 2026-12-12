@@ -136,8 +136,16 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - assert: ASSERT condition.
     "! - exit, continue, return, retry: as IRExit, IRContinue, IRReturn and IRRetry.
     "! - try: TRY with the list body, the CATCH clauses as branches and CLEANUP as otherwise (IRTry).
-    "! - append: APPEND value TO variable, a standard table; insert: INSERT value INTO TABLE variable, a table of any
-    "!   kind: a standard table appends it.
+    "! - append: APPEND line_spec TO variable, a standard or a sorted table; insert: INSERT line_spec INTO TABLE
+    "!   variable, a table of any kind (a standard table appends), or with the option index INTO variable INDEX n, a
+    "!   standard or a sorted table (docs/spec/table_statements.md). line_spec is by the options: initial for INITIAL
+    "!   LINE; lines for LINES OF value, a table; otherwise one row, value, or with value 0 the new row target that the
+    "!   list body sets. The rows of LINES OF are copied, or with the option convert, by row_conversion, each
+    "!   converted: the body moves the source row index into the new row target. A single row with the option convert
+    "!   is a move of a data object of another type, whose exceptions end the program. arguments: the line numbers,
+    "!   each with its kind: index for INDEX n, from, to and step for LINES OF. The option sorted_by:comp is APPEND
+    "!   ... SORTED BY comp, comp the path of an elementary component of the row, or table_line, with the INITIAL SIZE
+    "!   of the table as an argument of kind size, an i literal.
     "! - move_rows: the move of the table value into the table variable of another kind or key with rows of the same
     "!   type, with the option keeping its rows added; convert_rows: the move of the table value into the table
     "!   variable of another row type, the list body moving the row index, a variable of the body, into the new row

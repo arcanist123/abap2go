@@ -1037,11 +1037,13 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context TYPE ty_context.
 
     "! One assignment of move: target_node op source_node, the target declared inline when inline_node is not 0, the
-    "! source converted exactly when exact is set, as a lossless calculation when calculation is set too.
+    "! source converted exactly when exact is set, as a lossless calculation when calculation is set too. With a
+    "! target_node of 0 the target is target_id, a row of the sources (the row of a table statement).
     CLASS-METHODS assign
       IMPORTING dump        TYPE zabap2g_dump=>ty_dump
                 node        TYPE i
                 target_node TYPE i
+                target_id   TYPE i
                 source_node TYPE i
                 inline_node TYPE i
                 operator    TYPE string
@@ -1073,8 +1075,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! APPEND row TO itab (kind append, a standard table) and INSERT row INTO TABLE itab (kind insert, a sorted
-    "! table), the row of exactly the row type of the table.
+    "! APPEND line_spec TO itab [SORTED BY comp] (kind append) and INSERT line_spec INTO TABLE itab or INTO itab
+    "! INDEX n (kind insert), line_spec a work area or an expression, INITIAL LINE or LINES OF jtab [FROM a] [TO b]
+    "! [STEP c] (docs/spec/table_statements.md).
     CLASS-METHODS row_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -1082,6 +1085,34 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 kind    TYPE string
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
+
+    "! A line number of a table statement at node, a Source (INDEX n, FROM a, TO b, STEP c of LINES OF): an operand
+    "! of type i or an arithmetic expression calculated as i, appended to the arguments of row with kind as its kind;
+    "! false with the findings at the statement when it is not compiled.
+    CLASS-METHODS table_position
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                kind      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+                row       TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(ok) TYPE abap_bool.
+
+    "! The row the work area or expression at node, a Source or a SimpleSource, gives a table of the table type
+    "! table (a row of the tables), set in the statement row: value the work area where it has the Go type of the row,
+    "! a data object; otherwise target a new row and body the move of the work area into it, with the option convert
+    "! for a move of a data object of another type, whose exceptions end the program. False with the findings at the
+    "! statement when it is not compiled.
+    CLASS-METHODS row_value
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                table     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+                row       TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(ok) TYPE abap_bool.
 
     "! The shape of a statement: its children in order, a token as its text in upper case and any other node as _,
     "! separated by blanks, such as APPEND _ TO _ . for APPEND w TO t.
@@ -1170,6 +1201,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir             TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(message) TYPE string.
 
+    "! The conversion of a row of the table type value_table into a new row of the table type target_table, rows of
+    "! the tables (docs/spec/tables.md, "Moves"), set in statement: target the new row and index the source row,
+    "! variables named as no ABAP name can be, and the list body, which moves the source row into the new row. Why it
+    "! is not compiled, empty when it is.
+    CLASS-METHODS row_conversion
+      IMPORTING target_table   TYPE i
+                value_table    TYPE i
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+                statement      TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(message) TYPE string.
+
     "! Whether the structured types a and b have the same shape: as many components, each pair of the same elementary
     "! type, of the same shape, or tables of compatible row types (of any kind and key), for a comparison of
     "! structures that are not compatible only by the kinds and keys of their tables.
@@ -1220,7 +1262,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context TYPE ty_context.
 
     "! A Target that is a variable (a structure too), a component of one or a subfield of either (lowerTarget in
-    "! src/lower_common.ts); 0 with a finding at the statement for any other.
+    "! src/lower_common.ts), or sy-subrc or sy-tabix; 0 with a finding at the statement for any other.
     CLASS-METHODS target
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -5020,7 +5062,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
     ENDCASE.
 
-    assign( EXPORTING dump = dump node = node target_node = target_node source_node = source_node
+    assign( EXPORTING dump = dump node = node target_node = target_node target_id = 0 source_node = source_node
                       inline_node = inline_node operator = operator exact = exact calculation = calculation
                       list = list
             CHANGING ir = ir context = context ).
@@ -5044,7 +5086,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     " the target and the source are both lowered, so that the findings of both are reported
     statement-kind = `move`.
-    IF inline_node <> 0.
+    IF target_node = 0.
+      statement-variable = target_id.
+    ELSEIF inline_node <> 0.
       statement-variable = inline_variable( EXPORTING dump = dump statement = node node = inline_node list = list
                                                       builtin = abap_false
                                             CHANGING ir = ir context = context ).
@@ -5284,8 +5328,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA text TYPE string.
     DATA message TYPE string.
+    DATA system_name TYPE string.
+    DATA system_field TYPE zabap2g_ir=>ty_source.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    " sy-subrc and sy-tabix, which the statements on tables set, are written as variables of type i
+    system_name = to_upper( text ).
+    IF system_name = `SY-SUBRC` OR system_name = `SY-TABIX`.
+      system_field-kind = `system_field`.
+      system_field-type = `i`.
+      system_field-name = to_lower( system_name+3 ).
+      id = zabap2g_ir=>add_source( EXPORTING source = system_field CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
     children = zabap2g_cst=>children( dump = dump node = node ).
     id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `TargetField`
                                whole = abap_true
@@ -5624,31 +5679,91 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD row_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
-    DATA form TYPE string.
-    DATA row_node TYPE i.
-    DATA table_node TYPE i.
-    DATA expected TYPE string.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA previous TYPE string.
     DATA text TYPE string.
     DATA message TYPE string.
+    DATA row_node TYPE i.
+    DATA lines_node TYPE i.
+    DATA table_node TYPE i.
+    DATA index_node TYPE i.
+    DATA from_node TYPE i.
+    DATA to_node TYPE i.
+    DATA step_node TYPE i.
+    DATA sorted_node TYPE i.
+    DATA initial TYPE abap_bool.
+    DATA into_table TYPE abap_bool.
+    DATA failed TYPE abap_bool.
+    DATA path TYPE string.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA table_source TYPE zabap2g_ir=>ty_source.
+    DATA lines_source TYPE zabap2g_ir=>ty_source.
     DATA table TYPE zabap2g_ir=>ty_table.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA size TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA first TYPE i.
+    DATA last TYPE i.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    message = |{ text }: only APPEND and INSERT of a work area, INITIAL LINE or LINES OF, by the key, at an index or |
+        && |SORTED BY, are compiled yet|.
     children = zabap2g_cst=>children( dump = dump node = node ).
-    IF kind = `append`.
-      expected = `APPEND _ TO _ .`.
-      form = `APPEND row TO itab`.
-      READ TABLE children INTO row_node INDEX 2.
-      READ TABLE children INTO table_node INDEX 4.
-    ELSE.
-      expected = `INSERT _ INTO TABLE _ .`.
-      form = `INSERT row INTO TABLE itab`.
-      READ TABLE children INTO row_node INDEX 2.
-      READ TABLE children INTO table_node INDEX 5.
+    " the operands by the word in front of them: APPEND w TO t, LINES OF j FROM a TO b STEP c, INTO TABLE t,
+    " INTO t INDEX n, SORTED BY comp; any other addition is not compiled
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        CASE word.
+          WHEN `APPEND` OR `INSERT` OR `TO` OR `INTO` OR `OF` OR `FROM` OR `STEP` OR `INDEX` OR `BY` OR `LINE`
+              OR `LINES` OR `SORTED` OR `.`.
+          WHEN `INITIAL`.
+            initial = abap_true.
+          WHEN `TABLE`.
+            into_table = abap_true.
+          WHEN OTHERS.
+            failed = abap_true.
+        ENDCASE.
+        previous = word.
+        CONTINUE.
+      ENDIF.
+      CASE previous.
+        WHEN `APPEND` OR `INSERT`.
+          row_node = child.
+        WHEN `OF`.
+          lines_node = child.
+        WHEN `FROM`.
+          from_node = child.
+        WHEN `TO`.
+          IF row-kind = `Target`.
+            table_node = child.
+          ELSE.
+            to_node = child.
+          ENDIF.
+        WHEN `INTO` OR `TABLE`.
+          table_node = child.
+        WHEN `STEP`.
+          step_node = child.
+        WHEN `INDEX`.
+          index_node = child.
+        WHEN `BY`.
+          sorted_node = child.
+        WHEN OTHERS.
+          failed = abap_true.
+      ENDCASE.
+      previous = ``.
+    ENDLOOP.
+    " INSERT ... INTO itab without INDEX is the short form of a LOOP
+    IF table_node = 0 OR ( kind = `insert` AND into_table = abap_false AND index_node = 0 ).
+      failed = abap_true.
     ENDIF.
-    IF shape( dump = dump node = node ) <> expected.
-      message = |{ text }: only { form } is compiled yet|.
+    IF failed = abap_true.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -5660,17 +5775,173 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO table_source INDEX statement-variable.
     READ TABLE ir-tables INTO table INDEX table_source-table.
-    IF kind = `append` AND table-sorted = abap_true.
-      message = |{ text }: APPEND to a sorted table is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-      RETURN.
+    " the index first: INSERT checks the position before it takes the rows
+    IF index_node <> 0.
+      statement-options = statement-options && ` index`.
+      IF table_position( EXPORTING dump = dump statement = node node = index_node kind = `index`
+                         CHANGING ir = ir context = context row = statement ) = abap_false.
+        failed = abap_true.
+      ENDIF.
     ENDIF.
-    statement-value = row_operand( EXPORTING dump = dump statement = node node = row_node table = table_source-table
-                                   CHANGING ir = ir context = context ).
-    IF statement-value = 0.
+    IF sorted_node <> 0.
+      " SORTED BY comp, of a standard table: comp an elementary component of the row, or the row itself
+      path = zabap2g_cst=>concat_tokens( dump = dump node = sorted_node ).
+      path = to_lower( path ).
+      component = zabap2g_ir=>key_component( ir = ir table = table_source-table path = path ).
+      IF component-structure = 0 OR component-type = `structure` OR component-type = `table`
+          OR component-type = `ref`.
+        message = |{ text }: SORTED BY only an elementary component is compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      statement-options = |{ statement-options } sorted_by:{ path }|.
+      " the INITIAL SIZE, read from the declaration of the table, as an i literal of kind size
+      READ TABLE dump-nodes INTO row INDEX table_node.
+      READ TABLE dump-tokens INTO token INDEX row-first.
+      READ TABLE dump-definitions INTO definition INDEX token-definition.
+      size-type = `i`.
+      size-kind = `literal`.
+      size-value = `0`.
+      IF definition-token <> 0.
+        last = initial_size( dump = dump token = definition-token ).
+        size-value = |{ last }|.
+      ENDIF.
+      last = zabap2g_ir=>add_source( EXPORTING source = size CHANGING ir = ir ).
+      first = statement-arguments.
+      zabap2g_ir=>append_argument( EXPORTING source = last CHANGING ir = ir first = first ).
+      statement-arguments = first.
+      last = lines( ir-arguments ).
+      READ TABLE ir-arguments INTO argument INDEX last.
+      argument-kind = `size`.
+      MODIFY ir-arguments FROM argument INDEX last.
+    ENDIF.
+    IF initial = abap_true.
+      statement-options = statement-options && ` initial`.
+    ELSEIF lines_node <> 0.
+      " LINES OF jtab: the rows copied where they have the Go type of the rows of the table, converted otherwise
+      statement-options = statement-options && ` lines`.
+      statement-value = table_operand( EXPORTING dump = dump statement = node node = lines_node
+                                       CHANGING ir = ir context = context ).
+      IF statement-value = 0.
+        RETURN.
+      ENDIF.
+      IF from_node <> 0 AND table_position( EXPORTING dump = dump statement = node node = from_node kind = `from`
+                                            CHANGING ir = ir context = context row = statement ) = abap_false.
+        failed = abap_true.
+      ENDIF.
+      IF to_node <> 0 AND table_position( EXPORTING dump = dump statement = node node = to_node kind = `to`
+                                          CHANGING ir = ir context = context row = statement ) = abap_false.
+        failed = abap_true.
+      ENDIF.
+      IF step_node <> 0 AND table_position( EXPORTING dump = dump statement = node node = step_node kind = `step`
+                                            CHANGING ir = ir context = context row = statement ) = abap_false.
+        failed = abap_true.
+      ENDIF.
+      READ TABLE ir-sources INTO lines_source INDEX statement-value.
+      IF same_rows( ir = ir a = table_source-table b = lines_source-table ) = abap_false.
+        message = row_conversion( EXPORTING target_table = table_source-table value_table = lines_source-table
+                                  CHANGING ir = ir statement = statement ).
+        IF message IS NOT INITIAL.
+          message = |{ text }: { message }|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+        statement-options = statement-options && ` convert`.
+      ENDIF.
+    ELSE.
+      IF row_value( EXPORTING dump = dump statement = node node = row_node table = table_source-table
+                    CHANGING ir = ir context = context row = statement ) = abap_false.
+        failed = abap_true.
+      ENDIF.
+    ENDIF.
+    IF failed = abap_true.
       RETURN.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD table_position.
+    DATA id TYPE i.
+    DATA first TYPE i.
+    DATA last TYPE i.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+
+    ok = abap_false.
+    IF is_arithmetic( dump = dump node = node ) = abap_true.
+      id = int_calculation( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+    ELSE.
+      id = index_operand( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+    ENDIF.
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    first = row-arguments.
+    zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = first ).
+    row-arguments = first.
+    last = lines( ir-arguments ).
+    READ TABLE ir-arguments INTO argument INDEX last.
+    argument-kind = kind.
+    MODIFY ir-arguments FROM argument INDEX last.
+    ok = abap_true.
+  ENDMETHOD.
+
+  METHOD row_value.
+    DATA table_row TYPE zabap2g_ir=>ty_table.
+    DATA target_row TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA list_row TYPE zabap2g_ir=>ty_list.
+    DATA only TYPE zabap2g_ir=>ty_statement.
+    DATA number TYPE i.
+    DATA findings TYPE i.
+
+    ok = abap_false.
+    READ TABLE ir-tables INTO table_row INDEX table.
+    " the work area moved into a new row, a variable of the body named as no ABAP name can be
+    number = lines( ir-sources ).
+    target_row-kind = `variable`.
+    target_row-type = table_row-row_type.
+    target_row-length = table_row-row_length.
+    target_row-decimals = table_row-row_decimals.
+    target_row-structure = table_row-row_structure.
+    target_row-table = table_row-row_table.
+    target_row-name = |%row{ number }|.
+    row-target = zabap2g_ir=>add_source( EXPORTING source = target_row CHANGING ir = ir ).
+    row-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    findings = lines( context-findings ).
+    assign( EXPORTING dump = dump node = statement target_node = 0 target_id = row-target source_node = node
+                      inline_node = 0 operator = `=` exact = abap_false calculation = abap_false list = row-body
+            CHANGING ir = ir context = context ).
+    IF lines( context-findings ) > findings.
+      RETURN.
+    ENDIF.
+    ok = abap_true.
+    " a move of a data object: without the body where it has the Go type of the row, a conversion otherwise
+    READ TABLE ir-lists INTO list_row INDEX row-body.
+    IF list_row-first = 0 OR list_row-first <> list_row-last.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-statements INTO only INDEX list_row-first.
+    IF only-kind <> `move`.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO value INDEX only-value.
+    IF value-type = target_row-type AND value-length = target_row-length AND value-decimals = target_row-decimals
+        AND value-structure = target_row-structure AND value-table = target_row-table.
+      CASE value-kind.
+        WHEN `variable` OR `component` OR `attribute` OR `literal` OR `system_field`.
+          row-value = only-value.
+          row-body = 0.
+          row-target = 0.
+          RETURN.
+      ENDCASE.
+      IF value-kind = `substring` AND ( value-type = `string` OR value-type = `xstring` ).
+        row-value = only-value.
+        row-body = 0.
+        row-target = 0.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    row-options = row-options && ` convert`.
   ENDMETHOD.
 
   METHOD set_country_statement.
@@ -8244,19 +8515,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD table_move.
     DATA target_source TYPE zabap2g_ir=>ty_source.
     DATA value_source TYPE zabap2g_ir=>ty_source.
-    DATA target_table TYPE zabap2g_ir=>ty_table.
-    DATA value_table TYPE zabap2g_ir=>ty_table.
-    DATA target_row TYPE zabap2g_ir=>ty_source.
-    DATA value_row TYPE zabap2g_ir=>ty_source.
-    DATA number TYPE i.
     DATA statement TYPE zabap2g_ir=>ty_statement.
-    DATA row_move TYPE zabap2g_ir=>ty_statement.
 
     message = ``.
     READ TABLE ir-sources INTO target_source INDEX target.
     READ TABLE ir-sources INTO value_source INDEX value.
-    READ TABLE ir-tables INTO target_table INDEX target_source-table.
-    READ TABLE ir-tables INTO value_table INDEX value_source-table.
     statement-variable = target.
     statement-value = value.
     IF same_rows( ir = ir a = target_source-table b = value_source-table ) = abap_true.
@@ -8267,22 +8530,42 @@ CLASS zabap2g_lower IMPLEMENTATION.
       zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
       RETURN.
     ENDIF.
-    " each row converted: the new row and the source row, variables of the body, named as no ABAP name can be
+    message = row_conversion( EXPORTING target_table = target_source-table value_table = value_source-table
+                              CHANGING ir = ir statement = statement ).
+    IF message IS NOT INITIAL.
+      RETURN.
+    ENDIF.
+    statement-kind = `convert_rows`.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD row_conversion.
+    DATA target_table_row TYPE zabap2g_ir=>ty_table.
+    DATA value_table_row TYPE zabap2g_ir=>ty_table.
+    DATA target_row TYPE zabap2g_ir=>ty_source.
+    DATA value_row TYPE zabap2g_ir=>ty_source.
+    DATA number TYPE i.
+    DATA row_move TYPE zabap2g_ir=>ty_statement.
+
+    message = ``.
+    READ TABLE ir-tables INTO target_table_row INDEX target_table.
+    READ TABLE ir-tables INTO value_table_row INDEX value_table.
+    " the new row and the source row, variables of the body, named as no ABAP name can be
     number = lines( ir-sources ).
     target_row-kind = `variable`.
-    target_row-type = target_table-row_type.
-    target_row-length = target_table-row_length.
-    target_row-decimals = target_table-row_decimals.
-    target_row-structure = target_table-row_structure.
-    target_row-table = target_table-row_table.
+    target_row-type = target_table_row-row_type.
+    target_row-length = target_table_row-row_length.
+    target_row-decimals = target_table_row-row_decimals.
+    target_row-structure = target_table_row-row_structure.
+    target_row-table = target_table_row-row_table.
     target_row-name = |%row{ number }|.
     statement-target = zabap2g_ir=>add_source( EXPORTING source = target_row CHANGING ir = ir ).
     value_row-kind = `variable`.
-    value_row-type = value_table-row_type.
-    value_row-length = value_table-row_length.
-    value_row-decimals = value_table-row_decimals.
-    value_row-structure = value_table-row_structure.
-    value_row-table = value_table-row_table.
+    value_row-type = value_table_row-row_type.
+    value_row-length = value_table_row-row_length.
+    value_row-decimals = value_table_row-row_decimals.
+    value_row-structure = value_table_row-row_structure.
+    value_row-table = value_table_row-row_table.
     value_row-name = |%source{ number }|.
     statement-index = zabap2g_ir=>add_source( EXPORTING source = value_row CHANGING ir = ir ).
     statement-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
@@ -8304,11 +8587,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       row_move-value = statement-index.
       zabap2g_ir=>append_statement( EXPORTING list = statement-body statement = row_move CHANGING ir = ir ).
     ENDIF.
-    IF message IS NOT INITIAL.
-      RETURN.
-    ENDIF.
-    statement-kind = `convert_rows`.
-    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD same_shape.
