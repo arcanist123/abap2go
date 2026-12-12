@@ -3,3 +3,6 @@ abaplint#5095
 abaplint#5096
 abaplint#5097
 abaplint#5098
+abaplint#5099
+abaplint#5100
+arcanist123/abaplint#125

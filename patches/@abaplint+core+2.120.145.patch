@@ -43,6 +43,20 @@ index c7f7264..1f1a47d 100644
      toCDS(): string;
  }
  
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js
+index f4a6196..6f0b469 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js
+@@ -33,7 +33,8 @@ class Source extends combi_1.Expression {
+         const boolx = (0, combi_1.ver)(version_1.Release.v702, (0, combi_1.seq)((0, combi_1.regex)(/^BOOLX$/i), (0, combi_1.tok)(tokens_1.ParenLeftW), (0, combi_1.altPrio)((0, combi_1.seq)(boolxBool, (0, combi_1.optPrio)(boolxBit)), (0, combi_1.seq)(boolxBit, boolxBool)), ")"));
+         // "bit-set" is lexed as three tokens, without space around the dash
+         const bitSet = (0, combi_1.ver)(version_1.Release.v702, (0, combi_1.seq)((0, combi_1.regex)(/^BIT$/i), (0, combi_1.tok)(tokens_1.Dash), (0, combi_1.regex)(/^SET$/i), (0, combi_1.tok)(tokens_1.ParenLeftW), (0, combi_1.optPrio)((0, combi_1.seq)("VAL", "=")), Source, ")"));
+-        const prefix = (0, combi_1.altPrio)((0, combi_1.tok)(tokens_1.WPlus), "BIT-NOT");
++        // BIT-NOT can be repeated, "BIT-NOT BIT-NOT a"
++        const prefix = (0, combi_1.altPrio)((0, combi_1.tok)(tokens_1.WPlus), (0, combi_1.plusPrio)("BIT-NOT"));
+         const old = (0, combi_1.seq)((0, combi_1.optPrio)(prefix), (0, combi_1.altPrio)(_1.Constant, _1.StringTemplate, text_element_1.TextElement, bool, boolx, bitSet, castDeref, method, (0, combi_1.seq)(_1.FieldChain, deref), paren), (0, combi_1.optPrio)(after));
+         const corr = (0, combi_1.ver)(version_1.Release.v740sp05, (0, combi_1.seq)("CORRESPONDING", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), _1.CorrespondingBody, rparen, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
+         const conv = (0, combi_1.ver)(version_1.Release.v740sp02, (0, combi_1.seq)("CONV", _1.TypeNameOrInfer, lparenNoSpace, _1.ConvBody, rparenNoSpace, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js
 index 4018d51..37c76a5 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js
@@ -76,6 +90,21 @@ index 8d9aea7..4647b3e 100644
      }
  }
  exports.Append = Append;
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/delete_internal.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/delete_internal.js
+index 9460d12..46839e9 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/delete_internal.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/delete_internal.js
+@@ -11,7 +11,9 @@ class DeleteInternal {
+         const keyName = (0, combi_1.altPrio)(expressions_1.SimpleName, expressions_1.Dynamic);
+         const using = (0, combi_1.seq)("USING KEY", keyName);
+         const from = (0, combi_1.seq)("FROM", expressions_1.Source);
+-        const fromTo = (0, combi_1.seq)((0, combi_1.optPrio)(from), (0, combi_1.optPrio)((0, combi_1.seq)("TO", expressions_1.Source)));
++        const step = (0, combi_1.ver)(version_1.Release.v757, (0, combi_1.seq)("STEP", expressions_1.Source), { also: combi_1.AlsoIn.OpenABAP });
++        // FROM, TO and STEP in any order
++        const fromTo = (0, combi_1.opt)((0, combi_1.per)(from, (0, combi_1.seq)("TO", expressions_1.Source), step));
+         // WHERE (dynamic) blocked in KeyUser
+         const where = (0, combi_1.seq)("WHERE", (0, combi_1.alt)(expressions_1.ComponentCond, (0, combi_1.verNotLang)(version_1.LanguageVersion.KeyUser, expressions_1.Dynamic)));
+         const key = (0, combi_1.seq)("WITH TABLE KEY", (0, combi_1.opt)((0, combi_1.seq)(keyName, "COMPONENTS")), (0, combi_1.plus)(expressions_1.ComponentCompare));
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js
 index d1f5905..7d85715 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js
@@ -177,6 +206,54 @@ index acfcb9d..5f022b7 100644
      getRAPBaseEntityName(name) {
          const association = name.indexOf("\\_");
          const path = name.indexOf("\\\\");
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
+index aa1cc18..7b8ad5d 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
+@@ -97,9 +97,10 @@ class Source {
+         let called = undefined;
+         // a constructor expression which can be followed by an operator, "CONV i( 1 ) + foo"
+         let constructed = undefined;
+-        if (this.isBitNotOfBuiltinCall(first, children)) {
++        const bitNots = this.bitNotsOfBuiltinCall(first, children);
++        if (bitNots > 0) {
+             // "BIT-NOT bit-set( 1 )", BIT-NOT of the xstring the function returns is an xstring
+-            children.splice(0, 2);
++            children.splice(0, bitNots * 3 - 1);
+             first = children.shift();
+         }
+         if (first instanceof nodes_1.TokenNode) {
+@@ -472,13 +473,23 @@ class Source {
+         return true;
+     }
+     ////////////////////////////////
+-    // "BIT-NOT" is lexed as the three tokens "BIT", "-" and "NOT", true if a bit-set( ) or boolx( ) call follows it
+-    static isBitNotOfBuiltinCall(first, children) {
+-        const text = (n) => n === null || n === void 0 ? void 0 : n.concatTokens().toUpperCase();
+-        if (!(first instanceof nodes_1.TokenNode) || text(first) !== "BIT" || text(children[1]) !== "NOT") {
+-            return false;
+-        }
+-        return text(children[2]) === "BOOLX" || (text(children[2]) === "BIT" && text(children[4]) === "SET");
++    // "BIT-NOT" is lexed as the three tokens "BIT", "-" and "NOT", it can be repeated. Returns the number of
++    // BIT-NOT in front of a bit-set( ) or boolx( ) call, 0 if there is none or no such call follows
++    static bitNotsOfBuiltinCall(first, children) {
++        if (!(first instanceof nodes_1.TokenNode)) {
++            return 0;
++        }
++        const nodes = [first, ...children];
++        const text = (index) => { var _a; return (_a = nodes[index]) === null || _a === void 0 ? void 0 : _a.concatTokens().toUpperCase(); };
++        let count = 0;
++        while (text(count * 3) === "BIT" && text(count * 3 + 2) === "NOT") {
++            count++;
++        }
++        const call = count * 3;
++        if (count > 0 && (text(call) === "BOOLX" || (text(call) === "BIT" && text(call + 2) === "SET"))) {
++            return count;
++        }
++        return 0;
+     }
+     // checks the arguments of a built-in function call parsed as part of the source, bit-set( ) or boolx( ),
+     // removes the call from the children and returns its type
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
 index 51748e0..5e2b4e2 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
@@ -192,6 +269,25 @@ index 51748e0..5e2b4e2 100644
      }
      /** the table of the short form without TO, "APPEND itab ASSIGNING <fs>.", the source is a table with header line */
      shortFormTable(node, input) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/case.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/case.js
+index 94a371f..7cbfc9c 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/case.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/case.js
+@@ -41,11 +41,14 @@ const compare_1 = require("../expressions/compare");
+ const _syntax_input_1 = require("../_syntax_input");
+ const _builtin_1 = require("../_builtin");
+ const _builtin_call_1 = require("../_builtin_call");
++const _parenthesized_operand_1 = require("../_parenthesized_operand");
+ const version_1 = require("../../../version");
+ class Case {
+     runSyntax(node, input) {
+         for (const s of node.findDirectExpressions(Expressions.Source)) {
+             const type = source_1.Source.runSyntax(s, input);
++            // "CASE ( a )" is not possible, "CASE ( a + 1 )" is
++            (0, _parenthesized_operand_1.checkParenthesizedOperand)(s, input);
+             checkCaseOperand(s, input);
+             // an arithmetic expression is calculated on its own, the values after WHEN are compared with its result
+             if (input.caseOperand && compare_1.Compare.isArithmetic(s, input) === false) {
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
 index 2979465..70d9d00 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
@@ -239,6 +335,39 @@ index a392449..1b8b0fb 100644
                      const message = "READ TABLE, field " + field + " not found in source";
                      input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
                      return;
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/when.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/when.js
+index 17cef64..68fc173 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/when.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/when.js
+@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.When = void 0;
+ const Expressions = __importStar(require("../../2_statements/expressions"));
++const nodes_1 = require("../../nodes");
+ const source_1 = require("../expressions/source");
+ const compare_1 = require("../expressions/compare");
+ const _syntax_input_1 = require("../_syntax_input");
+@@ -71,7 +72,8 @@ class When {
+         }
+     }
+     // a value after WHEN cannot be calculated, unlike the operand of CASE: no arithmetic expression, no string
+-    // template, and of the numeric built-in functions only those with one unnamed argument, which is a data object
++    // template, no parentheses, and of the numeric built-in functions only those with one unnamed argument, which is
++    // a data object
+     checkCalculation(source, input) {
+         // a string template is a string calculation even without an embedded expression, |\n| included
+         if (source.getChildren().length === 1 && source.findDirectExpression(Expressions.StringTemplate) !== undefined) {
+@@ -80,6 +82,10 @@ class When {
+         if (compare_1.Compare.isArithmetic(source, input)) {
+             return "Arithmetic expression not allowed after WHEN";
+         }
++        const first = source.getChildren()[0];
++        if (first instanceof nodes_1.TokenNode && first.getFirstToken().getStr() === "(") {
++            return "Parentheses not allowed after WHEN";
++        }
+         const call = _builtin_call_1.BuiltInCall.fromSource(source, input);
+         if (call === undefined || _builtin_call_1.BuiltInCall.isNumeric(call) === false) {
+             return undefined;
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/data.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/data.js
 index 94ee124..7d1b5d3 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/structures/data.js
