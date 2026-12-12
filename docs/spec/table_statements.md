@@ -1,7 +1,8 @@
 # The statements on internal tables
 
 The statements that put rows into an internal table, take them out, read and change them: `APPEND`, `INSERT`,
-`COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` and `SORT`, a section each, specified one by one with step 4
+`COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` and `SORT`, and the built-in functions `lines( )`,
+`line_exists( )` and `line_index( )`, a section each, specified one by one with step 4
 of milestone 2 ([compiler_roadmap.md](../compiler_roadmap.md), [milestone2_plan.md](../milestone2_plan.md)). The table
 kinds, keys, moves and comparisons are in [tables.md](tables.md), "Table kinds and keys"; the rules of the bootstrap
 subset in [tables.md](tables.md), "Internal tables", are a part of these and stay valid.
@@ -21,11 +22,12 @@ single row and ends the program for a block; that comes with the secondary keys.
 | [`itab_change.tsv`](../../runtime/go/abap/testdata/itab_change.tsv) | 233 | `MODIFY` by `INDEX`, by the primary key (`MODIFY TABLE`) and by `WHERE`, with and without `TRANSPORTING`; `DELETE` by `INDEX`, by the primary key (`FROM wa`, `WITH TABLE KEY`), of an interval (`FROM`, `TO`, `STEP`), by `WHERE` and `ADJACENT DUPLICATES` with and without `COMPARING`; on standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key of one and of two components and hashed tables: the first, a middle and the last row, an empty table, indexes of 0, -1 and beyond the last row, duplicates, keys that differ in case or in a trailing blank, initial keys, work areas and operands converted to the row or the component and their errors, a change of a key component, components of nested structures and subfields, conditions with `AND`, `OR`, `NOT`, `IS INITIAL`, `BETWEEN` and `CP` and operands compared by the comparison rules, the short forms outside a loop, the syntax errors of the forms, and `sy-subrc` and `sy-tabix` afterwards |
 | [`itab_loop.tsv`](../../runtime/go/abap/testdata/itab_loop.tsv) | 176 | `LOOP AT â€¦ INTO` and `TRANSPORTING NO FIELDS` over standard tables with an empty and the default key, sorted tables with a unique and a non-unique key and hashed tables: the order and `sy-tabix` of the passes, an empty table, work areas converted and their errors, a constructor expression as the table; `FROM` and `TO` of 0, -1, beyond the last row and changed in the body; `STEP` forwards and backwards, with `FROM` and `TO` inside and outside the rows, of 0 and with `WHERE`; `WHERE` with the operands of `MODIFY â€¦ WHERE` and operands evaluated once; `EXIT`, `CONTINUE`, and `sy-subrc` and `sy-tabix` behind `ENDLOOP`; rows appended, inserted and deleted in front of, at and behind the current row, forwards and backwards; the short forms `MODIFY itab FROM wa`, `DELETE itab` and `INSERT â€¦ INTO itab`; a nested loop over the same table; `CLEAR`, `FREE`, `SORT`, a move and `DELETE â€¦ WHERE` of the whole table in the body; the syntax errors of the forms |
 | [`itab_sort.tsv`](../../runtime/go/abap/testdata/itab_sort.tsv) | 102 | `SORT` without `BY` by the primary key (an empty key, the default key of an elementary and of a structured row, one of numeric components only, explicit keys of one and of two components, `table_line`) and with `BY` (components, components of nested structures, `table_line` alone and next to a component, subfields, a component named twice, a table component), `ASCENDING` and `DESCENDING` behind the table and behind a component, `STABLE`, on standard and hashed tables, an empty table and one row; the order of text, strings with trailing blanks, upper and lower case and characters beyond ASCII, of `n`, `d`, `t`, `x`, `p`, `int8`, `f` and `decfloat34`; rows of an equal key, also in tables of 21 rows, sorted twice, and followed by `DELETE ADJACENT DUPLICATES`; `INSERT` into a hashed table after the sort; the syntax errors of a sorted table and of the components, and `sy-subrc` and `sy-tabix` afterwards |
+| [`itab_functions.tsv`](../../runtime/go/abap/testdata/itab_functions.tsv) | 203 | `lines( )` of every kind, an empty table, a table of tables, a constructor expression and in a calculation; `line_exists( )` by a line number (0, -1, beyond the last row, an expression, a text, `KEY primary_key INDEX`), by a free key, by `KEY primary_key` and by `TABLE KEY primary_key`, with and without `COMPONENTS`; `line_index( )` by the same keys; on standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key of one and of two components and hashed tables: the first, a middle and the last row, an empty table, duplicates, keys that differ in case or in a trailing blank, operands converted to the component (also to `decfloat34`, `f` and from a structure) and their errors on tables with and without rows, arithmetic expressions and their exceptions, components of nested structures and subfields, free keys that give the primary key, a part of it and more, `NOT`, `AND` and `OR`; the syntax errors of the forms, and `sy-subrc` and `sy-tabix` afterwards |
 
 The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`,
-`itab_read_test.go`, `itab_change_test.go`, `itab_loop_test.go`, `itab_sort_test.go`); end to end they wait for the
-compiler to compile these statements (`test/cells/tables.ts`, `itabInsert`, `itabCollect`, `itabRead`, `itabChange`,
-`itabLoop`, `itabSort`).
+`itab_read_test.go`, `itab_change_test.go`, `itab_loop_test.go`, `itab_sort_test.go`, `itab_functions_test.go`); end to
+end they wait for the compiler to compile these statements and functions (`test/cells/tables.ts`, `itabInsert`,
+`itabCollect`, `itabRead`, `itabChange`, `itabLoop`, `itabSort`, `itabFunctions`).
 
 ## The rows of a statement
 
@@ -504,3 +506,54 @@ last row of the new order.
 
 `SORT` sets neither `sy-subrc` nor `sy-tabix`. Inside a `LOOP` over the table it does not end the loop, which goes on
 from the position of its current row in the new order ([LOOP AT](#loop-at), "Changing the table in the loop").
+
+## Table functions
+
+`lines( itab )`, `line_exists( itab[ … ] )` and `line_index( itab[ … ] )` (keyword documentation,
+`abenitab_functions`, `abendescriptive_functions_table`, `abenline_exists_function`, `abenline_index_function`,
+`abentable_exp_itab_line`). Neither function sets `sy-subrc` or `sy-tabix`.
+
+Not here: table expressions in other positions and chained ones (step 6), `KEY` with a secondary key (step 7),
+components and keys named dynamically, which milestone 2 leaves out, and mesh paths.
+
+**`lines( itab )`** is the number of rows of the table, of type `i`, for every kind. `itab` is a functional operand
+position: a constructor expression such as `VALUE t( … )` is a table that exists only for the call. An argument that
+is no internal table is a syntax error. `lines( )` stands where a number of type `i` may stand, in a calculation too:
+`lines( t ) / 2` of three rows is 2, calculated in `i`.
+
+**The row of `line_exists( )` and `line_index( )`** is specified in `itab[ … ]` in one of these forms:
+
+- **a line number `idx`**, or **`KEY primary_key INDEX idx`**, for `line_exists( )` only: the row of that line number,
+  as `READ TABLE … INDEX` reads it ([READ TABLE](#read-table)); `idx` is a numeric expression position of type `i`, so
+  `t[ '2' ]` takes the text as the number 2. An `idx` of 0 or less or beyond the last row gives no row. In a hashed
+  table, and in `line_index( )`, the form is a syntax error.
+- **a free key `c1 = v1 …`**: the search of `READ TABLE … WITH KEY` without `BINARY SEARCH`, with the same components
+  (components of nested structures, `table_line`, subfields), the same conversions of the operands and the same
+  comparison by value: the first row in the order of the table that fits, in a sorted table by a binary search where the
+  free key gives an initial part of the key, in a hashed table by the hash where it gives the whole key.
+- **`KEY primary_key [COMPONENTS] c1 = v1 …`** and **`TABLE KEY primary_key [COMPONENTS] c1 = v1 …`**: inside these two
+  functions both are a free key that names the key, searched as a free key without the name. The name only restricts
+  the components: for a sorted key they give an initial part of it, for a hashed key all of its components, and other
+  components may follow in both; for the key of a standard table, also an empty one, any components. So `TABLE KEY`
+  takes a part of a sorted key and components beyond the key here. A component missing from that part, `TABLE KEY`
+  without a key name and the name of a key the table does not have are syntax errors.
+
+A component named twice, a name that is no component, and an operand that cannot be converted to its component (a
+number for a `table_line` that is a table) are syntax errors.
+
+**The operands.** Each operand is evaluated before the search, an arithmetic expression calculated in the calculation
+type of its operands and the component, and an exception of the calculation is raised on an empty table too:
+`t[ table_line = 1 / 0 ]` raises `CX_SY_ZERODIVIDE`. The operands are then converted to the types of their components,
+and a line number to `i`, as `READ TABLE` converts them and with the same runtime errors (`CONVT_NO_NUMBER`,
+`CONVT_OVERFLOW`), but only where the table has rows: on an empty table the function finds no row without converting
+anything, so `line_exists( t[ table_line = 'x' ] )` of an empty table of `i` is false, while on a table with rows it ends
+the program with `CONVT_NO_NUMBER`, also where the search would compare that component with no row.
+
+**`line_exists( … )`** is a predicate function: true where the row exists, false otherwise. It is a logical expression
+of its own, with `NOT`, `AND` and `OR` like any other.
+
+**`line_index( … )`** is the line number of the row found, of type `i`: in the primary index for a standard and a sorted
+table, -1 for a hashed table; 0 where no row is found, also in a sorted table, where `READ TABLE` would set `sy-tabix`
+to the line number the row would be inserted at. As the first row that fits is found, a standard table gives the first
+of several equal rows, and a sorted table searched by a part of its key and other components the first row of that part
+that fits all of them.

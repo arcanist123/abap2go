@@ -416,7 +416,16 @@ and the ABAP compiler.
    (`runtime/go/abap/table_sort.go`, `abap.TableSort`), every valid cell passing, and with it the four cells of
    `itab_loop.tsv` that sort in the body. `SORT` without `STABLE` keeps rows of an equal key in their order, as with
    `STABLE` ([aot_for_abap.md](aot_for_abap.md), "Unspecified but deterministic behaviour"). Not compiled yet
-   (`itabSort` in `test/cells/tables.ts`). Next: the table functions (`itab_functions.tsv`).
+   (`itabSort` in `test/cells/tables.ts`).
+   The table functions (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "Table
+   functions") with their 203 cells in `itab_functions.tsv`: `lines( )`, `line_exists( )` by a line number, a free key,
+   `KEY primary_key` and `TABLE KEY primary_key` (both a free key that names the key inside these functions), and
+   `line_index( )` by the same keys, -1 for a hashed table and 0 without a row; the operands converted only where the
+   table has rows, an arithmetic expression calculated before on an empty table too; run on the generic path
+   (`runtime/go/abap/table_functions.go`), every valid cell passing but the three with a constructor expression the
+   generic-path test does not build. Not compiled yet (`itabFunctions` in `test/cells/tables.ts`). With them every
+   subject of this step is specified. Next: the compiler widened, the form of a compiled table chosen per table type
+   and hashed tables compiled on slots.
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run

@@ -1,0 +1,235 @@
+# The built-in functions on internal tables, lines( ), line_exists( ) and line_index( ), see docs/spec/table_statements.md.
+# Columns: the expression; the type of t, its value; the expected result.
+# Types and values in the notation of itab_types.tsv: the elementary types of conversion.tsv and the types the #type
+# lines declare (a structure as {component:type ...}; a table as <kind key row>), a c holding exactly the characters
+# given, a table as <row row ...> in the order the table holds its rows. An f is written as the hex digits of its
+# bits, a decfloat as conversion.tsv reads it.
+# Expected: the value of the expression, true or false for a logical expression, then sy-subrc and sy-tabix, both 99
+# before the expression; EXC:<class> for a catchable exception, DUMP:<runtime error> where the program ends; SYNTAX for
+# an expression that is a syntax error.
+#type r {k:c3 n:i}
+#type rkn {k:c3 n:i v:i}
+#type rd {k:c3 d:decfloat34}
+#type rf {k:c3 f:f}
+#type rnest {k:c3 s:{a:i b:c2}}
+#type ti <std empty i>
+#type tid <std default i>
+#type tis <sorted nonunique:table_line i>
+#type tih <hashed unique:table_line i>
+#type tsz <std empty i size:10>
+#type tst <std empty string>
+#type tr <std empty r>
+#type trd <std default r>
+#type trk <std nonunique:n r>
+#type trs <sorted nonunique:k r>
+#type tru <sorted unique:k r>
+#type trh <hashed unique:k r>
+#type trkn <sorted unique:k,n rkn>
+#type thkn <hashed unique:k,n rkn>
+#type tdh <hashed unique:d rd>
+#type trf <std default rf>
+#type tnest <std default rnest>
+#type ttt <std empty ti>
+lines( t )	ti	<>	0 sy-subrc=99 sy-tabix=99
+lines( t )	ti	<5 6 7>	3 sy-subrc=99 sy-tabix=99
+lines( t )	tid	<1 1 1 1>	4 sy-subrc=99 sy-tabix=99
+lines( t )	tis	<1 2 2>	3 sy-subrc=99 sy-tabix=99
+lines( t )	tih	<1 2>	2 sy-subrc=99 sy-tabix=99
+lines( t )	tsz	<>	0 sy-subrc=99 sy-tabix=99
+lines( t )	tst	<[a] [b]>	2 sy-subrc=99 sy-tabix=99
+lines( t )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	4 sy-subrc=99 sy-tabix=99
+lines( t )	trh	<{[a  ] 1} {[b  ] 2}>	2 sy-subrc=99 sy-tabix=99
+lines( t )	ttt	<<1 2 3> <>>	2 sy-subrc=99 sy-tabix=99
+lines( t ) + 1	ti	<5 6 7>	4 sy-subrc=99 sy-tabix=99
+lines( t ) * lines( t )	ti	<5 6 7>	9 sy-subrc=99 sy-tabix=99
+lines( t ) / 2	ti	<5 6 7>	2 sy-subrc=99 sy-tabix=99
+lines( t ) - 4	ti	<5 6 7>	-1 sy-subrc=99 sy-tabix=99
+lines( VALUE ti( ( 1 ) ( 2 ) ) )	ti	<>	2 sy-subrc=99 sy-tabix=99
+lines( t )	i	0	SYNTAX
+lines( t )	r	{[a  ] 1}	SYNTAX
+line_exists( t[ 1 ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ 3 ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ 4 ] )	ti	<5 6 7>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ 0 ] )	ti	<5 6 7>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ -1 ] )	ti	<5 6 7>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ 1 ] )	ti	<>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ 2 - 1 ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ lines( t ) ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ lines( t ) + 1 ] )	ti	<5 6 7>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ 2147483647 ] )	ti	<5 6 7>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ 2 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ 1 ] )	tih	<1 2>	SYNTAX
+line_exists( t[ 1 ] )	trh	<{[a  ] 1} {[b  ] 2}>	SYNTAX
+line_exists( t[ KEY primary_key INDEX 2 ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key INDEX 4 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key INDEX 5 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key INDEX 1 ] )	tih	<1 2>	SYNTAX
+line_exists( t[ '2' ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ 'x' ] )	ti	<5 6 7>	DUMP:CONVT_NO_NUMBER
+line_exists( t[ k = 'b' ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'c' ] )	trd	<{[a  ] 1} {[b  ] 2}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ n = 2 ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' n = 1 ] )	trd	<{[a  ] 1} {[b  ] 2}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ n = 2 k = 'b' ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'a' ] )	trd	<>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'a' ] )	tr	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ n = 2 ] )	trk	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 6 ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 8 ] )	ti	<5 6 7>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = '6' ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 'x' ] )	ti	<5 6 7>	DUMP:CONVT_NO_NUMBER
+line_exists( t[ table_line = 'x' ] )	ti	<>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 3 + 3 ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 13 / 2 ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = lines( t ) + 3 ] )	ti	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'abcd' ] )	trd	<{[abc] 1}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'B' ] )	trd	<{[a  ] 1} {[b  ] 2}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b  ' ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ n = '2' ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ n = 'x' ] )	trd	<{[a  ] 1} {[b  ] 2}>	DUMP:CONVT_NO_NUMBER
+line_exists( t[ n = '2147483648' ] )	trd	<{[a  ] 1} {[b  ] 2}>	DUMP:CONVT_OVERFLOW
+line_exists( t[ table_line = 'b ' ] )	tst	<[a] [b]>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = `b ` ] )	tst	<[a] [b]>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = `b ` ] )	tst	<[a] [b ]>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k+1(1) = 'b' ] )	trd	<{[ab ] 1} {[cd ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k(1) = 'c' ] )	trd	<{[ab ] 1} {[cd ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k+1(1) = 'c' ] )	trd	<{[ab ] 1} {[cd ] 2}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ s-a = 2 ] )	tnest	<{[a  ] {1 [xy]}} {[b  ] {2 [zz]}}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ s-b = 'zy' ] )	tnest	<{[a  ] {1 [xy]}} {[b  ] {2 [zz]}}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ f = '-0' ] )	trf	<{[a  ] 2} {[b  ] 0}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ d = '1.00' ] )	tdh	<{[a  ] 2} {[b  ] 1.0}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ d = '-0' ] )	tdh	<{[a  ] 2} {[b  ] 0}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' n = 3 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ n = 3 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'd' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'bb' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' n = 4 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'a' ] )	trs	<>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ n = 2 ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' v = 3 ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' v = 4 ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' ] )	trh	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' n = 9 ] )	trh	<{[a  ] 1} {[b  ] 2}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ n = 2 ] )	trh	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'x' ] )	trh	<{[a  ] 1} {[b  ] 2}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' ] )	thkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'b' n = 2 ] )	thkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ n = 2 k = 'c' ] )	thkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 2 ] )	tih	<1 2>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 2 ] )	tis	<1 2 2>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key COMPONENTS k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key k = 'b' n = 3 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key n = 3 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	SYNTAX
+line_exists( t[ KEY primary_key k = 'b' ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key n = 2 ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	SYNTAX
+line_exists( t[ KEY primary_key k = 'b' ] )	trh	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key k = 'b' n = 3 ] )	trh	<{[a  ] 1} {[b  ] 2}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key n = 2 ] )	trh	<{[a  ] 1} {[b  ] 2}>	SYNTAX
+line_exists( t[ KEY primary_key k = 'b' ] )	thkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	SYNTAX
+line_exists( t[ KEY primary_key k = 'b' ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key n = 2 ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key k = 'a' ] )	tr	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY primary_key table_line = 6 ] )	tid	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ KEY nokey k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	SYNTAX
+line_exists( t[ TABLE KEY primary_key k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key COMPONENTS k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key k = 'x' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key n = 2 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	SYNTAX
+line_exists( t[ TABLE KEY primary_key k = 'b' n = 2 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key k = 'b' ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key n = 2 k = 'b' ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key k = 'b' ] )	trh	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key k = 'x' ] )	trh	<{[a  ] 1} {[b  ] 2}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key k = 'b' ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key table_line = 6 ] )	tid	<5 6 7>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key k = 'a' ] )	tr	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	SYNTAX
+line_exists( t[ TABLE KEY primary_key k = 'abcd' ] )	tru	<{[abc] 1}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key d = '1.00' ] )	tdh	<{[a  ] 2} {[b  ] 1.0}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ x = 1 ] )	trd	<{[a  ] 1} {[b  ] 2}>	SYNTAX
+line_exists( t[ k = 'a' k = 'b' ] )	trd	<{[a  ] 1} {[b  ] 2}>	SYNTAX
+line_exists( t[ k = VALUE r( k = 'a' ) ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t )	ti	<5 6 7>	SYNTAX
+NOT line_exists( t[ k = 'c' ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'a' ] ) AND line_exists( t[ k = 'c' ] )	trd	<{[a  ] 1} {[b  ] 2}>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'a' ] ) OR line_exists( t[ k = 'c' ] )	trd	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 1 ] )	ttt	<<1 2 3> <>>	SYNTAX
+line_exists( t[ table_line = VALUE ti( ) ] )	ttt	<<1 2 3> <>>	true sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = 6 ] )	ti	<5 6 7>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = 8 ] )	ti	<5 6 7>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = 6 ] )	ti	<>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = 6 ] )	ti	<5 6 6>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = '7' ] )	ti	<5 6 7>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = 'x' ] )	ti	<5 6 7>	DUMP:CONVT_NO_NUMBER
+line_index( t[ k = 'b' ] )	trd	<{[a  ] 1} {[b  ] 2}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ n = 2 ] )	trd	<{[a  ] 1} {[b  ] 2}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' n = 1 ] )	trd	<{[a  ] 1} {[b  ] 2}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'a' ] )	tr	<{[a  ] 1} {[b  ] 2}>	1 sy-subrc=99 sy-tabix=99
+line_index( t[ n = 2 ] )	trk	<{[a  ] 2} {[b  ] 2}>	1 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' n = 3 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ n = 3 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ n = 4 k = 'c' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	4 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'bb' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'd' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ k = '0' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' n = 9 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'c' n = 9 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'a' ] )	trs	<>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' v = 3 ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ n = 2 ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' n = 2 ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'c' n = 2 ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = 2 ] )	tis	<1 2 2 3>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = 4 ] )	tis	<1 2 2 3>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' ] )	trh	<{[a  ] 1} {[b  ] 2}>	-1 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'x' ] )	trh	<{[a  ] 1} {[b  ] 2}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ n = 2 ] )	trh	<{[a  ] 1} {[b  ] 2}>	-1 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' n = 9 ] )	trh	<{[a  ] 1} {[b  ] 2}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'a' ] )	trh	<>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = 2 ] )	tih	<1 2>	-1 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' ] )	thkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	-1 sy-subrc=99 sy-tabix=99
+line_index( t[ KEY primary_key k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ KEY primary_key k = 'b' n = 3 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ KEY primary_key k = 'x' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ KEY primary_key k = 'b' ] )	trh	<{[a  ] 1} {[b  ] 2}>	-1 sy-subrc=99 sy-tabix=99
+line_index( t[ KEY primary_key k = 'x' ] )	trh	<{[a  ] 1} {[b  ] 2}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ KEY primary_key k = 'b' ] )	trd	<{[a  ] 1} {[b  ] 2}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ TABLE KEY primary_key k = 'b' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ TABLE KEY primary_key k = 'bb' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	0 sy-subrc=99 sy-tabix=99
+line_index( t[ TABLE KEY primary_key k = 'b' ] )	trh	<{[a  ] 1} {[b  ] 2}>	-1 sy-subrc=99 sy-tabix=99
+line_index( t[ TABLE KEY primary_key k = 'b' ] )	trd	<{[a  ] 1} {[b  ] 2}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ TABLE KEY primary_key n = 2 k = 'b' ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ TABLE KEY primary_key d = '-0' ] )	tdh	<{[a  ] 2} {[b  ] 0}>	-1 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'abcd' ] )	trd	<{[x  ] 0} {[abc] 1}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ k+1(1) = 'd' ] )	trd	<{[ab ] 1} {[cd ] 2}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ s-a = 2 ] )	tnest	<{[a  ] {1 [xy]}} {[b  ] {2 [zz]}}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ f = '-0' ] )	trf	<{[a  ] 2} {[b  ] 0}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = `b` ] )	tst	<[a] [b ] [b]>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ table_line = 'b ' ] )	tst	<[a] [b ] [b]>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ n = 7 / 2 ] )	trd	<{[a  ] 1} {[b  ] 4}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'b' ] ) + 1	trd	<{[a  ] 1} {[b  ] 2}>	3 sy-subrc=99 sy-tabix=99
+line_index( t[ k = 'x' ] ) - 1	trd	<{[a  ] 1} {[b  ] 2}>	-1 sy-subrc=99 sy-tabix=99
+line_index( t[ 1 ] )	ti	<5 6 7>	SYNTAX
+line_index( t[ KEY primary_key INDEX 1 ] )	ti	<5 6 7>	SYNTAX
+line_index( t[ x = 1 ] )	trd	<{[a  ] 1} {[b  ] 2}>	SYNTAX
+line_index( t[ TABLE KEY primary_key n = 2 ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	SYNTAX
+line_index( t[ KEY primary_key n = 2 ] )	trh	<{[a  ] 1} {[b  ] 2}>	SYNTAX
+line_index( t )	ti	<5 6 7>	SYNTAX
+line_index( t[ table_line = 'x' ] )	ti	<>	0 sy-subrc=99 sy-tabix=99
+line_exists( t[ n = '2147483648' ] )	trd	<>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 1 / 0 ] )	ti	<>	EXC:CX_SY_ZERODIVIDE
+line_exists( t[ table_line = 1 / 0 ] )	ti	<5 6 7>	EXC:CX_SY_ZERODIVIDE
+line_exists( t[ k = 'b' n = 'x' ] )	trh	<{[a  ] 1} {[b  ] 2}>	DUMP:CONVT_NO_NUMBER
+line_exists( t[ table_line = 'x' ] )	tis	<>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ table_line = 'x' ] )	tih	<>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ 'x' ] )	ti	<>	false sy-subrc=99 sy-tabix=99
+line_exists( t[ TABLE KEY primary_key k = 'b' n = 2 ] )	trh	<{[a  ] 1} {[b  ] 2}>	true sy-subrc=99 sy-tabix=99
+line_index( t[ TABLE KEY primary_key k = 'b' ] )	trkn	<{[a  ] 1 1} {[b  ] 1 2} {[b  ] 2 3} {[c  ] 1 4}>	2 sy-subrc=99 sy-tabix=99
+line_index( t[ KEY primary_key k = 'b' ] )	tr	<{[a  ] 1} {[b  ] 2}>	2 sy-subrc=99 sy-tabix=99
+line_exists( t[ k = 'zz' n = 'x' ] )	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	DUMP:CONVT_NO_NUMBER
+line_exists( t[ k = 'x' n = 'x' ] )	trh	<{[a  ] 1} {[b  ] 2}>	DUMP:CONVT_NO_NUMBER
+line_exists( t[ k = 'x' n = 'x' ] )	trd	<{[a  ] 1} {[b  ] 2}>	DUMP:CONVT_NO_NUMBER
