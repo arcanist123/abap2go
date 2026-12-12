@@ -153,7 +153,7 @@ func (c *loopCell) statement(n loopNode, subrc, tabix *int32) (flow, error) {
 	case toks[0] == "CLEAR" || toks[0] == "FREE":
 		return flowNext, ClearTable(c.tab)
 	case toks[0] == "SORT":
-		panic(notRun("SORT, a subject of its own"))
+		return flowNext, sortStatement(c.t, c.tab, toks)
 	case toks[0] == "t" && toks[1] == "=":
 		return flowNext, MoveTable(c.tab, c.valueTable(c.tt, toks[2:]))
 	case toks[0] == "APPEND":

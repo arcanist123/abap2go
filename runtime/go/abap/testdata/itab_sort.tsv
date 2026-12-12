@@ -1,0 +1,149 @@
+# SORT on internal tables, see docs/spec/table_statements.md, "SORT". Columns: the code; the type of t, its value;
+# the expected result. Types and values in the notation of itab_types.tsv: the elementary types of conversion.tsv and
+# the types the #type lines declare (a structure as {component:type ...}; a table as <kind key row>), a c holding
+# exactly the characters given, a table as <row row ...> in the order the table holds its rows. The code runs with
+# sy-subrc and sy-tabix set to 99. Expected: t afterwards, then sy-subrc and sy-tabix; SYNTAX for code that is a syntax
+# error. Rows of an equal sort key keep their order, with and without STABLE (the component n of the rows numbers
+# them); no table has more than 21 rows.
+#type ti <std empty i>
+#type tid <std default i>
+#type tik <std nonunique:table_line i>
+#type tis <sorted unique:table_line i>
+#type tih <hashed unique:table_line i>
+#type tcd <std default c3>
+#type tst <std empty string>
+#type tstd <std default string>
+#type r {k:c3 n:i}
+#type tr <std empty r>
+#type trd <std default r>
+#type trn <std nonunique:n r>
+#type trs <sorted nonunique:k r>
+#type trh <hashed unique:k r>
+#type r2 {k:c3 m:c3 n:i}
+#type trkm <std nonunique:k,m r2>
+#type rst {k:string n:i}
+#type trst <std empty rst>
+#type rnest {k:c3 s:{a:i b:c2}}
+#type tnest <std empty rnest>
+#type rmix {c:c2 n:i x:x1}
+#type tmix <std default rmix>
+#type rnum {a:i b:i}
+#type tnum <std default rnum>
+#type rp {k:p4.1 n:i}
+#type tp <std empty rp>
+#type rdf {k:decfloat34 n:i}
+#type tdf <std empty rdf>
+#type rf {k:f n:i}
+#type tf <std empty rf>
+#type r8 {k:int8 n:i}
+#type t8 <std empty r8>
+#type rn {k:n3 n:i}
+#type tn <std empty rn>
+#type rdt {d:d t:t n:i}
+#type tdt <std empty rdt>
+#type rx {k:x2 n:i}
+#type tx <std empty rx>
+#type rt {k:c1 t:ti}
+#type ttab <std empty rt>
+SORT t.	tid	<3 1 2>	<1 2 3> sy-subrc=99 sy-tabix=99
+SORT t.	ti	<3 1 2>	<3 1 2> sy-subrc=99 sy-tabix=99
+SORT t.	tik	<3 1 2>	<1 2 3> sy-subrc=99 sy-tabix=99
+SORT t ASCENDING.	tid	<3 1 2>	<1 2 3> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING.	tid	<3 1 2>	<3 2 1> sy-subrc=99 sy-tabix=99
+SORT t STABLE.	tid	<3 1 2>	<1 2 3> sy-subrc=99 sy-tabix=99
+SORT t STABLE DESCENDING.	tid	<3 1 2>	<3 2 1> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING.	ti	<3 1 2>	<3 1 2> sy-subrc=99 sy-tabix=99
+SORT t.	tid	<>	<> sy-subrc=99 sy-tabix=99
+SORT t.	tid	<5>	<5> sy-subrc=99 sy-tabix=99
+SORT t.	tid	<2 -1 0 -5>	<-5 -1 0 2> sy-subrc=99 sy-tabix=99
+SORT t.	trd	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[a  ] 2} {[a  ] 4} {[b  ] 1} {[b  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING.	trd	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[b  ] 1} {[b  ] 3} {[a  ] 2} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+SORT t.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+SORT t.	trn	<{[a  ] 3} {[b  ] 1} {[c  ] 2}>	<{[b  ] 1} {[c  ] 2} {[a  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t.	tmix	<{[b ] 1 01} {[a ] 2 02} {[a ] 3 01} {[b ] 4 00}>	<{[a ] 3 01} {[a ] 2 02} {[b ] 4 00} {[b ] 1 01}> sy-subrc=99 sy-tabix=99
+SORT t.	tnum	<{2 1} {1 2}>	<{2 1} {1 2}> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING.	tnum	<{1 2} {2 1}>	<{1 2} {2 1}> sy-subrc=99 sy-tabix=99
+SORT t.	tcd	<[b  ] [B  ] [a  ] [A  ]>	<[A  ] [B  ] [a  ] [b  ]> sy-subrc=99 sy-tabix=99
+SORT t.	trkm	<{[b  ] [x  ] 1} {[a  ] [y  ] 2} {[a  ] [x  ] 3} {[b  ] [w  ] 4}>	<{[a  ] [x  ] 3} {[a  ] [y  ] 2} {[b  ] [w  ] 4} {[b  ] [x  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING.	trkm	<{[b  ] [x  ] 1} {[a  ] [y  ] 2} {[a  ] [x  ] 3} {[b  ] [w  ] 4}>	<{[b  ] [x  ] 1} {[b  ] [w  ] 4} {[a  ] [y  ] 2} {[a  ] [x  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t.	tstd	<[b] [a ] [a] []>	<[] [a] [a ] [b]> sy-subrc=99 sy-tabix=99
+SORT t.	tstd	<[～] [😀] [a]>	<[a] [😀] [～]> sy-subrc=99 sy-tabix=99
+SORT t.	tstd	<[ä] [z] [Z]>	<[Z] [z] [ä]> sy-subrc=99 sy-tabix=99
+SORT t.	trh	<{[c  ] 1} {[a  ] 2} {[b  ] 3}>	<{[a  ] 2} {[b  ] 3} {[c  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING.	trh	<{[c  ] 1} {[a  ] 2} {[b  ] 3}>	<{[c  ] 1} {[b  ] 3} {[a  ] 2}> sy-subrc=99 sy-tabix=99
+SORT t BY n DESCENDING.	trh	<{[c  ] 1} {[a  ] 2} {[b  ] 3}>	<{[b  ] 3} {[a  ] 2} {[c  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY n.	trh	<{[c  ] 1} {[a  ] 2} {[b  ] 1}>	<{[c  ] 1} {[b  ] 1} {[a  ] 2}> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING.	tih	<1 3 2>	<3 2 1> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING. INSERT 0 INTO TABLE t.	tih	<1 3 2>	<3 2 1 0> sy-subrc=0 sy-tabix=99
+SORT t. INSERT 0 INTO TABLE t.	tih	<1 3 2>	<1 2 3 0> sy-subrc=0 sy-tabix=99
+SORT t.	tih	<>	<> sy-subrc=99 sy-tabix=99
+SORT t.	trs	<{[a  ] 1}>	SYNTAX
+SORT t BY k.	trs	<{[a  ] 1}>	SYNTAX
+SORT t BY n.	trs	<{[a  ] 1}>	SYNTAX
+SORT t.	tis	<1 2>	SYNTAX
+SORT t BY n.	tr	<{[b  ] 2} {[a  ] 3} {[c  ] 1}>	<{[c  ] 1} {[b  ] 2} {[a  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[a  ] 2} {[a  ] 4} {[b  ] 1} {[b  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY k ASCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[a  ] 2} {[a  ] 4} {[b  ] 1} {[b  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[b  ] 1} {[b  ] 3} {[a  ] 2} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING BY k.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[b  ] 1} {[b  ] 3} {[a  ] 2} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+SORT t BY k n DESCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[a  ] 4} {[a  ] 2} {[b  ] 3} {[b  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING BY k ASCENDING n.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[a  ] 4} {[a  ] 2} {[b  ] 3} {[b  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY k ASCENDING n DESCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[a  ] 4} {[a  ] 2} {[b  ] 3} {[b  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING BY k n.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[b  ] 3} {[b  ] 1} {[a  ] 4} {[a  ] 2}> sy-subrc=99 sy-tabix=99
+SORT t ASCENDING BY n DESCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[a  ] 4} {[b  ] 3} {[a  ] 2} {[b  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY n k.	tr	<{[b  ] 1} {[a  ] 1} {[c  ] 0}>	<{[c  ] 0} {[a  ] 1} {[b  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	trd	<{[b  ] 1} {[a  ] 2}>	<{[a  ] 2} {[b  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY n.	trd	<{[a  ] 2} {[b  ] 1}>	<{[b  ] 1} {[a  ] 2}> sy-subrc=99 sy-tabix=99
+SORT t BY table_line.	ti	<3 1 2>	<1 2 3> sy-subrc=99 sy-tabix=99
+SORT t BY table_line DESCENDING.	ti	<3 1 2>	<3 2 1> sy-subrc=99 sy-tabix=99
+SORT t BY table_line.	tr	<{[b  ] 1} {[a  ] 2} {[a  ] 1}>	<{[a  ] 1} {[a  ] 2} {[b  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY k table_line.	tr	<{[b  ] 2} {[a  ] 3} {[b  ] 1} {[a  ] 1}>	<{[a  ] 1} {[a  ] 3} {[b  ] 1} {[b  ] 2}> sy-subrc=99 sy-tabix=99
+SORT t BY table_line.	tst	<[b] [a ] [a]>	<[a] [a ] [b]> sy-subrc=99 sy-tabix=99
+SORT t BY k k.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[a  ] 2} {[a  ] 4} {[b  ] 1} {[b  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING k ASCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[b  ] 1} {[b  ] 3} {[a  ] 2} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+SORT t BY x.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	SYNTAX
+SORT t BY s.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	SYNTAX
+SORT t BY k+1(1).	tr	<{[ab ] 1} {[ba ] 2} {[ca ] 3} {[ab ] 4}>	<{[ba ] 2} {[ca ] 3} {[ab ] 1} {[ab ] 4}> sy-subrc=99 sy-tabix=99
+SORT t BY k+1(1) DESCENDING k.	tr	<{[ab ] 1} {[ba ] 2} {[ca ] 3} {[ab ] 4}>	<{[ab ] 1} {[ab ] 4} {[ba ] 2} {[ca ] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY k(1) n DESCENDING.	tr	<{[ab ] 1} {[ba ] 2} {[ca ] 3} {[ab ] 4}>	<{[ab ] 4} {[ab ] 1} {[ba ] 2} {[ca ] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY k+1(1) k(1).	tr	<{[ab ] 1} {[ba ] 2} {[ca ] 3} {[ab ] 4}>	<{[ba ] 2} {[ca ] 3} {[ab ] 1} {[ab ] 4}> sy-subrc=99 sy-tabix=99
+SORT t BY k+1(2).	tr	<{[xb ] 1} {[ya ] 2} {[zab] 3}>	<{[ya ] 2} {[zab] 3} {[xb ] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY n+1(1).	tr	<{[ab ] 1} {[ba ] 2} {[ca ] 3} {[ab ] 4}>	SYNTAX
+SORT t BY k+2(2).	tr	<{[ab ] 1} {[ba ] 2} {[ca ] 3} {[ab ] 4}>	SYNTAX
+SORT t BY k+1(1).	trst	<{[ab] 1}>	SYNTAX
+SORT t BY s.	tnest	<{[a  ] {2 [x ]}} {[b  ] {1 [y ]}} {[c  ] {1 [x ]}}>	<{[c  ] {1 [x ]}} {[b  ] {1 [y ]}} {[a  ] {2 [x ]}}> sy-subrc=99 sy-tabix=99
+SORT t BY s-b.	tnest	<{[a  ] {2 [x ]}} {[b  ] {1 [y ]}} {[c  ] {1 [x ]}}>	<{[a  ] {2 [x ]}} {[c  ] {1 [x ]}} {[b  ] {1 [y ]}}> sy-subrc=99 sy-tabix=99
+SORT t BY s-a DESCENDING s-b.	tnest	<{[a  ] {2 [x ]}} {[b  ] {1 [y ]}} {[c  ] {1 [x ]}}>	<{[a  ] {2 [x ]}} {[c  ] {1 [x ]}} {[b  ] {1 [y ]}}> sy-subrc=99 sy-tabix=99
+SORT t BY s-b DESCENDING k DESCENDING.	tnest	<{[a  ] {2 [x ]}} {[b  ] {1 [y ]}} {[c  ] {1 [x ]}}>	<{[b  ] {1 [y ]}} {[c  ] {1 [x ]}} {[a  ] {2 [x ]}}> sy-subrc=99 sy-tabix=99
+SORT t BY s-c.	tnest	<{[a  ] {2 [x ]}} {[b  ] {1 [y ]}} {[c  ] {1 [x ]}}>	SYNTAX
+SORT t BY k.	trst	<{[b] 1} {[a ] 2} {[a] 3} {[] 4} {[B] 5}>	<{[] 4} {[B] 5} {[a] 3} {[a ] 2} {[b] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING.	trst	<{[b] 1} {[a ] 2} {[a] 3} {[] 4} {[B] 5}>	<{[b] 1} {[a ] 2} {[a] 3} {[B] 5} {[] 4}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	tr	<{[a  ] 1} {[   ] 2} {[ a ] 3} {[A  ] 4}>	<{[   ] 2} {[ a ] 3} {[A  ] 4} {[a  ] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	tp	<{1.5 1} {-2 2} {0 3} {1.5 4} {-0.1 5}>	<{-2.0 2} {-0.1 5} {0.0 3} {1.5 1} {1.5 4}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING.	tp	<{1.5 1} {-2 2} {0 3} {1.5 4} {-0.1 5}>	<{1.5 1} {1.5 4} {0.0 3} {-0.1 5} {-2.0 2}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	tdf	<{[1.00] 1} {[0.5] 2} {[1.0] 3} {[1] 4}>	<{5E-0001 2} {1.00E+0000 1} {1.0E+0000 3} {1E+0000 4}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING.	tdf	<{[1.00] 1} {[0.5] 2} {[1.0] 3} {[1] 4}>	<{1.00E+0000 1} {1.0E+0000 3} {1E+0000 4} {5E-0001 2}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	tdf	<{[0] 1} {[-0] 2} {[-1] 3}>	<{-1E+0000 3} {0E+0000 1} {-0E+0000 2}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	tf	<{2 1} {-1 2} {0.5 3} {2 4}>	<{BFF0000000000000 2} {3FE0000000000000 3} {4000000000000000 1} {4000000000000000 4}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING.	tf	<{2 1} {-1 2} {0.5 3} {2 4}>	<{4000000000000000 1} {4000000000000000 4} {3FE0000000000000 3} {BFF0000000000000 2}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	t8	<{9007199254740993 1} {9007199254740992 2} {-1 3}>	<{-1 3} {9007199254740992 2} {9007199254740993 1}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	tn	<{[010] 1} {[009] 2} {[100] 3} {[009] 4}>	<{[009] 2} {[009] 4} {[010] 1} {[100] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY d.	tdt	<{[20240101] [120000] 1} {[20231231] [130000] 2} {[20240101] [110000] 3}>	<{[20231231] [130000] 2} {[20240101] [120000] 1} {[20240101] [110000] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY d t.	tdt	<{[20240101] [120000] 1} {[20231231] [130000] 2} {[20240101] [110000] 3}>	<{[20231231] [130000] 2} {[20240101] [110000] 3} {[20240101] [120000] 1}> sy-subrc=99 sy-tabix=99
+SORT t BY t DESCENDING.	tdt	<{[20240101] [120000] 1} {[20231231] [130000] 2} {[20240101] [110000] 3}>	<{[20231231] [130000] 2} {[20240101] [120000] 1} {[20240101] [110000] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	tx	<{FF00 1} {00FF 2} {0F00 3} {00FF 4}>	<{00FF 2} {00FF 4} {0F00 3} {FF00 1}> sy-subrc=99 sy-tabix=99
+SORT t BY t.	ttab	<{[a] <1 2>} {[b] <3>} {[c] <1 1>} {[d] <>}>	<{[d] <>} {[b] <3>} {[c] <1 1>} {[a] <1 2>}> sy-subrc=99 sy-tabix=99
+SORT t BY t DESCENDING.	ttab	<{[a] <1 2>} {[b] <3>} {[c] <1 1>} {[d] <>}>	<{[a] <1 2>} {[c] <1 1>} {[b] <3>} {[d] <>}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4} {[c  ] 5} {[a  ] 6} {[b  ] 7} {[c  ] 8}>	<{[a  ] 2} {[a  ] 4} {[a  ] 6} {[b  ] 1} {[b  ] 3} {[b  ] 7} {[c  ] 5} {[c  ] 8}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4} {[c  ] 5} {[a  ] 6} {[b  ] 7} {[c  ] 8}>	<{[c  ] 5} {[c  ] 8} {[b  ] 1} {[b  ] 3} {[b  ] 7} {[a  ] 2} {[a  ] 4} {[a  ] 6}> sy-subrc=99 sy-tabix=99
+SORT t STABLE BY k.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4} {[c  ] 5} {[a  ] 6} {[b  ] 7} {[c  ] 8}>	<{[a  ] 2} {[a  ] 4} {[a  ] 6} {[b  ] 1} {[b  ] 3} {[b  ] 7} {[c  ] 5} {[c  ] 8}> sy-subrc=99 sy-tabix=99
+SORT t STABLE BY k DESCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4} {[c  ] 5} {[a  ] 6} {[b  ] 7} {[c  ] 8}>	<{[c  ] 5} {[c  ] 8} {[b  ] 1} {[b  ] 3} {[b  ] 7} {[a  ] 2} {[a  ] 4} {[a  ] 6}> sy-subrc=99 sy-tabix=99
+SORT t BY k. SORT t BY k.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4} {[c  ] 5} {[a  ] 6} {[b  ] 7} {[c  ] 8}>	<{[a  ] 2} {[a  ] 4} {[a  ] 6} {[b  ] 1} {[b  ] 3} {[b  ] 7} {[c  ] 5} {[c  ] 8}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING. SORT t BY k DESCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4} {[c  ] 5} {[a  ] 6} {[b  ] 7} {[c  ] 8}>	<{[c  ] 5} {[c  ] 8} {[b  ] 1} {[b  ] 3} {[b  ] 7} {[a  ] 2} {[a  ] 4} {[a  ] 6}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING. SORT t BY k.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4} {[c  ] 5} {[a  ] 6} {[b  ] 7} {[c  ] 8}>	<{[a  ] 2} {[a  ] 4} {[a  ] 6} {[b  ] 1} {[b  ] 3} {[b  ] 7} {[c  ] 5} {[c  ] 8}> sy-subrc=99 sy-tabix=99
+SORT t BY n. SORT t BY k.	tr	<{[b  ] 3} {[a  ] 2} {[a  ] 1} {[b  ] 1}>	<{[a  ] 1} {[a  ] 2} {[b  ] 1} {[b  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY k. DELETE ADJACENT DUPLICATES FROM t COMPARING k.	tr	<{[b  ] 1} {[a  ] 2} {[b  ] 3} {[a  ] 4}>	<{[a  ] 2} {[b  ] 1}> sy-subrc=0 sy-tabix=99
+SORT t BY k.	tr	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[b  ] 4} {[a  ] 5} {[c  ] 6} {[b  ] 7} {[a  ] 8} {[c  ] 9} {[b  ] 10} {[a  ] 11} {[c  ] 12} {[b  ] 13} {[a  ] 14} {[c  ] 15} {[b  ] 16} {[a  ] 17} {[c  ] 18} {[b  ] 19} {[a  ] 20} {[c  ] 21}>	<{[a  ] 2} {[a  ] 5} {[a  ] 8} {[a  ] 11} {[a  ] 14} {[a  ] 17} {[a  ] 20} {[b  ] 1} {[b  ] 4} {[b  ] 7} {[b  ] 10} {[b  ] 13} {[b  ] 16} {[b  ] 19} {[c  ] 3} {[c  ] 6} {[c  ] 9} {[c  ] 12} {[c  ] 15} {[c  ] 18} {[c  ] 21}> sy-subrc=99 sy-tabix=99
+SORT t BY k DESCENDING.	tr	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[b  ] 4} {[a  ] 5} {[c  ] 6} {[b  ] 7} {[a  ] 8} {[c  ] 9} {[b  ] 10} {[a  ] 11} {[c  ] 12} {[b  ] 13} {[a  ] 14} {[c  ] 15} {[b  ] 16} {[a  ] 17} {[c  ] 18} {[b  ] 19} {[a  ] 20} {[c  ] 21}>	<{[c  ] 3} {[c  ] 6} {[c  ] 9} {[c  ] 12} {[c  ] 15} {[c  ] 18} {[c  ] 21} {[b  ] 1} {[b  ] 4} {[b  ] 7} {[b  ] 10} {[b  ] 13} {[b  ] 16} {[b  ] 19} {[a  ] 2} {[a  ] 5} {[a  ] 8} {[a  ] 11} {[a  ] 14} {[a  ] 17} {[a  ] 20}> sy-subrc=99 sy-tabix=99
+SORT t BY k.	trst	<{[a] 1} {[a] 2} {[a] 3}>	<{[a] 1} {[a] 2} {[a] 3}> sy-subrc=99 sy-tabix=99
+SORT t DESCENDING.	trd	<{[a  ] 3} {[a  ] 1} {[a  ] 2}>	<{[a  ] 3} {[a  ] 1} {[a  ] 2}> sy-subrc=99 sy-tabix=99
