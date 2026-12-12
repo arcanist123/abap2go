@@ -483,8 +483,8 @@ and the ABAP compiler.
    (`ITAB_ACTIVE_KEY_VIOLATION`). The condition of `WHERE` is lowered as any logical expression, its components naming
    those of the row, and compiled as a Go function of a pointer to the row, an exception of it ending the program;
    `DELETE … WHERE` applies it to every row before any is deleted. 215 cells of `itab_change.tsv` run end to end, all
-   passing, those with `STEP` in `DELETE` through the waiting PR
-   [arcanist123/abaplint#125](https://github.com/arcanist123/abaplint/pull/125) in the patch
+   passing, those with `STEP` in `DELETE` through
+   [PR #5102](https://github.com/abaplint/abaplint/pull/5102) in the patch
    ([arcanist123/abaplint#123](https://github.com/arcanist123/abaplint/issues/123)); besides the 27 syntax errors, 14
    valid cells are not run: eleven ambiguous statements, which abap2go refuses
    ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)): `DELETE itab FROM idx`, the short forms `DELETE
