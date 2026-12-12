@@ -769,16 +769,17 @@ from the program.
     elementary values must match ABAP exactly, including what the documentation does not spell out (the value an
     integer target holds after an overflow, the decimals of a `p` result in a `string`). The rule tables stay
     exact.
-  - *`SORT` without `STABLE`:* the order of rows with equal keys is whatever the fastest sort gives. The keyword
-    documentation says the sort is unstable by default and that the order "can be different depending on the
-    platform or when sorted multiple times", so no order is promised, not even the same order twice. A program
-    that depends on ABAP's order of equal keys depends on unspecified behaviour; `SORT … STABLE` is the way to
-    state the order it needs. What follows from that order (which row `DELETE ADJACENT DUPLICATES` keeps after it)
-    follows the sort. The implementation sorts row positions with pdqsort and moves the rows once; a stable sort
-    would cost roughly 10 to 25 % more sort time, paid only to keep programs that rely on an order ABAP does not
-    promise. After the MVP: a test-build flag that shuffles the order of equal keys, so a program that depends on it
-    fails its tests (as Go does with map order), and a build warning for the typical pattern (`SORT … BY a` followed
-    by `DELETE ADJACENT DUPLICATES … COMPARING a`, then reading fields other than `a`).
+  - *`SORT` without `STABLE`:* the keyword documentation says the sort is unstable by default and that the order
+    "can be different depending on the platform or when sorted multiple times", so no order of equal keys is
+    promised, not even the same order twice; `SORT … STABLE` is the way to state the order a program needs. abap2go
+    sorts stably either way (revised 2026-12-12; first decided 2026-11-25 as the fastest, unstable sort): `SORT`
+    copies the key of each row out with its position and sorts these pairs, the position breaking ties
+    ([spec/storage.md](spec/storage.md), "The compiled form"), which costs nothing next to an unstable sort of the
+    rows themselves and is about three times as fast ([compiler_performance.md](compiler_performance.md), "`SORT` by
+    the keys copied out"). So a program that depends on the order of equal keys by accident, such as `SORT … BY a`
+    followed by `DELETE ADJACENT DUPLICATES … COMPARING a` and then reading fields other than `a`, keeps the first
+    row of each key in the order the rows had before the sort. Being stable is one of the orders ABAP allows; no
+    option of the build chooses another one.
   - *Specified, so exact (not such a case):*
     - `READ TABLE … BINARY SEARCH` with several hits (a partial search key or duplicate rows) returns the first
       hit in the primary index, the row with the lowest line number, per the keyword documentation; the same holds

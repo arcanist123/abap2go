@@ -150,7 +150,7 @@ row not followed). The tests check the invariants after every cell. The byte lay
 
 **Data-dependent behaviour** settled before its statement is compiled (see "Data-dependent differences"): `READ
 TABLE … BINARY SEARCH` on a table not sorted by the search key and the order of equal keys after `SORT` without
-`STABLE`. The order of the rows of a hashed table is specified by the keyword documentation (insertion order, or that
+`STABLE` (settled 2026-12-12: stable, as with `STABLE`). The order of the rows of a hashed table is specified by the keyword documentation (insertion order, or that
 of the last `SORT`), not data-dependent ([milestone2_plan.md](milestone2_plan.md), "What the runtime lacks").
 
 Exit criteria:
@@ -407,8 +407,16 @@ and the ABAP compiler.
    deleted in the body in front of, at and behind the current row, the whole table replaced in the body, and the short
    forms `MODIFY itab FROM wa`, `DELETE itab` and `INSERT … INTO itab`; run on the generic path
    (`runtime/go/abap/table_loop.go`, `abap.TableLoop` and the position of the current row the table keeps), every
-   valid cell passing but the four with `SORT`, which comes next. The two short forms of `itab_change.tsv` pass now.
-   Not compiled yet (`itabLoop` in `test/cells/tables.ts`). Next: `SORT`.
+   valid cell passing. The two short forms of `itab_change.tsv` pass now.
+   Not compiled yet (`itabLoop` in `test/cells/tables.ts`).
+   `SORT` (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "SORT") with its 102 cells
+   in `itab_sort.tsv`: without `BY` by every kind of primary key, with `BY` by components, nested components,
+   `table_line`, subfields and table components, `ASCENDING` and `DESCENDING` behind the table and the components,
+   the order of every elementary type, rows of an equal key, `sy-subrc` and `sy-tabix`; run on the generic path
+   (`runtime/go/abap/table_sort.go`, `abap.TableSort`), every valid cell passing, and with it the four cells of
+   `itab_loop.tsv` that sort in the body. `SORT` without `STABLE` keeps rows of an equal key in their order, as with
+   `STABLE` ([aot_for_abap.md](aot_for_abap.md), "Unspecified but deterministic behaviour"). Not compiled yet
+   (`itabSort` in `test/cells/tables.ts`). Next: the table functions (`itab_functions.tsv`).
    Left by step 3 for this step:
    - [ ] the 12 cells of `move_corresponding.tsv` whose table types are not compiled yet (hashed tables, tables of
      tables, rows holding tables, the key `table_line`); the end-to-end runner takes their refusal as not run
@@ -531,12 +539,9 @@ first of this kind.
 - [ ] list columns by display width: East Asian full-width characters take two columns in the list processor,
   with test cases
 - [x] decide unspecified but deterministic behaviour (2026-11-25): case by case, the fastest implementation
-  first, elementary types always exact. `SORT` without `STABLE` uses the fastest sort, and `DELETE ADJACENT
-  DUPLICATES` follows its order
-- [ ] after the MVP: a test-build flag that shuffles the order of equal keys after `SORT` without `STABLE`, so
-  programs that depend on it fail their tests
-- [ ] after the MVP: a build warning for `SORT … BY a` followed by `DELETE ADJACENT DUPLICATES … COMPARING a` when
-  fields other than `a` are read afterwards
+  first, elementary types always exact. `SORT` without `STABLE` sorts stably, as `SORT … STABLE` does (revised
+  2026-12-12: sorting the keys copied out with their positions makes the stable sort the fastest one), and
+  `DELETE ADJACENT DUPLICATES` follows its order
 - [x] `DO n TIMES` with a data object beyond the range of `i`: ABAP is expected to differ by type, a runtime error
   for `int8`, `p` and text, while an `f` or a decimal floating point number raises nothing and the passes do not
   follow from the value. Done 2026-12-04: made a runtime error for every type, as the places of `SHIFT`

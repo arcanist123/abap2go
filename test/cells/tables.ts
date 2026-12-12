@@ -1353,6 +1353,33 @@ export const itabLoop: Table = {
   },
 };
 
+/**
+ * The cells of itab_sort.tsv: the code (t the table), the type of t and its value, the expected result: t afterwards,
+ * then sy-subrc and sy-tabix behind the code, both 99 before it. Not in GROUPS yet: the compiler does not compile SORT
+ * (step 4 of milestone 2); it joins the structures group when it does.
+ */
+const ITAB_SORT_TYPES = cellFileTypes("itab_sort.tsv");
+export const itabSort: Table = {
+  columns: 4,
+  expected: 1,
+  cell([code, typeT, valueT], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    const types = new CellTypes(ITAB_SORT_TYPES, n);
+    const t = `t_${n}`;
+    const [rc, tabix] = [`rc_${n}`, `tabix_${n}`];
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const data = [`DATA ${t} TYPE ${types.abap(typeT)}.`, ...types.assign(t, typeT, valueT)];
+    const statements = (code.replace(/(?<=^| )t(?=[ .])/g, t).match(/[^.]+\./g) ?? []).map(s => s.trim());
+    return {
+      setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i")],
+      tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...statements, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`],
+      outcome: run => run.end === "" ? `${run.value(t)} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}` : run.end,
+    };
+  },
+};
+
 /** The bytes of the notation of datasets.tsv: \n, \r, \t, \\ and \xHH escaped, everything else UTF-8. */
 function unescapeBytes(text: string): Buffer {
   const out: Buffer[] = [];
@@ -1569,9 +1596,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
  * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_types.tsv,
- * itab_insert.tsv, itab_collect.tsv, itab_read.tsv, itab_change.tsv and itab_loop.tsv wait for the compiler to compile
- * their statements (itabTypes, itabInsert, itabCollect, itabRead, itabChange, itabLoop).
+ * itab_insert.tsv, itab_collect.tsv, itab_read.tsv, itab_change.tsv, itab_loop.tsv and itab_sort.tsv wait for the
+ * compiler to compile their statements (itabTypes, itabInsert, itabCollect, itabRead, itabChange, itabLoop, itabSort).
  */
 export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_change.tsv",
-  "itab_collect.tsv", "itab_insert.tsv", "itab_loop.tsv", "itab_read.tsv", "itab_types.tsv"];
+  "itab_collect.tsv", "itab_insert.tsv", "itab_loop.tsv", "itab_read.tsv", "itab_sort.tsv", "itab_types.tsv"];
 

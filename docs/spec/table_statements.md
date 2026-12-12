@@ -20,10 +20,12 @@ single row and ends the program for a block; that comes with the secondary keys.
 | [`itab_read.tsv`](../../runtime/go/abap/testdata/itab_read.tsv) | 231 | `READ TABLE` by `INDEX` (0, -1, beyond the last row, an expression), `FROM wa`, `WITH TABLE KEY` and `WITH KEY`, with and without `BINARY SEARCH`, on standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key of one and of two components and hashed tables: the first, a middle and the last row, an empty table, duplicates, keys that differ in case or in a trailing blank, operands converted to the component (also to `n`, `decfloat34`, `f`, and errors), arithmetic expressions, components of nested structures and subfields, free keys that give the primary key, a part of it and more, `BINARY SEARCH` on sorted and on unsorted rows, `INTO` a converted work area, `COMPARING` and `TRANSPORTING` in every form, `TRANSPORTING NO FIELDS`, the syntax errors of the forms, and `sy-subrc` and `sy-tabix` afterwards |
 | [`itab_change.tsv`](../../runtime/go/abap/testdata/itab_change.tsv) | 233 | `MODIFY` by `INDEX`, by the primary key (`MODIFY TABLE`) and by `WHERE`, with and without `TRANSPORTING`; `DELETE` by `INDEX`, by the primary key (`FROM wa`, `WITH TABLE KEY`), of an interval (`FROM`, `TO`, `STEP`), by `WHERE` and `ADJACENT DUPLICATES` with and without `COMPARING`; on standard tables with an empty, the default and an explicit key, sorted tables with a unique and a non-unique key of one and of two components and hashed tables: the first, a middle and the last row, an empty table, indexes of 0, -1 and beyond the last row, duplicates, keys that differ in case or in a trailing blank, initial keys, work areas and operands converted to the row or the component and their errors, a change of a key component, components of nested structures and subfields, conditions with `AND`, `OR`, `NOT`, `IS INITIAL`, `BETWEEN` and `CP` and operands compared by the comparison rules, the short forms outside a loop, the syntax errors of the forms, and `sy-subrc` and `sy-tabix` afterwards |
 | [`itab_loop.tsv`](../../runtime/go/abap/testdata/itab_loop.tsv) | 176 | `LOOP AT … INTO` and `TRANSPORTING NO FIELDS` over standard tables with an empty and the default key, sorted tables with a unique and a non-unique key and hashed tables: the order and `sy-tabix` of the passes, an empty table, work areas converted and their errors, a constructor expression as the table; `FROM` and `TO` of 0, -1, beyond the last row and changed in the body; `STEP` forwards and backwards, with `FROM` and `TO` inside and outside the rows, of 0 and with `WHERE`; `WHERE` with the operands of `MODIFY … WHERE` and operands evaluated once; `EXIT`, `CONTINUE`, and `sy-subrc` and `sy-tabix` behind `ENDLOOP`; rows appended, inserted and deleted in front of, at and behind the current row, forwards and backwards; the short forms `MODIFY itab FROM wa`, `DELETE itab` and `INSERT … INTO itab`; a nested loop over the same table; `CLEAR`, `FREE`, `SORT`, a move and `DELETE … WHERE` of the whole table in the body; the syntax errors of the forms |
+| [`itab_sort.tsv`](../../runtime/go/abap/testdata/itab_sort.tsv) | 102 | `SORT` without `BY` by the primary key (an empty key, the default key of an elementary and of a structured row, one of numeric components only, explicit keys of one and of two components, `table_line`) and with `BY` (components, components of nested structures, `table_line` alone and next to a component, subfields, a component named twice, a table component), `ASCENDING` and `DESCENDING` behind the table and behind a component, `STABLE`, on standard and hashed tables, an empty table and one row; the order of text, strings with trailing blanks, upper and lower case and characters beyond ASCII, of `n`, `d`, `t`, `x`, `p`, `int8`, `f` and `decfloat34`; rows of an equal key, also in tables of 21 rows, sorted twice, and followed by `DELETE ADJACENT DUPLICATES`; `INSERT` into a hashed table after the sort; the syntax errors of a sorted table and of the components, and `sy-subrc` and `sy-tabix` afterwards |
 
 The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`,
-`itab_read_test.go`, `itab_change_test.go`, `itab_loop_test.go`); end to end they wait for the compiler to compile
-these statements (`test/cells/tables.ts`, `itabInsert`, `itabCollect`, `itabRead`, `itabChange`, `itabLoop`).
+`itab_read_test.go`, `itab_change_test.go`, `itab_loop_test.go`, `itab_sort_test.go`); end to end they wait for the
+compiler to compile these statements (`test/cells/tables.ts`, `itabInsert`, `itabCollect`, `itabRead`, `itabChange`,
+`itabLoop`, `itabSort`).
 
 ## The rows of a statement
 
@@ -449,3 +451,56 @@ syntax errors, as they work on a line number); each works on the current row of 
 
 Outside a `LOOP` over the table, `MODIFY itab FROM wa` and `DELETE itab` end the program with `TABLE_ILLEGAL_STATEMENT`.
 What a short form does after the current row was deleted in the same pass is not specified.
+
+## SORT
+
+`SORT itab [STABLE] [ASCENDING|DESCENDING] [BY comp1 [ASCENDING|DESCENDING] comp2 [ASCENDING|DESCENDING] …]`
+(keyword documentation, `abapsort_itab`, `abenitab_components`) puts the rows of a standard table in a new order of
+its index, and those of a hashed table in a new order of the table, the one a later `LOOP` reads them in and that rows
+inserted later are appended to ([tables.md](tables.md), "Table kinds and keys"). The rows themselves stay as they are:
+no row is copied, converted or deleted.
+
+Not here: `AS TEXT` and `SET LOCALE`, which milestone 2 leaves out; the dynamic forms `BY (name)`, `BY (otab)` and
+`BY expr`; components of reference types (step 5); the secondary indexes, which `SORT` leaves as they are (step 7).
+
+**The sort key.**
+
+- **Without `BY`** the table is sorted by its primary key, its components in the order of the key: the components
+  named in the declaration, the whole row for `table_line`, and for the default key the character-like and byte-like
+  components of a structured row in their order in the row, the whole row of an elementary one. A standard table
+  with an empty primary key is not sorted, and neither is one whose default key is empty because its row has numeric
+  components only.
+- **`BY comp1 comp2 …`** sorts by the components named, in this order of priority, whatever the primary key. A
+  component is a component of the row, of a nested structure (`s-a`), `table_line` for the whole row, also next to
+  other components, or a subfield `comp+off(len)` of a flat character-like component with numbers as offset and length,
+  compared as a field of its length. A component may be named more than once, and parts may overlap; a component
+  named again adds nothing to the order, as rows it would tell apart are told apart by its first naming. A name that is no component, a subfield of a component
+  that is not flat and character-like, and a subfield beyond its component are syntax errors. Components of any type
+  can be named, structures and tables included.
+- **The direction**: `ASCENDING`, or nothing, behind `itab` sorts every component of the key ascending, `DESCENDING`
+  descending; `ASCENDING` or `DESCENDING` behind a component of `BY` sets the direction of that component alone.
+
+**The order.** Two rows are compared component by component of the sort key, each pair of components by the
+comparison of two operands of their type ([comparison.md](comparison.md)), the first that differs decides:
+
+- text of the types `c`, `n`, `d` and `t` by its code units, so `c` values that differ in trailing blanks only are
+  equal; a `string` by its code units, shorter first where one is the start of the other, so `a` comes in front of
+  `a ` (`a` and a blank); upper case letters in front of lower case ones (`B` in front of `a`), and characters by
+  their UTF-16 code units, not by a language (`z` in front of `ä`, and a character outside the Basic Multilingual Plane
+  in front of `～` U+FF5E);
+- bytes byte by byte, numbers by their values (`decfloat34` 1.0, 1.00 and 1 are equal, and so are 0 and -0);
+- structures component by component, tables by the rules of [comparison.md](comparison.md), "Internal tables": the
+  table with fewer rows first, then row by row.
+
+**Rows of an equal sort key.** The keyword documentation leaves their order open without `STABLE`: it may differ by
+platform and from one `SORT` to the next. abap2go keeps them in the order they had before the statement, with and
+without `STABLE`, also for `DESCENDING`: `SORT t BY k DESCENDING` of `{b 1} {a 2} {b 3}` gives `{b 1} {b 3} {a 2}`.
+So `SORT … BY a` followed by `DELETE ADJACENT DUPLICATES … COMPARING a` keeps, of each value of `a`, the row that came
+first, and sorting a table again by the same key changes nothing.
+
+**Table kinds.** A standard and a hashed table are sorted; a sorted table is a syntax error, with and without `BY`.
+After `SORT` of a hashed table its key finds each row as before, and a row inserted afterwards is appended behind the
+last row of the new order.
+
+`SORT` sets neither `sy-subrc` nor `sy-tabix`. Inside a `LOOP` over the table it does not end the loop, which goes on
+from the position of its current row in the new order ([LOOP AT](#loop-at), "Changing the table in the loop").
