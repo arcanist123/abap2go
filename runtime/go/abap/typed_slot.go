@@ -57,6 +57,7 @@ type SlotTableOf[R any] struct {
 	seq     *insertionOrder // a hashed table's order
 	copy    func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
 	collect collectIndex[R] // see collectIndex
+	loops   loopList        // the LOOPs over the table (typed_loop.go)
 }
 
 // NewSlotTableOf is an empty standard or sorted table of slots; copy as for NewTableOf.
@@ -167,6 +168,7 @@ func (t *SlotTableOf[R]) Append(row R) { t.appendRow(t.copyRow(row)) }
 
 func (t *SlotTableOf[R]) appendRow(row R) int32 {
 	t.collect.drop()
+	t.loops.inserted(t.lines)
 	s := t.newSlot(row)
 	switch {
 	case t.seq != nil:
@@ -187,6 +189,7 @@ func (t *SlotTableOf[R]) insertAt(i int32, row R) {
 		return
 	}
 	t.collect.drop()
+	t.loops.inserted(i)
 	p := t.paged()
 	p.insert(i, t.newSlot(row))
 	t.lines++
@@ -275,6 +278,7 @@ func (t *SlotTableOf[R]) Delete(n int32) (int32, error) {
 		t.deleteSlot(t.seq.at(n - 1))
 		return 0, nil
 	}
+	t.loops.removed(n - 1)
 	var s int32
 	switch {
 	case t.pages != nil:
@@ -302,6 +306,11 @@ func (t *SlotTableOf[R]) DeleteKey(key *R) int32 {
 
 // deleteSlot removes the row in slot s from a hashed table.
 func (t *SlotTableOf[R]) deleteSlot(s int32) {
+	if t.loops.inner != nil {
+		// the loops count positions in the order, which counts rows, not places
+		t.seq.compact()
+		t.loops.removed(t.seq.place[s])
+	}
 	t.hash.remove(t.slot(s))
 	t.seq.remove(s)
 	t.lines--
@@ -425,6 +434,7 @@ func MoveSlotTableOf[R any](dst, src *SlotTableOf[R]) {
 	if dst == src {
 		return
 	}
+	defer dst.loops.hold()()
 	dst.Clear()
 	dst.copyRows(src)
 }

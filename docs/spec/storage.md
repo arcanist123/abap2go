@@ -471,6 +471,13 @@ Compiled code holds the model of the sections above typed, without boxing a comp
     before a row is read by its position, which counts rows, not places. `SORT` of a hashed table makes the order
     again.
   A hash index and a sorted secondary index point at slot numbers, which no insert, delete or `SORT` changes.
+- **`LOOP AT`** (2026-12-12) is an `abap.TabLoop`: the position of its current row, which every insert and delete
+  of a row moves as on the generic path ([table_statements.md](table_statements.md), "LOOP AT"). A table links the
+  loops over it, innermost first, through the loops themselves, and the session keeps them in the order they started;
+  a loop holds no pointer to its table, so a table that compiled code only loops over stays where Go's escape analysis
+  put it. `ENDLOOP` and `EXIT` end a loop through its table, and so does a `RETURN`, for every loop it leaves; an
+  exception that a `TRY` outside a loop catches ends it there, and its table skips it from then on. The session takes
+  a loop ended through its table again for the next one, so that a loop allocates nothing.
 - **`SORT`**, in both forms, copies the key of each row out with its position, sorts these pairs with Go's
   unstable sort, the position breaking ties, which makes the result stable, and then puts the rows in that order: a
   table of slots takes it as its order, rows next to each other move once each along the permutation. A comparison

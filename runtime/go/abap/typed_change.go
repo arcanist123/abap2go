@@ -118,6 +118,9 @@ func DeleteAdjacent[R any](t Tab[R], same func(a, b *R) bool) int32 {
 // removeRows deletes the rows at the positions gone, counting from 0 in ascending order; the rows behind them move up.
 func (t *TableOf[R]) removeRows(gone []int32) {
 	t.collect.drop()
+	for _, at := range slices.Backward(gone) {
+		t.loops.removed(at)
+	}
 	if len(gone) == 1 {
 		at := int(gone[0])
 		t.rows = slices.Delete(t.rows, at, at+1)

@@ -24,6 +24,12 @@ type Tab[R any] interface {
 	// collecting is the COLLECT index of a standard table (collectIndex), which every change of the rows other than
 	// COLLECT drops, as does every way to a row that a write could go through.
 	collecting() *collectIndex[R]
+	// looping is the LOOPs over the table (typed_loop.go).
+	looping() *loopList
+	StartLoop(s *Session, from int32, hasFrom bool, step int32, hasStep bool, where bool) *TabLoop
+	NextWhere(l *TabLoop, to int32, hasTo bool, where func(*R) bool) bool
+	EndLoop(l *TabLoop)
+	CurrentLine() int32
 }
 
 // ConvertRows is the move of src into dst, tables of row types that are not compatible (docs/spec/tables.md, "Moves"):
@@ -42,6 +48,7 @@ func ConvertRows[R, S any](dst Tab[R], src Tab[S], initial func() R, convert fun
 			block = append(block, row)
 		}
 	}()
+	defer dst.looping().hold()()
 	dst.Clear()
 	if err := dst.insertBlock(block, compare, unique); err != nil {
 		panic(err)

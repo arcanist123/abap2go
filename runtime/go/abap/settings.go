@@ -86,6 +86,8 @@ type Session struct {
 	Sy      Sy
 	// handlers has a frame per running TRY, innermost last: the classes of its CATCH clauses (see Try).
 	handlers [][][]string
+	// loops are the LOOPs over tables of compiled code that run, innermost last (see StartLoop).
+	loops []*TabLoop
 	// datasets are the files the session has open, by physical name (see OpenDataset).
 	datasets map[string]*dataset
 }
