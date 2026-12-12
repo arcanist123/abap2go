@@ -737,9 +737,14 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-The pinned release is 2.120.143 (2026-12-11). It contains every PR abap2go needs, so there is no patch, and
-`package.json` has neither the `postinstall` hook nor `patch-package`. There are no waiting PRs on the fork.
-`patches/abaplint-skipped.txt` lists what a patch would leave out.
+The pinned release is 2.120.145 (2026-12-12). `patches/@abaplint+core+2.120.145.patch` adds the PRs it lacks
+(`patches/abaplint-prs.txt`), applied by the `postinstall` hook with `patch-package`:
+- [#5093](https://github.com/abaplint/abaplint/pull/5093), merged, not released: `APPEND` and `INSERT LINES OF` with
+  `STEP` and `USING KEY`
+- [#5095](https://github.com/abaplint/abaplint/pull/5095), open: `INSERT … INDEX` converts a character-like work
+  area to a numeric row
+
+There are no waiting PRs on the fork. `patches/abaplint-skipped.txt` lists what the patch leaves out.
 
 Released and out of the patch:
 - by 2.120.143: [#5051](https://github.com/abaplint/abaplint/pull/5051) (the alias of the primary key in

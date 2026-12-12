@@ -1,0 +1,215 @@
+diff --git a/node_modules/@abaplint/core/build/abaplint.d.ts b/node_modules/@abaplint/core/build/abaplint.d.ts
+index c7f7264..1f1a47d 100644
+--- a/node_modules/@abaplint/core/build/abaplint.d.ts
++++ b/node_modules/@abaplint/core/build/abaplint.d.ts
+@@ -164,6 +164,8 @@ export declare abstract class AbstractType {
+     abstract toCDS(): string;
+     abstract isGeneric(): boolean;
+     abstract containsVoid(): boolean;
++    /** true if the type is or contains an UnknownType, toABAP( ) throws for it */
++    containsUnknown(): boolean;
+ }
+ 
+ declare type AbstractTypeData = {
+@@ -1945,6 +1947,7 @@ declare class DataReference extends AbstractType {
+     toABAP(): string;
+     isGeneric(): boolean;
+     containsVoid(): boolean;
++    containsUnknown(): boolean;
+     toCDS(): string;
+ }
+ 
+@@ -8079,6 +8082,7 @@ declare class StructureType extends AbstractType {
+     isGeneric(): boolean;
+     toABAP(): string;
+     containsVoid(): boolean;
++    containsUnknown(): boolean;
+     toCDS(): string;
+ }
+ 
+@@ -8307,6 +8311,7 @@ declare class TableType_2 extends AbstractType {
+     toText(level: number): string;
+     isGeneric(): boolean;
+     containsVoid(): boolean;
++    containsUnknown(): boolean;
+     toCDS(): string;
+ }
+ 
+@@ -8688,6 +8693,7 @@ declare class UnknownType extends AbstractType {
+     toABAP(): string;
+     isGeneric(): boolean;
+     containsVoid(): boolean;
++    containsUnknown(): boolean;
+     toCDS(): string;
+ }
+ 
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js
+index 8d9aea7..4647b3e 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js
+@@ -12,8 +12,10 @@ class Append {
+         const fromIndex = (0, combi_1.seq)("FROM", expressions_1.Source);
+         const toIndex = (0, combi_1.seq)("TO", expressions_1.Source);
+         const toTarget = (0, combi_1.seq)("TO", expressions_1.Target);
++        const step = (0, combi_1.ver)(version_1.Release.v757, (0, combi_1.seq)("STEP", expressions_1.Source), { also: combi_1.AlsoIn.OpenABAP });
++        const usingKey = (0, combi_1.seq)("USING KEY", (0, combi_1.altPrio)(expressions_1.SimpleName, expressions_1.Dynamic));
+         const src = (0, combi_1.alt)(expressions_1.SimpleSource4, (0, combi_1.ver)(version_1.Release.v740sp02, expressions_1.Source, { also: combi_1.AlsoIn.OpenABAP }));
+-        return (0, combi_1.seq)("APPEND", (0, combi_1.altPrio)("INITIAL LINE", (0, combi_1.seq)((0, combi_1.optPrio)("LINES OF"), src)), (0, combi_1.optPrio)(fromIndex), (0, combi_1.opt)((0, combi_1.alt)((0, combi_1.seq)(toIndex, toTarget), toTarget)), (0, combi_1.opt)((0, combi_1.altPrio)(assigning, reference)), (0, combi_1.optPrio)("CASTING"), (0, combi_1.optPrio)(sorted));
++        return (0, combi_1.seq)("APPEND", (0, combi_1.altPrio)("INITIAL LINE", (0, combi_1.seq)((0, combi_1.optPrio)("LINES OF"), src)), (0, combi_1.optPrio)(fromIndex), (0, combi_1.opt)((0, combi_1.seq)((0, combi_1.opt)(toIndex), (0, combi_1.opt)(step), (0, combi_1.opt)(usingKey), toTarget)), (0, combi_1.opt)((0, combi_1.altPrio)(assigning, reference)), (0, combi_1.optPrio)("CASTING"), (0, combi_1.optPrio)(sorted));
+     }
+ }
+ exports.Append = Append;
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js
+index d1f5905..7d85715 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js
+@@ -16,8 +16,10 @@ class InsertInternal {
+         const to = (0, combi_1.seq)("TO", expressions_1.Source);
+         const from = (0, combi_1.seq)("FROM", expressions_1.Source);
+         const fromTo = (0, combi_1.opt)((0, combi_1.per)(from, to));
++        const step = (0, combi_1.ver)(version_1.Release.v757, (0, combi_1.seq)("STEP", expressions_1.Source), { also: combi_1.AlsoIn.OpenABAP });
++        const usingKey = (0, combi_1.seq)("USING KEY", (0, combi_1.altPrio)(expressions_1.SimpleName, expressions_1.Dynamic));
+         const foo = (0, combi_1.alt)(intoTable, (0, combi_1.seq)(into, (0, combi_1.opt)((0, combi_1.per)(index, (0, combi_1.alt)(ref, assigning)))), (0, combi_1.per)(index, (0, combi_1.alt)(ref, assigning)));
+-        const lines = (0, combi_1.seq)("LINES OF", target, (0, combi_1.opt)(fromTo));
++        const lines = (0, combi_1.seq)("LINES OF", target, (0, combi_1.opt)(fromTo), (0, combi_1.opt)(step), (0, combi_1.opt)(usingKey));
+         const src = (0, combi_1.alt)(expressions_1.SimpleSource4, (0, combi_1.ver)(version_1.Release.v740sp02, expressions_1.Source, { also: combi_1.AlsoIn.OpenABAP }));
+         const tab = (0, combi_1.seq)("TABLE", expressions_1.Source);
+         const ret = (0, combi_1.seq)("INSERT", (0, combi_1.altPrio)(tab, (0, combi_1.seq)((0, combi_1.altPrio)(initial, lines, src), foo)));
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
+index 51748e0..5e2b4e2 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/append.js
+@@ -166,6 +166,10 @@ class Append {
+         if (to && to.get() instanceof Expressions.Source) {
+             source_1.Source.runSyntax(to, input);
+         }
++        const step = node.findExpressionAfterToken("STEP");
++        if (step && step.get() instanceof Expressions.Source) {
++            source_1.Source.runSyntax(step, input);
++        }
+     }
+     /** the table of the short form without TO, "APPEND itab ASSIGNING <fs>.", the source is a table with header line */
+     shortFormTable(node, input) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
+index 2979465..70d9d00 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
+@@ -130,8 +130,10 @@ class InsertInternal {
+             else if ((sourceType instanceof basic_1.StringType || sourceType instanceof basic_1.CharacterType)
+                 && ((_b = sourceType.getAbstractTypeData()) === null || _b === void 0 ? void 0 : _b.derivedFromConstant) !== true
+                 && (source === null || source === void 0 ? void 0 : source.findDirectExpression(Expressions.Constant)) === undefined
+-                && _type_utils_1.TypeUtils.isNumeric(targetType)) {
+-                // a character-like data object into a table with a numeric row type, no conversion
++                && _type_utils_1.TypeUtils.isNumeric(targetType)
++                && node.findDirectTokenByText("TABLE") !== undefined) {
++                // a character-like data object into a table with a numeric row type, no conversion,
++                // inserting by key only, INTO itab [INDEX idx] converts the work area to the row type
+                 error = true;
+             }
+             else if (sourceType instanceof basic_1.CharacterType
+diff --git a/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js b/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js
+index ff529c6..236ca44 100644
+--- a/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js
++++ b/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js
+@@ -29,6 +29,10 @@ class AbstractType {
+         var _a;
+         return (_a = this.data) === null || _a === void 0 ? void 0 : _a.ddicName;
+     }
++    /** true if the type is or contains an UnknownType, toABAP( ) throws for it */
++    containsUnknown() {
++        return false;
++    }
+ }
+ exports.AbstractType = AbstractType;
+ //# sourceMappingURL=_abstract_type.js.map
+\ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/abap/types/basic/data_reference_type.js b/node_modules/@abaplint/core/build/src/abap/types/basic/data_reference_type.js
+index 3624b2d..523a7af 100644
+--- a/node_modules/@abaplint/core/build/src/abap/types/basic/data_reference_type.js
++++ b/node_modules/@abaplint/core/build/src/abap/types/basic/data_reference_type.js
+@@ -35,6 +35,9 @@ class DataReference extends _abstract_type_1.AbstractType {
+     containsVoid() {
+         return this.type.containsVoid();
+     }
++    containsUnknown() {
++        return this.type.containsUnknown();
++    }
+     toCDS() {
+         return "abap.TODO_REFERENCE";
+     }
+diff --git a/node_modules/@abaplint/core/build/src/abap/types/basic/structure_type.js b/node_modules/@abaplint/core/build/src/abap/types/basic/structure_type.js
+index b84e650..212eff9 100644
+--- a/node_modules/@abaplint/core/build/src/abap/types/basic/structure_type.js
++++ b/node_modules/@abaplint/core/build/src/abap/types/basic/structure_type.js
+@@ -52,6 +52,9 @@ class StructureType extends _abstract_type_1.AbstractType {
+     containsVoid() {
+         return this.getComponents().some(c => { return c.type.containsVoid(); });
+     }
++    containsUnknown() {
++        return this.getComponents().some(c => { return c.type.containsUnknown(); });
++    }
+     toCDS() {
+         return "abap.TODO_STRUCTURE";
+     }
+diff --git a/node_modules/@abaplint/core/build/src/abap/types/basic/table_type.js b/node_modules/@abaplint/core/build/src/abap/types/basic/table_type.js
+index 1eb5fb9..751cd57 100644
+--- a/node_modules/@abaplint/core/build/src/abap/types/basic/table_type.js
++++ b/node_modules/@abaplint/core/build/src/abap/types/basic/table_type.js
+@@ -68,6 +68,9 @@ class TableType extends _abstract_type_1.AbstractType {
+     containsVoid() {
+         return this.rowType.containsVoid();
+     }
++    containsUnknown() {
++        return this.rowType.containsUnknown();
++    }
+     toCDS() {
+         return "abap.TODO_TABLE";
+     }
+diff --git a/node_modules/@abaplint/core/build/src/abap/types/basic/unknown_type.js b/node_modules/@abaplint/core/build/src/abap/types/basic/unknown_type.js
+index b94bb98..a334264 100644
+--- a/node_modules/@abaplint/core/build/src/abap/types/basic/unknown_type.js
++++ b/node_modules/@abaplint/core/build/src/abap/types/basic/unknown_type.js
+@@ -22,6 +22,9 @@ class UnknownType extends _abstract_type_1.AbstractType {
+     containsVoid() {
+         return false;
+     }
++    containsUnknown() {
++        return true;
++    }
+     toCDS() {
+         return "abap.TODO_UNKNOWN";
+     }
+diff --git a/node_modules/@abaplint/core/build/src/rules/prefer_inline.js b/node_modules/@abaplint/core/build/src/rules/prefer_inline.js
+index be2b768..f24ae73 100644
+--- a/node_modules/@abaplint/core/build/src/rules/prefer_inline.js
++++ b/node_modules/@abaplint/core/build/src/rules/prefer_inline.js
+@@ -45,6 +45,10 @@ const _typed_identifier_1 = require("../abap/types/_typed_identifier");
+ const _scope_type_1 = require("../abap/5_syntax/_scope_type");
+ const _reference_1 = require("../abap/5_syntax/_reference");
+ const edit_helper_1 = require("../edit_helper");
++const Expressions = __importStar(require("../abap/2_statements/expressions"));
++const constant_1 = require("../abap/5_syntax/expressions/constant");
++const basic_1 = require("../abap/types/basic");
++const _procedure_analysis_1 = require("./_procedure_analysis");
+ class PreferInlineConf extends _basic_rule_config_1.BasicRuleConfig {
+ }
+ exports.PreferInlineConf = PreferInlineConf;
+@@ -162,6 +166,18 @@ DATA(percentage) = CONV decfloat34( comment_number / abs_statement_number ) * 10
+                 || ((_b = writeStatement === null || writeStatement === void 0 ? void 0 : writeStatement.concatTokens()) === null || _b === void 0 ? void 0 : _b.includes(" #("))) {
+                 continue;
+             }
++            if (statementType instanceof Statements.Move) {
++                const source = writeStatement.findDirectExpression(Expressions.Source);
++                if ((source === null || source === void 0 ? void 0 : source.getChildren().length) === 1) {
++                    const constant = source.findDirectExpression(Expressions.Constant);
++                    if (constant && !(0, _procedure_analysis_1.identicalTypes)(constant_1.Constant.runSyntax(constant), identifier.getType())) {
++                        continue;
++                    }
++                    else if (source.findDirectExpression(Expressions.StringTemplate) && !(identifier.getType() instanceof basic_1.StringType)) {
++                        continue;
++                    }
++                }
++            }
+             const statement = edit_helper_1.EditHelper.findStatement(identifier.getToken(), file);
+             const concat = statement === null || statement === void 0 ? void 0 : statement.concatTokens().toUpperCase();
+             if (concat === null || concat === void 0 ? void 0 : concat.includes("BEGIN OF")) {
