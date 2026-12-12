@@ -396,7 +396,7 @@ and the ABAP compiler.
    an expression the generic-path test does not build. Not compiled yet (`itabRead` in
    `test/cells/tables.ts`).
    `MODIFY` and `DELETE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "MODIFY",
-   "DELETE" and "The WHERE condition") with their 248 cells in `itab_change.tsv`: `MODIFY` by `INDEX`, by the key and
+   "DELETE" and "The WHERE condition") with their 256 cells in `itab_change.tsv`: `MODIFY` by `INDEX`, by the key and
    by `WHERE`, with and without `TRANSPORTING`, a change of a key component; `DELETE` by `INDEX`, by the key, of an
    interval with `FROM`, `TO` and `STEP`, by `WHERE` and `ADJACENT DUPLICATES`; conversions and their errors, also in an
    empty table (added 2026-12-12), `sy-subrc` and `sy-tabix`; run on the generic path (`runtime/go/abap/table_change.go`), every valid cell passing but the three

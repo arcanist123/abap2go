@@ -221,6 +221,14 @@ MODIFY t INDEX 1 FROM 'x'.	ti	<5>			DUMP:CONVT_NO_NUMBER
 MODIFY t INDEX 0 FROM 'x'.	ti	<>			DUMP:TABLE_INVALID_INDEX
 DELETE t INDEX 'x'.	ti	<>			DUMP:CONVT_NO_NUMBER
 DELETE t FROM 'x'.	ti	<>			DUMP:CONVT_NO_NUMBER
+DELETE t INDEX 'x'.	ti	<5>			DUMP:CONVT_NO_NUMBER
+DELETE t FROM 'x'.	ti	<5 6>			DUMP:CONVT_NO_NUMBER
+DELETE t TO 'x'.	ti	<>			DUMP:CONVT_NO_NUMBER
+DELETE t TO 'x'.	ti	<5 6>			DUMP:CONVT_NO_NUMBER
+DELETE t FROM 2 TO 'x'.	ti	<>			DUMP:CONVT_NO_NUMBER
+MODIFY t INDEX 'x' FROM 1.	ti	<>			DUMP:CONVT_NO_NUMBER
+MODIFY t INDEX 'x' FROM 1.	ti	<5>			DUMP:CONVT_NO_NUMBER
+MODIFY t INDEX 'x' FROM 'y'.	ti	<>			DUMP:CONVT_NO_NUMBER
 DELETE t WHERE table_line = 2.	tid	<>			<> sy-subrc=4 sy-tabix=99
 DELETE t WHERE 2 = table_line.	ti	<1 2 3>			SYNTAX
 DELETE t WHERE s-a = 1.	tnest	<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}>			<{[b  ] {2 [y ]}}> sy-subrc=0 sy-tabix=99
