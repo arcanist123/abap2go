@@ -118,3 +118,23 @@ None of them allocates. On the generic path, `abap.Calculate` of `2.00 * 2.00` w
 338 ns and 6, which are those of the expression tree. Where the time still goes: an inexact quotient divides in
 hardware several times (the quotient to 32 digits, then the rounding), and the move into the result field rounds to
 its decimals once more. `i = i + 1` takes about 2 ns for comparison.
+
+## Integer calculations (2026-12-12)
+
+A text or `p` result field makes the calculation type `p` even where every operand is an integer: in
+`c10 = sy-index MOD 1000` only the target asks for `p`. There the compiler calculates in `int64` instead
+(`integer_calculation` in `zabap2g_emit.clas.abap`) and moves the result with `abap.ResultIntPC`, `ResultIntPN`,
+`ResultIntPString` or `ResultIntPP`, which give what the `p` result cells give for that integer, and write `c`, `n` and
+`string` directly where it fits. The conditions make the value the same as in `p`, and so the result:
+
+- every operand an `i`, `b` or `s` (with its type at build time) or a length (`strlen( )`, `lines( )`, ...);
+- only `+`, `-`, `*`, `DIV`, `MOD`, `- x`, `abs`, `sign`, `ceil`, `floor`, `trunc`, `frac`, `nmax` and `nmin`: no
+  `/`, whose interim results keep decimals, and no `ipow( )`, whose negative exponents give them;
+- the bounds of the exactness proof above give at most 18 digits and no decimals, so no interim result can leave
+  `int64`;
+- no `*` for a `string`: a product has a scale (`7 * 3` is `21.0`), which only a `string` shows.
+
+`TestIntegerCalculationMatchesP` (`int_text_test.go`) compares both routes for every operation and result field type,
+exceptions included. In the Go benchmarks, `c10 = i MOD 1000` takes 41 ns and one allocation instead of 607 ns and 14.
+The conversion of an integer into `c`, `n` and `string` (`abap.ConvIntC` and the others) writes the digits the same way,
+36 ns instead of 316 ns.
