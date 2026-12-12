@@ -1200,8 +1200,7 @@ export const itabInsert: Table = {
 /**
  * The cells of itab_collect.tsv: the statement (t the table, w the work area), the type of t and its value, the type of
  * w and its value (empty where the statement has none), the expected result: t afterwards, then sy-subrc and sy-tabix,
- * both 99 before the statement. A row type named in the statement (VALUE r( … )) is the one the file declares. Not in
- * GROUPS yet: the compiler does not compile COLLECT (step 4 of milestone 2); it joins the structures group when it does.
+ * both 99 before the statement. A row type named in the statement (VALUE r( … )) is the one the file declares.
  */
 const ITAB_COLLECT_TYPES = cellFileTypes("itab_collect.tsv");
 export const itabCollect: Table = {
@@ -1210,6 +1209,9 @@ export const itabCollect: Table = {
   cell([statement, typeT, valueT, typeW, valueW], want, n): Cell {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    if (statement.startsWith("COLLECT VALUE ")) {
+      return { notRun: "VALUE of a structure, which comes with the constructor expressions (step 9 of milestone 2)" };
     }
     const types = new CellTypes(ITAB_COLLECT_TYPES, n);
     const t = `t_${n}`;
@@ -1627,6 +1629,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "structure_operand.tsv": structureOperand,
     "itab_types.tsv": itabTypes,
     "itab_insert.tsv": itabInsert,
+    "itab_collect.tsv": itabCollect,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1635,10 +1638,10 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_collect.tsv,
- * itab_read.tsv, itab_change.tsv, itab_loop.tsv, itab_sort.tsv and itab_functions.tsv wait for the compiler to
- * compile their statements and functions (itabCollect, itabRead, itabChange, itabLoop, itabSort, itabFunctions).
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_read.tsv,
+ * itab_change.tsv, itab_loop.tsv, itab_sort.tsv and itab_functions.tsv wait for the compiler to compile their
+ * statements and functions (itabRead, itabChange, itabLoop, itabSort, itabFunctions).
  */
 export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_change.tsv",
-  "itab_collect.tsv", "itab_functions.tsv", "itab_loop.tsv", "itab_read.tsv", "itab_sort.tsv"];
+  "itab_functions.tsv", "itab_loop.tsv", "itab_read.tsv", "itab_sort.tsv"];
 

@@ -1086,6 +1086,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! COLLECT wa INTO itab (kind collect), wa a work area or an expression (docs/spec/table_statements.md,
+    "! "COLLECT").
+    CLASS-METHODS collect_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
     "! A line number of a table statement at node, a Source (INDEX n, FROM a, TO b, STEP c of LINES OF): an operand
     "! of type i or an arithmetic expression calculated as i, appended to the arguments of row with kind as its kind;
     "! false with the findings at the statement when it is not compiled.
@@ -2404,6 +2413,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `InsertInternal`.
         row_statement( EXPORTING dump = dump node = node list = list kind = `insert`
                        CHANGING ir = ir context = context ).
+      WHEN `Collect`.
+        collect_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `ReadTable`.
         read_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Split`.
@@ -5855,6 +5866,38 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF failed = abap_true.
+      RETURN.
+    ENDIF.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD collect_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA row_node TYPE i.
+    DATA table_node TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA table_source TYPE zabap2g_ir=>ty_source.
+
+    IF shape( dump = dump node = node ) <> `COLLECT _ INTO _ .`.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |{ text }: only COLLECT wa INTO itab is compiled yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    READ TABLE children INTO row_node INDEX 2.
+    READ TABLE children INTO table_node INDEX 4.
+    statement-kind = `collect`.
+    statement-variable = table_operand( EXPORTING dump = dump statement = node node = table_node
+                                        CHANGING ir = ir context = context ).
+    IF statement-variable = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO table_source INDEX statement-variable.
+    IF row_value( EXPORTING dump = dump statement = node node = row_node table = table_source-table
+                  CHANGING ir = ir context = context row = statement ) = abap_false.
       RETURN.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).

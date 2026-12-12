@@ -3,10 +3,7 @@ package abap
 // COLLECT on the generic path (docs/spec/table_statements.md, "COLLECT"): a row put into a table, or its numeric
 // components added to those of the first row of the same primary key.
 
-import (
-	"math"
-	"slices"
-)
+import "slices"
 
 // TableCollect is COLLECT row INTO t: row, a value of the row type, which t copies where it takes it. Where t holds a
 // row of the same primary key, the first one in the order of the table (the only one of a unique key), the components
@@ -98,53 +95,26 @@ func collectPaths(row Type, key [][]int) [][]int {
 // around its range (two's complement, i 2147483647 + 1 gives -2147483648, b 200 + 56 gives 0), f, decfloat16 and
 // decfloat34 with the infinity of the sum's sign, and p with a, unchanged.
 func collectAdd(t Type, a, b any) (any, error) {
+	var s any
+	var ok bool
 	switch t.Kind {
 	case KindI:
-		s := int64(a.(int32)) + int64(b.(int32))
-		if s != int64(int32(s)) {
-			return int32(s), errArithmeticOverflow
-		}
-		return int32(s), nil
+		s, ok = sumI(a.(int32), b.(int32))
 	case KindInt8:
-		x, y := a.(int64), b.(int64)
-		s := x + y
-		if (x >= 0) == (y >= 0) && (s >= 0) != (x >= 0) {
-			return s, errArithmeticOverflow
-		}
-		return s, nil
+		s, ok = sumInt8(a.(int64), b.(int64))
 	case KindB:
-		s := uint16(a.(uint8)) + uint16(b.(uint8))
-		if s > math.MaxUint8 {
-			return uint8(s), errArithmeticOverflow
-		}
-		return uint8(s), nil
+		s, ok = sumB(a.(uint8), b.(uint8))
 	case KindS:
-		s := int32(a.(int16)) + int32(b.(int16))
-		if s != int32(int16(s)) {
-			return int16(s), errArithmeticOverflow
-		}
-		return int16(s), nil
+		s, ok = sumS(a.(int16), b.(int16))
 	case KindF:
-		x, y := a.(float64), b.(float64)
-		s := x + y
-		if math.IsInf(s, 0) && !math.IsInf(x, 0) && !math.IsInf(y, 0) {
-			return s, errArithmeticOverflow
-		}
-		return s, nil
+		s, ok = sumF(a.(float64), b.(float64))
 	case KindDecfloat16, KindDecfloat34:
-		s, err := Calculate(Binary(OpAdd, Operand(t, a), Operand(t, b)), t)
-		if err != nil {
-			if a.(Decfloat).decimal().neg {
-				return DecfloatNegInf, errArithmeticOverflow
-			}
-			return DecfloatInf, errArithmeticOverflow
-		}
-		return s, nil
+		s, ok = sumDecfloat(t, a.(Decfloat), b.(Decfloat))
+	default: // p
+		s, ok = sumP(t, a.(Packed), b.(Packed))
 	}
-	// p
-	s, err := Calculate(Binary(OpAdd, Operand(t, a), Operand(t, b)), t)
-	if err != nil {
-		return a, errArithmeticOverflow
+	if !ok {
+		return s, errArithmeticOverflow
 	}
 	return s, nil
 }

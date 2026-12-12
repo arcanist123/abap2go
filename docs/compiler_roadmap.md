@@ -386,7 +386,7 @@ and the ABAP compiler.
    cells in `itab_collect.tsv`: every kind and key, the first row of a key, sums in every numeric type, the overflow
    and what the row holds after it, `sy-subrc` and `sy-tabix`; run on the generic path
    (`runtime/go/abap/table_collect.go`), every valid cell but the two with a constructor expression as the work area
-   passing. Not compiled yet (`itabCollect` in `test/cells/tables.ts`).
+   passing. Compiled 2026-12-12, see below.
    `READ TABLE` (2026-12-11): specified ([spec/table_statements.md](spec/table_statements.md), "READ TABLE") with its
    244 cells in `itab_read.tsv`: `INDEX`, `FROM wa`, `WITH TABLE KEY`, `WITH KEY` with and without `BINARY SEARCH` on
    every kind and key, operands converted to their components, the search of a sorted table by a part of its key and
@@ -451,7 +451,16 @@ and the ABAP compiler.
    eight valid cells are not run until abaplint takes them: six with `STEP` in `LINES OF`, which it does not parse
    (arcanist123/abaplint#119), and two with a work area of another type than the row in `INSERT … INDEX`, which its
    syntax check refuses (arcanist123/abaplint#120).
-   Next: `COLLECT` (`itab_collect.tsv`).
+   `COLLECT` compiled (2026-12-12): `COLLECT wa INTO itab` into standard tables with an empty key, the default key
+   and an explicit one, sorted and hashed tables, a work area of the row type or an expression moved into a new row
+   first, as for `APPEND`. The row of the same key is found by the order of the primary key (`abap.CollectRow`, a
+   standard table searched from its first row, a sorted one by a binary search) or by the hash of a hashed table
+   (`abap.CollectHashed`); a function the compiler writes per statement adds the components outside the key one after
+   the other, each by the function of its type (`abap.CollectI` to `abap.CollectDecfloat`,
+   `runtime/go/abap/typed_collect.go`), whose sums and overflows the generic path shares. 77 cells of
+   `itab_collect.tsv` run end to end, all passing; besides the seven syntax errors, the cell with `VALUE r( … )` as the
+   work area is not run until the constructor expressions are compiled (step 9).
+   Next: `READ TABLE` (`itab_read.tsv`).
    Left by step 3 for this step:
    - [x] the 12 cells of `move_corresponding.tsv` whose table types were not compiled (2026-12-12)
    - [x] comparisons of structures with table components, with the comparison of tables (2026-12-12, the cells of
