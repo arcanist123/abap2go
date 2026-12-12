@@ -1106,6 +1106,23 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 type      TYPE string
       RETURNING VALUE(go) TYPE string.
 
+    "! The Go function literal that gives the key of a row of Go type type, by the primary key of the table at row table
+    "! of the tables, as a Go value equal exactly where the keys are, as hashT does for a hashed table: the value of the
+    "! one component, or an anonymous struct of them (the COLLECT index of a standard table).
+    CLASS-METHODS key_value
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                type      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go type of the key component leaf of a hashed key or a COLLECT index, and its value in the row that the Go
+    "! pointer row points at: a decfloat by its value, as DecfloatKey gives it.
+    CLASS-METHODS key_part
+      IMPORTING leaf  TYPE zabap2g_ir=>ty_leaf
+                row   TYPE string
+      CHANGING  field TYPE string
+                value TYPE string.
+
     "! The Go comparison of two values a and b of one elementary type, as a key orders them: negative, 0 or positive.
     CLASS-METHODS order_of
       IMPORTING leaf      TYPE zabap2g_ir=>ty_leaf
@@ -1563,6 +1580,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA size TYPE string.
     DATA path TYPE string.
     DATA order TYPE string.
+    DATA key TYPE string.
+    DATA key_parts TYPE zabap2g_ir=>ty_leaves.
     DATA line TYPE string.
     DATA lines_of TYPE abap_bool.
     DATA convert TYPE abap_bool.
@@ -1682,8 +1701,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
         WHEN `sorted`.
           line = |session.Sy.Tabix = abap.CollectRow({ go }, { row }, { compare }, true, { value })|.
         WHEN OTHERS.
-          order = key_order( ir = ir table = source-table type = type ).
-          line = |session.Sy.Tabix = abap.CollectRow({ go }, { row }, { order }, false, { value })|.
+          key_parts = key_leaves( ir = ir table = source-table ).
+          IF key_parts IS INITIAL.
+            line = |session.Sy.Tabix = abap.CollectRow({ go }, { row }, nil, false, { value })|.
+          ELSE.
+            " found by the COLLECT index of the table (abap.CollectStandard), which needs the key as a Go value
+            key = key_value( ir = ir table = source-table type = type ).
+            line = |session.Sy.Tabix = abap.CollectStandard({ go }, { row }, { key }, { value })|.
+          ENDIF.
       ENDCASE.
       APPEND line TO statement_lines.
       line = `session.Sy.Subrc = 0`.
@@ -7211,16 +7236,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       position = 0.
       LOOP AT leaves INTO leaf.
         position = position + 1.
-        CLEAR source.
-        source-type = leaf-type.
-        source-length = leaf-length.
-        source-decimals = leaf-decimals.
-        x = key_access( row = `r` path = leaf-name ).
-        field = go_type( source ).
-        IF leaf-type = `decfloat16` OR leaf-type = `decfloat34`.
-          x = |abap.DecfloatKey({ x })|.
-          field = `string`.
-        ENDIF.
+        key_part( EXPORTING leaf = leaf row = `r` CHANGING field = field value = x ).
         IF count = 1.
           key_type = field.
           fields = x.
@@ -7326,6 +7342,54 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |{ go }if r := { x }; r != 0 \{ return r \}; |.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD key_value.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA field TYPE string.
+    DATA value TYPE string.
+    DATA key_type TYPE string.
+    DATA fields TYPE string.
+    DATA count TYPE i.
+    DATA position TYPE i.
+
+    leaves = key_leaves( ir = ir table = table ).
+    count = lines( leaves ).
+    LOOP AT leaves INTO leaf.
+      position = position + 1.
+      key_part( EXPORTING leaf = leaf row = `r` CHANGING field = field value = value ).
+      IF count = 1.
+        key_type = field.
+        fields = value.
+      ELSE.
+        IF position > 1.
+          key_type = key_type && `; `.
+          fields = fields && `, `.
+        ENDIF.
+        key_type = |{ key_type }K{ position } { field }|.
+        fields = |{ fields }K{ position }: { value }|.
+      ENDIF.
+    ENDLOOP.
+    IF count > 1.
+      key_type = |struct \{ { key_type } \}|.
+      fields = |{ key_type }\{{ fields }\}|.
+    ENDIF.
+    go = |func(r *{ type }) { key_type } \{ return { fields } \}|.
+  ENDMETHOD.
+
+  METHOD key_part.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    source-type = leaf-type.
+    source-length = leaf-length.
+    source-decimals = leaf-decimals.
+    value = key_access( row = row path = leaf-name ).
+    field = go_type( source ).
+    IF leaf-type = `decfloat16` OR leaf-type = `decfloat34`.
+      value = |abap.DecfloatKey({ value })|.
+      field = `string`.
+    ENDIF.
   ENDMETHOD.
 
   METHOD collect_add.

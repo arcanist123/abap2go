@@ -22,8 +22,9 @@ import (
 // the table. The others hold their rows in slots that never move, with the same methods; compiled code reaches the
 // rows only through the methods (docs/spec/storage.md, "The compiled form").
 type TableOf[R any] struct {
-	rows []R
-	copy func(R) R // the copy of a row that holds tables, nil where a Go assignment copies a row
+	rows    []R
+	copy    func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
+	collect collectIndex[R] // see collectIndex
 }
 
 // NewTableOf is an empty table of rows next to each other; copy makes a row that holds tables a copy that shares
@@ -45,7 +46,10 @@ func (t *TableOf[R]) Lines() int32 { return int32(len(t.rows)) }
 func (t *TableOf[R]) At(i int) R { return t.rows[i-1] }
 
 // Append is APPEND row TO t, for a standard table: row as the last row.
-func (t *TableOf[R]) Append(row R) { t.rows = append(t.rows, t.copyRow(row)) }
+func (t *TableOf[R]) Append(row R) {
+	t.collect.drop()
+	t.rows = append(t.rows, t.copyRow(row))
+}
 
 // Insert is INSERT row INTO TABLE t, for a sorted table whose key compare orders: row where its key belongs, in front
 // of the rows with the same key. With a unique key and a row of the same key in t nothing is inserted. It returns
@@ -55,6 +59,7 @@ func (t *TableOf[R]) Insert(row R, unique bool, compare func(a, b *R) int) int32
 	if unique && at < len(t.rows) && compare(&t.rows[at], &row) == 0 {
 		return 4
 	}
+	t.collect.drop()
 	t.rows = slices.Insert(t.rows, at, t.copyRow(row))
 	return 0
 }
@@ -92,6 +97,7 @@ func (t *TableOf[R]) Modify(row R, n int32) (int32, error) {
 	if int64(n) > int64(len(t.rows)) {
 		return 4, nil
 	}
+	t.collect.drop()
 	t.rows[n-1] = t.copyRow(row)
 	return 0, nil
 }
@@ -105,15 +111,25 @@ func (t *TableOf[R]) Delete(n int32) (int32, error) {
 	if int64(n) > int64(len(t.rows)) {
 		return 4, nil
 	}
+	t.collect.drop()
 	t.rows = slices.Delete(t.rows, int(n-1), int(n))
 	return 0, nil
 }
 
 // Clear is CLEAR and FREE of a table: every row deleted, the table kept.
-func (t *TableOf[R]) Clear() { t.rows = nil }
+func (t *TableOf[R]) Clear() {
+	t.collect.drop()
+	t.rows = nil
+}
 
 // insertAt puts row in front of row i, counting from 0.
-func (t *TableOf[R]) insertAt(i int32, row R) { t.rows = slices.Insert(t.rows, int(i), row) }
+func (t *TableOf[R]) insertAt(i int32, row R) {
+	t.collect.drop()
+	t.rows = slices.Insert(t.rows, int(i), row)
+}
+
+// collecting is the COLLECT index of t.
+func (t *TableOf[R]) collecting() *collectIndex[R] { return &t.collect }
 
 // lowerBound is the position of the first row of t whose key is not smaller than that of key, Lines() where there
 // is none.
@@ -139,6 +155,7 @@ func MoveTableOf[R any](dst, src *TableOf[R]) {
 	if dst == src {
 		return
 	}
+	dst.collect.drop()
 	dst.rows = append(dst.rows[:0:0], src.rows...)
 	if dst.copy != nil {
 		for k := range dst.rows {
@@ -227,6 +244,7 @@ func MoveRows[R any](dst, src Tab[R], keeping bool, compare func(a, b *R) int, u
 // t held. A unique key that would hold a duplicate, among the rows or with a row of t, gives ITAB_DUPLICATE_KEY, and
 // nothing is inserted.
 func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique bool) error {
+	t.collect.drop()
 	if compare == nil {
 		t.rows = append(t.rows, rows...)
 		return nil
@@ -282,8 +300,9 @@ func (t *TableOf[R]) values() []any {
 	return values
 }
 
-// check: nothing to check of the rows of a table without row cells; their values are checked on their generic form.
-func (t *TableOf[R]) check() error { return nil }
+// check reports a COLLECT index that does not match the rows; the values of the rows are checked on their generic
+// form.
+func (t *TableOf[R]) check() error { return checkCollect(t) }
 
 // CheckTyped reports a table of compiled code whose rows break an invariant of its storage, and storage that two of
 // the values share: a table reached twice. The values of the rows are checked by CheckValue on their generic form.

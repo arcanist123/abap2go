@@ -13,6 +13,7 @@ var (
 	table4 = abap.StandardTable(struct1)
 	table5 = abap.StandardTableKey(abap.TypeI, "table_line")
 	table6 = abap.StandardTable(abap.TypeInt8)
+	table7 = abap.StandardTableKey(struct2, "k", "s-d")
 	zeroS1 = s1{
 		F_p: abap.Initial(abap.TypeP(8, 2)).(abap.Packed),
 		F_d: abap.Initial(abap.TypeDecfloat34).(abap.Decfloat),
@@ -53,6 +54,8 @@ type t4 = abap.TableOf[s1]
 type t5 = abap.TableOf[int32]
 
 type t6 = abap.TableOf[int64]
+
+type t7 = abap.TableOf[s2]
 
 func initS1() s1 {
 	v := zeroS1
@@ -128,6 +131,14 @@ func copyT6(t *t6) *t6 {
 	return abap.CopyTableOf(t)
 }
 
+func newT7() *t7 {
+	return abap.NewTableOf[s2](nil)
+}
+
+func copyT7(t *t7) *t7 {
+	return abap.CopyTableOf(t)
+}
+
 func moveS1(dst *s1, src s1) {
 	*dst = src
 }
@@ -164,8 +175,10 @@ func main() {
 		_ = v_l
 		v_m := newT6()
 		_ = v_m
+		v_t2 := newT7()
+		_ = v_t2
 		func() {
-			session.Sy.Tabix = abap.CollectRow(v_t, v_w, func(a, b *s2) int { return abap.Order(a.F_k, b.F_k) }, false, func(dst, src *s2) { abap.CollectI(&dst.F_n, src.F_n); abap.CollectP(&dst.F_s.F_p, src.F_s.F_p, abap.TypeP(8, 2)); abap.CollectDecfloat(&dst.F_s.F_d, src.F_s.F_d, abap.TypeDecfloat34); abap.CollectF(&dst.F_f, src.F_f) })
+			session.Sy.Tabix = abap.CollectStandard(v_t, v_w, func(r *s2) string { return r.F_k }, func(dst, src *s2) { abap.CollectI(&dst.F_n, src.F_n); abap.CollectP(&dst.F_s.F_p, src.F_s.F_p, abap.TypeP(8, 2)); abap.CollectDecfloat(&dst.F_s.F_d, src.F_s.F_d, abap.TypeDecfloat34); abap.CollectF(&dst.F_f, src.F_f) })
 			session.Sy.Subrc = 0
 			session.Sy.Tabix = abap.CollectRow(v_u, v_w, keyT2, true, func(dst, src *s2) { abap.CollectI(&dst.F_n, src.F_n); abap.CollectP(&dst.F_s.F_p, src.F_s.F_p, abap.TypeP(8, 2)); abap.CollectDecfloat(&dst.F_s.F_d, src.F_s.F_d, abap.TypeDecfloat34); abap.CollectF(&dst.F_f, src.F_f) })
 			session.Sy.Subrc = 0
@@ -174,7 +187,7 @@ func main() {
 			session.Sy.Subrc = 0
 			session.Sy.Tabix = abap.CollectRow(v_e, v_w.F_s, nil, false, func(dst, src *s1) { abap.CollectP(&dst.F_p, src.F_p, abap.TypeP(8, 2)); abap.CollectDecfloat(&dst.F_d, src.F_d, abap.TypeDecfloat34) })
 			session.Sy.Subrc = 0
-			session.Sy.Tabix = abap.CollectRow(v_l, int32(5), func(a, b *int32) int { return abap.Order((*a), (*b)) }, false, func(_, _ *int32) {})
+			session.Sy.Tabix = abap.CollectStandard(v_l, int32(5), func(r *int32) int32 { return (*r) }, func(_, _ *int32) {})
 			session.Sy.Subrc = 0
 			{
 				v__row24 := abap.Initial(abap.TypeInt8).(int64)
@@ -183,6 +196,8 @@ func main() {
 				session.Sy.Tabix = abap.CollectRow(v_m, v__row24, nil, false, func(dst, src *int64) { abap.CollectInt8(&(*dst), (*src)) })
 				session.Sy.Subrc = 0
 			}
+			session.Sy.Tabix = abap.CollectStandard(v_t2, v_w, func(r *s2) struct { K1 string; K2 string } { return struct { K1 string; K2 string }{K1: r.F_k, K2: abap.DecfloatKey(r.F_s.F_d)} }, func(dst, src *s2) { abap.CollectI(&dst.F_n, src.F_n); abap.CollectP(&dst.F_s.F_p, src.F_s.F_p, abap.TypeP(8, 2)); abap.CollectF(&dst.F_f, src.F_f) })
+			session.Sy.Subrc = 0
 		}()
 		list.End()
 	})

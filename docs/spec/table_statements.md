@@ -129,6 +129,8 @@ numeric components to a row of the same primary key.
   table whose key equals that of `wa`, in a sorted table the first row of that key (a non-unique key may hold more),
   in a hashed table the row of that key. Keys compare as in a `READ TABLE … WITH TABLE KEY`: `a` and `A` are two keys,
   and so are the `string` keys `a` and `a ` (with a trailing blank); a numeric key component compares by its value.
+  Compiled code finds the row of a standard table with a key by an index of its keys instead of a search, which
+  gives the same row ([storage.md](storage.md), *The compiled form*).
 - **Where there is one**, each component outside the key is added to the row's, one after the other in the order of the
   row type, and the row stays where it is. Every component of the key keeps its value; where every component is part
   of the key (`table_line` of an elementary row, or the default key of a table of `i`) the row is not changed at all.
