@@ -708,6 +708,8 @@ func encodeValue(b []byte, t Type, v any) []byte {
 			b = encodeValue(b, c.Type, v.(Struct)[i])
 		}
 		return b
+	case KindRef:
+		return v.(DataRef).appendIdentity(b)
 	case KindDecfloat16, KindDecfloat34:
 		// by value, as the key compares (docs/spec/tables.md, "Keys"): 1.0 and 1.00 are one key, and so are 0 and -0
 		d := v.(Decfloat)

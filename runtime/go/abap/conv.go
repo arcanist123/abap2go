@@ -94,6 +94,10 @@ func boxed[T any](r T, err error) (any, error) {
 // Convert converts v of type src into type dst. The error is an *Exception (catchable) or a *RuntimeError. On an
 // exception the value is nil when the target keeps its value, and otherwise the value it is left with.
 func Convert(src Type, v any, dst Type) (any, error) {
+	if src.Kind == KindRef || dst.Kind == KindRef {
+		// a reference moves only into a reference of a compatible type; any other move is a syntax error
+		return v, nil
+	}
 	if src.Kind == KindStruct || dst.Kind == KindStruct || src.Kind == KindTable || dst.Kind == KindTable {
 		return convertStruct(src, v, dst)
 	}

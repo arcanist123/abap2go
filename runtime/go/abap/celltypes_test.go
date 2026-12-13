@@ -127,6 +127,13 @@ func cellFileValue(t *testing.T, typ Type, text string) any {
 		}
 		return tab
 	}
+	if typ.Kind == KindRef {
+		// a value given before the code holds the initial reference only
+		if text != "initial" {
+			t.Fatalf("reference %q", text)
+		}
+		return DataRef{}
+	}
 	if typ.Kind == KindStruct {
 		items := splitItems(unwrap(text, "{", "}"))
 		if len(items) != len(typ.Struct.Components) {

@@ -15,10 +15,20 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	types := cellFileTypes(t, "reference.tsv")
-	runTable(t, "reference.tsv", 6, 1, func(t *testing.T, cols []string, want string) string {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv"} {
+		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
+	}
+}
+
+// referenceTable runs the cells of a file in the notation of reference.tsv.
+func referenceTable(t *testing.T, file string) {
+	types := cellFileTypes(t, file)
+	runTable(t, file, 6, 1, func(t *testing.T, cols []string, want string) string {
 		if want == "SYNTAX" {
 			panic(notRun("a syntax error with static types"))
+		}
+		if want == "SCOPE" {
+			panic(notRun("refused at build time as out of scope"))
 		}
 		c := &refCell{t: t, types: types, vars: map[string]*refVar{}, fs: map[string]*refFS{}, subrc: 99, tabix: 99}
 		var shown []string
@@ -257,6 +267,16 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 		var err error
 		c.subrc, err = TableDelete(tab, c.integer(toks[3]))
 		return flowNext, err
+	case toks[0] == "MOVE-CORRESPONDING":
+		st, src, err := c.place(toks[1])
+		if err != nil {
+			return flowNext, err
+		}
+		dt, dst, err := c.place(toks[3])
+		if err != nil {
+			return flowNext, err
+		}
+		return flowNext, MoveCorresponding(st, src.Value(), dt, dst.Value(), false, false)
 	case toks[0] == "MODIFY" || toks[0] == "DELETE":
 		return flowNext, c.change(toks)
 	case len(toks) > 2 && toks[1] == "=" || refInlineData.MatchString(toks[0]):
@@ -267,36 +287,39 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 	return flowNext, nil
 }
 
-// place is the data object a token names, with its type: a variable, a field symbol, dref->*, and a component of each
-// (a-b-c, dref->a-b). A field symbol that is not assigned and a reference that is not bound end the program.
+// place is the data object a token names, with its type: a variable, a field symbol, and a component of each (a-b-c),
+// each followed by any number of dereferences ->* and ->a-b (d->*, s-d->*, d->s-d->*). A field symbol that is not
+// assigned and a reference that is not bound end the program.
 func (c *refCell) place(tok string) (Type, DataRef, error) {
 	var typ Type
 	var ref DataRef
-	var comps []string
-	if i := strings.Index(tok, "->"); i >= 0 {
-		v := c.vars[tok[:i]]
-		r := (*v.place).(DataRef)
+	segments := strings.Split(tok, "->")
+	parts := strings.Split(segments[0], "-")
+	if fs := c.fs[parts[0]]; fs != nil {
+		if err := fs.ref.Assigned(); err != nil {
+			return typ, ref, err
+		}
+		typ, ref = fs.typ, fs.ref
+	} else {
+		v := c.vars[parts[0]]
+		if v == nil {
+			c.t.Fatalf("operand %q", tok)
+		}
+		typ, ref = v.typ, RefToVariable(v.place, v.constant)
+	}
+	comps := parts[1:]
+	for _, seg := range segments[1:] {
+		for _, name := range comps {
+			at := typ.Struct.component(name)
+			ref, typ = ref.Component(at), typ.Struct.Components[at].Type
+		}
+		r := ref.Value().(DataRef)
 		if err := r.Deref(); err != nil {
 			return typ, ref, err
 		}
-		typ, ref = *v.typ.Ref, r
-		if rest := tok[i+2:]; rest != "*" {
-			comps = strings.Split(rest, "-")
-		}
-	} else {
-		parts := strings.Split(tok, "-")
-		comps = parts[1:]
-		if fs := c.fs[parts[0]]; fs != nil {
-			if err := fs.ref.Assigned(); err != nil {
-				return typ, ref, err
-			}
-			typ, ref = fs.typ, fs.ref
-		} else {
-			v := c.vars[parts[0]]
-			if v == nil {
-				c.t.Fatalf("operand %q", tok)
-			}
-			typ, ref = v.typ, RefToVariable(v.place, v.constant)
+		typ, ref, comps = *typ.Ref, r, nil
+		if seg != "*" {
+			comps = strings.Split(seg, "-")
 		}
 	}
 	for _, name := range comps {
@@ -335,6 +358,12 @@ func (c *refCell) single(toks []string) (Type, any, int, error) {
 	}
 	if n, err := strconv.Atoi(tok); err == nil {
 		return TypeI, int32(n), 1, nil
+	}
+	switch tok {
+	case "sy-subrc":
+		return TypeI, c.subrc, 1, nil
+	case "sy-tabix":
+		return TypeI, c.tabix, 1, nil
 	}
 	typ, ref, err := c.place(tok)
 	if err != nil {
@@ -509,8 +538,16 @@ func (c *refCell) holds(toks []string) (bool, error) {
 		if fs := c.fs[toks[0]]; fs != nil {
 			ok = fs.ref.Bound()
 		} else {
-			r := (*c.vars[toks[0]].place).(DataRef)
-			ok = map[string]bool{"BOUND": r.Bound(), "INITIAL": r.IsInitial()}[what]
+			typ, place, err := c.place(toks[0])
+			if err != nil {
+				return false, err
+			}
+			if typ.Kind == KindRef {
+				r := place.Value().(DataRef)
+				ok = map[string]bool{"BOUND": r.Bound(), "INITIAL": r.IsInitial()}[what]
+			} else {
+				ok = IsInitial(typ, place.Value())
+			}
 		}
 		return ok != not, nil
 	}
@@ -548,6 +585,10 @@ func (c *refCell) loop(n loopNode) error {
 	var spec LoopSpec
 	if w := indexOf(toks, "WHERE"); w >= 0 {
 		ch := &changeCell{t: c.t, tab: tab, row: row, toks: toks[w+1:]}
+		if wa := c.vars["w"]; wa != nil {
+			// w-comp as an operand, evaluated once as the loop starts
+			ch.wt, ch.wv = wa.typ, copyValue(*wa.place)
+		}
 		if spec.Where, err = ch.condition(); err != nil {
 			return err
 		}
