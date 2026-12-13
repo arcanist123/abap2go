@@ -344,7 +344,7 @@ and the ABAP compiler.
    - [x] a structured component or a group as the source of a move into an elementary field (`c = o-n`, `c = s-g`),
      as a structure variable (`c = s`) is: the characters of its first fragment. Done 2026-12-11, compiled through a
      nested structure too (`c = z-o-g`); `test/ddic_structure.test.ts` runs it with dictionary structures
-4. [ ] **Tables, the primary key**: the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
+4. [x] **Tables, the primary key** (done 2026-12-13): the three kinds with every key form, moves and comparisons of tables, and `APPEND`,
    `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (with `WHERE`, `FROM`, `TO`, `STEP`) and `SORT`
    with their additions, `sy-tabix`, `DESCRIBE TABLE`, `lines( )`, `line_exists( )`, `line_index( )`.
    The form of a compiled table is decided (2026-12-11, [spec/storage.md](spec/storage.md), "The compiled form";
@@ -502,9 +502,8 @@ and the ABAP compiler.
    stays on the stack. 149 cells of `itab_loop.tsv` run end to end, all passing, the four that sort in the body since
    `SORT` is compiled; besides the ten syntax errors, 17 valid cells are not run: twelve with the short forms `DELETE
    itab` and `MODIFY itab FROM wa`, which abap2go refuses as ambiguous
-   ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)) and five with `VALUE` (step 9). Not done yet: slots for a table type whose rows are deleted one by one in a loop
-   (the rule of [spec/storage.md](spec/storage.md), "The compiled form"); it needs the analysis that gives the table
-   types moves connect one form, and it is a rule of speed.
+   ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)) and five with `VALUE` (step 9). Slots for rows
+   deleted one by one in a loop came after `SORT` and the table functions, see below.
    `SORT` compiled (2026-12-13): without `BY` by the primary key, with `BY` by components, components of nested
    structures, `table_line` and subfields, `ASCENDING` and `DESCENDING` behind the table and behind each component,
    `STABLE`, on standard and hashed tables. As decided for the compiled form ([spec/storage.md](spec/storage.md), "The
@@ -528,7 +527,13 @@ and the ABAP compiler.
    [arcanist123/abaplint#126](https://github.com/arcanist123/abaplint/pull/126) in the patch. 178 cells of
    `itab_functions.tsv` run end to end, all passing; besides the 22 syntax errors, the three with `VALUE` are not run
    (step 9).
-   Left in this step: slots for a table type whose rows are deleted one by one in a loop (see `LOOP AT` above).
+   Slots for rows deleted one by one in a loop (2026-12-13, the rule of [spec/storage.md](spec/storage.md), "The
+   compiled form"): a table type gets `abap.SlotTableOf` where a `DELETE` of one row of it, `INDEX` or by the key,
+   stands in the body of a `LOOP AT` over a table of a compatible type, at any depth of the procedure; `DELETE … WHERE`,
+   of an interval and `ADJACENT DUPLICATES` remove their rows in one pass and do not count. Table types that moves and
+   parameters connect are one type of the IR already, as the dump writes equal types once and moves between
+   compatible types of two declarations are not compiled yet, so the mark gives them one form. The cells of
+   `itab_loop.tsv` and `itab_change.tsv` that delete rows in a loop run on slots now, all passing.
    Left by step 3 for this step:
    - [x] the 12 cells of `move_corresponding.tsv` whose table types were not compiled (2026-12-12)
    - [x] comparisons of structures with table components, with the comparison of tables (2026-12-12, the cells of

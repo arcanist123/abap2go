@@ -337,6 +337,16 @@ for (const [name, source, refused] of [
     "LOOP AT h TRANSPORTING NO FIELDS WHERE n BETWEEN 1 AND x.", "DELETE TABLE h FROM w.", "ENDLOOP.",
     "LOOP AT l INTO c STEP c TO x.", "INSERT x INTO l.", "LOOP AT l INTO x.", "CONTINUE.", "ENDLOOP.", "ENDLOOP.",
   ].join("\n"), false],
+  ["rows deleted one by one in a LOOP: slots", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES std TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.", "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.",
+    "DATA t TYPE std.", "DATA u TYPE srt.", "DATA w TYPE ty_row.", "DATA l TYPE STANDARD TABLE OF i WITH EMPTY KEY.",
+    "DATA x TYPE i.",
+    "LOOP AT t INTO w.", "DO 2 TIMES.", "DELETE t INDEX sy-tabix.", "ENDDO.", "ENDLOOP.",
+    "LOOP AT l INTO x.", "DELETE TABLE u FROM w.", "ENDLOOP.",
+    "LOOP AT u INTO w.", "DELETE TABLE u WITH TABLE KEY k = w-k.", "ENDLOOP.",
+    "DELETE l INDEX 1.", "LOOP AT l INTO x.", "DELETE l WHERE table_line = x.", "ENDLOOP.",
+  ].join("\n"), false],
   ["SORT in every form", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_s.", "TYPES a TYPE i.", "TYPES b TYPE c LENGTH 2.", "TYPES END OF ty_s.",
     "TYPES ints TYPE STANDARD TABLE OF i WITH DEFAULT KEY.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.",
