@@ -389,8 +389,8 @@ keeps its invariants:
 - into a component of a secondary key: the index is marked stale, a unique one for the delayed update
 - into a constant: refused
 
-How a refused write ends (a runtime error, or a refusal at build time where the target is known statically) is
-specified with its cells in step 5.
+A refused write through a field symbol or a reference ends the program with `MOVE_TO_LIT_NOTALLOWED_NODATA`
+([references.md](references.md)).
 
 On the generic path the variables whose place is taken are held as `any`; compiled code needs no such variables, as
 its references are typed pointers (*The compiled form*).
@@ -520,7 +520,6 @@ compiled:
   1.00 are one key, and so are 0 and -0
 - the order of rows with an equal sorted key after block operations into a table that already has such rows, for the
   primary and for secondary keys (steps 4 and 7)
-- how a refused write through a field symbol or a reference ends (step 5)
 - which access brings a delayed secondary index up to date (step 7)
 - the byte length of structures with their alignment (step 10)
 

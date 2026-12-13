@@ -1,0 +1,221 @@
+# Field symbols and data references, see docs/spec/references.md. Columns: the code; the type of t, its value; the
+# type of w, its value (both empty where the code has no t or no w); the expected result. Types and values in the
+# notation of itab_types.tsv, a data reference type written &type; the code also has a variable x of type i, initial,
+# and declares its own field symbols (<f>, <g>), data references (d, e), tables (u) and constants (c). It runs with
+# sy-subrc and sy-tabix set to 99.
+# Expected: t= and w= afterwards, x= where the code names x, then each field symbol and data reference the code
+# declares, in the order of their first declaration: a field symbol as the value it points at or unassigned, a data
+# reference as ->value, unbound (not initial, but its data object is gone) or initial; then sy-subrc and sy-tabix
+# behind the code. DUMP:<runtime error> where the program ends; EXC:<class>, and the data objects, for a catchable
+# exception; SYNTAX for code that is a syntax error.
+#type r {k:c3 n:i}
+#type r2 {k:c3 n:i}
+#type rnest {k:c3 s:{a:i b:c2}}
+#type rt {k:c3 t:<std empty i>}
+#type k3 c3
+#type ii i
+#type ti <std empty i>
+#type tis <sorted nonunique:table_line i>
+#type tih <hashed unique:table_line i>
+#type tr <std empty r>
+#type trd <std default r>
+#type tru <sorted unique:k r>
+#type trs <sorted nonunique:k r>
+#type trh <hashed unique:k r>
+#type dri &i
+#type drr &r
+#type tdr <std empty drr>
+#type tdi <std empty dri>
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. <f> = 7.			i	5	w=7 <f>=7 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. w = 8.			i	5	w=8 <f>=8 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i.			i	5	w=5 <f>=unassigned sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. UNASSIGN <f>.			i	5	w=5 <f>=unassigned sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. CLEAR <f>.			i	5	w=0 <f>=0 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. UNASSIGN <f>. w = 6.			i	5	w=6 <f>=unassigned sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. <f> = 1.			i	5	DUMP:GETWA_NOT_ASSIGNED
+FIELD-SYMBOLS <f> TYPE i. x = <f>.			i	5	DUMP:GETWA_NOT_ASSIGNED
+FIELD-SYMBOLS <f> TYPE i. CLEAR <f>.			i	5	DUMP:GETWA_NOT_ASSIGNED
+FIELD-SYMBOLS <f> TYPE i. IF <f> IS ASSIGNED. x = 1. ENDIF. ASSIGN w TO <f>. IF <f> IS ASSIGNED. x = x + 2. ENDIF. IF <f> IS NOT ASSIGNED. x = x + 4. ENDIF.			i	5	w=5 x=2 <f>=5 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. FIELD-SYMBOLS <g> TYPE i. ASSIGN w TO <f>. ASSIGN <f> TO <g>. <g> = 3.			i	5	w=3 <f>=3 <g>=3 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. FIELD-SYMBOLS <g> TYPE i. ASSIGN w TO <f>. ASSIGN <f> TO <g>. UNASSIGN <f>.			i	5	w=5 <f>=unassigned <g>=5 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. FIELD-SYMBOLS <g> TYPE i. ASSIGN w TO <f>. ASSIGN <f> TO <g>. ASSIGN x TO <f>. <f> = 4.			i	5	w=5 x=4 <f>=4 <g>=5 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. FIELD-SYMBOLS <g> TYPE i. ASSIGN <g> TO <f>.			i	5	DUMP:GETWA_NOT_ASSIGNED
+FIELD-SYMBOLS <f> TYPE i. FIELD-SYMBOLS <g> TYPE i. ASSIGN w TO <f>. ASSIGN <g> TO <f>.			i	5	DUMP:GETWA_NOT_ASSIGNED
+ASSIGN w TO FIELD-SYMBOL(<f>). <f> = <f> + 1.			i	5	w=6 <f>=6 sy-subrc=99 sy-tabix=99
+ASSIGN w TO FIELD-SYMBOL(<f>). x = <f> * 2.			i	5	w=5 x=10 <f>=5 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN 3 TO <f>.			i	5	w=5 <f>=3 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN 3 TO <f>. <f> = 4.			i	5	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+CONSTANTS c TYPE i VALUE 2. FIELD-SYMBOLS <f> TYPE i. ASSIGN c TO <f>. w = <f>.			i	5	w=2 <f>=2 sy-subrc=99 sy-tabix=99
+CONSTANTS c TYPE i VALUE 2. FIELD-SYMBOLS <f> TYPE i. ASSIGN c TO <f>. <f> = 4.			i	5	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+CONSTANTS c TYPE i VALUE 2. FIELD-SYMBOLS <f> TYPE i. ASSIGN c TO <f>. CLEAR <f>.			i	5	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>.			k3	[abc]	SYNTAX
+FIELD-SYMBOLS <f> TYPE ii. ASSIGN w TO <f>. <f> = 7.			i	5	w=7 <f>=7 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE k3. ASSIGN w TO <f>. <f> = 'xyz'.			k3	[abc]	w=[xyz] <f>=[xyz] sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. <f> = 'x'.			i	5	EXC:CX_SY_CONVERSION_NO_NUMBER,w=0 <f>=0
+FIELD-SYMBOLS <f> TYPE r. ASSIGN w TO <f>. <f>-n = 9.			r	{[ab ] 1}	w={[ab ] 9} <f>={[ab ] 9} sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w-n TO <f>. <f> = 9.			r	{[ab ] 1}	w={[ab ] 9} <f>=9 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE k3. ASSIGN w-k TO <f>. <f> = 'xyz'.			r	{[ab ] 1}	w={[xyz] 1} <f>=[xyz] sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w-n TO <f>. CLEAR w.			r	{[ab ] 1}	w={[   ] 0} <f>=0 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE r. ASSIGN w TO <f>. CLEAR <f>.			r	{[ab ] 1}	w={[   ] 0} <f>={[   ] 0} sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE r2. ASSIGN w TO <f>. <f>-n = 2.			r	{[ab ] 1}	w={[ab ] 2} <f>={[ab ] 2} sy-subrc=99 sy-tabix=99
+ASSIGN w-s TO FIELD-SYMBOL(<f>). <f>-a = 4.			rnest	{[ab ] {1 [xy]}}	w={[ab ] {4 [xy]}} <f>={4 [xy]} sy-subrc=99 sy-tabix=99
+ASSIGN w TO FIELD-SYMBOL(<f>). <f>-s-b = 'zz'.			rnest	{[ab ] {1 [xy]}}	w={[ab ] {1 [zz]}} <f>={[ab ] {1 [zz]}} sy-subrc=99 sy-tabix=99
+ASSIGN w-s-a TO FIELD-SYMBOL(<f>). w-s-a = 8.			rnest	{[ab ] {1 [xy]}}	w={[ab ] {8 [xy]}} <f>=8 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE ti. ASSIGN t TO <f>. APPEND 4 TO <f>.	ti	<1 2 3>			t=<1 2 3 4> <f>=<1 2 3 4> sy-subrc=99 sy-tabix=4
+FIELD-SYMBOLS <f> TYPE ti. ASSIGN t TO <f>. CLEAR t.	ti	<1 2 3>			t=<> <f>=<> sy-subrc=99 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). LOOP AT <f> INTO x. ENDLOOP.	ti	<1 2 3>			t=<1 2 3> x=3 <f>=<1 2 3> sy-subrc=0 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). DATA u TYPE ti. u = t. APPEND 9 TO u. t = u.	ti	<1 2 3>			t=<1 2 3 9> <f>=<1 2 3 9> sy-subrc=99 sy-tabix=4
+ASSIGN w-t TO FIELD-SYMBOL(<f>). APPEND 4 TO <f>. CLEAR w-k.			rt	{[ab ] <1 2>}	w={[   ] <1 2 4>} <f>=<1 2 4> sy-subrc=99 sy-tabix=3
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f> = <f> * 10. ENDLOOP.	ti	<1 2 3>			t=<10 20 30> <f>=30 sy-subrc=0 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. LOOP AT t ASSIGNING <f>. ENDLOOP.	ti	<>			t=<> <f>=unassigned sy-subrc=4 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. LOOP AT t ASSIGNING <f>. ENDLOOP.	ti	<>	i	5	t=<> w=5 <f>=5 sy-subrc=4 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. LOOP AT t ASSIGNING <f> WHERE table_line > 5. ENDLOOP.	ti	<1 2 3>	i	5	t=<1 2 3> w=5 <f>=5 sy-subrc=4 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. LOOP AT t ASSIGNING <f> WHERE table_line > 1. ENDLOOP.	ti	<1 2 3>	i	5	t=<1 2 3> w=5 <f>=3 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. DELETE t INDEX 3.	ti	<1 2 3>			t=<1 2> <f>=unassigned sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. DELETE t INDEX 1.	ti	<1 2 3>			t=<2 3> <f>=3 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. INSERT 0 INTO t INDEX 1.	ti	<1 2 3>			t=<0 1 2 3> <f>=3 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. SORT t BY table_line DESCENDING. <f> = 30.	ti	<1 2 3>			t=<30 2 1> <f>=30 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. CLEAR t.	ti	<1 2 3>			t=<> <f>=unassigned sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. FREE t.	ti	<1 2 3>			t=<> <f>=unassigned sy-subrc=0 sy-tabix=99
+DATA u TYPE ti. APPEND 7 TO u. LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. t = u.	ti	<1 2 3>			t=<7> <f>=unassigned sy-subrc=0 sy-tabix=1
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. t = t.	ti	<1 2 3>			t=<1 2 3> <f>=3 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. MODIFY t FROM 9 INDEX 3.	ti	<1 2 3>			t=<1 2 9> <f>=9 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. DELETE t WHERE table_line < 3.	ti	<1 2 3>			t=<3> <f>=3 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). ENDLOOP. DELETE t WHERE table_line > 2.	ti	<1 2 3>			t=<1 2> <f>=unassigned sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> = 2. DELETE t INDEX sy-tabix. IF <f> IS ASSIGNED. x = 1. ENDIF. ENDIF. ENDLOOP.	ti	<1 2 3>			t=<1 3> x=0 <f>=3 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> = 3. DELETE t INDEX sy-tabix. ENDIF. ENDLOOP.	ti	<1 2 3>			t=<1 2> <f>=unassigned sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> < 10. INSERT 0 INTO t INDEX 1. ENDIF. <f> = <f> + 10. ENDLOOP.	ti	<1 2 3>			t=<0 0 0 11 12 13> <f>=13 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> < 4. APPEND 9 TO t. ENDIF. <f> = <f> + 100. ENDLOOP.	ti	<1 2 3>			t=<101 102 103 109 109 109> <f>=109 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). LOOP AT t ASSIGNING FIELD-SYMBOL(<g>). <g> = <g> + 1. ENDLOOP. x = x + <f>. ENDLOOP.	ti	<1 2 3>			t=<4 5 6> x=12 <f>=6 <g>=6 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> = 1. SORT t BY table_line DESCENDING. ENDIF. <f> = <f> * 10. ENDLOOP.	ti	<1 2 3>			DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f>-n = <f>-n + 10. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 11} {[b  ] 12} {[c  ] 13}> <f>={[c  ] 13} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f>-k = 'z'. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[z  ] 1} {[z  ] 2} {[z  ] 3}> <f>={[z  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f>-n = <f>-n + 10. ENDLOOP.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 11} {[b  ] 12} {[c  ] 13}> <f>={[c  ] 13} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f>-k = 'z'. ENDLOOP.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f>-k = 'z'. ENDLOOP.	trs	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f>-k = 'z'. ENDLOOP.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f>-n = 0. ENDLOOP.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 0} {[b  ] 0} {[c  ] 0}> <f>={[c  ] 0} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f> = <f>. ENDLOOP.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). CLEAR <f>. ENDLOOP.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). CLEAR <f>-n. ENDLOOP.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 0} {[b  ] 0} {[c  ] 0}> <f>={[c  ] 0} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f> = 0. ENDLOOP.	tis	<1 2 3>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f> = 0. ENDLOOP.	tih	<1 2 3>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). x = x + <f>. ENDLOOP.	tih	<3 1 2>			t=<3 1 2> x=6 <f>=2 sy-subrc=0 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. LOOP AT t ASSIGNING <f>. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+FIELD-SYMBOLS <f> TYPE r. LOOP AT t ASSIGNING <f>. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> <f>={[c  ] 3} sy-subrc=0 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE r2. LOOP AT t ASSIGNING <f>. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> <f>={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) WHERE n = 2. ENDLOOP. <f>-n = 20.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 20} {[c  ] 3}> <f>={[b  ] 20} sy-subrc=0 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. <f>-n = 20.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 20} {[c  ] 3}> <f>={[b  ] 20} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY k = 'c'.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> <f>={[c  ] 3} sy-subrc=0 sy-tabix=3
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH TABLE KEY k = 'b'.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> <f>={[b  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH TABLE KEY k = 'b'. <f>-n = 7.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 7} {[c  ] 3}> <f>={[b  ] 7} sy-subrc=0 sy-tabix=0
+FIELD-SYMBOLS <f> TYPE r. ASSIGN w TO <f>. READ TABLE t ASSIGNING <f> INDEX 9.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[w  ] 9} <f>={[w  ] 9} sy-subrc=4 sy-tabix=0
+FIELD-SYMBOLS <f> TYPE r. ASSIGN w TO <f>. READ TABLE t INDEX 9 ASSIGNING <f> ELSE UNASSIGN.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[w  ] 9} <f>=unassigned sy-subrc=4 sy-tabix=0
+FIELD-SYMBOLS <f> TYPE r. ASSIGN w TO <f>. READ TABLE t WITH KEY k = 'x' ASSIGNING <f> ELSE UNASSIGN.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[w  ] 9} <f>=unassigned sy-subrc=4 sy-tabix=0
+FIELD-SYMBOLS <f> TYPE r. ASSIGN w TO <f>. READ TABLE t INDEX 1 ASSIGNING <f> ELSE UNASSIGN.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[w  ] 9} <f>={[a  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 3. DELETE t INDEX 1. <f>-n = 30.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[b  ] 2} {[c  ] 30}> <f>={[c  ] 30} sy-subrc=0 sy-tabix=3
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. DELETE t INDEX 2. x = <f>-n.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:GETWA_NOT_ASSIGNED
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. DELETE t INDEX 2. <f>-n = 1.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:GETWA_NOT_ASSIGNED
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. DELETE t INDEX 2.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[c  ] 3}> <f>=unassigned sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH TABLE KEY k = 'a'. INSERT w INTO TABLE t. <f>-n = 10.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[d  ] 4}	t=<{[a  ] 10} {[b  ] 2} {[c  ] 3} {[d  ] 4}> w={[d  ] 4} <f>={[a  ] 10} sy-subrc=0 sy-tabix=0
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH TABLE KEY k = 'b'. MODIFY TABLE t FROM w.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[b  ] 7}	t=<{[a  ] 1} {[b  ] 7} {[c  ] 3}> w={[b  ] 7} <f>={[b  ] 7} sy-subrc=0 sy-tabix=0
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH TABLE KEY k = 'b'. DELETE TABLE t FROM w.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[b  ] 7}	t=<{[a  ] 1} {[c  ] 3}> w={[b  ] 7} <f>=unassigned sy-subrc=0 sy-tabix=0
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH TABLE KEY k = 'b'. INSERT w INTO TABLE t.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[a  ] 7}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[a  ] 7} <f>={[b  ] 2} sy-subrc=4 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH TABLE KEY k = 'b'. INSERT w INTO TABLE t. <f>-n = 5.	trs	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[a  ] 7}	t=<{[a  ] 7} {[a  ] 1} {[b  ] 5} {[c  ] 3}> w={[a  ] 7} <f>={[b  ] 5} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'z'.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+FIELD-SYMBOLS <f> TYPE i. READ TABLE t ASSIGNING <f> INDEX 1.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. MODIFY t FROM <f> INDEX 2.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[a  ] 1} {[c  ] 3}> <f>={[a  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. APPEND <f> TO t. <f>-n = 9.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 9} {[b  ] 2} {[c  ] 3} {[a  ] 1}> <f>={[a  ] 9} sy-subrc=0 sy-tabix=4
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. INSERT <f> INTO t INDEX 1. <f>-n = 9.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[a  ] 9} {[b  ] 2} {[c  ] 3}> <f>={[a  ] 9} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. COLLECT w INTO t.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[a  ] 5}	t=<{[a  ] 6} {[b  ] 2} {[c  ] 3}> w={[a  ] 5} <f>={[a  ] 6} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. DELETE ADJACENT DUPLICATES FROM t COMPARING n.	trd	<{[a  ] 1} {[b  ] 1} {[c  ] 3}>			t=<{[a  ] 1} {[c  ] 3}> <f>=unassigned sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. MODIFY t FROM w TRANSPORTING n WHERE n < 3.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 8}	t=<{[a  ] 8} {[b  ] 8} {[c  ] 3}> w={[w  ] 8} <f>={[a  ] 8} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = t. <f>-n = 20.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 20} {[c  ] 3}> <f>={[b  ] 20} sy-subrc=0 sy-tabix=2
+IF 1 = 1. READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. ENDIF. <f> = 9.	ti	<1 2 3>			t=<1 9 3> <f>=9 sy-subrc=0 sy-tabix=2
+DO 1 TIMES. READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 3. ENDDO. <f> = 0.	ti	<1 2 3>			t=<1 2 0> <f>=0 sy-subrc=0 sy-tabix=3
+READ TABLE t INTO DATA(w2) INDEX 2. IF 1 = 1. READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. ENDIF. <f> = w2.	ti	<1 2 3>			t=<2 2 3> <f>=2 sy-subrc=0 sy-tabix=1
+DATA d TYPE REF TO i.			i	5	w=5 d=initial sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. GET REFERENCE OF w INTO d. d->* = 7.			i	5	w=7 d=->7 sy-subrc=99 sy-tabix=99
+GET REFERENCE OF w INTO DATA(d). d->* = 7.			i	5	w=7 d=->7 sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( w ). d->* = d->* + 1.			i	5	w=6 d=->6 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. d = REF #( w ). w = 8.			i	5	w=8 d=->8 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO ii. d = REF #( w ). d->* = 3.			i	5	w=3 d=->3 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. x = d->*.			i	5	DUMP:DATREF_NOT_ASSIGNED
+DATA d TYPE REF TO i. d->* = 1.			i	5	DUMP:DATREF_NOT_ASSIGNED
+DATA d TYPE REF TO i. CLEAR d->*.			i	5	DUMP:DATREF_NOT_ASSIGNED
+DATA d TYPE REF TO i. DATA e TYPE REF TO i. d = REF #( w ). e = d. e->* = 3.			i	5	w=3 d=->3 e=->3 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. DATA e TYPE REF TO i. d = REF #( w ). e = d. CLEAR d.			i	5	w=5 d=initial e=->5 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. d = REF #( w ). CLEAR d->*.			i	5	w=0 d=->0 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. DATA e TYPE REF TO ii. d = REF #( w ). e = d.			i	5	w=5 d=->5 e=->5 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. DATA e TYPE REF TO int8. e = d.			i	5	SYNTAX
+DATA d TYPE REF TO r. DATA e TYPE REF TO r2. e = d.			r	{[ab ] 1}	SYNTAX
+DATA d TYPE REF TO i. d = REF #( w ).			k3	[abc]	SYNTAX
+DATA d TYPE REF TO i. GET REFERENCE OF w INTO d.			k3	[abc]	SYNTAX
+DATA(d) = REF #( w ). d->n = 9.			r	{[ab ] 1}	w={[ab ] 9} d=->{[ab ] 9} sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( w-n ). d->* = 9.			r	{[ab ] 1}	w={[ab ] 9} d=->9 sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( w-s ). d->a = 7.			rnest	{[ab ] {1 [xy]}}	w={[ab ] {7 [xy]}} d=->{7 [xy]} sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( w ). d->s-b = 'zz'. x = d->s-a.			rnest	{[ab ] {1 [xy]}}	w={[ab ] {1 [zz]}} x=1 d=->{[ab ] {1 [zz]}} sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( w ). CLEAR w.			r	{[ab ] 1}	w={[   ] 0} d=->{[   ] 0} sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO r. d->n = 1.			r	{[ab ] 1}	DUMP:DATREF_NOT_ASSIGNED
+DATA d TYPE REF TO i. IF d IS NOT BOUND. x = 1. ENDIF. IF d IS INITIAL. x = x + 2. ENDIF. d = REF #( w ). IF d IS BOUND. x = x + 4. ENDIF. IF d IS NOT INITIAL. x = x + 8. ENDIF.			i	5	w=5 x=15 d=->5 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. DATA e TYPE REF TO i. d = REF #( w ). e = REF #( w ). IF d = e. x = 1. ENDIF.			i	5	w=5 x=1 d=->5 e=->5 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. DATA e TYPE REF TO i. d = REF #( w ). e = REF #( x ). IF d <> e. x = 1. ENDIF.			i	5	w=5 x=1 d=->5 e=->1 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. DATA e TYPE REF TO i. IF d = e. x = 1. ENDIF.			i	5	w=5 x=1 d=initial e=initial sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. DATA e TYPE REF TO i. d = REF #( w ). IF d <> e. x = 1. ENDIF.			i	5	w=5 x=1 d=->5 e=initial sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. DATA e TYPE REF TO ii. d = REF #( w ). e = REF #( w ). IF d = e. x = 1. ENDIF.			i	5	w=5 x=1 d=->5 e=->5 sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( w ). DATA(e) = REF #( w-n ). IF d = e. x = 1. ENDIF.			r	{[ab ] 1}	w={[ab ] 1} x=0 d=->{[ab ] 1} e=->1 sy-subrc=99 sy-tabix=99
+CONSTANTS c TYPE i VALUE 2. DATA d TYPE REF TO i. d = REF #( c ). w = d->*.			i	5	w=2 d=->2 sy-subrc=99 sy-tabix=99
+CONSTANTS c TYPE i VALUE 2. DATA d TYPE REF TO i. d = REF #( c ). d->* = 3.			i	5	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+ASSIGN w TO FIELD-SYMBOL(<f>). DATA(d) = REF #( <f> ). d->* = 4.			i	5	w=4 <f>=4 d=->4 sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( w ). ASSIGN d->* TO FIELD-SYMBOL(<f>). <f> = 4.			i	5	w=4 d=->4 <f>=4 sy-subrc=0 sy-tabix=99
+DATA d TYPE REF TO i. ASSIGN d->* TO FIELD-SYMBOL(<f>).			i	5	w=5 d=initial <f>=unassigned sy-subrc=4 sy-tabix=99
+DATA d TYPE REF TO i. FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. ASSIGN d->* TO <f>.			i	5	w=5 d=initial <f>=5 sy-subrc=4 sy-tabix=99
+DATA d TYPE REF TO i. FIELD-SYMBOLS <f> TYPE i. ASSIGN w TO <f>. ASSIGN d->* TO <f> ELSE UNASSIGN.			i	5	w=5 d=initial <f>=unassigned sy-subrc=4 sy-tabix=99
+DATA d TYPE REF TO r. d = REF #( w ). ASSIGN d->n TO FIELD-SYMBOL(<f>). <f> = 4.			r	{[ab ] 1}	w={[ab ] 4} d=->{[ab ] 4} <f>=4 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO ti. d = REF #( t ). APPEND 4 TO d->*.	ti	<1 2 3>			t=<1 2 3 4> d=-><1 2 3 4> sy-subrc=99 sy-tabix=4
+DATA(d) = REF #( t ). CLEAR t.	ti	<1 2 3>			t=<> d=-><> sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( t ). LOOP AT d->* INTO x. ENDLOOP.	ti	<1 2 3>			t=<1 2 3> x=3 d=-><1 2 3> sy-subrc=0 sy-tabix=99
+DATA(d) = REF #( t ). x = lines( d->* ).	ti	<1 2 3>			t=<1 2 3> x=3 d=-><1 2 3> sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( w-t ). CLEAR w.			rt	{[ab ] <1 2>}	w={[   ] <>} d=-><> sy-subrc=99 sy-tabix=99
+READ TABLE w-t REFERENCE INTO DATA(d) INDEX 1. CLEAR w.			rt	{[ab ] <1 2>}	w={[   ] <>} d=unbound sy-subrc=0 sy-tabix=1
+READ TABLE w-t REFERENCE INTO DATA(d) INDEX 2. d->* = 5.			rt	{[ab ] <1 2>}	w={[ab ] <1 5>} d=->5 sy-subrc=0 sy-tabix=2
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. d->n = 20.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 20} {[c  ] 3}> d=->{[b  ] 20} sy-subrc=0 sy-tabix=2
+DATA d TYPE REF TO r. READ TABLE t REFERENCE INTO d INDEX 9.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> d=initial sy-subrc=4 sy-tabix=0
+DATA d TYPE REF TO r. d = REF #( w ). READ TABLE t REFERENCE INTO d INDEX 9.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[w  ] 9} d=->{[w  ] 9} sy-subrc=4 sy-tabix=0
+DATA d TYPE REF TO i. READ TABLE t REFERENCE INTO d INDEX 1.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+LOOP AT t REFERENCE INTO DATA(d). d->n = d->n * 10. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 10} {[b  ] 20} {[c  ] 30}> d=->{[c  ] 30} sy-subrc=0 sy-tabix=99
+DATA d TYPE REF TO r. LOOP AT t REFERENCE INTO d. ENDLOOP.	trd	<>			t=<> d=initial sy-subrc=4 sy-tabix=99
+DATA u TYPE tdr. LOOP AT t REFERENCE INTO DATA(d). APPEND d TO u. ENDLOOP. LOOP AT u INTO d. d->n = d->n + 100. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 101} {[b  ] 102} {[c  ] 103}> d=->{[c  ] 103} sy-subrc=0 sy-tabix=99
+DATA u TYPE tdr. LOOP AT t REFERENCE INTO DATA(d). APPEND d TO u. ENDLOOP. DELETE t INDEX 1. LOOP AT u INTO d. IF d IS BOUND. x = x + d->n. ENDIF. ENDLOOP.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[b  ] 2} {[c  ] 3}> x=5 d=->{[c  ] 3} sy-subrc=0 sy-tabix=99
+DATA u TYPE tdi. DATA d TYPE REF TO i. d = REF #( w ). APPEND d TO u. d = REF #( x ). APPEND d TO u. LOOP AT u INTO d. d->* = d->* + 10. ENDLOOP.			i	5	w=15 x=10 d=->10 sy-subrc=0 sy-tabix=2
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. DELETE t INDEX 2.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[c  ] 3}> d=unbound sy-subrc=0 sy-tabix=2
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. DELETE t INDEX 2. IF d IS INITIAL. x = 1. ENDIF. IF d IS NOT BOUND. x = x + 2. ENDIF.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[c  ] 3}> x=2 d=unbound sy-subrc=0 sy-tabix=2
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. DELETE t INDEX 2. x = d->n.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:SYSTEM_DATA_ALREADY_FREE
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. DELETE t INDEX 2. CLEAR d.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[c  ] 3}> d=initial sy-subrc=0 sy-tabix=2
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. DELETE t INDEX 2. DATA e TYPE REF TO r. e = d.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[c  ] 3}> d=unbound e=unbound sy-subrc=0 sy-tabix=2
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. DELETE t INDEX 2. DATA e TYPE REF TO r. IF d = e. x = 1. ENDIF.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:SYSTEM_DATA_ALREADY_FREE
+READ TABLE t REFERENCE INTO DATA(d) INDEX 1. SORT t BY k DESCENDING. d->n = 10.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[c  ] 3} {[b  ] 2} {[a  ] 10}> d=->{[a  ] 10} sy-subrc=0 sy-tabix=1
+READ TABLE t REFERENCE INTO DATA(d) INDEX 1. INSERT w INTO t INDEX 1. d->n = 10.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[w  ] 9}	t=<{[w  ] 9} {[a  ] 10} {[b  ] 2} {[c  ] 3}> w={[w  ] 9} d=->{[a  ] 10} sy-subrc=0 sy-tabix=1
+READ TABLE t REFERENCE INTO DATA(d) INDEX 1. CLEAR t.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<> d=unbound sy-subrc=0 sy-tabix=1
+READ TABLE t REFERENCE INTO DATA(d) INDEX 1. FREE t.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<> d=unbound sy-subrc=0 sy-tabix=1
+DATA u TYPE trd. READ TABLE t REFERENCE INTO DATA(d) INDEX 1. t = u.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<> d=unbound sy-subrc=0 sy-tabix=1
+READ TABLE t REFERENCE INTO DATA(d) INDEX 1. d->k = 'z'.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t REFERENCE INTO DATA(d) INDEX 1. d->n = 9.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 9} {[b  ] 2} {[c  ] 3}> d=->{[a  ] 9} sy-subrc=0 sy-tabix=1
+READ TABLE t REFERENCE INTO DATA(d) WITH TABLE KEY k = 'b'. d->n = 9.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 9} {[c  ] 3}> d=->{[b  ] 9} sy-subrc=0 sy-tabix=0
+READ TABLE t REFERENCE INTO DATA(d) WITH TABLE KEY k = 'b'. d->* = w.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[b  ] 9}	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t REFERENCE INTO DATA(d) WITH TABLE KEY k = 'b'. DELETE TABLE t WITH TABLE KEY k = 'b'.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[c  ] 3}> d=unbound sy-subrc=0 sy-tabix=0
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). DATA(d) = REF #( <f> ). ENDLOOP. DELETE t INDEX 3.	ti	<1 2 3>			t=<1 2> <f>=unassigned d=unbound sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) WHERE table_line = 2. DATA(d) = REF #( <f> ). ENDLOOP. SORT t BY table_line DESCENDING. d->* = 20.	ti	<1 2 3>			t=<3 20 1> <f>=20 d=->20 sy-subrc=0 sy-tabix=99
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. ASSIGN d->* TO FIELD-SYMBOL(<f>). DELETE t INDEX 2.	ti	<1 2 3>			t=<1 3> d=unbound <f>=unassigned sy-subrc=0 sy-tabix=2
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. DELETE t INDEX 2. ASSIGN d->* TO FIELD-SYMBOL(<f>).	ti	<1 2 3>			t=<1 3> d=unbound <f>=unassigned sy-subrc=4 sy-tabix=2
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> = 1. CLEAR t. ENDIF. ENDLOOP.	ti	<1 2 3>			DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> = 1. FREE t. ENDIF. ENDLOOP.	ti	<1 2 3>			DUMP:TABLE_FREE_IN_LOOP
+DATA u TYPE ti. LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> = 1. t = u. ENDIF. ENDLOOP.	ti	<1 2 3>			DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> = 1. DELETE t WHERE table_line > 1. ENDIF. ENDLOOP.	ti	<1 2 3>			t=<1> <f>=1 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f> = 1. SORT t BY table_line DESCENDING. ENDIF. ENDLOOP.	tih	<1 2 3>			DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t REFERENCE INTO DATA(d). IF d->* = 1. SORT t BY table_line DESCENDING. ENDIF. ENDLOOP.	ti	<1 2 3>			DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t REFERENCE INTO DATA(d). IF d->* = 1. CLEAR t. ENDIF. ENDLOOP.	ti	<1 2 3>			DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t INTO x. IF x = 1. SORT t BY table_line DESCENDING. ENDIF. ENDLOOP.	ti	<1 2 3>			t=<3 2 1> x=1 sy-subrc=0 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. LOOP AT t INTO x. IF x = 1. SORT t BY table_line DESCENDING. ENDIF. ENDLOOP.	ti	<1 2 3>			t=<3 2 1> x=1 <f>=1 sy-subrc=0 sy-tabix=1
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). LOOP AT t INTO x. ENDLOOP. IF <f> = 1. SORT t BY table_line DESCENDING. ENDIF. ENDLOOP.	ti	<1 2 3>			DUMP:TABLE_FREE_IN_LOOP
+DATA d TYPE REF TO r. ASSIGN d->n TO FIELD-SYMBOL(<f>).			r	{[ab ] 1}	DUMP:DATREF_NOT_ASSIGNED

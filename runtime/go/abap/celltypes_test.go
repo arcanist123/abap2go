@@ -16,7 +16,7 @@ import (
 // {name:definition name:definition ...} of components, nested structures written in place, or a table <kind key row>
 // or <kind key row size:n>: kind std, sorted or hashed; key empty, default, unique:c,c,... or nonunique:c,c,... (a
 // component, a-b for one of a nested structure, or table_line); row the name of a type declared before it or an
-// elementary type; n the INITIAL SIZE. The end-to-end
+// elementary type; n the INITIAL SIZE; &definition a data reference to the type of the definition. The end-to-end
 // runner reads the same lines (test/cells/types.ts) and declares the types with TYPES.
 
 // cellFileTypes reads the types declared in a cell file of testdata.
@@ -51,6 +51,9 @@ func parseCellType(t *testing.T, types map[string]Type, def string) Type {
 	}
 	if strings.HasPrefix(def, "<") {
 		return parseCellTableType(t, types, def)
+	}
+	if ref, ok := strings.CutPrefix(def, "&"); ok {
+		return RefType(parseCellType(t, types, ref))
 	}
 	if typ, ok := types[def]; ok {
 		return typ
