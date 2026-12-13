@@ -27,11 +27,11 @@ single row and ends the program for a block; that comes with the secondary keys.
 The cells run on the generic path (`runtime/go/abap/itab_insert_test.go`, `itab_collect_test.go`,
 `itab_read_test.go`, `itab_change_test.go`, `itab_loop_test.go`, `itab_sort_test.go`, `itab_functions_test.go`). End to
 end (`test/cells/tables.ts`) the cells of `APPEND` and `INSERT` (`itabInsert`), of `COLLECT` (`itabCollect`), of
-`READ TABLE` (`itabRead`), of `MODIFY` and `DELETE` (`itabChange`), of `LOOP AT` (`itabLoop`) and of `SORT`
-(`itabSort`) run; those of the table functions wait for the compiler to compile them (`itabFunctions`). In compiled
-code the statements are the functions of `runtime/go/abap/typed_insert.go`, `runtime/go/abap/typed_collect.go`,
-`runtime/go/abap/typed_read.go`, `runtime/go/abap/typed_change.go` and `runtime/go/abap/typed_loop.go`, and `SORT`
-is `abap.Sort` (`runtime/go/abap/typed_slot.go`).
+`READ TABLE` (`itabRead`), of `MODIFY` and `DELETE` (`itabChange`), of `LOOP AT` (`itabLoop`), of `SORT`
+(`itabSort`) and of the table functions (`itabFunctions`) run. In compiled code the statements are the functions of
+`runtime/go/abap/typed_insert.go`, `runtime/go/abap/typed_collect.go`, `runtime/go/abap/typed_read.go`,
+`runtime/go/abap/typed_change.go` and `runtime/go/abap/typed_loop.go`, and `SORT` is `abap.Sort`
+(`runtime/go/abap/typed_slot.go`). `line_exists( )` and `line_index( )` search with the functions of `READ TABLE`.
 
 ## The rows of a statement
 

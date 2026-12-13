@@ -741,10 +741,24 @@ The pinned release is 2.120.145 (2026-12-12). `patches/@abaplint+core+2.120.145.
 (`patches/abaplint-prs.txt`), applied by the `postinstall` hook with `patch-package`:
 - [#5093](https://github.com/abaplint/abaplint/pull/5093), merged, not released: `APPEND` and `INSERT LINES OF` with
   `STEP` and `USING KEY`
-- [#5095](https://github.com/abaplint/abaplint/pull/5095), open: `INSERT … INDEX` converts a character-like work
-  area to a numeric row
+- [#5095](https://github.com/abaplint/abaplint/pull/5095), merged, not released: `INSERT … INDEX` converts a
+  character-like work area to a numeric row
+- [#5096](https://github.com/abaplint/abaplint/pull/5096), open: `READ TABLE … COMPARING` and `TRANSPORTING` take
+  `comp+off(len)`, `TRANSPORTING` ends `COMPARING`
+- [#5097](https://github.com/abaplint/abaplint/pull/5097), open: `READ TABLE … TRANSPORTING table_line` for any row type
+- [#5098](https://github.com/abaplint/abaplint/pull/5098), merged, not released: `INITIAL SIZE` from `OCCURS n`
+- [#5099](https://github.com/abaplint/abaplint/pull/5099), open: `BIT-NOT` repeated before an operand
+- [#5100](https://github.com/abaplint/abaplint/pull/5100), open: parentheses around a single operand after `CASE` or
+  `WHEN`
+- [#5102](https://github.com/abaplint/abaplint/pull/5102), open: `DELETE itab` with `STEP`, and `FROM`, `TO` and `STEP`
+  in any order
 
-There are no waiting PRs on the fork. `patches/abaplint-skipped.txt` lists what the patch leaves out.
+On the fork, waiting for a free upstream slot (all five are taken by the open PRs above; 2026-12-13):
+- [arcanist123/abaplint#126](https://github.com/arcanist123/abaplint/pull/126), branched from upstream `main`:
+  `TABLE KEY keyname` in a table expression, as in `line_exists( itab[ TABLE KEY primary_key k = v ] )`. It goes up
+  as an upstream PR when a slot is free, and is closed then.
+
+`patches/abaplint-skipped.txt` lists what the patch leaves out.
 
 Released and out of the patch:
 - by 2.120.143: [#5051](https://github.com/abaplint/abaplint/pull/5051) (the alias of the primary key in
