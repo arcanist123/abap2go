@@ -32,7 +32,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! first of them in the structure of base, name the whole name base-name, value the name of base and then, for each
     "! component of the group's type, its name and that of the component of base it views, as name:base_name, all
     "! separated by blanks. A component of a group is the component of base it views.
-    "! table: of a table, its row of the tables.
+    "! table: of a table, its row of the tables; of a data reference (type dref, REF TO a complete type), its row of
+    "! the references, the type it points at.
+    "! A dereference dref->* is a variable whose name is that of dref and ->* (kind variable, the type that of the
+    "! referenced type, dref its base source), dref->comp the component comp of it, named dref->*-comp.
     "! reference: a variable that is an IMPORTING or CHANGING parameter of the method being lowered, passed by
     "! reference; it names the actual parameter of the caller. Of a component, its base is such a parameter.
     "! A call is the functional call of a static method (kind call): method its row of the methods, arguments the
@@ -88,6 +91,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A table function is line_exists( itab[ ... ] ) or line_index( itab[ ... ] ) (kind table_function, value the name
     "! of the function), of type bool or i: target a list that runs each time the function is evaluated, its last
     "! statement a read with the option function (docs/spec/table_statements.md, "Table functions").
+    "! A field symbol is a variable whose name is <name> (docs/spec/references.md): it reads and writes the data object
+    "! it points at, and its components and subfields are those of that data object. write: the source is written, a
+    "! field symbol or a component or subfield of one as a target, which a literal, a constant or the key of a sorted
+    "! or hashed table does not take.
     "! A bit expression (kind bit_expression, type xstring) is expression, a tree of the expressions of kind bit and
     "! bit_not over operands of type x or xstring: data objects, subfields, bit-set( ) and boolx( ). It is computed
     "! ahead of its use in the length of its longest operand (docs/spec/functions.md, "Bit expressions").
@@ -112,6 +119,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES class TYPE i.
       TYPES target TYPE i.
       TYPES condition TYPE i.
+      TYPES write TYPE abap_bool.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -120,7 +128,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - list_write: WRITE [/] of value, a text literal, a string variable or a string of a template, a string function or a call, onto the basic list; new_line for /.
     "! - console_write: out->write( value ) of a class root onto the console, label the source of NAME, 0 when it is
     "!   not supplied (IRConsoleWrite).
-    "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
+    "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start. A field
+    "!   symbol is declared the same way, unassigned.
     "! - clear: CLEAR variable, a variable, a component or a subfield: its initial value; with value, CLEAR variable
     "!   WITH value, every character, or every byte for the option byte, replaced by value, of length 1.
     "! - move: variable = value, value converted to the type of variable (docs/spec/conversion.md); variable is a
@@ -158,7 +167,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   target (docs/spec/tables.md, "Moves").
     "! - describe_table: what DESCRIBE TABLE variable sets besides its targets: sy-tfill and sy-tleng.
     "! - read: READ TABLE variable INTO target (0 for TRANSPORTING NO FIELDS; docs/spec/table_statements.md, "READ
-    "!   TABLE"). The row by the options: index, INDEX index; from, FROM value, a work area of the row type; key, WITH
+    "!   TABLE"); with the option assigning ASSIGNING target, a field symbol, and with unassign ELSE UNASSIGN. The row by the options: index, INDEX index; from, FROM value, a work area of the row type; key, WITH
     "!   TABLE KEY, and free, WITH KEY, with binary for BINARY SEARCH: value is the key row, a variable of the row type
     "!   whose components the operands are moved into, and the arguments of kind "free path" or "free path offset
     "!   length" are the components of the free key in the order written, each source the component or subfield of
@@ -188,7 +197,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   program; an arithmetic line number is a calculation of type i. A condition of WHERE is condition, label the
     "!   variable of the row type that stands for the row it is applied to.
     "! - loop: LOOP AT variable (docs/spec/table_statements.md, "LOOP AT") with the list body, INTO target or with
-    "!   target 0 TRANSPORTING NO FIELDS. Where target has another type than the row, value is a variable of the row
+    "!   target 0 TRANSPORTING NO FIELDS; with the option assigning, ASSIGNING target, a field symbol. Where target has another type than the row, value is a variable of the row
     "!   type that takes the row, and the list expression moves it into target, its exceptions ending the program.
     "!   arguments: FROM, TO and STEP as the arguments of kind from, to and step, of type i; FROM and STEP evaluated
     "!   once as the loop starts, TO, a data object or a calculation, before every pass. A condition of WHERE is
@@ -223,6 +232,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   RIGHT, CIRCULAR and IN BYTE MODE. variable as for condense, or of type x or xstring with byte; value of
     "!   UP TO and DELETING character-like, or byte-like with byte; value of BY elementary. Sets sy-subrc
     "!   (docs/spec/functions.md, "Moving and exchanging characters").
+    "! - assign: ASSIGN value TO variable, a field symbol (docs/spec/references.md, "Field symbols"); value a variable,
+    "!   a component, a field symbol or a component of one, a literal or a constant; with value 0 UNASSIGN variable.
+    "!   With the option dynamic ASSIGN dref->* TO variable, value the dereference, which sets sy-subrc, and with
+    "!   unassign ELSE UNASSIGN. variable a data reference: GET REFERENCE OF value INTO variable, variable = REF #(
+    "!   value ).
     "! - find, replace, replace_section: FIND, REPLACE with a substring and REPLACE SECTION; the operands are the chain
     "!   of arguments in the order written, each with its role as its kind: sub, with (new), object (dobj, also
     "!   variable), off and len of SECTION, and count, offset and length, the targets of MATCH or REPLACEMENT. options:
@@ -269,6 +283,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   (docs/spec/comparison.md, "Structures").
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
+    "! - assigned: left IS ASSIGNED, left a field symbol; bound: left IS BOUND, left a data reference.
+    "! - compare_ref: left op right of two data references, op = or <>.
     "! - initial: left IS INITIAL, left a row of the sources of an elementary, a structured or a table type.
     "! - compare_table: left op right, both rows of the sources, tables whose rows compare (docs/spec/comparison.md,
     "!   "Internal tables").
@@ -346,7 +362,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! empty key. The row type is as in the sources: an elementary type, a structure (row_structure) or a table
     "! (row_table, its row of the tables). slots: the table is held in slots that never move (abap.SlotTableOf), not
     "! as rows next to each other (abap.TableOf; docs/spec/storage.md, "The compiled form"). size: its INITIAL SIZE,
-    "! 0 for none.
+    "! 0 for none. pointed: a field symbol points into its rows (ASSIGNING), which a write through it must not change
+    "! where they are a key of a sorted or hashed table.
     TYPES BEGIN OF ty_table.
       TYPES kind TYPE string.
       TYPES row_type TYPE string.
@@ -359,8 +376,20 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES keys TYPE string.
       TYPES slots TYPE abap_bool.
       TYPES size TYPE i.
+      TYPES pointed TYPE abap_bool.
     TYPES END OF ty_table.
     TYPES ty_tables TYPE STANDARD TABLE OF ty_table WITH EMPTY KEY.
+
+    "! A data reference type, REF TO the type type, length, decimals, structure (a row of the structures) and table (a
+    "! row of the tables) say, as a source does.
+    TYPES BEGIN OF ty_reference.
+      TYPES type TYPE string.
+      TYPES length TYPE i.
+      TYPES decimals TYPE i.
+      TYPES structure TYPE i.
+      TYPES table TYPE i.
+    TYPES END OF ty_reference.
+    TYPES ty_references TYPE STANDARD TABLE OF ty_reference WITH EMPTY KEY.
 
     "! A list of statements, by its first and last statement, 0 for an empty list.
     TYPES BEGIN OF ty_list.
@@ -412,6 +441,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES components TYPE ty_components.
       TYPES groups TYPE ty_groups.
       TYPES tables TYPE ty_tables.
+      TYPES references TYPE ty_references.
       TYPES arguments TYPE ty_arguments.
       TYPES methods TYPE ty_methods.
       TYPES classes TYPE ty_classes.
@@ -687,8 +717,8 @@ CLASS zabap2g_ir IMPLEMENTATION.
 
     flat = abap_true.
     LOOP AT ir-components INTO component.
-      IF component-structure = structure
-          AND ( component-type = `string` OR component-type = `xstring` OR component-type = `table` ).
+      IF component-structure = structure AND ( component-type = `string` OR component-type = `xstring`
+          OR component-type = `table` OR component-type = `dref` ).
         flat = abap_false.
       ENDIF.
       IF component-structure = structure AND component-type = `structure`

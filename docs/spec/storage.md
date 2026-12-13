@@ -455,7 +455,11 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   cell. The rows deleted in a loop are a rule of speed, to be tuned by measurement as programs show it. As compiled
   (2026-12-13): a `DELETE` of one row (`INDEX`, `TABLE … FROM`, `WITH TABLE KEY`) in the body of a `LOOP AT` of the
   same procedure, at any depth, over a table of a compatible type; `DELETE … WHERE`, of an interval and `ADJACENT
-  DUPLICATES` remove their rows in one pass and do not count, nor does a delete in a method the loop calls.
+  DUPLICATES` remove their rows in one pass and do not count, nor does a delete in a method the loop calls. Field
+  symbols as compiled (2026-12-13): a table type that a `LOOP AT … ASSIGNING` or `READ TABLE … ASSIGNING` points into
+  gets slots where the root changes a table of a compatible type anywhere (any statement on a table but `READ TABLE`,
+  `LOOP AT`, `MODIFY` and `DESCRIBE TABLE`, also through a field symbol), writes a structure holding a table as a
+  whole, or calls a method; it does not yet look at where the change stands relative to the field symbol.
 - **Slots** (`abap.SlotTableOf`). The rows lie in blocks of 8, 16, … 512 and then 1024 rows each, which never move,
   with a generation per slot that a delete raises. A deleted slot goes to a free list for the next row; the blocks are
   never compacted, as no reference into them can be ruled out. `CLEAR` keeps the blocks for the next rows, `FREE` drops
@@ -502,9 +506,21 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   changes only the time `COLLECT` takes; `abap.CheckTyped` checks it against the rows. The secondary keys come
   with step 7, their indexes as on the generic path, over slot numbers; until then the lowering refuses those table
   types.
-- **Field symbols and data references** are `abap.RefOf[T]`: today `P`, a typed pointer to the place (a Go variable or
-  a field of a struct), and `Row`, which tells whether the row the place lies in is still in its table, nil outside a
-  table; into a table of slots it gains the generation, as above. `Bound` and `IsInitial` follow *What they point at*.
+- **Field symbols and data references** are `abap.RefOf[T]`: `P`, a typed pointer to the place (a Go variable or
+  a field of a struct), `Row`, which tells whether the row the place lies in is still in its table, nil outside a
+  table, and `Lock`, what a write must not change: all of a literal or a constant, which the field symbol points at a
+  copy of, or the key components of a sorted or hashed table (2026-12-13). Into a table of slots it gains the
+  generation, as above. `Bound` and `IsInitial` follow *What they point at*. A field symbol `<fs>` is the Go variable
+  `fs_fs_`; it is read as `*fs_fs_.R()`, which ends the program where it is not assigned, and written as
+  `*fs_fs_.W(path)`, which also checks the lock for the component written, so `<fs>-n = 1` is
+  `(*fs_fs_.W("n")).F_n = 1`. A field symbol to a component of what another one points at keeps its row and the part
+  of its lock that lies in the component (`abap.Into`). A data reference type `REF TO T` is the Go type `r<n> =
+  abap.RefOf[T]`, one per type pointed to, so references to the same type are one Go type; `dref->*` is read as
+  `*dref.D()`, which ends the program for the initial reference (`DATREF_NOT_ASSIGNED`) and for one whose row is
+  deleted (`SYSTEM_DATA_ALREADY_FREE`), and written as `*dref.DW(path)`, with the lock as for `W`. `GET REFERENCE`,
+  `REF #( )` and `REFERENCE INTO` take the pointer as `ASSIGN` and `ASSIGNING` do; `ASSIGN dref->*` is the dynamic
+  form, which sets `sy-subrc` where `dref` points at nothing; `=` of references is `abap.SameRef`, the same place
+  and the same type (2026-12-13).
   A reference to a group is a pointer to the structure with the span, and a reference to a constant is refused at
   build time where it is written through; both come with step 5, as do the writes into key components.
 

@@ -26,6 +26,10 @@ type Tab[R any] interface {
 	collecting() *collectIndex[R]
 	// looping is the LOOPs over the table (typed_loop.go).
 	looping() *loopList
+	// refAt is a field symbol or a reference to row i, counting from 0; refOf one to the row at p that a search has
+	// just found.
+	refAt(i int32) RefOf[R]
+	refOf(p *R) RefOf[R]
 	StartLoop(s *Session, from int32, hasFrom bool, step int32, hasStep bool, where bool) *TabLoop
 	NextWhere(l *TabLoop, to int32, hasTo bool, where func(*R) bool) bool
 	EndLoop(l *TabLoop)

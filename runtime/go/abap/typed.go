@@ -14,6 +14,8 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
+	"unsafe"
 )
 
 // TableOf is the value of an internal table in compiled code: its rows as Go values in the order of the table, the
@@ -122,6 +124,7 @@ func (t *TableOf[R]) Delete(n int32) (int32, error) {
 
 // Clear is CLEAR and FREE of a table: every row deleted, the table kept.
 func (t *TableOf[R]) Clear() {
+	t.loops.replaced()
 	t.collect.drop()
 	t.rows = nil
 }
@@ -160,6 +163,7 @@ func MoveTableOf[R any](dst, src *TableOf[R]) {
 	if dst == src {
 		return
 	}
+	dst.loops.replaced()
 	dst.collect.drop()
 	dst.rows = append(dst.rows[:0:0], src.rows...)
 	if dst.copy != nil {
@@ -284,11 +288,58 @@ func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique boo
 func ConcatLines(t *TableOf[string], sep string) string { return Concatenate(t.rows, sep) }
 
 // RefOf is a data reference or a field symbol of compiled code: a typed pointer to the place it points at, nil for
-// the initial reference and an unassigned field symbol, and the row cell the place lies in, nil outside a table (row
-// cells come with step 5 of milestone 2).
+// the initial reference and an unassigned field symbol; the row the place lies in, nil outside a table; and what of
+// the place a write must not change, nil where it may change all of it (docs/spec/references.md).
 type RefOf[T any] struct {
-	P   *T
-	Row interface{ In() bool }
+	P    *T
+	Row  interface{ In() bool }
+	Lock *Lock
+}
+
+// Lock is what a write through a field symbol or a data reference must not change (docs/spec/references.md,
+// "Read-only places" and "Keys"): all of the place, a literal or a constant; or the components of the primary key of
+// a sorted or hashed table, as paths from the place (a-b for a component of a nested structure, "" for the place
+// itself, a table_line key).
+type Lock struct {
+	All  bool
+	Keys []string
+}
+
+// Constant is the lock of a literal and of a constant.
+var Constant = &Lock{All: true}
+
+// blocks reports whether a write into path ("" for the place itself) changes what l locks: a key component, a
+// component of one or a structure holding one.
+func (l *Lock) blocks(path string) bool {
+	if l.All {
+		return true
+	}
+	for _, key := range l.Keys {
+		if key == "" || path == "" || key == path || strings.HasPrefix(key, path+"-") || strings.HasPrefix(path, key+"-") {
+			return true
+		}
+	}
+	return false
+}
+
+// sub is the lock of the component at path of a place locked by l: nil where no key lies in it.
+func (l *Lock) sub(path string) *Lock {
+	if l == nil || l.All {
+		return l
+	}
+	var keys []string
+	for _, key := range l.Keys {
+		switch {
+		case key == "" || key == path || strings.HasPrefix(path, key+"-"):
+			return Constant
+		case strings.HasPrefix(key, path+"-"):
+			keys = append(keys, key[len(path)+1:])
+		}
+	}
+	if keys == nil {
+		return nil
+	}
+	return &Lock{Keys: keys}
 }
 
 // Bound reports whether r points at a data object: IS BOUND of a reference, IS ASSIGNED of a field symbol. A
@@ -297,6 +348,115 @@ func (r RefOf[T]) Bound() bool { return r.P != nil && (r.Row == nil || r.Row.In(
 
 // IsInitial reports whether r is the initial reference, also one whose row was deleted.
 func (r RefOf[T]) IsInitial() bool { return r.P == nil }
+
+// R is the place of the field symbol r read: GETWA_NOT_ASSIGNED where it is not assigned, also where its row is
+// deleted.
+func (r RefOf[T]) R() *T {
+	if r.P == nil || r.Row != nil && !r.Row.In() {
+		panic(errFieldSymbolNotAssigned)
+	}
+	return r.P
+}
+
+// W is the place of the field symbol r written at path, the component written ("" for the whole data object): as R,
+// and MOVE_TO_LIT_NOTALLOWED_NODATA where the write changes a literal, a constant or the primary key of a sorted or
+// hashed table.
+func (r RefOf[T]) W(path string) *T {
+	p := r.R()
+	if r.Lock != nil && r.Lock.blocks(path) {
+		panic(errReadOnly)
+	}
+	return p
+}
+
+// D is the place of the data reference r dereferenced and read, dref->*: DATREF_NOT_ASSIGNED for the initial
+// reference, SYSTEM_DATA_ALREADY_FREE for one whose row is deleted.
+func (r RefOf[T]) D() *T {
+	if r.P == nil {
+		panic(errNullReference)
+	}
+	if r.Row != nil && !r.Row.In() {
+		panic(errReferenceFreed)
+	}
+	return r.P
+}
+
+// DW is the place of the data reference r dereferenced and written at path, as D and with the check of W.
+func (r RefOf[T]) DW(path string) *T {
+	p := r.D()
+	if r.Lock != nil && r.Lock.blocks(path) {
+		panic(errReadOnly)
+	}
+	return p
+}
+
+// SameRef is a = b of data references (docs/spec/references.md, "Data references"): both initial, or both pointing at
+// the same place with the same Go type. A reference to a deleted row cannot be compared: SYSTEM_DATA_ALREADY_FREE.
+func SameRef[A, B any](a RefOf[A], b RefOf[B]) bool {
+	if a.P != nil && !a.Bound() || b.P != nil && !b.Bound() {
+		panic(errReferenceFreed)
+	}
+	if a.P == nil || b.P == nil {
+		return a.P == nil && b.P == nil
+	}
+	return unsafe.Pointer(a.P) == unsafe.Pointer(b.P) && reflect.TypeFor[A]() == reflect.TypeFor[B]()
+}
+
+// Checked is r, a field symbol that is assigned, for ASSIGN <r> TO <fs>: GETWA_NOT_ASSIGNED where it is not.
+func (r RefOf[T]) Checked() RefOf[T] {
+	r.R()
+	return r
+}
+
+// Pointee is r, a data reference that points at a data object, for its data object dref->* as the place of a field
+// symbol or a reference: as D where it does not.
+func (r RefOf[T]) Pointee() RefOf[T] {
+	r.D()
+	return r
+}
+
+// refAt is a reference to row i of t, counting from 0: a pointer into the rows, which the compiler takes only where
+// no change of the table moves the rows while it is used (docs/spec/storage.md, "The compiled form").
+func (t *TableOf[R]) refAt(i int32) RefOf[R] {
+	// a write through the reference may change the key of the row
+	t.collect.drop()
+	return RefOf[R]{P: &t.rows[i]}
+}
+
+func (t *TableOf[R]) refOf(p *R) RefOf[R] {
+	t.collect.drop()
+	return RefOf[R]{P: p}
+}
+
+// RefRow is LOOP AT t ASSIGNING: a field symbol or a reference to row i of t (1 to Lines()), which a write must not
+// change where lock locks it (the key of a sorted or hashed table, nil for none).
+func RefRow[R any](t Tab[R], i int32, lock *Lock) RefOf[R] {
+	r := t.refAt(i - 1)
+	r.Lock = lock
+	return r
+}
+
+// RefFound is READ TABLE t … ASSIGNING: a field symbol or a reference to the row found, row, under lock as for RefRow.
+func RefFound[R any](t Tab[R], row *R, lock *Lock) RefOf[R] {
+	r := t.refOf(row)
+	r.Lock = lock
+	return r
+}
+
+// Retype is r as a field symbol of the compatible structured type U, which has the same Go fields in the same order.
+func Retype[U, T any](r RefOf[T]) RefOf[U] { return RefOf[U]{P: (*U)(unsafe.Pointer(r.P)), Row: r.Row, Lock: r.Lock} }
+
+// Literal points at a copy of v, a literal or a constant, which a write must not change.
+func Literal[T any](v T) RefOf[T] { return RefOf[T]{P: &v, Lock: Constant} }
+
+// Into points at p, the component at path of what r points at, in the same row and under its lock.
+func Into[T, U any](r RefOf[T], p *U, path string) RefOf[U] {
+	return RefOf[U]{P: p, Row: r.Row, Lock: r.Lock.sub(path)}
+}
+
+// Cast is the place p of a structure as one of the compatible structured type U, which has the same Go fields in the
+// same order (ASSIGN of a structure to a field symbol of another type declared the same way).
+func Cast[U, T any](p *T) *U { return (*U)(unsafe.Pointer(p)) }
 
 // typedTable is a *TableOf of any row type, for the check and Generic.
 type typedTable interface {
@@ -376,6 +536,11 @@ func Generic(t Type, v any) any {
 			return tab
 		}
 		return genericValue(t, reflect.ValueOf(v))
+	case KindRef:
+		if r, ok := v.(DataRef); ok {
+			return r
+		}
+		return genericValue(t, reflect.ValueOf(v))
 	}
 	return v
 }
@@ -404,6 +569,21 @@ func genericValue(t Type, v reflect.Value) any {
 			tab.insertRow(i, genericValue(t.Table.Row, reflect.ValueOf(r)))
 		}
 		return tab
+	case KindRef:
+		// a RefOf: what it points at as a value of its own place, in a deleted row where it is not bound
+		p := v.FieldByName("P")
+		if p.IsNil() {
+			return DataRef{}
+		}
+		lock, _ := v.FieldByName("Lock").Interface().(*Lock)
+		constant := lock != nil && lock.All
+		if row, _ := v.FieldByName("Row").Interface().(interface{ In() bool }); row != nil && !row.In() {
+			// the place of a deleted row holds nothing to read: a row of its own that is not bound either
+			gone := &Row{Value: Initial(*t.Ref)}
+			return DataRef{place: &gone.Value, row: gone, path: []int{}, constant: constant}
+		}
+		value := genericValue(*t.Ref, p.Elem())
+		return DataRef{place: &value, constant: constant}
 	}
 	return v.Interface()
 }
