@@ -195,7 +195,6 @@ ASSERT |[{ lv_a ALIGN = LEFT WIDTH = 8 }]| = `[-1234   ]`.
 ASSERT |[{ lv_a PAD = '0' WIDTH = 8 ALIGN = RIGHT }]| = `[000-1234]`.
 
 *** COLLECT sums, SORT and READ TABLE WITH KEY on an i component
-* waits: structures and internal tables
 TYPES: BEGIN OF ty_row,
          key    TYPE c LENGTH 1,
          amount TYPE i,

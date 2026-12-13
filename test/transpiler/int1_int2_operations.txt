@@ -73,7 +73,6 @@ ASSERT lv_s < lv_b.
 ASSERT lv_s = '-300'.
 
 *** COLLECT sums, READ TABLE WITH KEY and SORT on an INT2 component
-* waits: structures and internal tables
 TYPES: BEGIN OF ty_row,
          key    TYPE c LENGTH 1,
          amount TYPE int2,

@@ -379,7 +379,6 @@ ASSERT |{ lv_i STYLE = ENGINEERING }| = `-1.234E+03`.
 ASSERT |{ lv_p STYLE = ENGINEERING }| = `-1.2345E+03`.
 
 *** COLLECT sums, SORT and READ TABLE WITH KEY on an f component
-* waits: structures and internal tables
 TYPES: BEGIN OF ty_row,
          key    TYPE c LENGTH 1,
          amount TYPE f,

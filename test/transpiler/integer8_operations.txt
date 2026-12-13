@@ -189,7 +189,6 @@ lv_a = -9007199254740993.
 ASSERT |{ lv_a }| = `-9007199254740993`.
 
 *** COLLECT sums, SORT and READ TABLE WITH KEY on an int8 component above 2^53
-* waits: structures and internal tables
 TYPES: BEGIN OF ty_row,
          key    TYPE c LENGTH 1,
          amount TYPE int8,

@@ -415,8 +415,8 @@ and the ABAP compiler.
    the order of every elementary type, rows of an equal key, `sy-subrc` and `sy-tabix`; run on the generic path
    (`runtime/go/abap/table_sort.go`, `abap.TableSort`), every valid cell passing, and with it the four cells of
    `itab_loop.tsv` that sort in the body. `SORT` without `STABLE` keeps rows of an equal key in their order, as with
-   `STABLE` ([aot_for_abap.md](aot_for_abap.md), "Unspecified but deterministic behaviour"). Not compiled yet
-   (`itabSort` in `test/cells/tables.ts`).
+   `STABLE` ([aot_for_abap.md](aot_for_abap.md), "Unspecified but deterministic behaviour"). Compiled 2026-12-13, see
+   below.
    The table functions (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "Table
    functions") with their 203 cells in `itab_functions.tsv`: `lines( )`, `line_exists( )` by a line number, a free key,
    `KEY primary_key` and `TABLE KEY primary_key` (both a free key that names the key inside these functions), and
@@ -499,13 +499,22 @@ and the ABAP compiler.
    FROM wa TRANSPORTING …` work on the current row of the innermost loop over the table. `ENDLOOP`, `EXIT` and a
    `RETURN` end the loop through its table, an exception caught outside it ends it in `TRY`. The loop operations are
    methods of the two forms, and a loop holds no pointer to its table, so a table that compiled code only loops over
-   stays on the stack. 145 cells of `itab_loop.tsv` run end to end, all passing; besides the ten syntax errors, 21
-   valid cells are not run: twelve with the short forms `DELETE itab` and `MODIFY itab FROM wa`, which abap2go refuses
-   as ambiguous ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)), five with `VALUE` (step 9) and four
-   with `SORT`, which comes next. Not done yet: slots for a table type whose rows are deleted one by one in a loop
+   stays on the stack. 149 cells of `itab_loop.tsv` run end to end, all passing, the four that sort in the body since
+   `SORT` is compiled; besides the ten syntax errors, 17 valid cells are not run: twelve with the short forms `DELETE
+   itab` and `MODIFY itab FROM wa`, which abap2go refuses as ambiguous
+   ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)) and five with `VALUE` (step 9). Not done yet: slots for a table type whose rows are deleted one by one in a loop
    (the rule of [spec/storage.md](spec/storage.md), "The compiled form"); it needs the analysis that gives the table
    types moves connect one form, and it is a rule of speed.
-   Next: `SORT` (`itab_sort.tsv`), then the table functions (`itab_functions.tsv`).
+   `SORT` compiled (2026-12-13): without `BY` by the primary key, with `BY` by components, components of nested
+   structures, `table_line` and subfields, `ASCENDING` and `DESCENDING` behind the table and behind each component,
+   `STABLE`, on standard and hashed tables. As decided for the compiled form ([spec/storage.md](spec/storage.md), "The
+   compiled form"), the statement is `abap.Sort`: the sort key of each row copied out into a Go struct the compiler
+   writes per statement, a field per component (a subfield as its characters), and the order of two keys by the
+   comparison of each field's type, the two swapped for a component sorted descending; a structure by its components,
+   a table or a structure that holds tables by the comparator of its type. A table with an empty key stays as it is,
+   and nothing is emitted for it. `AS TEXT` and the dynamic forms are refused. 92 cells of `itab_sort.tsv` run end to
+   end, all passing; the other ten are syntax errors.
+   Next: the table functions (`itab_functions.tsv`).
    Left by step 3 for this step:
    - [x] the 12 cells of `move_corresponding.tsv` whose table types were not compiled (2026-12-12)
    - [x] comparisons of structures with table components, with the comparison of tables (2026-12-12, the cells of

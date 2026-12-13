@@ -115,7 +115,6 @@ lv_r = lv_a / lv_b.
 ASSERT lv_r = 0.
 
 *** COLLECT sums, SORT and READ TABLE WITH KEY on a p component
-* waits: structures and internal tables
 TYPES: BEGIN OF ty_row,
          key    TYPE c LENGTH 1,
          amount TYPE p LENGTH 8 DECIMALS 2,
