@@ -88,6 +88,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A table function is line_exists( itab[ ... ] ) or line_index( itab[ ... ] ) (kind table_function, value the name
     "! of the function), of type bool or i: target a list that runs each time the function is evaluated, its last
     "! statement a read with the option function (docs/spec/table_statements.md, "Table functions").
+    "! A field symbol is a variable whose name is <name> (docs/spec/references.md): it reads and writes the data object
+    "! it points at, and its components and subfields are those of that data object. write: the source is written, a
+    "! field symbol or a component or subfield of one as a target, which a literal, a constant or the key of a sorted
+    "! or hashed table does not take.
     "! A bit expression (kind bit_expression, type xstring) is expression, a tree of the expressions of kind bit and
     "! bit_not over operands of type x or xstring: data objects, subfields, bit-set( ) and boolx( ). It is computed
     "! ahead of its use in the length of its longest operand (docs/spec/functions.md, "Bit expressions").
@@ -112,6 +116,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES class TYPE i.
       TYPES target TYPE i.
       TYPES condition TYPE i.
+      TYPES write TYPE abap_bool.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -120,7 +125,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - list_write: WRITE [/] of value, a text literal, a string variable or a string of a template, a string function or a call, onto the basic list; new_line for /.
     "! - console_write: out->write( value ) of a class root onto the console, label the source of NAME, 0 when it is
     "!   not supplied (IRConsoleWrite).
-    "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start.
+    "! - data: DATA variable [VALUE value]; value 0 for the initial value. The variable exists from the start. A field
+    "!   symbol is declared the same way, unassigned.
     "! - clear: CLEAR variable, a variable, a component or a subfield: its initial value; with value, CLEAR variable
     "!   WITH value, every character, or every byte for the option byte, replaced by value, of length 1.
     "! - move: variable = value, value converted to the type of variable (docs/spec/conversion.md); variable is a
@@ -223,6 +229,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   RIGHT, CIRCULAR and IN BYTE MODE. variable as for condense, or of type x or xstring with byte; value of
     "!   UP TO and DELETING character-like, or byte-like with byte; value of BY elementary. Sets sy-subrc
     "!   (docs/spec/functions.md, "Moving and exchanging characters").
+    "! - assign: ASSIGN value TO variable, a field symbol (docs/spec/references.md, "Field symbols"); value a variable,
+    "!   a component, a field symbol or a component of one, a literal or a constant; with value 0 UNASSIGN variable.
     "! - find, replace, replace_section: FIND, REPLACE with a substring and REPLACE SECTION; the operands are the chain
     "!   of arguments in the order written, each with its role as its kind: sub, with (new), object (dobj, also
     "!   variable), off and len of SECTION, and count, offset and length, the targets of MATCH or REPLACEMENT. options:
@@ -269,6 +277,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   (docs/spec/comparison.md, "Structures").
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
+    "! - assigned: left IS ASSIGNED, left a field symbol.
     "! - initial: left IS INITIAL, left a row of the sources of an elementary, a structured or a table type.
     "! - compare_table: left op right, both rows of the sources, tables whose rows compare (docs/spec/comparison.md,
     "!   "Internal tables").

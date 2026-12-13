@@ -14,6 +14,8 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
+	"unsafe"
 )
 
 // TableOf is the value of an internal table in compiled code: its rows as Go values in the order of the table, the
@@ -284,11 +286,58 @@ func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique boo
 func ConcatLines(t *TableOf[string], sep string) string { return Concatenate(t.rows, sep) }
 
 // RefOf is a data reference or a field symbol of compiled code: a typed pointer to the place it points at, nil for
-// the initial reference and an unassigned field symbol, and the row cell the place lies in, nil outside a table (row
-// cells come with step 5 of milestone 2).
+// the initial reference and an unassigned field symbol; the row the place lies in, nil outside a table; and what of
+// the place a write must not change, nil where it may change all of it (docs/spec/references.md).
 type RefOf[T any] struct {
-	P   *T
-	Row interface{ In() bool }
+	P    *T
+	Row  interface{ In() bool }
+	Lock *Lock
+}
+
+// Lock is what a write through a field symbol or a data reference must not change (docs/spec/references.md,
+// "Read-only places" and "Keys"): all of the place, a literal or a constant; or the components of the primary key of
+// a sorted or hashed table, as paths from the place (a-b for a component of a nested structure, "" for the place
+// itself, a table_line key).
+type Lock struct {
+	All  bool
+	Keys []string
+}
+
+// Constant is the lock of a literal and of a constant.
+var Constant = &Lock{All: true}
+
+// blocks reports whether a write into path ("" for the place itself) changes what l locks: a key component, a
+// component of one or a structure holding one.
+func (l *Lock) blocks(path string) bool {
+	if l.All {
+		return true
+	}
+	for _, key := range l.Keys {
+		if key == "" || path == "" || key == path || strings.HasPrefix(key, path+"-") || strings.HasPrefix(path, key+"-") {
+			return true
+		}
+	}
+	return false
+}
+
+// sub is the lock of the component at path of a place locked by l: nil where no key lies in it.
+func (l *Lock) sub(path string) *Lock {
+	if l == nil || l.All {
+		return l
+	}
+	var keys []string
+	for _, key := range l.Keys {
+		switch {
+		case key == "" || key == path || strings.HasPrefix(path, key+"-"):
+			return Constant
+		case strings.HasPrefix(key, path+"-"):
+			keys = append(keys, key[len(path)+1:])
+		}
+	}
+	if keys == nil {
+		return nil
+	}
+	return &Lock{Keys: keys}
 }
 
 // Bound reports whether r points at a data object: IS BOUND of a reference, IS ASSIGNED of a field symbol. A
@@ -297,6 +346,44 @@ func (r RefOf[T]) Bound() bool { return r.P != nil && (r.Row == nil || r.Row.In(
 
 // IsInitial reports whether r is the initial reference, also one whose row was deleted.
 func (r RefOf[T]) IsInitial() bool { return r.P == nil }
+
+// R is the place of the field symbol r read: GETWA_NOT_ASSIGNED where it is not assigned, also where its row is
+// deleted.
+func (r RefOf[T]) R() *T {
+	if r.P == nil || r.Row != nil && !r.Row.In() {
+		panic(errFieldSymbolNotAssigned)
+	}
+	return r.P
+}
+
+// W is the place of the field symbol r written at path, the component written ("" for the whole data object): as R,
+// and MOVE_TO_LIT_NOTALLOWED_NODATA where the write changes a literal, a constant or the primary key of a sorted or
+// hashed table.
+func (r RefOf[T]) W(path string) *T {
+	p := r.R()
+	if r.Lock != nil && r.Lock.blocks(path) {
+		panic(errReadOnly)
+	}
+	return p
+}
+
+// Checked is r, a field symbol that is assigned, for ASSIGN <r> TO <fs>: GETWA_NOT_ASSIGNED where it is not.
+func (r RefOf[T]) Checked() RefOf[T] {
+	r.R()
+	return r
+}
+
+// Literal points at a copy of v, a literal or a constant, which a write must not change.
+func Literal[T any](v T) RefOf[T] { return RefOf[T]{P: &v, Lock: Constant} }
+
+// Into points at p, the component at path of what r points at, in the same row and under its lock.
+func Into[T, U any](r RefOf[T], p *U, path string) RefOf[U] {
+	return RefOf[U]{P: p, Row: r.Row, Lock: r.Lock.sub(path)}
+}
+
+// Cast is the place p of a structure as one of the compatible structured type U, which has the same Go fields in the
+// same order (ASSIGN of a structure to a field symbol of another type declared the same way).
+func Cast[U, T any](p *T) *U { return (*U)(unsafe.Pointer(p)) }
 
 // typedTable is a *TableOf of any row type, for the check and Generic.
 type typedTable interface {

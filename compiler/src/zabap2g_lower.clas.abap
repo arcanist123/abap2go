@@ -657,6 +657,40 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! FIELD-SYMBOLS <fs> TYPE type: the field symbol, unassigned, declared as a variable of the procedure by a data
+    "! statement appended to list (docs/spec/references.md, "Field symbols").
+    CLASS-METHODS field_symbol_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! ASSIGN dobj TO <fs> in its static form, <fs> also FIELD-SYMBOL(<fs>), and UNASSIGN <fs>: an assign statement
+    "! appended to list. CASTING, RANGE, ELSE UNASSIGN and the dynamic forms are not compiled.
+    CLASS-METHODS assign_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! The field symbol of an FSTarget or a TargetFieldSymbol node; FIELD-SYMBOL(<fs>) declared by a data statement
+    "! appended to list. 0 with a finding at the statement where it is not compiled.
+    CLASS-METHODS field_symbol_target
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! Whether name is that of a field symbol, <name>.
+    CLASS-METHODS is_field_symbol
+      IMPORTING name          TYPE string
+      RETURNING VALUE(symbol) TYPE abap_bool.
+
     "! A line number of MODIFY or DELETE, a Source node, converted to i before anything else, in an empty table too: an
     "! arithmetic expression as a calculation of type i, a data object of type i as it is, any other moved into a new
     "! variable of type i, declared in list, by a move in the list conversions (created where it is 0), which the
@@ -2670,6 +2704,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         sort_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Data`.
         data( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `FieldSymbol`.
+        field_symbol_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `Assign` OR `Unassign`.
+        assign_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Move` OR `Compute`.
         move( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `MoveCorresponding`.
@@ -3353,6 +3391,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA negated TYPE abap_bool.
     DATA initial TYPE abap_bool.
     DATA operates TYPE abap_bool.
+    DATA assigned TYPE abap_bool.
+    DATA symbol TYPE i.
+    DATA symbol_children TYPE zabap2g_ir=>ty_ids.
+    DATA symbol_parts TYPE i.
     DATA condition TYPE zabap2g_ir=>ty_condition.
     DATA source_row TYPE zabap2g_ir=>ty_source.
 
@@ -3368,12 +3410,18 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `expression` AND ( row-kind = `Source` OR row-kind = `ComponentChainSimple` ).
         APPEND child TO sources.
+      ELSEIF row-level = `expression` AND row-kind = `SourceFieldSymbolChain`.
+        symbol = child.
+        symbol_children = zabap2g_cst=>children( dump = dump node = child ).
+        symbol_parts = lines( symbol_children ).
       ELSEIF row-level <> `expression`.
         word = upper_text( dump = dump node = child ).
         IF word = `BETWEEN`.
           between = abap_true.
         ELSEIF word = `INITIAL`.
           initial = abap_true.
+        ELSEIF word = `ASSIGNED`.
+          assigned = abap_true.
         ELSEIF word = `NOT`.
           negated = abap_true.
         ENDIF.
@@ -3457,6 +3505,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
       condition-kind = `initial`.
       condition-left = whole_comparand( EXPORTING dump = dump statement = statement node = left
                                         CHANGING ir = ir context = context ).
+      IF condition-left = 0.
+        RETURN.
+      ENDIF.
+      id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+      IF negated = abap_true.
+        id = negate( EXPORTING condition = id nots = 1 CHANGING ir = ir ).
+      ENDIF.
+    ELSEIF symbol <> 0 AND assigned = abap_true AND symbol_parts = 1.
+      " <fs> IS ASSIGNED (docs/spec/references.md, "Field symbols")
+      READ TABLE dump-nodes INTO row INDEX symbol.
+      condition-kind = `assigned`.
+      condition-left = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
+                                    CHANGING ir = ir context = context ).
       IF condition-left = 0.
         RETURN.
       ENDIF.
@@ -9898,6 +9959,104 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD field_symbol_statement.
+    DATA symbol_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA declaration TYPE zabap2g_ir=>ty_statement.
+
+    symbol_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FieldSymbol` ).
+    READ TABLE dump-nodes INTO row INDEX symbol_node.
+    declaration-variable = variable_of( EXPORTING dump = dump statement = node token = row-first whole = abap_true
+                                        CHANGING ir = ir context = context ).
+    IF declaration-variable = 0.
+      RETURN.
+    ENDIF.
+    declaration-kind = `data`.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD assign_statement.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA source_node TYPE i.
+    DATA value_node TYPE i.
+    DATA target_node TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    READ TABLE dump-nodes INTO row INDEX node.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    statement-kind = `assign`.
+    IF row-kind = `Unassign`.
+      target_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `TargetFieldSymbol` ).
+      statement-variable = field_symbol_target( EXPORTING dump = dump statement = node node = target_node list = list
+                                                CHANGING ir = ir context = context ).
+      IF statement-variable = 0.
+        RETURN.
+      ENDIF.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    " ASSIGN source TO target.: CASTING, RANGE, ELSE UNASSIGN and the dynamic forms have more
+    source_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `AssignSource` ).
+    target_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FSTarget` ).
+    value_node = 0.
+    IF source_node <> 0.
+      children = zabap2g_cst=>children( dump = dump node = source_node ).
+      IF lines( children ) = 1.
+        READ TABLE children INTO child INDEX 1.
+        READ TABLE dump-nodes INTO row INDEX child.
+        IF row-level = `expression` AND row-kind = `Source`.
+          value_node = child.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    IF lines( children ) <> 5 OR value_node = 0 OR target_node = 0.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |{ text }: only ASSIGN dobj TO <fs> is compiled yet, not CASTING, RANGE, ELSE UNASSIGN or the dynamic forms|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    statement-value = whole_comparand( EXPORTING dump = dump statement = node node = value_node
+                                       CHANGING ir = ir context = context ).
+    statement-variable = field_symbol_target( EXPORTING dump = dump statement = node node = target_node list = list
+                                              CHANGING ir = ir context = context ).
+    IF statement-value = 0 OR statement-variable = 0.
+      RETURN.
+    ENDIF.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD field_symbol_target.
+    DATA inline_node TYPE i.
+    DATA symbol_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA declaration TYPE zabap2g_ir=>ty_statement.
+
+    inline_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `InlineFS` ).
+    symbol_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `FieldSymbol` ).
+    READ TABLE dump-nodes INTO row INDEX symbol_node.
+    id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
+                      CHANGING ir = ir context = context ).
+    IF id = 0 OR inline_node = 0.
+      RETURN.
+    ENDIF.
+    " the field symbol belongs to the whole procedure: the emitter declares it with the variables of DATA
+    declaration-kind = `data`.
+    declaration-variable = id.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD is_field_symbol.
+    symbol = abap_false.
+    IF find( val = name sub = `<` ) = 0.
+      symbol = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD sort_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA child TYPE i.
@@ -11011,12 +11170,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA count TYPE i.
     DATA base_source TYPE zabap2g_ir=>ty_source.
     DATA message TYPE string.
+    DATA symbol_kind TYPE string.
 
     id = -1.
     READ TABLE children INTO field INDEX 1.
     READ TABLE dump-nodes INTO row INDEX field.
     name = zabap2g_cst=>concat_tokens( dump = dump node = field ).
-    IF row-level <> `expression` OR row-kind <> field_kind OR is_simple_name( name ) = abap_false.
+    " a field symbol, <fs>, stands where a field does (SourceFieldSymbol, TargetFieldSymbol)
+    symbol_kind = |{ field_kind }Symbol|.
+    IF row-level <> `expression` OR ( row-kind <> symbol_kind
+        AND ( row-kind <> field_kind OR is_simple_name( name ) = abap_false ) ).
       RETURN.
     ENDIF.
     " the system fields other than sy-index are other chains
@@ -11104,6 +11267,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         id = 0.
         RETURN.
+      ENDIF.
+    ENDIF.
+    " a write through a field symbol is checked against what it points at
+    IF id > 0 AND field_kind = `TargetField`.
+      READ TABLE ir-sources INTO base_source INDEX id.
+      IF is_field_symbol( base_source-name ) = abap_true.
+        base_source-write = abap_true.
+        MODIFY ir-sources FROM base_source INDEX id.
       ENDIF.
     ENDIF.
     IF id <> 0 AND lines( bounds ) > 0.

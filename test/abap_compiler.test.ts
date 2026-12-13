@@ -347,6 +347,16 @@ for (const [name, source, refused] of [
     "LOOP AT u INTO w.", "DELETE TABLE u WITH TABLE KEY k = w-k.", "ENDLOOP.",
     "DELETE l INDEX 1.", "LOOP AT l INTO x.", "DELETE l WHERE table_line = x.", "ENDLOOP.",
   ].join("\n"), false],
+  ["field symbols: ASSIGN, UNASSIGN, IS ASSIGNED, reads and writes through them", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES BEGIN OF ty_other.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_other.",
+    "CONSTANTS c TYPE i VALUE 2.", "DATA w TYPE ty_row.", "DATA x TYPE i.", "DATA t TYPE STANDARD TABLE OF i WITH EMPTY KEY.",
+    "FIELD-SYMBOLS <f> TYPE ty_row.", "FIELD-SYMBOLS <o> TYPE ty_other.", "FIELD-SYMBOLS <i> TYPE i.",
+    "ASSIGN w TO <f>.", "<f>-n = 7.", "x = <f>-n + 1.", "CLEAR <f>.", "ASSIGN w TO <o>.", "<o>-k = 'abc'.",
+    "ASSIGN <f>-n TO <i>.", "<i> = 3.", "ASSIGN <i> TO FIELD-SYMBOL(<j>).", "ASSIGN c TO <i>.", "x = <i>.",
+    "ASSIGN 5 TO <j>.", "ASSIGN t TO FIELD-SYMBOL(<t>).", "APPEND 4 TO <t>.",
+    "UNASSIGN <f>.", "IF <f> IS NOT ASSIGNED AND <i> IS ASSIGNED.", "x = 1.", "ENDIF.",
+  ].join("\n"), false],
   ["SORT in every form", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_s.", "TYPES a TYPE i.", "TYPES b TYPE c LENGTH 2.", "TYPES END OF ty_s.",
     "TYPES ints TYPE STANDARD TABLE OF i WITH DEFAULT KEY.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.",

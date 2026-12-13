@@ -1133,6 +1133,21 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING source    TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
 
+    "! The Go variable of a field symbol, an abap.RefOf of its type: fs and its name as go_name writes it.
+    CLASS-METHODS symbol_name
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! The abap.RefOf that ASSIGN value TO variable, a field symbol, sets it to: a literal or a constant as a copy that
+    "! is not written, a field symbol as it is, a component of one in its row and under its lock, any other data object
+    "! by its address (docs/spec/references.md).
+    CLASS-METHODS reference_to
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                variable  TYPE i
+                value     TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
     "! The Go type that holds a value of the operand's ABAP type.
     CLASS-METHODS go_type
       IMPORTING source    TYPE zabap2g_ir=>ty_source
@@ -1419,6 +1434,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       LOOP AT data INTO id.
         READ TABLE ir-statements INTO row INDEX id.
         READ TABLE ir-sources INTO variable INDEX row-variable.
+        " a field symbol is no data object of the cell: what it points at is
+        IF find( val = variable-name sub = `<` ) = 0.
+          name = symbol_name( variable ).
+          type = go_type( variable ).
+          line = |var { name } abap.RefOf[{ type }]|.
+          APPEND line TO declare.
+          line = |_ = { name }|.
+          APPEND line TO declare.
+          CONTINUE.
+        ENDIF.
         name = go_name( variable ).
         type_value = go_type_value( variable ).
         init = go_initial( variable ).
@@ -1528,6 +1553,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       READ TABLE ir-statements INTO row INDEX id.
       READ TABLE ir-sources INTO variable INDEX row-variable.
       name = go_name( variable ).
+      " a field symbol, unassigned
+      IF find( val = variable-name sub = `<` ) = 0.
+        name = symbol_name( variable ).
+        type = go_type( variable ).
+        line = |var { name } abap.RefOf[{ type }]|.
+        APPEND line TO lines.
+        line = |_ = { name }|.
+        APPEND line TO lines.
+        CONTINUE.
+      ENDIF.
       IF variable-type = `ref`.
         type = go_type( variable ).
         init = |({ type })(nil)|.
@@ -1974,6 +2009,19 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       WHEN `move`.
         line = move( EXPORTING ir = ir statement = statement CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `assign`.
+        " ASSIGN and UNASSIGN (docs/spec/references.md, "Field symbols")
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        go = symbol_name( source ).
+        IF statement-value = 0.
+          value = go_type( source ).
+          line = |{ go } = abap.RefOf[{ value }]\{\}|.
+        ELSE.
+          value = reference_to( EXPORTING ir = ir variable = statement-variable value = statement-value
+                                CHANGING state = state ).
+          line = |{ go } = { value }|.
+        ENDIF.
         APPEND line TO lines.
       WHEN `append` OR `insert` OR `collect`.
         row_statement( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
@@ -5892,6 +5940,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
         go = |abap.MustOperate(&session.Sy, abap.Op{ op }, { ta }, { a }, { tb }, { b })|.
         go = relational( hoisted = hoisted go = go ).
+      WHEN `assigned`.
+        READ TABLE ir-sources INTO left INDEX row-left.
+        a = symbol_name( left ).
+        go = |{ a }.Bound()|.
       WHEN `initial`.
         hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
@@ -7977,6 +8029,63 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD symbol_name.
+    DATA plain TYPE zabap2g_ir=>ty_source.
+    DATA length TYPE i.
+
+    plain-kind = `variable`.
+    plain-name = source-name.
+    length = find( val = plain-name sub = `-` ).
+    IF length > 0.
+      plain-name = plain-name+0(length).
+    ENDIF.
+    go = go_name( plain ).
+    " (*fs_name.R()): the name between the parenthesis and the dot
+    length = strlen( go ) - 7.
+    go = go+2(length).
+  ENDMETHOD.
+
+  METHOD reference_to.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA type TYPE string.
+    DATA place TYPE string.
+    DATA symbol TYPE string.
+    DATA path TYPE string.
+    DATA position TYPE i.
+    DATA from TYPE string.
+
+    READ TABLE ir-sources INTO target INDEX variable.
+    READ TABLE ir-sources INTO source INDEX value.
+    type = go_type( target ).
+    IF source-kind = `literal`.
+      place = start( EXPORTING literal = source to = target CHANGING state = state ).
+      go = |abap.Literal[{ type }]({ place })|.
+      RETURN.
+    ENDIF.
+    place = go_name( source ).
+    from = go_type( source ).
+    IF ( source-type = `structure` OR source-type = `table` ) AND from <> type.
+      " a structure of another type declared the same way
+      place = |abap.Cast[{ type }](&{ place })|.
+    ELSE.
+      place = |&{ place }|.
+    ENDIF.
+    IF find( val = source-name sub = `<` ) <> 0.
+      go = |abap.RefOf[{ type }]\{P: { place }\}|.
+      RETURN.
+    ENDIF.
+    symbol = symbol_name( source ).
+    position = find( val = source-name sub = `-` ).
+    IF position < 0.
+      go = |{ symbol }.Checked()|.
+      RETURN.
+    ENDIF.
+    position = position + 1.
+    path = source-name+position.
+    go = |abap.Into({ symbol }, { place }, "{ path }")|.
+  ENDMETHOD.
+
   METHOD go_name.
     DATA index TYPE i.
     DATA length TYPE i.
@@ -8036,6 +8145,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = go && char.
       index = index + 1.
     ENDWHILE.
+    " a field symbol: the place it points at, checked as read or as written at the component written
+    " (docs/spec/references.md)
+    IF find( val = source-name sub = `<` ) = 0.
+      go = |fs{ go+2 }|.
+      IF source-write = abap_true.
+        go = |(*{ go }.W("{ field }"))|.
+      ELSE.
+        go = |(*{ go }.R())|.
+      ENDIF.
+    ENDIF.
     " a parameter passed by reference is a pointer to the actual parameter
     IF source-reference = abap_true.
       go = |(*{ go })|.

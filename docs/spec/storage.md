@@ -502,9 +502,15 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   changes only the time `COLLECT` takes; `abap.CheckTyped` checks it against the rows. The secondary keys come
   with step 7, their indexes as on the generic path, over slot numbers; until then the lowering refuses those table
   types.
-- **Field symbols and data references** are `abap.RefOf[T]`: today `P`, a typed pointer to the place (a Go variable or
-  a field of a struct), and `Row`, which tells whether the row the place lies in is still in its table, nil outside a
-  table; into a table of slots it gains the generation, as above. `Bound` and `IsInitial` follow *What they point at*.
+- **Field symbols and data references** are `abap.RefOf[T]`: `P`, a typed pointer to the place (a Go variable or
+  a field of a struct), `Row`, which tells whether the row the place lies in is still in its table, nil outside a
+  table, and `Lock`, what a write must not change: all of a literal or a constant, which the field symbol points at a
+  copy of, or the key components of a sorted or hashed table (2026-12-13). Into a table of slots it gains the
+  generation, as above. `Bound` and `IsInitial` follow *What they point at*. A field symbol `<fs>` is the Go variable
+  `fs_fs_`; it is read as `*fs_fs_.R()`, which ends the program where it is not assigned, and written as
+  `*fs_fs_.W(path)`, which also checks the lock for the component written, so `<fs>-n = 1` is
+  `(*fs_fs_.W("n")).F_n = 1`. A field symbol to a component of what another one points at keeps its row and the part
+  of its lock that lies in the component (`abap.Into`).
   A reference to a group is a pointer to the structure with the span, and a reference to a constant is refused at
   build time where it is written through; both come with step 5, as do the writes into key components.
 
