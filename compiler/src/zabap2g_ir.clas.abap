@@ -32,7 +32,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! first of them in the structure of base, name the whole name base-name, value the name of base and then, for each
     "! component of the group's type, its name and that of the component of base it views, as name:base_name, all
     "! separated by blanks. A component of a group is the component of base it views.
-    "! table: of a table, its row of the tables.
+    "! table: of a table, its row of the tables; of a data reference (type dref, REF TO a complete type), its row of
+    "! the references, the type it points at.
+    "! A dereference dref->* is a variable whose name is that of dref and ->* (kind variable, the type that of the
+    "! referenced type, dref its base source), dref->comp the component comp of it, named dref->*-comp.
     "! reference: a variable that is an IMPORTING or CHANGING parameter of the method being lowered, passed by
     "! reference; it names the actual parameter of the caller. Of a component, its base is such a parameter.
     "! A call is the functional call of a static method (kind call): method its row of the methods, arguments the
@@ -231,6 +234,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   (docs/spec/functions.md, "Moving and exchanging characters").
     "! - assign: ASSIGN value TO variable, a field symbol (docs/spec/references.md, "Field symbols"); value a variable,
     "!   a component, a field symbol or a component of one, a literal or a constant; with value 0 UNASSIGN variable.
+    "!   With the option dynamic ASSIGN dref->* TO variable, value the dereference, which sets sy-subrc, and with
+    "!   unassign ELSE UNASSIGN. variable a data reference: GET REFERENCE OF value INTO variable, variable = REF #(
+    "!   value ).
     "! - find, replace, replace_section: FIND, REPLACE with a substring and REPLACE SECTION; the operands are the chain
     "!   of arguments in the order written, each with its role as its kind: sub, with (new), object (dobj, also
     "!   variable), off and len of SECTION, and count, offset and length, the targets of MATCH or REPLACEMENT. options:
@@ -277,7 +283,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   (docs/spec/comparison.md, "Structures").
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
-    "! - assigned: left IS ASSIGNED, left a field symbol.
+    "! - assigned: left IS ASSIGNED, left a field symbol; bound: left IS BOUND, left a data reference.
+    "! - compare_ref: left op right of two data references, op = or <>.
     "! - initial: left IS INITIAL, left a row of the sources of an elementary, a structured or a table type.
     "! - compare_table: left op right, both rows of the sources, tables whose rows compare (docs/spec/comparison.md,
     "!   "Internal tables").
@@ -373,6 +380,17 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_table.
     TYPES ty_tables TYPE STANDARD TABLE OF ty_table WITH EMPTY KEY.
 
+    "! A data reference type, REF TO the type type, length, decimals, structure (a row of the structures) and table (a
+    "! row of the tables) say, as a source does.
+    TYPES BEGIN OF ty_reference.
+      TYPES type TYPE string.
+      TYPES length TYPE i.
+      TYPES decimals TYPE i.
+      TYPES structure TYPE i.
+      TYPES table TYPE i.
+    TYPES END OF ty_reference.
+    TYPES ty_references TYPE STANDARD TABLE OF ty_reference WITH EMPTY KEY.
+
     "! A list of statements, by its first and last statement, 0 for an empty list.
     TYPES BEGIN OF ty_list.
       TYPES first TYPE i.
@@ -423,6 +441,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES components TYPE ty_components.
       TYPES groups TYPE ty_groups.
       TYPES tables TYPE ty_tables.
+      TYPES references TYPE ty_references.
       TYPES arguments TYPE ty_arguments.
       TYPES methods TYPE ty_methods.
       TYPES classes TYPE ty_classes.
@@ -698,8 +717,8 @@ CLASS zabap2g_ir IMPLEMENTATION.
 
     flat = abap_true.
     LOOP AT ir-components INTO component.
-      IF component-structure = structure
-          AND ( component-type = `string` OR component-type = `xstring` OR component-type = `table` ).
+      IF component-structure = structure AND ( component-type = `string` OR component-type = `xstring`
+          OR component-type = `table` OR component-type = `dref` ).
         flat = abap_false.
       ENDIF.
       IF component-structure = structure AND component-type = `structure`

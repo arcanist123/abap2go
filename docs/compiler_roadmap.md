@@ -555,9 +555,14 @@ and the ABAP compiler.
    `LOOP AT … ASSIGNING` and `READ TABLE … ASSIGNING [ELSE UNASSIGN]`, the lock of the key of a sorted or hashed
    table, `TABLE_FREE_IN_LOOP`, and the slots of the table types field symbols point into (the rule as compiled in
    [spec/storage.md](spec/storage.md), "The compiled form"). Every cell of `reference.tsv` with field symbols and
-   without data references passes end to end, 111 cells. Next: the data references (`REFERENCE INTO`, `GET
-   REFERENCE`, `REF #( )`, `->*`, `IS BOUND`), whose cells the end-to-end runner leaves out until then. Still open
-   from the rule of the slots: the check in the cells that a pointer into rows next to each other is not used after
+   without data references passes end to end, 111 cells.
+   Data references compiled (2026-12-13): `REF TO` a type of the program, as variables, components and rows,
+   `GET REFERENCE`, `REF #( )`, moves of references, `CLEAR`, `dref->*` and `dref->comp` as operands and targets,
+   `IS BOUND`, `IS INITIAL`, `=` and `<>` of references, `LOOP AT … REFERENCE INTO`, `READ TABLE … REFERENCE INTO`
+   and `ASSIGN dref->* TO <fs> [ELSE UNASSIGN]`. Every cell of `reference.tsv` that is no syntax error passes end to
+   end, 183 cells; the contrast without field symbols and references runs in `itab_loop.tsv` and the one after a
+   catchable exception is left out. Still open: generic references (`REF TO data`), `NEW #( )`, and from the rule of
+   the slots: the check in the cells that a pointer into rows next to each other is not used after
    a change of the table.
    Left by step 3 for this step:
    - [ ] reference components of structures, dictionary structures included, with their equivalents in `TYPES`

@@ -514,7 +514,13 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   `fs_fs_`; it is read as `*fs_fs_.R()`, which ends the program where it is not assigned, and written as
   `*fs_fs_.W(path)`, which also checks the lock for the component written, so `<fs>-n = 1` is
   `(*fs_fs_.W("n")).F_n = 1`. A field symbol to a component of what another one points at keeps its row and the part
-  of its lock that lies in the component (`abap.Into`).
+  of its lock that lies in the component (`abap.Into`). A data reference type `REF TO T` is the Go type `r<n> =
+  abap.RefOf[T]`, one per type pointed to, so references to the same type are one Go type; `dref->*` is read as
+  `*dref.D()`, which ends the program for the initial reference (`DATREF_NOT_ASSIGNED`) and for one whose row is
+  deleted (`SYSTEM_DATA_ALREADY_FREE`), and written as `*dref.DW(path)`, with the lock as for `W`. `GET REFERENCE`,
+  `REF #( )` and `REFERENCE INTO` take the pointer as `ASSIGN` and `ASSIGNING` do; `ASSIGN dref->*` is the dynamic
+  form, which sets `sy-subrc` where `dref` points at nothing; `=` of references is `abap.SameRef`, the same place
+  and the same type (2026-12-13).
   A reference to a group is a pointer to the structure with the span, and a reference to a constant is refused at
   build time where it is written through; both come with step 5, as do the writes into key components.
 

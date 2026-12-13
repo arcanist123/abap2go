@@ -1144,7 +1144,14 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! The Go variable of a field symbol, an abap.RefOf of its type: fs and its name as go_name writes it.
+    "! The type a data reference type, a row of the references, points to, as an operand of that type.
+    CLASS-METHODS pointee
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                reference     TYPE i
+      RETURNING VALUE(source) TYPE zabap2g_ir=>ty_source.
+
+    "! The Go variable of a field symbol or a data reference, an abap.RefOf: of a field symbol fs and its name as
+    "! go_name writes it, of the data object of a data reference (dref->*) the variable of the reference.
     CLASS-METHODS symbol_name
       IMPORTING source    TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
@@ -2002,6 +2009,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA pair TYPE abap_bool.
     DATA integer TYPE zabap2g_ir=>ty_source.
     DATA table TYPE zabap2g_ir=>ty_table.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA type TYPE string.
+    DATA place TYPE string.
+    DATA place_type TYPE string.
 
     CASE statement-kind.
       WHEN `list_write`.
@@ -2028,6 +2039,22 @@ CLASS zabap2g_emit IMPLEMENTATION.
         IF statement-value = 0.
           value = go_type( source ).
           line = |{ go } = abap.RefOf[{ value }]\{\}|.
+        ELSEIF find( val = statement-options sub = ` dynamic` ) >= 0.
+          " ASSIGN dref->*: sy-subrc 4 where dref points at no data object, the field symbol kept or with ELSE
+          " UNASSIGN unassigned
+          READ TABLE ir-sources INTO value_source INDEX statement-value.
+          place = symbol_name( value_source ).
+          value = place.
+          type = go_type( source ).
+          place_type = go_type( value_source ).
+          IF place_type <> type.
+            value = |abap.Retype[{ type }]({ value })|.
+          ENDIF.
+          line = |if { place }.Bound() \{ { go } = { value }; session.Sy.Subrc = 0 \} else \{ |.
+          IF find( val = statement-options sub = ` unassign` ) >= 0.
+            line = |{ line }{ go } = abap.RefOf[{ type }]\{\}; |.
+          ENDIF.
+          line = |{ line }session.Sy.Subrc = 4 \}|.
         ELSE.
           value = reference_to( EXPORTING ir = ir variable = statement-variable value = statement-value
                                 CHANGING state = state ).
@@ -2317,6 +2344,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-sources INTO source INDEX statement-value.
     value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
     name = go_name( target ).
+    " a data reference: the place it points at, of the same type (docs/spec/references.md, "Data references")
+    IF target-type = `dref`.
+      IF source-table <> target-table.
+        field = pointee( ir = ir reference = target-table ).
+        from = go_type( field ).
+        value = |abap.Retype[{ from }]({ value })|.
+      ENDIF.
+      go = |{ name } = { value }|.
+      RETURN.
+    ENDIF.
     " the source is of a compatible type: written into the storage of the target, which shares nothing with it
     " afterwards (docs/spec/storage.md, "Storage that stays")
     IF target-type = `structure`.
@@ -5991,6 +6028,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
         READ TABLE ir-sources INTO left INDEX row-left.
         a = symbol_name( left ).
         go = |{ a }.Bound()|.
+      WHEN `bound`.
+        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+        a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        go = relational( hoisted = hoisted go = |{ a }.Bound()| ).
+      WHEN `compare_ref`.
+        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+        hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        go = |abap.SameRef({ a }, { b })|.
+        IF row-op = `<>`.
+          go = |!{ go }|.
+        ENDIF.
+        go = relational( hoisted = hoisted go = go ).
       WHEN `initial`.
         hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
@@ -6001,6 +6052,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = |{ ta }({ a })|.
         ELSEIF left-type = `table`.
           go = |({ a }.Lines() == 0)|.
+        ELSEIF left-type = `dref`.
+          go = |{ a }.IsInitial()|.
         ELSE.
           go = |abap.IsInitial({ ta }, { a })|.
         ENDIF.
@@ -8076,6 +8129,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD pointee.
+    DATA entry TYPE zabap2g_ir=>ty_reference.
+
+    READ TABLE ir-references INTO entry INDEX reference.
+    source-kind = `variable`.
+    source-type = entry-type.
+    source-length = entry-length.
+    source-decimals = entry-decimals.
+    source-structure = entry-structure.
+    source-table = entry-table.
+  ENDMETHOD.
+
   METHOD row_reference.
     DATA table_source TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
@@ -8100,6 +8165,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     row_type-structure = table_type-row_structure.
     row_type-table = table_type-row_table.
     type = go_type( row_type ).
+    IF symbol-type = `dref`.
+      symbol = pointee( ir = ir reference = symbol-table ).
+    ENDIF.
     symbol_type = go_type( symbol ).
     " a structure of another type declared the same way
     IF type <> symbol_type.
@@ -8111,8 +8179,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA plain TYPE zabap2g_ir=>ty_source.
     DATA length TYPE i.
 
+    " a data reference itself
+    IF source-type = `dref`.
+      go = go_name( source ).
+      RETURN.
+    ENDIF.
     plain-kind = `variable`.
     plain-name = source-name.
+    length = find( val = plain-name sub = `->*` ).
+    IF length > 0.
+      plain-name = plain-name+0(length).
+      plain-reference = source-reference.
+      go = go_name( plain ).
+      RETURN.
+    ENDIF.
     length = find( val = plain-name sub = `-` ).
     IF length > 0.
       plain-name = plain-name+0(length).
@@ -8135,6 +8215,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     READ TABLE ir-sources INTO target INDEX variable.
     READ TABLE ir-sources INTO source INDEX value.
+    IF target-type = `dref`.
+      target = pointee( ir = ir reference = target-table ).
+    ENDIF.
     type = go_type( target ).
     IF source-kind = `literal`.
       place = start( EXPORTING literal = source to = target CHANGING state = state ).
@@ -8149,14 +8232,25 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       place = |&{ place }|.
     ENDIF.
-    IF find( val = source-name sub = `<` ) <> 0.
+    position = find( val = source-name sub = `->*` ).
+    IF find( val = source-name sub = `<` ) <> 0 AND position < 0.
       go = |abap.RefOf[{ type }]\{P: { place }\}|.
       RETURN.
     ENDIF.
     symbol = symbol_name( source ).
-    position = find( val = source-name sub = `-` ).
-    IF position < 0.
+    IF position > 0.
+      position = position + 3.
+    ELSE.
+      position = find( val = source-name sub = `-` ).
+    ENDIF.
+    IF position < 0 OR position >= strlen( source-name ).
       go = |{ symbol }.Checked()|.
+      IF find( val = source-name sub = `->*` ) > 0.
+        go = |{ symbol }.Pointee()|.
+      ENDIF.
+      IF from <> type AND ( source-type = `structure` OR source-type = `table` ).
+        go = |abap.Retype[{ type }]({ go })|.
+      ENDIF.
       RETURN.
     ENDIF.
     position = position + 1.
@@ -8178,6 +8272,33 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " operand also in the head of an if (docs/spec/storage.md, "Structures")
     IF source-kind = `group`.
       go = group_value( source ).
+      RETURN.
+    ENDIF.
+    " dref->* and its components: the data object the reference points at, checked as read or as written at the
+    " component written (docs/spec/references.md)
+    position = find( val = source-name sub = `->*` ).
+    IF position > 0.
+      plain-kind = `variable`.
+      plain-name = source-name+0(position).
+      plain-reference = source-reference.
+      base = go_name( plain ).
+      position = position + 3.
+      field = source-name+position.
+      IF field IS NOT INITIAL.
+        field = field+1.
+      ENDIF.
+      IF source-write = abap_true.
+        go = |(*{ base }.DW("{ field }"))|.
+      ELSE.
+        go = |(*{ base }.D())|.
+      ENDIF.
+      IF field IS NOT INITIAL.
+        SPLIT field AT `-` INTO TABLE fields.
+        LOOP AT fields INTO field.
+          field = go_field( field ).
+          go = |{ go }.{ field }|.
+        ENDLOOP.
+      ENDIF.
       RETURN.
     ENDIF.
     " sy-subrc and sy-tabix as targets: the fields of the session
@@ -8273,6 +8394,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |*t{ source-table }|.
       WHEN `ref`.
         go = |*o{ source-class }|.
+      WHEN `dref`.
+        go = |r{ source-table }|.
       WHEN OTHERS.
         internal_error( |type { source-type } has no Go type| ).
     ENDCASE.
@@ -8316,6 +8439,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |struct{ source-structure }|.
       WHEN `table`.
         go = |table{ source-table }|.
+      WHEN `dref`.
+        go = |ref{ source-table }|.
       WHEN OTHERS.
         internal_error( |type { source-type } has no abap.Type| ).
     ENDCASE.
@@ -8383,7 +8508,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA move TYPE ty_strings.
     DATA clear TYPE ty_strings.
 
-    IF ir-structures = 0 AND lines( ir-tables ) = 0.
+    IF ir-structures = 0 AND lines( ir-tables ) = 0 AND lines( ir-references ) = 0.
       RETURN.
     ENDIF.
     line = `var (`.
@@ -8501,6 +8626,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
       number = number + 1.
       table_type_lines( EXPORTING ir = ir number = number CHANGING variables = lines types = types functions = copy ).
     ENDLOOP.
+    " a data reference type: a pointer to its type (docs/spec/storage.md, "The compiled form")
+    number = 0.
+    WHILE number < lines( ir-references ).
+      number = number + 1.
+      source = pointee( ir = ir reference = number ).
+      type = go_type( source ).
+      type_value = go_type_value( source ).
+      line = ``.
+      APPEND line TO types.
+      line = |type r{ number } = abap.RefOf[{ type }]|.
+      APPEND line TO types.
+      line = |\tref{ number } = abap.RefType({ type_value })|.
+      APPEND line TO lines.
+    ENDWHILE.
     LOOP AT zero INTO line.
       APPEND line TO lines.
     ENDLOOP.
@@ -8945,6 +9084,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |initS{ source-structure }()|.
       WHEN `table`.
         go = |newT{ source-table }()|.
+      WHEN `dref`.
+        go = |r{ source-table }\{\}|.
       WHEN OTHERS.
         type_value = go_type_value( source ).
         type = go_type( source ).

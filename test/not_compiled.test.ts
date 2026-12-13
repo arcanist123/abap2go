@@ -153,7 +153,7 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
 
 // The dump carries every type of milestone 2 (docs/dump_format.md); what the lowering does not compile of them yet is
 // refused, never compiled as another type.
-test("not compiled yet: secondary keys, subfields of groups and data references", () => {
+test("not compiled yet: secondary keys, subfields of groups and generic data references", () => {
   expect(report(
     "TYPES BEGIN OF ty_inc.",
     "  TYPES x TYPE c LENGTH 2.",
@@ -164,11 +164,11 @@ test("not compiled yet: secondary keys, subfields of groups and data references"
     "TYPES END OF ty_s.",
     "DATA secondary TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line WITH NON-UNIQUE SORTED KEY s COMPONENTS table_line.",
     "DATA s TYPE ty_s.",
-    "DATA r TYPE REF TO i.",
+    "DATA r TYPE REF TO data.",
     "s-grp+1(1) = 'a'.",
   ), [
     [9, /secondary: type .* is not compiled yet/],
-    [11, /r: a data reference is not compiled yet/],
+    [11, /r: type .*REF TO .*data.* is not compiled yet/],
     [12, /s-grp: a group is compiled as a target only of a move, CLEAR, FREE and MOVE-CORRESPONDING, and without a subfield, yet/],
   ]);
 });
@@ -193,14 +193,14 @@ test("not compiled yet: the target, the operands, function arguments and subfiel
   expect(report(
     "DATA i TYPE i.",
     "DATA c TYPE c LENGTH 8.",
-    "DATA ref TYPE REF TO i.",
+    "DATA ref TYPE REF TO data.",
     "DATA x TYPE x LENGTH 2.",
     "ref->* = dbmaxlen( `i` ).",
     "i = dbmaxlen( `1` ) + i * dbmaxlen( `2` ) - ipow( base = dbmaxlen( `3` ) exp = dbmaxlen( `4` ) ).",
     "CHECK x BIT-AND x = x.",
     "c+sy-subrc = c(sy-fdpos).",
   ), [
-    [4, /ref: a data reference is not compiled yet/],
+    [4, /ref: type .*REF TO .*data.* is not compiled yet/],
     [6, /ref->\*: only a variable, a component or a subfield is compiled as target yet/],
     [6, /dbmaxlen\( `i` \)/],
     [7, /dbmaxlen\( `1` \)/],

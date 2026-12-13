@@ -1578,9 +1578,6 @@ export const reference: Table = {
     if (!/<\w+>|REF TO|REF #|REFERENCE/.test(code)) {
       return { notRun: "a contrast without field symbols and references, run end to end in itab_loop.tsv" };
     }
-    if (/REF TO|REF #|REFERENCE|->|DATA\([de]\)/.test(code) || /&/.test(typeT + typeW)) {
-      return { notRun: "a data reference, compiled with the next part of step 5" };
-    }
     const types = new CellTypes(REFERENCE_TYPES, n);
     const [rc, tabix] = [`rc_${n}`, `tabix_${n}`];
     // the types are declared as they are used, so types.setup is complete only afterwards

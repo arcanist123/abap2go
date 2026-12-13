@@ -369,9 +369,49 @@ func (r RefOf[T]) W(path string) *T {
 	return p
 }
 
+// D is the place of the data reference r dereferenced and read, dref->*: DATREF_NOT_ASSIGNED for the initial
+// reference, SYSTEM_DATA_ALREADY_FREE for one whose row is deleted.
+func (r RefOf[T]) D() *T {
+	if r.P == nil {
+		panic(errNullReference)
+	}
+	if r.Row != nil && !r.Row.In() {
+		panic(errReferenceFreed)
+	}
+	return r.P
+}
+
+// DW is the place of the data reference r dereferenced and written at path, as D and with the check of W.
+func (r RefOf[T]) DW(path string) *T {
+	p := r.D()
+	if r.Lock != nil && r.Lock.blocks(path) {
+		panic(errReadOnly)
+	}
+	return p
+}
+
+// SameRef is a = b of data references (docs/spec/references.md, "Data references"): both initial, or both pointing at
+// the same place with the same Go type. A reference to a deleted row cannot be compared: SYSTEM_DATA_ALREADY_FREE.
+func SameRef[A, B any](a RefOf[A], b RefOf[B]) bool {
+	if a.P != nil && !a.Bound() || b.P != nil && !b.Bound() {
+		panic(errReferenceFreed)
+	}
+	if a.P == nil || b.P == nil {
+		return a.P == nil && b.P == nil
+	}
+	return unsafe.Pointer(a.P) == unsafe.Pointer(b.P) && reflect.TypeFor[A]() == reflect.TypeFor[B]()
+}
+
 // Checked is r, a field symbol that is assigned, for ASSIGN <r> TO <fs>: GETWA_NOT_ASSIGNED where it is not.
 func (r RefOf[T]) Checked() RefOf[T] {
 	r.R()
+	return r
+}
+
+// Pointee is r, a data reference that points at a data object, for its data object dref->* as the place of a field
+// symbol or a reference: as D where it does not.
+func (r RefOf[T]) Pointee() RefOf[T] {
+	r.D()
 	return r
 }
 
@@ -496,6 +536,11 @@ func Generic(t Type, v any) any {
 			return tab
 		}
 		return genericValue(t, reflect.ValueOf(v))
+	case KindRef:
+		if r, ok := v.(DataRef); ok {
+			return r
+		}
+		return genericValue(t, reflect.ValueOf(v))
 	}
 	return v
 }
@@ -524,6 +569,21 @@ func genericValue(t Type, v reflect.Value) any {
 			tab.insertRow(i, genericValue(t.Table.Row, reflect.ValueOf(r)))
 		}
 		return tab
+	case KindRef:
+		// a RefOf: what it points at as a value of its own place, in a deleted row where it is not bound
+		p := v.FieldByName("P")
+		if p.IsNil() {
+			return DataRef{}
+		}
+		lock, _ := v.FieldByName("Lock").Interface().(*Lock)
+		constant := lock != nil && lock.All
+		if row, _ := v.FieldByName("Row").Interface().(interface{ In() bool }); row != nil && !row.In() {
+			// the place of a deleted row holds nothing to read: a row of its own that is not bound either
+			gone := &Row{Value: Initial(*t.Ref)}
+			return DataRef{place: &gone.Value, row: gone, path: []int{}, constant: constant}
+		}
+		value := genericValue(*t.Ref, p.Elem())
+		return DataRef{place: &value, constant: constant}
 	}
 	return v.Interface()
 }

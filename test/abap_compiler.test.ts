@@ -367,6 +367,16 @@ for (const [name, source, refused] of [
     "READ TABLE u INDEX 1 ASSIGNING <s> ELSE UNASSIGN.", "READ TABLE u INTO DATA(found) INDEX 1.",
     "LOOP AT l ASSIGNING FIELD-SYMBOL(<i>).", "x = x + <i>.", "ENDLOOP.", "APPEND 1 TO l.",
   ].join("\n"), false],
+  ["data references: GET REFERENCE, REF #, ->*, ->comp, IS BOUND, =, REFERENCE INTO and ASSIGN dref->*", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.", "TYPES refs TYPE STANDARD TABLE OF REF TO ty_row WITH EMPTY KEY.",
+    "DATA t TYPE srt.", "DATA u TYPE refs.", "DATA w TYPE ty_row.", "DATA x TYPE i.", "DATA d TYPE REF TO i.",
+    "DATA e TYPE REF TO i.", "FIELD-SYMBOLS <f> TYPE i.",
+    "GET REFERENCE OF x INTO d.", "e = REF #( w-n ).", "d->* = d->* + e->*.", "IF d IS BOUND AND d <> e.", "e = d.", "ENDIF.",
+    "LOOP AT t REFERENCE INTO DATA(r).", "r->n = r->n + 1.", "APPEND r TO u.", "ENDLOOP.",
+    "READ TABLE t REFERENCE INTO r INDEX 1.", "ASSIGN d->* TO <f> ELSE UNASSIGN.", "ASSIGN r->n TO <f>.",
+    "IF e IS INITIAL.", "CLEAR d.", "ENDIF.",
+  ].join("\n"), false],
   ["SORT in every form", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_s.", "TYPES a TYPE i.", "TYPES b TYPE c LENGTH 2.", "TYPES END OF ty_s.",
     "TYPES ints TYPE STANDARD TABLE OF i WITH DEFAULT KEY.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.",
@@ -400,7 +410,7 @@ for (const [name, source, refused] of [
     "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k n.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
     "DATA t TYPE std.", "DATA u TYPE srt.", "DATA w TYPE ty_row.", "DATA c TYPE c LENGTH 2.", "DATA x TYPE string.",
     "MODIFY u FROM w INDEX 1 USING KEY primary_key.", "DELETE t USING KEY primary_key WHERE n = 1.",
-    "LOOP AT t REFERENCE INTO DATA(r).", "ENDLOOP.", "SORT t AS TEXT BY k.",
+    "SORT t AS TEXT BY k.",
   ].join("\n"), true],
   ["APPEND and INSERT not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES END OF ty_row.",
