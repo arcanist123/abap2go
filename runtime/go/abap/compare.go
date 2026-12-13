@@ -19,6 +19,15 @@ func Compare(ta Type, a any, tb Type, b any) (int, error) {
 	if ta.Kind == KindTable || tb.Kind == KindTable {
 		return compareTables(ta, a.(*Table), tb, b.(*Table))
 	}
+	if ta.Kind == KindRef || tb.Kind == KindRef {
+		// references have no order (docs/spec/references.md, "No order of references"): unequal ones are +1, which only
+		// = and <> read, as an order of references is refused at build time
+		eq, err := RefEqual(ta, a.(DataRef), tb, b.(DataRef))
+		if eq || err != nil {
+			return 0, err
+		}
+		return 1, nil
+	}
 	// two integers compare in i or int8, both of which hold their values exactly: as int64, without a decimal
 	if x, ok := integerValue(ta, a); ok {
 		if y, ok := integerValue(tb, b); ok {

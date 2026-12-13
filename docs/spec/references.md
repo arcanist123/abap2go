@@ -16,6 +16,7 @@ come with step 6 ([table_expressions.md](table_expressions.md)), `USING KEY` wit
 | File | Cells | Covers |
 |---|---|---|
 | [`reference.tsv`](../../runtime/go/abap/testdata/reference.tsv) | 193 | `ASSIGN` of a variable, a component at any depth, a structure, a table, a literal, a constant and a field symbol; `FIELD-SYMBOLS` and `FIELD-SYMBOL( )`; `UNASSIGN`, `CLEAR` and `IS ASSIGNED`; an unassigned field symbol read and written; `LOOP AT … ASSIGNING` and `REFERENCE INTO`, `READ TABLE … ASSIGNING` (with `ELSE UNASSIGN`) and `REFERENCE INTO` on standard tables with an empty and the default key, sorted tables with a unique and a non-unique key and hashed tables, found and not found; writes through them into rows, into key components and whole rows of sorted and hashed tables; `GET REFERENCE`, `REF #( )`, `->*`, `->comp`, `ASSIGN dref->*`, moves and comparisons of references, `IS BOUND` and `IS INITIAL`; a table of references; what field symbols and references point at after `APPEND`, `INSERT`, `COLLECT`, `MODIFY`, `DELETE` of the row and of others, `DELETE … WHERE`, `DELETE ADJACENT DUPLICATES`, `SORT`, `CLEAR`, `FREE` and a move into the table, inside and after a `LOOP`; changes of the whole table inside a `LOOP … ASSIGNING`; inline declarations in `IF` and `DO` used after them; the syntax errors of the typing |
+| [`reference_component.tsv`](../../runtime/go/abap/testdata/reference_component.tsv) | 55 | data references as components of structures, nested structures and table rows: moves, `->*` and `->comp` through a component, a reference to a structure that holds a reference; `=` and `<>` of structures and tables that hold references, `IS INITIAL`, `CLEAR`, `FREE` and `MOVE-CORRESPONDING`; `READ TABLE … WITH KEY`, `WITH TABLE KEY` of a hashed key, `LOOP AT … WHERE`, `MODIFY … TRANSPORTING … WHERE` and `DELETE ADJACENT DUPLICATES … COMPARING` by a reference component; the default key without it; references to a deleted row in all of these; the orders of references, refused |
 
 The cells run on the generic path (`runtime/go/abap/reference_test.go`) and end to end (`test/cells/tables.ts`,
 `reference`).
@@ -119,3 +120,39 @@ move into it, ends the program with `TABLE_FREE_IN_LOOP`, also where an inner `L
 in the same pass. `DELETE … WHERE` is not such a change: it deletes rows as `DELETE` does. A `LOOP … INTO` allows them
 ([table_statements.md](table_statements.md), "LOOP AT"), also while a field symbol from `READ TABLE` points into the
 table.
+
+## References in structures and tables
+
+A data reference is a component of a structure, at any depth, or the row or a component of a row of a table, as any
+other data object (`abenreference_type_glosry`); a structure that holds one is deep. The rules of the reference
+variable above hold for it, and the operations on the structure or table treat it as follows.
+
+- **Moves** of compatible structures and tables copy the reference: both point at the same data object. `CLEAR` and
+  `FREE` of the structure make it initial. `MOVE-CORRESPONDING` moves it into the component of the same name, which is
+  a reference of a compatible type (any other pairing is a syntax error), an initial one included.
+- **Dereferencing through a component**: `s-d->*` and `s-d->comp`, also `s-sub-d->*`, `<fs>-d->*` and `d->d->*`
+  through a reference to a structure that holds one, are data objects in any operand and target position, with the
+  runtime errors of `dref->*`.
+- **Comparisons** of structures compare the components in order and the first that differs decides
+  ([comparison.md](comparison.md), "Structures"); a reference component compares by the rules of references above.
+  Tables compare row by row. A comparison that reaches a reference to a deleted row ends the program with
+  `SYSTEM_DATA_ALREADY_FREE` (`abenlogexp_rules_operands_ref`), also where both operands hold the same reference;
+  one that an earlier component decides does not reach it. The same holds for the comparisons inside statements:
+  `READ TABLE … WITH KEY`, `LOOP AT … WHERE`, `DELETE ADJACENT DUPLICATES … COMPARING`.
+- **`IS INITIAL`** of a structure: every component initial by the rules of its type
+  ([comparison.md](comparison.md), "Structures"); a reference component is initial where it is the initial
+  reference. A reference to a deleted row is not initial and raises nothing, in a structure as in a variable.
+- **Keys**: the standard key of a structured row leaves reference components out (`abenitab_standard_key`); that of a
+  table of references is the reference itself (`table_line`). A hashed key may name a reference component: two rows
+  have the same key where the references are equal, and a row whose reference points at a deleted row stays where it
+  is until a comparison reaches it.
+
+## No order of references
+
+The keyword documentation leaves the order of two references to the kernel ("defined internally",
+`abenlogexp_rules_operands_ref`) and calls sorting by references questionable (`abapsort_itab`). abap2go gives them no
+order and refuses at build time, as out of scope, every operation that needs one: `<`, `>`, `<=`, `>=` and `BETWEEN` of
+references and of structures and tables that hold them, `SORT` by a reference component or by a key that holds one
+(also `SORT` of a table of references by its standard key), a sorted key with a reference component, and `READ TABLE …
+BINARY SEARCH` and `WHERE` conditions that order by one. Equality is complete without an order: `=` and `<>`, hashed
+keys, `DELETE ADJACENT DUPLICATES` and free keys compare references for equality only.

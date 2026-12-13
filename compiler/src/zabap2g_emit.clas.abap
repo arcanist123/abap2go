@@ -2761,6 +2761,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
               t = |v.{ fa }.Lines() == 0|.
             WHEN `ref`.
               t = |v.{ fa } == nil|.
+            WHEN `dref`.
+              " a reference to a deleted row is not initial (docs/spec/references.md)
+              t = |v.{ fa }.IsInitial()|.
             WHEN `structure`.
               t = initial_name( component-nested ).
               t = |{ t }(v.{ fa })|.
@@ -2956,6 +2959,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
             x = |abap.CompareDataFloat(a.{ fa }, b.{ fb })|.
           WHEN `decfloat16` OR `decfloat34`.
             x = |abap.CompareDecfloat(a.{ fa }, b.{ fb })|.
+          WHEN `dref`.
+            x = |abap.CompareRef(a.{ fa }, b.{ fb })|.
           WHEN `structure`.
             x = comparator_name( a = component-nested b = other-nested ).
             x = |{ x }(a.{ fa }, b.{ fb })|.
@@ -8275,11 +8280,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     " dref->* and its components: the data object the reference points at, checked as read or as written at the
-    " component written (docs/spec/references.md)
+    " component written (docs/spec/references.md). The reference is what stands before the last ->*: a variable, a
+    " component (s-d->*) or itself a dereference (d->*-d->*), only read
     position = find( val = source-name sub = `->*` ).
     IF position > 0.
+      index = find( val = source-name sub = `->*` off = position + 3 ).
+      WHILE index > 0.
+        position = index.
+        index = find( val = source-name sub = `->*` off = position + 3 ).
+      ENDWHILE.
       plain-kind = `variable`.
       plain-name = source-name+0(position).
+      IF find( val = plain-name sub = `-` ) > 0.
+        plain-kind = `component`.
+      ENDIF.
       plain-reference = source-reference.
       base = go_name( plain ).
       position = position + 3.
@@ -8955,10 +8969,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
     source-length = leaf-length.
     source-decimals = leaf-decimals.
     value = key_access( row = row path = leaf-name ).
-    field = go_type( source ).
+    IF leaf-type <> `dref`.
+      field = go_type( source ).
+    ENDIF.
     IF leaf-type = `decfloat16` OR leaf-type = `decfloat34`.
       value = |abap.DecfloatKey({ value })|.
       field = `string`.
+    ENDIF.
+    " a reference by the place it points at, as two references of one type are equal
+    IF leaf-type = `dref`.
+      value = |abap.RefKey({ value })|.
+      field = `abap.Place`.
     ENDIF.
   ENDMETHOD.
 
@@ -9042,6 +9063,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |abap.CompareDataFloat({ a }, { b })|.
       WHEN `decfloat16` OR `decfloat34`.
         go = |abap.CompareDecfloat({ a }, { b })|.
+      WHEN `dref`.
+        " equal or not: references have no order (docs/spec/references.md, "No order of references")
+        go = |abap.CompareRef({ a }, { b })|.
       WHEN OTHERS.
         go = |abap.Order({ a }, { b })|.
     ENDCASE.

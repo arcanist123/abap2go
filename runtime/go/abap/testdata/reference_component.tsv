@@ -1,0 +1,71 @@
+# Data references as components of structures and in table rows, see docs/spec/references.md, "References in
+# structures and tables". The columns and the results as in reference.tsv: the code; the type of t, its value; the type
+# of w, its value (both empty where the code has no t or no w); the expected result. A reference in a value is written
+# initial, unbound (its row is deleted) or -> and the value it points at; the values given before the code hold initial
+# references only. SCOPE marks valid ABAP that abap2go refuses at build time: an order of references (docs/spec/
+# references.md, "No order of references").
+#type ti <std empty i>
+#type sr {k:c3 d:&i}
+#type sre {d:&i z:i}
+#type srn {a:i s:sr}
+#type tsr <std empty sr>
+#type tsrd <std default sr>
+#type tsrh <hashed unique:d sr>
+#type tsrs <sorted unique:d sr>
+#type dri &i
+#type tdid <std default dri>
+w-d = REF #( x ). x = 5. t = w. t-d->* = t-d->* + 1.	sr	{[   ] initial}	sr	{[a  ] initial}	t={[a  ] ->6} w={[a  ] ->6} x=6 sy-subrc=99 sy-tabix=99
+DATA y TYPE i. t-d = REF #( x ). w-d = REF #( y ). w-d->* = 3. x = w-d->*.	sr	{[   ] initial}	sr	{[   ] initial}	t={[   ] ->3} w={[   ] ->3} x=3 sy-subrc=99 sy-tabix=99
+t-s-d = REF #( x ). t-s-d->* = 9. t-a = t-s-d->* * 2.	srn	{0 {[   ] initial}}			t={18 {[   ] ->9}} x=9 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO sr. w-d = REF #( x ). d = REF #( w ). d->d->* = 6. d->k = 'z'.			sr	{[   ] initial}	w={[z  ] ->6} x=6 d=->{[z  ] ->6} sy-subrc=99 sy-tabix=99
+w-d = REF #( x ). t = w. IF t = w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	t={[   ] ->1} w={[   ] ->1} x=1 sy-subrc=99 sy-tabix=99
+DATA y TYPE i. t-d = REF #( x ). w-d = REF #( y ). IF t <> w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	t={[   ] ->1} w={[   ] ->0} x=1 sy-subrc=99 sy-tabix=99
+IF t = w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	t={[   ] initial} w={[   ] initial} x=1 sy-subrc=99 sy-tabix=99
+t-d = REF #( x ). IF t <> w. x = 2. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	t={[   ] ->2} w={[   ] initial} x=2 sy-subrc=99 sy-tabix=99
+t-d = REF #( x ). w-d = t-d. w-k = 'b'. IF t <> w. x = 3. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	t={[   ] ->3} w={[b  ] ->3} x=3 sy-subrc=99 sy-tabix=99
+t-d = REF #( x ). w-d = REF #( x ). IF t = w. x = 4. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	t={[   ] ->4} w={[   ] ->4} x=4 sy-subrc=99 sy-tabix=99
+t-d = REF #( x ). IF t IS NOT INITIAL. x = 1. ENDIF. CLEAR t-d. IF t IS INITIAL. x = x + 1. ENDIF.	sr	{[   ] initial}			t={[   ] initial} x=2 sy-subrc=99 sy-tabix=99
+t-k = 'a'. t-d = REF #( x ). CLEAR t.	sr	{[   ] initial}			t={[   ] initial} x=0 sy-subrc=99 sy-tabix=99
+t-k = 'a'. t-d = REF #( x ). FREE t.	sr	{[   ] initial}			t={[   ] initial} x=0 sy-subrc=99 sy-tabix=99
+t-d = REF #( x ). MOVE-CORRESPONDING t TO w. w-d->* = 4.	sr	{[   ] initial}	sre	{initial 0}	t={[   ] ->4} w={->4 0} x=4 sy-subrc=99 sy-tabix=99
+t-d = REF #( x ). MOVE-CORRESPONDING w TO t.	sr	{[   ] initial}	sre	{initial 0}	t={[   ] initial} w={initial 0} x=0 sy-subrc=99 sy-tabix=99
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. t = w. DELETE u INDEX 1. IF t = w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. t = w. DELETE u INDEX 1. IF w IS NOT INITIAL. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	t={[   ] unbound} w={[   ] unbound} x=1 d=unbound sy-subrc=0 sy-tabix=1
+w-d = REF #( x ). APPEND w TO t. APPEND w TO t. LOOP AT t INTO w. w-d->* = w-d->* + 1. ENDLOOP.	tsr	<>	sr	{[   ] initial}	t=<{[   ] ->2} {[   ] ->2}> w={[   ] ->2} x=2 sy-subrc=0 sy-tabix=2
+DATA d TYPE REF TO i. DATA y TYPE i. w-d = REF #( y ). APPEND w TO t. w-d = REF #( x ). w-k = 'b'. APPEND w TO t. d = REF #( x ). READ TABLE t INTO DATA(v) WITH KEY d = d.	tsr	<>	sr	{[   ] initial}	t=<{[   ] ->0} {[b  ] ->0}> w={[b  ] ->0} x=0 d=->0 sy-subrc=0 sy-tabix=2
+DATA d TYPE REF TO i. w-d = REF #( x ). APPEND w TO t. READ TABLE t INTO DATA(v) WITH KEY d = d.	tsr	<>	sr	{[   ] initial}	t=<{[   ] ->0}> w={[   ] ->0} x=0 d=initial sy-subrc=4 sy-tabix=0
+DATA y TYPE i. w-d = REF #( x ). INSERT w INTO TABLE t. w-k = 'b'. INSERT w INTO TABLE t. x = sy-subrc. w-d = REF #( y ). INSERT w INTO TABLE t.	tsrh	<>	sr	{[   ] initial}	t=<{[   ] ->4} {[b  ] ->0}> w={[b  ] ->0} x=4 sy-subrc=0 sy-tabix=99
+DATA d TYPE REF TO i. w-d = REF #( x ). INSERT w INTO TABLE t. d = REF #( x ). READ TABLE t REFERENCE INTO DATA(e) WITH TABLE KEY d = d. e->k = 'q'.	tsrh	<>	sr	{[   ] initial}	t=<{[q  ] ->0}> w={[   ] ->0} x=0 d=->0 e=->{[q  ] ->0} sy-subrc=0 sy-tabix=0
+DATA y TYPE i. DATA v TYPE sr. w-d = REF #( y ). APPEND w TO t. w-d = REF #( x ). APPEND w TO t. APPEND w TO t. LOOP AT t INTO v WHERE d = w-d. x = x + 1. ENDLOOP.	tsr	<>	sr	{[   ] initial}	t=<{[   ] ->0} {[   ] ->2} {[   ] ->2}> w={[   ] ->2} x=2 sy-subrc=0 sy-tabix=3
+w-d = REF #( x ). APPEND w TO t. w-k = 'b'. APPEND w TO t. DELETE ADJACENT DUPLICATES FROM t COMPARING d.	tsr	<>	sr	{[   ] initial}	t=<{[   ] ->0}> w={[b  ] ->0} x=0 sy-subrc=0 sy-tabix=2
+DATA y TYPE i. w-d = REF #( x ). APPEND w TO t. w-d = REF #( y ). APPEND w TO t. DELETE ADJACENT DUPLICATES FROM t.	tsrd	<>	sr	{[   ] initial}	t=<{[   ] ->0}> w={[   ] ->0} x=0 sy-subrc=0 sy-tabix=2
+DATA u TYPE tsr. w-d = REF #( x ). APPEND w TO t. u = t. IF u = t. x = 1. ENDIF.	tsr	<>	sr	{[   ] initial}	t=<{[   ] ->1}> w={[   ] ->1} x=1 sy-subrc=99 sy-tabix=1
+DATA y TYPE i. DATA u TYPE tsr. w-d = REF #( x ). APPEND w TO t. w-d = REF #( y ). APPEND w TO u. IF u <> t. x = 1. ENDIF.	tsr	<>	sr	{[   ] initial}	t=<{[   ] ->1}> w={[   ] ->0} x=1 sy-subrc=99 sy-tabix=1
+w-d = REF #( x ). MODIFY t FROM w TRANSPORTING d WHERE k = 'a'.	tsr	<{[a  ] initial} {[b  ] initial}>	sr	{[   ] initial}	t=<{[a  ] ->0} {[b  ] initial}> w={[   ] ->0} x=0 sy-subrc=0 sy-tabix=99
+w-d = REF #( x ). APPEND w TO t. LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f>-d->* = 8. ENDLOOP.	tsr	<>	sr	{[   ] initial}	t=<{[   ] ->8}> w={[   ] ->8} x=8 <f>={[   ] ->8} sy-subrc=0 sy-tabix=1
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. DELETE u INDEX 1. IF w-d IS NOT INITIAL. x = 1. ENDIF.			sr	{[   ] initial}	w={[   ] unbound} x=1 d=unbound sy-subrc=0 sy-tabix=1
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. t = w. DELETE u INDEX 1. IF t <> w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. DELETE u INDEX 1. t-d = REF #( x ). IF t = w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. DELETE u INDEX 1. IF t = w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. t = w. t-k = 'a'. DELETE u INDEX 1. IF t = w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	t={[a  ] unbound} w={[   ] unbound} x=0 d=unbound sy-subrc=0 sy-tabix=1
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. DELETE u INDEX 1. IF w IS INITIAL. x = 1. ENDIF.			sr	{[   ] initial}	w={[   ] unbound} x=0 d=unbound sy-subrc=0 sy-tabix=1
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-k = 'a'. w-d = d. DELETE u INDEX 1. IF w IS INITIAL. x = 1. ENDIF.			sr	{[   ] initial}	w={[a  ] unbound} x=0 d=unbound sy-subrc=0 sy-tabix=1
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. t = w. DELETE u INDEX 1. IF t-d = w-d. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. APPEND w TO t. DATA v TYPE tsr. v = t. DELETE u INDEX 1. IF v = t. x = 1. ENDIF.	tsr	<>	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. APPEND w TO t. DELETE u INDEX 1. READ TABLE t INTO DATA(v) WITH KEY d = d.	tsr	<>	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. APPEND w TO t. APPEND w TO t. DELETE u INDEX 1. DELETE ADJACENT DUPLICATES FROM t COMPARING d.	tsr	<>	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. APPEND w TO t. DELETE u INDEX 1. DATA v TYPE sr. LOOP AT t INTO v WHERE d = w-d. x = 1. ENDLOOP.	tsr	<>	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. INSERT w INTO TABLE t. DELETE u INDEX 1. w-d = REF #( x ). INSERT w INTO TABLE t.	tsrh	<>	sr	{[   ] initial}	t=<{[   ] unbound} {[   ] ->0}> w={[   ] ->0} x=0 d=unbound sy-subrc=0 sy-tabix=1
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. DELETE u INDEX 1. t = w.	sr	{[   ] initial}	sr	{[   ] initial}	t={[   ] unbound} w={[   ] unbound} d=unbound sy-subrc=0 sy-tabix=1
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. t-s-d = d. DELETE u INDEX 1. IF t IS NOT INITIAL. x = 1. ENDIF.	srn	{0 {[   ] initial}}			t={0 {[   ] unbound}} x=1 d=unbound sy-subrc=0 sy-tabix=1
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. APPEND w TO t. DELETE u INDEX 1. IF t IS NOT INITIAL. x = 1. ENDIF.	tsr	<>	sr	{[   ] initial}	t=<{[   ] unbound}> w={[   ] unbound} x=1 d=unbound sy-subrc=0 sy-tabix=1
+DATA u TYPE ti. APPEND 1 TO u. LOOP AT u REFERENCE INTO DATA(d). ENDLOOP. w-d = d. DELETE u INDEX 1. t-d = REF #( x ). IF t <> w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	DUMP:SYSTEM_DATA_ALREADY_FREE
+IF t < w. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	SCOPE
+SORT t BY d.	tsr	<>			SCOPE
+INSERT w INTO TABLE t.	tsrs	<>	sr	{[   ] initial}	SCOPE
+READ TABLE t INTO DATA(v) WITH KEY d = w-d BINARY SEARCH.	tsr	<>	sr	{[   ] initial}	SCOPE
+DATA d TYPE REF TO i. DATA e TYPE REF TO i. IF d < e. x = 1. ENDIF.					SCOPE
+SORT t.	tdid	<>			SCOPE
+DATA u TYPE tsr. IF u > t. x = 1. ENDIF.	tsr	<>			SCOPE
+IF w-d BETWEEN t-d AND t-d. x = 1. ENDIF.	sr	{[   ] initial}	sr	{[   ] initial}	SCOPE
+DATA v TYPE sr. LOOP AT t INTO v WHERE d > w-d. ENDLOOP.	tsr	<>	sr	{[   ] initial}	SCOPE

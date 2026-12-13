@@ -165,6 +165,8 @@ export class CellTypes {
         out.push(`BEGIN OF ${c.name},`, ...this.body(c.def), `END OF ${c.name},`);
       } else if (c.def.startsWith("<")) {
         out.push(`${c.name} TYPE ${this.tableType(c.def)},`);
+      } else if (c.def.startsWith("&")) {
+        out.push(`${c.name} TYPE REF TO ${this.named(c.def.slice(1))},`);
       } else {
         out.push(`${c.name} TYPE ${this.abap(c.def)},`);
       }
@@ -175,6 +177,11 @@ export class CellTypes {
   /** The statements that give the data object target of a type of the file or an elementary type its value. */
   assign(target: string, name: string, value: string): string[] {
     const def = this.types.get(name) ?? name;
+    if (def.startsWith("&")) {
+      // a value given before the code holds the initial reference only, which a declaration has
+      assert.equal(value, "initial", `reference value ${value}`);
+      return [];
+    }
     if (def.startsWith("<")) {
       return this.fill(target, def, value);
     }

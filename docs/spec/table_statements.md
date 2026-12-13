@@ -490,7 +490,8 @@ inserted later are appended to ([tables.md](tables.md), "Table kinds and keys").
 no row is copied, converted or deleted.
 
 Not here: `AS TEXT` and `SET LOCALE`, which milestone 2 leaves out; the dynamic forms `BY (name)`, `BY (otab)` and
-`BY expr`; components of reference types (step 5); the secondary indexes, which `SORT` leaves as they are (step 7).
+`BY expr`; components of reference types, which have no order and are refused ([references.md](references.md), "No
+order of references"); the secondary indexes, which `SORT` leaves as they are (step 7).
 
 **The sort key.**
 

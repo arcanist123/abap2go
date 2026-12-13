@@ -10,7 +10,8 @@ import { dd03p, doma, dtel, run, tabl, ttyp } from "./harness";
 // to give the same result with the dictionary structures as with the same structures declared with TYPES. An include
 // with a group name is a group, as INCLUDE TYPE ... AS name declares one: the group addresses the components it spans
 // as a structure of the included type, under the names without the suffix, and MOVE-CORRESPONDING ignores its name.
-// Not here: reference components, which come with step 5.
+// A reference component of a dictionary structure is a data reference to its data element, structure or table type,
+// as a component declared with TYPE REF TO is.
 
 const digits = (n: number) => String(n).padStart(6, "0");
 const builtIn = (type: string, inttype: string, intlen: number, length: number, decimals = 0) =>
@@ -53,6 +54,13 @@ const dictionary = {
     dd03p("STR", "<INTTYPE>g</INTTYPE><INTLEN>000008</INTLEN><DATATYPE>STRG</DATATYPE><MASK>  STRG</MASK>"),
     dd03p("T", "<ROLLNAME>ZROWS</ROLLNAME><COMPTYPE>L</COMPTYPE>"),
   ]),
+  // references to a data element, a structure and a table type
+  ...tabl("ZREFS", [
+    dd03p("A", char(2)),
+    dd03p("D", "<ROLLNAME>ZDT</ROLLNAME><COMPTYPE>R</COMPTYPE><REFTYPE>E</REFTYPE>"),
+    dd03p("S", "<ROLLNAME>ZINC</ROLLNAME><COMPTYPE>R</COMPTYPE><REFTYPE>S</REFTYPE>"),
+    dd03p("L", "<ROLLNAME>ZROWS</ROLLNAME><COMPTYPE>R</COMPTYPE><REFTYPE>L</REFTYPE>"),
+  ]),
 };
 
 /** The same types declared with TYPES, under the names of the dictionary. */
@@ -83,6 +91,8 @@ TYPES END OF zchar.
 TYPES zrows TYPE STANDARD TABLE OF zinc WITH EMPTY KEY.
 TYPES zrowsd TYPE STANDARD TABLE OF zinc WITH DEFAULT KEY.
 TYPES: BEGIN OF zdeep, a TYPE c LENGTH 2, str TYPE string, t TYPE zrows, END OF zdeep.
+TYPES zdt TYPE c LENGTH 4.
+TYPES: BEGIN OF zrefs, a TYPE c LENGTH 2, d TYPE REF TO zdt, s TYPE REF TO zinc, l TYPE REF TO zrows, END OF zrefs.
 `;
 
 /** Runs the report with the dictionary types and with the local ones, and checks that both print expected. */
@@ -266,4 +276,31 @@ LOOP AT t INTO w.
 ENDLOOP.
 WRITE r.`, undefined, dictionary);
   assert.deepEqual(result, { stdout: "135\n" });
+});
+
+test("reference components: to a data element, a structure and a table type; moves, dereferences, comparisons", () => {
+  same(`DATA s TYPE zrefs.
+DATA t TYPE zrefs.
+DATA c TYPE zdt.
+DATA i TYPE zinc.
+DATA rows TYPE zrows.
+DATA r TYPE string.
+c = 'abcd'.
+i-x = 'pq'.
+s-a = 'zz'.
+s-d = REF #( c ).
+s-s = REF #( i ).
+t = s.
+t-d->* = 'wxyz'.
+t-s->x = 'kk'.
+APPEND i TO rows.
+s-l = REF #( rows ).
+r = |{ c }/{ i-x }/{ lines( rows ) }/{ t-a }|.
+IF t <> s. r = r && \` ne\`. ENDIF.
+CLEAR s-l.
+IF t = s. r = r && \` eq\`. ENDIF.
+IF t-d IS BOUND AND t IS NOT INITIAL. r = r && \` b\`. ENDIF.
+CLEAR t.
+IF t IS INITIAL. r = r && \` init\`. ENDIF.
+WRITE r.`, "wxyz/kk/1/zz ne eq b init");
 });

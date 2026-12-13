@@ -7,8 +7,10 @@ package abap
 // bound once the row is deleted. Compiled code holds them as typed Go pointers (typed.go).
 
 import (
+	byteorder "encoding/binary"
 	"fmt"
 	"slices"
+	"unsafe"
 )
 
 // DataRef is the value of a data reference and of a field symbol: the place it points at, nil for the initial reference
@@ -188,6 +190,20 @@ func RefEqual(ta Type, a DataRef, tb Type, b DataRef) (bool, error) {
 	}
 	sameSpan := a.span == b.span || a.span != nil && b.span != nil && *a.span == *b.span
 	return a.place == b.place && sameSpan && Compatible(*ta.Ref, *tb.Ref), nil
+}
+
+// appendIdentity appends to b what makes two references of one type equal by RefEqual: the place they point at and the
+// group they span, for the key of a hashed table. The place is a Go heap object, which does not move.
+func (r DataRef) appendIdentity(b []byte) []byte {
+	b = byteorder.BigEndian.AppendUint64(b, uint64(uintptr(unsafe.Pointer(r.place))))
+	if r.span == nil {
+		return append(b, 0)
+	}
+	b = append(b, 1)
+	b = byteorder.BigEndian.AppendUint32(b, uint32(r.span.First))
+	b = byteorder.BigEndian.AppendUint32(b, uint32(r.span.Count))
+	b = byteorder.BigEndian.AppendUint32(b, uint32(len(r.span.Name)))
+	return append(b, r.span.Name...)
 }
 
 // refNotation is the notation of a data reference in the cells: initial, unbound for one whose row is deleted, else

@@ -11580,7 +11580,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA base_source TYPE zabap2g_ir=>ty_source.
     DATA message TYPE string.
     DATA symbol_kind TYPE string.
-    DATA deref TYPE abap_bool.
 
     id = -1.
     READ TABLE children INTO field INDEX 1.
@@ -11597,28 +11596,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF name = `SY` AND lines( children ) > 1.
       RETURN.
     ENDIF.
-    " a data reference: dref->* and dref->comp, its data object and a component of it (docs/spec/references.md,
-    " "Data references")
-    deref = abap_false.
-    IF lines( children ) >= 2 AND is_data_reference( dump = dump token = row-first ) = abap_true.
-      READ TABLE children INTO dash INDEX 2.
-      READ TABLE dump-nodes INTO name_row INDEX dash.
-      dash_text = zabap2g_cst=>concat_tokens( dump = dump node = dash ).
-      IF name_row-level = `expression` AND name_row-kind = `Dereference`.
-        deref = abap_true.
-        from = 3.
-      ELSEIF dash_text = `->` AND lines( children ) >= 3.
-        READ TABLE children INTO name_node INDEX 3.
-        READ TABLE dump-nodes INTO name_row INDEX name_node.
-        IF name_row-level = `expression` AND name_row-kind = `AttributeName`.
-          deref = abap_true.
-          APPEND name_node TO names.
-          from = 4.
-        ENDIF.
-      ENDIF.
-    ENDIF.
-    " ref->attribute
-    IF lines( children ) = 3 AND deref = abap_false.
+    " ref->attribute of an object reference
+    IF lines( children ) = 3 AND is_data_reference( dump = dump token = row-first ) = abap_false.
       READ TABLE children INTO dash INDEX 2.
       READ TABLE children INTO name_node INDEX 3.
       dash_text = zabap2g_cst=>concat_tokens( dump = dump node = dash ).
@@ -11629,28 +11608,35 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDIF.
-    " name-component
-    IF lines( children ) >= 3.
-      READ TABLE children INTO dash INDEX 2.
-      READ TABLE children INTO name_node INDEX 3.
-      dash_text = zabap2g_cst=>concat_tokens( dump = dump node = dash ).
-      READ TABLE dump-nodes INTO name_row INDEX name_node.
-      IF dash_text = `-` AND name_row-level = `expression` AND name_row-kind = `ComponentName`.
-        from = 4.
-        APPEND name_node TO names.
-      ENDIF.
-    ENDIF.
-    " name-component-component ...: the components of nested structures
-    WHILE from > 2 AND from < lines( children ).
+    " the chain behind the name, in any order: -comp, the components of nested structures, and the dereferences of
+    " data references ->* and ->comp (docs/spec/references.md, "Data references" and "References in structures and
+    " tables"); names holds the node of each component and 0 for each dereference
+    WHILE from <= lines( children ).
       READ TABLE children INTO dash INDEX from.
+      READ TABLE dump-nodes INTO name_row INDEX dash.
+      IF name_row-level = `expression` AND name_row-kind = `Dereference`
+          AND ( from > 2 OR is_data_reference( dump = dump token = row-first ) = abap_true ).
+        APPEND 0 TO names.
+        from = from + 1.
+        CONTINUE.
+      ENDIF.
       next = from + 1.
+      IF next > lines( children ).
+        EXIT.
+      ENDIF.
       READ TABLE children INTO name_node INDEX next.
       dash_text = zabap2g_cst=>concat_tokens( dump = dump node = dash ).
       READ TABLE dump-nodes INTO name_row INDEX name_node.
-      IF dash_text <> `-` OR name_row-level <> `expression` OR name_row-kind <> `ComponentName`.
+      IF dash_text = `-` AND name_row-level = `expression` AND name_row-kind = `ComponentName`.
+        APPEND name_node TO names.
+      ELSEIF dash_text = `->` AND name_row-level = `expression` AND name_row-kind = `AttributeName`
+          AND ( from > 2 OR is_data_reference( dump = dump token = row-first ) = abap_true ).
+        " right behind the name only that of a data reference: obj->attr is an attribute
+        APPEND 0 TO names.
+        APPEND name_node TO names.
+      ELSE.
         EXIT.
       ENDIF.
-      APPEND name_node TO names.
       from = from + 2.
     ENDWHILE.
     only = collect_bounds( EXPORTING dump = dump children = children from = from CHANGING bounds = bounds ).
@@ -11658,26 +11644,33 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF from > 2.
-      base = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
-                          CHANGING ir = ir context = context ).
-      id = base.
-      IF deref = abap_true AND base <> 0.
-        id = dereference( EXPORTING base = base CHANGING ir = ir ).
-        READ TABLE ir-sources INTO base_source INDEX id.
-        IF names IS INITIAL AND whole = abap_false AND lines( bounds ) = 0
-            AND ( base_source-type = `structure` OR base_source-type = `table` ).
-          message = |{ base_source-name }: a structure or a table is compiled only as a whole in moves and CLEAR yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-          id = 0.
-          RETURN.
-        ENDIF.
-      ENDIF.
+      id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
+                        CHANGING ir = ir context = context ).
       count = lines( names ).
       LOOP AT names INTO name_node.
         IF id = 0.
           EXIT.
         ENDIF.
         count = count - 1.
+        IF name_node = 0.
+          READ TABLE ir-sources INTO base_source INDEX id.
+          IF base_source-type <> `dref` OR base_source-table = 0.
+            message = |{ base_source-name }: only a data reference to a complete type is dereferenced yet|.
+            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            id = 0.
+            RETURN.
+          ENDIF.
+          id = dereference( EXPORTING base = id CHANGING ir = ir ).
+          READ TABLE ir-sources INTO base_source INDEX id.
+          IF count = 0 AND whole = abap_false AND lines( bounds ) = 0
+              AND ( base_source-type = `structure` OR base_source-type = `table` ).
+            message = |{ base_source-name }: a structure or a table is compiled only as a whole in moves and CLEAR yet|.
+            not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+            id = 0.
+            RETURN.
+          ENDIF.
+          CONTINUE.
+        ENDIF.
         " a structure on the way to the last component is taken whole, and so is one with a subfield
         whole_field = abap_true.
         IF count = 0 AND lines( bounds ) = 0.
