@@ -402,6 +402,22 @@ func SameRef[A, B any](a RefOf[A], b RefOf[B]) bool {
 	return unsafe.Pointer(a.P) == unsafe.Pointer(b.P) && reflect.TypeFor[A]() == reflect.TypeFor[B]()
 }
 
+// Place is the place a data reference points at, as the key of a hashed table: two references of one type are equal
+// exactly where their places are. A Go heap object does not move.
+type Place = unsafe.Pointer
+
+// RefKey is the place of the reference r, nil for the initial reference.
+func RefKey[T any](r RefOf[T]) Place { return Place(r.P) }
+
+// CompareRef is the comparison of two data references inside a structure, a table or a key: 0 where SameRef holds,
+// else +1. References have no order (docs/spec/references.md, "No order of references"), so only = and <> read it.
+func CompareRef[A, B any](a RefOf[A], b RefOf[B]) int {
+	if SameRef(a, b) {
+		return 0
+	}
+	return 1
+}
+
 // Checked is r, a field symbol that is assigned, for ASSIGN <r> TO <fs>: GETWA_NOT_ASSIGNED where it is not.
 func (r RefOf[T]) Checked() RefOf[T] {
 	r.R()

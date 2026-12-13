@@ -565,9 +565,19 @@ and the ABAP compiler.
    (2026-12-13, with the generic types, `CREATE DATA` and `NEW`, see above) and stay refused. Still open, from the rule
    of the slots: the check in the cells that a pointer into rows next to each other is not used after a change of the
    table.
+   References in structures and rows (2026-12-13): specified ([spec/references.md](spec/references.md), "References
+   in structures and tables" and "No order of references") with the 55 cells of `reference_component.tsv`, run on the
+   generic path and compiled, all 46 that are not refused passing end to end: a reference component at any depth and in
+   a row, `->*` and `->comp` behind a component, a field symbol or another dereference (`s-d->*`, `<fs>-d->*`,
+   `d->d->*`), `=` and `<>` of structures and tables that hold references (`abap.CompareRef`), `IS INITIAL`, `CLEAR`,
+   `FREE`, `MOVE-CORRESPONDING`, free keys, `WHERE` and `DELETE ADJACENT DUPLICATES` by a reference component, and a
+   hashed key on one, by the place it points at (`abap.RefKey`). References have no order: the scope pass refuses every
+   operation that needs one (`src/scope/reference_order.ts`). A reference to a deleted row ends a comparison that
+   reaches it, also where both operands hold it, and is not initial in `IS INITIAL` of a structure, as the keyword
+   documentation has it.
    Left by step 3 for this step:
-   - [ ] reference components of structures, dictionary structures included, with their equivalents in `TYPES`
-     (`test/ddic_structure.test.ts`)
+   - [x] reference components of structures, dictionary structures included, with their equivalents in `TYPES`
+     (2026-12-13, `test/ddic_structure.test.ts`)
 6. [ ] **Table expressions**: `itab[ … ]` as operand and target, chained, with `OPTIONAL` and `DEFAULT`
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step

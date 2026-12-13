@@ -1564,80 +1564,86 @@ const datasetStatements: Table = {
  * 99 before it. A field symbol is read behind the code into a variable of its own where it is assigned; a data
  * reference is a data object of the cell.
  */
-const REFERENCE_TYPES = cellFileTypes("reference.tsv");
-export const reference: Table = {
-  columns: 6,
-  expected: 1,
-  cell([code, typeT, valueT, typeW, valueW], want, n): Cell {
-    if (want === "SYNTAX") {
-      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
-    }
-    if (want.startsWith("EXC:")) {
-      return { notRun: "a field symbol after a catchable exception, which the reads behind the code do not reach" };
-    }
-    if (!/<\w+>|REF TO|REF #|REFERENCE/.test(code)) {
-      return { notRun: "a contrast without field symbols and references, run end to end in itab_loop.tsv" };
-    }
-    const types = new CellTypes(REFERENCE_TYPES, n);
-    const [rc, tabix] = [`rc_${n}`, `tabix_${n}`];
-    // the types are declared as they are used, so types.setup is complete only afterwards
-    const data = [declare(`x_${n}`, "i")];
-    if (typeT !== "") {
-      data.push(`DATA t_${n} TYPE ${types.abap(typeT)}.`, ...types.assign(`t_${n}`, typeT, valueT));
-    }
-    if (typeW !== "") {
-      data.push(`DATA w_${n} TYPE ${types.abap(typeW)}.`, ...types.assign(`w_${n}`, typeW, valueW));
-    }
-    // the names of the cell renamed outside literals, the types it names by their ABAP names
-    const renamed = code.split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
-      // w2 becomes wb: CellTypes names the rows it fills w2_n
-      : part.replace(/(?<=^|[ (])(w2|[twxudec])(?=[ .)-]|$)/g, (name: string) => `${name === "w2" ? "wb" : name}_${n}`)
-        .replace(/<([fg])>/g, `<$1_${n}>`)
-        .replace(/\bTYPE (REF TO )?(\w+)/g, (_, ref, name) => `TYPE ${ref ?? ""}${types.abap(name)}`)).join("");
-    const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
-    // the field symbols and data references the code declares, in the order of their first declaration
-    const declared: string[] = [];
-    for (const m of code.matchAll(/FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|DATA\(([de])\)/g)) {
-      const name = m[1] ?? m[2] ?? m[3] ?? m[4];
-      if (!declared.includes(name)) {
-        declared.push(name);
+const referenceCells = (file: string, contrasts: boolean): Table => {
+  const REFERENCE_TYPES = cellFileTypes(file);
+  return {
+    columns: 6,
+    expected: 1,
+    cell([code, typeT, valueT, typeW, valueW], want, n): Cell {
+      if (want === "SYNTAX") {
+        return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
       }
-    }
-    const fieldSymbols = declared.filter(name => name.startsWith("<"));
-    const read = fieldSymbols.flatMap(name => {
-      const f = name.slice(1, -1);
-      return [`IF <${f}_${n}> IS ASSIGNED.`, `  fa_${f}_${n} = 'X'.`, `  DATA(fv_${f}_${n}) = <${f}_${n}>.`, "ENDIF."];
-    });
-    const namesX = /(^|[^\w'-])x([^\w'-]|$)/.test(code.replace(/'[^']*'|`[^`]*`/g, "''"));
-    const result = (run: CellRun) => {
-      const parts: string[] = [];
+      if (want.startsWith("EXC:")) {
+        return { notRun: "a field symbol after a catchable exception, which the reads behind the code do not reach" };
+      }
+      if (contrasts && !/<\w+>|REF TO|REF #|REFERENCE/.test(code)) {
+        return { notRun: "a contrast without field symbols and references, run end to end in itab_loop.tsv" };
+      }
+      const types = new CellTypes(REFERENCE_TYPES, n);
+      const [rc, tabix] = [`rc_${n}`, `tabix_${n}`];
+      // the types are declared as they are used, so types.setup is complete only afterwards
+      const data = [declare(`x_${n}`, "i")];
       if (typeT !== "") {
-        parts.push(`t=${run.value(`t_${n}`)}`);
+        data.push(`DATA t_${n} TYPE ${types.abap(typeT)}.`, ...types.assign(`t_${n}`, typeT, valueT));
       }
       if (typeW !== "") {
-        parts.push(`w=${run.value(`w_${n}`)}`);
+        data.push(`DATA w_${n} TYPE ${types.abap(typeW)}.`, ...types.assign(`w_${n}`, typeW, valueW));
       }
-      if (namesX) {
-        parts.push(`x=${run.value(`x_${n}`)}`);
-      }
-      for (const name of declared) {
-        if (name.startsWith("<")) {
-          const f = name.slice(1, -1);
-          parts.push(`${name}=${run.value(`fa_${f}_${n}`) === "[X]" ? run.value(`fv_${f}_${n}`) : "unassigned"}`);
-        } else {
-          parts.push(`${name}=${run.value(`${name}_${n}`)}`);
+      // the names of the cell renamed outside literals, the types it names by their ABAP names
+      const renamed = code.split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
+        // w2 becomes wb: CellTypes names the rows it fills w2_n; a row component after KEY, WHERE, COMPARING,
+      // TRANSPORTING, AND or OR keeps its name
+        : part.replace(/(?<=^|[ (])(?<!(?:KEY|WHERE|COMPARING|TRANSPORTING|AND|OR) )(w2|[twxudecyv])(?=[ .)-]|$)/g, (name: string) => `${name === "w2" ? "wb" : name}_${n}`)
+          .replace(/<([fg])>/g, `<$1_${n}>`)
+          .replace(/\bTYPE (REF TO )?(\w+)/g, (_, ref, name) => `TYPE ${ref ?? ""}${types.abap(name)}`)).join("");
+      const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
+      // the field symbols and data references the code declares, in the order of their first declaration
+      const declared: string[] = [];
+      for (const m of code.matchAll(/FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|DATA\(([de])\)/g)) {
+        const name = m[1] ?? m[2] ?? m[3] ?? m[4];
+        if (!declared.includes(name)) {
+          declared.push(name);
         }
       }
-      return `${parts.join(" ")} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
-    };
-    return {
-      setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i"),
-        ...fieldSymbols.map(name => declare(`fa_${name.slice(1, -1)}_${n}`, "c1"))],
-      tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...statements, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`, ...read],
-      outcome: run => run.end === "" ? result(run) : run.end,
-    };
-  },
+      const fieldSymbols = declared.filter(name => name.startsWith("<"));
+      const read = fieldSymbols.flatMap(name => {
+        const f = name.slice(1, -1);
+        return [`IF <${f}_${n}> IS ASSIGNED.`, `  fa_${f}_${n} = 'X'.`, `  DATA(fv_${f}_${n}) = <${f}_${n}>.`, "ENDIF."];
+      });
+      const namesX = /(^|[^\w'-])x([^\w'-]|$)/.test(code.replace(/'[^']*'|`[^`]*`/g, "''"));
+      const result = (run: CellRun) => {
+        const parts: string[] = [];
+        if (typeT !== "") {
+          parts.push(`t=${run.value(`t_${n}`)}`);
+        }
+        if (typeW !== "") {
+          parts.push(`w=${run.value(`w_${n}`)}`);
+        }
+        if (namesX) {
+          parts.push(`x=${run.value(`x_${n}`)}`);
+        }
+        for (const name of declared) {
+          if (name.startsWith("<")) {
+            const f = name.slice(1, -1);
+            parts.push(`${name}=${run.value(`fa_${f}_${n}`) === "[X]" ? run.value(`fv_${f}_${n}`) : "unassigned"}`);
+          } else {
+            parts.push(`${name}=${run.value(`${name}_${n}`)}`);
+          }
+        }
+        return `${parts.join(" ")} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
+      };
+      return {
+        setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i"),
+          ...fieldSymbols.map(name => declare(`fa_${name.slice(1, -1)}_${n}`, "c1"))],
+        tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...statements, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`, ...read],
+        outcome: run => run.end === "" ? result(run) : run.end,
+      };
+    },
+  };
 };
+/** reference.tsv has contrasts without field symbols and references; in reference_component.tsv every type holds one. */
+export const reference = referenceCells("reference.tsv", true);
+export const referenceComponent = referenceCells("reference_component.tsv", false);
 
 export const GROUPS: Record<string, Record<string, Table>> = {
   functions: {
@@ -1738,6 +1744,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "itab_sort.tsv": itabSort,
     "itab_functions.tsv": itabFunctions,
     "reference.tsv": reference,
+    "reference_component.tsv": referenceComponent,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1746,8 +1753,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts. reference_component.tsv waits for
- * its runner.
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "reference_component.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
 
