@@ -1746,7 +1746,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts. reference_component.tsv waits for
+ * its runner.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "reference_component.tsv"];
 
