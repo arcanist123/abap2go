@@ -1408,8 +1408,6 @@ export const itabSort: Table = {
  * The cells of itab_functions.tsv: the expression (t the table), the type of t and its value, the expected result: the
  * value of the expression, true or false for a logical one, then sy-subrc and sy-tabix behind it, both 99 before it.
  * A type named in the expression (VALUE ti( … )) is the one the file declares.
- * Not in GROUPS yet: the compiler does not compile lines( ), line_exists( ) and line_index( ) on these tables (step 4
- * of milestone 2); it joins the structures group when it does.
  */
 const ITAB_FUNCTIONS_TYPES = cellFileTypes("itab_functions.tsv");
 export const itabFunctions: Table = {
@@ -1418,6 +1416,9 @@ export const itabFunctions: Table = {
   cell([expression, typeT, valueT], want, n): Cell {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    if (expression.includes("VALUE ")) {
+      return { notRun: "VALUE, which comes with the constructor expressions (step 9 of milestone 2)" };
     }
     const types = new CellTypes(ITAB_FUNCTIONS_TYPES, n);
     const t = `t_${n}`;
@@ -1432,7 +1433,8 @@ export const itabFunctions: Table = {
       tested: ["sy-subrc = 99.", "sy-tabix = 99.",
         ...(logical ? [`IF ${code}.`, `${r} = \`true\`.`, "ELSE.", `${r} = \`false\`.`, "ENDIF."] : [`${r} = ${code}.`]),
         `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`],
-      outcome: run => run.end === "" ? `${run.value(r)} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}` : run.end,
+      outcome: run => run.end === "" ?
+        `${logical ? text(run, r) : run.value(r)} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}` : run.end,
     };
   },
 };
@@ -1651,6 +1653,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "itab_change.tsv": itabChange,
     "itab_loop.tsv": itabLoop,
     "itab_sort.tsv": itabSort,
+    "itab_functions.tsv": itabFunctions,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1659,8 +1662,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_functions.tsv waits
- * for the compiler to compile its functions (itabFunctions).
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_functions.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
 

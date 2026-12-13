@@ -57,6 +57,19 @@ index f4a6196..6f0b469 100644
          const old = (0, combi_1.seq)((0, combi_1.optPrio)(prefix), (0, combi_1.altPrio)(_1.Constant, _1.StringTemplate, text_element_1.TextElement, bool, boolx, bitSet, castDeref, method, (0, combi_1.seq)(_1.FieldChain, deref), paren), (0, combi_1.optPrio)(after));
          const corr = (0, combi_1.ver)(version_1.Release.v740sp05, (0, combi_1.seq)("CORRESPONDING", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), _1.CorrespondingBody, rparen, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
          const conv = (0, combi_1.ver)(version_1.Release.v740sp02, (0, combi_1.seq)("CONV", _1.TypeNameOrInfer, lparenNoSpace, _1.ConvBody, rparenNoSpace, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/table_expression.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/table_expression.js
+index 49aab9b..76eb518 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/table_expression.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/table_expression.js
+@@ -8,7 +8,7 @@ const version_1 = require("../../../version");
+ class TableExpression extends combi_1.Expression {
+     getRunnable() {
+         const fields = (0, combi_1.plus)((0, combi_1.seq)((0, combi_1.altPrio)(_1.ComponentChainSimple, _1.Dynamic), "=", _1.Source));
+-        const key = (0, combi_1.seq)("KEY", _1.SimpleName);
++        const key = (0, combi_1.seq)((0, combi_1.opt)("TABLE"), "KEY", _1.SimpleName);
+         const index = (0, combi_1.seq)("INDEX", _1.Source);
+         const ret = (0, combi_1.seq)((0, combi_1.tok)(tokens_1.BracketLeftW), (0, combi_1.alt)((0, combi_1.seq)(_1.Source, fields), _1.Source, (0, combi_1.seq)((0, combi_1.optPrio)(key), (0, combi_1.opt)("COMPONENTS"), (0, combi_1.altPrio)(fields, index))), 
+         // rule ParserMissingSpace makes sure the whitespace is correct
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js
 index 4018d51..37c76a5 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/transporting_fields.js

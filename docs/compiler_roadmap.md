@@ -423,7 +423,7 @@ and the ABAP compiler.
    `line_index( )` by the same keys, -1 for a hashed table and 0 without a row; the operands converted only where the
    table has rows, as `READ TABLE` converts them, an arithmetic expression calculated before on an empty table too; run on the generic path
    (`runtime/go/abap/table_functions.go`), every valid cell passing but the three with a constructor expression the
-   generic-path test does not build. Not compiled yet (`itabFunctions` in `test/cells/tables.ts`). With them every
+   generic-path test does not build. Compiled 2026-12-13, see below. With them every
    subject of this step is specified. Next: the compiler widened, the form of a compiled table chosen per table type
    and hashed tables compiled on slots.
    The compiler widened, kinds and primary keys (2026-12-12): every table type of the step compiles, the three kinds
@@ -514,7 +514,21 @@ and the ABAP compiler.
    a table or a structure that holds tables by the comparator of its type. A table with an empty key stays as it is,
    and nothing is emitted for it. `AS TEXT` and the dynamic forms are refused. 92 cells of `itab_sort.tsv` run end to
    end, all passing; the other ten are syntax errors.
-   Next: the table functions (`itab_functions.tsv`).
+   The table functions compiled (2026-12-13): `line_exists( )` by a line number, also `KEY primary_key INDEX`, and
+   `line_exists( )` and `line_index( )` by a free key, also after `KEY primary_key` and `TABLE KEY primary_key`, on
+   every kind of table, in any position of a logical or an arithmetic expression; `lines( )` of a table variable or
+   component was compiled before. Each call is a Go closure written where it stands, so that it runs each time the function is evaluated
+   (in every pass of `WHILE`, not where `AND` or `OR` have decided already): the key row, declared once for the
+   procedure so that a call allocates nothing, the arithmetic operands calculated first, also for an empty table, the others converted only where the table has rows, a
+   conversion error ending the program, and the search of `READ TABLE … TRANSPORTING NO FIELDS` (`abap.ReadIndex`,
+   `ReadLinear`, `ReadSorted`, `ReadHashed`), which returns the result instead of setting `sy-subrc` and `sy-tabix`:
+   whether the row exists, or its line number, 0 for none and -1 for a row of a hashed table. A table expression
+   chained to another, a component named dynamically, a secondary key and a table function in a condition of `WHERE`
+   are refused. `TABLE KEY` in a table expression is taken from
+   [arcanist123/abaplint#126](https://github.com/arcanist123/abaplint/pull/126) in the patch. 178 cells of
+   `itab_functions.tsv` run end to end, all passing; besides the 22 syntax errors, the three with `VALUE` are not run
+   (step 9).
+   Left in this step: slots for a table type whose rows are deleted one by one in a loop (see `LOOP AT` above).
    Left by step 3 for this step:
    - [x] the 12 cells of `move_corresponding.tsv` whose table types were not compiled (2026-12-12)
    - [x] comparisons of structures with table components, with the comparison of tables (2026-12-12, the cells of

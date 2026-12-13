@@ -85,6 +85,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! i, minutes and seconds elementary (docs/spec/functions.md, "Time stamps"); utclong_current( ) has no arguments.
     "! A truth value is boolc( cond ) (type string) or xsdbool( cond ) (type c of length 1), kind truth: X where the
     "! row condition of the conditions holds, a blank otherwise; value the name of the function.
+    "! A table function is line_exists( itab[ ... ] ) or line_index( itab[ ... ] ) (kind table_function, value the name
+    "! of the function), of type bool or i: target a list that runs each time the function is evaluated, its last
+    "! statement a read with the option function (docs/spec/table_statements.md, "Table functions").
     "! A bit expression (kind bit_expression, type xstring) is expression, a tree of the expressions of kind bit and
     "! bit_not over operands of type x or xstring: data objects, subfields, bit-set( ) and boolx( ). It is computed
     "! ahead of its use in the length of its longest operand (docs/spec/functions.md, "Bit expressions").
@@ -163,7 +166,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   the table has rows. The result: target takes the row found, as a copy, or with label set by the list
     "!   otherwise, which moves label, a variable of the row type holding the row found, into target; the arguments
     "!   of kind "compare path" and "transport path" are the components of COMPARING and TRANSPORTING (option
-    "!   transporting), option compare_all for COMPARING ALL FIELDS.
+    "!   transporting), option compare_all for COMPARING ALL FIELDS. With the option function the statement is the
+    "!   search of a table function and sets no system field: it gives whether the row exists (option exists) or its
+    "!   line number (option tabix).
     "! - modify: MODIFY variable (docs/spec/table_statements.md, "MODIFY"). The row by the options: index, INDEX index,
     "!   or with current the short form, the current row of the innermost LOOP over the table;
     "!   table, the row of the primary key of the work area value, searched as READ TABLE ... FROM value; where, every

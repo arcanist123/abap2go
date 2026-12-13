@@ -576,6 +576,16 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! line_exists( ) or line_index( ), a source of kind table_function, as a Go closure called where it stands, so
+    "! that it runs each time the function is evaluated: the declarations and statements of its list, the search of
+    "! the statement read with the option function, which returns whether the row exists (a bool) or its line number
+    "! (an int32: 0 where there is none, -1 for a row of a hashed table). Temporaries of the list exist only inside it.
+    CLASS-METHODS table_search
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                source    TYPE zabap2g_ir=>ty_source
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
     "! MODIFY and DELETE (docs/spec/table_statements.md, "MODIFY" and "DELETE"): the line numbers and the operands of a
     "! key converted first, then the row by RowAt, the search of the primary key (primary_search), the interval or
     "! the condition of WHERE as a Go function of the row (abap.ModifyWhere, DeleteRows), the work area or the
@@ -4487,6 +4497,35 @@ CLASS zabap2g_emit IMPLEMENTATION.
         call = |abap.ReadLinear({ go }, { match }, { hashed })|.
       ENDIF.
     ENDIF.
+    IF find( val = statement-options sub = ` function` ) >= 0.
+      " line_exists( ) and line_index( ): the result returned, no system field set
+      IF find( val = statement-options sub = ` exists` ) >= 0.
+        line = |\t_, rc, _ := { call }|.
+        APPEND line TO lines.
+        line = |\treturn rc == 0|.
+        APPEND line TO lines.
+      ELSE.
+        IF table_type-kind = `hashed`.
+          line = |\t_, rc, _ := { call }|.
+          value = `-1`.
+        ELSE.
+          line = |\t_, rc, tabix := { call }|.
+          value = `tabix`.
+        ENDIF.
+        APPEND line TO lines.
+        line = |\tif rc != 0 \{|.
+        APPEND line TO lines.
+        line = |\t\treturn 0|.
+        APPEND line TO lines.
+        line = |\t\}|.
+        APPEND line TO lines.
+        line = |\treturn { value }|.
+        APPEND line TO lines.
+      ENDIF.
+      line = `}`.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
     line = |\trow, rc, tabix := { call }|.
     APPEND line TO lines.
     line = |\tsession.Sy.Subrc = rc|.
@@ -4575,6 +4614,25 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO lines.
     line = `}`.
     APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD table_search.
+    DATA body TYPE ty_strings.
+    DATA indented TYPE ty_strings.
+    DATA saved TYPE ty_temporaries.
+    DATA joined TYPE string.
+    DATA type TYPE string VALUE `int32`.
+
+    saved = state-temporaries.
+    declarations( EXPORTING ir = ir list = source-target CHANGING state = state lines = body ).
+    block( EXPORTING ir = ir list = source-target CHANGING state = state lines = body ).
+    state-temporaries = saved.
+    IF source-type = `bool`.
+      type = `bool`.
+    ENDIF.
+    add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = indented ).
+    joined = concat_lines_of( table = indented sep = |\n| ).
+    go = |func() { type } \{\n{ joined }\n\}()|.
   ENDMETHOD.
 
   METHOD change_table.
@@ -6075,6 +6133,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = embedded( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSEIF source-kind = `string_function`.
       go = string_function( EXPORTING ir = ir source = source CHANGING state = state ).
+    ELSEIF source-kind = `table_function`.
+      go = table_search( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSEIF source-kind = `truth`.
       go = condition( EXPORTING ir = ir id = source-condition CHANGING state = state ).
       go = |abap.Truth({ go })|.
