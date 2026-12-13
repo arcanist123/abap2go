@@ -263,7 +263,6 @@ ls = VALUE #( lt[ k = 'x10' ] OPTIONAL ).
 ASSERT ls-k = '00010'.
 
 *** LOOP WHERE with a text that is no number: CONVT_NO_NUMBER
-* waits: structures and internal tables
 * fails: CONVT_NO_NUMBER
 TYPES: BEGIN OF ty, k TYPE n LENGTH 5, END OF ty.
 DATA lt TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.

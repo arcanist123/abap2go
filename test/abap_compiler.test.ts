@@ -337,12 +337,21 @@ for (const [name, source, refused] of [
     "LOOP AT h TRANSPORTING NO FIELDS WHERE n BETWEEN 1 AND x.", "DELETE TABLE h FROM w.", "ENDLOOP.",
     "LOOP AT l INTO c STEP c TO x.", "INSERT x INTO l.", "LOOP AT l INTO x.", "CONTINUE.", "ENDLOOP.", "ENDLOOP.",
   ].join("\n"), false],
+  ["SORT in every form", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_s.", "TYPES a TYPE i.", "TYPES b TYPE c LENGTH 2.", "TYPES END OF ty_s.",
+    "TYPES ints TYPE STANDARD TABLE OF i WITH DEFAULT KEY.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.",
+    "TYPES n TYPE i.", "TYPES m TYPE p LENGTH 8 DECIMALS 2.", "TYPES s TYPE ty_s.", "TYPES l TYPE ints.", "TYPES END OF ty_row.",
+    "TYPES std TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.", "TYPES hsh TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY k.",
+    "DATA t TYPE std.", "DATA h TYPE hsh.", "DATA l TYPE ints.", "DATA e TYPE STANDARD TABLE OF ty_s WITH EMPTY KEY.",
+    "SORT t.", "SORT h DESCENDING.", "SORT l STABLE.", "SORT e.", "SORT t BY n DESCENDING k+1(1) m.",
+    "SORT t DESCENDING BY s ASCENDING s-b table_line.", "SORT h BY l.", "SORT l BY table_line DESCENDING.",
+  ].join("\n"), false],
   ["table statements not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
     "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k n.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
     "DATA t TYPE std.", "DATA u TYPE srt.", "DATA w TYPE ty_row.", "DATA c TYPE c LENGTH 2.", "DATA x TYPE string.",
     "MODIFY u FROM w INDEX 1 USING KEY primary_key.", "DELETE t USING KEY primary_key WHERE n = 1.",
-    "LOOP AT t ASSIGNING FIELD-SYMBOL(<r>).", "ENDLOOP.",
+    "LOOP AT t ASSIGNING FIELD-SYMBOL(<r>).", "ENDLOOP.", "SORT t AS TEXT BY k.",
   ].join("\n"), true],
   ["APPEND and INSERT not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES END OF ty_row.",

@@ -1334,9 +1334,6 @@ export const itabLoop: Table = {
     if (code.includes("VALUE ")) {
       return { notRun: "VALUE, which comes with the constructor expressions (step 9 of milestone 2)" };
     }
-    if (/(^|\. )SORT /.test(code)) {
-      return { notRun: "SORT, which is not compiled yet (step 4 of milestone 2)" };
-    }
     if (/(^|\. )(DELETE t|MODIFY t FROM \S+)\./.test(code)) {
       return { notRun: "an ambiguous statement, which abap2go refuses (docs/abaplint_ambiguous_parsing.md)" };
     }
@@ -1382,8 +1379,7 @@ export const itabLoop: Table = {
 
 /**
  * The cells of itab_sort.tsv: the code (t the table), the type of t and its value, the expected result: t afterwards,
- * then sy-subrc and sy-tabix behind the code, both 99 before it. Not in GROUPS yet: the compiler does not compile SORT
- * (step 4 of milestone 2); it joins the structures group when it does.
+ * then sy-subrc and sy-tabix behind the code, both 99 before it.
  */
 const ITAB_SORT_TYPES = cellFileTypes("itab_sort.tsv");
 export const itabSort: Table = {
@@ -1398,7 +1394,8 @@ export const itabSort: Table = {
     const [rc, tabix] = [`rc_${n}`, `tabix_${n}`];
     // the types are declared as they are used, so types.setup is complete only afterwards
     const data = [`DATA ${t} TYPE ${types.abap(typeT)}.`, ...types.assign(t, typeT, valueT)];
-    const statements = (code.replace(/(?<=^| )t(?=[ .])/g, t).match(/[^.]+\./g) ?? []).map(s => s.trim());
+    // t renamed where it names the table, not where it names a component of BY
+    const statements = (code.replace(/(?<=(?:SORT|TABLE|FROM) )t(?=[ .])/g, t).match(/[^.]+\./g) ?? []).map(s => s.trim());
     return {
       setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i")],
       tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...statements, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`],
@@ -1653,6 +1650,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "itab_read.tsv": itabRead,
     "itab_change.tsv": itabChange,
     "itab_loop.tsv": itabLoop,
+    "itab_sort.tsv": itabSort,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1661,9 +1659,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_sort.tsv and
- * itab_functions.tsv wait for the compiler to compile their statements and functions (itabSort, itabFunctions).
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_functions.tsv waits
+ * for the compiler to compile its functions (itabFunctions).
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_functions.tsv",
-  "itab_sort.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_functions.tsv"];
 

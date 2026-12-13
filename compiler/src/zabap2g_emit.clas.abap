@@ -587,6 +587,17 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! SORT (kind sort; docs/spec/table_statements.md, "SORT"): abap.Sort with the sort key of each row copied out
+    "! into a Go struct of a field per component, by the components of BY or, without BY, the components of the
+    "! primary key, and the order of two keys, each pair of fields by the comparison of their type, swapped where the
+    "! component is sorted descending: a structure by its components, a table or a structure that holds tables by its
+    "! comparator, a subfield as text. Nothing for a table without a sort key.
+    CLASS-METHODS sort_table
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
     "! The search of the row of the primary key of the key row, the Go pointer key, in the table go of the table type
     "! table (a row of the tables), as READ TABLE ... FROM wa searches it: the Go call of abap.ReadSorted, ReadHashed
     "! or ReadLinear, the first row of a standard table with an empty key.
@@ -1978,6 +1989,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDCASE.
       WHEN `modify` OR `delete`.
         change_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `sort`.
+        sort_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `loop`.
         loop_at( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `corresponding` OR `move_rows` OR `convert_rows`.
@@ -2699,6 +2712,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA fn TYPE string.
     DATA x TYPE string.
     DATA line TYPE string.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA parts TYPE ty_strings.
+    DATA next TYPE i.
 
     LOOP AT ir-conditions INTO condition.
       READ TABLE ir-sources INTO a INDEX condition-left.
@@ -2736,6 +2753,44 @@ CLASS zabap2g_emit IMPLEMENTATION.
           APPEND pair TO pairs.
         ENDIF.
       ENDIF.
+    ENDLOOP.
+    " the components of SORT ... BY that are tables or structures that hold tables (sort_table)
+    LOOP AT ir-statements INTO statement.
+      IF statement-kind <> `sort`.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO a INDEX statement-variable.
+      next = statement-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        next = argument-next.
+        CLEAR parts.
+        SPLIT argument-kind AT ` ` INTO TABLE parts.
+        IF lines( parts ) <> 2.
+          CONTINUE.
+        ENDIF.
+        READ TABLE parts INTO fa INDEX 2.
+        component = zabap2g_ir=>key_component( ir = ir table = a-table path = fa ).
+        CLEAR pair.
+        IF component-type = `table`.
+          pair-a = 0 - component-table.
+          pair-b = pair-a.
+        ELSEIF component-type = `structure`.
+          leaves = zabap2g_ir=>leaves( ir = ir structure = component-nested ).
+          LOOP AT leaves INTO leaf.
+            IF leaf-type = `table` OR leaf-type = `ref`.
+              pair-a = component-nested.
+              pair-b = pair-a.
+            ENDIF.
+          ENDLOOP.
+        ENDIF.
+        IF pair-a <> 0.
+          INSERT pair INTO TABLE seen.
+          IF sy-subrc = 0.
+            APPEND pair TO pairs.
+          ENDIF.
+        ENDIF.
+      ENDWHILE.
     ENDLOOP.
     " the pairs of their nested structures, which come after them
     WHILE index < lines( pairs ).
@@ -4888,6 +4943,174 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = `})`.
       APPEND line TO lines.
     ENDWHILE.
+  ENDMETHOD.
+
+  METHOD sort_table.
+    DATA table TYPE zabap2g_ir=>ty_source.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA row_type TYPE zabap2g_ir=>ty_source.
+    DATA field_type TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA items TYPE ty_strings.
+    DATA parts TYPE ty_strings.
+    DATA comparisons TYPE ty_strings.
+    DATA next TYPE i.
+    DATA position TYPE i.
+    DATA first TYPE i.
+    DATA last TYPE i.
+    DATA count TYPE i.
+    DATA nested TYPE i.
+    DATA go TYPE string.
+    DATA type TYPE string.
+    DATA item TYPE string.
+    DATA direction TYPE string.
+    DATA path TYPE string.
+    DATA field TYPE string.
+    DATA fields TYPE string.
+    DATA values TYPE string.
+    DATA value TYPE string.
+    DATA x TYPE string.
+    DATA a TYPE string.
+    DATA b TYPE string.
+    DATA order TYPE string.
+    DATA body TYPE string.
+    DATA line TYPE string.
+    DATA comparator TYPE abap_bool.
+
+    READ TABLE ir-sources INTO table INDEX statement-variable.
+    READ TABLE ir-tables INTO table_type INDEX table-table.
+    " the components of BY, each with its direction, or without BY those of the primary key
+    next = statement-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      APPEND argument-kind TO items.
+      next = argument-next.
+    ENDWHILE.
+    IF items IS INITIAL.
+      direction = `ascending`.
+      IF find( val = statement-options sub = ` descending` ) >= 0.
+        direction = `descending`.
+      ENDIF.
+      leaves = key_leaves( ir = ir table = table-table ).
+      LOOP AT leaves INTO leaf.
+        item = |{ direction } { leaf-name }|.
+        APPEND item TO items.
+      ENDLOOP.
+    ENDIF.
+    IF items IS INITIAL.
+      " an empty key: the table stays as it is
+      RETURN.
+    ENDIF.
+    go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+    row_type-type = table_type-row_type.
+    row_type-length = table_type-row_length.
+    row_type-decimals = table_type-row_decimals.
+    row_type-structure = table_type-row_structure.
+    row_type-table = table_type-row_table.
+    type = go_type( row_type ).
+
+    LOOP AT items INTO item.
+      position = position + 1.
+      CLEAR parts.
+      SPLIT item AT ` ` INTO TABLE parts.
+      READ TABLE parts INTO direction INDEX 1.
+      READ TABLE parts INTO path INDEX 2.
+      component = zabap2g_ir=>key_component( ir = ir table = table-table path = path ).
+      field = |K{ position }|.
+      " descending: the two keys swapped
+      IF direction = `descending`.
+        a = |b.{ field }|.
+        b = |a.{ field }|.
+      ELSE.
+        a = |a.{ field }|.
+        b = |b.{ field }|.
+      ENDIF.
+      value = key_access( row = `r` path = path ).
+      CLEAR field_type.
+      IF lines( parts ) = 4.
+        " a subfield of a flat character-like component: its characters, two bytes each, compared as text
+        READ TABLE parts INTO x INDEX 3.
+        first = x.
+        READ TABLE parts INTO x INDEX 4.
+        last = x.
+        last = ( first + last ) * 2.
+        first = first * 2.
+        value = |{ value }[{ first }:{ last }]|.
+        field_type-type = `string`.
+        order = |abap.Order({ a }, { b })|.
+        APPEND order TO comparisons.
+      ELSE.
+        field_type-type = component-type.
+        field_type-length = component-length.
+        field_type-decimals = component-decimals.
+        field_type-structure = component-nested.
+        field_type-table = component-table.
+        comparator = abap_false.
+        CLEAR leaves.
+        IF component-type = `table`.
+          comparator = abap_true.
+          nested = 0 - component-table.
+        ELSEIF component-type = `structure`.
+          nested = component-nested.
+          leaves = zabap2g_ir=>leaves( ir = ir structure = component-nested ).
+          LOOP AT leaves INTO leaf.
+            IF leaf-type = `table` OR leaf-type = `ref`.
+              comparator = abap_true.
+            ENDIF.
+          ENDLOOP.
+        ELSE.
+          CLEAR leaf.
+          leaf-type = component-type.
+          leaf-length = component-length.
+          leaf-decimals = component-decimals.
+          order = order_of( leaf = leaf a = a b = b ).
+          APPEND order TO comparisons.
+        ENDIF.
+        IF comparator = abap_true.
+          " by the comparator of its type, which structure_comparators writes for the SORT
+          order = comparator_name( a = nested b = nested ).
+          order = |{ order }({ a }, { b })|.
+          APPEND order TO comparisons.
+        ELSEIF component-type = `structure`.
+          LOOP AT leaves INTO leaf.
+            x = key_access( row = a path = leaf-name ).
+            order = key_access( row = b path = leaf-name ).
+            order = order_of( leaf = leaf a = x b = order ).
+            APPEND order TO comparisons.
+          ENDLOOP.
+        ENDIF.
+      ENDIF.
+      x = go_type( field_type ).
+      IF fields IS NOT INITIAL.
+        fields = fields && `; `.
+        values = values && `, `.
+      ENDIF.
+      fields = |{ fields }{ field } { x }|.
+      values = values && value.
+    ENDLOOP.
+
+    count = lines( comparisons ).
+    position = 0.
+    LOOP AT comparisons INTO order.
+      position = position + 1.
+      IF position = count.
+        body = |{ body }return { order }|.
+      ELSE.
+        body = |{ body }if c := { order }; c != 0 \{ return c \}; |.
+      ENDIF.
+    ENDLOOP.
+    line = `{`.
+    APPEND line TO lines.
+    line = |\ttype sortKey struct \{ { fields } \}|.
+    APPEND line TO lines.
+    line = |\tabap.Sort({ go }, func(r *{ type }) sortKey \{ return sortKey\{{ values }\} \}, |
+        && |func(a, b *sortKey) int \{ { body } \})|.
+    APPEND line TO lines.
+    line = `}`.
+    APPEND line TO lines.
   ENDMETHOD.
 
   METHOD row_comparisons.

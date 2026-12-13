@@ -601,6 +601,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! SORT itab [STABLE] [ASCENDING|DESCENDING] [BY comp [ASCENDING|DESCENDING] ...] (kind sort; docs/spec/
+    "! table_statements.md, "SORT"): option descending for DESCENDING behind the table, an argument per component of
+    "! BY, of kind "ascending path" or "descending path", "... path offset length" for a subfield; without BY the
+    "! table is sorted by its primary key. AS TEXT and the dynamic forms are not compiled.
+    CLASS-METHODS sort_statement
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
     "! A line number of MODIFY or DELETE, a Source node, converted to i before anything else, in an empty table too: an
     "! arithmetic expression as a calculation of type i, a data object of type i as it is, any other moved into a new
     "! variable of type i, declared in list, by a move in the list conversions (created where it is 0), which the
@@ -643,8 +654,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The components names of TRANSPORTING or COMPARING, each as written (comp, a-b, table_line or comp+off(len)), as
     "! arguments of the statement row of kind "kind path" or "kind path offset length", their source the work area
-    "! source. A component that is a table or holds tables, and a subfield of a component that is not of type c, n, d
-    "! or t, are not compiled yet. False with a finding at the statement for those.
+    "! source. A component that is a table or holds tables, other than for the kinds ascending and descending of
+    "! SORT, and a subfield of a component that is not of type c, n, d or t, are not compiled yet. False with a
+    "! finding at the statement for those.
     CLASS-METHODS component_arguments
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -2595,6 +2607,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         modify_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `DeleteInternal`.
         delete_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+      WHEN `Sort`.
+        sort_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Data`.
         data( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Move` OR `Compute`.
@@ -9603,6 +9617,113 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD sort_statement.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA position TYPE i.
+    DATA last TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA name TYPE string.
+    DATA direction TYPE string.
+    DATA table_node TYPE i.
+    DATA by TYPE abap_bool.
+    DATA descending TYPE abap_bool.
+    DATA unsupported TYPE abap_bool.
+    DATA names TYPE ty_strings.
+    DATA directions TYPE ty_strings.
+    DATA one TYPE ty_strings.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA table_source TYPE zabap2g_ir=>ty_source.
+    DATA work TYPE i.
+
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    " ASCENDING or DESCENDING behind the table sets the direction of every component, behind a component of BY
+    " that of the component alone
+    LOOP AT children INTO child.
+      position = position + 1.
+      IF position = 1.
+        CONTINUE.
+      ENDIF.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+        word = to_upper( word ).
+        CASE word.
+          WHEN `STABLE` OR `.`.
+          WHEN `BY`.
+            by = abap_true.
+          WHEN `ASCENDING` OR `DESCENDING`.
+            last = lines( names ).
+            IF by = abap_true AND last > 0.
+              direction = to_lower( word ).
+              MODIFY directions FROM direction INDEX last.
+            ELSEIF word = `DESCENDING`.
+              descending = abap_true.
+            ENDIF.
+          WHEN OTHERS.
+            " AS TEXT
+            unsupported = abap_true.
+        ENDCASE.
+        CONTINUE.
+      ENDIF.
+      CASE row-kind.
+        WHEN `Target`.
+          IF table_node = 0.
+            table_node = child.
+          ELSE.
+            unsupported = abap_true.
+          ENDIF.
+        WHEN `ComponentChain`.
+          name = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          APPEND name TO names.
+          direction = ``.
+          APPEND direction TO directions.
+        WHEN OTHERS.
+          " BY (name), BY (otab) and BY expr
+          unsupported = abap_true.
+      ENDCASE.
+    ENDLOOP.
+    IF table_node = 0 OR unsupported = abap_true OR ( by = abap_true AND names IS INITIAL ).
+      message = |{ text }: only SORT itab with ASCENDING, DESCENDING, STABLE and BY components is compiled yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+
+    statement-kind = `sort`.
+    statement-variable = table_operand( EXPORTING dump = dump statement = node node = table_node
+                                        CHANGING ir = ir context = context ).
+    IF statement-variable = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO table_source INDEX statement-variable.
+    IF descending = abap_true.
+      statement-options = ` descending`.
+    ENDIF.
+    position = 0.
+    LOOP AT names INTO name.
+      position = position + 1.
+      READ TABLE directions INTO direction INDEX position.
+      IF direction IS INITIAL AND descending = abap_true.
+        direction = `descending`.
+      ELSEIF direction IS INITIAL.
+        direction = `ascending`.
+      ENDIF.
+      CLEAR one.
+      APPEND name TO one.
+      work = statement-variable.
+      IF component_arguments( EXPORTING dump = dump statement = node names = one kind = direction
+                                        table = table_source-table source = work
+                              CHANGING ir = ir context = context row = statement ) = abap_false.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
   METHOD component_arguments.
     DATA component TYPE zabap2g_ir=>ty_component.
     DATA argument TYPE zabap2g_ir=>ty_argument.
@@ -9623,8 +9744,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT names INTO name.
       split_component( EXPORTING text = name CHANGING path = path offset = offset length = length ).
       component = zabap2g_ir=>key_component( ir = ir table = table path = path ).
-      IF component-structure = 0 OR component-type = `table` OR component-type = `ref`
-          OR ( component-type = `structure` AND zabap2g_ir=>has_tables( ir = ir structure = component-nested ) = abap_true ).
+      IF component-structure = 0 OR component-type = `ref` OR ( kind <> `ascending` AND kind <> `descending`
+          AND ( component-type = `table` OR ( component-type = `structure`
+          AND zabap2g_ir=>has_tables( ir = ir structure = component-nested ) = abap_true ) ) ).
         message = |{ text }: the component { name } is not compiled yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
