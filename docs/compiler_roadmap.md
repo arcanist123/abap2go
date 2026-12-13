@@ -399,8 +399,8 @@ and the ABAP compiler.
    by `WHERE`, with and without `TRANSPORTING`, a change of a key component; `DELETE` by `INDEX`, by the key, of an
    interval with `FROM`, `TO` and `STEP`, by `WHERE` and `ADJACENT DUPLICATES`; conversions and their errors, also in an
    empty table (added 2026-12-12), `sy-subrc` and `sy-tabix`; run on the generic path (`runtime/go/abap/table_change.go`), every valid cell passing but the three
-   with a constructor expression as the work area and the two short forms, which come with `LOOP AT`. Not compiled yet
-   (`itabChange` in `test/cells/tables.ts`).
+   with a constructor expression as the work area and the two short forms, which come with `LOOP AT`. Compiled
+   2026-12-12, see below.
    `LOOP AT` (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "LOOP AT") with its 176
    cells in `itab_loop.tsv`: `INTO` and `TRANSPORTING NO FIELDS` on every kind, `FROM`, `TO` (evaluated before every
    pass), `STEP` forwards and backwards and `WHERE`, `sy-subrc` and `sy-tabix` behind `ENDLOOP`, rows inserted and
@@ -408,7 +408,7 @@ and the ABAP compiler.
    forms `MODIFY itab FROM wa`, `DELETE itab` and `INSERT … INTO itab`; run on the generic path
    (`runtime/go/abap/table_loop.go`, `abap.TableLoop` and the position of the current row the table keeps), every
    valid cell passing. The two short forms of `itab_change.tsv` pass now.
-   Not compiled yet (`itabLoop` in `test/cells/tables.ts`).
+   Compiled 2026-12-12, see below.
    `SORT` (2026-12-12): specified ([spec/table_statements.md](spec/table_statements.md), "SORT") with its 102 cells
    in `itab_sort.tsv`: without `BY` by every kind of primary key, with `BY` by components, nested components,
    `table_line`, subfields and table components, `ASCENDING` and `DESCENDING` behind the table and the components,
@@ -472,7 +472,40 @@ and the ABAP compiler.
    cells are not run: three with `VALUE` (step 9), two with a subfield after `COMPARING` or `TRANSPORTING`, which
    abaplint does not parse (arcanist123/abaplint#121), and one with `TRANSPORTING table_line`, which its syntax check
    refuses (arcanist123/abaplint#122).
-   Next: `MODIFY` and `DELETE` (`itab_change.tsv`).
+   `MODIFY` and `DELETE` compiled (2026-12-12): `MODIFY … INDEX`, `MODIFY TABLE` and `MODIFY … TRANSPORTING … WHERE`,
+   with `TRANSPORTING` of components, components of nested structures, subfields and `table_line`; `DELETE … INDEX`,
+   `DELETE TABLE … FROM` and `WITH TABLE KEY`, `DELETE` of an interval with `FROM` and `TO` and by `WHERE`, and `DELETE
+   ADJACENT DUPLICATES` with and without `COMPARING`, on every kind of table (`runtime/go/abap/typed_change.go`). A line
+   number of another type than `i` and the operands of `WITH TABLE KEY` are converted first, also in an empty table, a
+   conversion error ending the program; a work area of another type than the row is converted only where the row
+   exists, an arithmetic expression calculated before. A row given by the key is searched as `READ TABLE … FROM wa`
+   searches it. A whole row into a sorted table by its line number checks that the key stays
+   (`ITAB_ACTIVE_KEY_VIOLATION`). The condition of `WHERE` is lowered as any logical expression, its components naming
+   those of the row, and compiled as a Go function of a pointer to the row, an exception of it ending the program;
+   `DELETE … WHERE` applies it to every row before any is deleted. 215 cells of `itab_change.tsv` run end to end, all
+   passing, those with `STEP` in `DELETE` through
+   [PR #5102](https://github.com/abaplint/abaplint/pull/5102) in the patch
+   ([arcanist123/abaplint#123](https://github.com/arcanist123/abaplint/issues/123)); besides the 27 syntax errors, 14
+   valid cells are not run: eleven ambiguous statements, which abap2go refuses
+   ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)): `DELETE itab FROM idx`, the short forms `DELETE
+   itab` and `MODIFY itab FROM wa`, and three with `VALUE` (step 9). abaplint reports `DELETE itab.` outside a `LOOP`
+   as an error ([arcanist123/abaplint#124](https://github.com/arcanist123/abaplint/issues/124)).
+   `LOOP AT` compiled (2026-12-12): `INTO wa`, copied or converted, and `TRANSPORTING NO FIELDS`, with `FROM`, `TO`,
+   `STEP` and `WHERE` in any order, on every kind of table; `FROM`, `STEP` and the operands of the condition that are
+   not the row's evaluated once as the loop starts, `TO` before every pass; `sy-tabix` in each pass, and behind the
+   loop `sy-tabix` as before and `sy-subrc`. A loop is an `abap.TabLoop` that its table links and the session keeps
+   (`runtime/go/abap/typed_loop.go`): every insert and delete of a row moves the position of the loops over the table,
+   as on the generic path, a move into the table keeps it, and the short forms `INSERT … INTO itab` and `MODIFY itab
+   FROM wa TRANSPORTING …` work on the current row of the innermost loop over the table. `ENDLOOP`, `EXIT` and a
+   `RETURN` end the loop through its table, an exception caught outside it ends it in `TRY`. The loop operations are
+   methods of the two forms, and a loop holds no pointer to its table, so a table that compiled code only loops over
+   stays on the stack. 145 cells of `itab_loop.tsv` run end to end, all passing; besides the ten syntax errors, 21
+   valid cells are not run: twelve with the short forms `DELETE itab` and `MODIFY itab FROM wa`, which abap2go refuses
+   as ambiguous ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)), five with `VALUE` (step 9) and four
+   with `SORT`, which comes next. Not done yet: slots for a table type whose rows are deleted one by one in a loop
+   (the rule of [spec/storage.md](spec/storage.md), "The compiled form"); it needs the analysis that gives the table
+   types moves connect one form, and it is a rule of speed.
+   Next: `SORT` (`itab_sort.tsv`), then the table functions (`itab_functions.tsv`).
    Left by step 3 for this step:
    - [x] the 12 cells of `move_corresponding.tsv` whose table types were not compiled (2026-12-12)
    - [x] comparisons of structures with table components, with the comparison of tables (2026-12-12, the cells of

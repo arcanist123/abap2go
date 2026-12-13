@@ -113,11 +113,12 @@ func main() {
 				}
 			}
 			{
-				rc, err := v_t.Modify(v_w, int32(1))
-				if err != nil {
-					panic(err)
+				r := abap.RowAt(v_t, int32(1))
+				session.Sy.Subrc = 4
+				if r != nil {
+					session.Sy.Subrc = 0
+					abap.PutRow(v_t, r, v_w, nil)
 				}
-				session.Sy.Subrc = rc
 			}
 			{
 				rc, err := v_u.Delete(v_n)
@@ -127,34 +128,32 @@ func main() {
 				session.Sy.Subrc = rc
 			}
 			{
-				passed := false
+				savedTabix := session.Sy.Tabix
+				l1 := v_t.StartLoop(session, v_n, true, 0, false, false)
 				loop1:
-				for pass := abap.TableLoopFrom(v_n); pass <= int(v_t.Lines()); pass++ {
-					passed = true
-					v_w = v_t.At(pass)
+				for l1.Next(v_t.Lines(), 0, false) {
+					session.Sy.Tabix = l1.Current
+					v_w = v_t.At(int(l1.Current))
 					if (v_w.F_n == int32(1)) {
 						continue loop1
 					}
 					{
-						passed := false
+						savedTabix := session.Sy.Tabix
+						l2 := v_u.StartLoop(session, 0, false, 0, false, false)
 						loop2:
-						for pass := 1; pass <= int(v_u.Lines()); pass++ {
-							passed = true
-							v_w = v_u.At(pass)
+						for l2.Next(v_u.Lines(), 0, false) {
+							session.Sy.Tabix = l2.Current
+							v_w = v_u.At(int(l2.Current))
 							break loop2
 						}
-						if passed {
-							session.Sy.Subrc = 0
-						} else {
-							session.Sy.Subrc = 4
-						}
+						v_u.EndLoop(l2)
+						session.Sy.Tabix = savedTabix
+						session.Sy.Subrc = l2.Subrc()
 					}
 				}
-				if passed {
-					session.Sy.Subrc = 0
-				} else {
-					session.Sy.Subrc = 4
-				}
+				v_t.EndLoop(l1)
+				session.Sy.Tabix = savedTabix
+				session.Sy.Subrc = l1.Subrc()
 			}
 			v_n = v_t.Lines()
 			if func() bool { fn1T, fn1 := abap.MustValueOf(abap.Operand(abap.TypeI, v_u.Lines())); _, _ = fn1T, fn1; return (abap.MustCompare(fn1T, fn1, abap.TypeI, int32(1)) > 0) }() {

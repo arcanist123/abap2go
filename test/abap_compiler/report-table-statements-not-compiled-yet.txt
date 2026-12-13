@@ -1,4 +1,4 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:13:1: MODIFY u FROM w INDEX 1.: MODIFY of a sorted table is not compiled yet
-<input>/src/zprobe.prog.abap:14:1: DELETE t WHERE n = 1.: only DELETE itab INDEX n is compiled yet
-<input>/src/zprobe.prog.abap:15:1: LOOP AT t INTO w WHERE n = 1.: only LOOP AT itab INTO wa [FROM n] is compiled yet
+<input>/src/zprobe.prog.abap:13:1: MODIFY u FROM w INDEX 1 USING KEY primary_key.: only MODIFY itab FROM wa [INDEX idx], MODIFY TABLE itab FROM wa and MODIFY itab FROM wa TRANSPORTING ... WHERE ... are compiled yet
+<input>/src/zprobe.prog.abap:14:1: DELETE t USING KEY primary_key WHERE n = 1.: only DELETE itab INDEX idx, DELETE TABLE itab FROM wa or WITH TABLE KEY, DELETE itab with FROM, TO, STEP or WHERE and DELETE ADJACENT DUPLICATES are compiled yet
+<input>/src/zprobe.prog.abap:15:1: LOOP AT t ASSIGNING FIELD-SYMBOL(<r>).: only LOOP AT itab INTO wa or TRANSPORTING NO FIELDS, with FROM, TO, STEP and WHERE, is compiled yet

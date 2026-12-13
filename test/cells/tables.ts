@@ -1280,9 +1280,7 @@ export const itabRead: Table = {
 /**
  * The cells of itab_change.tsv: the statement (t the table, w the work area), the type of t and its value, the type of
  * w and its value (empty where the statement has none), the expected result: t afterwards, then sy-subrc and sy-tabix,
- * both 99 before the statement. A row type named in the statement (VALUE r( … )) is the one the file declares. Not in
- * GROUPS yet: the compiler does not compile MODIFY and DELETE in these forms (step 4 of milestone 2); it joins the
- * structures group when it does.
+ * both 99 before the statement. A row type named in the statement (VALUE r( … )) is the one the file declares.
  */
 const ITAB_CHANGE_TYPES = cellFileTypes("itab_change.tsv");
 export const itabChange: Table = {
@@ -1291,6 +1289,12 @@ export const itabChange: Table = {
   cell([statement, typeT, valueT, typeW, valueW], want, n): Cell {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    if (statement.includes("VALUE ")) {
+      return { notRun: "VALUE, which comes with the constructor expressions (step 9 of milestone 2)" };
+    }
+    if (/^(DELETE t( FROM \S+)?|MODIFY t FROM w)\.$/.test(statement)) {
+      return { notRun: "an ambiguous statement, which abap2go refuses (docs/abaplint_ambiguous_parsing.md)" };
     }
     const types = new CellTypes(ITAB_CHANGE_TYPES, n);
     const t = `t_${n}`;
@@ -1317,8 +1321,7 @@ export const itabChange: Table = {
  * value, the type of w and its value (empty where the code has none), the expected result: the passes of the first
  * LOOP of the code, each as sy-tabix:w as it starts, t and w afterwards, then sy-subrc and sy-tabix behind the code,
  * both 99 before it. A type named in the code (VALUE ti( … )) is the one the file declares. Each pass appends sy-tabix
- * and w to tables of their own and gives sy-tabix back its value, as APPEND sets it. Not in GROUPS yet: the compiler
- * does not compile LOOP AT in these forms (step 4 of milestone 2); it joins the structures group when it does.
+ * and w to tables of their own and gives sy-tabix back its value, as APPEND sets it.
  */
 const ITAB_LOOP_TYPES = cellFileTypes("itab_loop.tsv");
 export const itabLoop: Table = {
@@ -1327,6 +1330,15 @@ export const itabLoop: Table = {
   cell([code, typeT, valueT, typeW, valueW], want, n): Cell {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    if (code.includes("VALUE ")) {
+      return { notRun: "VALUE, which comes with the constructor expressions (step 9 of milestone 2)" };
+    }
+    if (/(^|\. )SORT /.test(code)) {
+      return { notRun: "SORT, which is not compiled yet (step 4 of milestone 2)" };
+    }
+    if (/(^|\. )(DELETE t|MODIFY t FROM \S+)\./.test(code)) {
+      return { notRun: "an ambiguous statement, which abap2go refuses (docs/abaplint_ambiguous_parsing.md)" };
     }
     const types = new CellTypes(ITAB_LOOP_TYPES, n);
     const [t, w, x] = [`t_${n}`, `w_${n}`, `x_${n}`];
@@ -1639,6 +1651,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "itab_insert.tsv": itabInsert,
     "itab_collect.tsv": itabCollect,
     "itab_read.tsv": itabRead,
+    "itab_change.tsv": itabChange,
+    "itab_loop.tsv": itabLoop,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1647,10 +1661,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_change.tsv,
- * itab_loop.tsv, itab_sort.tsv and itab_functions.tsv wait for the compiler to compile their statements and functions
- * (itabChange, itabLoop, itabSort, itabFunctions).
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_sort.tsv and
+ * itab_functions.tsv wait for the compiler to compile their statements and functions (itabSort, itabFunctions).
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_change.tsv",
-  "itab_functions.tsv", "itab_loop.tsv", "itab_sort.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_functions.tsv",
+  "itab_sort.tsv"];
 

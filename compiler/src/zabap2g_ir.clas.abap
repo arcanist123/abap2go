@@ -138,9 +138,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - try: TRY with the list body, the CATCH clauses as branches and CLEANUP as otherwise (IRTry).
     "! - append: APPEND line_spec TO variable, a standard or a sorted table; insert: INSERT line_spec INTO TABLE
     "!   variable, a table of any kind (a standard table appends), or with the option index INTO variable INDEX n, a
-    "!   standard or a sorted table (docs/spec/table_statements.md). line_spec is by the options: initial for INITIAL
-    "!   LINE; lines for LINES OF value, a table; otherwise one row, value, or with value 0 the new row target that the
-    "!   list body sets. The rows of LINES OF are copied, or with the option convert, by row_conversion, each
+    "!   standard or a sorted table (docs/spec/table_statements.md); with the options index current the short form
+    "!   INSERT ... INTO variable, n the current row of the innermost LOOP over the table. line_spec is by the options:
+    "!   initial for INITIAL LINE; lines for LINES OF value, a table; otherwise one row, value, or with value 0 the new
+    "!   row target that the list body sets. The rows of LINES OF are copied, or with the option convert, by row_conversion, each
     "!   converted: the body moves the source row index into the new row target. A single row with the option convert
     "!   is a move of a data object of another type, whose exceptions end the program. arguments: the line numbers,
     "!   each with its kind: index for INDEX n, from, to and step for LINES OF. The option sorted_by:comp is APPEND
@@ -163,8 +164,33 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   otherwise, which moves label, a variable of the row type holding the row found, into target; the arguments
     "!   of kind "compare path" and "transport path" are the components of COMPARING and TRANSPORTING (option
     "!   transporting), option compare_all for COMPARING ALL FIELDS.
-    "! - modify: MODIFY variable FROM value INDEX index, a standard table. delete: DELETE variable INDEX index.
-    "! - loop: LOOP AT variable INTO target [FROM index] with the list body; index 0 without FROM.
+    "! - modify: MODIFY variable (docs/spec/table_statements.md, "MODIFY"). The row by the options: index, INDEX index,
+    "!   or with current the short form, the current row of the innermost LOOP over the table;
+    "!   table, the row of the primary key of the work area value, searched as READ TABLE ... FROM value; where, every
+    "!   row the condition selects. The work area: value, of the row type, or with index and without TRANSPORTING the
+    "!   new row target that the list body sets, as for append: with the option convert a move of a data object, run
+    "!   where row index exists, whose exceptions end the program, otherwise a calculation run before the row is
+    "!   looked up. With the option transporting the arguments of kind "transport path" or "transport path offset
+    "!   length" are the components taken from value.
+    "! - delete: DELETE variable ("DELETE"), by the options: index, INDEX index; table from, the row of the primary key
+    "!   of value, a work area of the row type; table key, the row of the key row value, a variable of the row type
+    "!   whose components take the operands of WITH TABLE KEY; lines, the rows of the interval of the arguments of
+    "!   kind from, to and step, with where those the condition selects; adjacent, ADJACENT DUPLICATES, the components
+    "!   compared the arguments of kind "compare path" or "compare path offset length", option compare_all for ALL
+    "!   FIELDS, the primary key without either.
+    "!   In both, the list otherwise converts the line numbers of another type than i into variables of type i and the
+    "!   operands of WITH TABLE KEY into the key row, first and in an empty table too, its exceptions ending the
+    "!   program; an arithmetic line number is a calculation of type i. A condition of WHERE is condition, label the
+    "!   variable of the row type that stands for the row it is applied to.
+    "! - loop: LOOP AT variable (docs/spec/table_statements.md, "LOOP AT") with the list body, INTO target or with
+    "!   target 0 TRANSPORTING NO FIELDS. Where target has another type than the row, value is a variable of the row
+    "!   type that takes the row, and the list expression moves it into target, its exceptions ending the program.
+    "!   arguments: FROM, TO and STEP as the arguments of kind from, to and step, of type i; FROM and STEP evaluated
+    "!   once as the loop starts, TO, a data object or a calculation, before every pass. A condition of WHERE is
+    "!   condition, label the variable of the row type that stands for the row it is applied to. The list otherwise
+    "!   runs as the loop starts: it converts FROM and STEP of another type than i into variables of type i, its
+    "!   exceptions ending the program, then moves the operands of the condition that are not the row's into the
+    "!   variables the condition names.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
     "!   dropped.
     "! - raise: RAISE EXCEPTION TYPE of the exception class at row class of the classes: a new instance, its

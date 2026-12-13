@@ -25,6 +25,7 @@ type TableOf[R any] struct {
 	rows    []R
 	copy    func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
 	collect collectIndex[R] // see collectIndex
+	loops   loopList        // the LOOPs over the table (typed_loop.go)
 }
 
 // NewTableOf is an empty table of rows next to each other; copy makes a row that holds tables a copy that shares
@@ -48,6 +49,7 @@ func (t *TableOf[R]) At(i int) R { return t.rows[i-1] }
 // Append is APPEND row TO t, for a standard table: row as the last row.
 func (t *TableOf[R]) Append(row R) {
 	t.collect.drop()
+	t.loops.inserted(int32(len(t.rows)))
 	t.rows = append(t.rows, t.copyRow(row))
 }
 
@@ -60,6 +62,7 @@ func (t *TableOf[R]) Insert(row R, unique bool, compare func(a, b *R) int) int32
 		return 4
 	}
 	t.collect.drop()
+	t.loops.inserted(int32(at))
 	t.rows = slices.Insert(t.rows, at, t.copyRow(row))
 	return 0
 }
@@ -112,6 +115,7 @@ func (t *TableOf[R]) Delete(n int32) (int32, error) {
 		return 4, nil
 	}
 	t.collect.drop()
+	t.loops.removed(n - 1)
 	t.rows = slices.Delete(t.rows, int(n-1), int(n))
 	return 0, nil
 }
@@ -125,6 +129,7 @@ func (t *TableOf[R]) Clear() {
 // insertAt puts row in front of row i, counting from 0.
 func (t *TableOf[R]) insertAt(i int32, row R) {
 	t.collect.drop()
+	t.loops.inserted(i)
 	t.rows = slices.Insert(t.rows, int(i), row)
 }
 
@@ -199,6 +204,7 @@ func CorrespondingRows[R, S any](dst Tab[R], src Tab[S], keeping bool, initial f
 		return
 	}
 	if !keeping {
+		defer dst.looping().hold()()
 		dst.Clear()
 	}
 	block := make([]R, src.Lines())
@@ -232,6 +238,7 @@ func MoveRows[R any](dst, src Tab[R], keeping bool, compare func(a, b *R) int, u
 		block[k] = dst.copyRow(*src.row(int32(k)))
 	}
 	if !keeping {
+		defer dst.looping().hold()()
 		dst.Clear()
 	}
 	if err := dst.insertBlock(block, compare, unique); err != nil {
@@ -246,6 +253,9 @@ func MoveRows[R any](dst, src Tab[R], keeping bool, compare func(a, b *R) int, u
 func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique bool) error {
 	t.collect.drop()
 	if compare == nil {
+		for range rows {
+			t.loops.inserted(int32(len(t.rows)))
+		}
 		t.rows = append(t.rows, rows...)
 		return nil
 	}
@@ -263,7 +273,9 @@ func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique boo
 	}
 	// from the last: each goes in front of every row of an equal key, those of the block inserted before it included
 	for k := len(sorted) - 1; k >= 0; k-- {
-		t.rows = slices.Insert(t.rows, t.lowerBound(&sorted[k], compare), sorted[k])
+		at := t.lowerBound(&sorted[k], compare)
+		t.loops.inserted(int32(at))
+		t.rows = slices.Insert(t.rows, at, sorted[k])
 	}
 	return nil
 }
