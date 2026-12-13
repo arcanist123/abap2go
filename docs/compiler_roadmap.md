@@ -518,8 +518,8 @@ and the ABAP compiler.
    `line_exists( )` and `line_index( )` by a free key, also after `KEY primary_key` and `TABLE KEY primary_key`, on
    every kind of table, in any position of a logical or an arithmetic expression; `lines( )` of a table variable or
    component was compiled before. Each call is a Go closure written where it stands, so that it runs each time the function is evaluated
-   (in every pass of `WHILE`, not where `AND` or `OR` have decided already): the key row of its own, the arithmetic
-   operands calculated first, also for an empty table, the others converted only where the table has rows, a
+   (in every pass of `WHILE`, not where `AND` or `OR` have decided already): the key row, declared once for the
+   procedure so that a call allocates nothing, the arithmetic operands calculated first, also for an empty table, the others converted only where the table has rows, a
    conversion error ending the program, and the search of `READ TABLE … TRANSPORTING NO FIELDS` (`abap.ReadIndex`,
    `ReadLinear`, `ReadSorted`, `ReadHashed`), which returns the result instead of setting `sy-subrc` and `sy-tabix`:
    whether the row exists, or its line number, 0 for none and -1 for a row of a hashed table. A table expression

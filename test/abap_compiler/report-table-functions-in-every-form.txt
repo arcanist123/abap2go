@@ -140,6 +140,22 @@ func main() {
 		_ = v_x
 		v_l := newT4()
 		_ = v_l
+		v__index16 := abap.Initial(abap.TypeI).(int32)
+		_ = v__index16
+		v__key19 := abap.Initial(abap.TypeI).(int32)
+		_ = v__key19
+		v__key28 := initS2()
+		_ = v__key28
+		v__key41 := initS2()
+		_ = v__key41
+		v__key47 := initS2()
+		_ = v__key47
+		v__key55 := initS2()
+		_ = v__key55
+		v__key60 := initS2()
+		_ = v__key60
+		v__key66 := initS2()
+		_ = v__key66
 		func() {
 			if (func() bool {
 	{
@@ -159,8 +175,6 @@ func main() {
 				for pass := int32(1); ; pass++ {
 					session.Sy.Index = pass
 					if !(func() bool {
-	v__index16 := abap.Initial(abap.TypeI).(int32)
-	_ = v__index16
 	{
 		if v_l.Lines() > 0 {
 			abap.StatementConvert(false, func() {
@@ -171,8 +185,6 @@ func main() {
 		return rc == 0
 	}
 }() || func() bool {
-	v__key19 := abap.Initial(abap.TypeI).(int32)
-	_ = v__key19
 	v__key19 = abap.MultiplyI(v_x, int32(2))
 	{
 		key := &v__key19
@@ -188,8 +200,6 @@ func main() {
 				session.Sy.Index = saved
 			}
 			v_x = abap.AddI(func() int32 {
-	v__key28 := initS2()
-	_ = v__key28
 	{
 		if v_t.Lines() > 0 {
 			abap.StatementConvert(false, func() {
@@ -209,8 +219,6 @@ func main() {
 	}
 }(), v_t.Lines())
 			v_x = func() int32 {
-	v__key41 := initS2()
-	_ = v__key41
 	{
 		if v_u.Lines() > 0 {
 			v__key41.F_k = v_c
@@ -225,8 +233,6 @@ func main() {
 	}
 }()
 			v_x = func() int32 {
-	v__key47 := initS2()
-	_ = v__key47
 	{
 		if v_u.Lines() > 0 {
 			v__key47.F_k = v_c
@@ -242,8 +248,6 @@ func main() {
 	}
 }()
 			v_x = func() int32 {
-	v__key55 := initS2()
-	_ = v__key55
 	{
 		if v_h.Lines() > 0 {
 			abap.StatementConvert(false, func() {
@@ -260,8 +264,6 @@ func main() {
 	}
 }()
 			if ((func() int32 {
-	v__key60 := initS2()
-	_ = v__key60
 	{
 		if v_h.Lines() > 0 {
 			v__key60.F_n = v_x
@@ -275,8 +277,6 @@ func main() {
 		return -1
 	}
 }() < int32(0)) && func() bool {
-	v__key66 := initS2()
-	_ = v__key66
 	{
 		if v_h.Lines() > 0 {
 			v__key66.F_k = v_c

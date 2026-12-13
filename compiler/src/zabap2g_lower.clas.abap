@@ -52,7 +52,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! class whose source is being lowered, upper case, "" in a report; m( ) calls a static method of it. instance: in
     "! the instance constructor of an exception class, the class's row of the classes of the IR, the type of me; 0
     "! elsewhere. where_row: while the condition of a WHERE of MODIFY or DELETE is lowered, the variable that stands
-    "! for the row it is applied to (where_condition); 0 elsewhere.
+    "! for the row it is applied to (where_condition); 0 elsewhere. declare: the list the statement being lowered goes
+    "! into, which takes the declarations of the variables an expression needs, so that they exist once from the start
+    "! of the procedure (the key row of a table function); 0 outside a list.
     TYPES BEGIN OF ty_context.
       TYPES file TYPE i.
       TYPES class TYPE string.
@@ -64,6 +66,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES findings TYPE ty_strings.
       TYPES loops TYPE i.
       TYPES where_row TYPE i.
+      TYPES declare TYPE i.
     TYPES END OF ty_context.
 
     "! A global class of the world and its superclass, upper case; super is "" for none.
@@ -565,11 +568,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! line_exists( itab[ ... ] ) or line_index( itab[ ... ] ), the MethodCallChain node calling the function name
     "! (docs/spec/table_statements.md, "Table functions"): a source of kind table_function, value the name, of type
     "! bool for line_exists( ) and i for line_index( ). target is a list of its own that runs each time the function
-    "! is evaluated: the declaration of the key row, the arithmetic operands of the key, calculated also for an empty
-    "! table, and a statement read with the option function, which searches the row as READ TABLE ... TRANSPORTING NO
-    "! FIELDS does, by a line number (INDEX) or a free key (also with KEY primary_key and TABLE KEY primary_key,
-    "! which inside these functions name the key of a free key), and sets no system field. 0 with the findings at the
-    "! statement when it is not compiled.
+    "! is evaluated: the arithmetic operands of the key, calculated also for an empty table, and a statement read with
+    "! the option function, which searches the row as READ TABLE ... TRANSPORTING NO FIELDS does, by a line number
+    "! (INDEX) or a free key (also with KEY primary_key and TABLE KEY primary_key, which inside these functions name
+    "! the key of a free key), and sets no system field. The key row and a line
+    "! number of another type than i are declared in context-declare, once for the procedure. 0 with the findings at
+    "! the statement when it is not compiled.
     CLASS-METHODS table_function
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -582,12 +586,13 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The row of READ TABLE and of the table functions, set in statement, a read of the table at row table of the
     "! tables: INDEX index_node (option index), FROM from_node (option from) or the key of key_names and key_nodes, the
     "! components as written and their operands (option key for table_key, free otherwise, binary for binary). The
-    "! declarations and the calculations that run also for an empty table go to list, the conversions that run only
-    "! where the table has rows to the list body. False with the findings at node when it is not compiled.
+    "! declarations go to declare, the calculations that run also for an empty table to list, the conversions that run
+    "! only where the table has rows to the list body. False with the findings at node when it is not compiled.
     CLASS-METHODS read_row
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
                 node       TYPE i
                 list       TYPE i
+                declare    TYPE i
                 table      TYPE i
                 index_node TYPE i
                 from_node  TYPE i
@@ -2522,15 +2527,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD nodes.
     DATA node TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
+    DATA saved TYPE i.
 
+    saved = context-declare.
     LOOP AT nodes INTO node.
       READ TABLE dump-nodes INTO row INDEX node.
+      context-declare = list.
       IF row-level = `statement`.
         statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       ELSEIF row-level = `structure`.
         structure( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       ENDIF.
     ENDLOOP.
+    context-declare = saved.
   ENDMETHOD.
 
   METHOD structure.
@@ -8746,9 +8755,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     findings = lines( context-findings ).
 
     " the row: its line number, a work area or the key row
-    ok = read_row( EXPORTING dump = dump node = node list = list table = table_source-table index_node = index_node
-                             from_node = from_node key_names = key_names key_nodes = key_nodes table_key = table_key
-                             binary = binary
+    ok = read_row( EXPORTING dump = dump node = node list = list declare = list table = table_source-table
+                             index_node = index_node from_node = from_node key_names = key_names
+                             key_nodes = key_nodes table_key = table_key binary = binary
                    CHANGING statement = statement ir = ir context = context ).
     IF ok = abap_false.
       RETURN.
@@ -8869,6 +8878,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA index_node TYPE i.
     DATA list TYPE i.
     DATA table_id TYPE i.
+    DATA declare TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA word TYPE string.
     DATA text TYPE string.
@@ -8990,7 +9000,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSE.
       read-options = ` function tabix`.
     ENDIF.
-    ok = read_row( EXPORTING dump = dump node = statement list = list table = table_source-table
+    " the key row and the line number declared once, in the list of the statement, so that a call allocates nothing
+    declare = context-declare.
+    IF declare = 0.
+      declare = list.
+    ENDIF.
+    ok = read_row( EXPORTING dump = dump node = statement list = list declare = declare table = table_source-table
                              index_node = index_node from_node = 0 key_names = key_names key_nodes = key_nodes
                              table_key = abap_false binary = abap_false
                    CHANGING statement = read ir = ir context = context ).
@@ -9057,7 +9072,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           CLEAR declaration.
           declaration-kind = `data`.
           declaration-variable = id.
-          zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
+          zabap2g_ir=>append_statement( EXPORTING list = declare statement = declaration CHANGING ir = ir ).
           statement-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
           CLEAR conversion.
           conversion-kind = `move`.
@@ -9101,7 +9116,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CLEAR declaration.
       declaration-kind = `data`.
       declaration-variable = statement-value.
-      zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
+      zabap2g_ir=>append_statement( EXPORTING list = declare statement = declaration CHANGING ir = ir ).
       position = 0.
       LOOP AT key_names INTO name.
         position = position + 1.
