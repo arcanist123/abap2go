@@ -561,9 +561,10 @@ and the ABAP compiler.
    `IS BOUND`, `IS INITIAL`, `=` and `<>` of references, `LOOP AT … REFERENCE INTO`, `READ TABLE … REFERENCE INTO`
    and `ASSIGN dref->* TO <fs> [ELSE UNASSIGN]`. Every cell of `reference.tsv` that is no syntax error passes end to
    end, 183 cells; the contrast without field symbols and references runs in `itab_loop.tsv` and the one after a
-   catchable exception is left out. Still open: generic references (`REF TO data`), `NEW #( )`, and from the rule of
-   the slots: the check in the cells that a pointer into rows next to each other is not used after
-   a change of the table.
+   catchable exception is left out. Generic references (`REF TO data`) and `NEW #( )` are not part of the milestone
+   (2026-12-13, with the generic types, `CREATE DATA` and `NEW`, see above) and stay refused. Still open, from the rule
+   of the slots: the check in the cells that a pointer into rows next to each other is not used after a change of the
+   table.
    Left by step 3 for this step:
    - [ ] reference components of structures, dictionary structures included, with their equivalents in `TYPES`
      (`test/ddic_structure.test.ts`)
@@ -699,6 +700,9 @@ first of this kind.
   line number), so that case is exact, not open. Done 2026-12-11: the binary search is specified step by step
   ([spec/table_statements.md](spec/table_statements.md), "READ TABLE"), so its result on unsorted rows follows from
   the rows alone, at the cost of any other binary search
+- [x] the order of two references, which the keyword documentation leaves to the kernel: none (2026-12-13), every
+  operation that needs one is refused at build time ([spec/references.md](spec/references.md), "No order of
+  references"); equality is complete without it
 - [ ] regular expressions: a pattern must be a literal or a finite set, checked at build time against what the
   engine supports; a computed pattern is a build error; the supported subset written down with test cases
 - [ ] Open SQL semantics specified before the translation is ported: text order (binary order of code units),
