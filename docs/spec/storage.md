@@ -452,7 +452,10 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   anything it calls, may change a table of the type. Where the analysis cannot tell, the type gets slots: that costs
   speed, while the other mistake writes into a stale copy. In the cells, a table of rows next to each other counts its
   changes, and each pointer into it checks that the count did not move while it was used, so a wrong proof fails a
-  cell. The rows deleted in a loop are a rule of speed, to be tuned by measurement as programs show it.
+  cell. The rows deleted in a loop are a rule of speed, to be tuned by measurement as programs show it. As compiled
+  (2026-12-13): a `DELETE` of one row (`INDEX`, `TABLE … FROM`, `WITH TABLE KEY`) in the body of a `LOOP AT` of the
+  same procedure, at any depth, over a table of a compatible type; `DELETE … WHERE`, of an interval and `ADJACENT
+  DUPLICATES` remove their rows in one pass and do not count, nor does a delete in a method the loop calls.
 - **Slots** (`abap.SlotTableOf`). The rows lie in blocks of 8, 16, … 512 and then 1024 rows each, which never move,
   with a generation per slot that a delete raises. A deleted slot goes to a free list for the next row; the blocks are
   never compacted, as no reference into them can be ruled out. `CLEAR` keeps the blocks for the next rows, `FREE` drops

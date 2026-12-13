@@ -54,7 +54,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! elsewhere. where_row: while the condition of a WHERE of MODIFY or DELETE is lowered, the variable that stands
     "! for the row it is applied to (where_condition); 0 elsewhere. declare: the list the statement being lowered goes
     "! into, which takes the declarations of the variables an expression needs, so that they exist once from the start
-    "! of the procedure (the key row of a table function); 0 outside a list.
+    "! of the procedure (the key row of a table function); 0 outside a list. looped: the table types, rows of the tables
+    "! of the IR, of the LOOP ATs around the statement being lowered, the innermost last.
     TYPES BEGIN OF ty_context.
       TYPES file TYPE i.
       TYPES class TYPE string.
@@ -67,6 +68,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES loops TYPE i.
       TYPES where_row TYPE i.
       TYPES declare TYPE i.
+      TYPES looped TYPE zabap2g_ir=>ty_ids.
     TYPES END OF ty_context.
 
     "! A global class of the world and its superclass, upper case; super is "" for none.
@@ -1860,6 +1862,16 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
+
+    "! Marks the table type deleted, a row of the tables of the IR, for slots when a DELETE of one row of it stands in
+    "! a LOOP AT over a table of a compatible type: each such delete moves the rows behind it, again and again, where
+    "! rows lie next to each other (docs/spec/storage.md, "The compiled form"). Table types that moves and parameters
+    "! connect have one form; they are one row of the tables already, as the dump writes equal types once and moves
+    "! between compatible types of two declarations are not compiled yet.
+    CLASS-METHODS delete_in_loop
+      IMPORTING deleted TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
 
     "! Whether the table types a and b, rows of the tables of the IR, are compatible: the same kind of table with the
     "! same key, and compatible row types.
@@ -8096,6 +8108,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA no_fields TYPE abap_bool.
     DATA unsupported TYPE abap_bool.
     DATA same TYPE abap_bool.
+    DATA looped TYPE i.
     DATA conversions TYPE i.
     DATA to_conversions TYPE i.
     DATA id TYPE i.
@@ -8332,7 +8345,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       statement-otherwise = conversions.
     ENDIF.
+    APPEND table_source-table TO context-looped.
     statement-body = loop_body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
+    looped = lines( context-looped ).
+    DELETE context-looped INDEX looped.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -9634,6 +9650,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO table_source INDEX statement-variable.
+    IF index_node <> 0 OR by_key = abap_true.
+      delete_in_loop( EXPORTING deleted = table_source-table CHANGING ir = ir context = context ).
+    ENDIF.
     READ TABLE ir-tables INTO table INDEX table_source-table.
     findings = lines( context-findings ).
 
@@ -12349,6 +12368,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     same = abap_true.
+  ENDMETHOD.
+
+  METHOD delete_in_loop.
+    DATA looped TYPE i.
+    DATA table TYPE zabap2g_ir=>ty_table.
+
+    LOOP AT context-looped INTO looped.
+      IF compatible_tables( ir = ir a = looped b = deleted ) = abap_true.
+        READ TABLE ir-tables INTO table INDEX deleted.
+        table-slots = abap_true.
+        MODIFY ir-tables FROM table INDEX deleted.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD compatible_tables.

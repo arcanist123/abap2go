@@ -240,3 +240,30 @@ DATA(m) = d-s.
 r = |{ k }/{ m-y }|.
 WRITE r.`, "uvw/uvw");
 });
+
+// A table type whose rows are deleted one by one in a LOOP keeps them in slots (docs/spec/storage.md, "The compiled
+// form"), and table types that moves connect have one form: here the dictionary table type and the same table declared
+// in the program, moved into each other.
+test("rows deleted one by one in a LOOP: a compatible dictionary table type moved into and from the table", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA t TYPE zrows.
+DATA u TYPE STANDARD TABLE OF zinc WITH EMPTY KEY.
+DATA w TYPE zinc.
+DATA r TYPE string.
+DO 6 TIMES.
+  w-x = sy-index.
+  APPEND w TO t.
+ENDDO.
+u = t.
+LOOP AT u INTO w.
+  IF w-x MOD 2 = 0.
+    DELETE u INDEX sy-tabix.
+  ENDIF.
+ENDLOOP.
+t = u.
+LOOP AT t INTO w.
+  r = r && |{ w-x }|.
+ENDLOOP.
+WRITE r.`, undefined, dictionary);
+  assert.deepEqual(result, { stdout: "135\n" });
+});
