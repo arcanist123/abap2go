@@ -48,6 +48,10 @@ function checkDefinition(file: string, types: Map<string, string>, def: string):
     }
     return;
   }
+  if (def.startsWith("&")) {
+    checkDefinition(file, types, def.slice(1));
+    return;
+  }
   assert.ok(types.has(def) || isElementary(def), `${file}: type ${def} is neither elementary nor declared before`);
 }
 
@@ -114,6 +118,8 @@ export class CellTypes {
         this.setup.push(`TYPES: BEGIN OF ${typeName},`, ...body, `END OF ${typeName}.`);
       } else if (def.startsWith("<")) {
         this.setup.push(`TYPES ${typeName} TYPE ${this.tableType(def)}.`);
+      } else if (def.startsWith("&")) {
+        this.setup.push(`TYPES ${typeName} TYPE REF TO ${this.named(def.slice(1))}.`);
       } else {
         this.setup.push(`TYPES ${typeName} TYPE ${this.abap(def)}.`);
       }
@@ -121,22 +127,29 @@ export class CellTypes {
     return typeName;
   }
 
+  /**
+   * The name of a type of the file or an elementary type, for TABLE OF and REF TO, which take no LENGTH: an elementary
+   * type with a length gets a type of its own.
+   */
+  private named(name: string): string {
+    if (this.types.has(name)) {
+      return this.abap(name);
+    }
+    if (!/LENGTH/.test(abapType(name))) {
+      return abapType(name);
+    }
+    const typeName = `${name.replace(".", "_")}_${this.n}`;
+    if (!this.declared.has(typeName)) {
+      this.declared.add(typeName);
+      this.setup.push(`TYPES ${typeName} TYPE ${abapType(name)}.`);
+    }
+    return typeName;
+  }
+
   /** The ABAP of a table definition, after TYPE: its row a type of the file or an elementary type, given a name. */
   private tableType(def: string): string {
     const t = table(def);
-    let row: string;
-    if (this.types.has(t.row)) {
-      row = this.abap(t.row);
-    } else if (/LENGTH/.test(abapType(t.row))) {
-      // TABLE OF takes no LENGTH: an elementary row with a length gets a type of its own
-      row = `${t.row.replace(".", "_")}_${this.n}`;
-      if (!this.declared.has(row)) {
-        this.declared.add(row);
-        this.setup.push(`TYPES ${row} TYPE ${abapType(t.row)}.`);
-      }
-    } else {
-      row = abapType(t.row);
-    }
+    const row = this.named(t.row);
     const [unique, components] = t.key.split(":");
     const key = t.key === "empty" ? "EMPTY KEY" : t.key === "default" ? "DEFAULT KEY"
       : `${unique === "unique" ? "UNIQUE" : "NON-UNIQUE"} KEY ${components.split(",").join(" ")}`;
@@ -190,7 +203,7 @@ export class CellTypes {
     const order = t.kind === "sorted" ? [...rows.keys()].reverse() : [...rows.keys()];
     for (const k of order) {
       const w = `w${++this.rows}_${this.n}`;
-      const rowType = this.types.has(t.row) ? this.abap(t.row) : abapType(t.row);
+      const rowType = this.named(t.row);
       out.push(`DATA ${w} TYPE ${rowType}.`, ...this.assign(w, t.row, rows[k]),
         t.kind === "std" ? `APPEND ${w} TO ${target}.` : `INSERT ${w} INTO TABLE ${target}.`);
     }

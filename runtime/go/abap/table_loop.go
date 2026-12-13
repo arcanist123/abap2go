@@ -79,6 +79,9 @@ func (l *Loop) Next(to int32, hasTo bool) (bool, error) {
 	return false, nil
 }
 
+// CurrentRow is the current row itself, for ASSIGNING and REFERENCE INTO.
+func (l *Loop) CurrentRow() *Row { return l.table.rows[l.Current-1] }
+
 // Row is a copy of the current row, for INTO wa.
 func (l *Loop) Row() any { return copyValue(l.table.rows[l.Current-1].Value) }
 

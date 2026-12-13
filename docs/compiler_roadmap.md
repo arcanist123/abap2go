@@ -543,6 +543,12 @@ and the ABAP compiler.
      `test/ddic_structure.test.ts`)
 5. [ ] **Field symbols and references**: `ASSIGNING`, `REFERENCE INTO`, `ASSIGN`, `->*`, `IS ASSIGNED`, `IS BOUND`,
    what they point at after the table changes.
+   Specified (2026-12-13, [spec/references.md](spec/references.md)): 193 cells in `reference.tsv` (`ASSIGN`,
+   `ASSIGNING`, `REFERENCE INTO`, `GET REFERENCE`, `REF #( )`, `->*`, moves and comparisons of references, writes into
+   keys, and what field symbols and references point at after every change of the table, inside a `LOOP` too), run on
+   the generic path (`DataRef`): all 185 that are no syntax error pass. `ELSE UNASSIGN` behind `ASSIGNING` and
+   `REFERENCE INTO` in `COLLECT` and `MODIFY` are taken from
+   [abaplint/abaplint#5106](https://github.com/abaplint/abaplint/pull/5106) in the patch. Compiling them comes next.
    Left by step 3 for this step:
    - [ ] reference components of structures, dictionary structures included, with their equivalents in `TYPES`
      (`test/ddic_structure.test.ts`)

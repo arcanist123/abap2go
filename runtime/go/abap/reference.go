@@ -6,7 +6,10 @@ package abap
 // value of a Row for a row of a table. A DataRef to a row or to a component of one knows the row, so that it is no longer
 // bound once the row is deleted. Compiled code holds them as typed Go pointers (typed.go).
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // DataRef is the value of a data reference and of a field symbol: the place it points at, nil for the initial reference
 // and an unassigned field symbol; the table row the place lies in and the component positions from the row to the
@@ -113,4 +116,88 @@ func (t *Table) holds(r *Row) bool {
 		}
 	}
 	return false
+}
+
+// The runtime errors of field symbols and data references (docs/spec/references.md).
+var (
+	errFieldSymbolNotAssigned = &RuntimeError{Name: "GETWA_NOT_ASSIGNED", Text: "a field symbol that points at no data object is used"}
+	errNullReference          = &RuntimeError{Name: "DATREF_NOT_ASSIGNED", Text: "the initial reference is dereferenced"}
+	errReferenceFreed         = &RuntimeError{Name: "SYSTEM_DATA_ALREADY_FREE", Text: "a reference to a deleted row is dereferenced or compared"}
+	errReadOnly               = &RuntimeError{Name: "MOVE_TO_LIT_NOTALLOWED_NODATA", Text: "a write into a literal, a constant or the primary key of a sorted or hashed table"}
+)
+
+// Assigned is the check of a field symbol used as an operand: GETWA_NOT_ASSIGNED where it is not assigned, also where
+// the row it pointed at is deleted.
+func (r DataRef) Assigned() error {
+	if !r.Bound() {
+		return errFieldSymbolNotAssigned
+	}
+	return nil
+}
+
+// Deref is the check of dref->*: DATREF_NOT_ASSIGNED for the initial reference, SYSTEM_DATA_ALREADY_FREE for one whose
+// row is deleted.
+func (r DataRef) Deref() error {
+	switch {
+	case r.place == nil:
+		return errNullReference
+	case !r.Bound():
+		return errReferenceFreed
+	}
+	return nil
+}
+
+// Writable is the check of a write through r, which is bound: MOVE_TO_LIT_NOTALLOWED_NODATA where r points at a
+// literal or a constant, or into the primary key of a sorted or hashed table: a key component, a component of one or a
+// structure holding one, the whole row, or anything of a table_line key.
+func (r DataRef) Writable() error {
+	if r.constant {
+		return errReadOnly
+	}
+	if r.row == nil || r.row.table.typ.Kind == KindStandard {
+		return nil
+	}
+	for _, key := range r.row.table.typ.Primary.Components {
+		n := min(len(key), len(r.path))
+		if slices.Equal(key[:n], r.path[:n]) {
+			return errReadOnly
+		}
+	}
+	return nil
+}
+
+// Store writes v, a value of the type r points at, into its place, which keeps its storage: a structure or a table is
+// moved into, an elementary value replaced. r is bound; the error is that of Writable.
+func (r DataRef) Store(v any) error {
+	if err := r.Writable(); err != nil {
+		return err
+	}
+	*r.place = moveValue(*r.place, v)
+	return nil
+}
+
+// RefEqual is a = b of data references of the types ta and tb: equal where both are initial, or both point at the same
+// place with the same span and compatible types (abenlogexp_rules_operands_ref). A reference to a deleted row cannot
+// be compared: SYSTEM_DATA_ALREADY_FREE.
+func RefEqual(ta Type, a DataRef, tb Type, b DataRef) (bool, error) {
+	if a.place != nil && !a.Bound() || b.place != nil && !b.Bound() {
+		return false, errReferenceFreed
+	}
+	if a.place == nil || b.place == nil {
+		return a.place == b.place, nil
+	}
+	sameSpan := a.span == b.span || a.span != nil && b.span != nil && *a.span == *b.span
+	return a.place == b.place && sameSpan && Compatible(*ta.Ref, *tb.Ref), nil
+}
+
+// refNotation is the notation of a data reference in the cells: initial, unbound for one whose row is deleted, else
+// -> and the value it points at.
+func refNotation(t Type, r DataRef) string {
+	switch {
+	case r.IsInitial():
+		return "initial"
+	case !r.Bound():
+		return "unbound"
+	}
+	return "->" + Notation(*t.Ref, r.Value())
 }

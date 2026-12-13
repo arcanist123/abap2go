@@ -157,6 +157,8 @@ func Notation(t Type, v any) string {
 		return structNotation(t, v.(Struct))
 	case KindTable:
 		return tableNotation(t, v.(*Table))
+	case KindRef:
+		return refNotation(t, v.(DataRef))
 	}
 	panic(t)
 }

@@ -1,5 +1,5 @@
 diff --git a/node_modules/@abaplint/core/build/abaplint.d.ts b/node_modules/@abaplint/core/build/abaplint.d.ts
-index c7f7264..1f1a47d 100644
+index c7f7264..a963b2a 100644
 --- a/node_modules/@abaplint/core/build/abaplint.d.ts
 +++ b/node_modules/@abaplint/core/build/abaplint.d.ts
 @@ -164,6 +164,8 @@ export declare abstract class AbstractType {
@@ -11,7 +11,18 @@ index c7f7264..1f1a47d 100644
  }
  
  declare type AbstractTypeData = {
-@@ -1945,6 +1947,7 @@ declare class DataReference extends AbstractType {
+@@ -1613,6 +1615,10 @@ declare class Convert implements IStatement {
+     getMatcher(): IStatementRunnable;
+ }
+ 
++declare class ConvertKey implements IStatement {
++    getMatcher(): IStatementRunnable;
++}
++
+ declare class ConvertText implements IStatement {
+     getMatcher(): IStatementRunnable;
+ }
+@@ -1945,6 +1951,7 @@ declare class DataReference extends AbstractType {
      toABAP(): string;
      isGeneric(): boolean;
      containsVoid(): boolean;
@@ -19,7 +30,15 @@ index c7f7264..1f1a47d 100644
      toCDS(): string;
  }
  
-@@ -8079,6 +8082,7 @@ declare class StructureType extends AbstractType {
+@@ -7672,6 +7679,7 @@ declare namespace Statements {
+         Commit,
+         ModifyScreen,
+         CommitEntities,
++        ConvertKey,
+         ModifyEntities,
+         ReadEntities,
+         RollbackEntities,
+@@ -8079,6 +8087,7 @@ declare class StructureType extends AbstractType {
      isGeneric(): boolean;
      toABAP(): string;
      containsVoid(): boolean;
@@ -27,7 +46,7 @@ index c7f7264..1f1a47d 100644
      toCDS(): string;
  }
  
-@@ -8307,6 +8311,7 @@ declare class TableType_2 extends AbstractType {
+@@ -8307,6 +8316,7 @@ declare class TableType_2 extends AbstractType {
      toText(level: number): string;
      isGeneric(): boolean;
      containsVoid(): boolean;
@@ -35,7 +54,7 @@ index c7f7264..1f1a47d 100644
      toCDS(): string;
  }
  
-@@ -8688,6 +8693,7 @@ declare class UnknownType extends AbstractType {
+@@ -8688,6 +8698,7 @@ declare class UnknownType extends AbstractType {
      toABAP(): string;
      isGeneric(): boolean;
      containsVoid(): boolean;
@@ -43,6 +62,46 @@ index c7f7264..1f1a47d 100644
      toCDS(): string;
  }
  
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/loop_target.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/loop_target.js
+index 51909fd..3a73853 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/loop_target.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/loop_target.js
+@@ -2,12 +2,14 @@
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.LoopTarget = void 0;
+ const combi_1 = require("../combi");
++const version_1 = require("../../../version");
+ const _1 = require(".");
+ class LoopTarget extends combi_1.Expression {
+     getRunnable() {
+         const into = (0, combi_1.seq)((0, combi_1.opt)("REFERENCE"), "INTO", _1.Target);
+-        const assigning = (0, combi_1.seq)("ASSIGNING", _1.FSTarget);
+-        const target = (0, combi_1.alt)((0, combi_1.seq)((0, combi_1.alt)(into, assigning), (0, combi_1.optPrio)("CASTING")), "TRANSPORTING NO FIELDS");
++        const elseUnassign = (0, combi_1.ver)(version_1.Release.v757, "ELSE UNASSIGN", { also: combi_1.AlsoIn.OpenABAP });
++        const assigning = (0, combi_1.seq)("ASSIGNING", _1.FSTarget, (0, combi_1.optPrio)("CASTING"), (0, combi_1.optPrio)(elseUnassign));
++        const target = (0, combi_1.alt)((0, combi_1.seq)(into, (0, combi_1.optPrio)("CASTING")), assigning, "TRANSPORTING NO FIELDS");
+         return target;
+     }
+ }
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/read_table_target.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/read_table_target.js
+index faa64f1..67b7f83 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/read_table_target.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/read_table_target.js
+@@ -2,11 +2,13 @@
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.ReadTableTarget = void 0;
+ const combi_1 = require("../combi");
++const version_1 = require("../../../version");
+ const fstarget_1 = require("./fstarget");
+ const target_1 = require("./target");
+ class ReadTableTarget extends combi_1.Expression {
+     getRunnable() {
+-        const target = (0, combi_1.altPrio)((0, combi_1.seq)("ASSIGNING", fstarget_1.FSTarget), (0, combi_1.seq)((0, combi_1.optPrio)("REFERENCE"), "INTO", target_1.Target), "TRANSPORTING NO FIELDS");
++        const elseUnassign = (0, combi_1.ver)(version_1.Release.v757, "ELSE UNASSIGN", { also: combi_1.AlsoIn.OpenABAP });
++        const target = (0, combi_1.altPrio)((0, combi_1.seq)("ASSIGNING", fstarget_1.FSTarget, (0, combi_1.optPrio)("CASTING"), (0, combi_1.optPrio)(elseUnassign)), (0, combi_1.seq)((0, combi_1.optPrio)("REFERENCE"), "INTO", target_1.Target), "TRANSPORTING NO FIELDS");
+         return target;
+     }
+ }
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js
 index f4a6196..6f0b469 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js
@@ -103,6 +162,61 @@ index 8d9aea7..4647b3e 100644
      }
  }
  exports.Append = Append;
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/collect.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/collect.js
+index 532d38c..c22f05a 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/collect.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/collect.js
+@@ -7,7 +7,8 @@ class Collect {
+     getMatcher() {
+         const into = (0, combi_1.seq)("INTO", expressions_1.Target);
+         const assigning = (0, combi_1.seq)("ASSIGNING", expressions_1.FSTarget);
+-        return (0, combi_1.seq)("COLLECT", expressions_1.Source, (0, combi_1.opt)(into), (0, combi_1.opt)(assigning));
++        const reference = (0, combi_1.seq)("REFERENCE INTO", expressions_1.Target);
++        return (0, combi_1.seq)("COLLECT", expressions_1.Source, (0, combi_1.opt)(into), (0, combi_1.opt)((0, combi_1.alt)(assigning, reference)));
+     }
+ }
+ exports.Collect = Collect;
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/commit_entities.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/commit_entities.js
+index 39926e8..45f7946 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/commit_entities.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/commit_entities.js
+@@ -9,8 +9,12 @@ class CommitEntities {
+         const failed = (0, combi_1.seq)("FAILED", expressions_1.Target);
+         const reported = (0, combi_1.seq)("REPORTED", expressions_1.Target);
+         const responses = (0, combi_1.seq)("RESPONSES", (0, combi_1.per)(failed, reported));
+-        const s = (0, combi_1.seq)("COMMIT ENTITIES", (0, combi_1.optPrio)("IN SIMULATION MODE"), (0, combi_1.opt)(responses), (0, combi_1.opt)((0, combi_1.seq)("RESPONSE OF", expressions_1.NamespaceSimpleName, (0, combi_1.per)(failed, reported))));
+-        return (0, combi_1.verNotLang)(version_1.LanguageVersion.KeyUser, (0, combi_1.ver)(version_1.Release.v754, s, { also: combi_1.AlsoIn.OpenABAP }));
++        const responseOf = (0, combi_1.seq)("RESPONSE OF", expressions_1.NamespaceSimpleName, (0, combi_1.per)(failed, reported));
++        const s = (0, combi_1.seq)("COMMIT ENTITIES", (0, combi_1.optPrio)("IN SIMULATION MODE"), (0, combi_1.opt)(responses), (0, combi_1.opt)(responseOf));
++        // long form, COMMIT ENTITIES BEGIN ... COMMIT ENTITIES END, with CONVERT KEY OF in between
++        const begin = (0, combi_1.seq)("COMMIT ENTITIES BEGIN", (0, combi_1.opt)(responses), (0, combi_1.opt)(responseOf));
++        const end = (0, combi_1.str)("COMMIT ENTITIES END");
++        return (0, combi_1.verNotLang)(version_1.LanguageVersion.KeyUser, (0, combi_1.ver)(version_1.Release.v754, (0, combi_1.alt)(s, begin, end), { also: combi_1.AlsoIn.OpenABAP }));
+     }
+ }
+ exports.CommitEntities = CommitEntities;
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/convert_key.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/convert_key.js
+new file mode 100644
+index 0000000..4c26987
+--- /dev/null
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/convert_key.js
+@@ -0,0 +1,15 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.ConvertKey = void 0;
++const combi_1 = require("../combi");
++const expressions_1 = require("../expressions");
++const version_1 = require("../../../version");
++// EML, converts a preliminary key to the final key, in COMMIT ENTITIES BEGIN ... END
++class ConvertKey {
++    getMatcher() {
++        const s = (0, combi_1.seq)("CONVERT KEY OF", expressions_1.NamespaceSimpleName, "FROM", expressions_1.Source, "TO", expressions_1.Target);
++        return (0, combi_1.verNotLang)(version_1.LanguageVersion.KeyUser, (0, combi_1.ver)(version_1.Release.v754, s, { also: combi_1.AlsoIn.OpenABAP }));
++    }
++}
++exports.ConvertKey = ConvertKey;
++//# sourceMappingURL=convert_key.js.map
+\ No newline at end of file
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/delete_internal.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/delete_internal.js
 index 9460d12..46839e9 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/delete_internal.js
@@ -118,11 +232,33 @@ index 9460d12..46839e9 100644
          // WHERE (dynamic) blocked in KeyUser
          const where = (0, combi_1.seq)("WHERE", (0, combi_1.alt)(expressions_1.ComponentCond, (0, combi_1.verNotLang)(version_1.LanguageVersion.KeyUser, expressions_1.Dynamic)));
          const key = (0, combi_1.seq)("WITH TABLE KEY", (0, combi_1.opt)((0, combi_1.seq)(keyName, "COMPONENTS")), (0, combi_1.plus)(expressions_1.ComponentCompare));
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/index.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/index.js
+index 9b250fa..7337b42 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/index.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/index.js
+@@ -101,6 +101,7 @@ __exportStar(require("./set_locale"), exports);
+ __exportStar(require("./commit"), exports);
+ __exportStar(require("./modify_screen"), exports);
+ __exportStar(require("./commit_entities"), exports);
++__exportStar(require("./convert_key"), exports);
+ __exportStar(require("./modify_entities"), exports);
+ __exportStar(require("./read_entities"), exports);
+ __exportStar(require("./rollback_entities"), exports);
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js
-index d1f5905..7d85715 100644
+index d1f5905..5ac8c8d 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js
 +++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/insert_internal.js
-@@ -16,8 +16,10 @@ class InsertInternal {
+@@ -7,7 +7,8 @@ const expressions_1 = require("../expressions");
+ class InsertInternal {
+     getMatcher() {
+         const target = (0, combi_1.altPrio)(expressions_1.Source, expressions_1.Dynamic);
+-        const assigning = (0, combi_1.seq)("ASSIGNING", expressions_1.FSTarget);
++        const elseUnassign = (0, combi_1.ver)(version_1.Release.v757, "ELSE UNASSIGN", { also: combi_1.AlsoIn.OpenABAP });
++        const assigning = (0, combi_1.seq)("ASSIGNING", expressions_1.FSTarget, (0, combi_1.opt)(elseUnassign));
+         const ref = (0, combi_1.seq)("REFERENCE INTO", expressions_1.Target);
+         const index = (0, combi_1.seq)("INDEX", expressions_1.Source);
+         const initial = (0, combi_1.str)("INITIAL LINE");
+@@ -16,8 +17,10 @@ class InsertInternal {
          const to = (0, combi_1.seq)("TO", expressions_1.Source);
          const from = (0, combi_1.seq)("FROM", expressions_1.Source);
          const fromTo = (0, combi_1.opt)((0, combi_1.per)(from, to));
@@ -134,6 +270,32 @@ index d1f5905..7d85715 100644
          const src = (0, combi_1.alt)(expressions_1.SimpleSource4, (0, combi_1.ver)(version_1.Release.v740sp02, expressions_1.Source, { also: combi_1.AlsoIn.OpenABAP }));
          const tab = (0, combi_1.seq)("TABLE", expressions_1.Source);
          const ret = (0, combi_1.seq)("INSERT", (0, combi_1.altPrio)(tab, (0, combi_1.seq)((0, combi_1.altPrio)(initial, lines, src), foo)));
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/modify_internal.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/modify_internal.js
+index aac7ac2..2684c06 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/modify_internal.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/modify_internal.js
+@@ -2,6 +2,7 @@
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.ModifyInternal = void 0;
+ const combi_1 = require("../combi");
++const version_1 = require("../../../version");
+ const expressions_1 = require("../expressions");
+ class ModifyInternal {
+     getMatcher() {
+@@ -9,9 +10,11 @@ class ModifyInternal {
+         const from = (0, combi_1.seq)("FROM", expressions_1.Source);
+         const transporting = (0, combi_1.seq)("TRANSPORTING", (0, combi_1.plus)((0, combi_1.alt)(expressions_1.ComponentChainSimple, expressions_1.Dynamic)));
+         const where = (0, combi_1.seq)("WHERE", expressions_1.ComponentCond);
+-        const assigning = (0, combi_1.seq)("ASSIGNING", expressions_1.FSTarget);
++        const elseUnassign = (0, combi_1.ver)(version_1.Release.v757, "ELSE UNASSIGN", { also: combi_1.AlsoIn.OpenABAP });
++        const assigning = (0, combi_1.seq)("ASSIGNING", expressions_1.FSTarget, (0, combi_1.opt)(elseUnassign));
++        const reference = (0, combi_1.seq)("REFERENCE INTO", expressions_1.Target);
+         const using = (0, combi_1.seq)("USING KEY", (0, combi_1.altPrio)(expressions_1.SimpleName, expressions_1.Dynamic));
+-        const additions = (0, combi_1.per)(where, assigning, using);
++        const additions = (0, combi_1.per)(where, (0, combi_1.alt)(assigning, reference), using);
+         const target = (0, combi_1.alt)(expressions_1.Target, expressions_1.Dynamic);
+         const options = (0, combi_1.alt)((0, combi_1.per)(index, transporting), (0, combi_1.seq)(from, (0, combi_1.opt)((0, combi_1.per)(index, transporting, using))), (0, combi_1.seq)((0, combi_1.per)(index, transporting), from, (0, combi_1.opt)((0, combi_1.per)(index, transporting))));
+         const long = (0, combi_1.seq)("MODIFY", (0, combi_1.opt)("TABLE"), target, (0, combi_1.opt)(options), (0, combi_1.opt)(additions));
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/read_table.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/read_table.js
 index ed913f4..e0c06fa 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/read_table.js
@@ -149,6 +311,19 @@ index ed913f4..e0c06fa 100644
          const index = (0, combi_1.seq)("INDEX", expressions_1.Source);
          // Dynamic key name or dynamic component name blocked in KeyUser
          const components = (0, combi_1.seq)((0, combi_1.verNotLang)(version_1.LanguageVersion.KeyUser, (0, combi_1.alt)(expressions_1.Field, expressions_1.Dynamic)), "COMPONENTS", expressions_1.ComponentCompareSimple);
+diff --git a/node_modules/@abaplint/core/build/src/abap/3_structures/structures/normal.js b/node_modules/@abaplint/core/build/src/abap/3_structures/structures/normal.js
+index 74912db..b972ccc 100644
+--- a/node_modules/@abaplint/core/build/src/abap/3_structures/structures/normal.js
++++ b/node_modules/@abaplint/core/build/src/abap/3_structures/structures/normal.js
+@@ -42,7 +42,7 @@ class Normal {
+     getMatcher() {
+         // note that the sequence of alternatives here influences performance
+         return (0, _combi_1.alt)((0, _combi_1.sta)(Statements.Move), (0, _combi_1.sta)(Statements.Call), (0, _combi_1.sta)(Statements.Data), (0, _combi_1.sub)(Structures.If), (0, _combi_1.sta)(Statements.Clear), (0, _combi_1.sta)(Statements.FieldSymbol), (0, _combi_1.sta)(Statements.CreateObject), (0, _combi_1.sta)(Statements.CallFunction), (0, _combi_1.sta)(_statement_1.MacroCall), (0, _combi_1.sta)(_statement_1.MacroRecursion), (0, _combi_1.sub)(Structures.LoopAtScreen), (0, _combi_1.sub)(Structures.Loop), (0, _combi_1.sub)(Structures.LoopExtract), (0, _combi_1.sta)(Statements.Append), (0, _combi_1.sub)(Structures.Try), (0, _combi_1.sub)(Structures.OnChange), (0, _combi_1.sta)(Statements.ReadTable), (0, _combi_1.sta)(Statements.Assert), (0, _combi_1.sta)(Statements.Return), (0, _combi_1.sta)(Statements.Select), (0, _combi_1.sta)(Statements.Assign), (0, _combi_1.sta)(Statements.InsertInternal), (0, _combi_1.sta)(Statements.DeleteInternal), (0, _combi_1.sta)(Statements.Concatenate), (0, _combi_1.sub)(Structures.Case), (0, _combi_1.sub)(Structures.CaseType), (0, _combi_1.sub)(Structures.Enhancement), (0, _combi_1.sub)(Structures.EnhancementSection), (0, _combi_1.sta)(Statements.AddCorresponding), (0, _combi_1.sta)(Statements.Add), (0, _combi_1.sta)(Statements.AssignLocalCopy), (0, _combi_1.sta)(Statements.AuthorityCheck), (0, _combi_1.sta)(Statements.Back), (0, _combi_1.sta)(Statements.Break), (0, _combi_1.sta)(Statements.BreakId), (0, _combi_1.sta)(Statements.CallDatabase), (0, _combi_1.sta)(Statements.CallDialog), (0, _combi_1.sta)(Statements.CallKernel), (0, _combi_1.sta)(Statements.CallOLE), (0, _combi_1.sta)(Statements.CallScreen), (0, _combi_1.sta)(Statements.ModifyScreen), (0, _combi_1.sta)(Statements.CallSelectionScreen), (0, _combi_1.sta)(Statements.CallTransaction), (0, _combi_1.sta)(Statements.CallTransformation), (0, _combi_1.sta)(Statements.Check), (0, _combi_1.sta)(Statements.ClassDefinitionLoad), (0, _combi_1.sta)(Statements.CloseCursor), (0, _combi_1.sta)(Statements.CloseDataset), (0, _combi_1.sta)(Statements.Collect), (0, _combi_1.sta)(Statements.Commit), (0, _combi_1.sta)(Statements.Communication), (0, _combi_1.sta)(Statements.Compute), (0, _combi_1.sta)(Statements.CallBadi), (0, _combi_1.sta)(Statements.Condense), (0, _combi_1.sta)(Statements.Constant), (0, _combi_1.sta)(Statements.Contexts), (0, _combi_1.sta)(Statements.Continue), (0, _combi_1.sta)(Statements.ConvertText), (0, _combi_1.sta)(Statements.Convert), (0, _combi_1.sta)(Statements.CreateData), (0, _combi_1.sta)(Statements.CreateOLE), (0, _combi_1.sta)(Statements.DeleteCluster), (0, _combi_1.sta)(Statements.DeleteDatabase), (0, _combi_1.sta)(Statements.DeleteDataset), (0, _combi_1.sta)(Statements.DeleteDynpro), (0, _combi_1.sta)(Statements.DeleteMemory), (0, _combi_1.sta)(Statements.DeleteReport), (0, _combi_1.sta)(Statements.DeleteTextpool), (0, _combi_1.sta)(Statements.Demand), (0, _combi_1.sta)(Statements.Describe), (0, _combi_1.sta)(Statements.Detail), (0, _combi_1.sta)(Statements.Divide), (0, _combi_1.sta)(Statements.EditorCall), (0, _combi_1.sta)(Statements.EnhancementPoint), (0, _combi_1.sta)(Statements.Exit), (0, _combi_1.sta)(Statements.ExportDynpro), (0, _combi_1.sta)(Statements.Export), (0, _combi_1.sta)(Statements.Extract), (0, _combi_1.sta)(Statements.FetchNextCursor), (0, _combi_1.sta)(Statements.FieldGroup), (0, _combi_1.sta)(Statements.Fields), (0, _combi_1.sta)(Statements.Find), (0, _combi_1.sta)(Statements.Format), (0, _combi_1.sta)(Statements.FreeMemory), (0, _combi_1.sta)(Statements.FreeObject), (0, _combi_1.sta)(Statements.Free), (0, _combi_1.sta)(Statements.GenerateDynpro), (0, _combi_1.sta)(Statements.GenerateReport), (0, _combi_1.sta)(Statements.GenerateSubroutine), (0, _combi_1.sta)(Statements.GetBadi), (0, _combi_1.sta)(Statements.GetBit), (0, _combi_1.sta)(Statements.GetCursor), (0, _combi_1.sta)(Statements.GetDataset), (0, _combi_1.sta)(Statements.GetLocale), (0, _combi_1.sta)(Statements.GetParameter), (0, _combi_1.sta)(Statements.GetPFStatus), (0, _combi_1.sta)(Statements.GetProperty), (0, _combi_1.sta)(Statements.GetReference), (0, _combi_1.sta)(Statements.GetRunTime), (0, _combi_1.sta)(Statements.GetTime), (0, _combi_1.sta)(Statements.Hide), (0, _combi_1.sta)(Statements.Nodes), (0, _combi_1.sta)(Statements.ImportDynpro), (0, _combi_1.sta)(Statements.ImportNametab), (0, _combi_1.sta)(Statements.MoveCorresponding), (0, _combi_1.sta)(Statements.Import), (0, _combi_1.sta)(Statements.Infotypes), (0, _combi_1.sta)(Statements.Include), // include does not have to be at top level
+-        (0, _combi_1.sta)(Statements.InsertDatabase), (0, _combi_1.sta)(Statements.InsertReport), (0, _combi_1.sta)(Statements.InsertTextpool), (0, _combi_1.sta)(Statements.InsertFieldGroup), (0, _combi_1.sta)(Statements.InterfaceLoad), (0, _combi_1.sta)(Statements.Leave), (0, _combi_1.sta)(Statements.LoadReport), (0, _combi_1.sta)(Statements.Local), (0, _combi_1.sta)(Statements.With), (0, _combi_1.sta)(Statements.LogPoint), (0, _combi_1.sta)(Statements.Message), (0, _combi_1.sta)(Statements.MergeDatabase), (0, _combi_1.sta)(Statements.ModifyLine), (0, _combi_1.sta)(Statements.ModifyDatabase), (0, _combi_1.sta)(Statements.ModifyInternal), (0, _combi_1.sta)(Statements.Multiply), (0, _combi_1.sta)(Statements.NewLine), (0, _combi_1.sta)(Statements.NewPage), (0, _combi_1.sta)(Statements.OpenCursor), (0, _combi_1.sta)(Statements.OpenDataset), (0, _combi_1.sta)(Statements.Overlay), (0, _combi_1.sta)(Statements.Pack), (0, _combi_1.sta)(Statements.Perform), (0, _combi_1.sta)(Statements.FormDefinition), (0, _combi_1.sta)(Statements.Position), (0, _combi_1.sta)(Statements.Put), (0, _combi_1.sta)(Statements.PrintControl), (0, _combi_1.sta)(Statements.RaiseEvent), (0, _combi_1.sta)(Statements.RaiseEntityEvent), (0, _combi_1.sta)(Statements.Raise), (0, _combi_1.sta)(Statements.Ranges), (0, _combi_1.sta)(Statements.ReadDataset), (0, _combi_1.sta)(Statements.ReadLine), (0, _combi_1.sta)(Statements.ReadReport), (0, _combi_1.sta)(Statements.ReadTextpool), (0, _combi_1.sta)(Statements.Receive), (0, _combi_1.sta)(Statements.RefreshControl), (0, _combi_1.sta)(Statements.Refresh), (0, _combi_1.sta)(Statements.Reject), (0, _combi_1.sta)(Statements.Replace), (0, _combi_1.sta)(Statements.Reserve), (0, _combi_1.sta)(Statements.Resume), (0, _combi_1.sta)(Statements.Retry), (0, _combi_1.sta)(Statements.Rollback), (0, _combi_1.sta)(Statements.Scan), (0, _combi_1.sta)(Statements.ScrollList), (0, _combi_1.sta)(Statements.Search), (0, _combi_1.sta)(Statements.SetBit), (0, _combi_1.sta)(Statements.SetBlank), (0, _combi_1.sta)(Statements.SetCountry), (0, _combi_1.sta)(Statements.SetCursor), (0, _combi_1.sta)(Statements.SetDataset), (0, _combi_1.sta)(Statements.SetExtendedCheck), (0, _combi_1.sta)(Statements.SetHandler), (0, _combi_1.sta)(Statements.SetLanguage), (0, _combi_1.sta)(Statements.SetLeft), (0, _combi_1.sta)(Statements.SetLocale), (0, _combi_1.sta)(Statements.SetMargin), (0, _combi_1.sta)(Statements.SetParameter), (0, _combi_1.sta)(Statements.SetPFStatus), (0, _combi_1.sta)(Statements.SetProperty), (0, _combi_1.sta)(Statements.SetRunTime), (0, _combi_1.sta)(Statements.SetScreen), (0, _combi_1.sta)(Statements.SetTitlebar), (0, _combi_1.sta)(Statements.SetUserCommand), (0, _combi_1.sta)(Statements.SetUpdateTask), (0, _combi_1.sta)(Statements.Shift), (0, _combi_1.sta)(Statements.Skip), (0, _combi_1.sta)(Statements.SortDataset), (0, _combi_1.sta)(Statements.Sort), (0, _combi_1.sta)(Statements.Static), (0, _combi_1.sta)(Statements.Split), (0, _combi_1.sta)(Statements.Stop), (0, _combi_1.sta)(Statements.Submit), (0, _combi_1.sta)(Statements.Summary), (0, _combi_1.sta)(Statements.SubtractCorresponding), (0, _combi_1.sta)(Statements.Subtract), (0, _combi_1.sta)(Statements.SuppressDialog), (0, _combi_1.sta)(Statements.Supply), (0, _combi_1.sta)(Statements.Sum), (0, _combi_1.sta)(Statements.SyntaxCheck), (0, _combi_1.sta)(Statements.SystemCall), (0, _combi_1.sta)(Statements.Tables), (0, _combi_1.sta)(Statements.Transfer), (0, _combi_1.sta)(Statements.Translate), (0, _combi_1.sta)(Statements.Type), (0, _combi_1.sta)(Statements.TypePools), (0, _combi_1.sta)(Statements.Uline), (0, _combi_1.sta)(Statements.Unassign), (0, _combi_1.sta)(Statements.Unpack), (0, _combi_1.sta)(Statements.UpdateDatabase), (0, _combi_1.sta)(Statements.Wait), (0, _combi_1.sta)(Statements.Window), (0, _combi_1.sta)(Statements.Write), (0, _combi_1.sta)(Statements.CommitEntities), (0, _combi_1.sta)(Statements.GetPermissions), (0, _combi_1.sta)(Statements.SetLocks), (0, _combi_1.sta)(Statements.ModifyEntities), (0, _combi_1.sta)(Statements.ReadEntities), (0, _combi_1.sta)(Statements.RollbackEntities), (0, _combi_1.sta)(Statements.Module), // todo, should be dynpro specific
++        (0, _combi_1.sta)(Statements.InsertDatabase), (0, _combi_1.sta)(Statements.InsertReport), (0, _combi_1.sta)(Statements.InsertTextpool), (0, _combi_1.sta)(Statements.InsertFieldGroup), (0, _combi_1.sta)(Statements.InterfaceLoad), (0, _combi_1.sta)(Statements.Leave), (0, _combi_1.sta)(Statements.LoadReport), (0, _combi_1.sta)(Statements.Local), (0, _combi_1.sta)(Statements.With), (0, _combi_1.sta)(Statements.LogPoint), (0, _combi_1.sta)(Statements.Message), (0, _combi_1.sta)(Statements.MergeDatabase), (0, _combi_1.sta)(Statements.ModifyLine), (0, _combi_1.sta)(Statements.ModifyDatabase), (0, _combi_1.sta)(Statements.ModifyInternal), (0, _combi_1.sta)(Statements.Multiply), (0, _combi_1.sta)(Statements.NewLine), (0, _combi_1.sta)(Statements.NewPage), (0, _combi_1.sta)(Statements.OpenCursor), (0, _combi_1.sta)(Statements.OpenDataset), (0, _combi_1.sta)(Statements.Overlay), (0, _combi_1.sta)(Statements.Pack), (0, _combi_1.sta)(Statements.Perform), (0, _combi_1.sta)(Statements.FormDefinition), (0, _combi_1.sta)(Statements.Position), (0, _combi_1.sta)(Statements.Put), (0, _combi_1.sta)(Statements.PrintControl), (0, _combi_1.sta)(Statements.RaiseEvent), (0, _combi_1.sta)(Statements.RaiseEntityEvent), (0, _combi_1.sta)(Statements.Raise), (0, _combi_1.sta)(Statements.Ranges), (0, _combi_1.sta)(Statements.ReadDataset), (0, _combi_1.sta)(Statements.ReadLine), (0, _combi_1.sta)(Statements.ReadReport), (0, _combi_1.sta)(Statements.ReadTextpool), (0, _combi_1.sta)(Statements.Receive), (0, _combi_1.sta)(Statements.RefreshControl), (0, _combi_1.sta)(Statements.Refresh), (0, _combi_1.sta)(Statements.Reject), (0, _combi_1.sta)(Statements.Replace), (0, _combi_1.sta)(Statements.Reserve), (0, _combi_1.sta)(Statements.Resume), (0, _combi_1.sta)(Statements.Retry), (0, _combi_1.sta)(Statements.Rollback), (0, _combi_1.sta)(Statements.Scan), (0, _combi_1.sta)(Statements.ScrollList), (0, _combi_1.sta)(Statements.Search), (0, _combi_1.sta)(Statements.SetBit), (0, _combi_1.sta)(Statements.SetBlank), (0, _combi_1.sta)(Statements.SetCountry), (0, _combi_1.sta)(Statements.SetCursor), (0, _combi_1.sta)(Statements.SetDataset), (0, _combi_1.sta)(Statements.SetExtendedCheck), (0, _combi_1.sta)(Statements.SetHandler), (0, _combi_1.sta)(Statements.SetLanguage), (0, _combi_1.sta)(Statements.SetLeft), (0, _combi_1.sta)(Statements.SetLocale), (0, _combi_1.sta)(Statements.SetMargin), (0, _combi_1.sta)(Statements.SetParameter), (0, _combi_1.sta)(Statements.SetPFStatus), (0, _combi_1.sta)(Statements.SetProperty), (0, _combi_1.sta)(Statements.SetRunTime), (0, _combi_1.sta)(Statements.SetScreen), (0, _combi_1.sta)(Statements.SetTitlebar), (0, _combi_1.sta)(Statements.SetUserCommand), (0, _combi_1.sta)(Statements.SetUpdateTask), (0, _combi_1.sta)(Statements.Shift), (0, _combi_1.sta)(Statements.Skip), (0, _combi_1.sta)(Statements.SortDataset), (0, _combi_1.sta)(Statements.Sort), (0, _combi_1.sta)(Statements.Static), (0, _combi_1.sta)(Statements.Split), (0, _combi_1.sta)(Statements.Stop), (0, _combi_1.sta)(Statements.Submit), (0, _combi_1.sta)(Statements.Summary), (0, _combi_1.sta)(Statements.SubtractCorresponding), (0, _combi_1.sta)(Statements.Subtract), (0, _combi_1.sta)(Statements.SuppressDialog), (0, _combi_1.sta)(Statements.Supply), (0, _combi_1.sta)(Statements.Sum), (0, _combi_1.sta)(Statements.SyntaxCheck), (0, _combi_1.sta)(Statements.SystemCall), (0, _combi_1.sta)(Statements.Tables), (0, _combi_1.sta)(Statements.Transfer), (0, _combi_1.sta)(Statements.Translate), (0, _combi_1.sta)(Statements.Type), (0, _combi_1.sta)(Statements.TypePools), (0, _combi_1.sta)(Statements.Uline), (0, _combi_1.sta)(Statements.Unassign), (0, _combi_1.sta)(Statements.Unpack), (0, _combi_1.sta)(Statements.UpdateDatabase), (0, _combi_1.sta)(Statements.Wait), (0, _combi_1.sta)(Statements.Window), (0, _combi_1.sta)(Statements.Write), (0, _combi_1.sta)(Statements.CommitEntities), (0, _combi_1.sta)(Statements.ConvertKey), (0, _combi_1.sta)(Statements.GetPermissions), (0, _combi_1.sta)(Statements.SetLocks), (0, _combi_1.sta)(Statements.ModifyEntities), (0, _combi_1.sta)(Statements.ReadEntities), (0, _combi_1.sta)(Statements.RollbackEntities), (0, _combi_1.sta)(Statements.Module), // todo, should be dynpro specific
+         (0, _combi_1.sta)(Statements.Field), // todo, should be dynpro specific
+         (0, _combi_1.sub)(Structures.Chain), // todo, should be dynpro specific
+         (0, _combi_1.sub)(Structures.Define), (0, _combi_1.sub)(Structures.TestInjection), (0, _combi_1.sub)(Structures.TestSeam), (0, _combi_1.sub)(Structures.TypeMesh), (0, _combi_1.sub)(Structures.Provide), (0, _combi_1.sub)(Structures.CatchSystemExceptions), (0, _combi_1.sub)(Structures.At), (0, _combi_1.sub)(Structures.AtFirst), (0, _combi_1.sub)(Structures.AtLast), (0, _combi_1.sub)(Structures.Constants), (0, _combi_1.sub)(Structures.Types), (0, _combi_1.sub)(Structures.Statics), (0, _combi_1.sub)(Structures.Select), (0, _combi_1.sub)(Structures.Data), (0, _combi_1.sub)(Structures.TypeEnum), (0, _combi_1.sub)(Structures.While), (0, _combi_1.sub)(Structures.With), (0, _combi_1.sub)(Structures.Do), (0, _combi_1.sub)(Structures.ExecSQL));
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
 index acfcb9d..5f022b7 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/basic_types.js
@@ -301,6 +476,131 @@ index 94a371f..7cbfc9c 100644
              checkCaseOperand(s, input);
              // an arithmetic expression is calculated on its own, the values after WHEN are compared with its result
              if (input.caseOperand && compare_1.Compare.isArithmetic(s, input) === false) {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/collect.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/collect.js
+index e696d52..1f8f385 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/collect.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/collect.js
+@@ -35,24 +35,51 @@ var __importStar = (this && this.__importStar) || (function () {
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.Collect = void 0;
+ const Expressions = __importStar(require("../../2_statements/expressions"));
++const nodes_1 = require("../../nodes");
+ const source_1 = require("../expressions/source");
+ const fstarget_1 = require("../expressions/fstarget");
+ const target_1 = require("../expressions/target");
++const inline_data_1 = require("../expressions/inline_data");
++const basic_1 = require("../../types/basic");
+ class Collect {
+     runSyntax(node, input) {
+         const source = node.findDirectExpression(Expressions.Source);
+         if (source) {
+             source_1.Source.runSyntax(source, input);
+         }
++        const reference = Collect.referenceTarget(node);
++        let tableType = undefined;
+         const target = node.findDirectExpression(Expressions.Target);
+-        if (target) {
+-            target_1.Target.runSyntax(target, input);
++        if (target && target !== reference) {
++            tableType = target_1.Target.runSyntax(target, input);
++        }
++        if (reference) {
++            if (reference.findDirectExpression(Expressions.InlineData)) {
++                const rowType = tableType instanceof basic_1.TableType ? tableType.getRowType() : tableType;
++                inline_data_1.InlineData.runSyntax(reference, input, rowType ? new basic_1.DataReference(rowType) : undefined);
++            }
++            else {
++                target_1.Target.runSyntax(reference, input);
++            }
+         }
+         const fs = node.findDirectExpression(Expressions.FSTarget);
+         if (fs) {
+             fstarget_1.FSTarget.runSyntax(fs, input, undefined);
+         }
+     }
++    /** The target behind REFERENCE INTO */
++    static referenceTarget(node) {
++        const children = node.getChildren();
++        for (let i = 2; i < children.length; i++) {
++            const c = children[i];
++            if (c instanceof nodes_1.ExpressionNode
++                && children[i - 1] instanceof nodes_1.TokenNode && children[i - 1].concatTokens().toUpperCase() === "INTO"
++                && children[i - 2] instanceof nodes_1.TokenNode && children[i - 2].concatTokens().toUpperCase() === "REFERENCE") {
++                return c;
++            }
++        }
++        return undefined;
++    }
+ }
+ exports.Collect = Collect;
+ //# sourceMappingURL=collect.js.map
+\ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/convert_key.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/convert_key.js
+new file mode 100644
+index 0000000..fca73d7
+--- /dev/null
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/convert_key.js
+@@ -0,0 +1,59 @@
++"use strict";
++var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
++    if (k2 === undefined) k2 = k;
++    var desc = Object.getOwnPropertyDescriptor(m, k);
++    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
++      desc = { enumerable: true, get: function() { return m[k]; } };
++    }
++    Object.defineProperty(o, k2, desc);
++}) : (function(o, m, k, k2) {
++    if (k2 === undefined) k2 = k;
++    o[k2] = m[k];
++}));
++var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
++    Object.defineProperty(o, "default", { enumerable: true, value: v });
++}) : function(o, v) {
++    o["default"] = v;
++});
++var __importStar = (this && this.__importStar) || (function () {
++    var ownKeys = function(o) {
++        ownKeys = Object.getOwnPropertyNames || function (o) {
++            var ar = [];
++            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
++            return ar;
++        };
++        return ownKeys(o);
++    };
++    return function (mod) {
++        if (mod && mod.__esModule) return mod;
++        var result = {};
++        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
++        __setModuleDefault(result, mod);
++        return result;
++    };
++})();
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.ConvertKey = void 0;
++const Expressions = __importStar(require("../../2_statements/expressions"));
++const source_1 = require("../expressions/source");
++const target_1 = require("../expressions/target");
++const inline_data_1 = require("../expressions/inline_data");
++const basic_1 = require("../../types/basic");
++class ConvertKey {
++    runSyntax(node, input) {
++        for (const s of node.findDirectExpressions(Expressions.Source)) {
++            source_1.Source.runSyntax(s, input);
++        }
++        // the key structure is derived from the behavior definition, which is not resolved here
++        const target = node.findDirectExpression(Expressions.Target);
++        const inline = target === null || target === void 0 ? void 0 : target.findDirectExpression(Expressions.InlineData);
++        if (inline) {
++            inline_data_1.InlineData.runSyntax(inline, input, basic_1.VoidType.get("ConvertKey"));
++        }
++        else if (target) {
++            target_1.Target.runSyntax(target, input);
++        }
++    }
++}
++exports.ConvertKey = ConvertKey;
++//# sourceMappingURL=convert_key.js.map
+\ No newline at end of file
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
 index 2979465..70d9d00 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
@@ -318,6 +618,45 @@ index 2979465..70d9d00 100644
                  error = true;
              }
              else if (sourceType instanceof basic_1.CharacterType
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/modify_internal.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/modify_internal.js
+index 322bef9..fda7938 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/modify_internal.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/modify_internal.js
+@@ -41,12 +41,16 @@ const target_1 = require("../expressions/target");
+ const fstarget_1 = require("../expressions/fstarget");
+ const component_cond_1 = require("../expressions/component_cond");
+ const basic_1 = require("../../types/basic");
++const inline_data_1 = require("../expressions/inline_data");
+ const _syntax_input_1 = require("../_syntax_input");
+ class ModifyInternal {
+     runSyntax(node, input) {
+         var _a;
+-        // there is only one
+-        const target = node.findFirstExpression(Expressions.Target);
++        // the target behind REFERENCE INTO, the only INTO of the statement
++        const reference = node.findExpressionAfterToken("INTO");
++        // the table, unless it is dynamic
++        const first = node.findFirstExpression(Expressions.Target);
++        const target = first === reference ? undefined : first;
+         // it might be a dynamic target
+         const targetType = target ? target_1.Target.runSyntax(target, input) : undefined;
+         // the FROM work area has the row type of the table, used for inferring "#"
+@@ -103,6 +107,15 @@ class ModifyInternal {
+                 return;
+             }
+         }
++        if (reference) {
++            if (reference.findDirectExpression(Expressions.InlineData)) {
++                const refRow = targetType instanceof basic_1.TableType ? targetType.getRowType() : targetType;
++                inline_data_1.InlineData.runSyntax(reference, input, refRow ? new basic_1.DataReference(refRow) : undefined);
++            }
++            else {
++                target_1.Target.runSyntax(reference, input);
++            }
++        }
+         const fstarget = node.findDirectExpression(Expressions.FSTarget);
+         if (fstarget) {
+             fstarget_1.FSTarget.runSyntax(fstarget, input, undefined);
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/read_table.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/read_table.js
 index a392449..1b8b0fb 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/read_table.js
@@ -463,6 +802,26 @@ index d244f45..1d769fa 100644
              return new _typed_identifier_1.TypedIdentifier(name, input.filename, ttyp);
          }
          else {
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/syntax.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/syntax.js
+index be0069a..a64d9e4 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/syntax.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/syntax.js
+@@ -197,6 +197,7 @@ const insert_field_group_1 = require("./statements/insert_field_group");
+ const read_entities_1 = require("./statements/read_entities");
+ const modify_entities_1 = require("./statements/modify_entities");
+ const commit_entities_1 = require("./statements/commit_entities");
++const convert_key_1 = require("./statements/convert_key");
+ const get_permissions_1 = require("./statements/get_permissions");
+ const read_dataset_1 = require("./statements/read_dataset");
+ const _syntax_input_1 = require("./_syntax_input");
+@@ -340,6 +341,7 @@ if (Object.keys(map).length === 0) {
+     addToMap(new read_dataset_1.ReadDataset());
+     addToMap(new modify_entities_1.ModifyEntities());
+     addToMap(new commit_entities_1.CommitEntities());
++    addToMap(new convert_key_1.ConvertKey());
+     addToMap(new call_kernel_1.CallKernel());
+     addToMap(new open_cursor_1.OpenCursor());
+     addToMap(new fetch_next_cursor_1.FetchNextCursor());
 diff --git a/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js b/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js
 index ff529c6..236ca44 100644
 --- a/node_modules/@abaplint/core/build/src/abap/types/basic/_abstract_type.js
@@ -535,6 +894,40 @@ index b94bb98..a334264 100644
      toCDS() {
          return "abap.TODO_UNKNOWN";
      }
+diff --git a/node_modules/@abaplint/core/build/src/objects/rename/rename_data_definition.js b/node_modules/@abaplint/core/build/src/objects/rename/rename_data_definition.js
+index 5ded1d4..c714d14 100644
+--- a/node_modules/@abaplint/core/build/src/objects/rename/rename_data_definition.js
++++ b/node_modules/@abaplint/core/build/src/objects/rename/rename_data_definition.js
+@@ -162,7 +162,7 @@ class RenameDataDefinition {
+         return changes;
+     }
+     static isEML(s) {
+-        return s instanceof statements_1.ReadEntities || s instanceof statements_1.ModifyEntities || s instanceof statements_1.CommitEntities
++        return s instanceof statements_1.ReadEntities || s instanceof statements_1.ModifyEntities || s instanceof statements_1.CommitEntities || s instanceof statements_1.ConvertKey
+             || s instanceof statements_1.GetPermissions || s instanceof statements_1.SetLocks || s instanceof statements_1.RaiseEntityEvent
+             || s instanceof statements_1.ClassDefinition;
+     }
+diff --git a/node_modules/@abaplint/core/build/src/rules/downport_unavailable.js b/node_modules/@abaplint/core/build/src/rules/downport_unavailable.js
+index db94b25..64d6758 100644
+--- a/node_modules/@abaplint/core/build/src/rules/downport_unavailable.js
++++ b/node_modules/@abaplint/core/build/src/rules/downport_unavailable.js
+@@ -63,6 +63,7 @@ const EML = [
+     Statements.ModifyEntities,
+     Statements.ReadEntities,
+     Statements.CommitEntities,
++    Statements.ConvertKey,
+     Statements.RollbackEntities,
+     Statements.GetPermissions,
+     Statements.SetLocks,
+@@ -82,7 +83,7 @@ class DownportUnavailable {
+ 
+ One finding per object, with the first reason found:
+ * the object type does not exist before 7.40, see "objectTypes", eg. CDS views and RAP behavior definitions
+-* the code contains an EML statement, MODIFY/READ/COMMIT/ROLLBACK ENTITIES, GET PERMISSIONS, SET LOCKS or
++* the code contains an EML statement, MODIFY/READ/COMMIT/ROLLBACK ENTITIES, CONVERT KEY OF, GET PERMISSIONS, SET LOCKS or
+ RAISE ENTITY EVENT, which no 7.02 statement can replace
+ * the code names a class or interface that does not exist before 7.40, see "classes", eg. a behavior pool
+ inheriting from CL_ABAP_BEHAVIOR_HANDLER
 diff --git a/node_modules/@abaplint/core/build/src/rules/prefer_inline.js b/node_modules/@abaplint/core/build/src/rules/prefer_inline.js
 index be2b768..f24ae73 100644
 --- a/node_modules/@abaplint/core/build/src/rules/prefer_inline.js
