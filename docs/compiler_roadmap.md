@@ -551,9 +551,14 @@ and the ABAP compiler.
    [abaplint/abaplint#5106](https://github.com/abaplint/abaplint/pull/5106) in the patch. Compiling them comes next.
    Field symbols compiled (2026-12-13): `FIELD-SYMBOLS` and `FIELD-SYMBOL( )`, the static `ASSIGN` of a variable, a
    component, a structure, a table, a literal, a constant and a field symbol or a component of one, `UNASSIGN`, `IS
-   [NOT] ASSIGNED`, and reads and writes through them, as `abap.RefOf` with a lock for literals and constants. 38
-   cells of `reference.tsv` pass end to end. Next: `LOOP AT … ASSIGNING` and `READ TABLE … ASSIGNING`, with the rule
-   of the slots, then the data references.
+   [NOT] ASSIGNED`, and reads and writes through them, as `abap.RefOf` with a lock for literals and constants; then
+   `LOOP AT … ASSIGNING` and `READ TABLE … ASSIGNING [ELSE UNASSIGN]`, the lock of the key of a sorted or hashed
+   table, `TABLE_FREE_IN_LOOP`, and the slots of the table types field symbols point into (the rule as compiled in
+   [spec/storage.md](spec/storage.md), "The compiled form"). Every cell of `reference.tsv` with field symbols and
+   without data references passes end to end, 111 cells. Next: the data references (`REFERENCE INTO`, `GET
+   REFERENCE`, `REF #( )`, `->*`, `IS BOUND`), whose cells the end-to-end runner leaves out until then. Still open
+   from the rule of the slots: the check in the cells that a pointer into rows next to each other is not used after
+   a change of the table.
    Left by step 3 for this step:
    - [ ] reference components of structures, dictionary structures included, with their equivalents in `TYPES`
      (`test/ddic_structure.test.ts`)

@@ -758,6 +758,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! The work area INTO of READ TABLE and LOOP AT, a Target node: the variable DATA(x) declares, of the row type the
+    "! dump gives it, with its DATA statement appended to list, or else the target.
+    CLASS-METHODS work_target
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The work area a Target node names for a row of the table type table (a row of the tables): a variable or a
     "! component of exactly the row type, or a structure of a compatible type; 0 with a finding at the statement for
     "! any other.
@@ -1907,6 +1918,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! Gives slots to the table types a field symbol points into (pointed) where a pointer into their rows may be used
+    "! after the rows moved (docs/spec/storage.md, "The compiled form"). As the analysis is made, that is wherever the
+    "! root changes a table of a compatible type by a statement that may move its rows (any statement on a table but
+    "! READ TABLE, LOOP AT, MODIFY and DESCRIBE TABLE), anywhere in the root or a method it calls, or calls a method
+    "! at all, or writes a structure that holds a table as a whole: a type the analysis cannot tell about gets slots.
+    CLASS-METHODS pointer_slots
+      CHANGING ir TYPE zabap2g_ir=>ty_ir.
+
     "! Whether the table types a and b, rows of the tables of the IR, are compatible: the same kind of table with the
     "! same key, and compatible row types.
     CLASS-METHODS compatible_tables
@@ -2298,6 +2317,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     nodes( EXPORTING dump = dump nodes = part list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
+    pointer_slots( CHANGING ir = ir ).
     refuse( context ).
   ENDMETHOD.
 
@@ -2403,6 +2423,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     nodes( EXPORTING dump = dump nodes = body list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
+    pointer_slots( CHANGING ir = ir ).
     refuse( context ).
   ENDMETHOD.
 
@@ -5741,6 +5762,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD work_target.
+    DATA inline_node TYPE i.
+
+    inline_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `InlineData` ).
+    IF inline_node <> 0.
+      id = inline_variable( EXPORTING dump = dump statement = statement node = inline_node list = list
+                                      builtin = abap_false
+                            CHANGING ir = ir context = context ).
+    ELSE.
+      id = target( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+    ENDIF.
+  ENDMETHOD.
+
   METHOD result_target.
     DATA inline_node TYPE i.
 
@@ -8166,6 +8200,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA to_node TYPE i.
     DATA step_node TYPE i.
     DATA where_node TYPE i.
+    DATA symbol_node TYPE i.
     DATA no_fields TYPE abap_bool.
     DATA unsupported TYPE abap_bool.
     DATA same TYPE abap_bool.
@@ -8226,6 +8261,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDLOOP.
           IF words = ` INTO _`.
             target_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Target` ).
+          ELSEIF words = ` ASSIGNING _`.
+            symbol_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `FSTarget` ).
           ELSEIF words = ` TRANSPORTING NO FIELDS`.
             no_fields = abap_true.
           ELSE.
@@ -8259,9 +8296,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       source_node = zabap2g_cst=>direct_child( dump = dump node = source_node level = `expression`
                                                kind = `SimpleSource2` ).
     ENDIF.
-    IF unsupported = abap_true OR source_node = 0 OR ( target_node = 0 AND no_fields = abap_false ).
-      message = |{ text }: only LOOP AT itab INTO wa or TRANSPORTING NO FIELDS, with FROM, TO, STEP and WHERE, |
-          && |is compiled yet|.
+    IF unsupported = abap_true OR source_node = 0
+        OR ( target_node = 0 AND symbol_node = 0 AND no_fields = abap_false ).
+      message = |{ text }: only LOOP AT itab INTO wa, ASSIGNING <fs> or TRANSPORTING NO FIELDS, with FROM, TO, STEP |
+          && |and WHERE, is compiled yet|.
       not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
       blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
       RETURN.
@@ -8275,10 +8313,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE ir-sources INTO table_source INDEX statement-variable.
     READ TABLE ir-tables INTO table INDEX table_source-table.
+    " ASSIGNING <fs>: the field symbol points at the current row
+    IF symbol_node <> 0.
+      statement-target = field_symbol_target( EXPORTING dump = dump statement = loop_node node = symbol_node list = list
+                                              CHANGING ir = ir context = context ).
+      IF statement-target = 0.
+        blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+      statement-options = ` assigning`.
+      table-pointed = abap_true.
+      MODIFY ir-tables FROM table INDEX table_source-table.
+    ENDIF.
     " the work area: copied where it has the row type, otherwise the row moved into it by the list expression
     IF target_node <> 0.
-      statement-target = target( EXPORTING dump = dump statement = loop_node node = target_node
-                                 CHANGING ir = ir context = context ).
+      statement-target = work_target( EXPORTING dump = dump statement = loop_node node = target_node list = list
+                                      CHANGING ir = ir context = context ).
       IF statement-target = 0.
         blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
         RETURN.
@@ -8644,6 +8694,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA from_node TYPE i.
     DATA result_node TYPE i.
     DATA target_node TYPE i.
+    DATA symbol_node TYPE i.
+    DATA else_unassign TYPE abap_bool.
     DATA table_key TYPE abap_bool.
     DATA binary TYPE abap_bool.
     DATA transport_all TYPE abap_bool.
@@ -8790,6 +8842,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       word = shape( dump = dump node = result_node ).
       IF word = `INTO _`.
         target_node = zabap2g_cst=>direct_child( dump = dump node = result_node level = `expression` kind = `Target` ).
+      ELSEIF word = `ASSIGNING _` OR word = `ASSIGNING _ ELSE UNASSIGN`.
+        symbol_node = zabap2g_cst=>direct_child( dump = dump node = result_node level = `expression`
+                                                 kind = `FSTarget` ).
+        IF word = `ASSIGNING _ ELSE UNASSIGN`.
+          else_unassign = abap_true.
+        ENDIF.
       ELSEIF word = `TRANSPORTING NO FIELDS`.
         no_fields = abap_true.
       ELSE.
@@ -8801,9 +8859,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF lines( key_names ) <> lines( key_nodes ).
       unsupported = abap_true.
     ENDIF.
+    IF target_node = 0 AND symbol_node = 0 AND no_fields = abap_false.
+      unsupported = abap_true.
+    ENDIF.
     IF unsupported = abap_true OR ( index_node = 0 AND from_node = 0 AND key_nodes IS INITIAL ).
-      message = |{ text }: only READ TABLE itab INTO wa or TRANSPORTING NO FIELDS with INDEX, FROM, WITH TABLE KEY or |
-          && |WITH KEY is compiled yet|.
+      message = |{ text }: only READ TABLE itab INTO wa, ASSIGNING <fs> or TRANSPORTING NO FIELDS with INDEX, FROM, |
+          && |WITH TABLE KEY or WITH KEY is compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -8840,10 +8901,33 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " ASSIGNING <fs>: the field symbol points at the row found
+    IF symbol_node <> 0.
+      IF compare_names IS NOT INITIAL OR transport_names IS NOT INITIAL.
+        message = |{ text }: COMPARING and TRANSPORTING with ASSIGNING are not compiled|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      statement-target = field_symbol_target( EXPORTING dump = dump statement = node node = symbol_node list = list
+                                              CHANGING ir = ir context = context ).
+      IF statement-target = 0.
+        RETURN.
+      ENDIF.
+      statement-options = statement-options && ` assigning`.
+      IF else_unassign = abap_true.
+        statement-options = statement-options && ` unassign`.
+      ENDIF.
+      READ TABLE ir-tables INTO table INDEX table_source-table.
+      table-pointed = abap_true.
+      MODIFY ir-tables FROM table INDEX table_source-table.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+
     " the result: the work area, copied or converted, and the components compared and taken
     IF target_node <> 0 AND no_fields = abap_false.
-      statement-target = target( EXPORTING dump = dump statement = node node = target_node
-                                 CHANGING ir = ir context = context ).
+      statement-target = work_target( EXPORTING dump = dump statement = node node = target_node list = list
+                                      CHANGING ir = ir context = context ).
       IF statement-target = 0.
         RETURN.
       ENDIF.
@@ -12551,6 +12635,66 @@ CLASS zabap2g_lower IMPLEMENTATION.
         table-slots = abap_true.
         MODIFY ir-tables FROM table INDEX deleted.
         RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD pointer_slots.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA changed TYPE zabap2g_ir=>ty_ids.
+    DATA other TYPE i.
+    DATA index TYPE i.
+    DATA pointed TYPE abap_bool.
+    DATA unknown TYPE abap_bool.
+
+    pointed = abap_false.
+    LOOP AT ir-tables INTO table.
+      IF table-pointed = abap_true AND table-slots = abap_false.
+        pointed = abap_true.
+      ENDIF.
+    ENDLOOP.
+    IF pointed = abap_false.
+      RETURN.
+    ENDIF.
+    unknown = abap_false.
+    LOOP AT ir-sources INTO source.
+      IF source-kind = `call`.
+        unknown = abap_true.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT ir-statements INTO statement.
+      CASE statement-kind.
+        WHEN `call` OR `raise`.
+          unknown = abap_true.
+        WHEN `read` OR `loop` OR `modify` OR `describe_table` OR `assign` OR `data`.
+        WHEN OTHERS.
+          IF statement-variable <> 0.
+            READ TABLE ir-sources INTO source INDEX statement-variable.
+            IF source-type = `table`.
+              APPEND source-table TO changed.
+            ELSEIF source-type = `structure` AND source-kind <> `substring`
+                AND zabap2g_ir=>has_tables( ir = ir structure = source-structure ) = abap_true.
+              unknown = abap_true.
+            ENDIF.
+          ENDIF.
+      ENDCASE.
+    ENDLOOP.
+    LOOP AT ir-tables INTO table.
+      index = index + 1.
+      IF table-pointed = abap_false OR table-slots = abap_true.
+        CONTINUE.
+      ENDIF.
+      pointed = unknown.
+      LOOP AT changed INTO other.
+        IF compatible_tables( ir = ir a = index b = other ) = abap_true.
+          pointed = abap_true.
+        ENDIF.
+      ENDLOOP.
+      IF pointed = abap_true.
+        table-slots = abap_true.
+        MODIFY ir-tables FROM table INDEX index.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.

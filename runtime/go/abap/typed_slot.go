@@ -58,6 +58,7 @@ type SlotTableOf[R any] struct {
 	copy    func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
 	collect collectIndex[R] // see collectIndex
 	loops   loopList        // the LOOPs over the table (typed_loop.go)
+	found   int32           // the slot that slot gave last (refOf)
 }
 
 // NewSlotTableOf is an empty standard or sorted table of slots; copy as for NewTableOf.
@@ -71,8 +72,9 @@ func (t *SlotTableOf[R]) copyRow(row R) R {
 	return t.copy(row)
 }
 
-// slot is the row in slot s.
+// slot is the row in slot s, which a reference to the row a search finds takes (refOf).
 func (t *SlotTableOf[R]) slot(s int32) *R {
+	t.found = s
 	b, o := slotAddress(s)
 	return &t.blocks[b][o]
 }
@@ -146,12 +148,29 @@ func (t *SlotTableOf[R]) row(i int32) *R { return t.slot(t.rowSlot(i)) }
 func (t *SlotTableOf[R]) collecting() *collectIndex[R] { return &t.collect }
 
 // Ref is a reference to row i of t (1 to Lines()), which stays on the row until it is deleted.
-func (t *SlotTableOf[R]) Ref(i int) RefOf[R] {
+func (t *SlotTableOf[R]) Ref(i int) RefOf[R] { return t.refAt(int32(i - 1)) }
+
+func (t *SlotTableOf[R]) refAt(i int32) RefOf[R] { return t.refSlot(t.rowSlot(i)) }
+
+func (t *SlotTableOf[R]) refSlot(s int32) RefOf[R] {
 	// a write through the reference may change the key of the row
 	t.collect.drop()
-	s := t.rowSlot(int32(i - 1))
 	g := t.gen(s)
 	return RefOf[R]{P: t.slot(s), Row: slotRow{g, *g}}
+}
+
+// refOf is a reference to the row at p, which a search of t has just found: the slot that t.row or t.slot gave last,
+// or else the slot whose place p is.
+func (t *SlotTableOf[R]) refOf(p *R) RefOf[R] {
+	if t.found < t.used && t.slot(t.found) == p {
+		return t.refSlot(t.found)
+	}
+	for s := range t.used {
+		if t.slot(s) == p {
+			return t.refSlot(s)
+		}
+	}
+	panic("abap: a row found that is not in its table")
 }
 
 // slotRow is the row of a reference into a table of slots: in the table while the generation of its slot is the one
@@ -319,6 +338,7 @@ func (t *SlotTableOf[R]) deleteSlot(s int32) {
 
 // Clear is CLEAR of a table: every row deleted, the blocks kept for the next rows.
 func (t *SlotTableOf[R]) Clear() {
+	t.loops.replaced()
 	t.collect.drop()
 	var zero R
 	for s := range t.used {
@@ -453,6 +473,7 @@ func (t *SlotTableOf[R]) copyRows(src *SlotTableOf[R]) {
 // their rows, sorted, the position breaking ties, which keeps rows of an equal key in their order; then the rows put in
 // that order, once each (docs/spec/storage.md, "The compiled form").
 func Sort[R, K any](t sortable[R], key func(*R) K, compare func(a, b *K) int) {
+	t.looping().replaced()
 	n := t.Lines()
 	type pair struct {
 		k K
@@ -484,6 +505,7 @@ type sortable[R any] interface {
 	Lines() int32
 	row(i int32) *R
 	permute(perm []int32)
+	looping() *loopList
 }
 
 func (t *TableOf[R]) row(i int32) *R { return &t.rows[i] }

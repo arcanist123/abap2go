@@ -19,6 +19,7 @@ type TabLoop struct {
 	started    bool
 	passed     bool // the loop made a pass
 	stepOne    bool // the loop made a pass and reads every row forwards: Next inlines the next one
+	holdsRow   bool // LOOP … ASSIGNING or REFERENCE INTO: a field symbol or a reference holds its current row
 	// ended: the loop ended. One that a RETURN or an exception left stays linked to its table, which skips it.
 	ended   bool
 	outer   *TabLoop // the loop over the same table it runs in, nil for none
@@ -61,10 +62,26 @@ func (ls *loopList) removed(at int32) {
 	}
 }
 
+// HoldRow marks l as a LOOP … ASSIGNING or REFERENCE INTO, which holds its current row: the table must not be
+// replaced as a whole while it runs.
+func (l *TabLoop) HoldRow() { l.holdsRow = true }
+
+// replaced is the check of a change of the table of ls as a whole (SORT, CLEAR, FREE, a move into it):
+// TABLE_FREE_IN_LOOP where a loop that holds its current row runs over it (docs/spec/references.md, "Changes of the
+// whole table in a LOOP").
+func (ls *loopList) replaced() {
+	for l := ls.live(); l != nil; l = l.outer {
+		if l.holdsRow {
+			panic(errTableFreeInLoop)
+		}
+	}
+}
+
 // hold keeps the positions of the loops over a table while it is replaced as a whole (a move into it): a LOOP … INTO
 // goes on from the position of its current row in the rows the table holds then. It returns what gives the loops
 // back.
 func (ls *loopList) hold() func() {
+	ls.replaced()
 	if ls.live() == nil {
 		return func() {}
 	}

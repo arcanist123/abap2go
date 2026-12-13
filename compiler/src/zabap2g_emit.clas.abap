@@ -1133,6 +1133,17 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING source    TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
 
+    "! The abap.RefOf that ASSIGNING target, a field symbol, takes of a row of the table source: fn (abap.RefRow or
+    "! abap.RefFound) of the table, at and the lock of its key, as the type of the field symbol.
+    CLASS-METHODS row_reference
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                target    TYPE i
+                fn        TYPE string
+                at        TYPE string
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
     "! The Go variable of a field symbol, an abap.RefOf of its type: fs and its name as go_name writes it.
     CLASS-METHODS symbol_name
       IMPORTING source    TYPE zabap2g_ir=>ty_source
@@ -4599,6 +4610,30 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO work INDEX statement-target.
+    " ASSIGNING <fs>: the field symbol points at the row found; without one it stays, or with ELSE UNASSIGN it is
+    " unassigned
+    IF find( val = statement-options sub = ` assigning` ) >= 0.
+      name = symbol_name( work ).
+      value = row_reference( EXPORTING ir = ir table = statement-variable target = statement-target fn = `RefFound`
+                                       at = `row`
+                             CHANGING state = state ).
+      line = |\tif row != nil \{|.
+      APPEND line TO lines.
+      line = |\t\t{ name } = { value }|.
+      APPEND line TO lines.
+      IF find( val = statement-options sub = ` unassign` ) >= 0.
+        line = |\t\} else \{|.
+        APPEND line TO lines.
+        type = go_type( work ).
+        line = |\t\t{ name } = abap.RefOf[{ type }]\{\}|.
+        APPEND line TO lines.
+      ENDIF.
+      line = |\t\}|.
+      APPEND line TO lines.
+      line = `}`.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
     target = go_name( work ).
     line = |\tif row != nil \{|.
     APPEND line TO lines.
@@ -5341,6 +5376,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA row TYPE string.
     DATA head TYPE string.
     DATA line TYPE string.
+    DATA symbol TYPE zabap2g_ir=>ty_source.
 
     READ TABLE ir-sources INTO table INDEX statement-variable.
     READ TABLE ir-tables INTO table_type INDEX table-table.
@@ -5434,6 +5470,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
       CLEAR body.
       statement_conversions( EXPORTING ir = ir list = statement-expression CHANGING state = state lines = body ).
       add_lines( EXPORTING more = body prefix = `` CHANGING lines = start ).
+    ELSEIF find( val = statement-options sub = ` assigning` ) >= 0.
+      " ASSIGNING <fs>: the field symbol points at the current row, which the loop holds
+      READ TABLE ir-sources INTO symbol INDEX statement-target.
+      name = symbol_name( symbol ).
+      value = row_reference( EXPORTING ir = ir table = statement-variable target = statement-target fn = `RefRow`
+                                       at = |{ loop_name }.Current|
+                             CHANGING state = state ).
+      line = |{ name } = { value }|.
+      APPEND line TO start.
+      line = |{ loop_name }.HoldRow()|.
+      APPEND line TO before.
     ELSEIF statement-target <> 0.
       line = row_assignment( EXPORTING ir = ir target = statement-target row = row CHANGING state = state ).
       APPEND line TO start.
@@ -8029,6 +8076,37 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD row_reference.
+    DATA table_source TYPE zabap2g_ir=>ty_source.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA row_type TYPE zabap2g_ir=>ty_source.
+    DATA symbol TYPE zabap2g_ir=>ty_source.
+    DATA name TYPE string.
+    DATA lock TYPE string VALUE `nil`.
+    DATA type TYPE string.
+    DATA symbol_type TYPE string.
+
+    READ TABLE ir-sources INTO table_source INDEX table.
+    READ TABLE ir-tables INTO table_type INDEX table_source-table.
+    READ TABLE ir-sources INTO symbol INDEX target.
+    name = operand_at( EXPORTING ir = ir id = table CHANGING state = state ).
+    IF table_type-kind <> `standard`.
+      lock = |lockT{ table_source-table }|.
+    ENDIF.
+    go = |abap.{ fn }({ name }, { at }, { lock })|.
+    row_type-type = table_type-row_type.
+    row_type-length = table_type-row_length.
+    row_type-decimals = table_type-row_decimals.
+    row_type-structure = table_type-row_structure.
+    row_type-table = table_type-row_table.
+    type = go_type( row_type ).
+    symbol_type = go_type( symbol ).
+    " a structure of another type declared the same way
+    IF type <> symbol_type.
+      go = |abap.Retype[{ symbol_type }]({ go })|.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD symbol_name.
     DATA plain TYPE zabap2g_ir=>ty_source.
     DATA length TYPE i.
@@ -8512,6 +8590,23 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
     ENDCASE.
     APPEND line TO variables.
+    " the key a write through a field symbol into a row must not change: its components as paths, table_line as ""
+    IF table-pointed = abap_true AND table-kind <> `standard`.
+      components = ``.
+      LOOP AT keys INTO key.
+        IF components IS NOT INITIAL.
+          components = components && `, `.
+        ENDIF.
+        IF key = `table_line`.
+          components = components && `""`.
+        ELSE.
+          x = go_utf8( key ).
+          components = components && x.
+        ENDIF.
+      ENDLOOP.
+      line = |\tlockT{ number } = &abap.Lock\{Keys: []string\{{ components }\}\}|.
+      APPEND line TO variables.
+    ENDIF.
     line = ``.
     APPEND line TO functions.
     line = |func newT{ number }() *t{ number } \{|.

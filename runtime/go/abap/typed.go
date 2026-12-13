@@ -124,6 +124,7 @@ func (t *TableOf[R]) Delete(n int32) (int32, error) {
 
 // Clear is CLEAR and FREE of a table: every row deleted, the table kept.
 func (t *TableOf[R]) Clear() {
+	t.loops.replaced()
 	t.collect.drop()
 	t.rows = nil
 }
@@ -162,6 +163,7 @@ func MoveTableOf[R any](dst, src *TableOf[R]) {
 	if dst == src {
 		return
 	}
+	dst.loops.replaced()
 	dst.collect.drop()
 	dst.rows = append(dst.rows[:0:0], src.rows...)
 	if dst.copy != nil {
@@ -372,6 +374,37 @@ func (r RefOf[T]) Checked() RefOf[T] {
 	r.R()
 	return r
 }
+
+// refAt is a reference to row i of t, counting from 0: a pointer into the rows, which the compiler takes only where
+// no change of the table moves the rows while it is used (docs/spec/storage.md, "The compiled form").
+func (t *TableOf[R]) refAt(i int32) RefOf[R] {
+	// a write through the reference may change the key of the row
+	t.collect.drop()
+	return RefOf[R]{P: &t.rows[i]}
+}
+
+func (t *TableOf[R]) refOf(p *R) RefOf[R] {
+	t.collect.drop()
+	return RefOf[R]{P: p}
+}
+
+// RefRow is LOOP AT t ASSIGNING: a field symbol or a reference to row i of t (1 to Lines()), which a write must not
+// change where lock locks it (the key of a sorted or hashed table, nil for none).
+func RefRow[R any](t Tab[R], i int32, lock *Lock) RefOf[R] {
+	r := t.refAt(i - 1)
+	r.Lock = lock
+	return r
+}
+
+// RefFound is READ TABLE t … ASSIGNING: a field symbol or a reference to the row found, row, under lock as for RefRow.
+func RefFound[R any](t Tab[R], row *R, lock *Lock) RefOf[R] {
+	r := t.refOf(row)
+	r.Lock = lock
+	return r
+}
+
+// Retype is r as a field symbol of the compatible structured type U, which has the same Go fields in the same order.
+func Retype[U, T any](r RefOf[T]) RefOf[U] { return RefOf[U]{P: (*U)(unsafe.Pointer(r.P)), Row: r.Row, Lock: r.Lock} }
 
 // Literal points at a copy of v, a literal or a constant, which a write must not change.
 func Literal[T any](v T) RefOf[T] { return RefOf[T]{P: &v, Lock: Constant} }

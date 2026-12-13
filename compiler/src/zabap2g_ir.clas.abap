@@ -164,7 +164,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   target (docs/spec/tables.md, "Moves").
     "! - describe_table: what DESCRIBE TABLE variable sets besides its targets: sy-tfill and sy-tleng.
     "! - read: READ TABLE variable INTO target (0 for TRANSPORTING NO FIELDS; docs/spec/table_statements.md, "READ
-    "!   TABLE"). The row by the options: index, INDEX index; from, FROM value, a work area of the row type; key, WITH
+    "!   TABLE"); with the option assigning ASSIGNING target, a field symbol, and with unassign ELSE UNASSIGN. The row by the options: index, INDEX index; from, FROM value, a work area of the row type; key, WITH
     "!   TABLE KEY, and free, WITH KEY, with binary for BINARY SEARCH: value is the key row, a variable of the row type
     "!   whose components the operands are moved into, and the arguments of kind "free path" or "free path offset
     "!   length" are the components of the free key in the order written, each source the component or subfield of
@@ -194,7 +194,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   program; an arithmetic line number is a calculation of type i. A condition of WHERE is condition, label the
     "!   variable of the row type that stands for the row it is applied to.
     "! - loop: LOOP AT variable (docs/spec/table_statements.md, "LOOP AT") with the list body, INTO target or with
-    "!   target 0 TRANSPORTING NO FIELDS. Where target has another type than the row, value is a variable of the row
+    "!   target 0 TRANSPORTING NO FIELDS; with the option assigning, ASSIGNING target, a field symbol. Where target has another type than the row, value is a variable of the row
     "!   type that takes the row, and the list expression moves it into target, its exceptions ending the program.
     "!   arguments: FROM, TO and STEP as the arguments of kind from, to and step, of type i; FROM and STEP evaluated
     "!   once as the loop starts, TO, a data object or a calculation, before every pass. A condition of WHERE is
@@ -355,7 +355,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! empty key. The row type is as in the sources: an elementary type, a structure (row_structure) or a table
     "! (row_table, its row of the tables). slots: the table is held in slots that never move (abap.SlotTableOf), not
     "! as rows next to each other (abap.TableOf; docs/spec/storage.md, "The compiled form"). size: its INITIAL SIZE,
-    "! 0 for none.
+    "! 0 for none. pointed: a field symbol points into its rows (ASSIGNING), which a write through it must not change
+    "! where they are a key of a sorted or hashed table.
     TYPES BEGIN OF ty_table.
       TYPES kind TYPE string.
       TYPES row_type TYPE string.
@@ -368,6 +369,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES keys TYPE string.
       TYPES slots TYPE abap_bool.
       TYPES size TYPE i.
+      TYPES pointed TYPE abap_bool.
     TYPES END OF ty_table.
     TYPES ty_tables TYPE STANDARD TABLE OF ty_table WITH EMPTY KEY.
 

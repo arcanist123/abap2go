@@ -455,7 +455,11 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   cell. The rows deleted in a loop are a rule of speed, to be tuned by measurement as programs show it. As compiled
   (2026-12-13): a `DELETE` of one row (`INDEX`, `TABLE … FROM`, `WITH TABLE KEY`) in the body of a `LOOP AT` of the
   same procedure, at any depth, over a table of a compatible type; `DELETE … WHERE`, of an interval and `ADJACENT
-  DUPLICATES` remove their rows in one pass and do not count, nor does a delete in a method the loop calls.
+  DUPLICATES` remove their rows in one pass and do not count, nor does a delete in a method the loop calls. Field
+  symbols as compiled (2026-12-13): a table type that a `LOOP AT … ASSIGNING` or `READ TABLE … ASSIGNING` points into
+  gets slots where the root changes a table of a compatible type anywhere (any statement on a table but `READ TABLE`,
+  `LOOP AT`, `MODIFY` and `DESCRIBE TABLE`, also through a field symbol), writes a structure holding a table as a
+  whole, or calls a method; it does not yet look at where the change stands relative to the field symbol.
 - **Slots** (`abap.SlotTableOf`). The rows lie in blocks of 8, 16, … 512 and then 1024 rows each, which never move,
   with a generation per slot that a delete raises. A deleted slot goes to a free list for the next row; the blocks are
   never compacted, as no reference into them can be ruled out. `CLEAR` keeps the blocks for the next rows, `FREE` drops
