@@ -355,10 +355,222 @@ IF rl IS NOT BOUND. s = s && | unbound|. ENDIF.
 out->write( s ).`, "00 20 30 40 50 60 70 43 40 unbound\n");
 });
 
+test("VALUE: the additions cover a missing row, not what fails in the brackets or behind DEFAULT", () => {
+  outputs(`DATA st TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+DATA c TYPE c LENGTH 5.
+APPEND \`ab\` TO st.
+TRY.
+    x = 9.
+    x = VALUE #( dt[ 9 ]-t[ 1 / 0 ] OPTIONAL ).
+  CATCH cx_sy_zerodivide.
+    s = s && |1:zero{ x } |.
+ENDTRY.
+TRY.
+    x = VALUE #( dt[ 9 ]-t[ l[ 9 ] ] OPTIONAL ).
+  CATCH cx_sy_itab_line_not_found.
+    s = s && |2:row{ x } |.
+ENDTRY.
+x = VALUE #( dt[ 9 ]-t[ 'x' ] OPTIONAL ).
+s = s && |3:{ x } |.
+TRY.
+    x = 9.
+    x = VALUE i( l[ 9 ] DEFAULT 'x' ).
+  CATCH cx_sy_conversion_no_number.
+    s = s && |4:conv{ x } |.
+ENDTRY.
+TRY.
+    x = 9.
+    x = VALUE #( l[ 9 ] DEFAULT 'x' ) + 1.
+  CATCH cx_sy_conversion_no_number.
+    s = s && |5:conv{ x } |.
+ENDTRY.
+TRY.
+    x = 9.
+    x = VALUE string( st[ 1 ] ).
+  CATCH cx_sy_conversion_no_number.
+    s = s && |6:conv{ x } |.
+ENDTRY.
+TRY.
+    c = 'abc'.
+    c = VALUE string( l[ 9 ] DEFAULT 1 / 0 ).
+  CATCH cx_sy_zerodivide.
+    s = s && |7:zero{ c } |.
+ENDTRY.
+TRY.
+    x = 9.
+    x = VALUE #( l[ 9 ] DEFAULT 1 / 0 ).
+  CATCH cx_sy_zerodivide.
+    s = s && |8:zero{ x }|.
+ENDTRY.
+out->write( s ).`, "1:zero9 2:row9 3:0 4:conv0 5:conv9 6:conv0 7:zeroabc 8:zero9\n");
+});
+
+test("VALUE: as an operand of calculations, statements, conditions and table expressions", () => {
+  outputs(`DATA c TYPE c LENGTH 5.
+x = 2.
+x = VALUE #( l[ 9 ] DEFAULT x + 1 ).
+s = |{ x }|.
+x = 1 + VALUE i( l[ 9 ] DEFAULT 5 ) * 2.
+s = s && | { x }|.
+e = VALUE #( dt[ 9 ]-t OPTIONAL ).
+s = s && | { lines( e ) }|.
+e = VALUE #( dt[ 9 ]-t DEFAULT l ).
+s = s && | { lines( e ) }|.
+LOOP AT VALUE ints( dt[ 1 ]-t OPTIONAL ) INTO x.
+  s = s && | { x }|.
+ENDLOOP.
+c = VALUE #( dt[ 9 ]-k DEFAULT 'zzzz' ).
+s = s && | { c } { VALUE string( dt[ 9 ]-k DEFAULT 'q' ) } { VALUE i( l[ 2 ] OPTIONAL ) }|.
+IF VALUE i( l[ 9 ] OPTIONAL ) = 0. s = s && | yes|. ENDIF.
+l[ 1 ] = VALUE #( l[ 9 ] DEFAULT 7 ).
+l[ 1 ] += VALUE i( l[ 2 ] OPTIONAL ).
+s = s && | { l[ 1 ] }|.
+x = l[ VALUE i( l[ 9 ] DEFAULT 2 ) ].
+s = s && | { x }|.
+LOOP AT t INTO w WHERE n = VALUE i( l[ 9 ] DEFAULT 2 ).
+  s = s && | { w-k }|.
+ENDLOOP.
+APPEND VALUE #( l[ 9 ] DEFAULT 8 ) TO l.
+s = s && | { l[ 4 ] }|.
+APPEND VALUE #( t[ k = 'b' ] OPTIONAL ) TO t.
+s = s && | { t[ 4 ]-k }|.
+DO VALUE i( l[ 9 ] DEFAULT 2 ) TIMES.
+  s = s && | { sy-index }|.
+ENDDO.
+x = 0.
+WHILE VALUE i( l[ x + 1 ] DEFAULT -1 ) <> -1.
+  x = x + 1.
+ENDWHILE.
+s = s && | { x }|.
+out->write( s ).`, "3 11 0 3 3 1 2 zzzz q 1 yes 8 1 b 8 b 1 2 4\n");
+});
+
+test("VALUE: structures of another type, components behind a reference, additions inside each other", () => {
+  outputs(`TYPES: BEGIN OF ty_ref, d TYPE REF TO ty_row, END OF ty_ref.
+DATA r TYPE STANDARD TABLE OF ty_ref WITH EMPTY KEY.
+DATA f TYPE ty_ref.
+DATA c TYPE c LENGTH 5.
+f-d = REF #( w ).
+APPEND f TO r.
+o = VALUE #( t[ 2 ] OPTIONAL ).
+s = |{ o-a }{ o-b }|.
+o = VALUE ty_row( t[ 9 ] DEFAULT t[ 1 ] ).
+s = s && | { o-a }{ o-b }|.
+w-n = 6.
+x = VALUE #( r[ 1 ]-d->n OPTIONAL ).
+s = s && | { x }|.
+x = VALUE #( r[ 2 ]-d->n DEFAULT VALUE #( l[ 9 ] DEFAULT VALUE #( l[ 1 ] ) ) ).
+s = s && | { x }|.
+c = 'abcde'.
+c+1(2) = VALUE #( t[ 9 ]-k DEFAULT 'xyz' ).
+s = s && | { c }|.
+c+1(2) = VALUE #( t[ 2 ]-k OPTIONAL ).
+s = s && | { c }|.
+dt[ 1 ]-t[ 2 ] = VALUE #( dt[ 1 ]-t[ 9 ] DEFAULT dt[ 1 ]-t[ 3 ] + 4 ).
+s = s && | { dt[ 1 ]-t[ 2 ] }|.
+DATA(v) = VALUE ty_row( h[ k = 'z' ] DEFAULT h[ k = 'c' ] ).
+s = s && | { v-k }{ v-n }|.
+out->write( s ).`, "b2 a1 6 3 axyde ab de 6 c3\n");
+});
+
+test("VALUE in the brackets is evaluated for an empty table too, what it does not need is not", () => {
+  outputs(`TRY.
+    IF line_exists( e[ table_line = VALUE i( l[ 9 ] ) ] ). ENDIF.
+    s = \`none \`.
+  CATCH cx_sy_itab_line_not_found.
+    s = \`row \`.
+ENDTRY.
+TRY.
+    IF line_exists( e[ table_line = VALUE i( l[ 1 ] DEFAULT l[ 9 ] ) ] ). ENDIF.
+    s = s && \`none \`.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && \`row \`.
+ENDTRY.
+IF line_exists( l[ table_line = VALUE i( l[ 9 ] DEFAULT 2 ) ] ). s = s && \`found\`. ENDIF.
+out->write( s ).`, "row none found\n");
+});
+
+test("VALUE: as an actual parameter, with a method call behind DEFAULT, which runs only for a missing row", () => {
+  const lib = {
+    "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    TYPES ty_t TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+    TYPES ty_tt TYPE STANDARD TABLE OF ty_t WITH EMPTY KEY.
+    CLASS-METHODS sum IMPORTING t TYPE ty_t n TYPE i RETURNING VALUE(r) TYPE i.
+    CLASS-METHODS next CHANGING n TYPE i RETURNING VALUE(r) TYPE i.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD sum.
+    DATA v TYPE i.
+    r = n.
+    LOOP AT t INTO v.
+      r = r + v.
+    ENDLOOP.
+  ENDMETHOD.
+  METHOD next.
+    n = n + 1.
+    r = n.
+  ENDMETHOD.
+ENDCLASS.
+`,
+    "zcl_lib.clas.xml": abapgit("LCL_OBJECT_CLAS",
+      "   <VSEOCLASS><CLSNAME>ZCL_LIB</CLSNAME><LANGU>E</LANGU><STATE>1</STATE><FIXPT>X</FIXPT><UNICODE>X</UNICODE></VSEOCLASS>"),
+  };
+  const data = `DATA l TYPE zcl_lib=>ty_t.
+DATA tt TYPE zcl_lib=>ty_tt.
+DATA n TYPE i.
+DATA x TYPE i.
+DATA s TYPE string.
+APPEND 2 TO l.
+APPEND 7 TO l.
+APPEND l TO tt.
+`;
+  assert.deepEqual(run("clas", classrun(`${data}x = zcl_lib=>sum( t = VALUE #( tt[ 1 ] OPTIONAL ) n = VALUE #( l[ 9 ] DEFAULT 1 ) ).
+s = |{ x }|.
+x = zcl_lib=>sum( t = VALUE #( tt[ 2 ] OPTIONAL ) n = VALUE #( l[ 2 ] ) ).
+s = s && | { x }|.
+x = VALUE #( l[ 1 ] DEFAULT zcl_lib=>next( CHANGING n = n ) ).
+s = s && | { x }{ n }|.
+x = VALUE #( l[ 9 ] DEFAULT zcl_lib=>next( CHANGING n = n ) ).
+s = s && | { x }{ n }|.
+IF l = VALUE zcl_lib=>ty_t( tt[ 1 ] OPTIONAL ). s = s && | equal|. ENDIF.
+out->write( s ).`), undefined, lib), { stdout: "10 7 20 11 equal\n" });
+  const refused = run("clas", classrun(`${data}x = 1 + VALUE i( l[ 9 ] DEFAULT zcl_lib=>next( CHANGING n = n ) ).`), undefined, lib);
+  assert.match(refused.refused ?? "", /a method call behind DEFAULT is compiled only where VALUE is assigned/, JSON.stringify(refused));
+});
+
+test("REF with OPTIONAL and DEFAULT: the row where it exists, and neither system field set", () => {
+  outputs(`DATA r TYPE REF TO i.
+r = REF #( h[ k = 'b' ]-n OPTIONAL ).
+r->* = 20.
+s = |{ h[ k = 'b' ]-n }|.
+r = REF #( h[ k = 'z' ]-n OPTIONAL ).
+IF r IS INITIAL. s = s && | initial|. ENDIF.
+r = REF #( l[ 9 ] DEFAULT REF #( x ) ).
+r->* = 4.
+s = s && | { x }|.
+r = REF #( l[ 9 ] DEFAULT REF #( l[ 2 ] ) ).
+r->* = 5.
+s = s && | { l[ 2 ] }|.
+r = REF #( dt[ 9 ]-t[ 1 ] OPTIONAL ).
+IF r IS INITIAL. s = s && | chain|. ENDIF.
+r = REF #( dt[ 1 ]-t[ 1 ] OPTIONAL ).
+DO 30 TIMES.
+  APPEND d TO dt.
+ENDDO.
+r->* = 9.
+s = s && | { dt[ 1 ]-t[ 1 ] }|.
+sy-tabix = 7.
+sy-subrc = 3.
+r = REF #( l[ 9 ] OPTIONAL ).
+s = s && | { sy-subrc }{ sy-tabix }|.
+out->write( s ).`, "20 initial 4 5 chain 9 37\n");
+});
+
 test("what is not compiled yet is refused, also next to a read", () => {
   for (const [code, finding] of [
-    ["DATA(r) = REF #( l[ 9 ] OPTIONAL ).", /not compiled yet|is compiled yet/],
-    ["x = VALUE #( l[ 9 ] OPTIONAL ).", /not compiled yet|is compiled yet/],
+    ["l = VALUE #( ( 1 ) ( 2 ) ).", /only VALUE of a table expression is compiled yet/],
+    ["w = VALUE #( k = 'a' ).", /only VALUE of a table expression is compiled yet/],
     ["IF line_exists( dt[ 1 ]-t[ 2 ] ). ENDIF.", /only line_exists\( \) of a table expression on a table variable/],
     ["DELETE l WHERE table_line = l[ 1 ].", /a table expression in a condition of WHERE is compiled only in LOOP AT yet/],
   ] as [string, RegExp][]) {

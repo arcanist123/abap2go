@@ -584,9 +584,8 @@ and the ABAP compiler.
    Specified (2026-12-14, [spec/table_expressions.md](spec/table_expressions.md)): 285 cells in `itab_expression.tsv`
    (the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key`, reads and writes of rows,
    components and subfields, chains, `ASSIGN`, `VALUE` and `REF` with `OPTIONAL` and `DEFAULT`), run on the generic
-   path (`runtime/go/abap/table_expression.go`): all 251 that are no syntax error pass. Two of them, `REF #( itab[ … ]
-   DEFAULT dref )`, need a fix in abaplint before they can compile, which does not parse `DEFAULT` there
-   ([arcanist123/abaplint#127](https://github.com/arcanist123/abaplint/issues/127)).
+   path (`runtime/go/abap/table_expression.go`): all 251 that are no syntax error pass. `REF #( itab[ … ] DEFAULT dref )`
+   parses with [#5119](https://github.com/abaplint/abaplint/pull/5119) in the patch.
    Reads compiled (2026-12-14): the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key` of
    every kind of table, its components and subfields, chains through table components, tables of tables, field symbols
    and references, as operands of every statement and expression that takes a data object, whole rows and the table of
@@ -599,8 +598,11 @@ and the ABAP compiler.
    row first.
    `ASSIGN itab[ … ]`, also with `ELSE UNASSIGN`, and `REF #( itab[ … ] )` compiled (2026-12-14), of rows, components and
    chains. The functions that search the rows of `ASSIGN` set `sy-subrc` and `sy-tabix` and raise nothing. `GET REFERENCE
-   OF` takes no table expression. 202 cells run end to end, all passing. Left, and refused until then:
-   - [ ] `VALUE #( itab[ … ] )`, and `OPTIONAL` and `DEFAULT`
+   OF` takes no table expression.
+   `VALUE #( itab[ … ] )` compiled (2026-12-14), and `OPTIONAL` and `DEFAULT` in `VALUE` and `REF`: into a target of its
+   type directly, in any other operand position, actual parameters and the table of `LOOP AT` included, as a Go function
+   like that of a table expression. A method call behind `DEFAULT` is compiled only where `VALUE` is assigned to a target
+   of its type. 245 cells run end to end, all passing. Left, and refused until then:
    - [ ] `line_exists( )` and `line_index( )` of a chain
    - [ ] a table expression in the `WHERE` of `MODIFY` and `DELETE`
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in

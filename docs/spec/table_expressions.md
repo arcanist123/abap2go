@@ -147,9 +147,13 @@ a value of `type`, for `#` the type the operand position has, or its own type wh
   missing: `VALUE #( t[ 2 ] DEFAULT 1 / 0 )` raises nothing where row 2 exists. A conversion error of `def` is the
   catchable exception of a move, and a missing row in `def` raises the exception, so `def` can be a `VALUE` with an
   addition of its own.
+- Where `type` is the type of the target, the result is assigned to the target as by a move: `x = VALUE #( t[ 9 ] DEFAULT
+  'x' )` leaves 0 in an `x` of type `i`. Elsewhere, as in a calculation, the target keeps its value.
 
 The additions stand directly behind a table expression; behind a calculation they are a syntax error. They cover a missing
-row only: an operand that cannot be converted, or whose calculation fails, fails with them as without.
+row only: an operand that cannot be converted, or whose calculation fails, fails with them as without. In a chain the
+calculations and the table expressions in all brackets are evaluated first, also those behind a row that does not exist:
+`VALUE #( t[ 9 ]-t[ 1 / 0 ] OPTIONAL )` raises `CX_SY_ZERODIVIDE`. `REF` sets neither `sy-subrc` nor `sy-tabix`.
 
 `GET REFERENCE OF` takes no table expression, and `REF` none that ends behind a dereference (`t[ 1 ]->n`).
 
@@ -191,3 +195,15 @@ and returns an `abap.RefOf` of the row, the initial one where the row or one in 
 nothing. The table expressions in the brackets are functions of the first form.
 - The pointer is kept beyond the statement, so the table type gets slots where rows can move, as for `READ TABLE …
   ASSIGNING`. Of a chain only the table of the last row does, and behind a dereference none.
+
+**`VALUE` and `REF`** with `OPTIONAL` or `DEFAULT` search the row by functions of a third form, which return the pointer or
+`nil` and raise nothing for a missing row; the table expressions in the brackets are functions of the first form. The
+statement is an `if` over that pointer: the move of the row, or the reference to it, and otherwise the initial value or
+the assignment of `def`.
+- `VALUE` of the type of the target (`#` in an assignment) is written into the target directly. In any other operand
+  position it is a Go function declared like that of a table expression, which fills a variable of the procedure and
+  returns a pointer to it. It runs each time the operand is evaluated, so a method call behind `DEFAULT` is refused there
+  for now.
+- As an operand in the brackets of a table expression it is evaluated for an empty table too, the table expressions
+  inside it only where it needs them.
+- `VALUE` of anything but a table expression is refused until step 9.
