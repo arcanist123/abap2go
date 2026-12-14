@@ -7,10 +7,10 @@ of milestone 2 ([compiler_roadmap.md](../compiler_roadmap.md), [milestone2_plan.
 kinds, keys, moves and comparisons are in [tables.md](tables.md), "Table kinds and keys"; the rules of the bootstrap
 subset in [tables.md](tables.md), "Internal tables", are a part of these and stay valid.
 
-Not here: `USING KEY` and the secondary keys (step 7, `spec/secondary_keys.md`), the result additions `ASSIGNING` and
+Not here: `USING KEY` and the secondary keys ([secondary_keys.md](secondary_keys.md)), the result additions `ASSIGNING` and
 `REFERENCE INTO` (step 5, `spec/references.md`), and the control levels and groups of a `LOOP` (step 8,
-`spec/grouping.md`). A unique secondary key that a row would give a duplicate raises `CX_SY_ITAB_DUPLICATE_KEY` for a
-single row and ends the program for a block; that comes with the secondary keys.
+`spec/grouping.md`). What a unique secondary key does to a row that would be a duplicate is in
+[secondary_keys.md](secondary_keys.md), "Unique keys".
 
 ## Test cases
 
@@ -159,7 +159,8 @@ and abap2go keeps to it (the keyword documentation does not say what the row hol
   ([special_values.md](special_values.md));
 - a `p` component keeps its value.
 
-A unique secondary key that a new row would give a duplicate ends the program; that comes with the secondary keys.
+A unique secondary key that a new row or a sum would give a duplicate ends the program
+([secondary_keys.md](secondary_keys.md), "Unique keys").
 The additions `ASSIGNING` and `REFERENCE INTO` come with step 5.
 
 ## READ TABLE

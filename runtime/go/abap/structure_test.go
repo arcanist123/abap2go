@@ -179,7 +179,7 @@ func parseCellValue(typ Type, text string) any {
 			return tab
 		}
 		for i := len(items) - 1; i >= 0; i-- {
-			if TableInsert(typ, tab, parseCellValue(typ.Table.Row, items[i])) != 0 {
+			if must(TableInsert(typ, tab, parseCellValue(typ.Table.Row, items[i]))) != 0 {
 				panic(fmt.Sprintf("table %q: a key twice", text))
 			}
 		}
@@ -316,7 +316,7 @@ func (r *cellRun) statement(stmt string) {
 	if m := insertStatement.FindStringSubmatch(stmt); m != nil {
 		typ, tab := r.table(m[2])
 		st, v := r.source(m[1])
-		r.subrc = TableInsert(typ, tab, r.convert(st, v, typ.Table.Row))
+		r.subrc = must(TableInsert(typ, tab, r.convert(st, v, typ.Table.Row)))
 		return
 	}
 	if m := readStatement.FindStringSubmatch(stmt); m != nil {

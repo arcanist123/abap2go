@@ -91,7 +91,7 @@ func TestItabInsertTable(t *testing.T) {
 			case e != nil:
 				err = e
 			case m[3] != "":
-				subrc, tabix = TableAppendSortedBy(tab, rows[0], KeyPaths(row, m[3])[0])
+				subrc, tabix, err = TableAppendSortedBy(tab, rows[0], KeyPaths(row, m[3])[0])
 			default:
 				tabix, err = TableAppendRows(tab, rows, block)
 			}
@@ -103,7 +103,7 @@ func TestItabInsertTable(t *testing.T) {
 			case block:
 				subrc, err = TableInsertRows(tab, rows)
 			default:
-				subrc = TableInsert(tt, tab, rows[0])
+				subrc, err = TableInsert(tt, tab, rows[0])
 			}
 		case insertIdxStmt.MatchString(stmt):
 			m := insertIdxStmt.FindStringSubmatch(stmt)

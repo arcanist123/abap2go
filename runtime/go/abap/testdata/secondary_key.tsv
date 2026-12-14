@@ -1,0 +1,551 @@
+# Secondary keys, see docs/spec/secondary_keys.md. Columns: the code; the type of t, its value; the type of w, its
+# value (both empty where the code has no t or no w); the expected result. Types and values in the notation of
+# itab_types.tsv, a secondary key of a table type written name=nonunique:components, name=unique:components (both
+# sorted) or name=hashed:components (unique) behind the row type; a table of a type with secondary keys is filled row by
+# row in the order given. The code also has a variable x of type i, initial, and declares its own field symbols (<f>,
+# <g>), data references (d) and tables (u). It runs with sy-subrc and sy-tabix set to 99.
+# Expected: where the code has a LOOP, passes=<...> with sy-tabix and the row (behind a colon, where the LOOP takes it)
+# as each pass of its first LOOP starts; t= and behind it, for each secondary key, its name and the rows in the order of
+# LOOP ... USING KEY; w= afterwards, x= where the code names x, then each field symbol and data reference the code
+# declares; then sy-subrc and sy-tabix behind the code. DUMP:<runtime error> where the program ends; EXC:<class>, and
+# the data objects, for a catchable exception; SYNTAX for code that is a syntax error.
+#type r {k:c3 n:i}
+#type rr {k:c3 n:i v:i}
+#type rnest {k:c3 s:{a:i b:c2}}
+#type rs {k:string n:i}
+#type t0 <std empty r>
+#type ts <std empty r s=nonunique:k>
+#type ts2 <std empty r q=nonunique:k>
+#type tu <std empty r s=unique:k>
+#type th <std empty r h=hashed:k>
+#type ss <sorted unique:n r s=nonunique:k>
+#type su <sorted unique:n r s=unique:k>
+#type sh <sorted unique:n r h=hashed:k>
+#type hs <hashed unique:n r s=nonunique:k>
+#type hu <hashed unique:n r s=unique:k>
+#type hh <hashed unique:n r h=hashed:k>
+#type is <std empty i s=nonunique:table_line>
+#type ih <std empty i h=hashed:table_line>
+#type ts3 <std empty rr s=nonunique:k,n>
+#type th3 <std empty rr h=hashed:k,n>
+#type tm <std nonunique:k rr s=nonunique:n h=hashed:v u=unique:k,n>
+#type tn <std empty rnest s=nonunique:s-b>
+#type tstr <std empty rs s=nonunique:k>
+#type td <std empty r s=nonunique:k d=nonunique:n>
+#type tus <std empty r size:2 s=unique:k>
+x = lines( t ).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = lines( t ).	ss	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = lines( t ).	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = lines( t ).	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> x=3 sy-subrc=99 sy-tabix=99
+x = lines( t ).	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> x=3 sy-subrc=99 sy-tabix=99
+x = lines( t ).	hu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> x=3 sy-subrc=99 sy-tabix=99
+x = lines( t ).	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> x=3 sy-subrc=99 sy-tabix=99
+x = lines( t ).	sh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> x=3 sy-subrc=99 sy-tabix=99
+x = lines( t ).	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> x=3 sy-subrc=99 sy-tabix=99
+INSERT w INTO t INDEX 1.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[a  ] 9} {[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 9} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 3.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[a  ] 9} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 9} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+READ TABLE t INDEX 1 USING KEY s TRANSPORTING NO FIELDS. INSERT w INTO t INDEX 1.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[a  ] 9} {[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 9} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 USING KEY s TRANSPORTING NO FIELDS. APPEND w TO t.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[a  ] 9}> s=<{[a  ] 9} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=5
+INSERT w INTO TABLE t.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[a  ] 9}> s=<{[a  ] 9} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	ss	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 0}	t=<{[a  ] 0} {[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 0} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 0} sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[a  ] 9}> s=<{[a  ] 9} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+APPEND LINES OF w TO t.	ts	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=4
+APPEND LINES OF w TO t.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t0	<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> s=<{[a  ] 7} {[a  ] 5} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 8} {[c  ] 3} {[d  ] 6}> w=<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> sy-subrc=99 sy-tabix=8
+INSERT LINES OF w INTO TABLE t.	ts	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t0	<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> s=<{[a  ] 7} {[a  ] 5} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 8} {[c  ] 3} {[d  ] 6}> w=<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 1.	ts	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO t INDEX 1.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t0	<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}>	t=<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8} {[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 7} {[a  ] 5} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 8} {[c  ] 3} {[d  ] 6}> w=<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> sy-subrc=0 sy-tabix=99
+t = w.	ts	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+t = w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t0	<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}>	t=<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> s=<{[a  ] 7} {[a  ] 5} {[c  ] 8} {[d  ] 6}> w=<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> sy-subrc=99 sy-tabix=99
+READ TABLE t INDEX 1 USING KEY s TRANSPORTING NO FIELDS. APPEND LINES OF w TO t.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t0	<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> s=<{[a  ] 7} {[a  ] 5} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 8} {[c  ] 3} {[d  ] 6}> w=<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> sy-subrc=0 sy-tabix=8
+READ TABLE t INDEX 1 USING KEY s TRANSPORTING NO FIELDS. INSERT LINES OF w INTO TABLE t.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t0	<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> s=<{[a  ] 7} {[a  ] 5} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 8} {[c  ] 3} {[d  ] 6}> w=<{[a  ] 5} {[d  ] 6} {[a  ] 7} {[c  ] 8}> sy-subrc=0 sy-tabix=1
+INSERT LINES OF w INTO TABLE t.	ss	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	hs	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+t = w.	ts	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+t = w.	ts	<>	ts2	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+t = w.	ts	<>	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+t = w.	ts	<>	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+t = w.	hs	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+t = w.	tu	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+t = w.	th	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+t = w. DELETE t INDEX 2.	ts	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+t = w. INSERT LINES OF w INTO t INDEX 1.	ts	<>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[b  ] 1} {[c  ] 3} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+READ TABLE w INDEX 1 USING KEY s TRANSPORTING NO FIELDS. t = w.	ts	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=1
+SORT w BY k DESCENDING n. t = w.	ts	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[c  ] 3} {[b  ] 1} {[a  ] 2} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[c  ] 3} {[b  ] 1} {[a  ] 2} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+SORT t BY n DESCENDING.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[a  ] 4} {[c  ] 3} {[a  ] 2} {[b  ] 1}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+READ TABLE t INDEX 1 USING KEY s TRANSPORTING NO FIELDS. SORT t BY n DESCENDING.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[a  ] 4} {[c  ] 3} {[a  ] 2} {[b  ] 1}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=1
+SORT t BY n DESCENDING.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[a  ] 4} {[c  ] 3} {[a  ] 2} {[b  ] 1}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY n DESCENDING.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[c  ] 3} {[a  ] 2} {[b  ] 1}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+SORT t BY n DESCENDING.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[c  ] 3} {[a  ] 2} {[b  ] 1}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+DELETE t INDEX 2.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t INDEX 2.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t INDEX 2.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[c  ] 3}> h=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t INDEX 2. INSERT w INTO t INDEX 1.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 2}	t=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> h=<{[b  ] 1} {[c  ] 3} {[a  ] 2}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+CLEAR t.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<> s=<> sy-subrc=99 sy-tabix=99
+FREE t.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<> s=<> sy-subrc=99 sy-tabix=99
+CLEAR t. APPEND w TO t.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 2}	t=<{[a  ] 2}> s=<{[a  ] 2}> w={[a  ] 2} sy-subrc=99 sy-tabix=1
+MODIFY t INDEX 1 FROM w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[a  ] 9} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[a  ] 9} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 4 FROM w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[d  ] 9}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3} {[d  ] 9}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 2 FROM w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 9} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 9} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 1 FROM w.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	t=<{[d  ] 9} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[c  ] 3} {[d  ] 9}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 1 FROM w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	t=<{[d  ] 9} {[a  ] 2} {[c  ] 3}> h=<{[d  ] 9} {[a  ] 2} {[c  ] 3}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 1 FROM w TRANSPORTING n.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	t=<{[b  ] 9} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 9} {[c  ] 3}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY TABLE t FROM w.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 2}	t=<{[b  ] 1} {[d  ] 2} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3} {[d  ] 2}> w={[d  ] 2} sy-subrc=0 sy-tabix=99
+MODIFY TABLE t FROM w.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 2}	t=<{[b  ] 1} {[d  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[d  ] 2} {[c  ] 3}> w={[d  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. ENDLOOP.	ss	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. ENDLOOP.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. ENDLOOP.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<1:{[a  ] 2} 2:{[b  ] 1} 3:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. ENDLOOP.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<1:{[a  ] 2} 2:{[b  ] 1} 3:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. ENDLOOP.	hu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<1:{[a  ] 2} 2:{[b  ] 1} 3:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[b  ] 1} 0:{[a  ] 2} 0:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h. ENDLOOP.	sh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[b  ] 1} 0:{[a  ] 2} 0:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h. ENDLOOP.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[b  ] 1} 0:{[a  ] 2} 0:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY primary_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[b  ] 1} 2:{[a  ] 2} 3:{[c  ] 3} 4:{[a  ] 4}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY primary_key. ENDLOOP.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<0:{[b  ] 1} 0:{[a  ] 2} 0:{[c  ] 3} 0:{[a  ] 4}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. ENDLOOP.	is	<2 1 3 1>	i	0	passes=<1:1 2:1 3:2 4:3> t=<2 1 3 1> s=<1 1 2 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h. ENDLOOP.	ih	<2 1 3>	i	0	passes=<0:2 0:1 0:3> t=<2 1 3> h=<2 1 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s FROM 2. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s TO 2. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s FROM 2 TO 3. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<2:{[a  ] 2} 3:{[b  ] 1}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[b  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s FROM 0. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s FROM 9. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w USING KEY s FROM 3 TO 2. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w USING KEY s STEP 2. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 3:{[b  ] 1}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[b  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s STEP -1. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<4:{[c  ] 3} 3:{[b  ] 1} 2:{[a  ] 2} 1:{[a  ] 4}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s STEP -2. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<4:{[c  ] 3} 2:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s FROM 3 TO 2 STEP -1. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<3:{[b  ] 1} 2:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s FROM 2 STEP 2. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<2:{[a  ] 2} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s STEP 0. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s FROM 2. ENDLOOP.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h STEP -1. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[c  ] 3} 0:{[a  ] 2} 0:{[b  ] 1}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[b  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h STEP 2. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[b  ] 1} 0:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h FROM 2. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+SORT t BY n DESCENDING. LOOP AT t INTO w USING KEY h. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[b  ] 1} 0:{[a  ] 2} 0:{[c  ] 3}> t=<{[c  ] 3} {[a  ] 2} {[b  ] 1}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+SORT t BY n DESCENDING. LOOP AT t INTO w USING KEY h STEP -1. ENDLOOP.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[c  ] 3} 0:{[a  ] 2} 0:{[b  ] 1}> t=<{[c  ] 3} {[a  ] 2} {[b  ] 1}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[b  ] 1} sy-subrc=0 sy-tabix=99
+SORT t BY n DESCENDING. LOOP AT t INTO w USING KEY s. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[a  ] 4} {[c  ] 3} {[a  ] 2} {[b  ] 1}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+DELETE t INDEX 1. INSERT w INTO t INDEX 1. LOOP AT t INTO w USING KEY h. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[e  ] 5}	passes=<0:{[a  ] 2} 0:{[c  ] 3} 0:{[e  ] 5}> t=<{[e  ] 5} {[a  ] 2} {[c  ] 3}> h=<{[a  ] 2} {[c  ] 3} {[e  ] 5}> w={[e  ] 5} sy-subrc=0 sy-tabix=99
+INSERT w INTO t INDEX 1. LOOP AT t INTO w USING KEY h. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[e  ] 5}	passes=<0:{[b  ] 1} 0:{[a  ] 2} 0:{[c  ] 3} 0:{[e  ] 5}> t=<{[e  ] 5} {[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[e  ] 5}> w={[e  ] 5} sy-subrc=0 sy-tabix=99
+LOOP AT t USING KEY s TRANSPORTING NO FIELDS WHERE k = 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			passes=<1 2> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 'a' AND n = 2. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<2:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE n = 2 AND k = 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<2:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 'x'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k > 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k >= 'b'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k < 'c'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[b  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k BETWEEN 'a' AND 'b'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[b  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE n = 2. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s WHERE k <> 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s WHERE k = 'a' OR k = 'b'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s WHERE NOT k <> 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k IS INITIAL. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 'a' AND ( n = 2 OR n = 4 ). ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 'a' AND k = 'b'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s WHERE k = `a`. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s WHERE k = 'abcd'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 1. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s WHERE k > 'a' AND n > 1. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k >= 'a' AND k <= 'b'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[b  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k CP 'a*'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY h WHERE k = 'a'. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h WHERE k = 'a' AND n = 2. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h WHERE k = 'a' AND n = 3. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w USING KEY h WHERE k > 'a'. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY h WHERE n = 2. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY h WHERE k = 'x'. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w USING KEY h WHERE k = 'a' OR k = 'b'. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s WHERE k = 'a' AND n = 1. ENDLOOP.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	passes=<1:{[a  ] 1 30}> t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[a  ] 1 30} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 'a' AND n > 1. ENDLOOP.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	passes=<2:{[a  ] 2 20}> t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[a  ] 2 20} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 'a'. ENDLOOP.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	passes=<1:{[a  ] 1 30} 2:{[a  ] 2 20}> t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[a  ] 2 20} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE n = 1. ENDLOOP.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	SYNTAX
+LOOP AT t INTO w USING KEY s WHERE k > 'a' AND n = 1. ENDLOOP.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	passes=<3:{[b  ] 1 10}> t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[b  ] 1 10} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h WHERE k = 'a'. ENDLOOP.	th3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	SYNTAX
+LOOP AT t INTO w USING KEY h WHERE n = 1 AND k = 'a'. ENDLOOP.	th3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	passes=<0:{[a  ] 1 30}> t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> h=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> w={[a  ] 1 30} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s STEP -1 WHERE k = 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<2:{[a  ] 2} 1:{[a  ] 4}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s FROM 2 WHERE k = 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<2:{[a  ] 2}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s FROM 2 TO 3 WHERE k >= 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<2:{[a  ] 2} 3:{[b  ] 1}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[b  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE table_line = 1. ENDLOOP.	is	<2 1 3 1>	i	0	passes=<1:1 2:1> t=<2 1 3 1> s=<1 1 2 3> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE table_line = '1'. ENDLOOP.	is	<2 1 3 1>	i	0	passes=<1:1 2:1> t=<2 1 3 1> s=<1 1 2 3> w=1 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE table_line > 1. ENDLOOP.	is	<2 1 3 1>	i	0	passes=<3:2 4:3> t=<2 1 3 1> s=<1 1 2 3> w=3 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 'a'. ENDLOOP.	ts	<>	r	{[   ] 0}	passes=<> t=<> s=<> w={[   ] 0} sy-subrc=4 sy-tabix=99
+LOOP AT t INTO w USING KEY z. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s. DELETE t USING KEY loop_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 1:{[a  ] 2} 1:{[b  ] 1} 1:{[c  ] 3}> t=<> s=<> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. DELETE t. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s. IF w-n = 2. DELETE t USING KEY loop_key. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 2:{[b  ] 1} 3:{[c  ] 3}> t=<{[b  ] 1} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. IF w-n = 1. DELETE t INDEX 1 USING KEY s. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 3:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. IF w-n = 1. DELETE t INDEX 4 USING KEY s. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1}> t=<{[b  ] 1} {[a  ] 2} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1}> w={[b  ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. IF w-n = 4. DELETE t INDEX 2. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[b  ] 1} 3:{[c  ] 3}> t=<{[b  ] 1} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. DELETE t INDEX sy-tabix USING KEY loop_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 1:{[a  ] 2} 1:{[b  ] 1} 1:{[c  ] 3}> t=<> s=<> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. DELETE t INDEX sy-tabix USING KEY s. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 1:{[a  ] 2} 1:{[b  ] 1} 1:{[c  ] 3}> t=<> s=<> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. DELETE t USING KEY loop_key. ENDLOOP.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 1:{[a  ] 2} 1:{[b  ] 1} 1:{[c  ] 3}> t=<> s=<> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s STEP -1. DELETE t USING KEY loop_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<4:{[c  ] 3} 3:{[b  ] 1} 2:{[a  ] 2} 1:{[a  ] 4}> t=<> s=<> w={[a  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s WHERE k = 'a'. DELETE t USING KEY loop_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 1:{[a  ] 2}> t=<{[b  ] 1} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h. DELETE t USING KEY loop_key. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY h STEP -1. DELETE t USING KEY loop_key. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY h. IF w-n = 2. DELETE t USING KEY loop_key. ENDIF. ENDLOOP.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY h. IF w-n = 1. DELETE t INDEX 2. ENDIF. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[b  ] 1} 0:{[c  ] 3}> t=<{[b  ] 1} {[c  ] 3}> h=<{[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY primary_key. DELETE t USING KEY loop_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[b  ] 1} 1:{[a  ] 2} 1:{[c  ] 3} 1:{[a  ] 4}> t=<> s=<> w={[a  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY primary_key. DELETE t. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w. DELETE t USING KEY loop_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[b  ] 1} 1:{[a  ] 2} 1:{[c  ] 3} 1:{[a  ] 4}> t=<> s=<> w={[a  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. DELETE t. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[b  ] 1} 1:{[a  ] 2} 1:{[c  ] 3} 1:{[a  ] 4}> t=<> s=<> w={[a  ] 4} sy-subrc=0 sy-tabix=99
+DELETE t USING KEY loop_key.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			SYNTAX
+LOOP AT t INTO w USING KEY s. IF w-n = 1. w-k = 'a'. w-n = 9. APPEND w TO t. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 5:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[a  ] 9}> s=<{[a  ] 9} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. IF w-n = 1. w-k = 'd'. w-n = 9. APPEND w TO t. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3} 5:{[d  ] 9}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[d  ] 9}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3} {[d  ] 9}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. IF w-n = 4. w-k = 'a'. w-n = 9. INSERT w INTO t INDEX 1. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 3:{[a  ] 2} 4:{[b  ] 1} 5:{[c  ] 3}> t=<{[a  ] 9} {[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 9} {[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. IF w-n = 1. w-k = 'b'. w-n = 9. APPEND w TO t. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 5:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4} {[b  ] 9}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 9} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. IF w-n = 1. w-k = 'd'. w-n = 9. APPEND w TO t. ENDIF. ENDLOOP.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<1:{[a  ] 2} 2:{[b  ] 1} 3:{[c  ] 3} 4:{[d  ] 9}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[d  ] 9}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3} {[d  ] 9}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. IF w-n = 1. w-k = 'aa'. w-n = 9. APPEND w TO t. ENDIF. ENDLOOP.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<1:{[a  ] 2} 2:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[aa ] 9}> s=<{[a  ] 2} {[aa ] 9} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h. IF w-n = 1. w-k = 'd'. w-n = 9. INSERT w INTO t INDEX 1. ENDIF. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	passes=<0:{[b  ] 1} 0:{[a  ] 2} 0:{[c  ] 3} 0:{[d  ] 9}> t=<{[d  ] 9} {[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[d  ] 9}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. SORT t BY n DESCENDING. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s. IF w-n = 1. CLEAR t. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s. DELETE t WHERE k = 'a'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 1:{[b  ] 1} 2:{[c  ] 3}> t=<{[b  ] 1} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. w-n = w-n + 10. MODIFY t FROM w USING KEY loop_key TRANSPORTING n. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 11} {[a  ] 12} {[c  ] 13} {[a  ] 14}> s=<{[a  ] 14} {[a  ] 12} {[b  ] 11} {[c  ] 13}> w={[c  ] 13} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. w-n = w-n + 10. MODIFY t FROM w USING KEY loop_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s. w-n = w-n + 10. MODIFY t FROM w TRANSPORTING n. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s. w-k = 'x'. MODIFY t FROM w USING KEY loop_key TRANSPORTING k. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY primary_key. w-n = w-n + 10. MODIFY t FROM w USING KEY loop_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[b  ] 1} 2:{[a  ] 2} 3:{[c  ] 3} 4:{[a  ] 4}> t=<{[b  ] 11} {[a  ] 12} {[c  ] 13} {[a  ] 14}> s=<{[a  ] 14} {[a  ] 12} {[b  ] 11} {[c  ] 13}> w={[a  ] 14} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY primary_key. w-k = 'x'. MODIFY t FROM w USING KEY loop_key. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[b  ] 1} 2:{[a  ] 2} 3:{[c  ] 3} 4:{[a  ] 4}> t=<{[x  ] 1} {[x  ] 2} {[x  ] 3} {[x  ] 4}> s=<{[x  ] 4} {[x  ] 3} {[x  ] 2} {[x  ] 1}> w={[x  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY h. w-n = w-n + 10. MODIFY t FROM w USING KEY loop_key TRANSPORTING n. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+LOOP AT t INTO w USING KEY s. IF w-n = 4. w-k = 'z'. MODIFY t INDEX 4 FROM w. ENDIF. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) USING KEY s. <f>-n = <f>-n + 10. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 11} {[a  ] 12} {[c  ] 13} {[a  ] 14}> s=<{[a  ] 14} {[a  ] 12} {[b  ] 11} {[c  ] 13}> <f>={[c  ] 13} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) USING KEY s. <f>-k = 'x'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) USING KEY h. <f>-k = 'x'. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) USING KEY s. CLEAR <f>. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) USING KEY s. EXIT. ENDLOOP. <f>-k = 'x'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			passes=<1:{[a  ] 4}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[x  ] 4}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3} {[x  ] 4}> <f>={[x  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t REFERENCE INTO DATA(d) USING KEY s. d->k = 'x'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+LOOP AT t REFERENCE INTO DATA(d) USING KEY s. d->n = 7. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			passes=<1 2 3 4> t=<{[b  ] 7} {[a  ] 7} {[c  ] 7} {[a  ] 7}> s=<{[a  ] 7} {[a  ] 7} {[b  ] 7} {[c  ] 7}> d=->{[c  ] 7} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f>-k = 'x'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			passes=<1:{[b  ] 1} 2:{[a  ] 2} 3:{[c  ] 3} 4:{[a  ] 4}> t=<{[x  ] 1} {[x  ] 2} {[x  ] 3} {[x  ] 4}> s=<{[x  ] 4} {[x  ] 3} {[x  ] 2} {[x  ] 1}> <f>={[x  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) USING KEY primary_key. <f>-k = 'x'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			passes=<1:{[b  ] 1} 2:{[a  ] 2} 3:{[c  ] 3} 4:{[a  ] 4}> t=<{[x  ] 1} {[x  ] 2} {[x  ] 3} {[x  ] 4}> s=<{[x  ] 4} {[x  ] 3} {[x  ] 2} {[x  ] 1}> <f>={[x  ] 4} sy-subrc=0 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<g>) INDEX 1. LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) USING KEY s. <g>-k = 'x'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t ASSIGNING FIELD-SYMBOL(<g>) INDEX 1. LOOP AT t INTO w USING KEY s. <g>-k = 'x'. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t INDEX 1 USING KEY s INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 2 USING KEY s INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t INDEX 4 USING KEY s INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=4
+READ TABLE t INDEX 5 USING KEY s INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t INDEX 0 USING KEY s INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t INDEX -1 USING KEY s INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t INDEX 1 USING KEY s INTO w.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 USING KEY s INTO w.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 2 USING KEY primary_key INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t INDEX 2 USING KEY primary_key INTO w.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+READ TABLE t INDEX 1 USING KEY h INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'a' INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'a' INTO w.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'a' INTO w.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY h COMPONENTS k = 'a' INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'c' INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=4
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'c' INTO w.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=4
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'c' INTO w.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=3
+READ TABLE t WITH TABLE KEY h COMPONENTS k = 'c' INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[c  ] 3} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'aa' INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'aa' INTO w.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'aa' INTO w.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=2
+READ TABLE t WITH TABLE KEY h COMPONENTS k = 'aa' INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY s COMPONENTS k = ' ' INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=1
+READ TABLE t WITH TABLE KEY s COMPONENTS k = ' ' INTO w.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=1
+READ TABLE t WITH TABLE KEY s COMPONENTS k = ' ' INTO w.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=1
+READ TABLE t WITH TABLE KEY h COMPONENTS k = ' ' INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'z' INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=8 sy-tabix=5
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'z' INTO w.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=8 sy-tabix=5
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'z' INTO w.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=8 sy-tabix=4
+READ TABLE t WITH TABLE KEY h COMPONENTS k = 'z' INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY h COMPONENTS k = 'a' INTO w.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'a' n = 2 INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+READ TABLE t WITH TABLE KEY s COMPONENTS n = 2 INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+READ TABLE t WITH TABLE KEY s k = 'a' INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+READ TABLE t WITH KEY s COMPONENTS k = 'a' INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY s COMPONENTS k = 'a' n = 2 INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY s COMPONENTS k = 'a' n = 3 INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=1
+READ TABLE t WITH KEY s COMPONENTS k = 'c' n = 9 INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=8 sy-tabix=5
+READ TABLE t WITH KEY s COMPONENTS k = 'b' n = 9 INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY s COMPONENTS n = 2 INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+READ TABLE t WITH KEY h COMPONENTS k = 'a' n = 2 INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH KEY h COMPONENTS k = 'a' n = 3 INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH KEY h COMPONENTS n = 2 INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	SYNTAX
+READ TABLE t WITH KEY s COMPONENTS k = 'a' INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[a  ] 1 30} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH KEY s COMPONENTS k = 'a' v = 20 INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[a  ] 2 20} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY s COMPONENTS k = 'a' v = 99 INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[   ] 0 0} sy-subrc=4 sy-tabix=-1
+READ TABLE t WITH KEY s COMPONENTS k = 'b' v = 99 INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[   ] 0 0} sy-subrc=4 sy-tabix=-1
+READ TABLE t WITH KEY s COMPONENTS k = 'aa' INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[   ] 0 0} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY s COMPONENTS k = 'z' INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[   ] 0 0} sy-subrc=8 sy-tabix=5
+READ TABLE t WITH KEY s COMPONENTS k = 'a' n = 2 INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[a  ] 2 20} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY s COMPONENTS n = 2 k = 'a' INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[a  ] 2 20} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH KEY s COMPONENTS k = 'a' n = 3 INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[   ] 0 0} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH KEY s COMPONENTS k = 'a' n = 2 v = 9 INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[   ] 0 0} sy-subrc=4 sy-tabix=2
+READ TABLE t WITH KEY s COMPONENTS k = 'b' n = 2 v = 9 INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[   ] 0 0} sy-subrc=8 sy-tabix=5
+READ TABLE t WITH KEY s COMPONENTS n = 2 INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	SYNTAX
+READ TABLE t WITH TABLE KEY s COMPONENTS n = 2 k = 'a' INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[a  ] 2 20} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'a' INTO w.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	SYNTAX
+READ TABLE t WITH TABLE KEY h COMPONENTS n = 2 k = 'a' INTO w.	th3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> h=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> w={[a  ] 2 20} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH KEY h COMPONENTS k = 'a' INTO w.	th3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[   ] 0 0}	SYNTAX
+READ TABLE t WITH KEY s COMPONENTS k = 'a' BINARY SEARCH INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	SYNTAX
+READ TABLE t FROM w USING KEY s INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 4} sy-subrc=0 sy-tabix=1
+READ TABLE t FROM w USING KEY s INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[b  ] 7}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[b  ] 1} sy-subrc=0 sy-tabix=3
+READ TABLE t FROM w USING KEY s INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[bb ] 7}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[bb ] 7} sy-subrc=4 sy-tabix=4
+READ TABLE t FROM w USING KEY h INTO w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=0
+READ TABLE t FROM w USING KEY primary_key INTO w.	ss	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[x  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY s COMPONENTS table_line = 1 INTO w.	is	<2 1 3 1>	i	0	t=<2 1 3 1> s=<1 1 2 3> w=1 sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY s COMPONENTS table_line = 'x' INTO w.	is	<2 1 3 1>	i	0	DUMP:CONVT_NO_NUMBER
+READ TABLE t WITH TABLE KEY s COMPONENTS table_line = 'x' INTO w.	is	<>	i	0	t=<> s=<> w=0 sy-subrc=8 sy-tabix=1
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'a' INTO w.	ts	<>	r	{[   ] 0}	t=<> s=<> w={[   ] 0} sy-subrc=8 sy-tabix=1
+READ TABLE t WITH TABLE KEY h COMPONENTS k = 'a' INTO w.	th	<>	r	{[   ] 0}	t=<> h=<> w={[   ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'abcd' INTO w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[   ] 0} sy-subrc=4 sy-tabix=3
+READ TABLE t WITH TABLE KEY s COMPONENTS s-b = 'y' INTO w.	tn	<{[b  ] {1 [z ]}} {[a  ] {2 [y ]}}>	rnest	{[   ] {0 [  ]}}	t=<{[b  ] {1 [z ]}} {[a  ] {2 [y ]}}> s=<{[a  ] {2 [y ]}} {[b  ] {1 [z ]}}> w={[a  ] {2 [y ]}} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY s COMPONENTS k = `a` INTO w.	tstr	<{[b] 1} {[a ] 2} {[a] 3}>	rs	{[] 0}	t=<{[b] 1} {[a ] 2} {[a] 3}> s=<{[a] 3} {[a ] 2} {[b] 1}> w={[a] 3} sy-subrc=0 sy-tabix=1
+READ TABLE t WITH TABLE KEY primary_key COMPONENTS n = 2 INTO w.	ss	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=0 sy-tabix=2
+LOOP AT t INTO w USING KEY s. READ TABLE t WITH TABLE KEY loop_key COMPONENTS k = 'c' TRANSPORTING NO FIELDS. x = sy-tabix. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 1} 4:{[c  ] 3}> t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[c  ] 3} x=4 sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 1 USING KEY s FROM w TRANSPORTING n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 9}> s=<{[a  ] 9} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 9 USING KEY s FROM w TRANSPORTING n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=4 sy-tabix=99
+MODIFY t INDEX 1 USING KEY s FROM w TRANSPORTING n.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	SYNTAX
+MODIFY t INDEX 9 USING KEY s FROM w TRANSPORTING n.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	SYNTAX
+MODIFY t INDEX 0 USING KEY s FROM w TRANSPORTING n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	DUMP:TABLE_INVALID_INDEX
+MODIFY t INDEX 1 USING KEY s FROM w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	SYNTAX
+MODIFY t INDEX 1 USING KEY s FROM w TRANSPORTING k.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	SYNTAX
+MODIFY t INDEX 1 USING KEY h FROM w TRANSPORTING n.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	SYNTAX
+MODIFY t INDEX 1 USING KEY primary_key FROM w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[a  ] 9} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[a  ] 9} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY TABLE t FROM w USING KEY s TRANSPORTING n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 9}> s=<{[a  ] 9} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY TABLE t FROM w USING KEY s TRANSPORTING n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[d  ] 9} sy-subrc=4 sy-tabix=99
+MODIFY TABLE t FROM w USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 9}> s=<{[a  ] 9} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY TABLE t FROM w USING KEY s TRANSPORTING n.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> s=<{[a  ] 9} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY TABLE t FROM w USING KEY h TRANSPORTING n.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY TABLE t FROM w USING KEY h TRANSPORTING n.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	SYNTAX
+MODIFY TABLE t FROM w USING KEY h.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY TABLE t FROM w USING KEY primary_key TRANSPORTING k.	ss	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 2}	t=<{[b  ] 1} {[d  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[b  ] 1} {[c  ] 3} {[d  ] 2}> w={[d  ] 2} sy-subrc=0 sy-tabix=99
+MODIFY t FROM w USING KEY s TRANSPORTING n WHERE k = 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 9}	t=<{[b  ] 1} {[a  ] 9} {[c  ] 3} {[a  ] 9}> s=<{[a  ] 9} {[a  ] 9} {[b  ] 1} {[c  ] 3}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t FROM w USING KEY s TRANSPORTING n WHERE k > 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 9}	t=<{[b  ] 9} {[a  ] 2} {[c  ] 9} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 9} {[c  ] 9}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t FROM w USING KEY s TRANSPORTING n WHERE n = 2.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 9}	SYNTAX
+MODIFY t FROM w USING KEY s TRANSPORTING k WHERE k = 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 9}	SYNTAX
+MODIFY t FROM w USING KEY s TRANSPORTING n WHERE k = 'z'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[d  ] 9} sy-subrc=4 sy-tabix=99
+MODIFY t FROM w USING KEY h TRANSPORTING n WHERE k = 'a'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	t=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t FROM w TRANSPORTING k WHERE k = 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 9}	t=<{[b  ] 1} {[d  ] 2} {[c  ] 3} {[d  ] 4}> s=<{[b  ] 1} {[c  ] 3} {[d  ] 4} {[d  ] 2}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t FROM w TRANSPORTING k WHERE n > 2.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[d  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[d  ] 3}> w={[d  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 1 USING KEY s FROM w TRANSPORTING v.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>	rr	{[z  ] 9 99}	t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 99} {[b  ] 2 40}> s=<{[a  ] 1 99} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> w={[z  ] 9 99} sy-subrc=0 sy-tabix=99
+DELETE t INDEX 1 USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t INDEX 2 USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t INDEX 4 USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1}> sy-subrc=0 sy-tabix=99
+DELETE t INDEX 9 USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=4 sy-tabix=99
+DELETE t INDEX 0 USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			DUMP:TABLE_INVALID_INDEX
+DELETE t INDEX 1 USING KEY s.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t INDEX 1 USING KEY s.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t INDEX 1 USING KEY h.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			SYNTAX
+DELETE t INDEX 1 USING KEY primary_key.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE TABLE t WITH TABLE KEY s COMPONENTS k = 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE TABLE t WITH TABLE KEY h COMPONENTS k = 'a'.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[c  ] 3}> h=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE TABLE t FROM w USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+DELETE TABLE t FROM w USING KEY h.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	t=<{[b  ] 1} {[c  ] 3}> h=<{[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+DELETE TABLE t WITH TABLE KEY s COMPONENTS k = 'b'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE TABLE t WITH TABLE KEY h COMPONENTS k = 'b'.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[a  ] 2} {[c  ] 3}> h=<{[a  ] 2} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE TABLE t FROM w USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[b  ] 9}	t=<{[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[c  ] 3}> w={[b  ] 9} sy-subrc=0 sy-tabix=99
+DELETE TABLE t FROM w USING KEY h.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[b  ] 9}	t=<{[a  ] 2} {[c  ] 3}> h=<{[a  ] 2} {[c  ] 3}> w={[b  ] 9} sy-subrc=0 sy-tabix=99
+DELETE TABLE t WITH TABLE KEY s COMPONENTS k = 'z'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=4 sy-tabix=99
+DELETE TABLE t WITH TABLE KEY h COMPONENTS k = 'z'.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> sy-subrc=4 sy-tabix=99
+DELETE TABLE t FROM w USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[z  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[z  ] 9} sy-subrc=4 sy-tabix=99
+DELETE TABLE t FROM w USING KEY h.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[z  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[z  ] 9} sy-subrc=4 sy-tabix=99
+DELETE TABLE t FROM w USING KEY s.	hu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	t=<{[b  ] 1} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+DELETE TABLE t WITH TABLE KEY s COMPONENTS n = 1.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			SYNTAX
+DELETE t USING KEY s FROM 2.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[a  ] 4}> s=<{[a  ] 4}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY s TO 2.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY s FROM 2 TO 3.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY s FROM 9.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=4 sy-tabix=99
+DELETE t USING KEY s FROM 0.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			DUMP:TABLE_INVALID_INDEX
+DELETE t USING KEY s WHERE k = 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY s WHERE k > 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[a  ] 2} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY s WHERE n = 2.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			SYNTAX
+DELETE t USING KEY s WHERE k = 'a' AND n = 4.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY s FROM 2 WHERE k = 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY s WHERE k = 'z'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=4 sy-tabix=99
+DELETE t USING KEY s FROM 3.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[a  ] 2} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY s WHERE k = 'a'.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY h WHERE k = 'a'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[c  ] 3}> h=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE t USING KEY h WHERE k > 'a'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			SYNTAX
+DELETE t USING KEY h FROM 2.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			SYNTAX
+DELETE t USING KEY primary_key WHERE k = 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[c  ] 3}> s=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY s.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY s.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY s.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=4 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY s.	is	<2 1 3 1>			t=<2 3 1> s=<1 2 3> sy-subrc=0 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY s.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>			t=<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}> s=<{[a  ] 1 30} {[a  ] 2 20} {[b  ] 1 10} {[b  ] 2 40}> sy-subrc=4 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY s COMPARING n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=4 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY s COMPARING ALL FIELDS.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=4 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY s COMPARING k.	ts3	<{[b  ] 1 10} {[a  ] 2 20} {[a  ] 1 30} {[b  ] 2 40}>			t=<{[b  ] 1 10} {[a  ] 1 30}> s=<{[a  ] 1 30} {[b  ] 1 10}> sy-subrc=0 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY h COMPARING n.	th	<{[b  ] 1} {[a  ] 1} {[c  ] 3}>			t=<{[b  ] 1} {[c  ] 3}> h=<{[b  ] 1} {[c  ] 3}> sy-subrc=0 sy-tabix=99
+DELETE ADJACENT DUPLICATES FROM t USING KEY primary_key.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=4 sy-tabix=99
+APPEND LINES OF w USING KEY s TO t.	t0	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=4
+APPEND LINES OF w FROM 2 TO 3 USING KEY s TO t.	t0	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[a  ] 2} {[b  ] 1}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=2
+APPEND LINES OF w STEP 2 USING KEY s TO t.	t0	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[a  ] 4} {[b  ] 1}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=2
+APPEND LINES OF w FROM 0 USING KEY s TO t.	t0	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	DUMP:TABLE_INVALID_INDEX
+APPEND LINES OF w FROM 9 USING KEY s TO t.	t0	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=0
+INSERT LINES OF w USING KEY s INTO TABLE t.	t0	<>	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w USING KEY s INTO TABLE t.	ts	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> s=<{[a  ] 2} {[a  ] 4} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+INSERT LINES OF w USING KEY s INTO t INDEX 1.	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3} {[b  ] 1} {[a  ] 2} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+APPEND LINES OF w USING KEY h TO t.	t0	<>	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> sy-subrc=99 sy-tabix=3
+APPEND LINES OF w FROM 2 USING KEY h TO t.	t0	<>	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	SYNTAX
+SORT w BY n DESCENDING. APPEND LINES OF w USING KEY h TO t.	t0	<>	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w=<{[c  ] 3} {[a  ] 2} {[b  ] 1}> sy-subrc=99 sy-tabix=3
+APPEND LINES OF w USING KEY primary_key TO t.	t0	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=4
+INSERT w INTO TABLE t.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO TABLE t.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO TABLE t.	hu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO TABLE t.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 2}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2}
+INSERT w INTO TABLE t.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=4 sy-tabix=99
+INSERT w INTO TABLE t.	hu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 2} sy-subrc=4 sy-tabix=99
+INSERT w INTO TABLE t.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[d  ] 2}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3} {[d  ] 2}> w={[d  ] 2} sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[d  ] 2} sy-subrc=4 sy-tabix=99
+INSERT w INTO TABLE t.	hu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[d  ] 2} sy-subrc=4 sy-tabix=99
+INSERT w INTO TABLE t.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO TABLE t.	sh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO TABLE t.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO TABLE t.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 2}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 2}
+INSERT w INTO TABLE t.	sh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 2} sy-subrc=4 sy-tabix=99
+INSERT w INTO TABLE t.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 2} sy-subrc=4 sy-tabix=99
+INSERT w INTO TABLE t.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[d  ] 2}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[d  ] 2}> w={[d  ] 2} sy-subrc=0 sy-tabix=99
+INSERT w INTO TABLE t.	sh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[d  ] 2} sy-subrc=4 sy-tabix=99
+INSERT w INTO TABLE t.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 2}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[d  ] 2} sy-subrc=4 sy-tabix=99
+APPEND w TO t.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO t INDEX 1.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO t INDEX 9.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=4 sy-tabix=99
+APPEND INITIAL LINE TO t. APPEND INITIAL LINE TO t.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[   ] 0}> s=<{[   ] 0} {[a  ] 2} {[b  ] 1} {[c  ] 3}>
+APPEND LINES OF w TO t.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t0	<{[a  ] 9}>	DUMP:ITAB_DUPLICATE_KEY
+INSERT LINES OF w INTO TABLE t.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t0	<{[d  ] 8} {[a  ] 9}>	DUMP:ITAB_DUPLICATE_KEY
+INSERT LINES OF w INTO t INDEX 1.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t0	<{[d  ] 8} {[d  ] 9}>	DUMP:ITAB_DUPLICATE_KEY
+t = w.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	DUMP:ITAB_DUPLICATE_KEY
+MODIFY t INDEX 1 FROM w.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+MODIFY t INDEX 2 FROM w.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> s=<{[a  ] 9} {[b  ] 1} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 1 FROM w TRANSPORTING k.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+MODIFY t FROM w TRANSPORTING k WHERE n > 1.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+APPEND w TO t.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO t INDEX 1.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO t INDEX 9.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> w={[a  ] 9} sy-subrc=4 sy-tabix=99
+APPEND INITIAL LINE TO t. APPEND INITIAL LINE TO t.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[   ] 0}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[   ] 0}>
+APPEND LINES OF w TO t.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t0	<{[a  ] 9}>	DUMP:ITAB_DUPLICATE_KEY
+INSERT LINES OF w INTO TABLE t.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t0	<{[d  ] 8} {[a  ] 9}>	DUMP:ITAB_DUPLICATE_KEY
+INSERT LINES OF w INTO t INDEX 1.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t0	<{[d  ] 8} {[d  ] 9}>	DUMP:ITAB_DUPLICATE_KEY
+t = w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	DUMP:ITAB_DUPLICATE_KEY
+MODIFY t INDEX 1 FROM w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+MODIFY t INDEX 2 FROM w.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	t=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 9} {[c  ] 3}> w={[a  ] 9} sy-subrc=0 sy-tabix=99
+MODIFY t INDEX 1 FROM w TRANSPORTING k.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+MODIFY t FROM w TRANSPORTING k WHERE n > 1.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+APPEND w TO t.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> w={[a  ] 9}
+INSERT w INTO t INDEX 1.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 5}	DUMP:ITAB_ILLEGAL_SORT_ORDER
+MODIFY TABLE t FROM w.	su	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 1}	DUMP:ITAB_DUPLICATE_KEY
+MODIFY TABLE t FROM w.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[a  ] 1}	DUMP:ITAB_DUPLICATE_KEY
+INSERT w INTO TABLE t.	tm	<{[a  ] 1 1}>	rr	{[a  ] 1 2}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a  ] 1 1}> s=<{[a  ] 1 1}> h=<{[a  ] 1 1}> u=<{[a  ] 1 1}> w={[a  ] 1 2}
+INSERT w INTO TABLE t.	tm	<{[a  ] 1 1}>	rr	{[a  ] 2 1}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a  ] 1 1}> s=<{[a  ] 1 1}> h=<{[a  ] 1 1}> u=<{[a  ] 1 1}> w={[a  ] 2 1}
+INSERT w INTO TABLE t.	tm	<{[a  ] 1 1}>	rr	{[b  ] 1 2}	t=<{[a  ] 1 1} {[b  ] 1 2}> s=<{[b  ] 1 2} {[a  ] 1 1}> h=<{[a  ] 1 1} {[b  ] 1 2}> u=<{[a  ] 1 1} {[b  ] 1 2}> w={[b  ] 1 2} sy-subrc=0 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'd'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[d  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[c  ] 3} {[d  ] 1}> <f>={[d  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'd'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[d  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[d  ] 1} {[a  ] 2} {[c  ] 3}> <f>={[d  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[e  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[c  ] 3} {[e  ] 1}> <f>={[e  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t REFERENCE INTO DATA(d) INDEX 1. d->k = 'a'. d->k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[e  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[c  ] 3} {[e  ] 1}> d=->{[e  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. x = lines( t ). <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. READ TABLE t INDEX 2 TRANSPORTING NO FIELDS. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. READ TABLE t WITH KEY n = 3 TRANSPORTING NO FIELDS. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. READ TABLE t WITH TABLE KEY s COMPONENTS k = 'c' TRANSPORTING NO FIELDS. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. READ TABLE t INDEX 1 USING KEY s TRANSPORTING NO FIELDS. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. LOOP AT t INTO w. EXIT. ENDLOOP. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. LOOP AT t INTO w USING KEY s. EXIT. ENDLOOP. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. x = t[ 2 ]-n. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. IF t IS INITIAL. ENDIF. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	t=<{[e  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[c  ] 3} {[e  ] 1}> w={[d  ] 9} <f>={[e  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. DATA u TYPE tu. IF t = u. ENDIF. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. SORT t BY n. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. DELETE t INDEX 3. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. DELETE t WHERE n = 3. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. APPEND w TO t. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. INSERT w INTO t INDEX 1. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. INSERT w INTO TABLE t. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. MODIFY t INDEX 3 FROM w TRANSPORTING n. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. MODIFY t INDEX 3 FROM w. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. DATA u TYPE t0. APPEND LINES OF t TO u. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. DATA u TYPE tu. u = t. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. DATA u TYPE t0. u = t. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. IF line_exists( t[ n = 3 ] ). ENDIF. <f>-k = 'e'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. READ TABLE t INDEX 2 TRANSPORTING NO FIELDS. <f>-k = 'e'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. READ TABLE t WITH TABLE KEY h COMPONENTS k = 'c' TRANSPORTING NO FIELDS. <f>-k = 'e'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. x = lines( t ). <f>-k = 'e'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. DELETE t INDEX 3. <f>-k = 'e'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'. APPEND w TO t. <f>-k = 'e'.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[d  ] 9}	DUMP:ITAB_DUPLICATE_KEY
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. READ TABLE t ASSIGNING FIELD-SYMBOL(<g>) INDEX 2. <f>-k = 'a'. <g>-k = 'b'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> s=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> <f>={[a  ] 1} <g>={[b  ] 2} sy-subrc=0 sy-tabix=2
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f>-n = 1. <f>-k = 'a'. ENDIF. ENDLOOP.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			DUMP:ITAB_DUPLICATE_KEY
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). IF <f>-n = 1. <f>-k = 'a'. ENDIF. IF <f>-n = 2. <f>-k = 'b'. ENDIF. ENDLOOP.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			DUMP:ITAB_DUPLICATE_KEY
+t[ 1 ]-k = 'a'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			DUMP:ITAB_DUPLICATE_KEY
+t[ 1 ]-k = 'd'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[d  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[c  ] 3} {[d  ] 1}> sy-subrc=99 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'd'. READ TABLE t WITH TABLE KEY s COMPONENTS k = 'd' TRANSPORTING NO FIELDS.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[d  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[c  ] 3} {[d  ] 1}> <f>={[d  ] 1} sy-subrc=0 sy-tabix=3
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'b'.	tu	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3}> <f>={[b  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 1. <f>-k = 'a'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[a  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[a  ] 1} {[c  ] 3}> <f>={[a  ] 1} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 USING KEY s ASSIGNING FIELD-SYMBOL(<f>). <f>-k = 'z'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[z  ] 4}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3} {[z  ] 4}> <f>={[z  ] 4} sy-subrc=0 sy-tabix=1
+READ TABLE t INDEX 1 USING KEY s ASSIGNING FIELD-SYMBOL(<f>). <f>-k = 'z'. READ TABLE t WITH TABLE KEY s COMPONENTS k = 'z' TRANSPORTING NO FIELDS.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[z  ] 4}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3} {[z  ] 4}> <f>={[z  ] 4} sy-subrc=0 sy-tabix=4
+READ TABLE t WITH TABLE KEY s COMPONENTS k = 'a' ASSIGNING FIELD-SYMBOL(<f>). <f>-k = 'z'.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[z  ] 4}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3} {[z  ] 4}> <f>={[z  ] 4} sy-subrc=0 sy-tabix=1
+x = t[ KEY s INDEX 1 ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = t[ KEY s INDEX 1 ]-n.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = t[ KEY s k = 'a' ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = t[ KEY s k = 'a' ]-n.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = t[ KEY s COMPONENTS k = 'a' ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = t[ KEY s COMPONENTS k = 'a' ]-n.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = t[ TABLE KEY s k = 'a' ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = t[ TABLE KEY s k = 'a' ]-n.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = t[ TABLE KEY s COMPONENTS k = 'a' ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = t[ KEY s k = 'a' n = 2 ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ KEY s n = 2 ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			SYNTAX
+x = t[ KEY s INDEX 9 ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=0
+x = t[ KEY s k = 'z' ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=0
+x = t[ TABLE KEY s k = 'a' n = 2 ]-n.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			SYNTAX
+x = t[ KEY h k = 'a' ]-n.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ TABLE KEY h k = 'a' ]-n.	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ KEY h INDEX 1 ]-n.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			SYNTAX
+x = t[ KEY s table_line = 1 ].	is	<2 1 3 1>			t=<2 1 3 1> s=<1 1 2 3> x=1 sy-subrc=99 sy-tabix=99
+t[ KEY s k = 'a' ]-n = 7.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 7}> s=<{[a  ] 7} {[a  ] 2} {[b  ] 1} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+t[ KEY s k = 'a' ]-k = 'z'.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[z  ] 4}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3} {[z  ] 4}> sy-subrc=99 sy-tabix=99
+t[ KEY s k = 'a' ] = w.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[d  ] 9}	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[d  ] 9}> s=<{[a  ] 2} {[b  ] 1} {[c  ] 3} {[d  ] 9}> w={[d  ] 9} sy-subrc=99 sy-tabix=99
+t[ KEY s INDEX 1 ]-n = 7.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+x = VALUE #( t[ KEY s k = 'z' ]-n DEFAULT 5 ).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=5 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ KEY s k = 'a' ] ). x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=1 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ KEY s k = 'z' ] ). x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=0 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ KEY s k = 'aa' ] ). x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=0 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ KEY s INDEX 1 ] ). x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=1 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ KEY s INDEX 9 ] ). x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=0 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ KEY s k = 'a' n = 2 ] ). x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=1 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ TABLE KEY s k = 'a' ] ). x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=1 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ KEY s n = 2 ] ). x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			SYNTAX
+x = line_index( t[ KEY s k = 'a' ] ).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=1 sy-subrc=99 sy-tabix=99
+x = line_index( t[ KEY s k = 'z' ] ).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=0 sy-subrc=99 sy-tabix=99
+x = line_index( t[ KEY s k = 'c' ] ).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=4 sy-subrc=99 sy-tabix=99
+x = line_index( t[ TABLE KEY s k = 'b' ] ).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=3 sy-subrc=99 sy-tabix=99
+x = line_index( t[ KEY s INDEX 1 ] ).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			SYNTAX
+x = line_index( t[ KEY s k = 'a' ] ).	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> x=1 sy-subrc=99 sy-tabix=99
+x = line_index( t[ KEY h k = 'a' ] ).	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> x=-1 sy-subrc=99 sy-tabix=99
+x = line_index( t[ KEY h k = 'a' ] ).	hh	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> x=-1 sy-subrc=99 sy-tabix=99
+ASSIGN t[ KEY s k = 'a' ] TO FIELD-SYMBOL(<f>).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> <f>={[a  ] 4} sy-subrc=0 sy-tabix=1
+ASSIGN t[ KEY s k = 'aa' ] TO FIELD-SYMBOL(<f>).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> <f>=unassigned sy-subrc=4 sy-tabix=3
+ASSIGN t[ KEY s k = 'z' ] TO FIELD-SYMBOL(<f>).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> <f>=unassigned sy-subrc=8 sy-tabix=5
+ASSIGN t[ KEY s INDEX 3 ] TO FIELD-SYMBOL(<f>).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> <f>={[b  ] 1} sy-subrc=0 sy-tabix=3
+ASSIGN t[ KEY s INDEX 9 ] TO FIELD-SYMBOL(<f>).	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> <f>=unassigned sy-subrc=4 sy-tabix=0
+ASSIGN t[ KEY h k = 'c' ] TO FIELD-SYMBOL(<f>).	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> h=<{[b  ] 1} {[a  ] 2} {[c  ] 3}> <f>={[c  ] 3} sy-subrc=0 sy-tabix=0
+IF t = w. x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> x=1 sy-subrc=99 sy-tabix=99
+IF t = w. x = 1. ENDIF.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t0	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> x=1 sy-subrc=99 sy-tabix=99
+IF t = w. x = 1. ENDIF.	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	hs	<{[a  ] 4} {[c  ] 3} {[a  ] 2} {[b  ] 1}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 1} {[c  ] 3}> w=<{[a  ] 4} {[c  ] 3} {[a  ] 2} {[b  ] 1}> x=0 sy-subrc=99 sy-tabix=99
+t = w.	t0	<>	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+t = w.	t0	<>	hs	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> w=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=99 sy-tabix=99
+APPEND LINES OF t TO t.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>			t=<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[b  ] 1} {[a  ] 2} {[c  ] 3}> s=<{[a  ] 2} {[a  ] 2} {[b  ] 1} {[b  ] 1} {[c  ] 3} {[c  ] 3}> sy-subrc=99 sy-tabix=6
+INSERT w INTO TABLE t.	tm	<{[b  ] 2 1} {[a  ] 2 2} {[a  ] 1 3}>	rr	{[c  ] 1 4}	t=<{[b  ] 2 1} {[a  ] 2 2} {[a  ] 1 3} {[c  ] 1 4}> s=<{[c  ] 1 4} {[a  ] 1 3} {[a  ] 2 2} {[b  ] 2 1}> h=<{[b  ] 2 1} {[a  ] 2 2} {[a  ] 1 3} {[c  ] 1 4}> u=<{[a  ] 1 3} {[a  ] 2 2} {[b  ] 2 1} {[c  ] 1 4}> w={[c  ] 1 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY d. DELETE t USING KEY loop_key. ENDLOOP.	td	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[b  ] 1} 1:{[a  ] 2} 1:{[c  ] 3} 1:{[a  ] 4}> t=<> s=<> d=<> w={[a  ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w USING KEY s. LOOP AT t INTO w USING KEY d. EXIT. ENDLOOP. DELETE t USING KEY loop_key. ENDLOOP.	td	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 1:{[a  ] 2} 1:{[b  ] 1} 1:{[c  ] 3}> t=<> s=<> d=<> w={[c  ] 3} sy-subrc=0 sy-tabix=99
+COLLECT w INTO t.	tm	<{[a  ] 1 1}>	rr	{[a  ] 1 2}	t=<{[a  ] 2 3}> s=<{[a  ] 2 3}> h=<{[a  ] 2 3}> u=<{[a  ] 2 3}> w={[a  ] 1 2} sy-subrc=0 sy-tabix=1
+COLLECT w INTO t.	tm	<{[a  ] 1 1} {[b  ] 1 3}>	rr	{[a  ] 0 2}	DUMP:ITAB_DUPLICATE_KEY
+COLLECT w INTO t.	tm	<{[a  ] 1 1}>	rr	{[b  ] 1 1}	DUMP:ITAB_DUPLICATE_KEY
+COLLECT w INTO t.	tm	<{[a  ] 1 1}>	rr	{[b  ] 1 2}	t=<{[a  ] 1 1} {[b  ] 1 2}> s=<{[b  ] 1 2} {[a  ] 1 1}> h=<{[a  ] 1 1} {[b  ] 1 2}> u=<{[a  ] 1 1} {[b  ] 1 2}> w={[b  ] 1 2} sy-subrc=0 sy-tabix=2
+APPEND w TO t SORTED BY n.	tus	<{[b  ] 2} {[a  ] 1}>	r	{[a  ] 9}	t=<{[a  ] 9} {[b  ] 2}> s=<{[a  ] 9} {[b  ] 2}> w={[a  ] 9} sy-subrc=0 sy-tabix=1
+APPEND w TO t SORTED BY n.	tus	<{[b  ] 2} {[a  ] 1}>	r	{[d  ] 9}	t=<{[d  ] 9} {[b  ] 2}> s=<{[b  ] 2} {[d  ] 9}> w={[d  ] 9} sy-subrc=0 sy-tabix=1
+ASSIGN t TO FIELD-SYMBOL(<g>). LOOP AT t INTO w USING KEY s. MODIFY <g> INDEX 1 FROM w. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	DUMP:ITAB_ACTIVE_KEY_VIOLATION
+ASSIGN t TO FIELD-SYMBOL(<g>). LOOP AT t INTO w USING KEY s. MODIFY <g> INDEX 1 FROM w TRANSPORTING k. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	DUMP:ITAB_ACTIVE_KEY_VIOLATION
+ASSIGN t TO FIELD-SYMBOL(<g>). LOOP AT t INTO w USING KEY s. MODIFY <g> INDEX 1 FROM w TRANSPORTING n. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[a  ] 4} 2:{[a  ] 2} 3:{[b  ] 2} 4:{[c  ] 3}> t=<{[b  ] 3} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[b  ] 3} {[c  ] 3}> w={[c  ] 3} <g>=<{[b  ] 3} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<g>). LOOP AT t INTO w USING KEY s. SORT <g> BY n DESCENDING. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	DUMP:TABLE_FREE_IN_LOOP
+ASSIGN t TO FIELD-SYMBOL(<g>). LOOP AT t INTO w USING KEY s. CLEAR <g>. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	DUMP:TABLE_FREE_IN_LOOP
+ASSIGN t TO FIELD-SYMBOL(<g>). LOOP AT t INTO w. MODIFY <g> INDEX 1 FROM w. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>	r	{[   ] 0}	passes=<1:{[b  ] 1} 2:{[a  ] 2} 3:{[c  ] 3} 4:{[a  ] 4}> t=<{[a  ] 4} {[a  ] 2} {[c  ] 3} {[a  ] 4}> s=<{[a  ] 4} {[a  ] 2} {[a  ] 4} {[c  ] 3}> w={[a  ] 4} <g>=<{[a  ] 4} {[a  ] 2} {[c  ] 3} {[a  ] 4}> sy-subrc=0 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<g>). LOOP AT t ASSIGNING FIELD-SYMBOL(<f>) USING KEY s. CLEAR <g>. ENDLOOP.	ts	<{[b  ] 1} {[a  ] 2} {[c  ] 3} {[a  ] 4}>			DUMP:TABLE_FREE_IN_LOOP
+ASSIGN t TO FIELD-SYMBOL(<g>). LOOP AT t INTO w USING KEY h. MODIFY <g> INDEX 1 FROM w TRANSPORTING k. EXIT. ENDLOOP.	th	<{[b  ] 1} {[a  ] 2} {[c  ] 3}>	r	{[   ] 0}	DUMP:ITAB_ACTIVE_KEY_VIOLATION
+APPEND w TO t SORTED BY n.	tus	<{[b  ] 2} {[a  ] 1}>	r	{[b  ] 9}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 2}> s=<{[b  ] 2}> w={[b  ] 9}
+APPEND w TO t SORTED BY n.	tus	<{[b  ] 2}>	r	{[b  ] 1}	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b  ] 2}> s=<{[b  ] 2}> w={[b  ] 1}
+INSERT LINES OF w INTO TABLE t.	ss	<>	t0	<{[a  ] 4} {[b  ] 1} {[a  ] 2} {[a  ] 3}>	t=<{[b  ] 1} {[a  ] 2} {[a  ] 3} {[a  ] 4}> s=<{[a  ] 3} {[a  ] 2} {[a  ] 4} {[b  ] 1}> w=<{[a  ] 4} {[b  ] 1} {[a  ] 2} {[a  ] 3}> sy-subrc=0 sy-tabix=99
+t = w.	ss	<>	t0	<{[a  ] 4} {[b  ] 1} {[a  ] 2} {[a  ] 3}>	t=<{[b  ] 1} {[a  ] 2} {[a  ] 3} {[a  ] 4}> s=<{[a  ] 3} {[a  ] 2} {[a  ] 4} {[b  ] 1}> w=<{[a  ] 4} {[b  ] 1} {[a  ] 2} {[a  ] 3}> sy-subrc=99 sy-tabix=99
+INSERT LINES OF w INTO TABLE t.	ss	<{[a  ] 5}>	t0	<{[a  ] 4} {[b  ] 1} {[a  ] 6}>	t=<{[b  ] 1} {[a  ] 4} {[a  ] 5} {[a  ] 6}> s=<{[a  ] 6} {[a  ] 4} {[a  ] 5} {[b  ] 1}> w=<{[a  ] 4} {[b  ] 1} {[a  ] 6}> sy-subrc=0 sy-tabix=99

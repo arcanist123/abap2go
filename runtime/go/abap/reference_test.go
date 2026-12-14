@@ -3,6 +3,7 @@ package abap
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -15,7 +16,7 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv"} {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv"} {
 		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
 	}
 }
@@ -47,7 +48,8 @@ func referenceTable(t *testing.T, file string) {
 			shown = append(shown, "x")
 		}
 		stmts := loopStatements(cols[0])
-		if file == "itab_expression.tsv" {
+		keyed := file == "secondary_key.tsv"
+		if file == "itab_expression.tsv" || keyed {
 			c.expressions = &expressionCell{c}
 			for i := range stmts {
 				stmts[i] = foldExpressions(stmts[i])
@@ -55,10 +57,33 @@ func referenceTable(t *testing.T, file string) {
 		}
 		_, err := c.run(c.parse(stmts))
 		var parts []string
+		if keyed {
+			if strings.Contains(cols[0], "LOOP AT") {
+				parts = append(parts, "passes=<"+strings.Join(c.passes, " ")+">")
+			}
+			if err != nil && !strings.HasPrefix(describe(err), "EXC:") {
+				return describe(err)
+			}
+			// the rows are read behind the code, an access to t
+			if err := TableAccess((*c.vars["t"].place).(*Table)); err != nil {
+				return describe(err)
+			}
+		}
 		for _, name := range shown {
 			v := c.vars[name]
 			checkValue(t, v.typ, *v.place)
 			parts = append(parts, name+"="+Notation(v.typ, *v.place))
+			if name == "t" && keyed {
+				tab := (*v.place).(*Table)
+				for i, k := range v.typ.Table.Secondary {
+					var rows []string
+					for _, r := range tab.SecondaryIndex(i) {
+						rows = append(rows, Notation(v.typ.Table.Row, r.Value))
+					}
+					parts = append(parts, k.Name+"=<"+strings.Join(rows, " ")+">")
+				}
+				checkValue(t, v.typ, *v.place)
+			}
 		}
 		for _, name := range c.order {
 			if fs := c.fs[name]; fs != nil {
@@ -113,6 +138,10 @@ type refCell struct {
 	order []string
 	subrc int32
 	tabix int32
+	// loops is the LOOPs running, the innermost last; passes the passes of the first LOOP, sy-tabix and the row taken
+	loops  []*Loop
+	passes []string
+	logged bool
 	// expressions is the runner of the cells with table expressions (itab_expression.tsv), nil for the others. A table
 	// expression is one token of their statements, t[ k = 'b' ]-n with its blanks.
 	expressions *expressionCell
@@ -208,6 +237,8 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 			}
 		}
 		return flowNext, nil
+	case toks[0] == "EXIT":
+		return flowExit, nil
 	case toks[0] == "FIELD-SYMBOLS":
 		c.declareFS(toks[1], c.typeOf(toks[3]))
 	case toks[0] == "DATA" && len(toks) == 6:
@@ -233,47 +264,55 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 	case toks[0] == "CLEAR" || toks[0] == "FREE":
 		return flowNext, c.clear(toks[1])
 	case toks[0] == "APPEND":
-		if toks[1] == "INITIAL" {
-			// APPEND INITIAL LINE TO itab
-			tab, err := c.table(toks[4])
-			if err != nil {
-				return flowNext, err
-			}
-			c.tabix, err = TableAppendRows(tab, []any{Initial(tab.typ.Row)}, false)
-			return flowNext, err
+		// APPEND line_spec TO itab [SORTED BY comp]
+		end := len(toks) - 1
+		for toks[end] != "TO" {
+			end--
 		}
-		tab, err := c.table(toks[3])
+		tab, err := c.table(toks[end+1])
 		if err != nil {
 			return flowNext, err
 		}
-		row, err := c.row(toks[1], tab)
+		rows, block, err := c.lines(toks[1:end], tab)
 		if err != nil {
 			return flowNext, err
 		}
-		c.tabix, err = TableAppendRows(tab, []any{row}, false)
+		if len(toks) > end+2 {
+			c.subrc, c.tabix, err = TableAppendSortedBy(tab, rows[0], KeyPaths(tab.typ.Row, toks[end+4])[0])
+			return flowNext, err
+		}
+		c.tabix, err = TableAppendRows(tab, rows, block)
 		return flowNext, err
 	case toks[0] == "INSERT":
-		// INSERT wa INTO TABLE itab, INSERT wa INTO itab INDEX n
-		name := toks[3]
-		if name == "TABLE" {
-			name = toks[4]
+		// INSERT line_spec INTO TABLE itab, INSERT line_spec INTO itab INDEX n
+		into := indexOf(toks, "INTO")
+		byKey := toks[into+1] == "TABLE"
+		name := toks[into+1]
+		if byKey {
+			name = toks[into+2]
 		}
 		tab, err := c.table(name)
 		if err != nil {
 			return flowNext, err
 		}
-		row, err := c.row(toks[1], tab)
+		rows, block, err := c.lines(toks[1:into], tab)
 		if err != nil {
 			return flowNext, err
 		}
-		if toks[3] == "TABLE" {
-			c.subrc = TableInsert(c.vars[name].typ, tab, row)
-			return flowNext, nil
+		switch {
+		case byKey && block:
+			c.subrc, err = TableInsertRows(tab, rows)
+		case byKey:
+			c.subrc, err = TableInsert(TableTypeOf(tab.typ), tab, rows[0])
+		default:
+			c.subrc, err = TableInsertIndex(tab, rows, c.integer(toks[into+3]), block)
 		}
-		c.subrc, err = TableInsertIndex(tab, []any{row}, c.integer(toks[5]), false)
 		return flowNext, err
 	case toks[0] == "COLLECT":
-		tab, _ := c.table(toks[3])
+		tab, err := c.table(toks[3])
+		if err != nil {
+			return flowNext, err
+		}
 		row, err := c.row(toks[1], tab)
 		if err != nil {
 			return flowNext, err
@@ -284,13 +323,11 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 	case toks[0] == "READ":
 		return flowNext, c.read(toks)
 	case toks[0] == "SORT":
-		tab, _ := c.table(toks[1])
+		tab, err := c.table(toks[1])
+		if err != nil {
+			return flowNext, err
+		}
 		return flowNext, sortStatement(c.t, tab, toks)
-	case toks[0] == "DELETE" && len(toks) == 4 && toks[2] == "INDEX":
-		tab, _ := c.table(toks[1])
-		var err error
-		c.subrc, err = TableDelete(tab, c.integer(toks[3]))
-		return flowNext, err
 	case toks[0] == "MOVE-CORRESPONDING":
 		st, src, err := c.place(toks[1])
 		if err != nil {
@@ -367,7 +404,55 @@ func (c *refCell) table(tok string) (*Table, error) {
 	if err != nil {
 		return nil, err
 	}
-	return ref.Value().(*Table), nil
+	tab := ref.Value().(*Table)
+	return tab, TableAccess(tab)
+}
+
+// current is the innermost LOOP over the table, nil outside one.
+func (c *refCell) current(tab *Table) *Loop {
+	for _, l := range slices.Backward(c.loops) {
+		if l.table == tab {
+			return l
+		}
+	}
+	return nil
+}
+
+// key is the number of the key behind USING KEY in toks, 0 without it.
+func (c *refCell) key(toks []string, tab *Table) int {
+	if i := indexOf(toks, "USING"); i >= 0 {
+		return keyNumber(c.t, tab, toks[i+2], c.current(tab))
+	}
+	return 0
+}
+
+// lines is the rows of a line_spec for tab: wa, INITIAL LINE, or LINES OF jtab [FROM n] [TO n] [STEP n] [USING KEY key],
+// and whether it is a block.
+func (c *refCell) lines(spec []string, tab *Table) ([]any, bool, error) {
+	switch spec[0] {
+	case "INITIAL":
+		return []any{Initial(tab.typ.Row)}, false, nil
+	case "LINES":
+		src, err := c.table(spec[2])
+		if err != nil {
+			return nil, true, err
+		}
+		var iv Interval
+		for i := 3; i+1 < len(spec); i++ {
+			switch spec[i] {
+			case "FROM":
+				iv.From, iv.HasFrom = c.integer(spec[i+1]), true
+			case "TO":
+				iv.To, iv.HasTo = c.integer(spec[i+1]), true
+			case "STEP":
+				iv.Step, iv.HasStep = c.integer(spec[i+1]), true
+			}
+		}
+		rows, err := TableBlockBy(TableTypeOf(src.typ), src, c.key(spec, src), iv, tab.typ.Row)
+		return rows, true, err
+	}
+	row, err := c.row(spec[0], tab)
+	return []any{row}, false, err
 }
 
 // single is an operand of one token, or lines( x ) and REF #( x ) of three, with its type: a literal, an integer, a
@@ -378,6 +463,8 @@ func (c *refCell) single(toks []string) (Type, any, int, error) {
 	case strings.HasPrefix(tok, "'"):
 		lt := TypeC(max(len(tok)-2, 1))
 		return lt, cellFileValue(c.t, lt, "["+tok[1:len(tok)-1]+"]"), 1, nil
+	case strings.HasPrefix(tok, "`"):
+		return TypeString, cellFileValue(c.t, TypeString, "["+tok[1:len(tok)-1]+"]"), 1, nil
 	case tok == "lines(":
 		tab, err := c.table(toks[1])
 		if err != nil {
@@ -401,7 +488,10 @@ func (c *refCell) single(toks []string) (Type, any, int, error) {
 	if err != nil {
 		return typ, nil, 1, err
 	}
-	return typ, ref.Value(), 1, nil
+	if tab, ok := ref.Value().(*Table); ok {
+		err = TableAccess(tab)
+	}
+	return typ, ref.Value(), 1, err
 }
 
 // operand is an operand, a single one or two joined by + or *: its type and value, a calculation in the type to, or
@@ -606,7 +696,8 @@ func (c *refCell) holds(toks []string) (bool, error) {
 	return map[string]bool{"=": n == 0, "<>": n != 0, "<": n < 0}[toks[op]], nil
 }
 
-// loop is LOOP AT itab INTO dobj | ASSIGNING <fs> | REFERENCE INTO dref [WHERE …] and its body.
+// loop is LOOP AT itab INTO dobj | ASSIGNING <fs> | REFERENCE INTO dref | TRANSPORTING NO FIELDS [USING KEY key]
+// [FROM n] [TO n] [STEP n] [WHERE …] and its body.
 func (c *refCell) loop(n loopNode) error {
 	toks := n.toks
 	tab, err := c.table(toks[2])
@@ -615,29 +706,58 @@ func (c *refCell) loop(n loopNode) error {
 	}
 	row := tab.typ.Row
 	var spec LoopSpec
-	if w := indexOf(toks, "WHERE"); w >= 0 {
-		ch := &changeCell{t: c.t, tab: tab, row: row, toks: toks[w+1:]}
-		if wa := c.vars["w"]; wa != nil {
-			// w-comp as an operand, evaluated once as the loop starts
-			ch.wt, ch.wv = wa.typ, copyValue(*wa.place)
-		}
-		if spec.Where, err = ch.condition(); err != nil {
-			return err
+	var to int32
+	var hasTo bool
+	var kind, target string
+	for at := 3; at < len(toks); {
+		switch toks[at] {
+		case "USING":
+			at += 3
+		case "FROM":
+			spec.From, spec.HasFrom = c.integer(toks[at+1]), true
+			at += 2
+		case "TO":
+			to, hasTo = c.integer(toks[at+1]), true
+			at += 2
+		case "STEP":
+			spec.Step, spec.HasStep = c.integer(toks[at+1]), true
+			at += 2
+		case "INTO", "ASSIGNING":
+			kind, target = toks[at], toks[at+1]
+			at += 2
+		case "REFERENCE":
+			kind, target = toks[at], toks[at+2]
+			at += 3
+		case "TRANSPORTING":
+			kind = toks[at]
+			at += 3
+		case "WHERE":
+			ch := &changeCell{t: c.t, tab: tab, row: row, toks: toks[at+1:]}
+			if wa := c.vars["w"]; wa != nil {
+				// w-comp as an operand, evaluated once as the loop starts
+				ch.wt, ch.wv = wa.typ, copyValue(*wa.place)
+			}
+			if spec.Where, err = ch.condition(); err != nil {
+				return err
+			}
+			at = len(toks)
+		default:
+			c.t.Fatalf("LOOP addition %q", toks[at])
 		}
 	}
-	kind, target := toks[3], toks[4]
-	if kind == "REFERENCE" {
-		target = toks[5]
-	}
-	l, err := TableLoop(tab, spec)
+	l, err := TableLoopBy(tab, c.key(toks, tab), spec)
 	if err != nil {
 		return err
 	}
 	defer l.End()
-	l.HoldsRow = kind != "INTO"
+	l.HoldsRow = kind == "ASSIGNING" || kind == "REFERENCE"
+	c.loops = append(c.loops, l)
+	defer func() { c.loops = c.loops[:len(c.loops)-1] }()
+	first := !c.logged
+	c.logged = true
 	before := c.tabix
 	for {
-		ok, err := l.Next(0, false)
+		ok, err := l.Next(to, hasTo)
 		if err != nil {
 			return err
 		}
@@ -645,6 +765,7 @@ func (c *refCell) loop(n loopNode) error {
 			break
 		}
 		c.tabix = l.Tabix()
+		pass := strconv.Itoa(int(c.tabix))
 		switch kind {
 		case "INTO":
 			v := c.vars[target]
@@ -656,10 +777,15 @@ func (c *refCell) loop(n loopNode) error {
 				return err
 			}
 			*v.place = moveValue(*v.place, r)
+			pass += ":" + Notation(v.typ, r)
 		case "ASSIGNING":
 			c.fsTarget(target, row).ref = RefToRow(l.CurrentRow())
+			pass += ":" + Notation(row, l.Row())
 		case "REFERENCE":
 			*c.refTarget(target, row).place = RefToRow(l.CurrentRow())
+		}
+		if first {
+			c.passes = append(c.passes, pass)
 		}
 		f, err := c.run(n.body)
 		if err != nil {
@@ -673,8 +799,9 @@ func (c *refCell) loop(n loopNode) error {
 	return nil
 }
 
-// read is READ TABLE itab INDEX n | WITH KEY c = v | WITH TABLE KEY c = v, and INTO DATA(wa), ASSIGNING <fs> [ELSE
-// UNASSIGN] or REFERENCE INTO dref, in either order.
+// read is READ TABLE itab INDEX n [USING KEY key] | FROM wa [USING KEY key] | WITH [TABLE] KEY [key COMPONENTS]
+// c1 = v1 …, and INTO wa or DATA(wa), ASSIGNING <fs> [ELSE UNASSIGN], REFERENCE INTO dref or TRANSPORTING NO FIELDS, in
+// either order.
 func (c *refCell) read(toks []string) error {
 	tab, err := c.table(toks[2])
 	if err != nil {
@@ -682,24 +809,41 @@ func (c *refCell) read(toks []string) error {
 	}
 	row := tab.typ.Row
 	var res ReadResult
-	switch at := indexOf(toks, "KEY"); {
+	switch with := indexOf(toks, "WITH"); {
 	case indexOf(toks, "INDEX") >= 0:
-		res = TableFindIndex(tab, c.integer(toks[indexOf(toks, "INDEX")+1]))
+		res = TableFindIndexBy(tab, c.key(toks, tab), c.integer(toks[indexOf(toks, "INDEX")+1]))
+	case with < 0:
+		wa, err := c.row(toks[indexOf(toks, "FROM")+1], tab)
+		if err != nil {
+			return err
+		}
+		res = TableFindFromBy(tab, c.key(toks, tab), wa)
 	default:
-		path := KeyPaths(row, toks[at+1])[0]
-		ct, _ := keyPart(row, Initial(row), path)
-		lt, lv, _, err := c.single(toks[at+3:])
-		if err != nil {
-			return err
+		at, key := indexOf(toks, "KEY")+1, 0
+		if toks[at+1] != "=" {
+			key = keyNumber(c.t, tab, toks[at], c.current(tab))
+			at += 2 // key COMPONENTS
 		}
-		v, err := TableOperandStore(tab, lt, lv, ct)
-		if err != nil {
-			return err
+		var cs []FreeComponent
+		var values []any
+		for ; at+2 < len(toks) && toks[at+1] == "="; at += 3 {
+			path := KeyPaths(row, toks[at])[0]
+			ct, _ := keyPart(row, Initial(row), path)
+			lt, lv, _, err := c.single(toks[at+2 : at+3])
+			if err != nil {
+				return err
+			}
+			v, err := TableOperandStore(tab, lt, lv, ct)
+			if err != nil {
+				return err
+			}
+			cs, values = append(cs, FreeComponent{Path: path}), append(values, v)
 		}
-		if toks[at-1] == "TABLE" {
-			res = TableFindKey(tab, []any{v})
+		if toks[with+1] == "TABLE" {
+			keyed, _ := keyValues(tab.typ.KeyByNumber(key), cs, values)
+			res = TableFindKeyBy(tab, key, keyed)
 		} else {
-			res = TableFindFree(tab, []FreeComponent{{Path: path}}, []any{v}, false)
+			res = TableFindFreeBy(tab, key, cs, values)
 		}
 	}
 	c.subrc, c.tabix = res.Subrc, res.Tabix
@@ -733,11 +877,23 @@ func (c *refCell) read(toks []string) error {
 	return nil
 }
 
-// change is MODIFY and DELETE by the runner of itab_change.tsv, sy-tabix put in as a number and a field symbol as the
-// work area put in as w.
+// change is MODIFY and DELETE by the runner of itab_change.tsv, sy-tabix put in as a number, the table put in as t and a
+// field symbol as the work area as w.
 func (c *refCell) change(toks []string) error {
-	tab, _ := c.table("t")
-	ch := &changeCell{t: c.t, tab: tab, row: tab.typ.Row}
+	at := 1
+	switch toks[1] {
+	case "TABLE":
+		at = 2
+	case "ADJACENT":
+		at = 4
+	}
+	tab, err := c.table(toks[at])
+	if err != nil {
+		return err
+	}
+	toks = slices.Clone(toks)
+	toks[at] = "t"
+	ch := &changeCell{t: c.t, tab: tab, row: tab.typ.Row, loop: c.current(tab)}
 	if w := c.vars["w"]; w != nil {
 		ch.wt, ch.wv = w.typ, *w.place
 	}
@@ -754,7 +910,6 @@ func (c *refCell) change(toks []string) error {
 		}
 		ch.toks = append(ch.toks, tok)
 	}
-	var err error
 	c.subrc, err = ch.run()
 	return err
 }

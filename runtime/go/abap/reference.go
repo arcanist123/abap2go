@@ -9,7 +9,6 @@ package abap
 import (
 	byteorder "encoding/binary"
 	"fmt"
-	"slices"
 	"unsafe"
 )
 
@@ -29,7 +28,9 @@ type DataRef struct {
 func RefType(t Type) Type { return Type{Kind: KindRef, Ref: &t} }
 
 // RefToVariable points at a variable held as any, a constant where constant is set.
-func RefToVariable(place *any, constant bool) DataRef { return DataRef{place: place, constant: constant} }
+func RefToVariable(place *any, constant bool) DataRef {
+	return DataRef{place: place, constant: constant}
+}
 
 // RefToRow points at a row of a table.
 func RefToRow(r *Row) DataRef { return DataRef{place: &r.Value, row: r} }
@@ -125,7 +126,7 @@ var (
 	errFieldSymbolNotAssigned = &RuntimeError{Name: "GETWA_NOT_ASSIGNED", Text: "a field symbol that points at no data object is used"}
 	errNullReference          = &RuntimeError{Name: "DATREF_NOT_ASSIGNED", Text: "the initial reference is dereferenced"}
 	errReferenceFreed         = &RuntimeError{Name: "SYSTEM_DATA_ALREADY_FREE", Text: "a reference to a deleted row is dereferenced or compared"}
-	errReadOnly               = &RuntimeError{Name: "MOVE_TO_LIT_NOTALLOWED_NODATA", Text: "a write into a literal, a constant or the primary key of a sorted or hashed table"}
+	errReadOnly               = &RuntimeError{Name: "MOVE_TO_LIT_NOTALLOWED_NODATA", Text: "a write into a literal, a constant or a table key that is read only"}
 )
 
 // Assigned is the check of a field symbol used as an operand: GETWA_NOT_ASSIGNED where it is not assigned, also where
@@ -150,18 +151,22 @@ func (r DataRef) Deref() error {
 }
 
 // Writable is the check of a write through r, which is bound: MOVE_TO_LIT_NOTALLOWED_NODATA where r points at a
-// literal or a constant, or into the primary key of a sorted or hashed table: a key component, a component of one or a
-// structure holding one, the whole row, or anything of a table_line key.
+// literal or a constant, into the primary key of a sorted or hashed table, or into a secondary key that a LOOP over the
+// table runs by: a key component, a component of one or a structure holding one, the whole row, or anything of a
+// table_line key.
 func (r DataRef) Writable() error {
 	if r.constant {
 		return errReadOnly
 	}
-	if r.row == nil || r.row.table.typ.Kind == KindStandard {
+	if r.row == nil {
 		return nil
 	}
-	for _, key := range r.row.table.typ.Primary.Components {
-		n := min(len(key), len(r.path))
-		if slices.Equal(key[:n], r.path[:n]) {
+	tt := r.row.table.typ
+	if tt.Kind != KindStandard && tt.Primary.touches(r.path) {
+		return errReadOnly
+	}
+	for i, k := range tt.Secondary {
+		if r.row.table.inUse(i) && k.touches(r.path) {
 			return errReadOnly
 		}
 	}
@@ -169,12 +174,14 @@ func (r DataRef) Writable() error {
 }
 
 // Store writes v, a value of the type r points at, into its place, which keeps its storage: a structure or a table is
-// moved into, an elementary value replaced. r is bound; the error is that of Writable.
+// moved into, an elementary value replaced; the secondary keys it reaches are marked stale. r is bound; the error is
+// that of Writable.
 func (r DataRef) Store(v any) error {
 	if err := r.Writable(); err != nil {
 		return err
 	}
 	*r.place = moveValue(*r.place, v)
+	r.written()
 	return nil
 }
 

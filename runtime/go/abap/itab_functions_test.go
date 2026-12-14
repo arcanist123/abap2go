@@ -108,7 +108,7 @@ func (c *functionCell) number() (int32, error) {
 	case tok == "line_index(":
 		c.i++
 		res, err := c.rowSpec(false)
-		return LineIndex(c.tab, res), err
+		return LineIndex(res), err
 	case intLiteral.MatchString(tok):
 		c.i++
 		n, _ := strconv.Atoi(tok)

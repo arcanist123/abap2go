@@ -337,7 +337,7 @@ func (c *loopCell) insert(toks []string, subrc *int32) error {
 	var err error
 	switch rest := toks[into+1:]; {
 	case rest[0] == "TABLE":
-		*subrc = TableInsert(c.tt, c.tab, rows[0])
+		*subrc, err = TableInsert(c.tt, c.tab, rows[0])
 	case len(rest) == 1:
 		*subrc, err = TableInsertCurrent(c.tab, c.current(), rows, block)
 	default:

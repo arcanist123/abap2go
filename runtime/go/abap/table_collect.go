@@ -9,7 +9,7 @@ import "slices"
 // row of the same primary key, the first one in the order of the table (the only one of a unique key), the components
 // that are not part of the key are added to that row's, one after the other in the order of the row type; otherwise a
 // copy of row goes in as INSERT … INTO TABLE puts it: behind the last row of a standard or a hashed table, where its
-// key belongs in a sorted one. A standard table with an empty key adds the row to its first row.
+// key belongs in a sorted one, a duplicate of a unique secondary key ending the program with ITAB_DUPLICATE_KEY. A standard table with an empty key adds the row to its first row.
 //
 // It returns sy-tabix: the line number of the row taken or added to, 0 for a hashed table; sy-subrc is always 0. A sum
 // beyond its component's type raises CX_SY_ARITHMETIC_OVERFLOW and stops there: the components before it keep their
@@ -21,24 +21,41 @@ func TableCollect(t *Table, row any) (int32, error) {
 	case KindStandard:
 		at = slices.IndexFunc(t.rows, func(r *Row) bool { return compareRows(tt.Row, tt.Primary, r.Value, row) == 0 })
 		if at < 0 {
-			t.insertRow(len(t.rows), copyValue(row))
-			return int32(len(t.rows)), nil
+			err := t.put(len(t.rows), copyValue(row), true)
+			return int32(len(t.rows)), err
 		}
 	case KindSorted:
 		at = lowerBound(tt, t, row)
 		if at == len(t.rows) || compareRows(tt.Row, tt.Primary, t.rows[at].Value, row) != 0 {
-			t.insertRow(at, copyValue(row))
-			return int32(at + 1), nil
+			return int32(at + 1), t.put(at, copyValue(row), true)
 		}
 	case KindHashed:
 		r, ok := t.hash[encodeKey(tt.Row, tt.Primary, row)]
 		if !ok {
-			t.insertRow(len(t.rows), copyValue(row))
-			return 0, nil
+			return 0, t.put(len(t.rows), copyValue(row), true)
 		}
-		return 0, collectInto(tt, r, row)
+		return 0, collectRow(t, r, row)
 	}
-	return int32(at + 1), collectInto(tt, t.rows[at], row)
+	return int32(at + 1), collectRow(t, t.rows[at], row)
+}
+
+// collectRow is collectInto of the row r of t: the secondary keys follow, and a unique one that gets a duplicate ends
+// the program with ITAB_DUPLICATE_KEY.
+func collectRow(t *Table, r *Row, w any) error {
+	if len(t.secondary) == 0 {
+		return collectInto(t.typ, r, w)
+	}
+	before := copyValue(r.Value)
+	err := collectInto(t.typ, r, w)
+	for i, k := range t.typ.Secondary {
+		if compareRows(t.typ.Row, k, before, r.Value) != 0 {
+			t.markStale(i)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	return TableAccess(t)
 }
 
 // collectInto adds the components of w that are not part of the primary key to those of r, in the order of the row

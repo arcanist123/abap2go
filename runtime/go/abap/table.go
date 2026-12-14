@@ -49,8 +49,7 @@ const PrimaryKeyName = "primary_key"
 // maxSecondaryKeys is the most secondary keys a table type has.
 const maxSecondaryKeys = 15
 
-// Key is a table key: its name (PrimaryKeyName for the primary key) and, for the primary key, its alias, if any; its
-// access; whether it is unique; and its components in the order of the key definition, each a path of component
+// Key is a table key: its name (PrimaryKeyName for the primary key) and its alias, if any; its access; whether it is unique; and its components in the order of the key definition, each a path of component
 // positions from the row (s-a-b is the position of a in the row and of b in a). table_line is the one component with
 // the empty path; the empty key has no component.
 type Key struct {
@@ -93,6 +92,9 @@ type Table struct {
 	secondary []*secondaryIndex
 	next      int64
 	loops     []*Loop
+	// converted: the result of a conversion (convertTable), which nothing but the move it was made for reads. The move
+	// takes the insertion numbers over, so that both are one block.
+	converted bool
 }
 
 // secondaryIndex is the index of a secondary key: for a sorted key the rows in the order of the key, rows of an equal
@@ -106,12 +108,14 @@ type secondaryIndex struct {
 
 // Loop is a LOOP running over a table: the position of its current row in the order of the table, from 1, 0 before
 // the first; the number of passes so far; whether it holds the current row itself (ASSIGNING, REFERENCE INTO), so
-// that replacing the whole table ends the program; and what TableLoop gave it to select the rows.
+// that replacing the whole table ends the program; the key in whose order it runs, 0 for the primary one, so that
+// Current is a position in the order of that key; and what TableLoop gave it to select the rows.
 type Loop struct {
 	Current  int
 	Passes   int
 	HoldsRow bool
 	table    *Table
+	key      int
 	step     int
 	from     int
 	hasFrom  bool
@@ -249,7 +253,8 @@ func (t *Table) Values() []any {
 
 // insertRow puts a new row holding v, which the table then owns, at position at (0 to Len()) of the order of the
 // table, and keeps every index in step: the hash index of a hashed table and each unique secondary key directly, a
-// non-unique secondary key marked stale. Positions of LOOPs at or behind it move on by one.
+// non-unique secondary key marked stale. Positions of LOOPs at or behind it, in the order each runs in, move on by one.
+// The caller has made sure that no unique key gets a duplicate.
 func (t *Table) insertRow(at int, v any) *Row {
 	r := &Row{Value: v, number: t.next, table: t}
 	t.next++
@@ -270,7 +275,11 @@ func (t *Table) insertRow(at int, v any) *Row {
 		}
 	}
 	for _, l := range t.loops {
-		if at < l.Current {
+		place := at
+		if l.key != 0 {
+			place = slices.Index(t.keyRows(l.key), r)
+		}
+		if place < l.Current {
 			l.Current++
 		}
 	}
@@ -283,6 +292,14 @@ func (t *Table) insertRow(at int, v any) *Row {
 // one in front.
 func (t *Table) removeRow(at int) {
 	r := t.rows[at]
+	// where the row is in the order each LOOP runs in, as long as the indexes hold it
+	places := make([]int, len(t.loops))
+	for i, l := range t.loops {
+		places[i] = at
+		if l.key != 0 {
+			places[i] = slices.Index(t.keyRows(l.key), r)
+		}
+	}
 	t.rows = slices.Delete(t.rows, at, at+1)
 	r.table = nil
 	if t.hash != nil {
@@ -300,8 +317,8 @@ func (t *Table) removeRow(at int) {
 			ix.sorted = slices.DeleteFunc(ix.sorted, func(x *Row) bool { return x == r })
 		}
 	}
-	for _, l := range t.loops {
-		if at < l.Current-1 || at == l.Current-1 && l.step >= 0 {
+	for i, l := range t.loops {
+		if places[i] < l.Current-1 || places[i] == l.Current-1 && l.step >= 0 {
 			l.Current--
 		}
 	}
@@ -385,14 +402,15 @@ func CopyTable(v *Table) *Table {
 }
 
 // errTableFreeInLoop ends the program where a table is replaced as a whole while a LOOP that holds its current row
-// (ASSIGNING, REFERENCE INTO) runs over it. A LOOP … INTO or TRANSPORTING NO FIELDS goes on from the position of its
+// (ASSIGNING, REFERENCE INTO), or one by a secondary key, runs over it. Another LOOP … INTO or TRANSPORTING NO FIELDS goes on from the position of its
 // current row in the rows the table holds then.
 var errTableFreeInLoop = &RuntimeError{Name: "TABLE_FREE_IN_LOOP", Text: "a table was replaced inside a LOOP over it"}
 
-// freeInLoop is the runtime error of replacing t as a whole, nil where no LOOP over it holds its current row.
+// freeInLoop is the runtime error of replacing t as a whole, nil where no LOOP over it holds its current row or runs by
+// a secondary key.
 func (t *Table) freeInLoop() error {
 	for _, l := range t.loops {
-		if l.HoldsRow {
+		if l.HoldsRow || l.key != 0 {
 			return errTableFreeInLoop
 		}
 	}
@@ -402,7 +420,8 @@ func (t *Table) freeInLoop() error {
 // MoveTable is a move of src into dst, compatible tables: dst keeps its storage and takes copies of the rows of src,
 // in their order; its rows before are deleted. A move of a table into itself changes nothing. It returns the runtime
 // error where a LOOP that holds its current row runs over dst; a LOOP … INTO keeps its position, and goes on with the
-// row behind it in the new rows.
+// row behind it in the new rows. Rows that give a unique secondary key of dst, which the type of src does not have, a
+// duplicate end the program with ITAB_DUPLICATE_KEY.
 func MoveTable(dst, src *Table) error {
 	if dst == src {
 		return nil
@@ -413,8 +432,17 @@ func MoveTable(dst, src *Table) error {
 	loops := dst.loops
 	dst.loops = nil
 	dst.removeAll()
+	first := dst.next
 	for _, r := range src.rows {
-		dst.insertRow(len(dst.rows), copyValue(r.Value))
+		if src.converted {
+			dst.next = first + r.number
+		}
+		if err := dst.put(len(dst.rows), copyValue(r.Value), true); err != nil {
+			return err
+		}
+	}
+	if src.converted {
+		dst.next = first + src.next
 	}
 	dst.loops = loops
 	return nil
@@ -451,27 +479,24 @@ func TableAppend(t *Table, row any) {
 
 // TableInsert is INSERT row INTO TABLE t, t of type typ: a copy of row as the last row of a standard table, whatever its
 // key; in a sorted table where its key belongs, in front of the rows with the same key; at the end of the order of a
-// hashed table. With a unique key and a row of the same key in t nothing is inserted. It returns sy-subrc: 4 where
-// nothing was inserted, 0 otherwise.
-func TableInsert(typ Type, t *Table, row any) int32 {
+// hashed table. With a unique primary key and a row of the same key in t nothing is inserted. It returns sy-subrc: 4
+// where nothing was inserted, 0 otherwise. A row that the primary key lets in but that would give a unique secondary
+// key a duplicate raises CX_SY_ITAB_DUPLICATE_KEY and is not inserted.
+func TableInsert(typ Type, t *Table, row any) (int32, error) {
 	tt := typ.Table
+	at := len(t.rows)
 	switch tt.Kind {
-	case KindStandard:
-		t.insertRow(len(t.rows), copyValue(row))
-		return 0
 	case KindHashed:
 		if _, ok := t.hash[encodeKey(tt.Row, tt.Primary, row)]; ok {
-			return 4
+			return 4, nil
 		}
-		t.insertRow(len(t.rows), copyValue(row))
-		return 0
+	case KindSorted:
+		at = lowerBound(tt, t, row)
+		if tt.Primary.Unique && at < len(t.rows) && compareRows(tt.Row, tt.Primary, t.rows[at].Value, row) == 0 {
+			return 4, nil
+		}
 	}
-	at := lowerBound(tt, t, row)
-	if tt.Primary.Unique && at < len(t.rows) && compareRows(tt.Row, tt.Primary, t.rows[at].Value, row) == 0 {
-		return 4
-	}
-	t.insertRow(at, copyValue(row))
-	return 0
+	return 0, t.put(at, copyValue(row), false)
 }
 
 // TableReadIndex is READ TABLE t INDEX n: a copy of row n and sy-subrc 0, or nil and 4 where there is no row n.
@@ -527,14 +552,18 @@ func moveValue(dst, src any) any {
 
 // TableDelete is DELETE t INDEX n: row n removed, the rows behind it moving up by one. It returns sy-subrc, 4 where n is
 // beyond the last row and nothing changes, or the runtime error for an n of 0 or less.
-func TableDelete(t *Table, n int32) (int32, error) {
+func TableDelete(t *Table, n int32) (int32, error) { return TableDeleteBy(t, 0, n) }
+
+// TableDeleteBy is DELETE t INDEX n USING KEY key: the row with the line number n in the index of the key is deleted.
+func TableDeleteBy(t *Table, key int, n int32) (int32, error) {
 	if n < 1 {
 		return 0, errInvalidIndex
 	}
-	if int64(n) > int64(len(t.rows)) {
+	rows := t.keyRows(key)
+	if int64(n) > int64(len(rows)) {
 		return 4, nil
 	}
-	t.removeRow(int(n - 1))
+	t.removeRow(t.position(rows[n-1]))
 	return 0, nil
 }
 
@@ -894,10 +923,13 @@ func checkTableType(t Type) error {
 		names[p.Alias] = true
 	}
 	for _, k := range tt.Secondary {
-		if k.Name == "" || names[k.Name] || k.Alias != "" {
-			return fmt.Errorf("a secondary key named %q twice, empty or with an alias", k.Name)
+		if k.Name == "" || names[k.Name] || k.Alias == k.Name || names[k.Alias] {
+			return fmt.Errorf("a secondary key named %q or its alias %q twice, or without a name", k.Name, k.Alias)
 		}
 		names[k.Name] = true
+		if k.Alias != "" {
+			names[k.Alias] = true
+		}
 		if k.Access != AccessSorted && k.Access != AccessHashed || k.Access == AccessHashed && !k.Unique {
 			return fmt.Errorf("the secondary key %s: neither sorted nor a unique hashed key", k.Name)
 		}

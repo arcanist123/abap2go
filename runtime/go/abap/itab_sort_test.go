@@ -28,7 +28,7 @@ func TestItabSortTable(t *testing.T) {
 				lt, lv := TypeI, cellFileValue(t, TypeI, toks[1])
 				var row any
 				if row, err = TableRowFrom(lt, lv, tt.Table.Row); err == nil {
-					subrc = TableInsert(tt, tab, row)
+					subrc, err = TableInsert(tt, tab, row)
 				}
 			case "DELETE":
 				c := &changeCell{t: t, tab: tab, row: tt.Table.Row, toks: toks}

@@ -183,6 +183,9 @@ func TestCheckValue(t *testing.T) {
 		{badTable(func(tt *TableType) { tt.Secondary = []Key{{Name: "s", Access: AccessHashed, Components: [][]int{{0}}}} }), nil, false},
 		{badTable(func(tt *TableType) { tt.Secondary = []Key{{Name: "s", Access: AccessSorted}} }), nil, false},
 		{badTable(func(tt *TableType) {
+			tt.Secondary = []Key{{Name: "s", Alias: "s", Access: AccessSorted, Components: [][]int{{0}}}}
+		}), nil, false},
+		{badTable(func(tt *TableType) {
 			tt.Secondary = []Key{{Name: PrimaryKeyName, Access: AccessSorted, Components: [][]int{{0}}}}
 		}), nil, false},
 		{badTable(func(tt *TableType) { tt.Secondary = []Key{{Name: "s", Access: AccessNone, Components: [][]int{{0}}}} }), nil, false},
@@ -332,6 +335,22 @@ func TestSecondaryIndexes(t *testing.T) {
 		t.Fatalf("CLEAR: %v", err)
 	}
 	checkValue(t, secondaryS, tab)
+}
+
+// A secondary key is found by its name and by its alias.
+func TestKeyNumber(t *testing.T) {
+	tt := *StandardTable(cellS).Table
+	k := SecondaryKey(cellS, "s", AccessSorted, false, "k")
+	k.Alias = "other"
+	tt.Primary.Alias, tt.Secondary = "first", []Key{k}
+	if err := CheckType(TableTypeOf(&tt)); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]int{"primary_key": 0, "first": 0, "s": 1, "other": 1, "k": -1, "": -1} {
+		if got := tt.KeyNumber(name); got != want {
+			t.Errorf("%q: %d, want %d", name, got, want)
+		}
+	}
 }
 
 // A hashed table keeps the order of insertion; a row inserted after a DELETE goes to the end.

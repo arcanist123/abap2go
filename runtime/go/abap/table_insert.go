@@ -2,8 +2,9 @@ package abap
 
 // APPEND and INSERT on the generic path (docs/spec/table_statements.md): a single row or a block of rows, put into a
 // table at its end, by its primary key or at a line number. The rows come in as values of the row type: TableRowFrom
-// gives the row of a work area, TableBlock the rows of LINES OF. Secondary keys are kept in step by insertRow; what
-// their unique ones do to a duplicate comes with them (step 7 of milestone 2).
+// gives the row of a work area, TableBlock the rows of LINES OF. Secondary keys are kept in step by insertRow. A row that
+// the primary key lets in but that would give a unique secondary one a duplicate is not inserted (put): a single row
+// raises CX_SY_ITAB_DUPLICATE_KEY, a block ends the program with ITAB_DUPLICATE_KEY.
 
 import "slices"
 
@@ -33,7 +34,7 @@ func TableRowFrom(src Type, v any, row Type) (any, error) {
 
 // Interval is FROM idx1 TO idx2 STEP n of LINES OF; Has tells which of them are given.
 type Interval struct {
-	From, To, Step       int32
+	From, To, Step          int32
 	HasFrom, HasTo, HasStep bool
 }
 
@@ -42,13 +43,20 @@ type Interval struct {
 // anywhere. An idx1 or idx2 of 0 or less ends the program with TABLE_INVALID_INDEX, an n of 0 or less with
 // ITAB_ILLEGAL_STEP_SIZE, a row that does not convert with the runtime error of the conversion.
 func TableBlock(src Type, j *Table, iv Interval, row Type) ([]any, error) {
+	return TableBlockBy(src, j, 0, iv, row)
+}
+
+// TableBlockBy is LINES OF jtab … USING KEY key: the rows of jtab in the order of that key, idx1 and idx2 line numbers
+// in its index.
+func TableBlockBy(src Type, j *Table, key int, iv Interval, row Type) ([]any, error) {
 	if iv.HasFrom && iv.From < 1 || iv.HasTo && iv.To < 1 {
 		return nil, errInvalidIndex
 	}
 	if iv.HasStep && iv.Step < 1 {
 		return nil, errIllegalStep
 	}
-	from, to, step := 1, j.Len(), 1
+	lines := j.keyRows(key)
+	from, to, step := 1, len(lines), 1
 	if iv.HasFrom {
 		from = int(iv.From)
 	}
@@ -60,7 +68,7 @@ func TableBlock(src Type, j *Table, iv Interval, row Type) ([]any, error) {
 	}
 	var rows []any
 	for i := from; i <= to; i += step {
-		r, err := TableRowFrom(src.Table.Row, j.rows[i-1].Value, row)
+		r, err := TableRowFrom(src.Table.Row, lines[i-1].Value, row)
 		if err != nil {
 			return nil, err
 		}
@@ -92,7 +100,9 @@ func TableAppendRows(t *Table, rows []any, block bool) (int32, error) {
 		}
 	}
 	for _, r := range rows {
-		t.insertRow(len(t.rows), r)
+		if err := t.put(len(t.rows), r, block); err != nil {
+			return int32(len(t.rows)), err
+		}
 	}
 	return int32(len(t.rows)), nil
 }
@@ -116,13 +126,14 @@ func sortedNeighbours(tt *TableType, a, b any, block bool) error {
 
 // TableAppendSortedBy is APPEND row TO t SORTED BY comp, for a standard table t of a structured row type, comp the
 // path of the component: from the last row back, row goes behind the first row whose comp is not smaller than its
-// own, in front of the first row where there is none; then, where t held INITIAL SIZE rows or more before, the last
-// row is deleted. With an INITIAL SIZE of 0 nothing happens. It returns sy-subrc, always 0, and sy-tabix, the line
-// number of the new row, 0 where it is not in the table.
-func TableAppendSortedBy(t *Table, row any, comp []int) (int32, int32) {
+// own, in front of the first row where there is none. Where t held INITIAL SIZE rows or more before, its last row is
+// deleted, before the duplicates of a unique secondary key are looked for, and a row that would be the last is not
+// taken. With an INITIAL SIZE of 0 nothing happens. It returns sy-subrc, always 0, and sy-tabix, the line number of the
+// new row, 0 where it is not in the table.
+func TableAppendSortedBy(t *Table, row any, comp []int) (int32, int32, error) {
 	size := t.typ.InitialSize
 	if size == 0 {
-		return 0, 0
+		return 0, 0, nil
 	}
 	ct, v := keyPart(t.typ.Row, row, comp)
 	at := 0
@@ -132,16 +143,16 @@ func TableAppendSortedBy(t *Table, row any, comp []int) (int32, int32) {
 			break
 		}
 	}
-	before := len(t.rows)
-	t.insertRow(at, row)
-	tabix := int32(at + 1)
-	if before >= size {
-		if at == before {
-			tabix = 0
+	if n := len(t.rows); n >= size {
+		if at == n {
+			return 0, 0, nil
 		}
-		t.removeRow(len(t.rows) - 1)
+		t.removeRow(n - 1)
 	}
-	return 0, tabix
+	if err := t.put(at, row, false); err != nil {
+		return 0, 0, err
+	}
+	return 0, int32(at + 1), nil
 }
 
 // TableInsertRows is INSERT LINES OF … INTO TABLE t: rows, values of the row type that t then owns, put in as a block
@@ -183,7 +194,9 @@ func TableInsertIndex(t *Table, rows []any, n int32, block bool) (int32, error) 
 		}
 	}
 	for k, r := range rows {
-		t.insertRow(at+k, r)
+		if err := t.put(at+k, r, block); err != nil {
+			return 0, err
+		}
 	}
 	return 0, nil
 }
