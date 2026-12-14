@@ -77,8 +77,8 @@ for (const [name, body] of outOfBounds) {
   });
 }
 
-// What ABAP rejects as a syntax error is refused at build time by abaplint. Static bounds outside an n, d or t field
-// are reported by layer 2, see test/check/substring.test.ts.
+// What ABAP rejects as a syntax error is refused at build time by abaplint. For static bounds
+// outside an n, d or t field see also test/check/substring.test.ts.
 const refusals: [string, string, RegExp][] = [
   ["a static offset at the end of a flat field", "r = c5+5.", /syntax check/],
   ["a static offset beyond a flat field", "r = c5+6.", /syntax check/],

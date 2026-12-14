@@ -123,7 +123,7 @@ for (const text of numeric) {
 }
 
 const parentheses = (name: string) =>
-  `Parentheses around the argument of "${name}" are only allowed in a calculation [argument_parentheses]`;
+  `Parentheses around the argument of "${name}" are only allowed in a calculation [check_syntax]`;
 
 const inParentheses = ["abs( ( i ) ) = 1", "i = abs( ( i ) )", "abs( ( ( i ) ) ) = 1", "abs( ( 1 ) ) = 1",
   "abs( ( -1 ) ) = 1", "abs( ( sy-index ) ) = 1", "abs( ( c+1(2) ) ) = 1", "abs( ( ref->* ) ) = 1",

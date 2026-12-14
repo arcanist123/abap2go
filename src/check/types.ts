@@ -129,3 +129,27 @@ export function namedType(name: string, node: ExpressionNode, input: CheckInput)
   const scope = input.spaghetti.lookupPosition(node.getFirstToken().getStart(), input.file.getFilename());
   return scope?.findType(name)?.getType();
 }
+
+/** The offset or length as a number if it is an integer or a constant of integer value, else undefined. */
+export function staticValue(node: abaplint.Nodes.ExpressionNode, input: CheckInput): number | undefined {
+  const value = node.getChildren().filter(c => !["+", "(", ")"].includes(c.concatTokens()));
+  if (value.length !== 1) {
+    return undefined;
+  }
+  const text = value[0].concatTokens();
+  if (/^\d+$/.test(text)) {
+    return parseInt(text, 10);
+  }
+  const chain = value[0] instanceof abaplint.Nodes.ExpressionNode ? value[0].getChildren() : [];
+  if (!(value[0].get() instanceof Expressions.SimpleFieldChain2) || chain.length !== 1) {
+    return undefined;
+  }
+  const constant = findVariable(chain[0].getFirstToken(), input);
+  const meta = constant?.getMeta() ?? [];
+  const constValue = constant?.getValue();
+  if (!meta.includes(abaplint.IdentifierMeta.ReadOnly) || !meta.includes(abaplint.IdentifierMeta.Static)
+      || typeof constValue !== "string" || !/^\d+$/.test(constValue)) {
+    return undefined;
+  }
+  return parseInt(constValue, 10);
+}

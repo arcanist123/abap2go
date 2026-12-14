@@ -118,15 +118,18 @@ refuseByAbaplint("Arithmetic expression not allowed after WHEN", "b + 1", "b - 1
 refuseByAbaplint("Parentheses not allowed after WHEN", "( b )", "( ( b ) )", "( 1 )", "( lcl=>get( ) )", "( abs( b ) )",
   "( CONV i( b ) )", "2 OR ( b )", "( b ) OR 2", "1 OR ( ( b ) ) OR 3", "( abs( lcl=>get( ) ) )", "( 'a' & 'b' )",
   "( c && s )");
-refuse("String expression not allowed after WHEN", "s && `a`", "c && s && `a`", "`a` OR s && `b`");
+refuseByAbaplint("String expression not allowed after WHEN", "s && `a`", "c && s && `a`", "`a` OR s && `b`");
 refuseByAbaplint("String calculation not permitted here", "|a|", "|a{ s }|");
-refuse("Bit expression not allowed after WHEN", "x BIT-AND x", "x BIT-OR x", "x BIT-XOR x", "BIT-NOT x");
-refuse("Table expression not allowed after WHEN", "tab[ 1 ]", "rows[ 1 ]-f", "1 OR tab[ 1 ]");
+refuseByAbaplint("Bit expression not allowed after WHEN", "x BIT-AND x", "x BIT-OR x", "x BIT-XOR x", "BIT-NOT x");
+refuseByAbaplint("Table expression not allowed after WHEN", "tab[ 1 ]", "rows[ 1 ]-f", "1 OR tab[ 1 ]");
 for (const [value, name] of [["condense( s )", "condense"], ["to_upper( s )", "to_upper"],
   ["substring( val = s off = 1 )", "substring"], ["repeat( val = s occ = 2 )", "repeat"],
   ["cmax( val1 = s val2 = c )", "cmax"], ["concat_lines_of( table = stab )", "concat_lines_of"],
-  ["boolc( a = 1 )", "boolc"], ["xsdbool( a = 1 )", "xsdbool"], ["boolx( bool = a = 1 bit = 1 )", "boolx"],
-  ["bit-set( 1 )", "bit-set"]]) {
+  ["boolc( a = 1 )", "boolc"], ["xsdbool( a = 1 )", "xsdbool"]]) {
+  refuseByAbaplint(`Built-in function "${name}" not allowed after WHEN, only a numeric function`, value);
+}
+for (const [value, name] of [["boolx( bool = a = 1 bit = 1 )", "boolx"], ["bit-set( 1 )", "bit-set"],
+  ["1 OR bit-set( 1 )", "bit-set"]]) {
   refuse(`Built-in function "${name}" not allowed after WHEN, only a numeric function`, value);
 }
 for (const [value, name] of [["abs( lcl=>get( ) )", "abs"], ["abs( tab[ 1 ] )", "abs"], ["abs( CONV i( b ) )", "abs"],

@@ -6,11 +6,11 @@ abaplint#4684              EXEC SQL and AMDP, which abap2go does not compile
 abaplint#4761              checks only, ported to src/check/
 arcanist123/abaplint#1     checks only, ported to src/check/
 arcanist123/abaplint#2     checks only, ported to src/check/
-arcanist123/abaplint#3     checks only, ported to src/check/
+arcanist123/abaplint#3     released as abaplint#5125, in 2.120.146
 arcanist123/abaplint#4     checks only (string operators), not ported since 2026-11-29; contains #1 to #3
 arcanist123/abaplint#5     checks only (byte operators), not ported since 2026-11-29; contains #4
 arcanist123/abaplint#6     checks only (string operators), not ported since 2026-11-29; contains #5
-abaplint#5114              conflicts with abaplint#5100 in when.ts; back in once #5100 is merged
+arcanist123/abaplint#21    released as abaplint#5124, in 2.120.146
 abaplint#5122              checks only (string operators), ported to src/check/
 abaplint#5123              checks only (byte operators), ported to src/check/
 abaplint#5124              checks only, ported to src/check/

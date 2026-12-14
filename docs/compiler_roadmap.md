@@ -484,7 +484,7 @@ and the ABAP compiler.
    those of the row, and compiled as a Go function of a pointer to the row, an exception of it ending the program;
    `DELETE … WHERE` applies it to every row before any is deleted. 215 cells of `itab_change.tsv` run end to end, all
    passing, those with `STEP` in `DELETE` through
-   [PR #5102](https://github.com/abaplint/abaplint/pull/5102) in the patch
+   [PR #5102](https://github.com/abaplint/abaplint/pull/5102), in 2.120.146
    ([arcanist123/abaplint#123](https://github.com/arcanist123/abaplint/issues/123)); besides the 27 syntax errors, 14
    valid cells are not run: eleven ambiguous statements, which abap2go refuses
    ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)): `DELETE itab FROM idx`, the short forms `DELETE
@@ -523,8 +523,8 @@ and the ABAP compiler.
    `ReadLinear`, `ReadSorted`, `ReadHashed`), which returns the result instead of setting `sy-subrc` and `sy-tabix`:
    whether the row exists, or its line number, 0 for none and -1 for a row of a hashed table. A chain
    came with step 6. A component named dynamically, a secondary key and a table function in a condition of `WHERE`
-   are refused. `TABLE KEY` in a table expression is taken from
-   [arcanist123/abaplint#126](https://github.com/arcanist123/abaplint/pull/126) in the patch. 178 cells of
+   are refused. `TABLE KEY` in a table expression parses since
+   [#5111](https://github.com/abaplint/abaplint/pull/5111), in 2.120.146. 178 cells of
    `itab_functions.tsv` run end to end, all passing; besides the 22 syntax errors, the three with `VALUE` are not run
    (step 9).
    Slots for rows deleted one by one in a loop (2026-12-13, the rule of [spec/storage.md](spec/storage.md), "The
@@ -548,7 +548,7 @@ and the ABAP compiler.
    keys, and what field symbols and references point at after every change of the table, inside a `LOOP` too), run on
    the generic path (`DataRef`): all 185 that are no syntax error pass. `ELSE UNASSIGN` behind `ASSIGNING` and
    `REFERENCE INTO` in `COLLECT` and `MODIFY` are taken from
-   [abaplint/abaplint#5106](https://github.com/abaplint/abaplint/pull/5106) in the patch. Compiling them comes next.
+   [abaplint/abaplint#5106](https://github.com/abaplint/abaplint/pull/5106), in 2.120.146. Compiling them comes next.
    Field symbols compiled (2026-12-13): `FIELD-SYMBOLS` and `FIELD-SYMBOL( )`, the static `ASSIGN` of a variable, a
    component, a structure, a table, a literal, a constant and a field symbol or a component of one, `UNASSIGN`, `IS
    [NOT] ASSIGNED`, and reads and writes through them, as `abap.RefOf` with a lock for literals and constants; then
@@ -585,7 +585,7 @@ and the ABAP compiler.
    (the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key`, reads and writes of rows,
    components and subfields, chains, `ASSIGN`, `VALUE` and `REF` with `OPTIONAL` and `DEFAULT`), run on the generic
    path (`runtime/go/abap/table_expression.go`): all 251 that are no syntax error pass. `REF #( itab[ … ] DEFAULT dref )`
-   parses with [#5119](https://github.com/abaplint/abaplint/pull/5119) in the patch.
+   parses with [#5119](https://github.com/abaplint/abaplint/pull/5119), in 2.120.146.
    Reads compiled (2026-12-14): the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key` of
    every kind of table, its components and subfields, chains through table components, tables of tables, field symbols
    and references, as operands of every statement and expression that takes a data object, whole rows and the table of

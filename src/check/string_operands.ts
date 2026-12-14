@@ -1,8 +1,7 @@
 import * as abaplint from "@abaplint/core";
 import { CheckInput, issueAt } from "./input";
 import { characterLength, isByteLike, isCharacterLike, structureLayout } from "./layout";
-import { staticValue } from "./substring";
-import { chainType, componentType, findVariable, operandType } from "./types";
+import { chainType, componentType, findVariable, operandType, staticValue } from "./types";
 
 const { Expressions, Statements, BasicTypes, Nodes } = abaplint;
 
