@@ -144,6 +144,11 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING name      TYPE string
       RETURNING VALUE(go) TYPE string.
 
+    "! The Go variable of the row name, %line<n>, that line_value has found: hit<n>.
+    CLASS-METHODS found_name
+      IMPORTING name      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
     "! The DATA statements of a list and of the lists nested in it, in order, which processing puts first: every
     "! variable exists from the start, with its start value.
     CLASS-METHODS declarations
@@ -1623,6 +1628,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDWHILE.
   ENDMETHOD.
 
+  METHOD found_name.
+    DATA number TYPE string.
+
+    number = line_name( name ).
+    number = number+4.
+    go = |hit{ number }|.
+  ENDMETHOD.
+
   METHOD line_name.
     DATA length TYPE i.
 
@@ -1703,6 +1716,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       target_line( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
     ENDIF.
     CASE statement-kind.
+      WHEN `line_value`.
+        " the subfields of the target once, for both lists
+        hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
       WHEN `list_write`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `console_write`.
@@ -2100,6 +2116,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA place TYPE string.
     DATA place_type TYPE string.
     DATA length TYPE i.
+    DATA name TYPE string.
 
     CASE statement-kind.
       WHEN `list_write`.
@@ -2136,6 +2153,28 @@ CLASS zabap2g_emit IMPLEMENTATION.
         READ TABLE ir-sources INTO moved INDEX statement-variable.
         go = line_name( moved-name ).
         line = |{ go }()|.
+        APPEND line TO lines.
+      WHEN `line_value`.
+        " VALUE and REF with OPTIONAL or DEFAULT: the row, searched once (docs/spec/table_expressions.md, "The
+        " compiled form")
+        READ TABLE ir-sources INTO moved INDEX statement-value.
+        READ TABLE ir-sources INTO source INDEX moved-base.
+        go = line_name( source-name ).
+        name = found_name( source-name ).
+        line = |if { name } := { go }(); { name } != nil \{|.
+        APPEND line TO lines.
+        block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = before ).
+        add_lines( EXPORTING more = before prefix = |\t| CHANGING lines = lines ).
+        line = `} else {`.
+        APPEND line TO lines.
+        block( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = start ).
+        add_lines( EXPORTING more = start prefix = |\t| CHANGING lines = lines ).
+        line = `}`.
+        APPEND line TO lines.
+      WHEN `line_result`.
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        go = go_name( source ).
+        line = |return &{ go }|.
         APPEND line TO lines.
       WHEN `assign`.
         " ASSIGN and UNASSIGN (docs/spec/references.md, "Field symbols")
@@ -4625,8 +4664,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
     line = `{`.
     APPEND line TO lines.
     " a table that a table expression gives is searched once
-    IF find( val = table-name sub = `%line` ) = 0.
-      IF find( val = statement-options sub = ` function assign` ) >= 0.
+    IF find( val = table-name sub = `%line` ) = 0 OR find( val = table-name sub = `%value` ) = 0.
+      IF find( val = statement-options sub = ` function optional` ) >= 0.
+        " with OPTIONAL or DEFAULT a row in front that is missing ends the search of the chain
+        name = line_name( table-name ).
+        line = |\tbefore := { name }()|.
+        APPEND line TO lines.
+        line = `	if before == nil {`.
+        APPEND line TO lines.
+        line = `		return nil`.
+        APPEND line TO lines.
+        line = `	}`.
+        APPEND line TO lines.
+        name = |{ name }()|.
+        go = replace( val = go sub = name with = `before` ).
+      ELSEIF find( val = statement-options sub = ` function assign` ) >= 0.
         " behind ASSIGN the row in front may be missing, which ends the search of the chain
         name = line_name( table-name ).
         line = |\tbefore := { name }()|.
@@ -4756,6 +4808,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |\trow, _, _ := { call }|.
         APPEND line TO lines.
         line = |\treturn abap.ExistingRow(row)|.
+        APPEND line TO lines.
+      ELSEIF find( val = statement-options sub = ` optional` ) >= 0.
+        " that of VALUE and REF with OPTIONAL or DEFAULT: the row or nil
+        line = |\trow, _, _ := { call }|.
+        APPEND line TO lines.
+        line = |\treturn row|.
         APPEND line TO lines.
       ELSEIF find( val = statement-options sub = ` assign` ) >= 0.
         " that of ASSIGN: a reference to the row, the initial one where it does not exist
@@ -5625,7 +5683,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     next = state-labels + 1.
     loop_name = |l{ next }|.
     " a table that a table expression gives is searched once, as the loop starts
-    IF find( val = table-name sub = `%line` ) = 0.
+    IF find( val = table-name sub = `%line` ) = 0 OR find( val = table-name sub = `%value` ) = 0.
       line = |{ loop_name }Table := { go }|.
       APPEND line TO before.
       go = |{ loop_name }Table|.
@@ -8352,9 +8410,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA row TYPE zabap2g_ir=>ty_source.
     DATA table_source TYPE zabap2g_ir=>ty_source.
     DATA table TYPE zabap2g_ir=>ty_table.
+    DATA entry TYPE zabap2g_ir=>ty_list.
+    DATA search TYPE zabap2g_ir=>ty_statement.
     DATA next TYPE i.
     DATA found TYPE abap_bool.
     DATA lock TYPE string VALUE `nil`.
+    DATA symbol_id TYPE i.
+    DATA temporary TYPE ty_temporary.
     DATA place TYPE string.
     DATA name TYPE string.
     DATA go TYPE string.
@@ -8372,12 +8434,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
           AND find( val = source-name sub = `->*` ) < 0.
         found = abap_true.
         symbol = source.
+        symbol_id = next.
       ENDIF.
       next = source-base.
     ENDWHILE.
     IF found = abap_false.
       RETURN.
     ENDIF.
+    " once for the statement: line_value has it in front of both of its lists
+    READ TABLE state-temporaries WITH TABLE KEY source = symbol_id TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      RETURN.
+    ENDIF.
+    temporary-source = symbol_id.
+    temporary-name = symbol_name( symbol ).
+    INSERT temporary INTO TABLE state-temporaries.
     READ TABLE ir-sources INTO row INDEX symbol-base.
     READ TABLE ir-sources INTO table_source INDEX row-base.
     READ TABLE ir-tables INTO table INDEX table_source-table.
@@ -8389,7 +8460,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF table-kind <> `standard`.
       lock = |lockT{ table_source-table }|.
     ENDIF.
-    line = |{ name } := abap.RefFound({ place }, { go }(), { lock })|.
+    go = |{ go }()|.
+    " the row that line_value has found
+    READ TABLE ir-lists INTO entry INDEX row-target.
+    READ TABLE ir-statements INTO search INDEX entry-last.
+    IF find( val = search-options sub = ` optional` ) >= 0.
+      go = found_name( row-name ).
+    ENDIF.
+    line = |{ name } := abap.RefFound({ place }, { go }, { lock })|.
     APPEND line TO lines.
     " the key of a sorted or hashed table and the initial reference end the program before the source is evaluated
     IF written-name IS NOT INITIAL AND ( table-kind <> `standard` OR find( val = written-name sub = `->*` ) > 0 ).
@@ -8602,10 +8680,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       RETURN.
     ENDIF.
-    " the row of a table expression, what its function returns, and the components of it
-    IF find( val = source-name sub = `%line` ) = 0.
+    " the row of a table expression or VALUE, what its function returns, and the components of it; the row that
+    " line_value has found
+    IF find( val = source-name sub = `%line` ) = 0 OR find( val = source-name sub = `%value` ) = 0
+        OR find( val = source-name sub = `%hit` ) = 0.
       go = line_name( source-name ).
-      go = |(*{ go }())|.
+      IF find( val = source-name sub = `%hit` ) = 0.
+        go = |(*{ go })|.
+      ELSE.
+        go = |(*{ go }())|.
+      ENDIF.
       position = find( val = source-name sub = `-` ).
       IF position > 0.
         position = position + 1.

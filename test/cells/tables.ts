@@ -1558,8 +1558,6 @@ const datasetStatements: Table = {
 /** The tables, grouped as the test files run them. */
 /** The cells of itab_expression.tsv the compiler does not compile yet, by their code, and why. */
 const NOT_COMPILED_EXPRESSIONS: [RegExp, string][] = [
-  [/VALUE \w*#?\(/, "VALUE of a table expression, which is not compiled yet (step 6 of milestone 2)"],
-  [/REF #\( t\[.* (?:OPTIONAL|DEFAULT)/, "REF with OPTIONAL or DEFAULT, which is not compiled yet (step 6 of milestone 2)"],
   [/line_(?:exists|index)\( t\[[^\]]*\](?:-t)?\[/, "a table function of a chain, which is not compiled yet (step 6 of milestone 2)"],
 ];
 
@@ -1610,7 +1608,8 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
           // v = 20 within a statement names a component in a row specification
           expressions && /^v = /.test(text.slice(at)) && !/\.\s*$/.test(text.slice(0, at)) ? name : `${name === "w2" ? "wb" : name}_${n}`)
           .replace(/<([fg])>/g, `<$1_${n}>`)
-          .replace(/\bTYPE (REF TO )?(\w+)/g, (_, ref, name) => `TYPE ${ref ?? ""}${types.abap(name)}`)).join("");
+          .replace(/\bTYPE (REF TO )?(\w+)/g, (_, ref, name) => `TYPE ${ref ?? ""}${types.abap(name)}`)
+          .replace(/\bVALUE (\w+)\(/g, (_, name) => `VALUE ${types.abap(name)}(`)).join("");
       const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
       // the field symbols and data references the code declares, in the order of their first declaration
       const declared: string[] = [];

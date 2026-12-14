@@ -187,9 +187,14 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   transporting), option compare_all for COMPARING ALL FIELDS. With the option function the statement is the
     "!   search of a table function and sets no system field: it gives whether the row exists (option exists) or its
     "!   line number (option tabix), or it is that of a table expression and gives the row (option line);
-    "!   behind ASSIGN (option assign) a reference to the row, initial where there is none, and sy-subrc and sy-tabix.
+    "!   behind ASSIGN (option assign) a reference to the row, initial where there is none, and sy-subrc and sy-tabix;
+    "!   with OPTIONAL or DEFAULT (option optional) the row or nil.
     "! - line_function: the function that searches variable, the row of a table expression, declared behind the
     "!   variables of the procedure; line_check: variable, such a row, searched for its exception only.
+    "! - line_value: VALUE or REF of a table expression with OPTIONAL or DEFAULT, assigned to variable: the list body
+    "!   where the row exists, which value names (the source %hit<n> or <%line<n>>, whose base is the row %line<n>),
+    "!   otherwise where it does not.
+    "! - line_result: variable, what the function of a source %value<n> returns, its last statement.
     "! - modify: MODIFY variable (docs/spec/table_statements.md, "MODIFY"). The row by the options: index, INDEX index,
     "!   or with current the short form, the current row of the innermost LOOP over the table;
     "!   table, the row of the primary key of the work area value, searched as READ TABLE ... FROM value; where, every

@@ -8,3 +8,6 @@ abaplint#5100
 abaplint#5102
 abaplint#5106
 abaplint#5111
+abaplint#5115
+abaplint#5116
+abaplint#5119
