@@ -1,3 +1,3 @@
 refused: the root uses ABAP that abap2go does not compile yet:
 <input>/src/zprobe.prog.abap:10:1: line_exists( ll[ 1 ][ 2 ] ): only line_exists( ) of a table expression on a table variable or a table component is compiled yet
-<input>/src/zprobe.prog.abap:12:1: line_exists( t[ (`K`) = `a` ] ): only a line number or a free key of components is compiled yet in line_exists( )
+<input>/src/zprobe.prog.abap:12:1: line_exists( t[ (`K`) = `a` ] ): in line_exists( ), only a line number or a free key of components is compiled yet

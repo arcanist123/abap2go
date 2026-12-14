@@ -120,3 +120,12 @@ func ReadBinary[R any](t Tab[R], compare func(*R) int) (*R, int32, int32) {
 	}
 	return nil, 4, lo + 1
 }
+
+// ExistingRow is the row of a table expression (docs/spec/table_expressions.md), r what its search found:
+// CX_SY_ITAB_LINE_NOT_FOUND where it found none.
+func ExistingRow[R any](r *R) *R {
+	if r == nil {
+		Raise(CxItabLineNotFound, nil)
+	}
+	return r
+}

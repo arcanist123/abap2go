@@ -586,7 +586,20 @@ and the ABAP compiler.
    components and subfields, chains, `ASSIGN`, `VALUE` and `REF` with `OPTIONAL` and `DEFAULT`), run on the generic
    path (`runtime/go/abap/table_expression.go`): all 251 that are no syntax error pass. Two of them, `REF #( itab[ … ]
    DEFAULT dref )`, need a fix in abaplint before they can compile, which does not parse `DEFAULT` there
-   ([arcanist123/abaplint#127](https://github.com/arcanist123/abaplint/issues/127)). Compiling them comes next.
+   ([arcanist123/abaplint#127](https://github.com/arcanist123/abaplint/issues/127)).
+   Reads compiled (2026-12-14): the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key` of
+   every kind of table, its components and subfields, chains through table components, tables of tables, field symbols
+   and references, as operands of every statement and expression that takes a data object, whole rows and the table of
+   `LOOP AT` and `READ TABLE` included. Each is a Go function declared once for the procedure, behind its variables,
+   which searches as `READ TABLE` does and returns a pointer to the row or raises `CX_SY_ITAB_LINE_NOT_FOUND`; it is
+   called where the operand is evaluated, so not where `AND` or `OR` have decided already
+   ([spec/table_expressions.md](spec/table_expressions.md), "The compiled form"). 139 cells run end to end, all
+   passing. Left, and refused until then:
+   - [ ] table expressions as targets, `CLEAR` and the calculation assignments included
+   - [ ] `ASSIGN itab[ … ]`, `REF #( itab[ … ] )` and `GET REFERENCE OF itab[ … ]`
+   - [ ] `VALUE #( itab[ … ] )`, and `OPTIONAL` and `DEFAULT`
+   - [ ] `line_exists( )` and `line_index( )` of a chain
+   - [ ] a method call inside the brackets, and a table expression in the `WHERE` of `MODIFY` and `DELETE`
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step
 8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,

@@ -405,6 +405,19 @@ for (const [name, source, refused] of [
     "DATA t TYPE std.", "DATA ll TYPE STANDARD TABLE OF ints WITH EMPTY KEY.",
     "IF line_exists( ll[ 1 ][ 2 ] ).", "ENDIF.", "IF line_exists( t[ (`K`) = `a` ] ).", "ENDIF.",
   ].join("\n"), true],
+  ["table expressions that are read", [
+    "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
+    "TYPES k TYPE c LENGTH 3.", "TYPES l TYPE ints.", "TYPES END OF ty_row.",
+    "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.", "TYPES hsh TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY k.",
+    "DATA t TYPE std.", "DATA h TYPE hsh.", "DATA w TYPE ty_row.", "DATA c TYPE c LENGTH 3.", "DATA x TYPE i.",
+    "w = t[ 1 ].", "c = h[ k = t[ x + 1 ]-k ]-k.", "x = t[ k = c ]-l[ 2 ] + 1.", "c = w-l[ 1 ].",
+    "IF x = 1 OR t[ 2 ] = w.", "ENDIF.", "LOOP AT t[ 1 ]-l INTO x.", "ENDLOOP.",
+  ].join("\n"), false],
+  ["table expressions not compiled yet", [
+    "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.", "DATA d TYPE REF TO i.",
+    "l[ 1 ] = 2.", "ASSIGN l[ 1 ] TO FIELD-SYMBOL(<f>).", "GET REFERENCE OF l[ 1 ] INTO d.", "d = REF #( l[ 1 ] ).",
+    "DELETE l WHERE table_line = l[ 1 ].",
+  ].join("\n"), true],
   ["table statements not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
     "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k n.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",

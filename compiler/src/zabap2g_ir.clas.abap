@@ -91,6 +91,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A table function is line_exists( itab[ ... ] ) or line_index( itab[ ... ] ) (kind table_function, value the name
     "! of the function), of type bool or i: target a list that runs each time the function is evaluated, its last
     "! statement a read with the option function (docs/spec/table_statements.md, "Table functions").
+    "! The row of a table expression itab[ ... ] that is read is a variable whose name is %line<n>
+    "! (docs/spec/table_expressions.md): base the table, target a list that searches it, its last statement a read with the options
+    "! function line. It is searched each time the source is evaluated, and raises CX_SY_ITAB_LINE_NOT_FOUND where
+    "! there is none; components of it are components of the variable.
     "! A field symbol is a variable whose name is <name> (docs/spec/references.md): it reads and writes the data object
     "! it points at, and its components and subfields are those of that data object. write: the source is written, a
     "! field symbol or a component or subfield of one as a target, which a literal, a constant or the key of a sorted
@@ -136,6 +140,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   variable, a component or a substring. Between structures of compatible types value is copied; a flat
     "!   structure of another type, a variable, and an elementary data object are moved into a flat structure, and a
     "!   flat structure into an elementary data object, by their fragment views (docs/spec/conversion.md, "Structures").
+    "!   With the option row value is a whole row of a table expression, whose conversion ends the program where it
+    "!   raises an exception.
     "! - calculate: variable = expression, by the calculation type table of docs/spec/calculation.md (IRCalculate);
     "!   variable is a variable or a substring.
     "! - if: the body of the first of the branches whose condition holds, else otherwise (IRIf in src/ir.ts).
@@ -177,7 +183,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   of kind "compare path" and "transport path" are the components of COMPARING and TRANSPORTING (option
     "!   transporting), option compare_all for COMPARING ALL FIELDS. With the option function the statement is the
     "!   search of a table function and sets no system field: it gives whether the row exists (option exists) or its
-    "!   line number (option tabix).
+    "!   line number (option tabix), or it is that of a table expression and gives the row (option line).
+    "! - line_function: the function that searches variable, the row of a table expression, declared behind the
+    "!   variables of the procedure; line_check: variable, such a row, searched for its exception only.
     "! - modify: MODIFY variable (docs/spec/table_statements.md, "MODIFY"). The row by the options: index, INDEX index,
     "!   or with current the short form, the current row of the innermost LOOP over the table;
     "!   table, the row of the primary key of the work area value, searched as READ TABLE ... FROM value; where, every
