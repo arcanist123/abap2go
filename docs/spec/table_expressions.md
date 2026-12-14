@@ -44,13 +44,10 @@ a key the table does not have are syntax errors.
 
 **The operands** are evaluated before the search, from the outer table of a chain to the inner one, and are functional
 or arithmetic expressions, table expressions among them. An arithmetic expression is calculated on an empty table
-too: `t[ table_line = 1 / 0 ]` raises `CX_SY_ZERODIVIDE`. The conversions are those of `READ TABLE`, with its runtime
-errors (`CONVT_NO_NUMBER`, `CONVT_OVERFLOW`):
-- A **component's operand** is converted where the table has rows; on an empty table there is no row, whatever the
-  operand holds.
-- A **line number** is converted on an empty table too where a missing row raises an exception: `t[ 'x' ]` ends the
-  program with `CONVT_NO_NUMBER`, read, written or in `VALUE` and `REF` without addition. Where a missing row has a
-  result of its own (`ASSIGN`, `OPTIONAL`, `DEFAULT`, `line_exists( )`) an empty table converts nothing and has no row.
+too: `t[ table_line = 1 / 0 ]` raises `CX_SY_ZERODIVIDE`. The operands are converted, to the types of their components
+or a line number to `i`, as `READ TABLE` converts them, with its runtime errors (`CONVT_NO_NUMBER`, `CONVT_OVERFLOW`),
+and as there only where the table has rows: an empty table has no row whatever an operand holds, so `t[ 'x' ]` raises
+`CX_SY_ITAB_LINE_NOT_FOUND` on an empty table and ends the program with `CONVT_NO_NUMBER` on one with rows.
 
 ## A row that does not exist
 

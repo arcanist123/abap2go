@@ -65,7 +65,7 @@ x = t[ lines( t ) ].	ti	<5 6 7>			t=<5 6 7> x=7 sy-subrc=99 sy-tabix=99
 x = 2. x = t[ x ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
 x = t[ '2' ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
 x = t[ 'x' ].	ti	<5 6 7>			DUMP:CONVT_NO_NUMBER
-x = 9. x = t[ 'x' ].	ti	<>			DUMP:CONVT_NO_NUMBER
+x = 9. x = t[ 'x' ].	ti	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> x=9
 x = 9. x = t[ 1 / 0 ].	ti	<5 6 7>			EXC:CX_SY_ZERODIVIDE,t=<5 6 7> x=9
 x = t[ t[ 1 ] - 4 ].	ti	<5 6 7>			t=<5 6 7> x=5 sy-subrc=99 sy-tabix=99
 w = t[ 2 ].	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[b  ] 2} sy-subrc=99 sy-tabix=99
@@ -311,13 +311,13 @@ x = t[ 1 ]-n.	trj	<{[a  ] 3000000000}>			EXC:CX_SY_CONVERSION_OVERFLOW,t=<{[a  ]
 x = t[ 1 ].	tk3	<[12 ]>			t=<[12 ]> x=12 sy-subrc=99 sy-tabix=99
 x = 9. x = t[ '2' ].	ti	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> x=9
 x = 9. x = VALUE #( t[ 'x' ] OPTIONAL ).	ti	<>			t=<> x=0 sy-subrc=99 sy-tabix=99
-x = 9. x = t[ 'x' ].	tis	<>			DUMP:CONVT_NO_NUMBER
+x = 9. x = t[ 'x' ].	tis	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> x=9
 DATA(d) = REF #( t[ 'x' ] OPTIONAL ).	ti	<>			t=<> d=initial sy-subrc=99 sy-tabix=99
-x = 9. x = t[ KEY primary_key INDEX 'x' ].	ti	<>			DUMP:CONVT_NO_NUMBER
-t[ 'x' ] = 1.	ti	<>			DUMP:CONVT_NO_NUMBER
-x = 9. x = VALUE #( t[ 'x' ] ).	ti	<>			DUMP:CONVT_NO_NUMBER
+x = 9. x = t[ KEY primary_key INDEX 'x' ].	ti	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> x=9
+t[ 'x' ] = 1.	ti	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<>
+x = 9. x = VALUE #( t[ 'x' ] ).	ti	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> x=9
 x = 9. x = VALUE #( t[ 'x' ] DEFAULT 3 ).	ti	<>			t=<> x=3 sy-subrc=99 sy-tabix=99
-DATA d TYPE REF TO i. d = REF #( t[ 'x' ] ).	ti	<>			DUMP:CONVT_NO_NUMBER
+DATA d TYPE REF TO i. d = REF #( t[ 'x' ] ).	ti	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> d=initial
 x = 9. x = VALUE #( t[ t[ 1 ] ] OPTIONAL ).	ti	<5 6 7>			t=<5 6 7> x=0 sy-subrc=99 sy-tabix=99
 x = 9. x = VALUE #( t[ t[ 9 ] ] OPTIONAL ).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
 x = 9. x = VALUE #( t[ table_line = t[ 9 ] ] DEFAULT 3 ).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9

@@ -92,10 +92,9 @@ type foundObject struct {
 	off, len int32
 }
 
-// find resolves the table expression tok, from its first table to the last component; missing tells that a missing row
-// has a result of its own (ASSIGN, OPTIONAL, DEFAULT, the functions). A row that does not exist ends the search with ok
-// false, an exception of an operand with the error.
-func (e *expressionCell) find(tok string, missing bool) (foundObject, error) {
+// find resolves the table expression tok, from its first table to the last component. A row that does not exist ends the
+// search with ok false, an exception of an operand with the error.
+func (e *expressionCell) find(tok string) (foundObject, error) {
 	toks := readTokens.FindAllString(tok, -1)
 	var f foundObject
 	var err error
@@ -117,7 +116,7 @@ func (e *expressionCell) find(tok string, missing bool) (foundObject, error) {
 			}
 		}
 		tab := f.ref.Value().(*Table)
-		if f.res, err = e.search(tab, foldExpressions(toks[i+1:end]), missing); err != nil {
+		if f.res, err = e.search(tab, foldExpressions(toks[i+1:end])); err != nil {
 			return f, err
 		}
 		if f.ref, err = TableExpressionRow(tab, f.res); err != nil {
@@ -195,7 +194,7 @@ func (e *expressionCell) typeOfExpression(tok string) Type {
 }
 
 // search finds the row of tab that the row specification spec gives.
-func (e *expressionCell) search(tab *Table, spec []string, missing bool) (ReadResult, error) {
+func (e *expressionCell) search(tab *Table, spec []string) (ReadResult, error) {
 	row := tab.typ.Row
 	index := spec[0] != "KEY" && spec[0] != "TABLE" && (len(spec) == 1 || spec[1] != "=")
 	if spec[0] == "KEY" && spec[2] == "INDEX" {
@@ -209,8 +208,10 @@ func (e *expressionCell) search(tab *Table, spec []string, missing bool) (ReadRe
 		if calculated {
 			return TableFindIndex(tab, v.(int32)), nil
 		}
-		n, err := TableExpressionIndex(tab, typ, v, missing)
-		return TableFindIndex(tab, n), err
+		if v, err = TableOperandStore(tab, typ, v, TypeI); err != nil {
+			return ReadResult{}, err
+		}
+		return TableFindIndex(tab, v.(int32)), nil
 	}
 	tableKey := spec[0] == "TABLE"
 	switch {
@@ -258,7 +259,7 @@ func arithmeticOperator(tok string) bool { _, ok := functionOps[tok]; return ok 
 
 // dataObject is the data object of a table expression as an operand or a target: refCell.place.
 func (e *expressionCell) dataObject(tok string) (Type, DataRef, error) {
-	f, err := e.find(tok, false)
+	f, err := e.find(tok)
 	if err == nil && !f.ok {
 		err = errItabLineNotFound
 	}
@@ -297,7 +298,7 @@ func (e *expressionCell) value(toks []string, to *Type) (expressionValue, error)
 		}
 		return expressionValue{typ: TypeI, v: StrlenOf(v.typ, v.v.(string))}, nil
 	case tok == "line_index(":
-		f, err := e.find(toks[1], true)
+		f, err := e.find(toks[1])
 		switch {
 		case err != nil:
 			return expressionValue{typ: TypeI}, err
@@ -308,7 +309,7 @@ func (e *expressionCell) value(toks []string, to *Type) (expressionValue, error)
 	case strings.HasPrefix(tok, "`"):
 		return expressionValue{typ: TypeString, v: cellFileValue(e.t, TypeString, "["+tok[1:len(tok)-1]+"]")}, nil
 	case !literalToken(tok) && strings.Contains(tok, "[ "):
-		f, err := e.find(tok, false)
+		f, err := e.find(tok)
 		if err == nil && !f.ok {
 			err = errItabLineNotFound
 		}
@@ -343,7 +344,7 @@ func (e *expressionCell) valueOf(toks []string, to *Type) (expressionValue, erro
 		}
 		return expressionValue{typ: typ, v: v.v}, err
 	}
-	f, err := e.find(inner[0], true)
+	f, err := e.find(inner[0])
 	if err != nil {
 		return expressionValue{typ: typ}, err
 	}
@@ -372,7 +373,7 @@ func (e *expressionCell) refOf(toks []string) (expressionValue, error) {
 		}
 		return expressionValue{typ: typ, v: ref}, nil
 	}
-	f, err := e.find(inner[0], true)
+	f, err := e.find(inner[0])
 	switch {
 	case err != nil:
 		return expressionValue{typ: typ}, err
@@ -472,7 +473,7 @@ func (e *expressionCell) statement(n loopNode) (done bool, f flow, err error) {
 // assignExpression is ASSIGN itab[ … ] TO <fs> [ELSE UNASSIGN].
 func (e *expressionCell) assignExpression(toks []string) error {
 	fs := e.fsTarget(toks[3], e.typeOfExpression(toks[1]))
-	f, err := e.find(toks[1], true)
+	f, err := e.find(toks[1])
 	if err != nil {
 		return err
 	}
@@ -504,7 +505,7 @@ func (e *expressionCell) moveExpression(toks []string) error {
 	var target foundObject
 	var err error
 	if strings.Contains(toks[0], "[ ") {
-		if target, err = e.find(toks[0], false); err != nil {
+		if target, err = e.find(toks[0]); err != nil {
 			return err
 		}
 		if !target.ok {
@@ -554,7 +555,7 @@ func (e *expressionCell) condition(toks []string) (bool, error) {
 		}
 	}
 	if toks[0] == "line_exists(" {
-		f, err := e.find(toks[1], true)
+		f, err := e.find(toks[1])
 		return f.ok, err
 	}
 	if toks[1] == "IS" {
