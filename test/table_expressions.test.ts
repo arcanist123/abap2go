@@ -567,11 +567,70 @@ s = s && | { sy-subrc }{ sy-tabix }|.
 out->write( s ).`, "20 initial 4 5 chain 9 37\n");
 });
 
+test("line_exists( ) and line_index( ) of a chain: false and 0 where any row of it is missing", () => {
+  outputs(`TYPES: BEGIN OF ty_top, k TYPE c LENGTH 3, d LIKE dt, h LIKE h, r TYPE REF TO ints, END OF ty_top.
+DATA tt TYPE STANDARD TABLE OF ty_top WITH EMPTY KEY.
+DATA top TYPE ty_top.
+top-k = 'p'. top-d = dt. top-h = h. top-r = REF #( l ).
+APPEND top TO tt.
+sy-subrc = 3.
+sy-tabix = 7.
+IF line_exists( tt[ 1 ]-d[ k = 'x' ]-t[ 3 ] ). s = s && \`1\`. ENDIF.
+IF line_exists( tt[ 1 ]-d[ k = 'x' ]-t[ 4 ] ). s = s && \`2\`. ENDIF.
+IF line_exists( tt[ 1 ]-d[ k = 'y' ]-t[ 1 ] ). s = s && \`3\`. ENDIF.
+IF line_exists( tt[ 2 ]-d[ k = 'x' ]-t[ 1 ] ). s = s && \`4\`. ENDIF.
+IF NOT line_exists( tt[ 2 ]-h[ k = 'a' ] ) AND line_exists( tt[ k = 'p' ]-h[ k = 'a' ] ). s = s && \`5\`. ENDIF.
+x = line_index( tt[ 1 ]-h[ k = 'b' ] ).
+s = s && | { x }|.
+x = line_index( tt[ 2 ]-h[ k = 'b' ] ).
+s = s && | { x }|.
+x = line_index( tt[ 1 ]-r->*[ table_line = 2 ] ).
+s = s && | { x }|.
+x = line_index( tt[ 2 ]-r->*[ table_line = 2 ] ).
+s = s && | { x }|.
+x = line_index( dt[ 1 ]-t[ table_line = dt[ 1 ]-t[ 2 ] ] ) + line_index( dt[ 1 ]-t[ table_line = '2' ] ) * 10.
+s = s && | { x }|.
+x = 1.
+WHILE line_exists( dt[ 1 ]-t[ x ] ).
+  x = x + 1.
+ENDWHILE.
+s = s && | { x } { l[ line_index( dt[ 1 ]-t[ table_line = 2 ] ) ] } { sy-subrc }{ sy-tabix }|.
+out->write( s ).`, "15 -1 0 3 0 32 4 2 37\n");
+});
+
+test("line_exists( ) of a chain evaluates what stands in its brackets also behind a missing row", () => {
+  outputs(`TRY.
+    IF line_exists( dt[ 9 ]-t[ 1 / 0 ] ). ENDIF.
+    s = \`none \`.
+  CATCH cx_sy_zerodivide.
+    s = \`zero \`.
+ENDTRY.
+TRY.
+    IF line_exists( dt[ 9 ]-t[ l[ 9 ] ] ). ENDIF.
+    s = s && \`none \`.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && \`index \`.
+ENDTRY.
+TRY.
+    IF line_exists( dt[ 9 ]-t[ table_line = l[ 9 ] ] ). ENDIF.
+    s = s && \`none \`.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && \`key \`.
+ENDTRY.
+TRY.
+    x = line_index( dt[ l[ 9 ] ]-t[ table_line = 1 ] ).
+    s = s && \`none\`.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && \`front \`.
+ENDTRY.
+IF NOT line_exists( dt[ 9 ]-t[ 'x' ] ). s = s && \`none\`. ENDIF.
+out->write( s ).`, "zero index key front none\n");
+});
+
 test("what is not compiled yet is refused, also next to a read", () => {
   for (const [code, finding] of [
     ["l = VALUE #( ( 1 ) ( 2 ) ).", /only VALUE of a table expression is compiled yet/],
     ["w = VALUE #( k = 'a' ).", /only VALUE of a table expression is compiled yet/],
-    ["IF line_exists( dt[ 1 ]-t[ 2 ] ). ENDIF.", /only line_exists\( \) of a table expression on a table variable/],
     ["DELETE l WHERE table_line = l[ 1 ].", /a table expression in a condition of WHERE is compiled only in LOOP AT yet/],
   ] as [string, RegExp][]) {
     const result = run("clas", classrun(TYPES + code));

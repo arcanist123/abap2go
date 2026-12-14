@@ -69,7 +69,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES where_row TYPE i.
       TYPES declare TYPE i.
       "! what the next operand is taken as: assign for the source of ASSIGN, reference for that of REF, optional and
-      "! optional_reference for that of VALUE and REF with OPTIONAL or DEFAULT, "" for its value; key for an operand of
+      "! optional_reference for that of VALUE and REF with OPTIONAL or DEFAULT, exists for the table of line_exists( ) and
+      "! line_index( ) behind other table expressions, "" for its value; key for an operand of
       "! assign in the brackets of a table expression, where VALUE is evaluated by a function of its own
       TYPES place TYPE string.
       TYPES looped TYPE zabap2g_ir=>ty_ids.
@@ -577,7 +578,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! is evaluated: the arithmetic operands of the key, calculated also for an empty table, and a statement read with
     "! the option function, which searches the row as READ TABLE ... TRANSPORTING NO FIELDS does, by a line number
     "! (INDEX) or a free key (also with KEY primary_key and TABLE KEY primary_key, which inside these functions name
-    "! the key of a free key), and sets no system field. The key row and a line
+    "! the key of a free key), and sets no system field. In a chain the read is that of the last row; those in front of
+    "! it are rows of table_line in the mode optional. The key row and a line
     "! number of another type than i are declared in context-declare, once for the procedure. 0 with the findings at
     "! the statement when it is not compiled.
     CLASS-METHODS table_function
@@ -609,7 +611,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! node the TableExpression behind it: a variable named %line<n> of the row type, whose target is the list that
     "! searches it. A component of it, a dereference and a further table expression go on from it as from any variable.
     "! mode: line; assign for a row of the chain behind ASSIGN, whose search sets sy-subrc and sy-tabix and raises
-    "! nothing; optional for one of VALUE or REF with OPTIONAL or DEFAULT, whose search gives the row or none.
+    "! nothing; optional for one of VALUE or REF with OPTIONAL or DEFAULT, or in front of the last one of line_exists( )
+    "! or line_index( ), whose search gives the row or none.
     CLASS-METHODS table_line
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -9740,11 +9743,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA text TYPE string.
     DATA message TYPE string.
-    DATA unsupported TYPE abap_bool.
     DATA ok TYPE abap_bool.
     DATA table_source TYPE zabap2g_ir=>ty_source.
     DATA read TYPE zabap2g_ir=>ty_statement.
     DATA result TYPE zabap2g_ir=>ty_source.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA chained TYPE abap_bool.
+    DATA before TYPE i.
 
     id = 0.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
@@ -9753,7 +9758,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
-    " the argument: a table, a variable or a component, with one table expression behind it
+    " the argument: a table, a variable, a component or what other table expressions give, with the table expression
+    " that is asked for behind it
     param = zabap2g_cst=>first_expression( dump = dump node = node kind = `MethodCallParam` ).
     argument = function_argument( dump = dump param = param name = `val` ).
     chain = 0.
@@ -9768,24 +9774,32 @@ CLASS zabap2g_lower IMPLEMENTATION.
       LOOP AT children INTO child.
         READ TABLE dump-nodes INTO row INDEX child.
         IF expression_node <> 0.
-          " a table expression chained to another one or followed by a component (step 6)
-          unsupported = abap_true.
-        ELSEIF row-level = `expression` AND row-kind = `TableExpression`.
+          " one in front of the last one: a row that the chain goes on from
+          APPEND expression_node TO designators.
+          chained = abap_true.
+          expression_node = 0.
+        ENDIF.
+        IF row-level = `expression` AND row-kind = `TableExpression`.
           expression_node = child.
         ELSE.
           APPEND child TO designators.
         ENDIF.
       ENDLOOP.
     ENDIF.
-    IF expression_node = 0 OR unsupported = abap_true OR designators IS INITIAL.
+    IF expression_node = 0 OR designators IS INITIAL.
       message = |{ text }: only { name }( ) of a table expression on a table variable or a table component is |
           && |compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
+    " a row in front that does not exist raises nothing (docs/spec/table_expressions.md, "Chains")
+    IF chained = abap_true.
+      context-place = `exists`.
+    ENDIF.
     table_id = designator( EXPORTING dump = dump statement = statement children = designators field_kind = `SourceField`
                                      whole = abap_true
                            CHANGING ir = ir context = context ).
+    CLEAR context-place.
     IF table_id = 0.
       RETURN.
     ENDIF.
@@ -9812,12 +9826,26 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF declare = 0.
       declare = list.
     ENDIF.
+    before = lines( ir-sources ) + 1.
     ok = bracket_row( EXPORTING dump = dump statement = statement node = expression_node
                                 what = |{ text }: in { name }( )| list = list declare = declare
                                 table = table_source-table
                       CHANGING read = read ir = ir context = context ).
     IF ok = abap_false.
       RETURN.
+    ENDIF.
+    IF chained = abap_true.
+      " the operands are evaluated also where a row in front is missing, which a method call is not yet
+      LOOP AT ir-sources INTO operand FROM before.
+        IF operand-kind = `call`.
+          message = |{ text }: in { name }( ) of a chain, a method call inside the brackets is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+      ENDLOOP.
+      IF read-index <> 0 AND read-body = 0.
+        line_checks( EXPORTING list = list from = before CHANGING ir = ir ).
+      ENDIF.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = read CHANGING ir = ir ).
     result-kind = `table_function`.
@@ -12403,7 +12431,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     CASE place.
       WHEN `assign`.
         mode = `assign`.
-      WHEN `optional` OR `optional_reference`.
+      WHEN `optional` OR `optional_reference` OR `exists`.
         mode = `optional`.
     ENDCASE.
     READ TABLE children INTO field INDEX 1.
@@ -12514,7 +12542,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             lines_left = lines_left - 1.
             IF lines_left = 0 AND place = `optional`.
               id = line_found( EXPORTING line = id CHANGING ir = ir ).
-            ELSEIF lines_left = 0 AND ( field_kind = `TargetField` OR place IS NOT INITIAL ).
+            ELSEIF lines_left = 0 AND place <> `exists` AND ( field_kind = `TargetField` OR place IS NOT INITIAL ).
               id = line_target( EXPORTING line = id CHANGING ir = ir ).
             ENDIF.
           ELSE.

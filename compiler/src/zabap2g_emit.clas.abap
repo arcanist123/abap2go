@@ -4646,6 +4646,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA target TYPE string.
     DATA line TYPE string.
     DATA hashed TYPE string VALUE `false`.
+    DATA missing TYPE string.
     DATA all_named TYPE abap_bool.
     DATA found TYPE abap_bool.
 
@@ -4666,13 +4667,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " a table that a table expression gives is searched once
     IF find( val = table-name sub = `%line` ) = 0 OR find( val = table-name sub = `%value` ) = 0.
       IF find( val = statement-options sub = ` function optional` ) >= 0.
-        " with OPTIONAL or DEFAULT a row in front that is missing ends the search of the chain
+        missing = `nil`.
+      ELSEIF find( val = statement-options sub = ` function exists` ) >= 0.
+        missing = `false`.
+      ELSEIF find( val = statement-options sub = ` function tabix` ) >= 0.
+        missing = `0`.
+      ENDIF.
+      IF missing IS NOT INITIAL.
+        " with OPTIONAL or DEFAULT, and in line_exists( ) and line_index( ), a row in front that is missing ends the
+        " search of the chain
         name = line_name( table-name ).
         line = |\tbefore := { name }()|.
         APPEND line TO lines.
         line = `	if before == nil {`.
         APPEND line TO lines.
-        line = `		return nil`.
+        line = |\t\treturn { missing }|.
         APPEND line TO lines.
         line = `	}`.
         APPEND line TO lines.
