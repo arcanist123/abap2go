@@ -103,10 +103,10 @@ index faa64f1..67b7f83 100644
      }
  }
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js
-index f4a6196..6f0b469 100644
+index f4a6196..3d53b33 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js
 +++ b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/source.js
-@@ -33,7 +33,8 @@ class Source extends combi_1.Expression {
+@@ -33,14 +33,15 @@ class Source extends combi_1.Expression {
          const boolx = (0, combi_1.ver)(version_1.Release.v702, (0, combi_1.seq)((0, combi_1.regex)(/^BOOLX$/i), (0, combi_1.tok)(tokens_1.ParenLeftW), (0, combi_1.altPrio)((0, combi_1.seq)(boolxBool, (0, combi_1.optPrio)(boolxBit)), (0, combi_1.seq)(boolxBit, boolxBool)), ")"));
          // "bit-set" is lexed as three tokens, without space around the dash
          const bitSet = (0, combi_1.ver)(version_1.Release.v702, (0, combi_1.seq)((0, combi_1.regex)(/^BIT$/i), (0, combi_1.tok)(tokens_1.Dash), (0, combi_1.regex)(/^SET$/i), (0, combi_1.tok)(tokens_1.ParenLeftW), (0, combi_1.optPrio)((0, combi_1.seq)("VAL", "=")), Source, ")"));
@@ -116,6 +116,14 @@ index f4a6196..6f0b469 100644
          const old = (0, combi_1.seq)((0, combi_1.optPrio)(prefix), (0, combi_1.altPrio)(_1.Constant, _1.StringTemplate, text_element_1.TextElement, bool, boolx, bitSet, castDeref, method, (0, combi_1.seq)(_1.FieldChain, deref), paren), (0, combi_1.optPrio)(after));
          const corr = (0, combi_1.ver)(version_1.Release.v740sp05, (0, combi_1.seq)("CORRESPONDING", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), _1.CorrespondingBody, rparen, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
          const conv = (0, combi_1.ver)(version_1.Release.v740sp02, (0, combi_1.seq)("CONV", _1.TypeNameOrInfer, lparenNoSpace, _1.ConvBody, rparenNoSpace, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
+         const swit = (0, combi_1.ver)(version_1.Release.v740sp02, (0, combi_1.seq)("SWITCH", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), _1.SwitchBody, rparenNoSpace, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
+         const value = (0, combi_1.ver)(version_1.Release.v740sp02, (0, combi_1.seq)("VALUE", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), _1.ValueBody, rparenNoSpace, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
+         const cond = (0, combi_1.ver)(version_1.Release.v740sp02, (0, combi_1.seq)("COND", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), _1.CondBody, rparenNoSpace, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
+-        const reff = (0, combi_1.ver)(version_1.Release.v740sp02, (0, combi_1.seq)("REF", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), Source, (0, combi_1.optPrio)("OPTIONAL"), rparen), { also: combi_1.AlsoIn.OpenABAP });
++        const reff = (0, combi_1.ver)(version_1.Release.v740sp02, (0, combi_1.seq)("REF", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), Source, (0, combi_1.optPrio)((0, combi_1.altPrio)("OPTIONAL", (0, combi_1.seq)("DEFAULT", Source))), rparen), { also: combi_1.AlsoIn.OpenABAP });
+         const exact = (0, combi_1.ver)(version_1.Release.v740sp02, (0, combi_1.seq)("EXACT", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), Source, rparen, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
+         const filter = (0, combi_1.ver)(version_1.Release.v740sp08, (0, combi_1.seq)("FILTER", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), _1.FilterBody, rparen), { also: combi_1.AlsoIn.OpenABAP });
+         const reduce = (0, combi_1.ver)(version_1.Release.v740sp08, (0, combi_1.seq)("REDUCE", _1.TypeNameOrInfer, (0, combi_1.tok)(tokens_1.ParenLeftW), _1.ReduceBody, rparen, (0, combi_1.optPrio)(after)), { also: combi_1.AlsoIn.OpenABAP });
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/table_expression.js b/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/table_expression.js
 index 49aab9b..76eb518 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/expressions/table_expression.js
@@ -146,6 +154,20 @@ index 4018d51..37c76a5 100644
          return (0, combi_1.altPrio)(dynamic_1.Dynamic, fields);
      }
  }
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/add.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/add.js
+index db60610..8c20aa9 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/add.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/add.js
+@@ -9,7 +9,8 @@ class Add {
+         const to = (0, combi_1.seq)("TO", expressions_1.Target);
+         const accordingTo = (0, combi_1.seq)("ACCORDING TO", expressions_1.Source);
+         const giving = (0, combi_1.seq)("GIVING", expressions_1.Source);
+-        const then = (0, combi_1.seq)("THEN", expressions_1.Source, "UNTIL", expressions_1.Source, (0, combi_1.opt)((0, combi_1.per)(giving, accordingTo)), (0, combi_1.opt)(to));
++        const range = (0, combi_1.seq)("RANGE", expressions_1.Source);
++        const then = (0, combi_1.seq)("THEN", expressions_1.Source, "UNTIL", expressions_1.Source, (0, combi_1.opt)((0, combi_1.per)(giving, accordingTo)), (0, combi_1.opt)(to), (0, combi_1.opt)(range));
+         // obsolete, sums the equally spaced components from n1 onwards
+         const from = (0, combi_1.seq)("FROM", expressions_1.Source, "TO", expressions_1.Source, "GIVING", expressions_1.Target);
+         const ret = (0, combi_1.seq)("ADD", expressions_1.Source, (0, combi_1.altPrio)(to, then, from));
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js
 index 8d9aea7..4647b3e 100644
 --- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/append.js
@@ -197,7 +219,7 @@ index 39926e8..45f7946 100644
  exports.CommitEntities = CommitEntities;
 diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/convert_key.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/convert_key.js
 new file mode 100644
-index 0000000..4c26987
+index 0000000..816ef64
 --- /dev/null
 +++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/convert_key.js
 @@ -0,0 +1,15 @@
@@ -210,7 +232,7 @@ index 0000000..4c26987
 +// EML, converts a preliminary key to the final key, in COMMIT ENTITIES BEGIN ... END
 +class ConvertKey {
 +    getMatcher() {
-+        const s = (0, combi_1.seq)("CONVERT KEY OF", expressions_1.NamespaceSimpleName, "FROM", expressions_1.Source, "TO", expressions_1.Target);
++        const s = (0, combi_1.seq)("CONVERT KEY OF", (0, combi_1.altPrio)(expressions_1.NamespaceSimpleName, expressions_1.Dynamic), "FROM", expressions_1.Source, "TO", expressions_1.Target);
 +        return (0, combi_1.verNotLang)(version_1.LanguageVersion.KeyUser, (0, combi_1.ver)(version_1.Release.v754, s, { also: combi_1.AlsoIn.OpenABAP }));
 +    }
 +}
@@ -311,6 +333,19 @@ index ed913f4..e0c06fa 100644
          const index = (0, combi_1.seq)("INDEX", expressions_1.Source);
          // Dynamic key name or dynamic component name blocked in KeyUser
          const components = (0, combi_1.seq)((0, combi_1.verNotLang)(version_1.LanguageVersion.KeyUser, (0, combi_1.alt)(expressions_1.Field, expressions_1.Dynamic)), "COMPONENTS", expressions_1.ComponentCompareSimple);
+diff --git a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/while.js b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/while.js
+index fa4c3ee..f7073cf 100644
+--- a/node_modules/@abaplint/core/build/src/abap/2_statements/statements/while.js
++++ b/node_modules/@abaplint/core/build/src/abap/2_statements/statements/while.js
+@@ -5,7 +5,7 @@ const combi_1 = require("../combi");
+ const expressions_1 = require("../expressions");
+ class While {
+     getMatcher() {
+-        const vary = (0, combi_1.seq)("VARY", expressions_1.Target, "FROM", expressions_1.Source, "NEXT", expressions_1.Source);
++        const vary = (0, combi_1.seq)("VARY", expressions_1.Target, "FROM", expressions_1.Source, "NEXT", expressions_1.Source, (0, combi_1.opt)((0, combi_1.seq)("RANGE", expressions_1.Source)));
+         return (0, combi_1.seq)("WHILE", expressions_1.Cond, (0, combi_1.star)(vary));
+     }
+ }
 diff --git a/node_modules/@abaplint/core/build/src/abap/3_structures/structures/normal.js b/node_modules/@abaplint/core/build/src/abap/3_structures/structures/normal.js
 index 74912db..b972ccc 100644
 --- a/node_modules/@abaplint/core/build/src/abap/3_structures/structures/normal.js
@@ -395,7 +430,7 @@ index acfcb9d..5f022b7 100644
          const association = name.indexOf("\\_");
          const path = name.indexOf("\\\\");
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
-index aa1cc18..7b8ad5d 100644
+index aa1cc18..76577c9 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/expressions/source.js
 @@ -97,9 +97,10 @@ class Source {
@@ -411,7 +446,21 @@ index aa1cc18..7b8ad5d 100644
              first = children.shift();
          }
          if (first instanceof nodes_1.TokenNode) {
-@@ -472,13 +473,23 @@ class Source {
+@@ -204,7 +205,12 @@ class Source {
+                     {
+                         let foundType = this.determineType(node, input, targetType);
+                         (0, _parenthesized_operand_1.checkParenthesizedOperand)(node.findDirectExpression(Expressions.Source), input);
+-                        const s = Source.runSyntax(node.findDirectExpression(Expressions.Source), input);
++                        const sources = node.findDirectExpressions(Expressions.Source);
++                        const s = Source.runSyntax(sources[0], input);
++                        if (sources[1]) {
++                            // DEFAULT value
++                            Source.runSyntax(sources[1], input);
++                        }
+                         if (foundType && foundType.isGeneric() && s) {
+                             foundType = new basic_1.DataReference(s);
+                         }
+@@ -472,13 +478,23 @@ class Source {
          return true;
      }
      ////////////////////////////////
@@ -537,10 +586,10 @@ index e696d52..1f8f385 100644
 \ No newline at end of file
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/convert_key.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/convert_key.js
 new file mode 100644
-index 0000000..fca73d7
+index 0000000..c165a1b
 --- /dev/null
 +++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/convert_key.js
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,64 @@
 +"use strict";
 +var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
 +    if (k2 === undefined) k2 = k;
@@ -581,11 +630,16 @@ index 0000000..fca73d7
 +const source_1 = require("../expressions/source");
 +const target_1 = require("../expressions/target");
 +const inline_data_1 = require("../expressions/inline_data");
++const dynamic_1 = require("../expressions/dynamic");
 +const basic_1 = require("../../types/basic");
 +class ConvertKey {
 +    runSyntax(node, input) {
 +        for (const s of node.findDirectExpressions(Expressions.Source)) {
 +            source_1.Source.runSyntax(s, input);
++        }
++        const dynamic = node.findDirectExpression(Expressions.Dynamic);
++        if (dynamic) {
++            dynamic_1.Dynamic.runSyntax(dynamic, input);
 +        }
 +        // the key structure is derived from the behavior definition, which is not resolved here
 +        const target = node.findDirectExpression(Expressions.Target);
@@ -601,6 +655,19 @@ index 0000000..fca73d7
 +exports.ConvertKey = ConvertKey;
 +//# sourceMappingURL=convert_key.js.map
 \ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/get_bit.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/get_bit.js
+index 9616c3e..69bfee0 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/get_bit.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/get_bit.js
+@@ -47,7 +47,7 @@ class GetBit {
+         for (const s of node.findDirectExpressions(Expressions.Source)) {
+             lastType = source_1.Source.runSyntax(s, input);
+         }
+-        if (lastType && new _type_utils_1.TypeUtils(input.scope).isHexLike(lastType) === false) {
++        if (lastType && new _type_utils_1.TypeUtils(input.scope).isCharOrByteLike(lastType, true) === false) {
+             const message = "Input must be byte-like";
+             input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
+             return;
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
 index 2979465..70d9d00 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/insert_internal.js
@@ -687,6 +754,19 @@ index a392449..1b8b0fb 100644
                      const message = "READ TABLE, field " + field + " not found in source";
                      input.issues.push((0, _syntax_input_1.syntaxIssue)(input, node.getFirstToken(), message));
                      return;
+diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/set_bit.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/set_bit.js
+index 1fe3abf..fc567ab 100644
+--- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/set_bit.js
++++ b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/set_bit.js
+@@ -46,7 +46,7 @@ class SetBit {
+         }
+         for (const t of node.findDirectExpressions(Expressions.Target)) {
+             const typ = target_1.Target.runSyntax(t, input);
+-            if (typ && new _type_utils_1.TypeUtils(input.scope).isHexLike(typ) === false) {
++            if (typ && new _type_utils_1.TypeUtils(input.scope).isCharOrByteLike(typ, true) === false) {
+                 const message = "Input must be byte-like";
+                 input.issues.push((0, _syntax_input_1.syntaxIssue)(input, t.getFirstToken(), message));
+                 return;
 diff --git a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/when.js b/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/when.js
 index 17cef64..68fc173 100644
 --- a/node_modules/@abaplint/core/build/src/abap/5_syntax/statements/when.js
@@ -907,6 +987,29 @@ index 5ded1d4..c714d14 100644
              || s instanceof statements_1.GetPermissions || s instanceof statements_1.SetLocks || s instanceof statements_1.RaiseEntityEvent
              || s instanceof statements_1.ClassDefinition;
      }
+diff --git a/node_modules/@abaplint/core/build/src/rules/abapdoc.js b/node_modules/@abaplint/core/build/src/rules/abapdoc.js
+index 9fb8e19..e13e7de 100644
+--- a/node_modules/@abaplint/core/build/src/rules/abapdoc.js
++++ b/node_modules/@abaplint/core/build/src/rules/abapdoc.js
+@@ -15,6 +15,8 @@ class AbapdocConf extends _basic_rule_config_1.BasicRuleConfig {
+         this.interfaceDefinition = false;
+         /** Ignores classes flagged as FOR TESTING */
+         this.ignoreTestClasses = true;
++        /** Do not require ABAP Doc for instance and static constructors. */
++        this.ignoreConstructors = false;
+     }
+ }
+ exports.AbapdocConf = AbapdocConf;
+@@ -57,7 +59,8 @@ https://github.com/SAP/styleguides/blob/main/clean-abap/CleanABAP.md#abap-doc-on
+             if (this.conf.ignoreTestClasses === true && classDef.isForTesting === true) {
+                 continue;
+             }
+-            methods = methods.concat(classDef.methods.filter(m => m.visibility === visibility_1.Visibility.Public));
++            methods = methods.concat(classDef.methods.filter(m => m.visibility === visibility_1.Visibility.Public
++                && !(this.conf.ignoreConstructors === true && ["CONSTRUCTOR", "CLASS_CONSTRUCTOR"].includes(m.name.toUpperCase()))));
+             if (this.conf.classDefinition === true) {
+                 const previousRow = classDef.identifier.getStart().getRow() - 2;
+                 if (((_a = rows[previousRow]) === null || _a === void 0 ? void 0 : _a.trim().substring(0, 2)) !== "\"!") {
 diff --git a/node_modules/@abaplint/core/build/src/rules/downport_unavailable.js b/node_modules/@abaplint/core/build/src/rules/downport_unavailable.js
 index db94b25..64d6758 100644
 --- a/node_modules/@abaplint/core/build/src/rules/downport_unavailable.js
