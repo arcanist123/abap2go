@@ -928,6 +928,309 @@ index db94b25..64d6758 100644
  RAISE ENTITY EVENT, which no 7.02 statement can replace
  * the code names a class or interface that does not exist before 7.40, see "classes", eg. a behavior pool
  inheriting from CL_ABAP_BEHAVIOR_HANDLER
+diff --git a/node_modules/@abaplint/core/build/src/rules/importing_reference_escapes.js b/node_modules/@abaplint/core/build/src/rules/importing_reference_escapes.js
+new file mode 100644
+index 0000000..e28e286
+--- /dev/null
++++ b/node_modules/@abaplint/core/build/src/rules/importing_reference_escapes.js
+@@ -0,0 +1,263 @@
++"use strict";
++var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
++    if (k2 === undefined) k2 = k;
++    var desc = Object.getOwnPropertyDescriptor(m, k);
++    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
++      desc = { enumerable: true, get: function() { return m[k]; } };
++    }
++    Object.defineProperty(o, k2, desc);
++}) : (function(o, m, k, k2) {
++    if (k2 === undefined) k2 = k;
++    o[k2] = m[k];
++}));
++var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
++    Object.defineProperty(o, "default", { enumerable: true, value: v });
++}) : function(o, v) {
++    o["default"] = v;
++});
++var __importStar = (this && this.__importStar) || (function () {
++    var ownKeys = function(o) {
++        ownKeys = Object.getOwnPropertyNames || function (o) {
++            var ar = [];
++            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
++            return ar;
++        };
++        return ownKeys(o);
++    };
++    return function (mod) {
++        if (mod && mod.__esModule) return mod;
++        var result = {};
++        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
++        __setModuleDefault(result, mod);
++        return result;
++    };
++})();
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.ImportingReferenceEscapes = exports.ImportingReferenceEscapesConf = void 0;
++const Statements = __importStar(require("../abap/2_statements/statements"));
++const Expressions = __importStar(require("../abap/2_statements/expressions"));
++const issue_1 = require("../issue");
++const _basic_rule_config_1 = require("./_basic_rule_config");
++const syntax_1 = require("../abap/5_syntax/syntax");
++const _abap_object_1 = require("../objects/_abap_object");
++const _scope_type_1 = require("../abap/5_syntax/_scope_type");
++const objects_1 = require("../objects");
++const _statement_1 = require("../abap/2_statements/statements/_statement");
++const nodes_1 = require("../abap/nodes");
++class ImportingReferenceEscapesConf extends _basic_rule_config_1.BasicRuleConfig {
++}
++exports.ImportingReferenceEscapesConf = ImportingReferenceEscapesConf;
++class ImportingReferenceEscapes {
++    constructor() {
++        this.conf = new ImportingReferenceEscapesConf();
++    }
++    getMetadata() {
++        return {
++            key: "importing_reference_escapes",
++            title: "Reference to an IMPORTING parameter leaves the method",
++            shortDescription: `Checks for a data reference to an IMPORTING parameter passed by reference that is handed out of the method`,
++            extendedInformation: `An IMPORTING parameter passed by reference is write-protected inside the method, and a data
++reference taken from it keeps that protection wherever it goes. A caller that writes through the returned reference
++gets a runtime error, eg. MOVE_TO_LIT_NOTALLOWED_NODATA, although its own variable is writable.
++
++Reported: GET REFERENCE OF x INTO r and r = REF #( x ), where
++
++* x is an IMPORTING parameter passed by reference, a component or table row of it, or a field symbol the method
++assigned from one (ASSIGN, ASSIGN COMPONENT ... OF STRUCTURE, LOOP ... ASSIGNING, READ TABLE ... ASSIGNING)
++* r is a RETURNING, EXPORTING or CHANGING parameter
++
++Not reported: a reference kept in a local variable or an attribute, a source reached through a reference
++(param->attr, param->*, param->(name)), and IMPORTING parameters passed by VALUE.
++
++The rule cannot see whether a caller writes through the reference, a method that is only used for reading is
++reported as well.
++
++Objects containing parser or syntax errors are not reported.`,
++            tags: [],
++            badExample: `CLASS lcl DEFINITION.
++  PUBLIC SECTION.
++    METHODS component_of
++      IMPORTING node          TYPE any
++                name          TYPE string
++      RETURNING VALUE(result) TYPE REF TO data.
++ENDCLASS.
++CLASS lcl IMPLEMENTATION.
++  METHOD component_of.
++    ASSIGN COMPONENT name OF STRUCTURE node TO FIELD-SYMBOL(<component>).
++    IF sy-subrc = 0.
++      result = REF #( <component> ).
++    ENDIF.
++  ENDMETHOD.
++ENDCLASS.`,
++            goodExample: `CLASS lcl DEFINITION.
++  PUBLIC SECTION.
++    METHODS component_of
++      IMPORTING name          TYPE string
++      CHANGING  node          TYPE any
++      RETURNING VALUE(result) TYPE REF TO data.
++ENDCLASS.
++CLASS lcl IMPLEMENTATION.
++  METHOD component_of.
++    ASSIGN COMPONENT name OF STRUCTURE node TO FIELD-SYMBOL(<component>).
++    IF sy-subrc = 0.
++      result = REF #( <component> ).
++    ENDIF.
++  ENDMETHOD.
++ENDCLASS.`,
++        };
++    }
++    getConfig() {
++        return this.conf;
++    }
++    setConfig(conf) {
++        this.conf = conf;
++    }
++    initialize(reg) {
++        this.reg = reg;
++        return this;
++    }
++    run(obj) {
++        if (!(obj instanceof _abap_object_1.ABAPObject) || obj instanceof objects_1.Interface) {
++            return [];
++        }
++        for (const file of obj.getABAPFiles()) {
++            for (const statement of file.getStatements()) {
++                if (statement.get() instanceof _statement_1.Unknown) {
++                    return []; // contains parser errors
++                }
++            }
++        }
++        const syntax = new syntax_1.SyntaxLogic(this.reg, obj).run();
++        if (syntax.issues.length > 0) {
++            return []; // contains syntax errors
++        }
++        const issues = [];
++        this.traverse(syntax.spaghetti.getTop(), obj, issues);
++        return issues;
++    }
++    traverse(node, obj, issues) {
++        if (node.getIdentifier().stype === _scope_type_1.ScopeType.Method) {
++            this.checkMethod(node, obj, issues);
++        }
++        for (const child of node.getChildren()) {
++            this.traverse(child, obj, issues);
++        }
++    }
++    checkMethod(node, obj, issues) {
++        const identifier = node.getIdentifier();
++        const file = obj.getABAPFileByName(identifier.filename);
++        if (file === undefined) {
++            return;
++        }
++        // names in upper case: the IMPORTING parameters by reference, and the field symbols pointing into one of them
++        const protectedNames = new Set();
++        // the names a reference can leave the method through
++        const outbound = new Set();
++        for (const name in node.getData().vars) {
++            const meta = node.getData().vars[name].getMeta();
++            if (meta.includes("importing" /* IdentifierMeta.MethodImporting */) && meta.includes("pass_by_value" /* IdentifierMeta.PassByValue */) === false) {
++                protectedNames.add(name.toUpperCase());
++            }
++            else if (meta.includes("returning" /* IdentifierMeta.MethodReturning */)
++                || meta.includes("exporting" /* IdentifierMeta.MethodExporting */)
++                || meta.includes("changing" /* IdentifierMeta.MethodChanging */)) {
++                outbound.add(name.toUpperCase());
++            }
++        }
++        if (protectedNames.size === 0) {
++            return;
++        }
++        for (const statement of file.getStatements()) {
++            const start = statement.getStart();
++            if (start.isBefore(identifier.start) || (identifier.end !== undefined && start.isAfter(identifier.end))) {
++                continue;
++            }
++            const s = statement.get();
++            if (s instanceof Statements.Assign) {
++                const assignSource = statement.findDirectExpression(Expressions.AssignSource);
++                const viaReference = assignSource === null || assignSource === void 0 ? void 0 : assignSource.getAllTokens().some(t => t.getStr() === "->" || t.getStr() === "=>" || t.getStr() === "->*");
++                this.trackFieldSymbol(statement, viaReference ? undefined : assignSource === null || assignSource === void 0 ? void 0 : assignSource.findDirectExpression(Expressions.Source), protectedNames);
++            }
++            else if (s instanceof Statements.Loop) {
++                const loopSource = statement.findDirectExpression(Expressions.LoopSource);
++                this.trackFieldSymbol(statement, loopSource === null || loopSource === void 0 ? void 0 : loopSource.findDirectExpression(Expressions.SimpleSource2), protectedNames);
++            }
++            else if (s instanceof Statements.ReadTable) {
++                this.trackFieldSymbol(statement, statement.findDirectExpression(Expressions.SimpleSource2), protectedNames);
++            }
++            else if (s instanceof Statements.GetReference) {
++                this.checkReference(statement, statement.findDirectExpression(Expressions.Source), statement.findDirectExpression(Expressions.Target), protectedNames, outbound, file, issues);
++            }
++            else if (s instanceof Statements.Move) {
++                const source = statement.findDirectExpression(Expressions.Source);
++                if ((source === null || source === void 0 ? void 0 : source.getFirstToken().getStr().toUpperCase()) === "REF"
++                    && source.findDirectExpression(Expressions.TypeNameOrInfer) !== undefined) {
++                    this.checkReference(statement, source.findDirectExpression(Expressions.Source), statement.findDirectExpression(Expressions.Target), protectedNames, outbound, file, issues);
++                }
++            }
++        }
++    }
++    /** a field symbol assigned from protected data is protected, assigned from anything else it is not */
++    trackFieldSymbol(statement, source, protectedNames) {
++        var _a;
++        const target = (_a = statement.findFirstExpression(Expressions.FSTarget)) === null || _a === void 0 ? void 0 : _a.findFirstExpression(Expressions.TargetFieldSymbol);
++        if (target === undefined) {
++            return;
++        }
++        const name = target.concatTokens().toUpperCase();
++        const root = this.rootName(source);
++        if (root !== undefined && protectedNames.has(root)) {
++            protectedNames.add(name);
++        }
++        else {
++            protectedNames.delete(name);
++        }
++    }
++    checkReference(statement, source, target, protectedNames, outbound, file, issues) {
++        const root = this.rootName(source);
++        if (root === undefined || protectedNames.has(root) === false || target === undefined) {
++            return;
++        }
++        const leavesAs = this.leavesAs(target, outbound);
++        if (leavesAs === undefined) {
++            return;
++        }
++        const message = `Reference to IMPORTING parameter data leaves the method through parameter ${leavesAs}, ` +
++            `it is write-protected for whoever receives it`;
++        issues.push(issue_1.Issue.atStatement(file, statement, message, this.getMetadata().key, this.conf.severity));
++    }
++    /** the parameter the reference leaves the method through, undefined if it does not */
++    leavesAs(target, outbound) {
++        const tokens = target.getAllTokens().map(t => t.getStr());
++        if (tokens.some(t => t === "->" || t === "=>" || t === "->*")) {
++            return undefined;
++        }
++        const first = tokens[0].toUpperCase();
++        return outbound.has(first) ? first.toLowerCase() : undefined;
++    }
++    /** the name the operand starts with, in upper case; undefined if it is not a plain field chain or goes through a reference */
++    rootName(source) {
++        if (source === undefined) {
++            return undefined;
++        }
++        const children = source.getChildren();
++        if (children.length !== 1 || !(children[0] instanceof nodes_1.ExpressionNode) || !(children[0].get() instanceof Expressions.FieldChain)) {
++            return undefined;
++        }
++        const chain = children[0];
++        for (const token of chain.getAllTokens()) {
++            const str = token.getStr();
++            if (str === "->" || str === "=>" || str === "->*") {
++                return undefined;
++            }
++        }
++        const first = chain.getChildren()[0];
++        if (!(first instanceof nodes_1.ExpressionNode)
++            || !(first.get() instanceof Expressions.SourceField || first.get() instanceof Expressions.SourceFieldSymbol)) {
++            return undefined;
++        }
++        return first.concatTokens().toUpperCase();
++    }
++}
++exports.ImportingReferenceEscapes = ImportingReferenceEscapes;
++//# sourceMappingURL=importing_reference_escapes.js.map
+\ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/rules/index.js b/node_modules/@abaplint/core/build/src/rules/index.js
+index 1bb271d..817bc38 100644
+--- a/node_modules/@abaplint/core/build/src/rules/index.js
++++ b/node_modules/@abaplint/core/build/src/rules/index.js
+@@ -122,6 +122,7 @@ __exportStar(require("./identical_form_names"), exports);
+ __exportStar(require("./identical_move"), exports);
+ __exportStar(require("./if_in_if"), exports);
+ __exportStar(require("./implement_methods"), exports);
++__exportStar(require("./importing_reference_escapes"), exports);
+ __exportStar(require("./implicit_start_of_selection"), exports);
+ __exportStar(require("./in_statement_indentation"), exports);
+ __exportStar(require("./indentation"), exports);
+@@ -270,5 +271,6 @@ __exportStar(require("./wrong_abapdoc_position"), exports);
+ __exportStar(require("./xml_consistency"), exports);
+ __exportStar(require("./no_exclamation_escape"), exports);
+ __exportStar(require("./xml_bom"), exports);
++__exportStar(require("./xml_indentation"), exports);
+ __exportStar(require("./no_exclamation_escape"), exports);
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file
+diff --git a/node_modules/@abaplint/core/build/src/rules/line_only_punc.js b/node_modules/@abaplint/core/build/src/rules/line_only_punc.js
+index 34100df..db09f45 100644
+--- a/node_modules/@abaplint/core/build/src/rules/line_only_punc.js
++++ b/node_modules/@abaplint/core/build/src/rules/line_only_punc.js
+@@ -75,7 +75,7 @@ https://docs.abapopenchecks.org/checks/16/`,
+                 const startPos = new position_1.Position(i, ((_b = rows[i - 1]) === null || _b === void 0 ? void 0 : _b.length) + 1 + offset);
+                 const endPos = new position_1.Position(i + 1, rows[i].length + 1);
+                 let fix = edit_helper_1.EditHelper.replaceRange(file, startPos, endPos, rowContent);
+-                if (rows[i - 1] === undefined || rows[i - 1].indexOf("*") === 0 || rows[i - 1].includes(`"`)) {
++                if (rows[i - 1] === undefined || rows[i - 1].trimStart().startsWith("*") || rows[i - 1].includes(`"`)) {
+                     fix = undefined;
+                 }
+                 const issue = issue_1.Issue.atPosition(file, position, this.getMessage(), this.getMetadata().key, this.conf.severity, fix);
 diff --git a/node_modules/@abaplint/core/build/src/rules/prefer_inline.js b/node_modules/@abaplint/core/build/src/rules/prefer_inline.js
 index be2b768..f24ae73 100644
 --- a/node_modules/@abaplint/core/build/src/rules/prefer_inline.js
@@ -962,3 +1265,279 @@ index be2b768..f24ae73 100644
              const statement = edit_helper_1.EditHelper.findStatement(identifier.getToken(), file);
              const concat = statement === null || statement === void 0 ? void 0 : statement.concatTokens().toUpperCase();
              if (concat === null || concat === void 0 ? void 0 : concat.includes("BEGIN OF")) {
+diff --git a/node_modules/@abaplint/core/build/src/rules/prefix_is_current_class.js b/node_modules/@abaplint/core/build/src/rules/prefix_is_current_class.js
+index 95fec95..1bb91b0 100644
+--- a/node_modules/@abaplint/core/build/src/rules/prefix_is_current_class.js
++++ b/node_modules/@abaplint/core/build/src/rules/prefix_is_current_class.js
+@@ -51,6 +51,8 @@ class PrefixIsCurrentClassConf extends _basic_rule_config_1.BasicRuleConfig {
+          * Checks usages of self references with 'me' when calling instance methods
+          */
+         this.omitMeInstanceCalls = true;
++        /** Allow the current class prefix on static method calls inside instance methods */
++        this.keepStaticCallsInInstanceMethods = false;
+     }
+ }
+ exports.PrefixIsCurrentClassConf = PrefixIsCurrentClassConf;
+@@ -127,14 +129,15 @@ ENDMETHOD.`,
+         for (const c of classStructures) {
+             const className = c.findFirstExpression(expressions_1.ClassName).getFirstToken().getStr().toUpperCase();
+             const staticAccess = className + "=>";
+-            const shadowed = this.buildShadowedNames(struc, c, className);
++            const contexts = this.buildMethodContexts(struc, c, className);
+             for (const s of c.findAllStatementNodes()) {
+                 const concat = s.concatTokensWithoutStringsAndComments().toUpperCase();
+                 if (concat.includes(staticAccess)) {
+                     // when the referenced member is shadowed by a method parameter or local
+                     // declaration, the class prefix is required and cannot be omitted, see issues #3755 and #3707
+-                    const names = shadowed.get(s);
+-                    const ref = this.findStaticReferences(s, className).find(r => r.member === undefined || (names === null || names === void 0 ? void 0 : names.has(r.member)) !== true);
++                    const context = contexts.get(s);
++                    const keepCalls = this.conf.keepStaticCallsInInstanceMethods === true && (context === null || context === void 0 ? void 0 : context.instance) === true;
++                    const ref = this.findStaticReferences(s, className, keepCalls).find(r => r.member === undefined || (context === null || context === void 0 ? void 0 : context.names.has(r.member)) !== true);
+                     if (ref) {
+                         const tokenPos = ref.pos;
+                         const end = new position_1.Position(tokenPos.getRow(), tokenPos.getCol() + className.length + 2);
+@@ -171,13 +174,21 @@ ENDMETHOD.`,
+         return undefined;
+     }
+     /** finds "className=>member" references in the statement, position is the start of the class name */
+-    findStaticReferences(s, className) {
++    findStaticReferences(s, className, keepCalls) {
+         var _a;
+         const refs = [];
+         const tokens = s.getTokens().filter(t => !(t instanceof comment_1.Comment));
++        const calls = keepCalls ? s.findAllExpressionsRecursive(expressions_1.MethodCall).map(c => c.getFirstToken()) : [];
++        if (keepCalls && s.get() instanceof Statements.Call) {
++            const source = s.findDirectExpression(expressions_1.MethodSource);
++            if (source) {
++                calls.push(source.getLastToken());
++            }
++        }
+         for (let i = 0; i < tokens.length - 1; i++) {
+             if (tokens[i].getStr().toUpperCase() === className
+-                && tokens[i + 1].getStr() === "=>") {
++                && tokens[i + 1].getStr() === "=>"
++                && !calls.includes(tokens[i + 2])) {
+                 refs.push({
+                     pos: tokens[i].getStart(),
+                     member: (_a = tokens[i + 2]) === null || _a === void 0 ? void 0 : _a.getStr().toUpperCase(),
+@@ -186,9 +197,8 @@ ENDMETHOD.`,
+         }
+         return refs;
+     }
+-    /** for each statement in a method implementation: the method parameter and local
+-     *  declaration names that shadow class members of the same name */
+-    buildShadowedNames(struc, impl, className) {
++    /** Track the caller and the parameters and locals that shadow class members. */
++    buildMethodContexts(struc, impl, className) {
+         var _a, _b, _c;
+         const map = new Map();
+         if (!(impl.get() instanceof Structures.ClassImplementation)) {
+@@ -197,10 +207,12 @@ ENDMETHOD.`,
+         const definition = struc.findDirectStructures(Structures.ClassDefinition).find(d => { var _a; return ((_a = d.findFirstExpression(expressions_1.ClassName)) === null || _a === void 0 ? void 0 : _a.getFirstToken().getStr().toUpperCase()) === className; });
+         for (const method of impl.findAllStructuresRecursive(Structures.Method)) {
+             const names = new Set();
++            let instance = false;
+             const methodName = (_b = (_a = method.findFirstStatement(Statements.MethodImplementation)) === null || _a === void 0 ? void 0 : _a.findFirstExpression(expressions_1.MethodName)) === null || _b === void 0 ? void 0 : _b.concatTokens().toUpperCase();
+             if (definition !== undefined && methodName !== undefined) {
+                 for (const def of definition.findAllStatements(Statements.MethodDef)) {
+                     if (((_c = def.findFirstExpression(expressions_1.MethodName)) === null || _c === void 0 ? void 0 : _c.concatTokens().toUpperCase()) === methodName) {
++                        instance = def.getFirstToken().getStr().toUpperCase() === "METHODS";
+                         for (const param of def.findAllExpressions(expressions_1.MethodParamName)) {
+                             names.add(param.concatTokens().toUpperCase());
+                         }
+@@ -217,11 +229,12 @@ ENDMETHOD.`,
+                     names.add(field.concatTokens().toUpperCase());
+                 }
+             }
+-            if (names.size === 0) {
++            if (names.size === 0 && !(instance && this.conf.keepStaticCallsInInstanceMethods)) {
+                 continue;
+             }
++            const context = { names, instance };
+             for (const statement of method.findAllStatementNodes()) {
+-                map.set(statement, names);
++                map.set(statement, context);
+             }
+         }
+         return map;
+diff --git a/node_modules/@abaplint/core/build/src/rules/xml_indentation.js b/node_modules/@abaplint/core/build/src/rules/xml_indentation.js
+new file mode 100644
+index 0000000..d2a0f16
+--- /dev/null
++++ b/node_modules/@abaplint/core/build/src/rules/xml_indentation.js
+@@ -0,0 +1,173 @@
++"use strict";
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.XMLIndentation = exports.XMLIndentationConf = void 0;
++const edit_helper_1 = require("../edit_helper");
++const issue_1 = require("../issue");
++const position_1 = require("../position");
++const _basic_rule_config_1 = require("./_basic_rule_config");
++const _irule_1 = require("./_irule");
++class XMLIndentationConf extends _basic_rule_config_1.BasicRuleConfig {
++}
++exports.XMLIndentationConf = XMLIndentationConf;
++class XMLIndentation {
++    constructor() {
++        this.conf = new XMLIndentationConf();
++    }
++    getMetadata() {
++        return {
++            key: "xml_indentation",
++            title: "XML indentation",
++            shortDescription: "Checks that each line of an abapGit XML file is indented by one blank per level",
++            extendedInformation: `abapGit writes its XML files with one blank of indentation per element level.
++On a pull it compares the file it serializes from the system with the file in the repository byte by byte,
++so a line indented another way shows as a difference on every pull, although the content is the same.
++
++Only files with the root element abapGit are checked, and only lines that start with a tag;
++text that continues a value on the next line is left alone.`,
++            tags: [_irule_1.RuleTag.Whitespace, _irule_1.RuleTag.Quickfix, _irule_1.RuleTag.SingleFile],
++            badExample: `<?xml version="1.0" encoding="utf-8"?>
++<abapGit version="v1.0.0" serializer="LCL_OBJECT_PROG" serializer_version="v1.0.0">
++ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
++  <asx:values>
++   <PROGDIR>
++    <NAME>ZFOO</NAME>
++       </PROGDIR>
++  </asx:values>
++ </asx:abap>
++</abapGit>`,
++            goodExample: `<?xml version="1.0" encoding="utf-8"?>
++<abapGit version="v1.0.0" serializer="LCL_OBJECT_PROG" serializer_version="v1.0.0">
++ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
++  <asx:values>
++   <PROGDIR>
++    <NAME>ZFOO</NAME>
++   </PROGDIR>
++  </asx:values>
++ </asx:abap>
++</abapGit>`,
++        };
++    }
++    getConfig() {
++        return this.conf;
++    }
++    setConfig(conf) {
++        this.conf = conf;
++    }
++    initialize(_reg) {
++        return this;
++    }
++    run(obj) {
++        const file = obj.getXMLFile();
++        if (file === undefined) {
++            return [];
++        }
++        let raw = file.getRaw();
++        const bom = raw.startsWith("﻿") ? 1 : 0;
++        raw = raw.substring(bom);
++        if (/^(<\?xml[^>]*\?>\s*)?<abapGit[\s>]/.test(raw) === false) {
++            return [];
++        }
++        const starts = this.scan(raw);
++        if (starts === undefined) {
++            return [];
++        }
++        const issues = [];
++        const lines = raw.split("\n");
++        for (let i = 0; i < lines.length; i++) {
++            const line = lines[i].replace(/\r$/, "");
++            const start = starts[i];
++            const trimmed = line.replace(/^[ \t]+/, "");
++            if (start.inMarkup === true || trimmed.startsWith("<") === false) {
++                continue;
++            }
++            const expected = trimmed.startsWith("</") ? start.depth - 1 : start.depth;
++            const actual = line.length - trimmed.length;
++            if (expected < 0 || line.substring(0, actual) === " ".repeat(expected)) {
++                continue;
++            }
++            issues.push(this.createIssue(file, i + 1, i === 0 ? bom : 0, actual, expected));
++        }
++        return issues;
++    }
++    /** returns the state at the start of each line, or undefined if the file is not well-formed enough to tell */
++    scan(raw) {
++        const starts = [{ depth: 0, inMarkup: false }];
++        let depth = 0;
++        let i = 0;
++        const advanceTo = (end, markup) => {
++            for (let j = i; j < end; j++) {
++                if (raw[j] === "\n") {
++                    starts.push({ depth, inMarkup: markup && j + 1 < end });
++                }
++            }
++            i = end;
++        };
++        while (i < raw.length) {
++            if (raw[i] !== "<") {
++                const next = raw.indexOf("<", i);
++                advanceTo(next < 0 ? raw.length : next, false);
++                continue;
++            }
++            let close;
++            if (raw.startsWith("<!--", i)) {
++                close = "-->";
++            }
++            else if (raw.startsWith("<![CDATA[", i)) {
++                close = "]]>";
++            }
++            else if (raw.startsWith("<?", i)) {
++                close = "?>";
++            }
++            else {
++                close = ">";
++            }
++            const end = close === ">" ? this.findTagEnd(raw, i) : raw.indexOf(close, i);
++            if (end < 0) {
++                return undefined;
++            }
++            const tag = raw.substring(i, end + close.length);
++            advanceTo(end + close.length, true);
++            if (close !== ">" || tag.startsWith("<!")) {
++                continue;
++            }
++            else if (tag.startsWith("</")) {
++                depth--;
++                if (depth < 0) {
++                    return undefined;
++                }
++            }
++            else if (tag.endsWith("/>") === false) {
++                depth++;
++            }
++        }
++        return starts;
++    }
++    /** position of the ">" that ends the tag starting at "start", skipping quoted attribute values */
++    findTagEnd(raw, start) {
++        let quote = undefined;
++        for (let j = start + 1; j < raw.length; j++) {
++            const c = raw[j];
++            if (quote !== undefined) {
++                if (c === quote) {
++                    quote = undefined;
++                }
++            }
++            else if (c === "\"" || c === "'") {
++                quote = c;
++            }
++            else if (c === ">") {
++                return j;
++            }
++        }
++        return -1;
++    }
++    createIssue(file, row, offset, actual, expected) {
++        const start = new position_1.Position(row, offset + 1);
++        const end = new position_1.Position(row, offset + actual + 1);
++        const fix = edit_helper_1.EditHelper.replaceRange(file, start, end, " ".repeat(expected));
++        const message = "Indent by " + expected + " blank" + (expected === 1 ? "" : "s") + ", as abapGit writes it";
++        return issue_1.Issue.atRange(file, start, end, message, this.getMetadata().key, this.conf.severity, fix);
++    }
++}
++exports.XMLIndentation = XMLIndentation;
++//# sourceMappingURL=xml_indentation.js.map
+\ No newline at end of file
