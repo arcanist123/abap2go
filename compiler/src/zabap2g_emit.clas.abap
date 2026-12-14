@@ -1698,6 +1698,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA ids TYPE zabap2g_ir=>ty_ids.
 
     target_line( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
+    " REF #( itab[ ... ] ) points at the row as a target does; ASSIGN searches it with the field symbol
+    IF statement-kind = `assign` AND find( val = statement-options sub = ` line` ) < 0.
+      target_line( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+    ENDIF.
     CASE statement-kind.
       WHEN `list_write`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
@@ -2095,6 +2099,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA type TYPE string.
     DATA place TYPE string.
     DATA place_type TYPE string.
+    DATA length TYPE i.
 
     CASE statement-kind.
       WHEN `list_write`.
@@ -2139,6 +2144,32 @@ CLASS zabap2g_emit IMPLEMENTATION.
         IF statement-value = 0.
           value = go_type( source ).
           line = |{ go } = abap.RefOf[{ value }]\{\}|.
+        ELSEIF find( val = statement-options sub = ` line` ) >= 0.
+          " ASSIGN itab[ ... ]: the search sets sy-subrc and sy-tabix; without a row the field symbol is kept or with
+          " ELSE UNASSIGN unassigned (docs/spec/table_expressions.md, "The compiled form")
+          READ TABLE ir-sources INTO value_source INDEX statement-value.
+          CLEAR moved.
+          moved-kind = `variable`.
+          length = find( val = value_source-name sub = `>` ) + 1.
+          moved-name = value_source-name+0(length).
+          place = symbol_name( moved ).
+          value = reference_to( EXPORTING ir = ir variable = statement-variable value = statement-value
+                                CHANGING state = state ).
+          length = length - 2.
+          from = value_source-name+1(length).
+          from = line_name( from ).
+          line = |if { place } := { from }(); { place }.P != nil \{|.
+          APPEND line TO lines.
+          line = |\t{ go } = { value }|.
+          APPEND line TO lines.
+          IF find( val = statement-options sub = ` unassign` ) >= 0.
+            line = `} else {`.
+            APPEND line TO lines.
+            type = go_type( source ).
+            line = |\t{ go } = abap.RefOf[{ type }]\{\}|.
+            APPEND line TO lines.
+          ENDIF.
+          line = `}`.
         ELSEIF find( val = statement-options sub = ` dynamic` ) >= 0.
           " ASSIGN dref->*: sy-subrc 4 where dref points at no data object, the field symbol kept or with ELSE
           " UNASSIGN unassigned
@@ -4595,6 +4626,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO lines.
     " a table that a table expression gives is searched once
     IF find( val = table-name sub = `%line` ) = 0.
+      IF find( val = statement-options sub = ` function assign` ) >= 0.
+        " behind ASSIGN the row in front may be missing, which ends the search of the chain
+        name = line_name( table-name ).
+        line = |\tbefore := { name }()|.
+        APPEND line TO lines.
+        line = `	if before.P == nil {`.
+        APPEND line TO lines.
+        line = |\t\treturn abap.RefOf[{ type }]\{\}|.
+        APPEND line TO lines.
+        line = `	}`.
+        APPEND line TO lines.
+        name = |{ name }()|.
+        go = replace( val = go sub = name with = `before.P` ).
+      ENDIF.
       line = |\tfrom := { go }|.
       APPEND line TO lines.
       go = `from`.
@@ -4711,6 +4756,26 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |\trow, _, _ := { call }|.
         APPEND line TO lines.
         line = |\treturn abap.ExistingRow(row)|.
+        APPEND line TO lines.
+      ELSEIF find( val = statement-options sub = ` assign` ) >= 0.
+        " that of ASSIGN: a reference to the row, the initial one where it does not exist
+        line = |\trow, rc, tabix := { call }|.
+        APPEND line TO lines.
+        line = |\tsession.Sy.Subrc = rc|.
+        APPEND line TO lines.
+        line = |\tsession.Sy.Tabix = tabix|.
+        APPEND line TO lines.
+        line = |\tif row == nil \{|.
+        APPEND line TO lines.
+        line = |\t\treturn abap.RefOf[{ type }]\{\}|.
+        APPEND line TO lines.
+        line = |\t\}|.
+        APPEND line TO lines.
+        value = `nil`.
+        IF table_type-kind <> `standard` AND ( table_type-pointed = abap_true OR table_type-written = abap_true ).
+          value = |lockT{ table-table }|.
+        ENDIF.
+        line = |\treturn abap.RefFound({ go }, row, { value })|.
         APPEND line TO lines.
       ELSEIF find( val = statement-options sub = ` exists` ) >= 0.
         line = |\t_, rc, _ := { call }|.
@@ -4859,6 +4924,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA saved TYPE ty_temporaries.
     DATA joined TYPE string.
     DATA type TYPE string VALUE `int32`.
+    DATA entry TYPE zabap2g_ir=>ty_list.
+    DATA search TYPE zabap2g_ir=>ty_statement.
 
     saved = state-temporaries.
     declarations( EXPORTING ir = ir list = source-target CHANGING state = state lines = body ).
@@ -4872,7 +4939,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF source-kind <> `table_function`.
       " the row of a table expression: the function itself, which line_functions declares
       type = go_type( source ).
-      go = |func() *{ type } \{\n{ joined }\n\}|.
+      READ TABLE ir-lists INTO entry INDEX source-target.
+      READ TABLE ir-statements INTO search INDEX entry-last.
+      IF find( val = search-options sub = ` assign` ) >= 0.
+        type = |abap.RefOf[{ type }]|.
+      ELSE.
+        type = |*{ type }|.
+      ENDIF.
+      go = |func() { type } \{\n{ joined }\n\}|.
       RETURN.
     ENDIF.
     go = |func() { type } \{\n{ joined }\n\}()|.
@@ -8318,7 +8392,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     line = |{ name } := abap.RefFound({ place }, { go }(), { lock })|.
     APPEND line TO lines.
     " the key of a sorted or hashed table and the initial reference end the program before the source is evaluated
-    IF table-kind <> `standard` OR find( val = written-name sub = `->*` ) > 0.
+    IF written-name IS NOT INITIAL AND ( table-kind <> `standard` OR find( val = written-name sub = `->*` ) > 0 ).
       go = go_name( written ).
       IF written-kind = `group`.
         line = |_ = { go }|.
@@ -8377,6 +8451,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     length = find( val = plain-name sub = `->*` ).
     IF length > 0.
       plain-name = plain-name+0(length).
+      IF find( val = plain-name sub = `-` ) > 0.
+        plain-kind = `component`.
+      ENDIF.
       plain-reference = source-reference.
       go = go_name( plain ).
       RETURN.

@@ -68,6 +68,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES loops TYPE i.
       TYPES where_row TYPE i.
       TYPES declare TYPE i.
+      "! what the next operand is taken as: assign for the source of ASSIGN, reference for that of REF, "" for its value
+      TYPES place TYPE string.
       TYPES looped TYPE zabap2g_ir=>ty_ids.
     TYPES END OF ty_context.
 
@@ -604,11 +606,13 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The row of a table expression that is read (docs/spec/table_expressions.md), base the source of the table and
     "! node the TableExpression behind it: a variable named %line<n> of the row type, whose target is the list that
     "! searches it. A component of it, a dereference and a further table expression go on from it as from any variable.
+    "! assign: a row of the chain behind ASSIGN, whose search sets sy-subrc and sy-tabix and raises nothing.
     CLASS-METHODS table_line
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 base      TYPE i
                 node      TYPE i
+                assign    TYPE abap_bool
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
@@ -619,6 +623,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING line      TYPE i
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(id) TYPE i.
+
+    "! The source value of ASSIGN and REF: where it is the row of a table expression or a component of it (a source of
+    "! line_target), the table type is marked as pointed. Behind a dereference it lies outside the table.
+    CLASS-METHODS line_pointed
+      IMPORTING value TYPE i
+      CHANGING  ir    TYPE zabap2g_ir=>ty_ir.
 
     "! A method called by the source of a statement may move the rows that its target, a table expression, points into:
     "! their table types are marked as pointed. from is the first source of the statement.
@@ -9524,6 +9534,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     read-kind = `read`.
     read-variable = base.
     read-options = ` function line`.
+    IF assign = abap_true.
+      read-options = ` function assign`.
+    ENDIF.
     before = lines( ir-sources ) + 1.
     IF bracket_row( EXPORTING dump = dump statement = statement node = node what = what list = list
                               declare = declare table = table_source-table
@@ -9538,6 +9551,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDLOOP.
+    " the table expressions in the brackets before the search of the row in front of them, which sets sy-tabix
+    IF assign = abap_true AND read-index <> 0 AND read-body = 0.
+      line_checks( EXPORTING list = list from = before CHANGING ir = ir ).
+    ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = read CHANGING ir = ir ).
     line-kind = `variable`.
     line-type = table-row_type.
@@ -9570,6 +9587,29 @@ CLASS zabap2g_lower IMPLEMENTATION.
     source-base = line.
     source-target = 0.
     id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD line_pointed.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA next TYPE i.
+
+    READ TABLE ir-sources INTO source INDEX value.
+    IF find( val = source-name sub = `<%line` ) <> 0 OR find( val = source-name sub = `->*` ) > 0.
+      RETURN.
+    ENDIF.
+    " up to the field symbol, then the row it points at and the table of it
+    WHILE source-kind <> `variable`.
+      next = source-base.
+      READ TABLE ir-sources INTO source INDEX next.
+    ENDWHILE.
+    next = source-base.
+    READ TABLE ir-sources INTO source INDEX next.
+    next = source-base.
+    READ TABLE ir-sources INTO source INDEX next.
+    READ TABLE ir-tables INTO table INDEX source-table.
+    table-pointed = abap_true.
+    MODIFY ir-tables FROM table INDEX source-table.
   ENDMETHOD.
 
   METHOD line_target_slots.
@@ -10571,22 +10611,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
+    context-place = `assign`.
     statement-value = whole_comparand( EXPORTING dump = dump statement = node node = value_node
                                        CHANGING ir = ir context = context ).
+    CLEAR context-place.
     " ASSIGN dref->* is the dynamic form: sy-subrc 4 where dref points at no data object
     IF statement-value <> 0.
       READ TABLE ir-sources INTO value INDEX statement-value.
-      IF is_table_line( name = value-name whole = abap_false ) = abap_true.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-        message = |{ text }: ASSIGN of a table expression is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-        RETURN.
-      ENDIF.
-      IF strlen( value-name ) > 3 AND find( val = value-name sub = `->*` ) = strlen( value-name ) - 3.
+      IF find( val = value-name sub = `<%line` ) = 0.
+        " itab[ ... ]: sy-subrc and sy-tabix tell whether the row exists (docs/spec/table_expressions.md, "ASSIGN")
+        statement-options = |{ statement-options } line|.
+        line_pointed( EXPORTING value = statement-value CHANGING ir = ir ).
+      ELSEIF strlen( value-name ) > 3 AND find( val = value-name sub = `->*` ) = strlen( value-name ) - 3.
         statement-options = |{ statement-options } dynamic|.
       ELSEIF statement-options IS NOT INITIAL.
         text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-        message = |{ text }: ELSE UNASSIGN is compiled only with ASSIGN dref->* yet|.
+        message = |{ text }: ELSE UNASSIGN is compiled only with ASSIGN dref->* and ASSIGN itab[ ... ] yet|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
       ENDIF.
@@ -10634,7 +10674,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO target_source INDEX statement-value.
     IF is_table_line( name = target_source-name whole = abap_false ) = abap_true.
       text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-      message = |{ text }: a reference to a table expression is not compiled yet|.
+      message = |{ text }: GET REFERENCE takes no table expression, only REF does|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -10670,18 +10710,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " REF #( dobj ): a reference to dobj, as GET REFERENCE
       READ TABLE children INTO inner INDEX 4.
       moved-kind = `assign`.
+      context-place = `reference`.
       moved-value = whole_comparand( EXPORTING dump = dump statement = statement node = inner
                                      CHANGING ir = ir context = context ).
+      CLEAR context-place.
       IF moved-value = 0.
         RETURN.
       ENDIF.
-      READ TABLE ir-sources INTO value INDEX moved-value.
-      IF is_table_line( name = value-name whole = abap_false ) = abap_true.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
-        message = |{ text }: a reference to a table expression is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-        RETURN.
-      ENDIF.
+      line_pointed( EXPORTING value = moved-value CHANGING ir = ir ).
       zabap2g_ir=>append_statement( EXPORTING list = list statement = moved CHANGING ir = ir ).
       RETURN.
     ENDIF.
@@ -11896,8 +11932,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA expressions TYPE abap_bool.
     DATA parts TYPE zabap2g_ir=>ty_ids.
     DATA lines_left TYPE i.
+    DATA place TYPE string.
+    DATA assigned TYPE abap_bool.
 
     id = -1.
+    " only this operand, not those in its brackets
+    place = context-place.
+    CLEAR context-place.
+    assigned = abap_false.
+    IF place = `assign`.
+      assigned = abap_true.
+    ENDIF.
     READ TABLE children INTO field INDEX 1.
     READ TABLE dump-nodes INTO row INDEX field.
     name = zabap2g_cst=>concat_tokens( dump = dump node = field ).
@@ -11996,13 +12041,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
           IF name_node < 0.
             name_node = 0 - name_node.
             id = table_line( EXPORTING dump = dump statement = statement base = id node = name_node
+                                       assign = assigned
                              CHANGING ir = ir context = context ).
             IF id = 0.
               RETURN.
             ENDIF.
-            " the last row of the chain of a target is the one written into, those before it are read
+            " the last row of the chain of a target is the one written into, or pointed at by ASSIGN and REF, those
+            " before it are read
             lines_left = lines_left - 1.
-            IF lines_left = 0 AND field_kind = `TargetField`.
+            IF lines_left = 0 AND ( field_kind = `TargetField` OR place IS NOT INITIAL ).
               id = line_target( EXPORTING line = id CHANGING ir = ir ).
             ENDIF.
           ELSE.

@@ -1,5 +1,3 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:5:1: ASSIGN l[ 1 ] TO FIELD-SYMBOL(<f>).: ASSIGN of a table expression is not compiled yet
-<input>/src/zprobe.prog.abap:6:1: GET REFERENCE OF l[ 1 ] INTO d.: a reference to a table expression is not compiled yet
-<input>/src/zprobe.prog.abap:7:1: d = REF #( l[ 1 ] ).: a reference to a table expression is not compiled yet
-<input>/src/zprobe.prog.abap:8:1: DELETE l WHERE table_line = l[ 1 ].: a table expression in a condition of WHERE is compiled only in LOOP AT yet
+<input>/src/zprobe.prog.abap:5:1: comparison of REF #( l[ 1 ] OPTIONAL ): only a literal, a variable, a component or a subfield is compiled yet
+<input>/src/zprobe.prog.abap:6:1: DELETE l WHERE table_line = l[ 1 ].: a table expression in a condition of WHERE is compiled only in LOOP AT yet

@@ -19,8 +19,8 @@ components and keys named dynamically, generic tables and mesh paths.
 
 The cells run on the generic path (`runtime/go/abap/itab_expression_test.go`, `runtime/go/abap/table_expression.go`).
 The end-to-end runner is `itabExpression` in `test/cells/tables.ts`; it runs the cells that read or write a table
-expression, the others once the compiler compiles them. `test/table_expressions.test.ts` has reads and writes in other
-statements and in methods.
+expression or point at its row, the others once the compiler compiles them. `test/table_expressions.test.ts` has them in
+other statements and in methods, `ASSIGN` and `REF` of chains and of tables that grow.
 
 ## The row
 
@@ -126,6 +126,12 @@ not exist.
 | not found in a sorted table by a part of its key | 4 | the line number the row would be inserted at |
 | the same, every row before it | 8 | the number of rows + 1 |
 
+The calculations and the table expressions in all brackets are evaluated first. Then the rows are searched in turn, each
+search setting both fields before the next one reads its other operands: `ASSIGN t[ 1 ]-t[ sy-tabix ]` takes row 1 of the
+inner table, `ASSIGN t[ 1 ]-t[ sy-tabix + 1 ]` the row that the `sy-tabix` from before the statement gives. Behind a
+dereference (`t[ 1 ]->*`, `t[ 1 ]-d->n`) the fields are those of the row in front of it, and the initial reference ends
+the program with `DATREF_NOT_ASSIGNED`, unlike `ASSIGN dref->*`.
+
 Where no row is found `<fs>` keeps its state, unless `ELSE UNASSIGN` follows, which makes it unassigned. A write through
 `<fs>` into the key of a sorted or hashed table ends the program as any other does. A subfield, and a constructor
 expression around the table expression, are syntax errors here, as is a field symbol whose type does not fit.
@@ -144,6 +150,8 @@ a value of `type`, for `#` the type the operand position has, or its own type wh
 
 The additions stand directly behind a table expression; behind a calculation they are a syntax error. They cover a missing
 row only: an operand that cannot be converted, or whose calculation fails, fails with them as without.
+
+`GET REFERENCE OF` takes no table expression, and `REF` none that ends behind a dereference (`t[ 1 ]->n`).
 
 **`REF type( itab[ … ] )`** (`abenconstructor_expression_ref`) is a reference to the row or component, in which a later
 write shows, and which is no longer bound once the row is deleted. A write through it into the key of a sorted or hashed
@@ -176,3 +184,10 @@ before the source does.
 - Where the source calls a method, which may change the table, the table type gets slots as for any other field symbol: the
   row written is the one found before the call. Without a call the rows cannot move, and the table keeps its form.
 - An actual parameter that a method writes is refused for now.
+
+**Pointed at** by `REF #( )`, the row is the same temporary field symbol, and the reference points where it does. By
+`ASSIGN` it is searched by functions of another form, one for each row of the chain: each sets `sy-subrc` and `sy-tabix`
+and returns an `abap.RefOf` of the row, the initial one where the row or one in front of it does not exist, and raises
+nothing. The table expressions in the brackets are functions of the first form.
+- The pointer is kept beyond the statement, so the table type gets slots where rows can move, as for `READ TABLE …
+  ASSIGNING`. Of a chain only the table of the last row does, and behind a dereference none.

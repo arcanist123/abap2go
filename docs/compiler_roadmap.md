@@ -596,12 +596,13 @@ and the ABAP compiler.
    ([spec/table_expressions.md](spec/table_expressions.md), "The compiled form").
    Targets compiled (2026-12-14): rows, components and subfields on the left of `=` and of the calculation assignments,
    in `CLEAR` and `SET BIT`, at the end of chains too. Each is a temporary field symbol that the statement points at the
-   row first. 173 cells run end to end, all passing. Left, and refused until then:
-   - [ ] a table expression as an actual parameter that a method writes
-   - [ ] `ASSIGN itab[ … ]`, `REF #( itab[ … ] )` and `GET REFERENCE OF itab[ … ]`
+   row first.
+   `ASSIGN itab[ … ]`, also with `ELSE UNASSIGN`, and `REF #( itab[ … ] )` compiled (2026-12-14), of rows, components and
+   chains. The functions that search the rows of `ASSIGN` set `sy-subrc` and `sy-tabix` and raise nothing. `GET REFERENCE
+   OF` takes no table expression. 202 cells run end to end, all passing. Left, and refused until then:
    - [ ] `VALUE #( itab[ … ] )`, and `OPTIONAL` and `DEFAULT`
    - [ ] `line_exists( )` and `line_index( )` of a chain
-   - [ ] a method call inside the brackets, and a table expression in the `WHERE` of `MODIFY` and `DELETE`
+   - [ ] a table expression in the `WHERE` of `MODIFY` and `DELETE`
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step
 8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,
@@ -637,6 +638,8 @@ and the ABAP compiler.
 
 ## Open, outside the milestones
 
+- [ ] table expressions with methods, refused until the milestone that compiles methods (milestone 2, "The root"): one as
+  an actual parameter that a method writes, and a method call inside the brackets
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
   `field: value, field: value` line, a table as a header row and tab-separated rows)
 - [ ] the scope pass ([aot_for_abap.md](aot_for_abap.md), "Four kinds of refusal"): the restrictions of AOT

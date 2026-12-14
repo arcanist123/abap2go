@@ -420,10 +420,17 @@ for (const [name, source, refused] of [
     "DATA t TYPE std.", "DATA h TYPE hsh.", "DATA w TYPE ty_row.", "DATA x TYPE i.",
     "t[ 1 ] = w.", "t[ x + 1 ]-k+1(1) = 'a'.", "t[ k = 'b' ]-l[ 2 ] += 1.", "h[ k = 'a' ]-l = w-l.", "CLEAR h[ k = 'a' ].",
   ].join("\n"), false],
+  ["table expressions that are pointed at", [
+    "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
+    "TYPES k TYPE c LENGTH 3.", "TYPES l TYPE ints.", "TYPES END OF ty_row.",
+    "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.", "TYPES hsh TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY k.",
+    "DATA t TYPE std.", "DATA h TYPE hsh.", "DATA x TYPE i.", "DATA d TYPE REF TO i.", "FIELD-SYMBOLS <x> TYPE i.",
+    "ASSIGN t[ x + 1 ] TO FIELD-SYMBOL(<f>).", "ASSIGN h[ k = 'a' ]-l[ 2 ] TO <x> ELSE UNASSIGN.",
+    "d = REF #( t[ 1 ]-l[ 2 ] ).", "DATA(e) = REF #( h[ k = 'a' ]-k ).",
+  ].join("\n"), false],
   ["table expressions not compiled yet", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.", "DATA d TYPE REF TO i.",
-    "ASSIGN l[ 1 ] TO FIELD-SYMBOL(<f>).", "GET REFERENCE OF l[ 1 ] INTO d.", "d = REF #( l[ 1 ] ).",
-    "DELETE l WHERE table_line = l[ 1 ].",
+    "d = REF #( l[ 1 ] OPTIONAL ).", "DELETE l WHERE table_line = l[ 1 ].",
   ].join("\n"), true],
   ["table statements not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",

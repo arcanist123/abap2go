@@ -1559,8 +1559,7 @@ const datasetStatements: Table = {
 /** The cells of itab_expression.tsv the compiler does not compile yet, by their code, and why. */
 const NOT_COMPILED_EXPRESSIONS: [RegExp, string][] = [
   [/VALUE \w*#?\(/, "VALUE of a table expression, which is not compiled yet (step 6 of milestone 2)"],
-  [/REF #\( t\[/, "a reference to a table expression, which is not compiled yet (step 6 of milestone 2)"],
-  [/ASSIGN t\[/, "ASSIGN of a table expression, which is not compiled yet (step 6 of milestone 2)"],
+  [/REF #\( t\[.* (?:OPTIONAL|DEFAULT)/, "REF with OPTIONAL or DEFAULT, which is not compiled yet (step 6 of milestone 2)"],
   [/line_(?:exists|index)\( t\[[^\]]*\](?:-t)?\[/, "a table function of a chain, which is not compiled yet (step 6 of milestone 2)"],
 ];
 
