@@ -76,7 +76,7 @@ for (const [name, files] of accepted) {
 }
 
 test("program attributes: reported as not supported, naming the object, and layer 2 still checks it", () => {
-  const { refused } = run("prog", report + "\nCASE sy-index.\nWHEN `a` && `b`.\nENDCASE.", undefined,
+  const { refused } = run("prog", report + "\nCASE sy-index.\nWHEN bit-set( 1 ).\nENDCASE.", undefined,
     { "zprobe.prog.xml": progdir("ZPROBE", "") });
   assert.ok(refused !== undefined);
   assert.match(refused, /^the packages do not pass the syntax check:\n.*\[when_operand\]\n/);

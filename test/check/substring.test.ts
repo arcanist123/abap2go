@@ -19,32 +19,32 @@ DATA: BEGIN OF st,
 `;
 
 const outside: [string, string, string][] = [
-  ["an offset at the end of an n", "s = n4+4.", "the offset 4 is not within the length 4"],
-  ["an offset and length beyond an n", "s = n4+3(2).", "the offset 3 and length 2 exceed the length 4"],
-  ["a length beyond an n", "s = n4(5).", "the offset 0 and length 5 exceed the length 4"],
-  ["an offset at the end of a d", "s = d+8.", "the offset 8 is not within the length 8"],
-  ["an offset at the end of a d with a length", "s = d+8(1).", "the offset 8 and length 1 exceed the length 8"],
-  ["a length beyond a d", "s = d(9).", "the offset 0 and length 9 exceed the length 8"],
-  ["an offset and length beyond a t", "s = t+5(2).", "the offset 5 and length 2 exceed the length 6"],
-  ["an offset at the end of a t, as target", "t+6 = 'a'.", "the offset 6 is not within the length 6"],
-  ["a constant offset", "s = n4+k4.", "the offset 4 is not within the length 4"],
-  ["a constant length", "s = n4+2(k3).", "the offset 2 and length 3 exceed the length 4"],
-  ["a component of type d", "s = st-d+7(2).", "the offset 7 and length 2 exceed the length 8"],
-  ["in a comparison", "IF n4+4 = '1'.\nENDIF.", "the offset 4 is not within the length 4"],
-  ["in WRITE", "WRITE d+8.", "the offset 8 is not within the length 8"],
+  ["an offset at the end of an n", "s = n4+4.", "Offset 4 is outside the field of length 4"],
+  ["an offset and length beyond an n", "s = n4+3(2).", "Length 2 exceeds the remaining length 1 of the field"],
+  ["a length beyond an n", "s = n4(5).", "Length 5 exceeds the remaining length 4 of the field"],
+  ["an offset at the end of a d", "s = d+8.", "Offset 8 is outside the field of length 8"],
+  ["an offset at the end of a d with a length", "s = d+8(1).", "Offset 8 is outside the field of length 8"],
+  ["a length beyond a d", "s = d(9).", "Length 9 exceeds the remaining length 8 of the field"],
+  ["an offset and length beyond a t", "s = t+5(2).", "Length 2 exceeds the remaining length 1 of the field"],
+  ["an offset at the end of a t, as target", "t+6 = 'a'.", "Offset 6 is outside the field of length 6"],
+  ["a constant offset", "s = n4+k4.", "Offset 4 is outside the field of length 4"],
+  ["a constant length", "s = n4+2(k3).", "Length 3 exceeds the remaining length 2 of the field"],
+  ["a component of type d", "s = st-d+7(2).", "Length 2 exceeds the remaining length 1 of the field"],
+  ["in a comparison", "IF n4+4 = '1'.\nENDIF.", "Offset 4 is outside the field of length 4"],
+  ["in WRITE", "WRITE d+8.", "Offset 8 is outside the field of length 8"],
 ];
 for (const [name, body, message] of outside) {
   test(`substring bounds refused: ${name}`, () => {
     const findings = syntaxCheck("prog", `REPORT zprobe.\n${DECLARATIONS}${body}`);
     assert.equal(findings.length, 1, findings.join("\n"));
-    assert.match(findings[0], new RegExp(`^${DECLARATIONS.split("\n").length + 1}:\\d+: ${message} \\[substring_bounds\\]$`));
+    assert.match(findings[0], new RegExp(`^${DECLARATIONS.split("\n").length + 1}:\\d+: ${message} \\[check_syntax\\]$`));
   });
 }
 
 test("substring bounds refused in a method", () => {
   const findings = syntaxCheck("clas", classrun(DECLARATIONS + "s = n4+4."));
   assert.equal(findings.length, 1, findings.join("\n"));
-  assert.match(findings[0], /: the offset 4 is not within the length 4 \[substring_bounds\]$/);
+  assert.match(findings[0], /: Offset 4 is outside the field of length 4 \[check_syntax\]$/);
 });
 
 const inside: [string, string][] = [

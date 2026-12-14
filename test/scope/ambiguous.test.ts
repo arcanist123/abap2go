@@ -27,7 +27,7 @@ test("ambiguous statement: reported as not supported, not as a syntax error", ()
 });
 
 test("ambiguous statement: layer 2 still checks the object", () => {
-  const { refused } = run("clas", classrun(decl + "DELETE itab FROM 2.\nCASE wa.\nWHEN `a` && `b`.\nENDCASE."));
+  const { refused } = run("clas", classrun(decl + "DELETE itab FROM 2.\nCASE wa.\nWHEN bit-set( 1 ).\nENDCASE."));
   assert.ok(refused !== undefined);
   assert.match(refused, /^the packages do not pass the syntax check:\n.*\[when_operand\]\n/);
   assert.match(refused, /\nthe packages use ABAP that abap2go does not support:\n.*\[ambiguous_statement\]$/);
