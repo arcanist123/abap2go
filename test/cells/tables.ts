@@ -1556,6 +1556,15 @@ const datasetStatements: Table = {
 };
 
 /** The tables, grouped as the test files run them. */
+/** The cells of itab_expression.tsv the compiler does not compile yet, by their code, and why. */
+const NOT_COMPILED_EXPRESSIONS: [RegExp, string][] = [
+  [/VALUE \w*#?\(/, "VALUE of a table expression, which is not compiled yet (step 6 of milestone 2)"],
+  [/REF #\( t\[/, "a reference to a table expression, which is not compiled yet (step 6 of milestone 2)"],
+  [/ASSIGN t\[/, "ASSIGN of a table expression, which is not compiled yet (step 6 of milestone 2)"],
+  [/line_(?:exists|index)\( t\[[^\]]*\](?:-t)?\[/, "a table function of a chain, which is not compiled yet (step 6 of milestone 2)"],
+  [/(?:^|\. )(?:CLEAR )?(?:t|w-t|<f>|d->\*)\[/, "a table expression as a target, which is not compiled yet (step 6 of milestone 2)"],
+];
+
 /**
  * The cells of reference.tsv: the code (t the table, w the work area, x a variable of type i; the code declares its own
  * field symbols <f> and <g>, data references d and e, a table u, a constant c), the type of t and its value, the type
@@ -1574,6 +1583,10 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
     cell([code, typeT, valueT, typeW, valueW], want, n): Cell {
       if (want === "SYNTAX") {
         return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+      }
+      const pending = expressions ? NOT_COMPILED_EXPRESSIONS.find(([pattern]) => pattern.test(code)) : undefined;
+      if (pending !== undefined) {
+        return { notRun: pending[1] };
       }
       if (want.startsWith("EXC:") && !expressions) {
         return { notRun: "a field symbol after a catchable exception, which the reads behind the code do not reach" };
@@ -1649,10 +1662,7 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
 /** reference.tsv has contrasts without field symbols and references; in reference_component.tsv every type holds one. */
 export const reference = referenceCells("reference.tsv", true);
 export const referenceComponent = referenceCells("reference_component.tsv", false);
-/**
- * Not in GROUPS yet: the compiler does not compile table expressions on these tables (step 6 of milestone 2); it joins
- * the structures group when it does.
- */
+/** The cells of a table expression that is read; the others wait for the compiler (NOT_COMPILED_EXPRESSIONS). */
 export const itabExpression = referenceCells("itab_expression.tsv", false, true);
 
 export const GROUPS: Record<string, Record<string, Table>> = {
@@ -1755,6 +1765,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "itab_functions.tsv": itabFunctions,
     "reference.tsv": reference,
     "reference_component.tsv": referenceComponent,
+    "itab_expression.tsv": itabExpression,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1762,9 +1773,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_expression.tsv waits
- * for the compiler to compile table expressions (itabExpression).
+ * The tables that do not run end to end: IN takes an internal table, and escape_units.tsv lists the result for one code
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_expression.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
 

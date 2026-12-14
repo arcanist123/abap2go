@@ -18,8 +18,8 @@ components and keys named dynamically, generic tables and mesh paths.
 | [`itab_expression.tsv`](../../runtime/go/abap/testdata/itab_expression.tsv) | 285 | the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key` in tables of every kind, found and not found, on empty tables; the conversions of the operands; rows, components, nested components and subfields as operands of moves, calculations, comparisons, `IS INITIAL`, `strlen( )`, `lines( )`, `LOOP AT` and `READ TABLE`; inline declarations; writes into rows, components and subfields, `+=`, `CLEAR`, writes into keys; chains through table components, tables of tables, field symbols and references; `line_exists( )` and `line_index( )` of a chain; `ASSIGN`; `VALUE` and `REF` with and without `OPTIONAL` and `DEFAULT`; the syntax errors |
 
 The cells run on the generic path (`runtime/go/abap/itab_expression_test.go`, `runtime/go/abap/table_expression.go`).
-The end-to-end runner is `itabExpression` in `test/cells/tables.ts`; it runs once the compiler compiles table
-expressions.
+The end-to-end runner is `itabExpression` in `test/cells/tables.ts`; it runs the cells that read a table expression, the
+others once the compiler compiles them. `test/table_expressions.test.ts` has reads in other statements and in methods.
 
 ## The row
 
@@ -146,3 +146,20 @@ row only: an operand that cannot be converted, or whose calculation fails, fails
 write shows, and which is no longer bound once the row is deleted. A write through it into the key of a sorted or hashed
 table ends the program. A missing row raises the exception; with `OPTIONAL` the result is the initial reference, with
 `DEFAULT dref` the reference `dref`. A subfield, and a target whose static type does not fit, are syntax errors.
+
+## The compiled form
+
+A table expression that is read is a Go function without parameters, declared once behind the variables of the procedure:
+it evaluates the operands in the brackets, searches the row with the functions of `READ TABLE` in compiled code
+(`runtime/go/abap/typed_read.go`) and returns a pointer to it, or raises `CX_SY_ITAB_LINE_NOT_FOUND`
+(`abap.ExistingRow`). The operand is what the pointer points at, so reading a component copies only the component, and
+a chain searches the table that the function before it gives.
+- The function runs each time the operand is evaluated, and may run more than once where the Go of a statement names the
+  operand more than once. A method call inside the brackets is therefore refused for now.
+- `LOOP AT` and `READ TABLE` take their table once, as they start.
+- A table expression that is an operand in the brackets of another one is evaluated for an empty table too, while other
+  operands are converted only where the table has rows.
+- The operands of `WHERE` are taken once as a `LOOP` starts. `MODIFY` and `DELETE` evaluate them for each row, so a table
+  expression is refused there for now.
+- Passed to a method, it is a pointer into the row, so its table type gets slots where rows can move, as for a field
+  symbol ([storage.md](storage.md), "The compiled form").

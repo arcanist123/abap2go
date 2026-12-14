@@ -129,6 +129,21 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 list TYPE i
       CHANGING  ids  TYPE zabap2g_ir=>ty_ids.
 
+    "! The functions that search the rows of the table expressions in list and the lists nested in it, behind the
+    "! variables of the procedure: line<n>, of the source %line<n>, which returns a pointer to the row and raises
+    "! CX_SY_ITAB_LINE_NOT_FOUND where there is none (docs/spec/table_expressions.md).
+    CLASS-METHODS line_functions
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                list  TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
+    "! The Go name of the function that searches the row of a table expression, name that of its source or of a
+    "! component of it.
+    CLASS-METHODS line_name
+      IMPORTING name      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
     "! The DATA statements of a list and of the lists nested in it, in order, which processing puts first: every
     "! variable exists from the start, with its start value.
     CLASS-METHODS declarations
@@ -1382,6 +1397,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     LOOP AT ir-blocks INTO list.
       declarations( EXPORTING ir = ir list = list CHANGING state = state lines = lines ).
     ENDLOOP.
+    LOOP AT ir-blocks INTO list.
+      line_functions( EXPORTING ir = ir list = list CHANGING state = state lines = lines ).
+    ENDLOOP.
     count = lines( ir-blocks ).
     state-block_number = 0.
     LOOP AT ir-blocks INTO list.
@@ -1472,6 +1490,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         report = |{ report }, abap.CellData\{Name: "{ variable-name }", Type: { type_value }, Value: { name }\}|.
       ENDLOOP.
       report = |{ report })|.
+      line_functions( EXPORTING ir = ir list = list CHANGING state = state lines = declare ).
       LOOP AT data INTO id.
         READ TABLE ir-statements INTO row INDEX id.
         IF row-value <> 0.
@@ -1554,6 +1573,57 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDWHILE.
   ENDMETHOD.
 
+  METHOD line_functions.
+    DATA row TYPE zabap2g_ir=>ty_statement.
+    DATA entry TYPE zabap2g_ir=>ty_list.
+    DATA branch TYPE zabap2g_ir=>ty_branch.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA next TYPE i.
+    DATA next_branch TYPE i.
+    DATA name TYPE string.
+    DATA go TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-lists INTO entry INDEX list.
+    next = entry-first.
+    WHILE next <> 0.
+      READ TABLE ir-statements INTO row INDEX next.
+      IF row-kind = `line_function`.
+        READ TABLE ir-sources INTO source INDEX row-variable.
+        name = line_name( source-name ).
+        go = table_search( EXPORTING ir = ir source = source CHANGING state = state ).
+        line = |{ name } := { go }|.
+        APPEND line TO lines.
+        line = |_ = { name }|.
+        APPEND line TO lines.
+      ELSE.
+        IF row-body <> 0.
+          line_functions( EXPORTING ir = ir list = row-body CHANGING state = state lines = lines ).
+        ENDIF.
+        next_branch = row-branches.
+        WHILE next_branch <> 0.
+          READ TABLE ir-branches INTO branch INDEX next_branch.
+          line_functions( EXPORTING ir = ir list = branch-body CHANGING state = state lines = lines ).
+          next_branch = branch-next.
+        ENDWHILE.
+        IF row-otherwise <> 0.
+          line_functions( EXPORTING ir = ir list = row-otherwise CHANGING state = state lines = lines ).
+        ENDIF.
+      ENDIF.
+      next = row-next.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD line_name.
+    DATA length TYPE i.
+
+    go = name+1.
+    length = find( val = go sub = `-` ).
+    IF length >= 0.
+      go = go+0(length).
+    ENDIF.
+  ENDMETHOD.
+
   METHOD declarations.
     DATA data TYPE zabap2g_ir=>ty_ids.
     DATA id TYPE i.
@@ -1606,7 +1676,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     next = entry-first.
     WHILE next <> 0.
       READ TABLE ir-statements INTO row INDEX next.
-      IF row-kind <> `data`.
+      IF row-kind <> `data` AND row-kind <> `line_function`.
         statement( EXPORTING ir = ir statement = row CHANGING state = state lines = lines ).
       ENDIF.
       next = row-next.
@@ -1993,6 +2063,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD statement_only.
+    DATA moved TYPE zabap2g_ir=>ty_source.
+    DATA moved_to TYPE zabap2g_ir=>ty_source.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA entry TYPE ty_loop.
     DATA count TYPE i.
@@ -2031,6 +2103,24 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       WHEN `move`.
         line = move( EXPORTING ir = ir statement = statement CHANGING state = state ).
+        IF find( val = statement-options sub = ` row` ) >= 0.
+          " a whole row of a table expression, converted as into a work area: its exceptions end the program
+          READ TABLE ir-sources INTO moved_to INDEX statement-variable.
+          READ TABLE ir-sources INTO moved INDEX statement-value.
+          IF moved_to-kind = `substring` OR same_type( a = moved_to b = moved ) = abap_false.
+            go = `false`.
+            IF moved_to-type = `p`.
+              go = `true`.
+            ENDIF.
+            line = |abap.StatementConvert({ go }, func() \{ { line } \})|.
+          ENDIF.
+        ENDIF.
+        APPEND line TO lines.
+      WHEN `line_check`.
+        " a table expression inside the brackets of another one, evaluated for an empty table too
+        READ TABLE ir-sources INTO moved INDEX statement-variable.
+        go = line_name( moved-name ).
+        line = |{ go }()|.
         APPEND line TO lines.
       WHEN `assign`.
         " ASSIGN and UNASSIGN (docs/spec/references.md, "Field symbols")
@@ -4493,6 +4583,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     line = `{`.
     APPEND line TO lines.
+    " a table that a table expression gives is searched once
+    IF find( val = table-name sub = `%line` ) = 0.
+      line = |\tfrom := { go }|.
+      APPEND line TO lines.
+      go = `from`.
+    ENDIF.
     " the operands converted where the table has rows (docs/spec/table_statements.md, "The operands of an empty table")
     IF statement-body <> 0.
       statement_conversions( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
@@ -4600,7 +4696,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     IF find( val = statement-options sub = ` function` ) >= 0.
       " line_exists( ) and line_index( ): the result returned, no system field set
-      IF find( val = statement-options sub = ` exists` ) >= 0.
+      IF find( val = statement-options sub = ` line` ) >= 0.
+        " a table expression: the row itself, which has to exist
+        line = |\trow, _, _ := { call }|.
+        APPEND line TO lines.
+        line = |\treturn abap.ExistingRow(row)|.
+        APPEND line TO lines.
+      ELSEIF find( val = statement-options sub = ` exists` ) >= 0.
         line = |\t_, rc, _ := { call }|.
         APPEND line TO lines.
         line = |\treturn rc == 0|.
@@ -4757,6 +4859,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = indented ).
     joined = concat_lines_of( table = indented sep = |\n| ).
+    IF source-kind <> `table_function`.
+      " the row of a table expression: the function itself, which line_functions declares
+      type = go_type( source ).
+      go = |func() *{ type } \{\n{ joined }\n\}|.
+      RETURN.
+    ENDIF.
     go = |func() { type } \{\n{ joined }\n\}()|.
   ENDMETHOD.
 
@@ -5432,6 +5540,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " the abap.TabLoop, named after the label loop gives the loop
     next = state-labels + 1.
     loop_name = |l{ next }|.
+    " a table that a table expression gives is searched once, as the loop starts
+    IF find( val = table-name sub = `%line` ) = 0.
+      line = |{ loop_name }Table := { go }|.
+      APPEND line TO before.
+      go = |{ loop_name }Table|.
+    ENDIF.
     next = statement-arguments.
     WHILE next <> 0.
       READ TABLE ir-arguments INTO argument INDEX next.
@@ -7519,6 +7633,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       state-block_last = abap_true.
       state-block_used = abap_false.
       declarations( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
+      line_functions( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
       block( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
       line = ``.
       APPEND line TO lines.
@@ -8339,6 +8454,22 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |v_me.{ field }|.
       ELSE.
         go = |abap.Deref({ base }).{ field }|.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    " the row of a table expression, what its function returns, and the components of it
+    IF find( val = source-name sub = `%line` ) = 0.
+      go = line_name( source-name ).
+      go = |(*{ go }())|.
+      position = find( val = source-name sub = `-` ).
+      IF position > 0.
+        position = position + 1.
+        field = source-name+position.
+        SPLIT field AT `-` INTO TABLE fields.
+        LOOP AT fields INTO field.
+          field = go_field( field ).
+          go = |{ go }.{ field }|.
+        ENDLOOP.
       ENDIF.
       RETURN.
     ENDIF.
