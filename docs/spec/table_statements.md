@@ -599,6 +599,7 @@ of its own, with `NOT`, `AND` and `OR` like any other.
 
 **`line_index( … )`** is the line number of the row found, of type `i`: in the primary index for a standard and a sorted
 table, -1 for a hashed table; 0 where no row is found, also in a sorted table, where `READ TABLE` would set `sy-tabix`
-to the line number the row would be inserted at. As the first row that fits is found, a standard table gives the first
+to the line number the row would be inserted at. In a string template it is an embedded expression and the value of a
+format option as the other numeric functions are ([templates.md](templates.md)); it is no operand of `&&`. As the first row that fits is found, a standard table gives the first
 of several equal rows, and a sorted table searched by a part of its key and other components the first row of that part
 that fits all of them.

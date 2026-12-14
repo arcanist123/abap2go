@@ -900,8 +900,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! Whether the row id of the sources is a call, or an embedded expression whose operand or a value is one.
+    "! Whether the row id of the sources is a call, or an embedded expression whose operand or a value is one. A
+    "! line_index( ) in a calculation counts as one, as there may be calls in its brackets.
     CLASS-METHODS has_call
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                id         TYPE i
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! Whether a line_index( ) is an operand of the expression id.
+    CLASS-METHODS has_table_function
       IMPORTING ir         TYPE zabap2g_ir=>ty_ir
                 id         TYPE i
       RETURNING VALUE(yes) TYPE abap_bool.
@@ -6744,8 +6751,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
       yes = abap_true.
       RETURN.
     ENDIF.
-    IF source-kind <> `embedded`.
+    IF source-kind <> `embedded` AND source-kind <> `calculation`.
       RETURN.
+    ENDIF.
+    IF source-expression <> 0.
+      yes = has_table_function( ir = ir id = source-expression ).
+      IF yes = abap_true.
+        RETURN.
+      ENDIF.
     ENDIF.
     IF source-base <> 0.
       yes = has_call( ir = ir id = source-base ).
@@ -6762,6 +6775,27 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       next = argument-next.
     ENDWHILE.
+  ENDMETHOD.
+
+  METHOD has_table_function.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+
+    yes = abap_false.
+    READ TABLE ir-expressions INTO row INDEX id.
+    IF row-source <> 0.
+      READ TABLE ir-sources INTO operand INDEX row-source.
+      IF operand-kind = `table_function`.
+        yes = abap_true.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    IF row-left <> 0.
+      yes = has_table_function( ir = ir id = row-left ).
+    ENDIF.
+    IF yes = abap_false AND row-right <> 0.
+      yes = has_table_function( ir = ir id = row-right ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD embedded.
@@ -6783,6 +6817,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ordered = abap_false.
     IF source-base <> 0.
       ordered = has_call( ir = ir id = source-base ).
+    ELSE.
+      ordered = has_table_function( ir = ir id = source-expression ).
     ENDIF.
     next = source-arguments.
     WHILE next <> 0.
@@ -6795,6 +6831,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF source-base = 0.
       hoist_expr( EXPORTING ir = ir id = source-expression CHANGING state = state lines = hoisted ).
       value = expr( EXPORTING ir = ir id = source-expression CHANGING state = state ).
+      IF ordered = abap_true AND source-arguments <> 0.
+        state-count = state-count + 1.
+        line = |ev{ state-count } := { value }|.
+        APPEND line TO hoisted.
+        value = |ev{ state-count }|.
+      ENDIF.
       go = |abap.MustEmbedCalculated(session, { value }|.
     ELSE.
       hoist( EXPORTING ir = ir id = source-base CHANGING state = state lines = hoisted ).

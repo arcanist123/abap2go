@@ -399,7 +399,8 @@ for (const [name, source, refused] of [
     "x = line_index( u[ KEY primary_key COMPONENTS k = c n = x ] ).", "x = line_index( h[ k = 'b' ] ).",
     "IF line_index( h[ n = x ] ) < 0 AND line_exists( h[ TABLE KEY primary_key k = c ] ).", "ENDIF.",
     "DATA ll LIKE STANDARD TABLE OF l WITH EMPTY KEY.", "IF line_exists( ll[ 1 ][ x + 2 ] ).", "ENDIF.",
-    "x = line_index( ll[ x ][ table_line = 2 ] ).",
+    "x = line_index( ll[ x ][ table_line = 2 ] ).", "DATA s TYPE string.",
+    "s = |{ line_index( h[ k = 'b' ] ) }{ x WIDTH = line_index( ll[ x ][ table_line = 2 ] ) }|.",
   ].join("\n"), false],
   ["table functions not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",

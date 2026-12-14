@@ -580,7 +580,7 @@ and the ABAP compiler.
    Left by step 3 for this step:
    - [x] reference components of structures, dictionary structures included, with their equivalents in `TYPES`
      (2026-12-13, `test/ddic_structure.test.ts`)
-6. [ ] **Table expressions**: `itab[ … ]` as operand and target, chained, with `OPTIONAL` and `DEFAULT`.
+6. [x] **Table expressions** (done 2026-12-14): `itab[ … ]` as operand and target, chained, with `OPTIONAL` and `DEFAULT`.
    Specified (2026-12-14, [spec/table_expressions.md](spec/table_expressions.md)): 285 cells in `itab_expression.tsv`
    (the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key`, reads and writes of rows,
    components and subfields, chains, `ASSIGN`, `VALUE` and `REF` with `OPTIONAL` and `DEFAULT`), run on the generic
@@ -613,8 +613,8 @@ and the ABAP compiler.
    Arithmetic expressions and subfields, of table expressions too, as operands of `WHERE` in `LOOP AT`, `MODIFY` and
    `DELETE` computed once before the first row (2026-12-14), so `WHERE n = 1 / 0` raises on an empty table too
    ([spec/table_statements.md](spec/table_statements.md), "The WHERE condition").
-   Left, refused until then:
-   - [ ] `line_index( )` as an operand of a string template, of a chain or not
+   `line_index( )`, of a chain or not, as an embedded expression of a string template and as the value of `WIDTH`,
+   `DECIMALS` and `EXPONENT` (2026-12-14), calculated as the numeric functions are.
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step
 8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,
