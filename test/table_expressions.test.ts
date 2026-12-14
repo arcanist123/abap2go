@@ -2,7 +2,7 @@ import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { abapgit, classrun, run } from "./harness";
 
-// Table expressions that are read and written (docs/spec/table_expressions.md) where the cells of itab_expression.tsv do not go:
+// Table expressions that are read, written and pointed at (docs/spec/table_expressions.md) where the cells of itab_expression.tsv do not go:
 // among the operands of other statements, in conditions evaluated more than once, and inside each other's brackets.
 
 const TYPES = `TYPES: BEGIN OF ty_row, k TYPE c LENGTH 3, n TYPE i, END OF ty_row.
@@ -278,11 +278,86 @@ x = zcl_lib=>grow( CHANGING t = t[ 1 ] ).`), undefined, lib);
   assert.match(refused.refused ?? "", /only a variable, a component or a subfield is compiled as target yet/, JSON.stringify(refused));
 });
 
+test("ASSIGN: the search sets sy-subrc and sy-tabix before the next brackets are evaluated, not before a calculation", () => {
+  outputs(`TYPES: BEGIN OF ty_ref, k TYPE c LENGTH 3, d TYPE REF TO ty_row, END OF ty_ref.
+DATA r TYPE STANDARD TABLE OF ty_ref WITH EMPTY KEY.
+DATA p TYPE STANDARD TABLE OF REF TO i WITH EMPTY KEY.
+DATA f TYPE ty_ref.
+FIELD-SYMBOLS <i> TYPE i.
+APPEND f TO r.
+f-d = REF #( w ).
+APPEND f TO r.
+APPEND REF #( x ) TO p.
+x = 7.
+ASSIGN p[ 1 ]->* TO <i>.
+s = |{ sy-subrc }{ sy-tabix }{ <i> }|.
+ASSIGN p[ 9 ]->* TO <i>.
+s = s && | { sy-subrc }{ sy-tabix }{ <i> }|.
+ASSIGN r[ 2 ]-d->n TO <i>.
+s = s && | { sy-subrc }{ sy-tabix }{ <i> }|.
+<i> = 8.
+sy-tabix = 2.
+ASSIGN dt[ 1 ]-t[ sy-tabix ] TO <i>.
+s = s && | { w-n } { sy-subrc }{ sy-tabix }{ <i> }|.
+sy-tabix = 2.
+ASSIGN dt[ 1 ]-t[ sy-tabix + 1 ] TO <i>.
+s = s && | { sy-subrc }{ sy-tabix }{ <i> }|.
+sy-tabix = 2.
+sy-subrc = 5.
+TRY.
+    ASSIGN dt[ 1 ]-t[ dt[ 9 ]-t[ 1 ] ] TO <i>.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && | { sy-subrc }{ sy-tabix }|.
+ENDTRY.
+TRY.
+    ASSIGN dt[ 9 ]-t[ 1 / 0 ] TO <i>.
+  CATCH cx_sy_zerodivide.
+    s = s && | zero|.
+ENDTRY.
+ASSIGN r[ 9 ]-d->n TO <i> ELSE UNASSIGN.
+s = s && | { sy-subrc }{ sy-tabix }|.
+IF <i> IS NOT ASSIGNED. s = s && | unassigned|. ENDIF.
+out->write( s ).`, "017 407 023 8 013 032 52 zero 40 unassigned\n");
+});
+
+test("ASSIGN and REF: rows and components of every kind of table, which stay in their place while the table grows", () => {
+  outputs(`FIELD-SYMBOLS <o> TYPE ty_other.
+ASSIGN t[ k = 'b' ] TO <o>.
+ASSIGN h[ k = 'c' ]-n TO FIELD-SYMBOL(<n>).
+s = |{ sy-subrc }{ sy-tabix }|.
+DATA(rl) = REF #( l[ 1 ] ).
+DATA(rt) = REF #( t[ 1 ] ).
+DATA(rn) = REF #( h[ k = 'a' ]-n ).
+DATA(rd) = REF #( dt[ k = 'x' ]-t[ 2 ] ).
+DATA(ri) = REF #( dt[ 1 ]-t ).
+DO 40 TIMES.
+  APPEND sy-index TO l.
+  APPEND w TO t.
+  w-k = |{ sy-index }|.
+  INSERT w INTO TABLE h.
+  APPEND d TO dt.
+  APPEND sy-index TO ri->*.
+ENDDO.
+<o>-b = 20.
+<n> = 30.
+rl->* = 40.
+rt->n = 50.
+rn->* = 60.
+rd->* = 70.
+s = s && | { t[ 2 ]-n } { h[ k = 'c' ]-n } { l[ 1 ] } { t[ 1 ]-n } { h[ k = 'a' ]-n } { dt[ 1 ]-t[ 2 ] } { lines( dt[ 1 ]-t ) }|.
+TRY.
+    rl = REF #( l[ 99 ] ).
+  CATCH cx_sy_itab_line_not_found.
+    s = s && | { rl->* }|.
+ENDTRY.
+DELETE l INDEX 1.
+IF rl IS NOT BOUND. s = s && | unbound|. ENDIF.
+out->write( s ).`, "00 20 30 40 50 60 70 43 40 unbound\n");
+});
+
 test("what is not compiled yet is refused, also next to a read", () => {
   for (const [code, finding] of [
-    ["ASSIGN l[ 1 ] TO FIELD-SYMBOL(<f>).", /ASSIGN of a table expression is not compiled yet/],
-    ["DATA(r) = REF #( l[ 1 ] ).", /a reference to a table expression is not compiled yet/],
-    ["GET REFERENCE OF l[ 1 ] INTO DATA(r).", /a reference to a table expression is not compiled yet/],
+    ["DATA(r) = REF #( l[ 9 ] OPTIONAL ).", /not compiled yet|is compiled yet/],
     ["x = VALUE #( l[ 9 ] OPTIONAL ).", /not compiled yet|is compiled yet/],
     ["IF line_exists( dt[ 1 ]-t[ 2 ] ). ENDIF.", /only line_exists\( \) of a table expression on a table variable/],
     ["DELETE l WHERE table_line = l[ 1 ].", /a table expression in a condition of WHERE is compiled only in LOOP AT yet/],

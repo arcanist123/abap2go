@@ -186,7 +186,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   of kind "compare path" and "transport path" are the components of COMPARING and TRANSPORTING (option
     "!   transporting), option compare_all for COMPARING ALL FIELDS. With the option function the statement is the
     "!   search of a table function and sets no system field: it gives whether the row exists (option exists) or its
-    "!   line number (option tabix), or it is that of a table expression and gives the row (option line).
+    "!   line number (option tabix), or it is that of a table expression and gives the row (option line);
+    "!   behind ASSIGN (option assign) a reference to the row, initial where there is none, and sy-subrc and sy-tabix.
     "! - line_function: the function that searches variable, the row of a table expression, declared behind the
     "!   variables of the procedure; line_check: variable, such a row, searched for its exception only.
     "! - modify: MODIFY variable (docs/spec/table_statements.md, "MODIFY"). The row by the options: index, INDEX index,
@@ -246,7 +247,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - assign: ASSIGN value TO variable, a field symbol (docs/spec/references.md, "Field symbols"); value a variable,
     "!   a component, a field symbol or a component of one, a literal or a constant; with value 0 UNASSIGN variable.
     "!   With the option dynamic ASSIGN dref->* TO variable, value the dereference, which sets sy-subrc, and with
-    "!   unassign ELSE UNASSIGN. variable a data reference: GET REFERENCE OF value INTO variable, variable = REF #(
+    "!   unassign ELSE UNASSIGN. With the option line ASSIGN itab[ ... ], value the field symbol <%line<n>> of the row
+    "!   or a part of it, which sets sy-subrc and sy-tabix. variable a data reference: GET REFERENCE OF value INTO variable, variable = REF #(
     "!   value ).
     "! - find, replace, replace_section: FIND, REPLACE with a substring and REPLACE SECTION; the operands are the chain
     "!   of arguments in the order written, each with its role as its kind: sub, with (new), object (dobj, also
