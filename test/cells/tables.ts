@@ -1556,11 +1556,6 @@ const datasetStatements: Table = {
 };
 
 /** The tables, grouped as the test files run them. */
-/** The cells of itab_expression.tsv the compiler does not compile yet, by their code, and why. */
-const NOT_COMPILED_EXPRESSIONS: [RegExp, string][] = [
-  [/line_(?:exists|index)\( t\[[^\]]*\](?:-t)?\[/, "a table function of a chain, which is not compiled yet (step 6 of milestone 2)"],
-];
-
 /**
  * The cells of reference.tsv: the code (t the table, w the work area, x a variable of type i; the code declares its own
  * field symbols <f> and <g>, data references d and e, a table u, a constant c), the type of t and its value, the type
@@ -1579,10 +1574,6 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
     cell([code, typeT, valueT, typeW, valueW], want, n): Cell {
       if (want === "SYNTAX") {
         return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
-      }
-      const pending = expressions ? NOT_COMPILED_EXPRESSIONS.find(([pattern]) => pattern.test(code)) : undefined;
-      if (pending !== undefined) {
-        return { notRun: pending[1] };
       }
       if (want.startsWith("EXC:") && !expressions) {
         return { notRun: "a field symbol after a catchable exception, which the reads behind the code do not reach" };
@@ -1659,7 +1650,7 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
 /** reference.tsv has contrasts without field symbols and references; in reference_component.tsv every type holds one. */
 export const reference = referenceCells("reference.tsv", true);
 export const referenceComponent = referenceCells("reference_component.tsv", false);
-/** The cells of a table expression that is read or written; the others wait for the compiler (NOT_COMPILED_EXPRESSIONS). */
+/** The cells of a table expression, read, written and pointed at. */
 export const itabExpression = referenceCells("itab_expression.tsv", false, true);
 
 export const GROUPS: Record<string, Record<string, Table>> = {

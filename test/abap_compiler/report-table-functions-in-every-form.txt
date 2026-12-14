@@ -15,6 +15,7 @@ var (
 	table2 = abap.SortedTable(struct2, true, "k", "n")
 	table3 = abap.HashedTable(struct2, "k")
 	table4 = abap.StandardTable(abap.TypeI)
+	table5 = abap.StandardTable(table4)
 	zeroS1 = s1{
 		F_a: abap.Initial(abap.TypeI).(int32),
 		F_b: abap.Initial(abap.TypeC(2)).(string),
@@ -44,6 +45,8 @@ type t2 = abap.TableOf[s2]
 type t3 = abap.SlotTableOf[s2]
 
 type t4 = abap.TableOf[int32]
+
+type t5 = abap.TableOf[*t4]
 
 func initS1() s1 {
 	v := zeroS1
@@ -106,6 +109,14 @@ func copyT4(t *t4) *t4 {
 	return abap.CopyTableOf(t)
 }
 
+func newT5() *t5 {
+	return abap.NewTableOf[*t4](copyT4)
+}
+
+func copyT5(t *t5) *t5 {
+	return abap.CopyTableOf(t)
+}
+
 func moveS1(dst *s1, src s1) {
 	*dst = src
 }
@@ -156,6 +167,24 @@ func main() {
 		_ = v__key60
 		v__key66 := initS2()
 		_ = v__key66
+		v_ll := newT5()
+		_ = v_ll
+		v__key82 := abap.Initial(abap.TypeI).(int32)
+		_ = v__key82
+		line73 := func() **t4 {
+	{
+		row, _, _ := abap.ReadIndex(v_ll, int32(1))
+		return row
+	}
+}
+		_ = line73
+		line81 := func() **t4 {
+	{
+		row, _, _ := abap.ReadIndex(v_ll, v_x)
+		return row
+	}
+}
+		_ = line81
 		func() {
 			if (func() bool {
 	{
@@ -288,6 +317,38 @@ func main() {
 	}
 }()) {
 			}
+			if func() bool {
+	ca3 := abap.AddI(v_x, int32(2))
+	{
+		before := line73()
+		if before == nil {
+			return false
+		}
+		from := (*before)
+		_, rc, _ := abap.ReadIndex(from, ca3)
+		return rc == 0
+	}
+}() {
+			}
+			v_x = func() int32 {
+	{
+		before := line81()
+		if before == nil {
+			return 0
+		}
+		from := (*before)
+		if from.Lines() > 0 {
+			v__key82 = int32(2)
+		}
+		key := &v__key82
+		_ = key
+		_, rc, tabix := abap.ReadLinear(from, func(r *int32) bool { return abap.Order((*r), (*key)) == 0 }, false)
+		if rc != 0 {
+			return 0
+		}
+		return tabix
+	}
+}()
 		}()
 		list.End()
 	})

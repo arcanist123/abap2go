@@ -521,8 +521,8 @@ and the ABAP compiler.
    procedure so that a call allocates nothing, the arithmetic operands calculated first, also for an empty table, the others converted only where the table has rows, a
    conversion error ending the program, and the search of `READ TABLE … TRANSPORTING NO FIELDS` (`abap.ReadIndex`,
    `ReadLinear`, `ReadSorted`, `ReadHashed`), which returns the result instead of setting `sy-subrc` and `sy-tabix`:
-   whether the row exists, or its line number, 0 for none and -1 for a row of a hashed table. A table expression
-   chained to another, a component named dynamically, a secondary key and a table function in a condition of `WHERE`
+   whether the row exists, or its line number, 0 for none and -1 for a row of a hashed table. A chain
+   came with step 6. A component named dynamically, a secondary key and a table function in a condition of `WHERE`
    are refused. `TABLE KEY` in a table expression is taken from
    [arcanist123/abaplint#126](https://github.com/arcanist123/abaplint/pull/126) in the patch. 178 cells of
    `itab_functions.tsv` run end to end, all passing; besides the 22 syntax errors, the three with `VALUE` are not run
@@ -602,8 +602,11 @@ and the ABAP compiler.
    `VALUE #( itab[ … ] )` compiled (2026-12-14), and `OPTIONAL` and `DEFAULT` in `VALUE` and `REF`: into a target of its
    type directly, in any other operand position, actual parameters and the table of `LOOP AT` included, as a Go function
    like that of a table expression. A method call behind `DEFAULT` is compiled only where `VALUE` is assigned to a target
-   of its type. 245 cells run end to end, all passing. Left, and refused until then:
-   - [ ] `line_exists( )` and `line_index( )` of a chain
+   of its type.
+   `line_exists( )` and `line_index( )` of a chain compiled (2026-12-14): the rows in front of the last one are searched by
+   the functions of `OPTIONAL`, and one that is missing gives false or 0. A method call in the brackets of a chain is
+   refused. All 251 cells that are no syntax error run end to end, all passing. Left, and refused until then:
+   - [ ] `line_index( )` as an operand of a string template, of a chain or not
    - [ ] a table expression in the `WHERE` of `MODIFY` and `DELETE`
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step

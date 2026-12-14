@@ -111,7 +111,8 @@ What a table expression gives can be gone on from, reading and writing (`abentab
 It starts from any table: a variable, a component (`w-t[ 2 ]`), a field symbol (`<f>[ 2 ]`) or a dereference
 (`d->*[ 2 ]`). Every row of the chain is searched in turn, and the first that does not exist ends the search.
 `line_exists( )` and `line_index( )` of a chain answer for the last row, false and 0 also where an earlier one does
-not exist.
+not exist. The calculations and the table expressions in all brackets are evaluated first, also those behind a row that
+does not exist: `line_exists( t[ 9 ]-t[ 1 / 0 ] )` raises `CX_SY_ZERODIVIDE`.
 
 ## ASSIGN
 
@@ -207,3 +208,7 @@ the assignment of `def`.
 - As an operand in the brackets of a table expression it is evaluated for an empty table too, the table expressions
   inside it only where it needs them.
 - `VALUE` of anything but a table expression is refused until step 9.
+
+**`line_exists( )` and `line_index( )`** of a chain search the rows in front of the last one by functions of the third form,
+and return false or 0 where one of them gives `nil`; the last row is searched where the function stands, as without a
+chain ([table_statements.md](table_statements.md), "Table functions"). A method call in the brackets is refused for now.

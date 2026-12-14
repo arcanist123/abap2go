@@ -398,12 +398,14 @@ for (const [name, source, refused] of [
     "x = line_index( t[ k+1(1) = c s-a = 2 ] ) + lines( t ).", "x = line_index( u[ TABLE KEY primary_key k = c ] ).",
     "x = line_index( u[ KEY primary_key COMPONENTS k = c n = x ] ).", "x = line_index( h[ k = 'b' ] ).",
     "IF line_index( h[ n = x ] ) < 0 AND line_exists( h[ TABLE KEY primary_key k = c ] ).", "ENDIF.",
+    "DATA ll LIKE STANDARD TABLE OF l WITH EMPTY KEY.", "IF line_exists( ll[ 1 ][ x + 2 ] ).", "ENDIF.",
+    "x = line_index( ll[ x ][ table_line = 2 ] ).",
   ].join("\n"), false],
   ["table functions not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
     "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
     "DATA t TYPE std.", "DATA ll TYPE STANDARD TABLE OF ints WITH EMPTY KEY.",
-    "IF line_exists( ll[ 1 ][ 2 ] ).", "ENDIF.", "IF line_exists( t[ (`K`) = `a` ] ).", "ENDIF.",
+    "IF line_exists( t[ (`K`) = `a` ] ).", "ENDIF.",
   ].join("\n"), true],
   ["table expressions that are read", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
