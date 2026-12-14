@@ -413,8 +413,8 @@ through the dump, and the lowering imports nothing from abaplint.
    milestone needs only: for the statements compiled today abaplint#4739, #4741, #4761 and fork #1 to #3 (the fork's
    #4 to #6 are not ported since 2026-11-29, abaplint#4635 waits for classes and is closed since 2026-11-29). Done 2026-11-28: the pin is on
    2.120.125, which has #4739 and the `COMPUTE` fix (PR abaplint#4844), and #4741, #4761 and fork #1 to #3 are ported
-   (`src/check/comparison.ts`,
-   `src/check/case.ts`) and out of the patch (`patches/abaplint-skipped.txt`, which keeps the fork's #4 to #6 out
+   (`src/check/case.ts`; the check of parentheses in an argument is gone since 2.120.146 reports it, 2026-12-14)
+   and out of the patch (`patches/abaplint-skipped.txt`, which keeps the fork's #4 to #6 out
    as well). Since 2026-11-29 the pin is on 2.120.126, which has #4741, so the comparison types and the calculations
    against non-numeric operands are abaplint's findings again and their layer 2 check is gone. `COMPUTE` can be compiled now. Done 2026-11-28: the lowering collects every "not compiled yet" finding
    instead of stopping at the first, so what a program still lacks shows in one run. Done 2026-11-28: CI runs `npm test`
@@ -1063,8 +1063,8 @@ Done:
   `patches/@abaplint+core+<version>.patch` on `npm install`. The patch holds the abap2go PRs to abaplint that the
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
-  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.138 since 2026-12-08, with a patch of the open PRs
-  (listed in [abaplint_roadmap.md](abaplint_roadmap.md), "In the patch"; #4633 and #4635 left the patch when they were
+  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.146 since 2026-12-14, without a patch
+  (the PRs are listed in [abaplint_roadmap.md](abaplint_roadmap.md), "In the patch"; #4633 and #4635 left the patch when they were
   closed on 2026-11-29). The PRs that only add
   checks leave the patch as layer 2 takes them over, and #4684 (EXEC SQL and AMDP, which the compiler does not
   compile) is dropped. The fixes the compiler's
@@ -1314,7 +1314,7 @@ Next (the order is that of the milestone's steps above; this list keeps the deta
     one test file per check file in `test/check/`, run without Go (`syntaxCheck` in `test/harness.ts`)
   - [x] the lowering's six syntax checks (2026-11-28). Three moved: `CONTINUE` outside a loop
     (since 2.120.127 abaplint's finding), static bounds outside an `n`, `d` or `t` field, constants and components of structures
-    included (`src/check/substring.ts`), and a number literal of more than 31 digits, where leading zeros now count
+    included (since 2.120.146 abaplint's finding), and a number literal of more than 31 digits, where leading zeros now count
     as they are expected to (`src/check/literals.ts`). Three went, as 2.120.123 reports every form the lowering
     checked (abaplint#4828, #4829): a `utclong` in a calculation, a subfield of a `utclong` and a static length of
     0; their tests expect abaplint's finding. The lowering refused the valid `u(*)` as a syntax error; it now

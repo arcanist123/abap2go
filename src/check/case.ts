@@ -1,93 +1,32 @@
 import * as abaplint from "@abaplint/core";
-import { operandParentheses } from "./comparison";
 import { CheckInput, issueAt } from "./input";
-import {
-  builtInCall, isBitExpression, isCalculation, isNumericFunction, parenthesized, word,
-} from "./operand";
+import { word } from "./operand";
 
-const { Expressions, Statements, Structures, Nodes } = abaplint;
-
-type ExpressionNode = abaplint.Nodes.ExpressionNode;
-type StatementNode = abaplint.Nodes.StatementNode;
+const { Expressions, Statements } = abaplint;
 
 /**
- * The operands of CASE and WHEN (docs/spec/comparison.md, "CASE"). After CASE, parentheses are possible only around a
- * calculation. After WHEN there is no string, bit or table expression, no parentheses, and of the built-in functions
- * only a numeric one. That nothing is calculated there, no arithmetic expression and a numeric function only of a data
- * object, is a finding of abaplint.
+ * boolx( ) and bit-set( ) after WHEN, where only a numeric function is possible (docs/spec/comparison.md, "CASE").
+ * Every other operand that CASE and WHEN do not allow is a finding of abaplint.
  */
-export function caseOperands(input: CheckInput): abaplint.Issue[] {
+export function whenFunctions(input: CheckInput): abaplint.Issue[] {
   const issues: abaplint.Issue[] = [];
-  const walk = (node: abaplint.INode): void => {
-    if (node instanceof Nodes.StatementNode) {
-      if (node.get() instanceof Statements.When) {
-        issues.push(...whenValues(node, input));
+  for (const statement of input.file.getStatements()) {
+    if (!(statement.get() instanceof Statements.When)) {
+      continue;
+    }
+    // WHEN a OR b
+    const values = [...statement.findDirectExpressions(Expressions.Source),
+      ...statement.findDirectExpressions(Expressions.Or).flatMap(o => o.findDirectExpressions(Expressions.Source))];
+    for (const value of values) {
+      // these have forms of their own in the syntax tree; the lexer splits BIT-SET into three tokens
+      const [first, , third] = value.getChildren();
+      const name = word(first) === "BOOLX" ? "boolx"
+        : word(first) === "BIT" && word(third) === "SET" ? "bit-set" : undefined;
+      if (name !== undefined) {
+        issues.push(issueAt(input, value.getFirstToken(),
+          `Built-in function "${name}" not allowed after WHEN, only a numeric function`, "when_operand"));
       }
-      return;
-    }
-    if (node instanceof Nodes.StructureNode && node.get() instanceof Structures.Case) {
-      const source = node.findDirectStatement(Statements.Case)?.findDirectExpression(Expressions.Source);
-      if (source !== undefined) {
-        issues.push(...caseSource(source, input));
-      }
-    }
-    for (const child of node.getChildren()) {
-      walk(child);
-    }
-  };
-  const structure = input.file.getStructure();
-  if (structure !== undefined) {
-    walk(structure);
-  }
-  return issues;
-}
-
-function caseSource(source: ExpressionNode, input: CheckInput): abaplint.Issue[] {
-  const inner = parenthesized(source);
-  if (inner !== undefined && !isCalculation(inner, input)) {
-    return [issueAt(input, source.getFirstToken(),
-      "Parentheses after CASE only around a calculation, not around a single operand", "case_operand")];
-  }
-  return operandParentheses([source], input);
-}
-
-function whenValues(statement: StatementNode, input: CheckInput): abaplint.Issue[] {
-  // WHEN a OR b
-  const values = [...statement.findDirectExpressions(Expressions.Source),
-    ...statement.findDirectExpressions(Expressions.Or).flatMap(o => o.findDirectExpressions(Expressions.Source))];
-  const issues: abaplint.Issue[] = [];
-  for (const value of values) {
-    const message = whenMessage(value, input);
-    if (message !== undefined) {
-      issues.push(issueAt(input, value.getFirstToken(), message, "when_operand"));
     }
   }
   return issues;
-}
-
-/** Why the source cannot be a value after WHEN. Literals joined with & are one literal, 'a' & 'b'. */
-function whenMessage(source: ExpressionNode, input: CheckInput): string | undefined {
-  const children = source.getChildren();
-  const keyword = word(children[0]);
-  if (keyword === "(") {
-    return "Parentheses not allowed after WHEN";
-  } else if (children.some(c => word(c) === "&&") || children[0]?.get() instanceof Expressions.StringTemplate) {
-    return "String expression not allowed after WHEN";
-  } else if (isBitExpression(source)) {
-    return "Bit expression not allowed after WHEN";
-  } else if (children.some(c => c instanceof Nodes.ExpressionNode
-      && (c.get() instanceof Expressions.FieldChain || c.get() instanceof Expressions.MethodCallChain)
-      && c.findDirectExpression(Expressions.TableExpression) !== undefined)) {
-    return "Table expression not allowed after WHEN";
-  } else if (keyword !== undefined && /^(BOOLC|BOOLX|BIT|XSDBOOL)$/.test(keyword)) {
-    // these have forms of their own in the syntax tree; the lexer splits BIT-SET into three tokens
-    const name = keyword === "BIT" ? "bit-set" : children[0].concatTokens();
-    return `Built-in function "${name}" not allowed after WHEN, only a numeric function`;
-  }
-
-  const call = builtInCall(source, input);
-  if (call === undefined || isNumericFunction(call)) {
-    return undefined;
-  }
-  return `Built-in function "${call.name}" not allowed after WHEN, only a numeric function`;
 }

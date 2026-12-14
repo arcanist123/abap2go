@@ -392,7 +392,7 @@ checks of `IS INITIAL` and of the string and byte operators
 
 Valid code rejected: the cases found with the inventory of non-Unicode-only forms (2026-11-28) are open,
 [arcanist123/abaplint#29](https://github.com/arcanist123/abaplint/issues/29) to
-[#31](https://github.com/arcanist123/abaplint/issues/31) (see "Later"; #28 is closed, as abaplint no longer rejects that
+[#31](https://github.com/arcanist123/abaplint/issues/31) (see "Later"; #30 and #31 are fixed in 2.120.146; #28 is closed, as abaplint no longer rejects that
 code), and `BIG ENDIAN` of `OPEN DATASET`
 ([arcanist123/abaplint#54](https://github.com/arcanist123/abaplint/issues/54)). None affects milestone 1, so they are
 out of scope until it is reached: no tests and no fixes (see "Rules").
@@ -595,7 +595,7 @@ Moved to layer 2 on 2026-11-28, since abaplint does not report them; each goes o
   digits (`src/check/literals.ts`), also in a `VALUE` addition, which `Constant.runSyntax` does not see. Leading zeros
   are expected to count and the sign not; the lowering used to strip leading zeros before counting
 - [x] [arcanist123/abaplint#62](https://github.com/arcanist123/abaplint/issues/62) static bounds outside a flat field of
-  type `n`, `d` or `t`, `d+8`, `n(6)` (`src/check/substring.ts`), by the rules abaplint applies to `c` and `x`: with a
+  type `n`, `d` or `t`, `d+8`, `n(6)` (abaplint's finding since 2.120.146, the layer 2 check is gone, 2026-12-14), by the rules abaplint applies to `c` and `x`: with a
   variable offset or length the other one is not checked against the field. Unlike abaplint for `c` and `x`, a constant
   as offset or length counts as static, as it is expected to, and a component of a structure is checked. Field symbols
   and generic `n` parameters are not checked. Waiting PR
@@ -646,8 +646,6 @@ Valid ABAP that abaplint mistypes, fails to parse or rejects:
 | Issue | What | Pick up with |
 |---|---|---|
 | [arcanist123/abaplint#29](https://github.com/arcanist123/abaplint/issues/29) | a move of an `x`, `xstring` or `i` field into a flat character-like structure is reported as incompatible: valid code rejected | structure assignments |
-| [arcanist123/abaplint#30](https://github.com/arcanist123/abaplint/issues/30) | `SET BIT` and `GET BIT` of a parameter of type `data` or `simple` are reported as not byte-like: valid code rejected | parameters of subroutines and methods |
-| [arcanist123/abaplint#31](https://github.com/arcanist123/abaplint/issues/31) | the obsolete `ADD ... THEN ... UNTIL ... RANGE` and `WHILE ... VARY ... RANGE` do not parse | structures |
 | [arcanist123/abaplint#70](https://github.com/arcanist123/abaplint/issues/70) | a literal passed to a parameter of the generic type `p` is reported as not compatible: valid code rejected | method calls with parameters |
 | [arcanist123/abaplint#68](https://github.com/arcanist123/abaplint/issues/68) | `NEW lcl( )->attr = 1.` gives "Not an object reference, target" for any attribute | objects and `NEW` |
 | [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) | `NEW` with `LET`, `FOR`, `BASE`, `LINES OF` or default components in front of table rows does not parse | objects and `NEW` |
@@ -737,30 +735,32 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-The pinned release is 2.120.145 (2026-12-12). `patches/@abaplint+core+2.120.145.patch` adds the PRs it lacks
-(`patches/abaplint-prs.txt`), applied by the `postinstall` hook with `patch-package`:
-- [#5093](https://github.com/abaplint/abaplint/pull/5093), merged, not released: `APPEND` and `INSERT LINES OF` with
-  `STEP` and `USING KEY`
-- [#5095](https://github.com/abaplint/abaplint/pull/5095), merged, not released: `INSERT … INDEX` converts a
-  character-like work area to a numeric row
-- [#5096](https://github.com/abaplint/abaplint/pull/5096), open: `READ TABLE … COMPARING` and `TRANSPORTING` take
-  `comp+off(len)`, `TRANSPORTING` ends `COMPARING`
-- [#5097](https://github.com/abaplint/abaplint/pull/5097), open: `READ TABLE … TRANSPORTING table_line` for any row type
-- [#5098](https://github.com/abaplint/abaplint/pull/5098), merged, not released: `INITIAL SIZE` from `OCCURS n`
-- [#5099](https://github.com/abaplint/abaplint/pull/5099), open: `BIT-NOT` repeated before an operand
-- [#5100](https://github.com/abaplint/abaplint/pull/5100), open: parentheses around a single operand after `CASE` or
-  `WHEN`
-- [#5102](https://github.com/abaplint/abaplint/pull/5102), open: `DELETE itab` with `STEP`, and `FROM`, `TO` and `STEP`
-  in any order
-
-On the fork, waiting for a free upstream slot (all five are taken by the open PRs above; 2026-12-13):
-- [arcanist123/abaplint#126](https://github.com/arcanist123/abaplint/pull/126), branched from upstream `main`:
-  `TABLE KEY keyname` in a table expression, as in `line_exists( itab[ TABLE KEY primary_key k = v ] )`. It goes up
-  as an upstream PR when a slot is free, and is closed then.
-
-`patches/abaplint-skipped.txt` lists what the patch leaves out.
+The pinned release is 2.120.146 (2026-12-14). It contains every PR abap2go needs, so there is no patch, and
+`package.json` has neither the `postinstall` hook nor `patch-package`. `patches/abaplint-skipped.txt` lists what a
+patch would leave out.
 
 Released and out of the patch:
+- by 2.120.146: [#5093](https://github.com/abaplint/abaplint/pull/5093) (`APPEND` and `INSERT LINES OF` with
+  `STEP` and `USING KEY`), [#5095](https://github.com/abaplint/abaplint/pull/5095) (`INSERT … INDEX` converts a
+  character-like work area to a numeric row), [#5096](https://github.com/abaplint/abaplint/pull/5096) and
+  [#5097](https://github.com/abaplint/abaplint/pull/5097) (`COMPARING` and `TRANSPORTING` of `READ TABLE`),
+  [#5098](https://github.com/abaplint/abaplint/pull/5098) (`INITIAL SIZE` from `OCCURS n`),
+  [#5099](https://github.com/abaplint/abaplint/pull/5099) (`BIT-NOT` repeated before an operand),
+  [#5100](https://github.com/abaplint/abaplint/pull/5100) (parentheses around a single operand after `CASE` or
+  `WHEN`), [#5102](https://github.com/abaplint/abaplint/pull/5102) (`DELETE itab` with `STEP`),
+  [#5106](https://github.com/abaplint/abaplint/pull/5106) (`ELSE UNASSIGN` after `ASSIGNING`, `REFERENCE INTO`
+  in `COLLECT` and `MODIFY`), [#5111](https://github.com/abaplint/abaplint/pull/5111) (`TABLE KEY keyname` in a
+  table expression, before that arcanist123/abaplint#126), [#5115](https://github.com/abaplint/abaplint/pull/5115)
+  (`SET BIT` and `GET BIT` of parameters of type `data` and `simple`),
+  [#5116](https://github.com/abaplint/abaplint/pull/5116) (`RANGE` of `ADD … THEN … UNTIL` and
+  `WHILE … VARY`) and [#5119](https://github.com/abaplint/abaplint/pull/5119) (`DEFAULT` in `REF`). Also checks that
+  were never in the patch: [#5114](https://github.com/abaplint/abaplint/pull/5114) (expressions after `WHEN`),
+  [#5122](https://github.com/abaplint/abaplint/pull/5122) and [#5123](https://github.com/abaplint/abaplint/pull/5123)
+  (operands of the string and byte operators), [#5124](https://github.com/abaplint/abaplint/pull/5124) (static bounds
+  of `n`, `d` and `t`) and [#5125](https://github.com/abaplint/abaplint/pull/5125) (parentheses in the argument of a
+  numeric function in a comparison). With them the layer 2 checks of static bounds (`src/check/substring.ts`) and of
+  parentheses in an argument (`src/check/comparison.ts`) are gone, and `src/check/case.ts` has only `boolx( )` and
+  `bit-set( )` after `WHEN` left
 - by 2.120.143: [#5051](https://github.com/abaplint/abaplint/pull/5051) (the alias of the primary key in
   `LOOP … USING KEY`), [#5052](https://github.com/abaplint/abaplint/pull/5052) (`INITIAL SIZE` of table types),
   [#5053](https://github.com/abaplint/abaplint/pull/5053) and [#5057](https://github.com/abaplint/abaplint/pull/5057)

@@ -1,8 +1,7 @@
 import * as abaplint from "@abaplint/core";
 import { CheckInput, expressions, issueAt } from "./input";
 import { Layout, structureLayout } from "./layout";
-import { staticValue } from "./substring";
-import { componentType } from "./types";
+import { componentType, staticValue } from "./types";
 
 const { Expressions, BasicTypes } = abaplint;
 

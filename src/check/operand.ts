@@ -139,37 +139,6 @@ function hasArithmeticOperator(source: ExpressionNode): boolean {
 }
 
 /**
- * What parentheses after CASE may enclose: a + 1, - a, BIT-NOT x, x BIT-AND y, or a numeric function of a calculated
- * argument, abs( a + 1 ), strlen( lcl=>get( ) ). Not a single operand: a data object, a method call, a constructor
- * or table expression, a function of data objects only, or a string expression.
- */
-export function isCalculation(source: ExpressionNode, input: CheckInput): boolean {
-  const inner = parenthesized(source);
-  if (inner !== undefined) {
-    return isCalculation(inner, input);
-  }
-  if (hasArithmeticOperator(source) || isBitExpression(source)) {
-    return true;
-  }
-  const call = builtInCall(source, input);
-  return call !== undefined && isNumericFunction(call) && callArguments(call).some(a => isCalculatedArgument(a, input));
-}
-
-/** An argument that makes a function a calculation: anything but a data object or a string expression. */
-function isCalculatedArgument(argument: ExpressionNode, input: CheckInput): boolean {
-  const inner = parenthesized(argument);
-  if (inner !== undefined) {
-    return isCalculation(inner, input);
-  }
-  if (isDataObject(argument) || isStringExpression(argument)
-      || ["BOOLC", "XSDBOOL"].includes(word(argument.getChildren()[0]) ?? "")) {
-    return false;
-  }
-  const call = builtInCall(argument, input);
-  return call === undefined || isNumericFunction(call);
-}
-
-/**
  * An operand that makes its comparison a calculation: an arithmetic expression, or a numeric function that is more
  * than a function of a single data object, abs( a + 1 ), abs( lcl=>get( ) ) or ipow( base = a exp = 2 ).
  */
