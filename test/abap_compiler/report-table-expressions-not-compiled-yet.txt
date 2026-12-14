@@ -1,3 +1,2 @@
 refused: the root uses ABAP that abap2go does not compile yet:
 <input>/src/zprobe.prog.abap:8:1: VALUE ... ( ( 1 ) ): only VALUE of a table expression is compiled yet
-<input>/src/zprobe.prog.abap:9:1: DELETE l WHERE table_line = x[ 1 ]-k+0(1).: a subfield or a group as an operand of WHERE is not compiled yet

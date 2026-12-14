@@ -441,12 +441,18 @@ for (const [name, source, refused] of [
   ["table expressions not compiled yet", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.",
     "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES END OF ty_row.", "DATA x TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
-    "l = VALUE #( ( 1 ) ).", "DELETE l WHERE table_line = x[ 1 ]-k+0(1).",
+    "l = VALUE #( ( 1 ) ).",
   ].join("\n"), true],
   ["table expressions in the WHERE of MODIFY and DELETE", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.", "DATA x TYPE i.",
     "DELETE l WHERE table_line = l[ 1 ].", "DELETE l FROM x WHERE table_line > l[ 1 ] + 1 AND table_line <> x.",
     "MODIFY l FROM l[ 2 ] TRANSPORTING table_line WHERE table_line = l[ x ].",
+  ].join("\n"), false],
+  ["calculations and subfields in a WHERE", [
+    "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.", "DATA x TYPE i.",
+    "DATA s TYPE string.", "DATA p TYPE p LENGTH 5 DECIMALS 2.",
+    "DELETE l WHERE table_line = x / 2 OR table_line = s+x(1).", "DELETE l FROM x WHERE table_line BETWEEN x AND p * 3.",
+    "LOOP AT l INTO x WHERE table_line > s+1(1) + 1.", "ENDLOOP.",
   ].join("\n"), false],
   ["table statements not compiled yet", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",

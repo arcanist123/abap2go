@@ -68,7 +68,8 @@ func main() {
 			{
 				interval := abap.Interval{From: v_x, HasFrom: true}
 				v__operand16 = (*line13())
-				abap.StatementConvert(false, func() { session.Sy.Subrc = abap.DeleteRows(v_l, interval, func(r *int32) bool { v__where10 := *r; return ((v__where10 > abap.AddI(v__operand16, int32(1))) && (v__where10 != v_x)) }) })
+				calc1 := abap.AddI(v__operand16, int32(1))
+				abap.StatementConvert(false, func() { session.Sy.Subrc = abap.DeleteRows(v_l, interval, func(r *int32) bool { v__where10 := *r; return ((v__where10 > calc1) && (v__where10 != v_x)) }) })
 			}
 			{
 				key := &(*line20())

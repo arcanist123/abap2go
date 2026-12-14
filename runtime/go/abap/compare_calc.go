@@ -1,5 +1,7 @@
 package abap
 
+import "fmt"
+
 // Arithmetic expressions as operands of a comparison (docs/spec/comparison.md, "Arithmetic expressions as
 // operands"): the calculation type of all arithmetic expressions in one comparison comes from all operands of both
 // sides (there is no result field), and it is also the comparison type. An error is the catchable exception of the
@@ -34,6 +36,25 @@ func MustBetweenCalculated(x, low, high Expr) bool {
 		return false
 	}
 	return compareNum(ct, vx, mustComparand(high, ct)) <= 0
+}
+
+// MustTake is e calculated once in the calculation type ct of the comparison it is an operand of, for generated code: an
+// operand of that comparison that gives the value again for each row of a WHERE. An exception panics.
+func MustTake(e Expr, ct CalcType) Expr { return taken{ct: ct, n: mustComparand(e, ct)} }
+
+// taken is an expression calculated already, in the calculation type ct.
+type taken struct {
+	ct CalcType
+	n  num
+}
+
+func (t taken) scan(s *scanState) { s.rank = max(s.rank, t.ct) }
+
+func (t taken) eval(c *calc) num {
+	if c.ct != t.ct {
+		panic(fmt.Sprintf("an operand taken in calculation type %d is compared in %d", t.ct, c.ct))
+	}
+	return t.n
 }
 
 func calculationTypeOf(es ...Expr) CalcType {
