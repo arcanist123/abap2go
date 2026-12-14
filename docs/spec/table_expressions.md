@@ -18,8 +18,9 @@ components and keys named dynamically, generic tables and mesh paths.
 | [`itab_expression.tsv`](../../runtime/go/abap/testdata/itab_expression.tsv) | 285 | the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key` in tables of every kind, found and not found, on empty tables; the conversions of the operands; rows, components, nested components and subfields as operands of moves, calculations, comparisons, `IS INITIAL`, `strlen( )`, `lines( )`, `LOOP AT` and `READ TABLE`; inline declarations; writes into rows, components and subfields, `+=`, `CLEAR`, writes into keys; chains through table components, tables of tables, field symbols and references; `line_exists( )` and `line_index( )` of a chain; `ASSIGN`; `VALUE` and `REF` with and without `OPTIONAL` and `DEFAULT`; the syntax errors |
 
 The cells run on the generic path (`runtime/go/abap/itab_expression_test.go`, `runtime/go/abap/table_expression.go`).
-The end-to-end runner is `itabExpression` in `test/cells/tables.ts`; it runs the cells that read a table expression, the
-others once the compiler compiles them. `test/table_expressions.test.ts` has reads in other statements and in methods.
+The end-to-end runner is `itabExpression` in `test/cells/tables.ts`; it runs the cells that read or write a table
+expression, the others once the compiler compiles them. `test/table_expressions.test.ts` has reads and writes in other
+statements and in methods.
 
 ## The row
 
@@ -86,9 +87,11 @@ A comparison converts by the rules of [comparison.md](comparison.md), as that of
 ## As a target
 
 A table expression stands where a value is assigned to it (`abentable_exp_lhs`, `abenresult_positions`): on the left of
-`=` and of the calculation assignments (`+=` …), and in `CLEAR`. `itab[ … ]`, a component, a nested component and a
-subfield of a component can be written. Statements that change a table or fill a target otherwise do not take it:
-`APPEND`, `INSERT`, `DELETE`, `MODIFY`, `SORT` of `t[ 2 ]-t`, and `CONCATENATE … INTO t[ 1 ]`, are syntax errors.
+`=` and of the calculation assignments (`+=` …), in `CLEAR`, as the byte string of `SET BIT`, and as an actual parameter
+that a method writes. It stands neither in `MOVE … TO`, `COMPUTE` and `FREE` nor in a multiple assignment. `itab[ … ]`,
+a component, a nested component and a subfield of a component can be written. Statements that change a table or fill a target
+otherwise do not take it: `APPEND`, `INSERT`, `DELETE`, `MODIFY`, `SORT` of `t[ 2 ]-t`, and `CONCATENATE … INTO t[ 1 ]`,
+are syntax errors.
 
 - **The order**: the row is found, and checked to be writable, before the source is evaluated. `t[ 4 ] = 1 / 0` raises
   `CX_SY_ITAB_LINE_NOT_FOUND` where row 4 does not exist.
@@ -149,7 +152,7 @@ table ends the program. A missing row raises the exception; with `OPTIONAL` the 
 
 ## The compiled form
 
-A table expression that is read is a Go function without parameters, declared once behind the variables of the procedure:
+**Read**, a table expression is a Go function without parameters, declared once behind the variables of the procedure:
 it evaluates the operands in the brackets, searches the row with the functions of `READ TABLE` in compiled code
 (`runtime/go/abap/typed_read.go`) and returns a pointer to it, or raises `CX_SY_ITAB_LINE_NOT_FOUND`
 (`abap.ExistingRow`). The operand is what the pointer points at, so reading a component copies only the component, and
@@ -163,3 +166,13 @@ a chain searches the table that the function before it gives.
   expression is refused there for now.
 - Passed to a method, it is a pointer into the row, so its table type gets slots where rows can move, as for a field
   symbol ([storage.md](storage.md), "The compiled form").
+
+**Written**, it is a temporary field symbol, as the keyword documentation has it (`abentable_exp_lhs`): an `abap.RefOf` that
+the statement points at the row, which the same function searches, before it evaluates anything else, under the lock of
+the key. For a sorted or hashed table, and behind a dereference, the write is checked right then too, so that it fails
+before the source does.
+- Of a chain only the last row is written into; those before it are read.
+- `itab[ … ] += x` takes its left operand through the same field symbol, so the row is searched once.
+- Where the source calls a method, which may change the table, the table type gets slots as for any other field symbol: the
+  row written is the one found before the call. Without a call the rows cannot move, and the table keeps its form.
+- An actual parameter that a method writes is refused for now.

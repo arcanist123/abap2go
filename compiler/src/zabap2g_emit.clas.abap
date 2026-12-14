@@ -1148,6 +1148,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING source    TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
 
+    "! The row of a table expression that the target id writes into (the field symbol <%line<n>>): found, and checked to
+    "! be writable, before anything else of the statement (docs/spec/table_expressions.md, "As a target"). Nothing for
+    "! any other target.
+    CLASS-METHODS target_line
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
     "! The abap.RefOf that ASSIGNING target, a field symbol, takes of a row of the table source: fn (abap.RefRow or
     "! abap.RefFound) of the table, at and the lock of its key, as the type of the field symbol.
     CLASS-METHODS row_reference
@@ -1688,6 +1697,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA next TYPE i.
     DATA ids TYPE zabap2g_ir=>ty_ids.
 
+    target_line( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
     CASE statement-kind.
       WHEN `list_write`.
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
@@ -8261,6 +8271,64 @@ CLASS zabap2g_emit IMPLEMENTATION.
     source-table = entry-table.
   ENDMETHOD.
 
+  METHOD target_line.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA written TYPE zabap2g_ir=>ty_source.
+    DATA symbol TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_source.
+    DATA table_source TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA next TYPE i.
+    DATA found TYPE abap_bool.
+    DATA lock TYPE string VALUE `nil`.
+    DATA place TYPE string.
+    DATA name TYPE string.
+    DATA go TYPE string.
+    DATA line TYPE string.
+
+    " from the target to the field symbol of the row: the subfield, what is written, the components up to the row
+    next = id.
+    found = abap_false.
+    WHILE next <> 0 AND found = abap_false.
+      READ TABLE ir-sources INTO source INDEX next.
+      IF source-write = abap_true.
+        written = source.
+      ENDIF.
+      IF source-kind = `variable` AND find( val = source-name sub = `<%line` ) = 0
+          AND find( val = source-name sub = `->*` ) < 0.
+        found = abap_true.
+        symbol = source.
+      ENDIF.
+      next = source-base.
+    ENDWHILE.
+    IF found = abap_false.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO row INDEX symbol-base.
+    READ TABLE ir-sources INTO table_source INDEX row-base.
+    READ TABLE ir-tables INTO table INDEX table_source-table.
+    " a row that is a data reference is a place as any other here
+    CLEAR symbol-type.
+    name = symbol_name( symbol ).
+    go = line_name( row-name ).
+    place = operand_at( EXPORTING ir = ir id = row-base CHANGING state = state ).
+    IF table-kind <> `standard`.
+      lock = |lockT{ table_source-table }|.
+    ENDIF.
+    line = |{ name } := abap.RefFound({ place }, { go }(), { lock })|.
+    APPEND line TO lines.
+    " the key of a sorted or hashed table and the initial reference end the program before the source is evaluated
+    IF table-kind <> `standard` OR find( val = written-name sub = `->*` ) > 0.
+      go = go_name( written ).
+      IF written-kind = `group`.
+        line = |_ = { go }|.
+      ELSE.
+        line = |_ = &{ go }|.
+      ENDIF.
+      APPEND line TO lines.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD row_reference.
     DATA table_source TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
@@ -8875,7 +8943,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDCASE.
     APPEND line TO variables.
     " the key a write through a field symbol into a row must not change: its components as paths, table_line as ""
-    IF table-pointed = abap_true AND table-kind <> `standard`.
+    IF ( table-pointed = abap_true OR table-written = abap_true ) AND table-kind <> `standard`.
       components = ``.
       LOOP AT keys INTO key.
         IF components IS NOT INITIAL.

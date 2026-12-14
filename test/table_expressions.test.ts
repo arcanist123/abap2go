@@ -2,7 +2,7 @@ import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { abapgit, classrun, run } from "./harness";
 
-// Table expressions that are read (docs/spec/table_expressions.md) where the cells of itab_expression.tsv do not go:
+// Table expressions that are read and written (docs/spec/table_expressions.md) where the cells of itab_expression.tsv do not go:
 // among the operands of other statements, in conditions evaluated more than once, and inside each other's brackets.
 
 const TYPES = `TYPES: BEGIN OF ty_row, k TYPE c LENGTH 3, n TYPE i, END OF ty_row.
@@ -177,9 +177,109 @@ out->write( s ).`;
   assert.deepEqual(run("clas", classrun(body), undefined, lib), { stdout: "9 9 50\n" });
 });
 
+test("written: operators, SET BIT, references, chains, and operands that are table expressions themselves", () => {
+  outputs(`TYPES: BEGIN OF ty_ref, d TYPE REF TO ty_row, s TYPE string, x TYPE x LENGTH 1, END OF ty_ref.
+DATA r TYPE STANDARD TABLE OF ty_ref WITH EMPTY KEY.
+DATA f TYPE ty_ref.
+APPEND f TO r.
+l[ 1 ] = 7.
+l[ 2 ] = l[ 1 ] * 2.
+l[ lines( l ) ] *= l[ 2 ] - 4.
+s = |{ l[ 1 ] } { l[ 2 ] } { l[ 3 ] }|.
+r[ 1 ]-s &&= \`ab\`.
+r[ 1 ]-s &&= |{ t[ 2 ]-k WIDTH = 2 }c|.
+SET BIT 3 OF r[ 1 ]-x.
+r[ 1 ]-d = REF #( w ).
+r[ 1 ]-d->n = 8.
+r[ 1 ]-d->k+1(1) = 'q'.
+s = s && | { r[ 1 ]-s } { r[ 1 ]-x } { w-k }{ w-n }|.
+h[ k = t[ 3 ]-k ]-n -= 5.
+t[ n = 2 ] = h[ k = 'c' ].
+s = s && | { t[ 2 ]-k }{ t[ 2 ]-n }|.
+t[ k = 'a' ]-k = 'zz'.
+t[ 1 ]-n = t[ 1 ]-n + t[ 1 ]-n.
+l[ l[ 3 ] - 19 ] = 4.
+dt[ k = 'x' ]-t[ 3 ] += dt[ 1 ]-t[ 1 ].
+dt[ 1 ]-t[ table_line = 1 ] = lines( dt[ 1 ]-t ).
+s = s && | { t[ 1 ]-k }{ t[ 1 ]-n } { l[ 1 ] } { dt[ 1 ]-t[ 3 ] }{ dt[ 1 ]-t[ 2 ] }|.
+CLEAR t[ 3 ].
+CLEAR dt[ 1 ]-t[ 1 ].
+CLEAR r[ 1 ]-s.
+s = s && | [{ t[ 3 ]-k }{ t[ 3 ]-n }] { dt[ 1 ]-t[ 1 ] } [{ r[ 1 ]-s }]|.
+out->write( s ).`, "7 14 20 abb c 20 cq8 c-2 zz2 4 53 [0] 0 []\n");
+});
+
+test("written: the row is found before the source is evaluated", () => {
+  outputs(`TRY.
+    l[ 9 ] = l[ 1 / 0 ].
+  CATCH cx_sy_itab_line_not_found.
+    s = \`row \`.
+  CATCH cx_sy_zerodivide.
+    s = \`operand \`.
+ENDTRY.
+TRY.
+    l[ 9 ] += 1 / 0.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && \`row \`.
+  CATCH cx_sy_zerodivide.
+    s = s && \`operand \`.
+ENDTRY.
+TRY.
+    CLEAR l[ 9 ].
+  CATCH cx_sy_itab_line_not_found.
+    s = s && \`clear \`.
+ENDTRY.
+TRY.
+    t[ 1 ]-n = 2147483647 + t[ 9 ]-n.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && |source { t[ 1 ]-n }|.
+ENDTRY.
+out->write( s ).`, "row row clear source 1\n");
+});
+
+test("written: the row stays the one found while a method in the source changes the table", () => {
+  const lib = {
+    "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    TYPES ty_t TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+    CLASS-METHODS grow CHANGING t TYPE ty_t RETURNING VALUE(r) TYPE i.
+    CLASS-METHODS front CHANGING t TYPE ty_t RETURNING VALUE(r) TYPE i.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD grow.
+    DO 20 TIMES.
+      APPEND sy-index TO t.
+    ENDDO.
+    r = 70.
+  ENDMETHOD.
+  METHOD front.
+    INSERT 9 INTO t INDEX 1.
+    r = 80.
+  ENDMETHOD.
+ENDCLASS.
+`,
+    "zcl_lib.clas.xml": abapgit("LCL_OBJECT_CLAS",
+      "   <VSEOCLASS><CLSNAME>ZCL_LIB</CLSNAME><LANGU>E</LANGU><STATE>1</STATE><FIXPT>X</FIXPT><UNICODE>X</UNICODE></VSEOCLASS>"),
+  };
+  const body = `DATA l TYPE zcl_lib=>ty_t.
+DATA s TYPE string.
+APPEND 2 TO l.
+APPEND 7 TO l.
+l[ 2 ] = zcl_lib=>grow( CHANGING t = l ).
+s = |{ l[ 2 ] }|.
+l[ 2 ] = zcl_lib=>front( CHANGING t = l ).
+s = s && | { l[ 1 ] } { l[ 2 ] } { l[ 3 ] }|.
+out->write( s ).`;
+  assert.deepEqual(run("clas", classrun(body), undefined, lib), { stdout: "70 9 2 80\n" });
+  // an actual parameter that the method writes
+  const refused = run("clas", classrun(`DATA t TYPE STANDARD TABLE OF zcl_lib=>ty_t WITH EMPTY KEY.
+DATA x TYPE i.
+x = zcl_lib=>grow( CHANGING t = t[ 1 ] ).`), undefined, lib);
+  assert.match(refused.refused ?? "", /only a variable, a component or a subfield is compiled as target yet/, JSON.stringify(refused));
+});
+
 test("what is not compiled yet is refused, also next to a read", () => {
   for (const [code, finding] of [
-    ["l[ 1 ] = 5.", /only a variable, a component or a subfield is compiled as target yet/],
     ["ASSIGN l[ 1 ] TO FIELD-SYMBOL(<f>).", /ASSIGN of a table expression is not compiled yet/],
     ["DATA(r) = REF #( l[ 1 ] ).", /a reference to a table expression is not compiled yet/],
     ["GET REFERENCE OF l[ 1 ] INTO DATA(r).", /a reference to a table expression is not compiled yet/],

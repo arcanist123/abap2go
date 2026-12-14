@@ -613,6 +613,19 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! The row line, a source of table_line, as a target: the field symbol <%line<n>>, which the statement points at
+    "! the row before it evaluates its source (docs/spec/table_expressions.md, "As a target").
+    CLASS-METHODS line_target
+      IMPORTING line      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! A method called by the source of a statement may move the rows that its target, a table expression, points into:
+    "! their table types are marked as pointed. from is the first source of the statement.
+    CLASS-METHODS line_target_slots
+      IMPORTING from TYPE i
+      CHANGING  ir   TYPE zabap2g_ir=>ty_ir.
+
     "! Whether the source name is the row of a table expression or a part of it, with whole only the row itself.
     CLASS-METHODS is_table_line
       IMPORTING name        TYPE string
@@ -2785,7 +2798,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA name_node TYPE i.
     DATA name TYPE string.
+    DATA from TYPE i.
 
+    from = lines( ir-sources ) + 1.
     READ TABLE dump-nodes INTO row INDEX node.
     CASE row-kind.
       WHEN `Comment` OR `Empty`.
@@ -2804,6 +2819,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `Clear` OR `Free`.
         " FREE of an elementary field works as CLEAR
         clear_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+        line_target_slots( EXPORTING from = from CHANGING ir = ir ).
       WHEN `Append`.
         row_statement( EXPORTING dump = dump node = node list = list kind = `append`
                        CHANGING ir = ir context = context ).
@@ -2824,6 +2840,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         characters_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `SetBit` OR `GetBit`.
         bit_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+        line_target_slots( EXPORTING from = from CHANGING ir = ir ).
       WHEN `Describe`.
         describe_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Concatenate`.
@@ -2848,6 +2865,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         get_reference_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Move` OR `Compute`.
         move( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+        line_target_slots( EXPORTING from = from CHANGING ir = ir ).
       WHEN `MoveCorresponding`.
         corresponding_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Add`.
@@ -5552,6 +5570,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       LOOP AT target_nodes INTO child.
         IF zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `InlineData` ) <> 0.
           message = |{ text }: an inline declaration is not compiled as a target of a multiple assignment|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+        IF zabap2g_cst=>first_expression( dump = dump node = child kind = `TableExpression` ) <> 0.
+          message = |{ text }: a table expression is not compiled as a target of a multiple assignment|.
           not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
           RETURN.
         ENDIF.
@@ -9533,6 +9556,52 @@ CLASS zabap2g_lower IMPLEMENTATION.
     zabap2g_ir=>append_statement( EXPORTING list = declare statement = declaration CHANGING ir = ir ).
   ENDMETHOD.
 
+  METHOD line_target.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA table_source TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_table.
+
+    READ TABLE ir-sources INTO source INDEX line.
+    READ TABLE ir-sources INTO table_source INDEX source-base.
+    READ TABLE ir-tables INTO table INDEX table_source-table.
+    table-written = abap_true.
+    MODIFY ir-tables FROM table INDEX table_source-table.
+    source-name = |<{ source-name }>|.
+    source-base = line.
+    source-target = 0.
+    id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD line_target_slots.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_source.
+    DATA table_source TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA targets TYPE zabap2g_ir=>ty_ids.
+    DATA base TYPE i.
+    DATA called TYPE abap_bool.
+
+    called = abap_false.
+    LOOP AT ir-sources INTO source FROM from.
+      IF source-kind = `call`.
+        called = abap_true.
+      ELSEIF source-kind = `variable` AND find( val = source-name sub = `<%line` ) = 0
+          AND find( val = source-name sub = `->*` ) < 0.
+        APPEND source-base TO targets.
+      ENDIF.
+    ENDLOOP.
+    IF called = abap_false.
+      RETURN.
+    ENDIF.
+    LOOP AT targets INTO base.
+      READ TABLE ir-sources INTO row INDEX base.
+      READ TABLE ir-sources INTO table_source INDEX row-base.
+      READ TABLE ir-tables INTO table INDEX table_source-table.
+      table-pointed = abap_true.
+      MODIFY ir-tables FROM table INDEX table_source-table.
+    ENDLOOP.
+  ENDMETHOD.
+
   METHOD is_table_line.
     DATA rest TYPE string.
 
@@ -11824,6 +11893,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA base_source TYPE zabap2g_ir=>ty_source.
     DATA message TYPE string.
     DATA symbol_kind TYPE string.
+    DATA expressions TYPE abap_bool.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA lines_left TYPE i.
 
     id = -1.
     READ TABLE children INTO field INDEX 1.
@@ -11852,14 +11924,31 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDIF.
+    " itab[ ... ] is read everywhere and written where a result position takes it: the left of an assignment, CLEAR and
+    " SET BIT (docs/spec/table_expressions.md, "As a target"), not yet as an actual parameter inside such a statement
+    expressions = abap_true.
+    IF field_kind = `TargetField`.
+      expressions = abap_false.
+      READ TABLE dump-nodes INTO name_row INDEX statement.
+      IF name_row-kind = `Move` OR name_row-kind = `Clear` OR name_row-kind = `SetBit`.
+        parts = zabap2g_cst=>children( dump = dump node = statement ).
+        LOOP AT parts INTO next.
+          READ TABLE dump-nodes INTO name_row INDEX next.
+          IF name_row-level = `expression` AND name_row-kind = `Target` AND name_row-first = row-first.
+            expressions = abap_true.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+    ENDIF.
     " the chain behind the name, in any order: -comp, the components of nested structures, and the dereferences of
     " data references ->* and ->comp (docs/spec/references.md, "Data references" and "References in structures and
     " tables"); names holds the node of each component and 0 for each dereference
     WHILE from <= lines( children ).
       READ TABLE children INTO dash INDEX from.
       READ TABLE dump-nodes INTO name_row INDEX dash.
-      " itab[ ... ], read (docs/spec/table_expressions.md): its node negative in names
-      IF name_row-level = `expression` AND name_row-kind = `TableExpression` AND field_kind = `SourceField`.
+      " itab[ ... ] (docs/spec/table_expressions.md): its node negative in names
+      IF name_row-level = `expression` AND name_row-kind = `TableExpression` AND expressions = abap_true.
+        lines_left = lines_left + 1.
         name_node = 0 - dash.
         APPEND name_node TO names.
         from = from + 1.
@@ -11910,6 +11999,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
                              CHANGING ir = ir context = context ).
             IF id = 0.
               RETURN.
+            ENDIF.
+            " the last row of the chain of a target is the one written into, those before it are read
+            lines_left = lines_left - 1.
+            IF lines_left = 0 AND field_kind = `TargetField`.
+              id = line_target( EXPORTING line = id CHANGING ir = ir ).
             ENDIF.
           ELSE.
             READ TABLE ir-sources INTO base_source INDEX id.

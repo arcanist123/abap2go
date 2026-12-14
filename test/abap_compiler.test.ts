@@ -413,9 +413,16 @@ for (const [name, source, refused] of [
     "w = t[ 1 ].", "c = h[ k = t[ x + 1 ]-k ]-k.", "x = t[ k = c ]-l[ 2 ] + 1.", "c = w-l[ 1 ].",
     "IF x = 1 OR t[ 2 ] = w.", "ENDIF.", "LOOP AT t[ 1 ]-l INTO x.", "ENDLOOP.",
   ].join("\n"), false],
+  ["table expressions that are written", [
+    "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "TYPES BEGIN OF ty_row.",
+    "TYPES k TYPE c LENGTH 3.", "TYPES l TYPE ints.", "TYPES END OF ty_row.",
+    "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.", "TYPES hsh TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY k.",
+    "DATA t TYPE std.", "DATA h TYPE hsh.", "DATA w TYPE ty_row.", "DATA x TYPE i.",
+    "t[ 1 ] = w.", "t[ x + 1 ]-k+1(1) = 'a'.", "t[ k = 'b' ]-l[ 2 ] += 1.", "h[ k = 'a' ]-l = w-l.", "CLEAR h[ k = 'a' ].",
+  ].join("\n"), false],
   ["table expressions not compiled yet", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.", "DATA d TYPE REF TO i.",
-    "l[ 1 ] = 2.", "ASSIGN l[ 1 ] TO FIELD-SYMBOL(<f>).", "GET REFERENCE OF l[ 1 ] INTO d.", "d = REF #( l[ 1 ] ).",
+    "ASSIGN l[ 1 ] TO FIELD-SYMBOL(<f>).", "GET REFERENCE OF l[ 1 ] INTO d.", "d = REF #( l[ 1 ] ).",
     "DELETE l WHERE table_line = l[ 1 ].",
   ].join("\n"), true],
   ["table statements not compiled yet", [
