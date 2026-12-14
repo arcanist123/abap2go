@@ -171,6 +171,12 @@ func main() {
 		_ = v_ll
 		v__key82 := abap.Initial(abap.TypeI).(int32)
 		_ = v__key82
+		v_s := abap.Initial(abap.TypeString).(string)
+		_ = v_s
+		v__key88 := initS2()
+		_ = v__key88
+		v__key97 := abap.Initial(abap.TypeI).(int32)
+		_ = v__key97
 		line73 := func() **t4 {
 	{
 		row, _, _ := abap.ReadIndex(v_ll, int32(1))
@@ -185,6 +191,13 @@ func main() {
 	}
 }
 		_ = line81
+		line96 := func() **t4 {
+	{
+		row, _, _ := abap.ReadIndex(v_ll, v_x)
+		return row
+	}
+}
+		_ = line96
 		func() {
 			if (func() bool {
 	{
@@ -349,6 +362,40 @@ func main() {
 		return tabix
 	}
 }()
+			v_s = func() string { tp4 := abap.MustEmbedCalculated(session, abap.Operand(abap.TypeI, func() int32 {
+	{
+		if v_h.Lines() > 0 {
+			abap.StatementConvert(false, func() {
+				abap.To(&v__key88.F_k).Set(abap.ConvTextC(lit1, abap.TypeC(1), abap.TypeC(3)))
+			})
+		}
+		key := &v__key88
+		_ = key
+		_, rc, _ := abap.ReadHashed(v_h, key, nil)
+		if rc != 0 {
+			return 0
+		}
+		return -1
+	}
+}())); tp7 := func() string { ev5 := v_x; ev6 := func() int32 {
+	{
+		before := line96()
+		if before == nil {
+			return 0
+		}
+		from := (*before)
+		if from.Lines() > 0 {
+			v__key97 = int32(2)
+		}
+		key := &v__key97
+		_ = key
+		_, rc, tabix := abap.ReadLinear(from, func(r *int32) bool { return abap.Order((*r), (*key)) == 0 }, false)
+		if rc != 0 {
+			return 0
+		}
+		return tabix
+	}
+}(); return abap.MustEmbedWith(session, abap.TypeI, ev5, abap.TemplateSetting{Option: abap.OptionWidth, Type: abap.TypeI, Value: ev6}) }(); return abap.MustJoin(tp4, tp7) }()
 		}()
 		list.End()
 	})

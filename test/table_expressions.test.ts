@@ -598,6 +598,53 @@ s = s && | { x } { l[ line_index( dt[ 1 ]-t[ table_line = 2 ] ) ] } { sy-subrc }
 out->write( s ).`, "15 -1 0 3 0 32 4 2 37\n");
 });
 
+test("line_index( ) as an embedded expression and as the value of a format option", () => {
+  outputs(`sy-subrc = 3.
+sy-tabix = 7.
+s = |{ line_index( t[ k = 'b' ] ) }|.
+s = s && |,{ line_index( t[ k = 'z' ] ) }{ line_index( h[ k = 'b' ] ) }|.
+s = s && |,{ line_index( dt[ 1 ]-t[ table_line = 2 ] ) }{ line_index( dt[ 9 ]-t[ table_line = 2 ] ) }|.
+s = s && |,{ line_index( t[ k = 'c' ] ) WIDTH = 4 ALIGN = RIGHT PAD = '.' }{ line_index( h[ k = 'a' ] ) SIGN = RIGHT }|.
+x = 2.
+s = s && |,{ x WIDTH = line_index( t[ k = 'c' ] ) }{ line_index( t[ n = x ] ) + 1 }|.
+TRY.
+    s = s && |{ line_index( t[ n = 1 / 0 ] ) }|.
+  CATCH cx_sy_zerodivide.
+    s = s && \`,zero\`.
+ENDTRY.
+TRY.
+    s = s && |{ line_index( dt[ 9 ]-t[ table_line = l[ 9 ] ] ) }|.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && \`,row\`.
+ENDTRY.
+s = s && |,{ sy-subrc }{ sy-tabix }|.
+out->write( s ).
+s = |{ line_index( l[ table_line = 2 ] ) EXPONENT = 1 }|.
+s = s && |,{ line_index( l[ table_line = 2 ] ) DECIMALS = 2 }|.
+s = s && |,{ line_index( l[ table_line = 2 ] ) STYLE = SCIENTIFIC }|.
+s = s && |,{ '1.5' WIDTH = line_index( l[ table_line = 2 ] ) + 2 }|.
+s = s && |,{ 5 DECIMALS = line_index( l[ table_line = 2 ] ) }|.
+out->write( s ).`, "2,0-1,30,...31-,2  3,zero,row,37\n3,3.00,3E+00,1.5  ,5.000\n");
+});
+
+test("line_index( ) in a template: a call in its brackets changes only the parts after it", () => {
+  const source = classrun(`${TYPES}DATA k TYPE i VALUE 1.
+s = |{ k }{ line_index( l[ table_line = zcl_probe=>m( CHANGING c = k ) ] ) }{ k }|.
+k = 1.
+s = s && |,{ k }{ line_index( l[ table_line = zcl_probe=>m( CHANGING c = k ) ] ) + 1 }{ k }|.
+k = 1.
+s = s && |,{ k }{ line_index( l[ table_line = zcl_probe=>m( CHANGING c = k ) ] ) WIDTH = k }{ k }|.
+k = 1.
+s = s && |,{ k }{ line_index( l[ table_line = k ] ) }{ zcl_probe=>m( CHANGING c = k ) }{ line_index( l[ table_line = k ] ) }|.
+out->write( s ).`).replace("    INTERFACES if_oo_adt_classrun.", `    INTERFACES if_oo_adt_classrun.
+    CLASS-METHODS m CHANGING c TYPE i RETURNING VALUE(r) TYPE i.`).replace("  METHOD if_oo_adt_classrun~main.", `  METHOD m.
+    c = 9.
+    r = 2.
+  ENDMETHOD.
+  METHOD if_oo_adt_classrun~main.`);
+  assert.deepEqual(run("clas", source), { stdout: "139,149,13        9,1220\n" });
+});
+
 test("line_exists( ) of a chain evaluates what stands in its brackets also behind a missing row", () => {
   outputs(`TRY.
     IF line_exists( dt[ 9 ]-t[ 1 / 0 ] ). ENDIF.

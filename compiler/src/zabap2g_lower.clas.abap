@@ -2034,6 +2034,13 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node              TYPE i
       RETURNING VALUE(arithmetic) TYPE abap_bool.
 
+    "! A Source that a template calculates, as an embedded expression or the value of a format option: an arithmetic
+    "! expression, or line_index( ), a numeric function that is no arithmetic expression elsewhere.
+    CLASS-METHODS is_calculated
+      IMPORTING dump              TYPE zabap2g_dump=>ty_dump
+                node              TYPE i
+      RETURNING VALUE(calculated) TYPE abap_bool.
+
     "! The built-in function (abs, sqrt, ipow, strlen, numofchar, charlen, xstrlen, lines) a node calls and nothing
     "! else, lower case; "" for none (functionName in src/lower_arith.ts).
     CLASS-METHODS function_name
@@ -8217,7 +8224,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-level = `expression` AND row-kind = `StringTemplateSource`.
         inner = zabap2g_cst=>children( dump = dump node = child ).
         READ TABLE inner INTO embedded INDEX 1.
-        IF is_arithmetic( dump = dump node = embedded ) = abap_true.
+        IF is_calculated( dump = dump node = embedded ) = abap_true.
           part = calculated_part( EXPORTING dump = dump statement = statement node = embedded
                                   CHANGING ir = ir context = context ).
           IF part = 0.
@@ -8241,7 +8248,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                                 kind = `StringTemplateFormatting` ).
         IF formatting <> 0.
           calculation = 0.
-          IF is_arithmetic( dump = dump node = embedded ) = abap_true.
+          IF is_calculated( dump = dump node = embedded ) = abap_true.
             calculation = part.
           ENDIF.
           part = formatted( EXPORTING dump = dump statement = statement formatting = formatting part = part
@@ -8361,7 +8368,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         ENDIF.
       ELSEIF ( option = `width` OR option = `decimals` OR option = `exponent` )
-          AND is_arithmetic( dump = dump node = value_node ) = abap_true.
+          AND is_calculated( dump = dump node = value_node ) = abap_true.
         " a numeric expression position: calculated with the i the value is converted to
         CLEAR setting.
         setting-expression = arithmetic( EXPORTING dump = dump statement = statement node = value_node
@@ -13233,6 +13240,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     operand = unparenthesized( dump = dump node = inner ).
     IF is_arithmetic( dump = dump node = operand ) = abap_false.
       id = operand.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD is_calculated.
+    calculated = is_arithmetic( dump = dump node = node ).
+    IF call_name( dump = dump node = node ) = `line_index`.
+      calculated = abap_true.
     ENDIF.
   ENDMETHOD.
 
