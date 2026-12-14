@@ -541,7 +541,7 @@ from the position of its current row in the new order ([LOOP AT](#loop-at), "Cha
 `abenitab_functions`, `abendescriptive_functions_table`, `abenline_exists_function`, `abenline_index_function`,
 `abentable_exp_itab_line`). Neither function sets `sy-subrc` or `sy-tabix`.
 
-Not here: table expressions in other positions and chained ones (step 6), `KEY` with a secondary key (step 7),
+Not here: table expressions in other positions and chained ones ([table_expressions.md](table_expressions.md)), `KEY` with a secondary key (step 7),
 components and keys named dynamically, which milestone 2 leaves out, and mesh paths.
 
 **`lines( itab )`** is the number of rows of the table, of type `i`, for every kind. `itab` is a functional operand

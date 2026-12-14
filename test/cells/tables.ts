@@ -1563,8 +1563,10 @@ const datasetStatements: Table = {
  * names it), each field symbol and data reference the code declares, then sy-subrc and sy-tabix behind the code, both
  * 99 before it. A field symbol is read behind the code into a variable of its own where it is assigned; a data
  * reference is a data object of the cell.
+ * In itab_expression.tsv (expressions) the code may also declare a variable v, shown with the others, and a catchable
+ * exception is followed by the data objects; a field symbol of such a cell was never assigned, so its flag tells so.
  */
-const referenceCells = (file: string, contrasts: boolean): Table => {
+const referenceCells = (file: string, contrasts: boolean, expressions = false): Table => {
   const REFERENCE_TYPES = cellFileTypes(file);
   return {
     columns: 6,
@@ -1573,7 +1575,7 @@ const referenceCells = (file: string, contrasts: boolean): Table => {
       if (want === "SYNTAX") {
         return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
       }
-      if (want.startsWith("EXC:")) {
+      if (want.startsWith("EXC:") && !expressions) {
         return { notRun: "a field symbol after a catchable exception, which the reads behind the code do not reach" };
       }
       if (contrasts && !/<\w+>|REF TO|REF #|REFERENCE/.test(code)) {
@@ -1593,15 +1595,17 @@ const referenceCells = (file: string, contrasts: boolean): Table => {
       const renamed = code.split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
         // w2 becomes wb: CellTypes names the rows it fills w2_n; a row component after KEY, WHERE, COMPARING,
       // TRANSPORTING, AND or OR keeps its name
-        : part.replace(/(?<=^|[ (])(?<!(?:KEY|WHERE|COMPARING|TRANSPORTING|AND|OR) )(w2|[twxudecyv])(?=[ .)-]|$)/g, (name: string) => `${name === "w2" ? "wb" : name}_${n}`)
+        : part.replace(/(?<=^|[ (])(?<!(?:KEY|WHERE|COMPARING|TRANSPORTING|AND|OR) )(w2|[twxudecyv])(?=[ .)-]|$)|(?<=(?:^|[ (]))[tw](?=\[)/g, (name: string, _: string | undefined, at: number, text: string) =>
+          // v = 20 within a statement names a component in a row specification
+          expressions && /^v = /.test(text.slice(at)) && !/\.\s*$/.test(text.slice(0, at)) ? name : `${name === "w2" ? "wb" : name}_${n}`)
           .replace(/<([fg])>/g, `<$1_${n}>`)
           .replace(/\bTYPE (REF TO )?(\w+)/g, (_, ref, name) => `TYPE ${ref ?? ""}${types.abap(name)}`)).join("");
       const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
       // the field symbols and data references the code declares, in the order of their first declaration
       const declared: string[] = [];
-      for (const m of code.matchAll(/FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|DATA\(([de])\)/g)) {
+      for (const m of code.matchAll(/FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|(?:DATA|FINAL)\(([dev])\)/g)) {
         const name = m[1] ?? m[2] ?? m[3] ?? m[4];
-        if (!declared.includes(name)) {
+        if (!declared.includes(name) && (name !== "v" || expressions)) {
           declared.push(name);
         }
       }
@@ -1630,13 +1634,14 @@ const referenceCells = (file: string, contrasts: boolean): Table => {
             parts.push(`${name}=${run.value(`${name}_${n}`)}`);
           }
         }
-        return `${parts.join(" ")} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
+        return run.end !== "" ? `${run.end},${parts.join(" ")}`
+          : `${parts.join(" ")} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
       };
       return {
         setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i"),
           ...fieldSymbols.map(name => declare(`fa_${name.slice(1, -1)}_${n}`, "c1"))],
         tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...statements, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`, ...read],
-        outcome: run => run.end === "" ? result(run) : run.end,
+        outcome: run => run.end === "" || expressions && run.end.startsWith("EXC:") ? result(run) : run.end,
       };
     },
   };
@@ -1644,6 +1649,11 @@ const referenceCells = (file: string, contrasts: boolean): Table => {
 /** reference.tsv has contrasts without field symbols and references; in reference_component.tsv every type holds one. */
 export const reference = referenceCells("reference.tsv", true);
 export const referenceComponent = referenceCells("reference_component.tsv", false);
+/**
+ * Not in GROUPS yet: the compiler does not compile table expressions on these tables (step 6 of milestone 2); it joins
+ * the structures group when it does.
+ */
+export const itabExpression = referenceCells("itab_expression.tsv", false, true);
 
 export const GROUPS: Record<string, Record<string, Table>> = {
   functions: {
@@ -1753,7 +1763,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 
 /**
  * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and itab_expression.tsv waits
+ * for the compiler to compile table expressions (itabExpression).
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "itab_expression.tsv"];
 

@@ -15,7 +15,7 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	for _, file := range []string{"reference.tsv", "reference_component.tsv"} {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv"} {
 		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
 	}
 }
@@ -46,7 +46,14 @@ func referenceTable(t *testing.T, file string) {
 		if refNamesX(cols[0]) {
 			shown = append(shown, "x")
 		}
-		_, err := c.run(c.parse(loopStatements(cols[0])))
+		stmts := loopStatements(cols[0])
+		if file == "itab_expression.tsv" {
+			c.expressions = &expressionCell{c}
+			for i := range stmts {
+				stmts[i] = foldExpressions(stmts[i])
+			}
+		}
+		_, err := c.run(c.parse(stmts))
 		var parts []string
 		for _, name := range shown {
 			v := c.vars[name]
@@ -106,6 +113,9 @@ type refCell struct {
 	order []string
 	subrc int32
 	tabix int32
+	// expressions is the runner of the cells with table expressions (itab_expression.tsv), nil for the others. A table
+	// expression is one token of their statements, t[ k = 'b' ]-n with its blanks.
+	expressions *expressionCell
 }
 
 func (c *refCell) declare(name string, typ Type, v any, constant bool) *refVar {
@@ -115,7 +125,7 @@ func (c *refCell) declare(name string, typ Type, v any, constant bool) *refVar {
 	x := &refVar{typ: typ, place: new(any), constant: constant}
 	*x.place = v
 	c.vars[name] = x
-	if typ.Kind == KindRef {
+	if typ.Kind == KindRef || c.expressions != nil && name == "v" {
 		c.order = append(c.order, name)
 	}
 	return x
@@ -177,6 +187,11 @@ func (c *refCell) run(nodes []loopNode) (flow, error) {
 
 func (c *refCell) statement(n loopNode) (flow, error) {
 	toks := n.toks
+	if c.expressions != nil {
+		if done, f, err := c.expressions.statement(n); done {
+			return f, err
+		}
+	}
 	switch {
 	case toks[0] == "LOOP":
 		return flowNext, c.loop(n)
@@ -218,6 +233,15 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 	case toks[0] == "CLEAR" || toks[0] == "FREE":
 		return flowNext, c.clear(toks[1])
 	case toks[0] == "APPEND":
+		if toks[1] == "INITIAL" {
+			// APPEND INITIAL LINE TO itab
+			tab, err := c.table(toks[4])
+			if err != nil {
+				return flowNext, err
+			}
+			c.tabix, err = TableAppendRows(tab, []any{Initial(tab.typ.Row)}, false)
+			return flowNext, err
+		}
 		tab, err := c.table(toks[3])
 		if err != nil {
 			return flowNext, err
@@ -293,6 +317,9 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 func (c *refCell) place(tok string) (Type, DataRef, error) {
 	var typ Type
 	var ref DataRef
+	if c.expressions != nil && strings.Contains(tok, "[") {
+		return c.expressions.dataObject(tok)
+	}
 	segments := strings.Split(tok, "->")
 	parts := strings.Split(segments[0], "-")
 	if fs := c.fs[parts[0]]; fs != nil {
@@ -307,8 +334,13 @@ func (c *refCell) place(tok string) (Type, DataRef, error) {
 		}
 		typ, ref = v.typ, RefToVariable(v.place, v.constant)
 	}
-	comps := parts[1:]
-	for _, seg := range segments[1:] {
+	return follow(typ, ref, parts[1:], segments[1:])
+}
+
+// follow is the data object reached from ref, of type typ, through the components comps and then each of the segments
+// behind a dereference ->: * or a path of components.
+func follow(typ Type, ref DataRef, comps, segments []string) (Type, DataRef, error) {
+	for _, seg := range segments {
 		for _, name := range comps {
 			at := typ.Struct.component(name)
 			ref, typ = ref.Component(at), typ.Struct.Components[at].Type
@@ -616,6 +648,9 @@ func (c *refCell) loop(n loopNode) error {
 		switch kind {
 		case "INTO":
 			v := c.vars[target]
+			if m := refInlineData.FindStringSubmatch(target); m != nil {
+				v = c.declare(m[1], row, Initial(row), false)
+			}
 			r, err := TableRowFrom(row, l.Row(), v.typ)
 			if err != nil {
 				return err
@@ -687,8 +722,10 @@ func (c *refCell) read(toks []string) error {
 			*v.place = RefToRow(r)
 		}
 	case indexOf(toks, "INTO") >= 0:
-		m := refInlineData.FindStringSubmatch(toks[indexOf(toks, "INTO")+1])
-		v := c.declare(m[1], row, Initial(row), false)
+		v := c.vars[toks[indexOf(toks, "INTO")+1]]
+		if m := refInlineData.FindStringSubmatch(toks[indexOf(toks, "INTO")+1]); m != nil {
+			v = c.declare(m[1], row, Initial(row), false)
+		}
 		if r != nil {
 			*v.place = moveValue(*v.place, r.Value)
 		}

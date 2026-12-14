@@ -9,7 +9,7 @@ they do.
 Not here, as outside the milestone: generic field symbols and references (`TYPE any`, `REF TO data`, generic table
 types), `CASTING`, `RANGE`, offsets and lengths in `ASSIGN`, the dynamic forms of `ASSIGN` (`(name)`, `COMPONENT`,
 dynamic access), `NEW` and `CREATE DATA`, and object references. Table expressions after `ASSIGN` and in `REF #( )`
-come with step 6 ([table_expressions.md](table_expressions.md)), `USING KEY` with step 7.
+are in [table_expressions.md](table_expressions.md); `USING KEY` comes with step 7.
 
 ## Test cases
 

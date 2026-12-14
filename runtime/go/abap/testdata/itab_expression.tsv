@@ -1,0 +1,329 @@
+# Table expressions, see docs/spec/table_expressions.md. Columns: the code; the type of t, its value; the type of w,
+# its value (both empty where the code has no t or no w); the expected result. Types and values in the notation of
+# itab_types.tsv, a data reference type written &type; the code also has a variable x of type i, initial, and declares
+# its own field symbols (<f>), data references (d, e) and variable v. It runs with sy-subrc and sy-tabix set to 99.
+# Expected: t= and w= afterwards, x= where the code names x, then each field symbol, data reference and v the code
+# declares, in the order of their first declaration: a field symbol as the value it points at or unassigned, a data
+# reference as ->value, unbound or initial, v as its value; then sy-subrc and sy-tabix behind the code.
+# DUMP:<runtime error> where the program ends; EXC:<class>, and the data objects, for a catchable exception; SYNTAX
+# for code that is a syntax error.
+#type r {k:c3 n:i}
+#type rkn {k:c3 n:i v:i}
+#type rnest {k:c3 s:{a:i b:c2}}
+#type rt {k:c3 t:<std empty i>}
+#type rkey {key:c3 components:i}
+#type rn {k:n5 v:i}
+#type k3 c3
+#type ch2 c2
+#type dri &i
+#type drr &r
+#type ti <std empty i>
+#type tis <sorted nonunique:table_line i>
+#type tih <hashed unique:table_line i>
+#type tst <std empty string>
+#type tr <std empty r>
+#type trd <std default r>
+#type trs <sorted nonunique:k r>
+#type tru <sorted unique:k r>
+#type trh <hashed unique:k r>
+#type trkn <sorted unique:k,n rkn>
+#type thkn <hashed unique:k,n rkn>
+#type tnest <std empty rnest>
+#type trt <std empty rt>
+#type ttt <std empty ti>
+#type tkey <std empty rkey>
+#type trn <std empty rn>
+#type trnh <hashed unique:k rn>
+#type tdi <std empty dri>
+#type tdr <std empty drr>
+#type tk3 <std empty k3>
+#type rs {k:string n:i}
+#type tsr <std empty rs>
+#type tj <std empty int8>
+#type rj {k:c3 n:int8}
+#type trj <std empty rj>
+x = t[ 1 ].	ti	<5 6 7>			t=<5 6 7> x=5 sy-subrc=99 sy-tabix=99
+x = t[ 2 ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ 3 ].	ti	<5 6 7>			t=<5 6 7> x=7 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ 4 ].	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = 9. x = t[ 0 ].	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = 9. x = t[ -1 ].	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = 9. x = t[ 1 ].	ti	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> x=9
+x = t[ KEY primary_key INDEX 2 ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ 1 ].	tis	<5 6 7>			t=<5 6 7> x=5 sy-subrc=99 sy-tabix=99
+x = t[ 2 ].	tis	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ 3 ].	tis	<5 6 7>			t=<5 6 7> x=7 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ 4 ].	tis	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = 9. x = t[ 0 ].	tis	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = 9. x = t[ -1 ].	tis	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = 9. x = t[ 1 ].	tis	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> x=9
+x = t[ KEY primary_key INDEX 2 ].	tis	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ 1 ].	tih	<5 6 7>			SYNTAX
+x = t[ KEY primary_key INDEX 1 ].	tih	<5 6 7>			SYNTAX
+x = t[ 1 + 1 ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ lines( t ) ].	ti	<5 6 7>			t=<5 6 7> x=7 sy-subrc=99 sy-tabix=99
+x = 2. x = t[ x ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ '2' ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ 'x' ].	ti	<5 6 7>			DUMP:CONVT_NO_NUMBER
+x = 9. x = t[ 'x' ].	ti	<>			DUMP:CONVT_NO_NUMBER
+x = 9. x = t[ 1 / 0 ].	ti	<5 6 7>			EXC:CX_SY_ZERODIVIDE,t=<5 6 7> x=9
+x = t[ t[ 1 ] - 4 ].	ti	<5 6 7>			t=<5 6 7> x=5 sy-subrc=99 sy-tabix=99
+w = t[ 2 ].	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[b  ] 2} sy-subrc=99 sy-tabix=99
+w = t[ 2 ].	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	k3	[q  ]	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w=[b  ] sy-subrc=99 sy-tabix=99
+x = t[ 2 ].	tst	<[ab] [12]>			t=<[ab] [12]> x=12 sy-subrc=99 sy-tabix=99
+x = t[ 1 ].	tst	<[ab] [12]>			DUMP:CONVT_NO_NUMBER
+x = t[ ].	ti	<5 6 7>			SYNTAX
+x = t[ 2 ] BINARY SEARCH.	ti	<5 6 7>			SYNTAX
+x = t[ table_line = 6 ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ table_line = 4 ].	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = t[ table_line = '6' ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ table_line = 3 * 2 ].	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ table_line = 'x' ].	ti	<5 6 7>			DUMP:CONVT_NO_NUMBER
+x = 9. x = t[ table_line = 'x' ].	ti	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> x=9
+x = 9. x = t[ table_line = 1 / 0 ].	ti	<>			EXC:CX_SY_ZERODIVIDE,t=<> x=9
+x = t[ table_line = t[ 3 ] ].	ti	<5 6 7>			t=<5 6 7> x=7 sy-subrc=99 sy-tabix=99
+x = t[ table_line = 6 ].	tis	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = t[ table_line = 6 ].	tih	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ table_line = 4 ].	tih	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = t[ table_line = 'x' ].	tih	<5 6 7>			DUMP:CONVT_NO_NUMBER
+x = t[ k = 'b' ]-n.	tr	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> x=2 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ k = 'z' ]-n.	tr	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> x=9
+DATA(v) = t[ n = 2 ]-k.	tr	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> v=[b  ] sy-subrc=99 sy-tabix=99
+w = t[ k = 'b' ].	tr	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> w={[b  ] 2} sy-subrc=99 sy-tabix=99
+x = t[ k = 'b' ]-n.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> x=2 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ k = 'z' ]-n.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> x=9
+DATA(v) = t[ n = 2 ]-k.	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> v=[b  ] sy-subrc=99 sy-tabix=99
+w = t[ k = 'b' ].	trd	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> w={[b  ] 2} sy-subrc=99 sy-tabix=99
+x = t[ k = 'b' ]-n.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> x=2 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ k = 'z' ]-n.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> x=9
+DATA(v) = t[ n = 2 ]-k.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> v=[b  ] sy-subrc=99 sy-tabix=99
+w = t[ k = 'b' ].	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> w={[b  ] 2} sy-subrc=99 sy-tabix=99
+x = t[ k = 'b' ]-n.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> x=2 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ k = 'z' ]-n.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> x=9
+DATA(v) = t[ n = 2 ]-k.	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> v=[b  ] sy-subrc=99 sy-tabix=99
+w = t[ k = 'b' ].	tru	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[b  ] 2} sy-subrc=99 sy-tabix=99
+x = t[ k = 'b' ]-n.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> x=2 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ k = 'z' ]-n.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> x=9
+DATA(v) = t[ n = 2 ]-k.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> v=[b  ] sy-subrc=99 sy-tabix=99
+w = t[ k = 'b' ].	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[b  ] 2} sy-subrc=99 sy-tabix=99
+x = t[ k = 'b' n = 3 ]-n.	tr	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> x=3 sy-subrc=99 sy-tabix=99
+x = t[ n = 3 k = 'b' ]-n.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> x=3 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ k = 'b' n = 4 ]-n.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}> x=9
+x = t[ k = 'abcd' ]-n.	tr	<{[abc] 1}>			t=<{[abc] 1}> x=1 sy-subrc=99 sy-tabix=99
+x = t[ k = 'b' k = 'c' ]-n.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+x = t[ zz = 1 ]-n.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+x = t[ k = 'b' ]-zz.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+x = t[ k+1(1) = 'b' ]-n.	tr	<{[ab ] 1} {[cb ] 2}>			t=<{[ab ] 1} {[cb ] 2}> x=1 sy-subrc=99 sy-tabix=99
+x = t[ s-a = 2 ]-s-a.	tnest	<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}>			t=<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}> x=2 sy-subrc=99 sy-tabix=99
+DATA(v) = t[ s-b = 'y' ]-k.	tnest	<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}>			t=<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}> v=[b  ] sy-subrc=99 sy-tabix=99
+x = t[ 1 ]-s-a.	tnest	<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}>			t=<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}> x=1 sy-subrc=99 sy-tabix=99
+DATA(v) = t[ table_line = 'ab ' ].	tst	<[ab] [cd]>			t=<[ab] [cd]> v=[ab] sy-subrc=99 sy-tabix=99
+DATA(v) = t[ table_line = `ab ` ].	tst	<[ab] [cd]>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<[ab] [cd]> v=[]
+x = t[ k = '10' ]-v.	trn	<{[00010] 1} {[00020] 2}>			t=<{[00010] 1} {[00020] 2}> x=1 sy-subrc=99 sy-tabix=99
+x = t[ k = 'x10' ]-v.	trn	<{[00010] 1} {[00020] 2}>			t=<{[00010] 1} {[00020] 2}> x=1 sy-subrc=99 sy-tabix=99
+x = t[ k = 'x10' ]-v.	trnh	<{[00010] 1} {[00020] 2}>			t=<{[00010] 1} {[00020] 2}> x=1 sy-subrc=99 sy-tabix=99
+x = t[ k = 20 ]-v.	trnh	<{[00010] 1} {[00020] 2}>			t=<{[00010] 1} {[00020] 2}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ k = 'a' ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=10 sy-subrc=99 sy-tabix=99
+x = t[ n = 1 ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=10 sy-subrc=99 sy-tabix=99
+x = t[ k = 'a' n = 2 ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=20 sy-subrc=99 sy-tabix=99
+x = t[ KEY primary_key k = 'a' ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=10 sy-subrc=99 sy-tabix=99
+x = t[ KEY primary_key COMPONENTS k = 'a' n = 2 ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=20 sy-subrc=99 sy-tabix=99
+x = t[ KEY primary_key k = 'a' v = 20 ]-n.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ KEY primary_key n = 1 ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			SYNTAX
+x = t[ TABLE KEY primary_key k = 'a' n = 2 ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=20 sy-subrc=99 sy-tabix=99
+x = t[ TABLE KEY primary_key COMPONENTS n = 1 k = 'b' ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=30 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ TABLE KEY primary_key k = 'b' n = 2 ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=9
+x = t[ TABLE KEY primary_key k = 'a' ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			SYNTAX
+x = t[ TABLE KEY primary_key k = 'a' n = 1 v = 10 ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			SYNTAX
+x = t[ TABLE KEY k = 'a' n = 1 ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			SYNTAX
+x = t[ KEY prim k = 'a' ]-v.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			SYNTAX
+x = t[ k = 'b' n = 1 ]-v.	thkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=30 sy-subrc=99 sy-tabix=99
+x = t[ k = 'a' ]-v.	thkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=10 sy-subrc=99 sy-tabix=99
+x = t[ TABLE KEY primary_key k = 'a' n = 2 ]-v.	thkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=20 sy-subrc=99 sy-tabix=99
+x = t[ KEY primary_key k = 'a' n = 2 v = 20 ]-v.	thkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> x=20 sy-subrc=99 sy-tabix=99
+x = t[ KEY primary_key k = 'a' ]-v.	thkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			SYNTAX
+x = t[ TABLE KEY primary_key k = 'b' ]-n.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ TABLE KEY primary_key k = 'b' n = 2 ]-n.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+x = t[ KEY primary_key n = 2 ]-n.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ KEY primary_key k = 'b' ]-n.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ TABLE KEY primary_key k = 'b' ]-n.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+x = t[ key = 'b' ]-components.	tkey	<{[a  ] 1} {[b  ] 2}>			t=<{[a  ] 1} {[b  ] 2}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ KEY primary_key key = 'b' ]-components.	tkey	<{[a  ] 1} {[b  ] 2}>			t=<{[a  ] 1} {[b  ] 2}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ KEY primary_key COMPONENTS key = 'b' ]-components.	tkey	<{[a  ] 1} {[b  ] 2}>			t=<{[a  ] 1} {[b  ] 2}> x=2 sy-subrc=99 sy-tabix=99
+DATA(v) = t[ KEY primary_key COMPONENTS components = 1 ]-key.	tkey	<{[a  ] 1} {[b  ] 2}>			t=<{[a  ] 1} {[b  ] 2}> v=[a  ] sy-subrc=99 sy-tabix=99
+x = t[ 1 ] + t[ 3 ].	ti	<5 6 7>			t=<5 6 7> x=12 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ 1 ] * t[ 4 ].	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+IF t[ 2 ] = 6. x = 1. ENDIF.	ti	<5 6 7>			t=<5 6 7> x=1 sy-subrc=99 sy-tabix=99
+IF t[ 2 ] > t[ 1 ]. x = 1. ENDIF.	ti	<5 6 7>			t=<5 6 7> x=1 sy-subrc=99 sy-tabix=99
+IF t[ 4 ] = 6. x = 1. ENDIF.	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=0
+IF 1 = 2 AND t[ 4 ] = 6. x = 1. ENDIF.	ti	<5 6 7>			t=<5 6 7> x=0 sy-subrc=99 sy-tabix=99
+IF 1 = 1 OR t[ 4 ] = 6. x = 1. ENDIF.	ti	<5 6 7>			t=<5 6 7> x=1 sy-subrc=99 sy-tabix=99
+IF t[ 2 ] IS INITIAL. x = 1. ENDIF.	ti	<5 0 7>			t=<5 0 7> x=1 sy-subrc=99 sy-tabix=99
+x = strlen( t[ 2 ] ).	tst	<[ab] [cde]>			t=<[ab] [cde]> x=3 sy-subrc=99 sy-tabix=99
+DATA(v) = t[ 2 ].	ti	<5 6 7>			t=<5 6 7> v=6 sy-subrc=99 sy-tabix=99
+DATA(v) = t[ 2 ]. v = 9.	tis	<5 6 7>			t=<5 6 7> v=9 sy-subrc=99 sy-tabix=99
+FINAL(v) = t[ 2 ]-k.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> v=[b  ] sy-subrc=99 sy-tabix=99
+x = t[ 1 ]-k.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			EXC:CX_SY_CONVERSION_NO_NUMBER,t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> x=0
+w = t[ 1 ]-k(1).	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	ch2	[qq]	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w=[a ] sy-subrc=99 sy-tabix=99
+w = t[ 1 ]-k+1(2).	tr	<{[abc] 1}>	ch2	[qq]	t=<{[abc] 1}> w=[bc] sy-subrc=99 sy-tabix=99
+w = t[ 1 ]+1(2).	tst	<[abc]>	ch2	[qq]	SYNTAX
+x = t[ 1 ] OPTIONAL.	ti	<5 6 7>			SYNTAX
+t[ 2 ] = 9.	ti	<5 6 7>			t=<5 9 7> sy-subrc=99 sy-tabix=99
+t[ 4 ] = 9.	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7>
+t[ 4 ] = 1 / 0.	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7>
+t[ 2 ] = t[ 4 ].	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7>
+t[ 2 ] = t[ 1 ] + t[ 3 ].	ti	<5 6 7>			t=<5 12 7> sy-subrc=99 sy-tabix=99
+t[ 2 ] += 1.	ti	<5 6 7>			t=<5 7 7> sy-subrc=99 sy-tabix=99
+t[ 2 ] = 'x'.	ti	<5 6 7>			EXC:CX_SY_CONVERSION_NO_NUMBER,t=<5 0 7>
+t[ table_line = 6 ] = 1.	ti	<5 6 7>			t=<5 1 7> sy-subrc=99 sy-tabix=99
+CLEAR t[ 2 ].	ti	<5 6 7>			t=<5 0 7> sy-subrc=99 sy-tabix=99
+t[ 1 ] = 9.	tis	<5 6 7>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+CLEAR t[ 1 ].	tis	<5 6 7>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ table_line = 5 ] = 9.	tih	<5 6 7>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ k = 'b' ]-n = 9.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 9} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+t[ k = 'b' ]-n = 9.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			t=<{[a  ] 1} {[b  ] 9} {[b  ] 3} {[c  ] 4}> sy-subrc=99 sy-tabix=99
+t[ k = 'b' ]-n = 9.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 9} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+t[ 2 ]-k = 'z'.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ k = 'b' ]-k = 'z'.	trh	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ 1 ] = w.	trs	<{[a  ] 1} {[b  ] 2} {[b  ] 3} {[c  ] 4}>	r	{[a  ] 9}	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ 2 ] = w.	trd	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[z  ] 9}	t=<{[a  ] 1} {[z  ] 9} {[c  ] 3}> w={[z  ] 9} sy-subrc=99 sy-tabix=99
+t[ 1 ]-k+1(1) = 'z'.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[az ] 1} {[b  ] 2} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+t[ 2 ]-s-a = 9.	tnest	<{[a  ] {1 [x ]}} {[b  ] {2 [y ]}}>			t=<{[a  ] {1 [x ]}} {[b  ] {9 [y ]}}> sy-subrc=99 sy-tabix=99
+CLEAR t[ 1 ]-n.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 0} {[b  ] 2} {[c  ] 3}> sy-subrc=99 sy-tabix=99
+CONCATENATE 'x' 'y' INTO t[ 1 ].	tst	<[ab] [cd]>			SYNTAX
+LOOP AT t INTO DATA(v). t[ sy-tabix ] = v * 2. ENDLOOP.	ti	<5 6 7>			t=<10 12 14> v=7 sy-subrc=0 sy-tabix=99
+VALUE #( t[ 1 ] ) = 9.	ti	<5 6 7>			SYNTAX
+APPEND 9 TO t[ 2 ]-t.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			SYNTAX
+INSERT 9 INTO TABLE t[ 2 ]-t.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			SYNTAX
+INSERT 9 INTO t[ 2 ]-t INDEX 1.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			SYNTAX
+CLEAR t[ 2 ]-t.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <>}> sy-subrc=99 sy-tabix=99
+t[ 2 ]-t = t[ 1 ]-t.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <1 2>}> sy-subrc=99 sy-tabix=99
+SORT t[ 2 ]-t DESCENDING.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			SYNTAX
+DELETE t[ 2 ]-t INDEX 1.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			SYNTAX
+MODIFY t[ 2 ]-t FROM 9 INDEX 1.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			SYNTAX
+READ TABLE t[ 2 ]-t INTO x INDEX 2.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=4 sy-subrc=0 sy-tabix=2
+LOOP AT t[ 2 ]-t INTO DATA(v). x = x + v. ENDLOOP.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=12 v=5 sy-subrc=0 sy-tabix=99
+x = lines( t[ 2 ]-t ).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=3 sy-subrc=99 sy-tabix=99
+x = 9. x = lines( t[ 3 ]-t ).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=9
+APPEND 9 TO t[ 3 ]-t.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			SYNTAX
+x = t[ 2 ]-t[ 3 ].	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=5 sy-subrc=99 sy-tabix=99
+x = t[ k = 'b' ]-t[ table_line = 4 ].	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=4 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ 1 ]-t[ 3 ].	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=9
+x = 9. x = t[ 3 ]-t[ 1 ].	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=9
+t[ 2 ]-t[ 1 ] = 9.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <9 4 5>}> sy-subrc=99 sy-tabix=99
+x = t[ 2 ][ 3 ].	ttt	<<1 2> <3 4 5>>			t=<<1 2> <3 4 5>> x=5 sy-subrc=99 sy-tabix=99
+x = t[ 2 ][ table_line = 4 ].	ttt	<<1 2> <3 4 5>>			t=<<1 2> <3 4 5>> x=4 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ 1 ][ 3 ].	ttt	<<1 2> <3 4 5>>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<<1 2> <3 4 5>> x=9
+t[ 1 ][ 2 ] = 9.	ttt	<<1 2> <3 4 5>>			t=<<1 9> <3 4 5>> sy-subrc=99 sy-tabix=99
+x = w-t[ 2 ].			rt	{[a  ] <1 2>}	w={[a  ] <1 2>} x=2 sy-subrc=99 sy-tabix=99
+w-t[ 2 ] = 9.			rt	{[a  ] <1 2>}	w={[a  ] <1 9>} sy-subrc=99 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). x = <f>[ 2 ].	ti	<5 6 7>			t=<5 6 7> x=6 <f>=<5 6 7> sy-subrc=99 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). <f>[ 2 ] = 9.	ti	<5 6 7>			t=<5 9 7> <f>=<5 9 7> sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( t ). x = d->*[ 2 ].	ti	<5 6 7>			t=<5 6 7> x=6 d=-><5 6 7> sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( t ). d->*[ 2 ] = 9.	ti	<5 6 7>			t=<5 9 7> d=-><5 9 7> sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( x ). APPEND d TO t. x = 4. DATA(v) = t[ 1 ]->*.	tdi	<>			t=<->4> x=4 d=->4 v=4 sy-subrc=99 sy-tabix=1
+DATA(d) = REF #( x ). APPEND d TO t. t[ 1 ]->* = 7.	tdi	<>			t=<->7> x=7 d=->7 sy-subrc=99 sy-tabix=1
+APPEND INITIAL LINE TO t. x = t[ 1 ]->*.	tdi	<>			DUMP:DATREF_NOT_ASSIGNED
+DATA(d) = REF #( w ). APPEND d TO t. x = t[ 1 ]->n.	tdr	<>	r	{[a  ] 3}	t=<->{[a  ] 3}> w={[a  ] 3} x=3 d=->{[a  ] 3} sy-subrc=99 sy-tabix=1
+DATA(d) = REF #( w ). APPEND d TO t. t[ 1 ]->n = 5.	tdr	<>	r	{[a  ] 3}	t=<->{[a  ] 5}> w={[a  ] 5} d=->{[a  ] 5} sy-subrc=99 sy-tabix=1
+IF line_exists( t[ 2 ]-t[ 3 ] ). x = 1. ENDIF.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=1 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ 2 ]-t[ 4 ] ). x = 1. ENDIF.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=0 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ 3 ]-t[ 1 ] ). x = 1. ENDIF.	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=0 sy-subrc=99 sy-tabix=99
+x = line_index( t[ 2 ]-t[ table_line = 4 ] ).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=2 sy-subrc=99 sy-tabix=99
+x = 9. x = line_index( t[ 3 ]-t[ table_line = 4 ] ).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=0 sy-subrc=99 sy-tabix=99
+x = line_index( t[ 2 ][ table_line = 4 ] ).	ttt	<<1 2> <3 4 5>>			t=<<1 2> <3 4 5>> x=2 sy-subrc=99 sy-tabix=99
+ASSIGN t[ 2 ] TO FIELD-SYMBOL(<f>).	ti	<5 6 7>			t=<5 6 7> <f>=6 sy-subrc=0 sy-tabix=2
+ASSIGN t[ 2 ] TO FIELD-SYMBOL(<f>). <f> = 9.	ti	<5 6 7>			t=<5 9 7> <f>=9 sy-subrc=0 sy-tabix=2
+FIELD-SYMBOLS <f> TYPE i. ASSIGN x TO <f>. ASSIGN t[ 4 ] TO <f>.	ti	<5 6 7>			t=<5 6 7> x=0 <f>=0 sy-subrc=4 sy-tabix=0
+FIELD-SYMBOLS <f> TYPE i. ASSIGN x TO <f>. ASSIGN t[ 4 ] TO <f> ELSE UNASSIGN.	ti	<5 6 7>			t=<5 6 7> x=0 <f>=unassigned sy-subrc=4 sy-tabix=0
+ASSIGN t[ table_line = 7 ] TO FIELD-SYMBOL(<f>).	ti	<5 6 7>			t=<5 6 7> <f>=7 sy-subrc=0 sy-tabix=3
+ASSIGN t[ table_line = 4 ] TO FIELD-SYMBOL(<f>).	ti	<5 6 7>			t=<5 6 7> <f>=unassigned sy-subrc=4 sy-tabix=0
+ASSIGN t[ table_line = 6 ] TO FIELD-SYMBOL(<f>).	tis	<5 6 7>			t=<5 6 7> <f>=6 sy-subrc=0 sy-tabix=2
+ASSIGN t[ table_line = 4 ] TO FIELD-SYMBOL(<f>).	tis	<5 6 7>			t=<5 6 7> <f>=unassigned sy-subrc=4 sy-tabix=1
+ASSIGN t[ table_line = 9 ] TO FIELD-SYMBOL(<f>).	tis	<5 6 7>			t=<5 6 7> <f>=unassigned sy-subrc=8 sy-tabix=4
+ASSIGN t[ table_line = 6 ] TO FIELD-SYMBOL(<f>).	tih	<5 6 7>			t=<5 6 7> <f>=6 sy-subrc=0 sy-tabix=0
+ASSIGN t[ table_line = 4 ] TO FIELD-SYMBOL(<f>).	tih	<5 6 7>			t=<5 6 7> <f>=unassigned sy-subrc=4 sy-tabix=0
+ASSIGN t[ 1 ] TO FIELD-SYMBOL(<f>).	ti	<>			t=<> <f>=unassigned sy-subrc=4 sy-tabix=0
+ASSIGN t[ k = 'a' ]-v TO FIELD-SYMBOL(<f>). <f> = 99.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 99} {[a  ] 2 20} {[b  ] 1 30}> <f>=99 sy-subrc=0 sy-tabix=1
+ASSIGN t[ k = 'a' n = 3 ] TO FIELD-SYMBOL(<f>).	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			t=<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}> <f>=unassigned sy-subrc=4 sy-tabix=3
+ASSIGN t[ k = 'a' ]-k TO FIELD-SYMBOL(<f>). <f> = 'z'.	trkn	<{[a  ] 1 10} {[a  ] 2 20} {[b  ] 1 30}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+ASSIGN t[ 2 ]-t[ 3 ] TO FIELD-SYMBOL(<f>).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> <f>=5 sy-subrc=0 sy-tabix=3
+ASSIGN t[ 3 ]-t[ 1 ] TO FIELD-SYMBOL(<f>).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> <f>=unassigned sy-subrc=4 sy-tabix=0
+ASSIGN t[ 'x' ] TO FIELD-SYMBOL(<f>).	ti	<5 6 7>			DUMP:CONVT_NO_NUMBER
+ASSIGN t[ 'x' ] TO FIELD-SYMBOL(<f>).	ti	<>			t=<> <f>=unassigned sy-subrc=4 sy-tabix=0
+ASSIGN t[ 2 ] TO FIELD-SYMBOL(<f>). DELETE t INDEX 2.	ti	<5 6 7>			t=<5 7> <f>=unassigned sy-subrc=0 sy-tabix=2
+FIELD-SYMBOLS <f> TYPE ch2. ASSIGN t[ 2 ] TO <f>.	ti	<5 6 7>			SYNTAX
+ASSIGN t[ 1 ]-k+1(1) TO FIELD-SYMBOL(<f>).	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+ASSIGN VALUE #( t[ 1 ] ) TO FIELD-SYMBOL(<f>).	ti	<5 6 7>			SYNTAX
+x = VALUE #( t[ 2 ] ).	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = 9. x = VALUE #( t[ 4 ] ).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = 9. x = VALUE #( t[ 4 ] OPTIONAL ).	ti	<5 6 7>			t=<5 6 7> x=0 sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 2 ] OPTIONAL ).	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 4 ] DEFAULT 8 ).	ti	<5 6 7>			t=<5 6 7> x=8 sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 2 ] DEFAULT 8 ).	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 2 ] DEFAULT 1 / 0 ).	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 2 ] DEFAULT 'x' ).	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+x = 9. x = VALUE #( t[ 4 ] DEFAULT 'x' ).	ti	<5 6 7>			EXC:CX_SY_CONVERSION_NO_NUMBER,t=<5 6 7> x=0
+x = VALUE #( t[ 4 ] DEFAULT '12' ).	ti	<5 6 7>			t=<5 6 7> x=12 sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 4 ] DEFAULT t[ 1 ] ).	ti	<5 6 7>			t=<5 6 7> x=5 sy-subrc=99 sy-tabix=99
+x = 9. x = VALUE #( t[ 4 ] DEFAULT t[ 5 ] ).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = VALUE #( t[ 4 ] DEFAULT VALUE #( t[ 5 ] OPTIONAL ) ).	ti	<5 6 7>			t=<5 6 7> x=0 sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 4 ] OPTIONAL ) + 1.	ti	<5 6 7>			t=<5 6 7> x=1 sy-subrc=99 sy-tabix=99
+x = 9. x = VALUE #( t[ table_line = 'x' ] OPTIONAL ).	ti	<5 6 7>			DUMP:CONVT_NO_NUMBER
+x = 9. x = VALUE #( t[ table_line = 1 / 0 ] OPTIONAL ).	ti	<5 6 7>			EXC:CX_SY_ZERODIVIDE,t=<5 6 7> x=9
+x = VALUE i( t[ 2 ] ).	ti	<5 6 7>			t=<5 6 7> x=6 sy-subrc=99 sy-tabix=99
+DATA(v) = VALUE #( t[ 2 ] ).	ti	<5 6 7>			t=<5 6 7> v=6 sy-subrc=99 sy-tabix=99
+DATA(v) = VALUE string( t[ 2 ] ).	ti	<5 6 7>			t=<5 6 7> v=[6 ] sy-subrc=99 sy-tabix=99
+DATA(v) = VALUE string( t[ 4 ] DEFAULT 8 ).	ti	<5 6 7>			t=<5 6 7> v=[8 ] sy-subrc=99 sy-tabix=99
+DATA(v) = VALUE ch2( t[ 2 ] ).	ti	<5 6 7>			t=<5 6 7> v=[6 ] sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ k = 'z' ]-n DEFAULT -1 ).	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> x=-1 sy-subrc=99 sy-tabix=99
+x = 9. x = VALUE #( t[ 2 ]-t[ 9 ] OPTIONAL ).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=0 sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 3 ]-t[ 1 ] DEFAULT 8 ).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=8 sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 2 ]-t[ 1 ] DEFAULT 8 ).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> x=3 sy-subrc=99 sy-tabix=99
+w = VALUE #( t[ k = 'z' ] OPTIONAL ).	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[   ] 0} sy-subrc=99 sy-tabix=99
+w = VALUE #( t[ k = 'b' ] OPTIONAL ).	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[b  ] 2} sy-subrc=99 sy-tabix=99
+w = VALUE #( t[ k = 'z' ] DEFAULT w ).	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>	r	{[q  ] 9}	t=<{[a  ] 1} {[b  ] 2} {[c  ] 3}> w={[q  ] 9} sy-subrc=99 sy-tabix=99
+w = VALUE #( t[ k = 'x10' ] OPTIONAL ).	trn	<{[00010] 1} {[00020] 2}>	rn	{[00000] 0}	t=<{[00010] 1} {[00020] 2}> w={[00010] 1} sy-subrc=99 sy-tabix=99
+w = VALUE #( t[ k = 'x10' ] OPTIONAL ).	trnh	<{[00010] 1} {[00020] 2}>	rn	{[00000] 0}	t=<{[00010] 1} {[00020] 2}> w={[00010] 1} sy-subrc=99 sy-tabix=99
+x = VALUE #( t[ 4 ] OPTIONAL DEFAULT 1 ).	ti	<5 6 7>			SYNTAX
+x = CONV #( t[ 4 ] OPTIONAL ).	ti	<5 6 7>			SYNTAX
+DATA(d) = REF #( t[ 2 ] ).	ti	<5 6 7>			t=<5 6 7> d=->6 sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( t[ 2 ] ). d->* = 9.	ti	<5 6 7>			t=<5 9 7> d=->9 sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( t[ 2 ] ). DELETE t INDEX 2.	ti	<5 6 7>			t=<5 7> d=unbound sy-subrc=0 sy-tabix=99
+DATA d TYPE REF TO i. d = REF #( t[ 4 ] ).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> d=initial
+DATA(d) = REF #( t[ 4 ] OPTIONAL ).	ti	<5 6 7>			t=<5 6 7> d=initial sy-subrc=99 sy-tabix=99
+DATA(e) = REF #( x ). DATA(d) = REF #( t[ 4 ] DEFAULT e ).	ti	<5 6 7>			t=<5 6 7> x=0 e=->0 d=->0 sy-subrc=99 sy-tabix=99
+DATA(e) = REF #( x ). DATA(d) = REF #( t[ 4 ] DEFAULT e ). d->* = 3.	ti	<5 6 7>			t=<5 6 7> x=3 e=->3 d=->3 sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( t[ 1 ] ). d->* = 9.	tis	<5 6 7>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+DATA(d) = REF #( t[ k = 'b' ]-n ). d->* = 9.	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			t=<{[a  ] 1} {[b  ] 9} {[c  ] 3}> d=->9 sy-subrc=99 sy-tabix=99
+DATA(d) = REF #( t[ 2 ]-t[ 3 ] ).	trt	<{[a  ] <1 2>} {[b  ] <3 4 5>}>			t=<{[a  ] <1 2>} {[b  ] <3 4 5>}> d=->5 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO ch2. d = REF #( t[ 2 ] ).	ti	<5 6 7>			SYNTAX
+DATA(d) = REF #( t[ 1 ]-k+1(1) ).	tr	<{[a  ] 1} {[b  ] 2} {[c  ] 3}>			SYNTAX
+x = t[ 1 ].	tk3	<[ab ]>			DUMP:CONVT_NO_NUMBER
+x = t[ 1 ]-k.	tsr	<{[ab] 1}>			EXC:CX_SY_CONVERSION_NO_NUMBER,t=<{[ab] 1}> x=0
+x = VALUE #( t[ 1 ] ).	tst	<[ab]>			DUMP:CONVT_NO_NUMBER
+DATA(v) = VALUE i( t[ 1 ] ).	tst	<[ab]>			DUMP:CONVT_NO_NUMBER
+x = t[ 1 ] + 0.	tst	<[ab]>			EXC:CX_SY_CONVERSION_NO_NUMBER,t=<[ab]> x=0
+x = t[ table_line = `ab` ].	tst	<[ab]>			DUMP:CONVT_NO_NUMBER
+IF t[ 1 ] = 1. x = 1. ENDIF.	tst	<[ab]>			DUMP:CONVT_NO_NUMBER
+x = t[ 1 ].	tj	<3000000000>			DUMP:CONVT_OVERFLOW
+x = t[ 1 ]-n.	trj	<{[a  ] 3000000000}>			EXC:CX_SY_CONVERSION_OVERFLOW,t=<{[a  ] 3000000000}> x=-1294967296
+x = t[ 1 ].	tk3	<[12 ]>			t=<[12 ]> x=12 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ '2' ].	ti	<>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> x=9
+x = 9. x = VALUE #( t[ 'x' ] OPTIONAL ).	ti	<>			t=<> x=0 sy-subrc=99 sy-tabix=99
+x = 9. x = t[ 'x' ].	tis	<>			DUMP:CONVT_NO_NUMBER
+DATA(d) = REF #( t[ 'x' ] OPTIONAL ).	ti	<>			t=<> d=initial sy-subrc=99 sy-tabix=99
+x = 9. x = t[ KEY primary_key INDEX 'x' ].	ti	<>			DUMP:CONVT_NO_NUMBER
+t[ 'x' ] = 1.	ti	<>			DUMP:CONVT_NO_NUMBER
+x = 9. x = VALUE #( t[ 'x' ] ).	ti	<>			DUMP:CONVT_NO_NUMBER
+x = 9. x = VALUE #( t[ 'x' ] DEFAULT 3 ).	ti	<>			t=<> x=3 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. d = REF #( t[ 'x' ] ).	ti	<>			DUMP:CONVT_NO_NUMBER
+x = 9. x = VALUE #( t[ t[ 1 ] ] OPTIONAL ).	ti	<5 6 7>			t=<5 6 7> x=0 sy-subrc=99 sy-tabix=99
+x = 9. x = VALUE #( t[ t[ 9 ] ] OPTIONAL ).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+x = 9. x = VALUE #( t[ table_line = t[ 9 ] ] DEFAULT 3 ).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+IF line_exists( t[ t[ 9 ] ] ). x = 1. ENDIF.	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=0
+x = 9. x = line_index( t[ table_line = t[ 9 ] ] ).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> x=9
+ASSIGN t[ t[ 9 ] ] TO FIELD-SYMBOL(<f>).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> <f>=unassigned
+DATA(d) = REF #( t[ t[ 9 ] ] OPTIONAL ).	ti	<5 6 7>			EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<5 6 7> d=initial
+x = 9. x = VALUE #( t[ 9 ] + 1 OPTIONAL ).	ti	<5 6 7>			SYNTAX
+t[ 1 ] = 1 / 0.	tis	<5 6 7>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA

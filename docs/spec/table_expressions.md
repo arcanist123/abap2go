@@ -1,0 +1,151 @@
+# Table expressions
+
+`itab[ … ]` as an operand and as a target, chained, and in `VALUE #( … )` and `REF #( … )` with `OPTIONAL` and
+`DEFAULT`. Specified with step 6 of milestone 2 ([compiler_roadmap.md](../compiler_roadmap.md),
+[milestone2_plan.md](../milestone2_plan.md)), from the keyword documentation (`abentable_expressions`,
+`abentable_exp_itab_line`, `abentable_exp_result`, `abentable_exp_chaining`, `abentable_exp_lhs`,
+`abentable_exp_optional_default`).
+
+Not here: `line_exists( itab[ … ] )` and `line_index( itab[ … ] )` of a table that is a variable
+([table_statements.md](table_statements.md), "Table functions"; their chained form is here); `KEY` with a secondary
+key (step 7); `VALUE` with anything but one operand in the parentheses, and `LET` (step 9). Outside the milestone:
+components and keys named dynamically, generic tables and mesh paths.
+
+## Test cases
+
+| File | Cells | Covers |
+|---|---|---|
+| [`itab_expression.tsv`](../../runtime/go/abap/testdata/itab_expression.tsv) | 285 | the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key` in tables of every kind, found and not found, on empty tables; the conversions of the operands; rows, components, nested components and subfields as operands of moves, calculations, comparisons, `IS INITIAL`, `strlen( )`, `lines( )`, `LOOP AT` and `READ TABLE`; inline declarations; writes into rows, components and subfields, `+=`, `CLEAR`, writes into keys; chains through table components, tables of tables, field symbols and references; `line_exists( )` and `line_index( )` of a chain; `ASSIGN`; `VALUE` and `REF` with and without `OPTIONAL` and `DEFAULT`; the syntax errors |
+
+The cells run on the generic path (`runtime/go/abap/itab_expression_test.go`, `runtime/go/abap/table_expression.go`).
+The end-to-end runner is `itabExpression` in `test/cells/tables.ts`; it runs once the compiler compiles table
+expressions.
+
+## The row
+
+The row is specified in the brackets, the opening one directly behind the table, in one of these forms. Inside them a
+blank follows `[` and precedes `]`.
+
+- **A line number** `itab[ idx ]` or `itab[ KEY primary_key INDEX idx ]`: the row of that number, as `READ TABLE …
+  INDEX` reads it. `idx` is a numeric expression position of type `i`: `t[ '2' ]`, `t[ lines( t ) ]`, `t[ 1 + 1 ]`.
+  0, a negative number and one beyond the last row give no row. For a hashed table both forms are a syntax error.
+- **A free key** `itab[ c1 = v1 … ]`: the search of `READ TABLE … WITH KEY` without `BINARY SEARCH`
+  ([table_statements.md](table_statements.md#read-table)): the first row that fits in the order of the table, with
+  components of nested structures, `table_line` and subfields (`k+1(1) = 'b'`).
+- **`itab[ KEY primary_key [COMPONENTS] c1 = v1 … ]`**: the same search, the name restricting the components: for a
+  sorted key they give an initial part of it, for a hashed key all of its components, other components may follow in
+  both; for the key of a standard table, also an empty one, any components.
+- **`itab[ TABLE KEY primary_key [COMPONENTS] c1 = v1 … ]`**: the search of `READ TABLE … WITH TABLE KEY`, with exactly
+  the components of the key, in any order. A component missing, one beyond the key, and an empty key are syntax
+  errors. This is stricter than inside `line_exists( )` and `line_index( )`, where `TABLE KEY` takes what `KEY` takes.
+
+A component named `key` or `components` is a component wherever `=` follows it. A component named twice and the name of
+a key the table does not have are syntax errors.
+
+**The operands** are evaluated before the search, from the outer table of a chain to the inner one, and are functional
+or arithmetic expressions, table expressions among them. An arithmetic expression is calculated on an empty table
+too: `t[ table_line = 1 / 0 ]` raises `CX_SY_ZERODIVIDE`. The conversions are those of `READ TABLE`, with its runtime
+errors (`CONVT_NO_NUMBER`, `CONVT_OVERFLOW`):
+- A **component's operand** is converted where the table has rows; on an empty table there is no row, whatever the
+  operand holds.
+- A **line number** is converted on an empty table too where a missing row raises an exception: `t[ 'x' ]` ends the
+  program with `CONVT_NO_NUMBER`, read, written or in `VALUE` and `REF` without addition. Where a missing row has a
+  result of its own (`ASSIGN`, `OPTIONAL`, `DEFAULT`, `line_exists( )`) an empty table converts nothing and has no row.
+
+## A row that does not exist
+
+Reading or writing it raises the catchable exception `CX_SY_ITAB_LINE_NOT_FOUND`; the target of the statement keeps
+its value. It is no exception in these places:
+- `line_exists( )` is false, `line_index( )` 0;
+- `ASSIGN` sets `sy-subrc` (below);
+- `VALUE #( … )` and `REF #( … )` with `OPTIONAL` or `DEFAULT` give their other result (below).
+
+This holds for every row of the chain of that table expression, but not for a table expression inside its brackets,
+which is an operand of its own: `line_exists( t[ t[ 9 ] ] )` and `VALUE #( t[ t[ 9 ] ] OPTIONAL )` raise the exception
+where `t[ 9 ]` does not exist.
+
+`AND` and `OR` evaluate a table expression only where the operands before it do not decide: `1 = 2 AND t[ 4 ] = 6`
+raises nothing.
+
+**`sy-subrc` and `sy-tabix`** keep their values in every table expression but one after `ASSIGN`.
+
+## As an operand
+
+`itab[ … ]` is the row, `itab[ … ]-comp` a component of it at any depth, `itab[ … ]-comp+off(len)` a subfield of a
+component. An offset or length directly behind the bracket is a syntax error. They stand in a functional operand
+position: the source of a move, a calculation, a comparison, `IS INITIAL`, an argument of a function, the table of `LOOP
+AT`, `READ TABLE` and `lines( )` (`LOOP AT t[ 2 ]-t INTO wa`). `DATA(v) = itab[ … ]` and `FINAL(v) = itab[ … ]` take
+the type of the row or component, and `v` is a copy.
+
+**The conversion** into the target follows the conversion rules, its error depends on what is read:
+- A **component** raises the exception of the conversion with the target a move from a variable leaves: `x = t[ 1 ]-k`
+  of a text that is no number raises `CX_SY_CONVERSION_NO_NUMBER` and leaves 0. A row or a component in a calculation
+  does the same.
+- A **whole row** is taken over as a work area takes it from `READ TABLE … INTO`: an error ends the program, with
+  `CONVT_NO_NUMBER` or `CONVT_OVERFLOW`; so does `VALUE #( itab[ … ] )` of a whole row.
+
+A comparison converts by the rules of [comparison.md](comparison.md), as that of any other operand.
+
+## As a target
+
+A table expression stands where a value is assigned to it (`abentable_exp_lhs`, `abenresult_positions`): on the left of
+`=` and of the calculation assignments (`+=` …), and in `CLEAR`. `itab[ … ]`, a component, a nested component and a
+subfield of a component can be written. Statements that change a table or fill a target otherwise do not take it:
+`APPEND`, `INSERT`, `DELETE`, `MODIFY`, `SORT` of `t[ 2 ]-t`, and `CONCATENATE … INTO t[ 1 ]`, are syntax errors.
+
+- **The order**: the row is found, and checked to be writable, before the source is evaluated. `t[ 4 ] = 1 / 0` raises
+  `CX_SY_ITAB_LINE_NOT_FOUND` where row 4 does not exist.
+- **The conversion** of the source is that of a move: `t[ 2 ] = 'x'` into an `i` raises `CX_SY_CONVERSION_NO_NUMBER` and
+  leaves 0 in the row.
+- **The primary key** of a sorted or hashed table is read-only, as through a field symbol
+  ([references.md](references.md), "Table rows"): a write into a key component or the whole row, `CLEAR` included, ends
+  the program with `MOVE_TO_LIT_NOTALLOWED_NODATA`. Other components can be written, and everything in a standard table.
+
+## Chains
+
+What a table expression gives can be gone on from, reading and writing (`abentable_exp_chaining`):
+- a table component: `t[ 2 ]-t[ 3 ]`, and a row that is a table: `t[ 2 ][ 3 ]`;
+- a reference, as the row or a component: `t[ 1 ]->*`, `t[ 1 ]->n`; the initial reference ends the program with
+  `DATREF_NOT_ASSIGNED`.
+
+It starts from any table: a variable, a component (`w-t[ 2 ]`), a field symbol (`<f>[ 2 ]`) or a dereference
+(`d->*[ 2 ]`). Every row of the chain is searched in turn, and the first that does not exist ends the search.
+`line_exists( )` and `line_index( )` of a chain answer for the last row, false and 0 also where an earlier one does
+not exist.
+
+## ASSIGN
+
+`ASSIGN itab[ … ] TO <fs>`, also of a component and of a chain, points `<fs>` at the row or component
+([references.md](references.md) says what becomes of it when the table changes). It sets `sy-subrc` and `sy-tabix` as
+`READ TABLE` does, for a chain those of the last row searched:
+
+| | `sy-subrc` | `sy-tabix` |
+|---|---|---|
+| found | 0 | the line number, 0 in a hashed table |
+| not found in a standard or a hashed table, or by a line number | 4 | 0 |
+| not found in a sorted table by a part of its key | 4 | the line number the row would be inserted at |
+| the same, every row before it | 8 | the number of rows + 1 |
+
+Where no row is found `<fs>` keeps its state, unless `ELSE UNASSIGN` follows, which makes it unassigned. A write through
+`<fs>` into the key of a sorted or hashed table ends the program as any other does. A subfield, and a constructor
+expression around the table expression, are syntax errors here, as is a field symbol whose type does not fit.
+
+## VALUE and REF
+
+**`VALUE type( itab[ … ] )`** (`abentable_exp_optional_default`), also of a component or a chain, is the row or component as
+a value of `type`, for `#` the type the operand position has, or its own type where there is none, as behind `DATA(v)
+=`. The value is converted to `type`: `VALUE string( t[ 2 ] )` of the number 6 is `6 `.
+- Without an addition a missing row raises `CX_SY_ITAB_LINE_NOT_FOUND`.
+- **`OPTIONAL`**: the initial value of `type`.
+- **`DEFAULT def`**: `def`, a general expression position, converted to `type`. It is evaluated only where the row is
+  missing: `VALUE #( t[ 2 ] DEFAULT 1 / 0 )` raises nothing where row 2 exists. A conversion error of `def` is the
+  catchable exception of a move, and a missing row in `def` raises the exception, so `def` can be a `VALUE` with an
+  addition of its own.
+
+The additions stand directly behind a table expression; behind a calculation they are a syntax error. They cover a missing
+row only: an operand that cannot be converted, or whose calculation fails, fails with them as without.
+
+**`REF type( itab[ … ] )`** (`abenconstructor_expression_ref`) is a reference to the row or component, in which a later
+write shows, and which is no longer bound once the row is deleted. A write through it into the key of a sorted or hashed
+table ends the program. A missing row raises the exception; with `OPTIONAL` the result is the initial reference, with
+`DEFAULT dref` the reference `dref`. A subfield, and a target whose static type does not fit, are syntax errors.
