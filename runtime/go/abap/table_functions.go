@@ -9,14 +9,14 @@ package abap
 // LineExists is line_exists( … ) of the search res: whether it found a row.
 func LineExists(res ReadResult) bool { return res.At >= 0 }
 
-// LineIndex is line_index( … ) of the search res in t: the line number of the row found in the primary index, -1 in a
-// hashed table, 0 where no row was found.
-func LineIndex(t *Table, res ReadResult) int32 {
+// LineIndex is line_index( … ) of the search res: the line number of the row found in the index of the key it was
+// searched by, -1 for a hashed key, 0 where no row was found.
+func LineIndex(res ReadResult) int32 {
 	switch {
 	case res.At < 0:
 		return 0
-	case t.typ.Kind == KindHashed:
+	case res.Tabix == 0:
 		return -1
 	}
-	return int32(res.At + 1)
+	return res.Tabix
 }

@@ -170,6 +170,7 @@ func convertTable(src Type, v *Table, dst Type) (any, error) {
 	if err := insertBlock(t, rows); err != nil {
 		return nil, err
 	}
+	t.converted = true
 	return t, failed
 }
 
@@ -194,15 +195,26 @@ func insertBlock(t *Table, rows []any) error {
 	}
 	if tt.Kind != KindSorted {
 		for _, v := range rows {
-			t.insertRow(len(t.rows), v)
+			if err := t.put(len(t.rows), v, true); err != nil {
+				return err
+			}
 		}
 		return nil
 	}
-	sorted := slices.Clone(rows)
-	slices.SortStableFunc(sorted, func(a, b any) int { return compareRows(tt.Row, tt.Primary, a, b) })
-	// from the last: each goes in front of every row of an equal key, those of the block inserted before it included
-	for k := len(sorted) - 1; k >= 0; k-- {
-		t.insertRow(lowerBound(tt, t, sorted[k]), sorted[k])
+	sorted := make([]int, len(rows))
+	for k := range sorted {
+		sorted[k] = k
+	}
+	slices.SortStableFunc(sorted, func(a, b int) int { return compareRows(tt.Row, tt.Primary, rows[a], rows[b]) })
+	// from the last: each goes in front of every row of an equal key, those of the block inserted before it included; the
+	// insertion numbers are those of the order of the block, which the secondary keys order equal rows by
+	first := t.next
+	defer func() { t.next = first + int64(len(rows)) }()
+	for _, k := range slices.Backward(sorted) {
+		t.next = first + int64(k)
+		if err := t.put(lowerBound(tt, t, rows[k]), rows[k], true); err != nil {
+			return err
+		}
 	}
 	return nil
 }

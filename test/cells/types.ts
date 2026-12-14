@@ -37,7 +37,7 @@ function checkDefinition(file: string, types: Map<string, string>, def: string):
   if (def.startsWith("<")) {
     const t = table(def);
     assert.ok(/^(std|sorted|hashed)$/.test(t.kind) && /^(empty|default|(non)?unique:[\w,-]+)$/.test(t.key) &&
-      (t.size === undefined || /^size:\d+$/.test(t.size)),
+      t.options.every((o, i) => i === 0 && /^size:\d+$/.test(o) || SECONDARY.test(o)),
       `${file}: table type ${def}`);
     checkDefinition(file, types, t.row);
     return;
@@ -88,10 +88,20 @@ const components = (def: string) => splitItems(def.slice(1, -1)).map(item => {
   return { name: item.slice(0, colon), def: item.slice(colon + 1) };
 });
 
-/** The parts of a table definition <kind key row> or <kind key row size:n>, n the INITIAL SIZE. */
+/** A secondary key of a table definition: name=nonunique:components, name=unique:components or name=hashed:components. */
+const SECONDARY = /^(\w+)=(nonunique|unique|hashed):([\w,-]+)$/;
+const SECONDARY_KINDS: Record<string, string> =
+  { nonunique: "NON-UNIQUE SORTED", unique: "UNIQUE SORTED", hashed: "UNIQUE HASHED" };
+
+/** The parts of a table definition <kind key row size:n name=key ...>, n the INITIAL SIZE, both kinds of option optional. */
 export const table = (def: string) => {
-  const [kind, key, row, size] = splitItems(def.slice(1, -1));
-  return { kind, key, row, size };
+  const [kind, key, row, ...options] = splitItems(def.slice(1, -1));
+  const size = options.find(o => o.startsWith("size:"));
+  const secondary = options.flatMap(o => {
+    const m = SECONDARY.exec(o);
+    return m === null ? [] : [{ name: m[1], kind: m[2], components: m[3].split(",") }];
+  });
+  return { kind, key, row, options, size, secondary };
 };
 
 const KINDS: Record<string, string> = { std: "STANDARD", sorted: "SORTED", hashed: "HASHED" };
@@ -154,7 +164,9 @@ export class CellTypes {
     const key = t.key === "empty" ? "EMPTY KEY" : t.key === "default" ? "DEFAULT KEY"
       : `${unique === "unique" ? "UNIQUE" : "NON-UNIQUE"} KEY ${components.split(",").join(" ")}`;
     const size = t.size === undefined ? "" : ` INITIAL SIZE ${t.size.slice("size:".length)}`;
-    return `${KINDS[t.kind]} TABLE OF ${row}${size} WITH ${key}`;
+    const secondary = t.secondary
+      .map(k => ` WITH ${SECONDARY_KINDS[k.kind]} KEY ${k.name} COMPONENTS ${k.components.join(" ")}`).join("");
+    return `${KINDS[t.kind]} TABLE OF ${row}${size} WITH ${key}${secondary}`;
   }
 
   /** The components of a structure, nested structures in place, each line ending with a comma. */
@@ -200,14 +212,15 @@ export class CellTypes {
   /**
    * The statements that fill the table target, empty before, with the rows of value through a work area each: a
    * standard table by APPEND, a hashed one by INSERT in the order given, a sorted one by INSERT from the last row, so
-   * that rows of an equal key keep the order given.
+   * that rows of an equal key keep the order given, but one with secondary keys too in the order given, which the order
+   * of equal secondary keys depends on.
    */
   private fill(target: string, def: string, value: string): string[] {
     const t = table(def);
     const rows = splitItems(value.slice(1, -1));
     assert.ok(value.startsWith("<"), `value ${value} of ${def}`);
     const out: string[] = [];
-    const order = t.kind === "sorted" ? [...rows.keys()].reverse() : [...rows.keys()];
+    const order = t.kind === "sorted" && t.secondary.length === 0 ? [...rows.keys()].reverse() : [...rows.keys()];
     for (const k of order) {
       const w = `w${++this.rows}_${this.n}`;
       const rowType = this.named(t.row);

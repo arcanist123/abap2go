@@ -7,7 +7,8 @@ package abap
 
 import "slices"
 
-// ReadResult is what a search of READ TABLE gives: the position of the row found, from 0, or -1 where none is, and
+// ReadResult is what a search of READ TABLE gives: the position of the row found in the order of the table, from 0,
+// whichever key it was searched by, or -1 where none is, and
 // sy-subrc and sy-tabix.
 type ReadResult struct {
 	At    int
@@ -22,12 +23,7 @@ func notFound(tabix int32) ReadResult { return ReadResult{At: -1, Subrc: 4, Tabi
 func atEnd(t *Table) ReadResult { return ReadResult{At: -1, Subrc: 8, Tabix: int32(len(t.rows) + 1)} }
 
 // found is the row at position at, sy-subrc 0 and sy-tabix its line number, 0 in a hashed table.
-func found(t *Table, at int) ReadResult {
-	if t.typ.Kind == KindHashed {
-		return ReadResult{At: at, Tabix: 0}
-	}
-	return ReadResult{At: at, Tabix: int32(at + 1)}
-}
+func found(t *Table, at int) ReadResult { return foundBy(t, 0, t.rows[at], at) }
 
 // TableOperandStore converts an operand that specifies the row of READ TABLE, line_exists( ) or line_index( ), v of
 // type from, to the type to of its component, or to i for a line number, as an assignment converts it. Only a table
@@ -42,38 +38,50 @@ func TableOperandStore(t *Table, from Type, v any, to Type) (any, error) {
 }
 
 // TableFindIndex is READ TABLE t INDEX n: row n, or sy-subrc 4 and sy-tabix 0 where there is none.
-func TableFindIndex(t *Table, n int32) ReadResult {
-	if n < 1 || int64(n) > int64(len(t.rows)) {
+func TableFindIndex(t *Table, n int32) ReadResult { return TableFindIndexBy(t, 0, n) }
+
+// TableFindIndexBy is READ TABLE t INDEX n USING KEY key: the row with the line number n in the index of the key,
+// which is sy-tabix.
+func TableFindIndexBy(t *Table, key int, n int32) ReadResult {
+	rows := t.keyRows(key)
+	if n < 1 || int64(n) > int64(len(rows)) {
 		return notFound(0)
 	}
-	return found(t, int(n-1))
+	return foundBy(t, key, rows[n-1], int(n-1))
 }
 
-// TableFindKey is READ TABLE t WITH TABLE KEY: key holds the values of the primary key's components, in the order of
+// TableFindKey is READ TABLE t WITH TABLE KEY: values holds the values of the primary key's components, in the order of
 // the key definition, each of its component's type. A standard table is searched from its first row, a sorted table by
 // its key, sy-subrc 4 and sy-tabix the line number the key belongs at where it holds no such row, 8 and the number of
 // rows + 1 where every key is smaller; a hashed table by its hash, sy-subrc 4 and sy-tabix 0 where it has no such row.
 // A standard table with an empty key gives its first row.
-func TableFindKey(t *Table, key []any) ReadResult {
-	tt := t.typ
-	switch tt.Kind {
-	case KindSorted:
-		at := lowerBoundKey(tt, t, key)
+func TableFindKey(t *Table, values []any) ReadResult { return TableFindKeyBy(t, 0, values) }
+
+// TableFindKeyBy is READ TABLE t WITH TABLE KEY name COMPONENTS …: TableFindKey with the values of the components of
+// that key. A sorted secondary key is searched as a sorted table by its primary key, in the order of its index, whose
+// line number is sy-tabix; a hashed one as a hashed table.
+func TableFindKeyBy(t *Table, key int, values []any) ReadResult {
+	row, k := t.typ.Row, t.typ.KeyByNumber(key)
+	cmp := func(r *Row) int { return compareKeyValues(row, k, r.Value, values) }
+	switch k.Access {
+	case AccessSorted:
+		rows := t.keyRows(key)
+		at, ok := slices.BinarySearchFunc(rows, 0, func(r *Row, _ int) int { return cmp(r) })
 		switch {
-		case at == len(t.rows):
+		case at == len(rows):
 			return atEnd(t)
-		case compareKeyValues(tt.Row, tt.Primary, t.rows[at].Value, key) != 0:
+		case !ok:
 			return notFound(int32(at + 1))
 		}
-		return found(t, at)
-	case KindHashed:
-		r, ok := t.hash[encodeKeyValues(tt.Row, tt.Primary, key)]
+		return foundBy(t, key, rows[at], at)
+	case AccessHashed:
+		r, ok := t.keyHash(key)[encodeKeyValues(row, k, values)]
 		if !ok {
 			return notFound(0)
 		}
-		return found(t, slices.Index(t.rows, r))
+		return foundHashed(t, r)
 	}
-	at := slices.IndexFunc(t.rows, func(r *Row) bool { return compareKeyValues(tt.Row, tt.Primary, r.Value, key) == 0 })
+	at := slices.IndexFunc(t.rows, func(r *Row) bool { return cmp(r) == 0 })
 	if at < 0 {
 		return notFound(0)
 	}
@@ -82,13 +90,16 @@ func TableFindKey(t *Table, key []any) ReadResult {
 
 // TableFindFrom is READ TABLE t FROM wa: TableFindKey with the values of wa's key components, wa a value of the row
 // type.
-func TableFindFrom(t *Table, wa any) ReadResult {
-	tt := t.typ
-	key := make([]any, len(tt.Primary.Components))
-	for i, path := range tt.Primary.Components {
-		_, key[i] = keyPart(tt.Row, wa, path)
+func TableFindFrom(t *Table, wa any) ReadResult { return TableFindFromBy(t, 0, wa) }
+
+// TableFindFromBy is READ TABLE t FROM wa USING KEY key: TableFindKeyBy with the values of wa's components of that key.
+func TableFindFromBy(t *Table, key int, wa any) ReadResult {
+	k := t.typ.KeyByNumber(key)
+	values := make([]any, len(k.Components))
+	for i, path := range k.Components {
+		_, values[i] = keyPart(t.typ.Row, wa, path)
 	}
-	return TableFindKey(t, key)
+	return TableFindKeyBy(t, key, values)
 }
 
 // encodeKeyValues is encodeKey for the values of the key components.
@@ -153,22 +164,31 @@ func compareFree(row Type, v any, cs []FreeComponent, values []any) int {
 //     row; sy-subrc 4 and sy-tabix 0 without a row;
 //   - every other one row by row from the first; sy-subrc 4 and sy-tabix 0 without a row.
 func TableFindFree(t *Table, cs []FreeComponent, values []any, binary bool) ReadResult {
-	tt := t.typ
-	match := func(r *Row) bool { return compareFree(tt.Row, r.Value, cs, values) == 0 }
-	switch {
-	case binary && tt.Kind == KindStandard:
+	if binary && t.typ.Kind == KindStandard {
 		return freeBinary(t, cs, values)
-	case tt.Kind == KindSorted:
-		if part := keyPrefix(tt.Primary, cs); part > 0 {
-			return freeSorted(t, cs, values, part)
+	}
+	return TableFindFreeBy(t, 0, cs, values)
+}
+
+// TableFindFreeBy is READ TABLE t WITH KEY name COMPONENTS c1 = v1 …: TableFindFree by that key, a sorted secondary key
+// as the primary key of a sorted table, in the order of its index, a hashed one as that of a hashed table. The free key
+// names the first component of a sorted secondary key and every component of a hashed one, which the syntax check makes
+// sure of.
+func TableFindFreeBy(t *Table, key int, cs []FreeComponent, values []any) ReadResult {
+	row, k := t.typ.Row, t.typ.KeyByNumber(key)
+	match := func(r *Row) bool { return compareFree(row, r.Value, cs, values) == 0 }
+	switch k.Access {
+	case AccessSorted:
+		if part := keyPrefix(k, cs); part > 0 {
+			return freeSorted(t, key, cs, values, part)
 		}
-	case tt.Kind == KindHashed:
-		if key, ok := keyValues(tt.Primary, cs, values); ok {
-			r, ok := t.hash[encodeKeyValues(tt.Row, tt.Primary, key)]
+	case AccessHashed:
+		if kv, ok := keyValues(k, cs, values); ok {
+			r, ok := t.keyHash(key)[encodeKeyValues(row, k, kv)]
 			if !ok || !match(r) {
 				return notFound(0)
 			}
-			return found(t, slices.Index(t.rows, r))
+			return foundHashed(t, r)
 		}
 	}
 	at := slices.IndexFunc(t.rows, match)
@@ -205,7 +225,8 @@ func keyValues(k Key, cs []FreeComponent, values []any) ([]any, bool) {
 	return key, true
 }
 
-// freeSorted is the search of a sorted table by a free key that names the first part components of its primary key:
+// freeSorted is the search by a free key that names the first part components of the sorted key key, the primary key of
+// a sorted table or a secondary one, in the order of that key, whose line numbers sy-tabix takes:
 // the first row of that part by a binary search, then the rows of that part one after the other up to the first whose
 // other components equal the free key's too. Without a row:
 //
@@ -214,33 +235,32 @@ func keyValues(k Key, cs []FreeComponent, values []any) ([]any, bool) {
 //   - the rows of the part are the last row alone: sy-subrc 8, sy-tabix the number of rows + 1;
 //   - otherwise sy-subrc 4, and sy-tabix the line number of the first row of the part where the part is the whole key,
 //     -1 where it is not.
-func freeSorted(t *Table, cs []FreeComponent, values []any, part int) ReadResult {
-	tt := t.typ
-	key := tt.Primary.Components[:part]
-	prefix := Key{Components: key}
+func freeSorted(t *Table, key int, cs []FreeComponent, values []any, part int) ReadResult {
+	row, rows, components := t.typ.Row, t.keyRows(key), t.typ.KeyByNumber(key).Components
+	prefix := Key{Components: components[:part]}
 	pv := make([]any, part)
-	for i, path := range key {
+	for i, path := range prefix.Components {
 		at := slices.IndexFunc(cs, func(c FreeComponent) bool { return c.Len == 0 && slices.Equal(c.Path, path) })
 		pv[i] = values[at]
 	}
-	cmp := func(r *Row) int { return compareKeyValues(tt.Row, prefix, r.Value, pv) }
-	lb, _ := slices.BinarySearchFunc(t.rows, 0, func(r *Row, _ int) int { return cmp(r) })
-	n := len(t.rows)
+	cmp := func(r *Row) int { return compareKeyValues(row, prefix, r.Value, pv) }
+	lb, _ := slices.BinarySearchFunc(rows, 0, func(r *Row, _ int) int { return cmp(r) })
+	n := len(rows)
 	switch {
 	case lb == n:
 		return atEnd(t)
-	case cmp(t.rows[lb]) != 0:
+	case cmp(rows[lb]) != 0:
 		return notFound(int32(lb + 1))
 	}
-	for at := lb; at < n && cmp(t.rows[at]) == 0; at++ {
-		if compareFree(tt.Row, t.rows[at].Value, cs, values) == 0 {
-			return found(t, at)
+	for at := lb; at < n && cmp(rows[at]) == 0; at++ {
+		if compareFree(row, rows[at].Value, cs, values) == 0 {
+			return foundBy(t, key, rows[at], at)
 		}
 	}
 	switch {
 	case lb == n-1:
 		return atEnd(t)
-	case part == len(tt.Primary.Components):
+	case part == len(components):
 		return notFound(int32(lb + 1))
 	}
 	return notFound(-1)

@@ -147,7 +147,7 @@ to files by subject:
 | 4 | `itab_types.tsv` (kinds and primary keys, moves between kinds and keys, comparisons of tables, `DESCRIBE TABLE`), `itab_insert.tsv` (`APPEND`, `INSERT`), `itab_collect.tsv`, `itab_read.tsv`, `itab_change.tsv` (`MODIFY`, `DELETE`), `itab_loop.tsv`, `itab_sort.tsv`, `itab_functions.tsv` (`lines( )`, `line_exists( )`, `line_index( )`) |
 | 5 | `reference.tsv` (field symbols and references, what they point at after the table changes) |
 | 6 | `itab_expression.tsv` |
-| 7 | `secondary_key.tsv` |
+| 7 | `secondary_key.tsv` (the order of the indexes, the statements and expressions by a key, unique keys, the delayed update) |
 | 8 | `control_level.tsv`, `group_by.tsv` |
 | 9 | `value_constructor.tsv`, `corresponding.tsv`, `for_reduce.tsv`, `filter.tsv`, `cond_switch_struct.tsv` |
 | 10 | `comparison_in.tsv` and `comparison_in_random.tsv` (exist), `string_tables.tsv`, `describe_field.tsv` (extended) |

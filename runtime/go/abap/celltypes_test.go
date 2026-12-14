@@ -14,9 +14,10 @@ import (
 // in the file declares the type name for the cells of that file. A definition is the name of an elementary type in
 // the notation of conversion.tsv (c3, n3, p8.2, i, string, ...), the name of a type declared before it, a structure
 // {name:definition name:definition ...} of components, nested structures written in place, or a table <kind key row>
-// or <kind key row size:n>: kind std, sorted or hashed; key empty, default, unique:c,c,... or nonunique:c,c,... (a
+// or <kind key row size:n name=key ...>: kind std, sorted or hashed; key empty, default, unique:c,c,... or nonunique:c,c,... (a
 // component, a-b for one of a nested structure, or table_line); row the name of a type declared before it or an
-// elementary type; n the INITIAL SIZE; &definition a data reference to the type of the definition. The end-to-end
+// elementary type; n the INITIAL SIZE; name=nonunique:c,c,... and name=unique:c,c,... a sorted secondary key,
+// name=hashed:c,c,... a hashed one, in their order, size:n and they each optional; &definition a data reference to the type of the definition. The end-to-end
 // runner reads the same lines (test/cells/types.ts) and declares the types with TYPES.
 
 // cellFileTypes reads the types declared in a cell file of testdata.
@@ -64,17 +65,27 @@ func parseCellType(t *testing.T, types map[string]Type, def string) Type {
 // parseCellTableType is the type of a table definition <kind key row>.
 func parseCellTableType(t *testing.T, types map[string]Type, def string) Type {
 	items := splitItems(unwrap(def, "<", ">"))
-	if len(items) < 3 || len(items) > 4 || strings.HasPrefix(items[2], "{") || strings.HasPrefix(items[2], "<") {
+	if len(items) < 3 || strings.HasPrefix(items[2], "{") || strings.HasPrefix(items[2], "<") {
 		t.Fatalf("table type %s", def)
 	}
-	size := 0
-	if len(items) == 4 {
-		n, ok := strings.CutPrefix(items[3], "size:")
-		if _, err := fmt.Sscan(n, &size); !ok || err != nil {
-			t.Fatalf("table type %s: %s", def, items[3])
-		}
-	}
 	row := parseCellType(t, types, items[2])
+	size := 0
+	var secondary []Key
+	for i, item := range items[3:] {
+		if n, ok := strings.CutPrefix(item, "size:"); ok && i == 0 {
+			if _, err := fmt.Sscan(n, &size); err != nil {
+				t.Fatalf("table type %s: %s", def, item)
+			}
+			continue
+		}
+		name, key, _ := strings.Cut(item, "=")
+		kind, names, ok := strings.Cut(key, ":")
+		access, known := map[string]KeyAccess{"nonunique": AccessSorted, "unique": AccessSorted, "hashed": AccessHashed}[kind]
+		if !ok || !known {
+			t.Fatalf("table type %s: %s", def, item)
+		}
+		secondary = append(secondary, SecondaryKey(row, name, access, kind != "nonunique", strings.Split(names, ",")...))
+	}
 	kinds := map[string]TableKind{"std": KindStandard, "sorted": KindSorted, "hashed": KindHashed}
 	kind, ok := kinds[items[0]]
 	if !ok {
@@ -97,7 +108,7 @@ func parseCellTableType(t *testing.T, types map[string]Type, def string) Type {
 	case KindHashed:
 		key.Access = AccessHashed
 	}
-	typ := TableTypeOf(&TableType{Kind: kind, Row: row, Primary: key, InitialSize: size})
+	typ := TableTypeOf(&TableType{Kind: kind, Row: row, Primary: key, Secondary: secondary, InitialSize: size})
 	if err := CheckType(typ); err != nil {
 		t.Fatalf("table type %s: %v", def, err)
 	}
@@ -114,8 +125,15 @@ func cellFileValue(t *testing.T, typ Type, text string) any {
 		for _, item := range splitItems(unwrap(text, "<", ">")) {
 			rows = append(rows, cellFileValue(t, typ.Table.Row, item))
 		}
-		// as a block: a sorted table puts rows of an equal key in their order
-		if err := insertBlock(tab, rows); err != nil {
+		if len(typ.Table.Secondary) > 0 {
+			// one by one in the order given, which the order of equal secondary keys depends on
+			for _, r := range rows {
+				if subrc, err := TableInsert(typ, tab, r); subrc != 0 || err != nil {
+					t.Fatalf("table %q: sy-subrc %d, %v", text, subrc, err)
+				}
+			}
+		} else if err := insertBlock(tab, rows); err != nil {
+			// as a block: a sorted table puts rows of an equal key in their order
 			t.Fatalf("table %q: %v", text, err)
 		}
 		given := make([]string, len(rows))

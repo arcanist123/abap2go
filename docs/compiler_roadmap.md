@@ -616,7 +616,12 @@ and the ABAP compiler.
    `line_index( )`, of a chain or not, as an embedded expression of a string template and as the value of `WIDTH`,
    `DECIMALS` and `EXPONENT` (2026-12-14), calculated as the numeric functions are.
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
-   step
+   step.
+   Specified (2026-12-14, [spec/secondary_keys.md](spec/secondary_keys.md)): 516 cells in `secondary_key.tsv` (the order
+   of the indexes after every change, `LOOP AT`, `READ TABLE`, `MODIFY`, `DELETE` and `LINES OF` with `USING KEY`,
+   `loop_key`, table expressions and table functions by a key, unique keys and their duplicates, the delayed update,
+   the key a `LOOP` locks), run on the generic path (`runtime/go/abap/table_secondary.go`): all 458 that are no syntax
+   error pass. The compiler refuses tables with secondary keys until the next part of this step.
 8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,
    `LOOP AT GROUP`
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`

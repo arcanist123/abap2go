@@ -116,6 +116,9 @@ func (e *expressionCell) find(tok string) (foundObject, error) {
 			}
 		}
 		tab := f.ref.Value().(*Table)
+		if err := TableAccess(tab); err != nil {
+			return f, err
+		}
 		if f.res, err = e.search(tab, foldExpressions(toks[i+1:end])); err != nil {
 			return f, err
 		}
@@ -196,9 +199,10 @@ func (e *expressionCell) typeOfExpression(tok string) Type {
 // search finds the row of tab that the row specification spec gives.
 func (e *expressionCell) search(tab *Table, spec []string) (ReadResult, error) {
 	row := tab.typ.Row
+	key := 0
 	index := spec[0] != "KEY" && spec[0] != "TABLE" && (len(spec) == 1 || spec[1] != "=")
 	if spec[0] == "KEY" && spec[2] == "INDEX" {
-		index, spec = true, spec[3:]
+		key, index, spec = keyNumber(e.t, tab, spec[1], nil), true, spec[3:]
 	}
 	if index {
 		typ, v, calculated, err := e.operandOf(spec, &TypeI)
@@ -206,19 +210,19 @@ func (e *expressionCell) search(tab *Table, spec []string) (ReadResult, error) {
 			return ReadResult{}, err
 		}
 		if calculated {
-			return TableFindIndex(tab, v.(int32)), nil
+			return TableFindIndexBy(tab, key, v.(int32)), nil
 		}
 		if v, err = TableOperandStore(tab, typ, v, TypeI); err != nil {
 			return ReadResult{}, err
 		}
-		return TableFindIndex(tab, v.(int32)), nil
+		return TableFindIndexBy(tab, key, v.(int32)), nil
 	}
 	tableKey := spec[0] == "TABLE"
 	switch {
 	case tableKey:
-		spec = spec[3:]
+		key, spec = keyNumber(e.t, tab, spec[2], nil), spec[3:]
 	case spec[0] == "KEY" && spec[1] != "=":
-		spec = spec[2:]
+		key, spec = keyNumber(e.t, tab, spec[1], nil), spec[2:]
 	}
 	if spec[0] == "COMPONENTS" && spec[1] != "=" {
 		spec = spec[1:]
@@ -246,13 +250,13 @@ func (e *expressionCell) search(tab *Table, spec []string) (ReadResult, error) {
 		cs, values, spec = append(cs, fc), append(values, v), spec[n:]
 	}
 	if !tableKey {
-		return TableFindFree(tab, cs, values, false), nil
+		return TableFindFreeBy(tab, key, cs, values), nil
 	}
-	var key []any
-	for _, path := range tab.typ.Primary.Components {
-		key = append(key, values[slices.IndexFunc(cs, func(c FreeComponent) bool { return slices.Equal(c.Path, path) })])
+	var keyed []any
+	for _, path := range tab.typ.KeyByNumber(key).Components {
+		keyed = append(keyed, values[slices.IndexFunc(cs, func(c FreeComponent) bool { return slices.Equal(c.Path, path) })])
 	}
-	return TableFindKey(tab, key), nil
+	return TableFindKeyBy(tab, key, keyed), nil
 }
 
 func arithmeticOperator(tok string) bool { _, ok := functionOps[tok]; return ok }
@@ -305,7 +309,7 @@ func (e *expressionCell) value(toks []string, to *Type) (expressionValue, error)
 		case !f.ok:
 			return expressionValue{typ: TypeI, v: int32(0)}, nil
 		}
-		return expressionValue{typ: TypeI, v: LineIndex(f.ref.row.table, f.res)}, nil
+		return expressionValue{typ: TypeI, v: LineIndex(f.res)}, nil
 	case strings.HasPrefix(tok, "`"):
 		return expressionValue{typ: TypeString, v: cellFileValue(e.t, TypeString, "["+tok[1:len(tok)-1]+"]")}, nil
 	case !literalToken(tok) && strings.Contains(tok, "[ "):

@@ -19,11 +19,19 @@ type Where func(row any) (bool, error)
 // modifyRow gives the row at position at the work area wa, a value of the row type: as a whole where transporting is
 // nil, otherwise the components it names, each into the same component of the row (a subfield into the same
 // characters). A sorted or hashed table whose primary key would change ends the program with
-// ITAB_ACTIVE_KEY_VIOLATION, the row unchanged; a key component given the value it holds is no change.
+// ITAB_ACTIVE_KEY_VIOLATION, the row unchanged; a key component given the value it holds is no change there. Where a LOOP
+// over t runs by a secondary key, writing a component of that key ends it the same way, whatever the value. A unique secondary key is updated with the row, and a duplicate ends the
+// program with ITAB_DUPLICATE_KEY; a non-unique one is marked stale.
 func modifyRow(t *Table, at int, wa any, transporting []ReadComponent) error {
 	tt := t.typ
 	r := t.rows[at]
 	v := wa
+	for i, k := range tt.Secondary {
+		if t.inUse(i) && (transporting == nil ||
+			slices.ContainsFunc(transporting, func(c ReadComponent) bool { return k.touches(c.Path) })) {
+			return errActiveKeyViolation
+		}
+	}
 	if transporting != nil {
 		v = copyValue(r.Value)
 		for _, c := range transporting {
@@ -33,14 +41,20 @@ func modifyRow(t *Table, at int, wa any, transporting []ReadComponent) error {
 	if tt.Kind != KindStandard && compareRows(tt.Row, tt.Primary, r.Value, v) != 0 {
 		return errActiveKeyViolation
 	}
+	var changed []int
+	for i, k := range tt.Secondary {
+		if compareRows(tt.Row, k, r.Value, v) != 0 {
+			changed = append(changed, i)
+		}
+	}
+	if t.duplicate(v, r) {
+		return errDuplicateKey
+	}
 	r.Value = moveValue(r.Value, v)
-	for i, ix := range t.secondary {
-		// the key components may have changed: MODIFY updates a unique key directly, a non-unique one lazily
-		if !ix.stale {
-			ix.stale, ix.sorted, ix.hash = true, nil, nil
-			if tt.Secondary[i].Unique {
-				t.SecondaryIndex(i)
-			}
+	for _, i := range changed {
+		t.markStale(i)
+		if tt.Secondary[i].Unique {
+			t.SecondaryIndex(i)
 		}
 	}
 	return nil
@@ -50,13 +64,19 @@ func modifyRow(t *Table, at int, wa any, transporting []ReadComponent) error {
 // value of the row type, as modifyRow gives it. It returns sy-subrc, 4 where n is beyond the last row and nothing
 // changes; an n of 0 or less ends the program with TABLE_INVALID_INDEX.
 func TableModifyIndex(t *Table, n int32, wa any, transporting []ReadComponent) (int32, error) {
+	return TableModifyIndexBy(t, 0, n, wa, transporting)
+}
+
+// TableModifyIndexBy is MODIFY t FROM wa INDEX n USING KEY key …: the row with the line number n in the index of the key.
+func TableModifyIndexBy(t *Table, key int, n int32, wa any, transporting []ReadComponent) (int32, error) {
 	if n < 1 {
 		return 0, errInvalidIndex
 	}
-	if int64(n) > int64(len(t.rows)) {
+	rows := t.keyRows(key)
+	if int64(n) > int64(len(rows)) {
 		return 4, nil
 	}
-	return 0, modifyRow(t, int(n-1), wa, transporting)
+	return 0, modifyRow(t, t.position(rows[n-1]), wa, transporting)
 }
 
 // TableModifyIndexFrom is TableModifyIndex for a work area v of type src, converted to the row type (TableRowFrom)
@@ -77,7 +97,13 @@ func TableModifyIndexFrom(t *Table, n int32, src Type, v any, transporting []Rea
 // READ TABLE … FROM wa finds it (the first row of a standard table with an empty key), takes wa as modifyRow gives it.
 // It returns sy-subrc, 4 where there is no such row. A key whose components are all initial is a key as any other.
 func TableModifyKey(t *Table, wa any, transporting []ReadComponent) (int32, error) {
-	res := TableFindFrom(t, wa)
+	return TableModifyKeyBy(t, 0, wa, transporting)
+}
+
+// TableModifyKeyBy is MODIFY TABLE t FROM wa USING KEY key …: the first row in the order of that key whose key equals
+// wa's.
+func TableModifyKeyBy(t *Table, key int, wa any, transporting []ReadComponent) (int32, error) {
+	res := TableFindFromBy(t, key, wa)
 	if res.At < 0 {
 		return 4, nil
 	}
@@ -87,16 +113,21 @@ func TableModifyKey(t *Table, wa any, transporting []ReadComponent) (int32, erro
 // TableModifyWhere is MODIFY t FROM wa TRANSPORTING … WHERE cond: every row cond selects, in the order of the table,
 // takes the components named from wa. It returns sy-subrc, 0 where a row was changed, 4 otherwise.
 func TableModifyWhere(t *Table, wa any, transporting []ReadComponent, where Where) (int32, error) {
+	return TableModifyWhereBy(t, 0, wa, transporting, where)
+}
+
+// TableModifyWhereBy is MODIFY t FROM wa USING KEY key TRANSPORTING … WHERE cond: the rows in the order of the key.
+func TableModifyWhereBy(t *Table, key int, wa any, transporting []ReadComponent, where Where) (int32, error) {
 	subrc := int32(4)
-	for at := range t.rows {
-		ok, err := where(t.rows[at].Value)
+	for _, r := range slices.Clone(t.keyRows(key)) {
+		ok, err := where(r.Value)
 		if err != nil {
 			return subrc, err
 		}
 		if !ok {
 			continue
 		}
-		if err := modifyRow(t, at, wa, transporting); err != nil {
+		if err := modifyRow(t, t.position(r), wa, transporting); err != nil {
 			return subrc, err
 		}
 		subrc = 0
@@ -104,17 +135,23 @@ func TableModifyWhere(t *Table, wa any, transporting []ReadComponent, where Wher
 	return subrc, nil
 }
 
-// TableDeleteKey is DELETE TABLE t WITH TABLE KEY …: key holds the values of the primary key's components, in the
+// TableDeleteKey is DELETE TABLE t WITH TABLE KEY …: values holds the values of the primary key's components, in the
 // order of the key definition, each of its component's type. The first row of that key, as READ TABLE … WITH TABLE
 // KEY finds it, is deleted. It returns sy-subrc, 4 where there is no such row.
-func TableDeleteKey(t *Table, key []any) int32 {
-	return deleteFound(t, TableFindKey(t, key))
+func TableDeleteKey(t *Table, values []any) int32 { return TableDeleteKeyBy(t, 0, values) }
+
+// TableDeleteKeyBy is DELETE TABLE t WITH TABLE KEY name COMPONENTS …, the row as TableFindKeyBy finds it.
+func TableDeleteKeyBy(t *Table, key int, values []any) int32 {
+	return deleteFound(t, TableFindKeyBy(t, key, values))
 }
 
 // TableDeleteFrom is DELETE TABLE t FROM wa: TableDeleteKey with the key of wa, a value of the row type; the first row
 // of a standard table with an empty key.
-func TableDeleteFrom(t *Table, wa any) int32 {
-	return deleteFound(t, TableFindFrom(t, wa))
+func TableDeleteFrom(t *Table, wa any) int32 { return TableDeleteFromBy(t, 0, wa) }
+
+// TableDeleteFromBy is DELETE TABLE t FROM wa USING KEY key, the row as TableFindFromBy finds it.
+func TableDeleteFromBy(t *Table, key int, wa any) int32 {
+	return deleteFound(t, TableFindFromBy(t, key, wa))
 }
 
 // deleteFound deletes the row a search found and returns sy-subrc, 4 where it found none.
@@ -132,13 +169,20 @@ func deleteFound(t *Table, res ReadResult) int32 {
 // n of 0 or less with ITAB_ILLEGAL_STEP_SIZE. The condition is applied to every row before any is deleted. It returns
 // sy-subrc, 0 where a row was deleted, 4 otherwise.
 func TableDeleteLines(t *Table, iv Interval, where Where) (int32, error) {
+	return TableDeleteLinesBy(t, 0, iv, where)
+}
+
+// TableDeleteLinesBy is DELETE t USING KEY key [FROM idx1] [TO idx2] [STEP n] [WHERE cond]: TableDeleteLines over the
+// rows in the order of the key, idx1 and idx2 line numbers in its index.
+func TableDeleteLinesBy(t *Table, key int, iv Interval, where Where) (int32, error) {
 	if iv.HasFrom && iv.From < 1 || iv.HasTo && iv.To < 1 {
 		return 0, errInvalidIndex
 	}
 	if iv.HasStep && iv.Step < 1 {
 		return 0, errIllegalStep
 	}
-	from, to, step := 1, len(t.rows), 1
+	rows := t.keyRows(key)
+	from, to, step := 1, len(rows), 1
 	if iv.HasFrom {
 		from = int(iv.From)
 	}
@@ -148,10 +192,10 @@ func TableDeleteLines(t *Table, iv Interval, where Where) (int32, error) {
 	if iv.HasStep {
 		step = int(iv.Step)
 	}
-	var gone []int
+	var gone []*Row
 	for i := from; i <= to; i += step {
 		if where != nil {
-			ok, err := where(t.rows[i-1].Value)
+			ok, err := where(rows[i-1].Value)
 			if err != nil {
 				return 4, err
 			}
@@ -159,10 +203,10 @@ func TableDeleteLines(t *Table, iv Interval, where Where) (int32, error) {
 				continue
 			}
 		}
-		gone = append(gone, i-1)
+		gone = append(gone, rows[i-1])
 	}
-	for _, at := range slices.Backward(gone) {
-		t.removeRow(at)
+	for _, r := range slices.Backward(gone) {
+		t.removeRow(t.position(r))
 	}
 	if len(gone) == 0 {
 		return 4, nil
@@ -177,11 +221,17 @@ func TableDeleteLines(t *Table, iv Interval, where Where) (int32, error) {
 // key compares the whole row where the row type is elementary and deletes nothing where it is a structure. It returns
 // sy-subrc, 0 where a row was deleted, 4 otherwise.
 func TableDeleteAdjacent(t *Table, comps []ReadComponent, all bool) int32 {
-	tt := t.typ
+	return TableDeleteAdjacentBy(t, 0, comps, all)
+}
+
+// TableDeleteAdjacentBy is DELETE ADJACENT DUPLICATES FROM t USING KEY key [COMPARING …]: the runs of rows in the order
+// of the key, compared without COMPARING by its components.
+func TableDeleteAdjacentBy(t *Table, key int, comps []ReadComponent, all bool) int32 {
+	tt, k := t.typ, t.typ.KeyByNumber(key)
 	if comps == nil && !all {
 		switch {
-		case len(tt.Primary.Components) > 0:
-			for _, path := range tt.Primary.Components {
+		case len(k.Components) > 0:
+			for _, path := range k.Components {
 				comps = append(comps, ReadComponent{Path: path})
 			}
 		case tt.Row.Kind == KindStruct:
@@ -204,13 +254,14 @@ func TableDeleteAdjacent(t *Table, comps []ReadComponent, all bool) int32 {
 		return true
 	}
 	subrc := int32(4)
-	for at := 1; at < len(t.rows); {
-		if same(t.rows[at-1].Value, t.rows[at].Value) {
-			t.removeRow(at)
+	var first *Row // of the run
+	for _, r := range slices.Clone(t.keyRows(key)) {
+		if first != nil && same(first.Value, r.Value) {
+			t.removeRow(t.position(r))
 			subrc = 0
 			continue
 		}
-		at++
+		first = r
 	}
 	return subrc
 }

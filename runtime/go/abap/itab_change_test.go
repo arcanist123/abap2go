@@ -51,7 +51,21 @@ type changeCell struct {
 	wv   any
 	toks []string
 	at   int
-	isW  bool // the work area is w
+	isW  bool  // the work area is w
+	key  int   // the number of the key behind USING KEY
+	loop *Loop // the innermost LOOP over t, for the short forms and loop_key
+}
+
+// keyNumber is the number of the key of tab called name, loop_key the key of the LOOP loop.
+func keyNumber(t *testing.T, tab *Table, name string, loop *Loop) int {
+	if name == "loop_key" {
+		return loop.key
+	}
+	n := tab.typ.KeyNumber(name)
+	if n < 0 {
+		t.Fatalf("no key %q", name)
+	}
+	return n
 }
 
 func (c *changeCell) peek(s ...string) bool {
@@ -68,6 +82,10 @@ func (c *changeCell) keyword() bool {
 }
 
 func (c *changeCell) run() (int32, error) {
+	if i := indexOf(c.toks, "USING"); i >= 0 {
+		c.key = keyNumber(c.t, c.tab, c.toks[i+2], c.loop)
+		c.toks = slices.Delete(slices.Clone(c.toks), i, i+3)
+	}
 	switch {
 	case c.peek("MODIFY", "TABLE", "t", "FROM"):
 		c.at += 4
@@ -75,7 +93,7 @@ func (c *changeCell) run() (int32, error) {
 		if err != nil {
 			return 0, err
 		}
-		return TableModifyKey(c.tab, wa, c.transporting())
+		return TableModifyKeyBy(c.tab, c.key, wa, c.transporting())
 	case c.peek("MODIFY", "t"):
 		c.at += 2
 		var wa, srcV any
@@ -117,7 +135,7 @@ func (c *changeCell) run() (int32, error) {
 		case err != nil:
 			return 0, err
 		case hasWhere:
-			return TableModifyWhere(c.tab, c.wv, comps, where)
+			return TableModifyWhereBy(c.tab, c.key, c.wv, comps, where)
 		case !hasIndex:
 			// the short form, outside a LOOP
 			if hasSrc {
@@ -125,10 +143,10 @@ func (c *changeCell) run() (int32, error) {
 					return 0, err
 				}
 			}
-			return TableModifyCurrent(c.tab, nil, wa, comps)
-		case comps == nil && hasSrc:
+			return TableModifyCurrent(c.tab, c.loop, wa, comps)
+		case comps == nil && hasSrc && c.key == 0:
 			return TableModifyIndexFrom(c.tab, n, srcT, srcV, comps)
-		case comps == nil && c.isW:
+		case comps == nil && c.isW && c.key == 0:
 			return TableModifyIndexFrom(c.tab, n, c.wt, c.wv, comps)
 		}
 		if comps == nil {
@@ -137,7 +155,7 @@ func (c *changeCell) run() (int32, error) {
 				return 0, err
 			}
 		}
-		return TableModifyIndex(c.tab, n, wa, comps)
+		return TableModifyIndexBy(c.tab, c.key, n, wa, comps)
 	case c.peek("DELETE", "TABLE", "t", "FROM"):
 		c.at += 4
 		wa, err := c.workArea()
@@ -147,9 +165,13 @@ func (c *changeCell) run() (int32, error) {
 		if wa, err = c.rowOf(wa); err != nil {
 			return 0, err
 		}
-		return TableDeleteFrom(c.tab, wa), nil
+		return TableDeleteFromBy(c.tab, c.key, wa), nil
 	case c.peek("DELETE", "TABLE", "t", "WITH", "TABLE", "KEY"):
 		c.at += 6
+		if c.toks[c.at+1] != "=" {
+			c.key = keyNumber(c.t, c.tab, c.toks[c.at], c.loop)
+			c.at += 2 // name COMPONENTS
+		}
 		var paths [][]int
 		var values []any
 		for c.at < len(c.toks) {
@@ -161,37 +183,38 @@ func (c *changeCell) run() (int32, error) {
 			}
 			paths, values = append(paths, comp.Path), append(values, v)
 		}
-		key := make([]any, len(c.tab.typ.Primary.Components))
-		for k, path := range c.tab.typ.Primary.Components {
+		components := c.tab.typ.KeyByNumber(c.key).Components
+		key := make([]any, len(components))
+		for k, path := range components {
 			key[k] = values[slices.IndexFunc(paths, func(p []int) bool { return slices.Equal(p, path) })]
 		}
-		return TableDeleteKey(c.tab, key), nil
+		return TableDeleteKeyBy(c.tab, c.key, key), nil
 	case c.peek("DELETE", "ADJACENT", "DUPLICATES", "FROM", "t"):
 		c.at += 5
 		if !c.peek("COMPARING") {
-			return TableDeleteAdjacent(c.tab, nil, false), nil
+			return TableDeleteAdjacentBy(c.tab, c.key, nil, false), nil
 		}
 		c.at++
 		if c.peek("ALL", "FIELDS") {
-			return TableDeleteAdjacent(c.tab, nil, true), nil
+			return TableDeleteAdjacentBy(c.tab, c.key, nil, true), nil
 		}
 		var comps []ReadComponent
 		for ; c.at < len(c.toks); c.at++ {
 			comps = append(comps, c.component(c.toks[c.at]))
 		}
-		return TableDeleteAdjacent(c.tab, comps, false), nil
+		return TableDeleteAdjacentBy(c.tab, c.key, comps, false), nil
 	case c.peek("DELETE", "t", "INDEX"):
 		c.at += 3
 		n, err := c.number()
 		if err != nil {
 			return 0, err
 		}
-		return TableDelete(c.tab, n.(int32))
+		return TableDeleteBy(c.tab, c.key, n.(int32))
 	case c.peek("DELETE", "t"):
 		c.at += 2
 		if c.at == len(c.toks) {
 			// the short form, outside a LOOP
-			return TableDeleteCurrent(c.tab, nil)
+			return TableDeleteCurrent(c.tab, c.loop)
 		}
 		var iv Interval
 		var where Where
@@ -221,7 +244,7 @@ func (c *changeCell) run() (int32, error) {
 				c.t.Fatalf("token %q", tok)
 			}
 		}
-		return TableDeleteLines(c.tab, iv, where)
+		return TableDeleteLinesBy(c.tab, c.key, iv, where)
 	}
 	c.t.Fatalf("statement %q", strings.Join(c.toks, " "))
 	return 0, nil

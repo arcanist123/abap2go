@@ -221,8 +221,8 @@ A table type is an `abap.Type` of kind `KindTable` whose `Table` (`abap.TableTyp
 
 Length and decimals are 0. A key (`abap.Key`) is:
 
-- its **name**: `primary_key` for the primary key, else the name of the secondary key, lower case, and the alias name
-  of the primary key, if any
+- its **name**: `primary_key` for the primary key, else the name of the secondary key, lower case, and its alias name,
+  if any
 - its **access**: sorted or hashed; none for the primary key of a standard table, which is never optimised
 - whether it is **unique**
 - its **components**, in the order of the key definition, each a path of component positions from the row: `s-a-b`
@@ -232,8 +232,8 @@ Length and decimals are 0. A key (`abap.Key`) is:
 The rules every table type keeps (*The check*):
 - The primary key of a standard table has no access and is not unique; it may be empty. That of a sorted table is
   sorted, that of a hashed table hashed and unique; neither is empty.
-- A secondary key is sorted or hashed, a hashed one unique; it is not empty; its name is none of the other keys' and
-  not `primary_key`.
+- A secondary key is sorted or hashed, a hashed one unique; it is not empty; its name and its alias are none of
+  the other keys' names and aliases and not `primary_key`.
 - A key component is not of a table type, nor a structure with a table component; no component is in a key twice.
 
 **The default key** is resolved to its components when the type is built: the dump resolves it, and so does the
@@ -308,9 +308,9 @@ a hash key compares by value or by representation; step 4 settles it by cells be
 compiled.
 
 **Secondary indexes.** Per secondary key the table keeps an index of all its rows:
-- a sorted key: the rows in the order of the key, `[]*abap.Row`, found by binary search. Rows with an equal key are in
-  the order of `abenitab_key_secondary_duplicates`: in single inserts, the last inserted first (by the row's
-  insertion number); in block operations, the order of the source.
+- a sorted key: the rows in the order of the key, `[]*abap.Row`, found by binary search; of rows with an equal key the
+  last inserted first, by the row's insertion number, which a block gives its rows in the order of the source
+  ([secondary_keys.md](secondary_keys.md), "The order of a key").
 - a hashed key: a Go map from the encoded key to the row, and the rows in the order they were inserted into the
   table; `SORT` does not change this order.
 
@@ -324,13 +324,14 @@ An index is **up to date** or **stale**, per the keyword documentation (`abenita
   date at the next access to the table, where a duplicate raises the runtime error (delayed update). `MODIFY` updates
   it directly.
 
-Which access brings a delayed index up to date, and so where a duplicate shows, is specified with its cells in step 7.
+Which access brings a delayed index up to date, and so where a duplicate shows, is in
+[secondary_keys.md](secondary_keys.md), "When an index is brought up to date".
 
 **The `LOOP`s over a table.** A table knows the loops running over it, each with the position of its current row in
-the order it runs through, so that an insert or a delete before the current row moves the position as
+the order it runs through, that of its key, so that an insert or a delete before the current row moves the position as
 `abenitab_loop_change` says ([table_statements.md](table_statements.md), "LOOP AT"), and so that replacing the whole
-table inside a loop that holds its current row (`ASSIGNING`, `REFERENCE INTO`) can raise `TABLE_FREE_IN_LOOP`; a
-`LOOP … INTO` goes on from its position. A loop registers when it starts and is removed when it ends, also by `EXIT`,
+table inside a loop that holds its current row (`ASSIGNING`, `REFERENCE INTO`) or runs by a secondary key can raise
+`TABLE_FREE_IN_LOOP`; another `LOOP … INTO` goes on from its position. A loop registers when it starts and is removed when it ends, also by `EXIT`,
 `RETURN` or an exception.
 
 **Costs.** Every row is a heap allocation of its own (the `Row`), on top of what its value needs. `DELETE` of one row
@@ -386,7 +387,8 @@ stays*): a write through the reference writes into them. A place holding an elem
 keeps its invariants:
 - into a component of the primary key of a sorted or hashed table: refused, as the key is read-only
   (`abenitab_key_primary`); also for `table_line` of such a table
-- into a component of a secondary key: the index is marked stale, a unique one for the delayed update
+- into a component of a secondary key: the index is marked stale, a unique one for the delayed update; refused while a
+  `LOOP` by that key runs over the table ([secondary_keys.md](secondary_keys.md), "LOOP AT")
 - into a constant: refused
 
 A refused write through a field symbol or a reference ends the program with `MOVE_TO_LIT_NOTALLOWED_NODATA`
@@ -536,9 +538,6 @@ compiled:
 - whether a hash key of type `f` compares by value or by representation, +0 and -0 in particular (step 4). A key of
   `decfloat16` or `decfloat34` compares by value (2026-12-11, [tables.md](tables.md), "Table kinds and keys"): 1.0 and
   1.00 are one key, and so are 0 and -0
-- the order of rows with an equal sorted key after block operations into a table that already has such rows, for the
-  primary and for secondary keys (steps 4 and 7)
-- which access brings a delayed secondary index up to date (step 7)
 - the byte length of structures with their alignment (step 10)
 
 ## The check

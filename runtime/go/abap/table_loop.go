@@ -20,7 +20,12 @@ type LoopSpec struct {
 // TableLoop starts LOOP AT t with the rows spec selects and registers it with the table; the caller ends it with End
 // as the loop ends, also by EXIT, RETURN or an exception. A step of 0 ends the program with ITAB_ILLEGAL_STEP_SIZE,
 // and so does a step other than 1 and -1 with a WHERE condition, also where the table has no row.
-func TableLoop(t *Table, spec LoopSpec) (*Loop, error) {
+func TableLoop(t *Table, spec LoopSpec) (*Loop, error) { return TableLoopBy(t, 0, spec) }
+
+// TableLoopBy is LOOP AT t USING KEY key: the rows in the order of that key, FROM idx1 and TO idx2 line numbers in its
+// index, which sy-tabix counts. As long as it runs, the components of a secondary key are read only (DataRef.Writable,
+// modifyRow) and the table is not replaced or sorted.
+func TableLoopBy(t *Table, key int, spec LoopSpec) (*Loop, error) {
 	step := int32(1)
 	if spec.HasStep {
 		step = spec.Step
@@ -29,6 +34,7 @@ func TableLoop(t *Table, spec LoopSpec) (*Loop, error) {
 		return nil, errIllegalStep
 	}
 	l := t.StartLoop()
+	l.key = key
 	l.step, l.from, l.hasFrom, l.where = int(step), int(spec.From), spec.HasFrom, spec.Where
 	return l, nil
 }
@@ -41,7 +47,10 @@ func TableLoop(t *Table, spec LoopSpec) (*Loop, error) {
 // From one pass to the next the position moves by the step, from wherever inserts and deletes have moved the current
 // row; a row the WHERE condition does not select is skipped, and the condition's runtime error ends the program.
 func (l *Loop) Next(to int32, hasTo bool) (bool, error) {
-	t := l.table
+	if err := TableAccess(l.table); err != nil {
+		return false, err
+	}
+	rows := l.table.keyRows(l.key)
 	var at int
 	switch {
 	case l.started:
@@ -52,18 +61,18 @@ func (l *Loop) Next(to int32, hasTo bool) (bool, error) {
 			at = l.from
 		}
 	default:
-		at = len(t.rows)
+		at = len(rows)
 		if l.hasFrom && l.from < at {
 			at = l.from
 		}
 	}
 	l.started = true
-	for at >= 1 && at <= len(t.rows) {
+	for at >= 1 && at <= len(rows) {
 		if hasTo && (l.step > 0 && at > int(to) || l.step < 0 && at < int(to)) {
 			break
 		}
 		if l.where != nil {
-			ok, err := l.where(t.rows[at-1].Value)
+			ok, err := l.where(rows[at-1].Value)
 			if err != nil {
 				return false, err
 			}
@@ -80,14 +89,15 @@ func (l *Loop) Next(to int32, hasTo bool) (bool, error) {
 }
 
 // CurrentRow is the current row itself, for ASSIGNING and REFERENCE INTO.
-func (l *Loop) CurrentRow() *Row { return l.table.rows[l.Current-1] }
+func (l *Loop) CurrentRow() *Row { return l.table.keyRows(l.key)[l.Current-1] }
 
 // Row is a copy of the current row, for INTO wa.
-func (l *Loop) Row() any { return copyValue(l.table.rows[l.Current-1].Value) }
+func (l *Loop) Row() any { return copyValue(l.CurrentRow().Value) }
 
-// Tabix is sy-tabix in a pass: the line number of the current row, 0 in a hashed table.
+// Tabix is sy-tabix in a pass: the line number of the current row in the index of the key the loop runs by, 0
+// for a hashed key.
 func (l *Loop) Tabix() int32 {
-	if l.table.typ.Kind == KindHashed {
+	if l.table.typ.KeyByNumber(l.key).Access == AccessHashed {
 		return 0
 	}
 	return int32(l.Current)
@@ -104,12 +114,12 @@ func (l *Loop) Subrc() int32 {
 
 // TableModifyCurrent is MODIFY itab FROM wa [TRANSPORTING …] without INDEX: the current row of the loop l over t, the
 // innermost LOOP over it, takes wa, a value of the row type, as MODIFY … INDEX gives it. It returns sy-subrc 0; l nil,
-// no LOOP over t, ends the program with TABLE_ILLEGAL_STATEMENT.
+// no LOOP over t, ends the program with TABLE_ILLEGAL_STATEMENT. In a LOOP by a secondary key it is USING KEY loop_key.
 func TableModifyCurrent(t *Table, l *Loop, wa any, transporting []ReadComponent) (int32, error) {
 	if l == nil {
 		return 0, errIllegalStatement
 	}
-	return TableModifyIndex(t, int32(l.Current), wa, transporting)
+	return TableModifyIndexBy(t, l.key, int32(l.Current), wa, transporting)
 }
 
 // TableDeleteCurrent is DELETE itab without additions: the current row of the loop l over t is deleted, and the
@@ -119,7 +129,7 @@ func TableDeleteCurrent(t *Table, l *Loop) (int32, error) {
 	if l == nil {
 		return 0, errIllegalStatement
 	}
-	return TableDelete(t, int32(l.Current))
+	return TableDeleteBy(t, l.key, int32(l.Current))
 }
 
 // TableInsertCurrent is INSERT line_spec INTO itab without INDEX inside a LOOP: the rows go in front of the current
