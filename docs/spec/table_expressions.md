@@ -175,8 +175,9 @@ a chain searches the table that the function before it gives.
 - `LOOP AT` and `READ TABLE` take their table once, as they start.
 - A table expression that is an operand in the brackets of another one is evaluated for an empty table too, while other
   operands are converted only where the table has rows.
-- The operands of `WHERE` are taken once as a `LOOP` starts. `MODIFY` and `DELETE` evaluate them for each row, so a table
-  expression is refused there for now.
+- The operands of `WHERE` are taken once, before the first row, into variables of their types
+  ([table_statements.md](table_statements.md), "The WHERE condition"). A subfield of a table expression is refused there
+  for now.
 - Passed to a method, it is a pointer into the row, so its table type gets slots where rows can move, as for a field
   symbol ([storage.md](storage.md), "The compiled form").
 

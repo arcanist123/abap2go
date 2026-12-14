@@ -212,7 +212,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   In both, the list otherwise converts the line numbers of another type than i into variables of type i and the
     "!   operands of WITH TABLE KEY into the key row, first and in an empty table too, its exceptions ending the
     "!   program; an arithmetic line number is a calculation of type i. A condition of WHERE is condition, label the
-    "!   variable of the row type that stands for the row it is applied to.
+    "!   variable of the row type that stands for the row it is applied to; the list body then moves the operands of
+    "!   the condition that could change or raise an exception into the variables it names, once, after the work area
+    "!   and the interval are evaluated, in an empty table too.
     "! - loop: LOOP AT variable (docs/spec/table_statements.md, "LOOP AT") with the list body, INTO target or with
     "!   target 0 TRANSPORTING NO FIELDS; with the option assigning, ASSIGNING target, a field symbol. Where target has another type than the row, value is a variable of the row
     "!   type that takes the row, and the list expression moves it into target, its exceptions ending the program.

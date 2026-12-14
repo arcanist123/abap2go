@@ -5178,6 +5178,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
     ENDIF.
 
+    " the operands of the condition of WHERE, once and in an empty table too, behind the work area and the interval
+    IF statement-condition <> 0 AND statement-body <> 0.
+      IF statement-kind = `delete` AND interval IS NOT INITIAL.
+        interval = interval+2.
+        line = |\tinterval := abap.Interval\{{ interval }\}|.
+        APPEND line TO lines.
+        interval = `interval`.
+      ENDIF.
+      CLEAR body.
+      statement_conversions( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
+      add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
+    ENDIF.
     IF statement-kind = `modify` AND find( val = statement-options sub = ` where` ) >= 0.
       line = |\tabap.StatementConvert(false, func() \{|.
       APPEND line TO lines.
@@ -5265,10 +5277,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
     ELSEIF find( val = statement-options sub = ` lines` ) >= 0.
       " DELETE itab FROM idx1 TO idx2 STEP n WHERE cond
-      IF interval IS NOT INITIAL.
-        interval = interval+2.
+      IF interval <> `interval`.
+        IF interval IS NOT INITIAL.
+          interval = interval+2.
+        ENDIF.
+        interval = |abap.Interval\{{ interval }\}|.
       ENDIF.
-      interval = |abap.Interval\{{ interval }\}|.
       line = |session.Sy.Subrc = abap.DeleteRows({ go }, { interval }, { where })|.
       IF statement-condition <> 0.
         " an exception of the condition ends the program

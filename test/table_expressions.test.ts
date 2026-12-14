@@ -627,11 +627,90 @@ IF NOT line_exists( dt[ 9 ]-t[ 'x' ] ). s = s && \`none\`. ENDIF.
 out->write( s ).`, "zero index key front none\n");
 });
 
+test("in the WHERE of MODIFY and DELETE: the operands taken once, before any row changes", () => {
+  outputs(`FIELD-SYMBOLS <f> TYPE i.
+DATA r TYPE REF TO i.
+APPEND 3 TO l.
+e = l.
+DELETE e WHERE table_line = e[ 1 ].
+s = |{ lines( e ) }{ e[ 1 ] }|.
+e = l.
+MODIFY e FROM 7 TRANSPORTING table_line WHERE table_line = e[ 1 ].
+s = s && | { e[ 1 ] }{ e[ 4 ] }|.
+e = l.
+MODIFY e FROM l[ 3 ] TRANSPORTING table_line WHERE table_line = l[ 2 ] + 2.
+s = s && | { e[ 1 ] }{ e[ 2 ] }{ e[ 4 ] }|.
+e = l.
+DELETE e FROM 2 TO l[ 1 ] WHERE table_line BETWEEN l[ 2 ] AND dt[ 1 ]-t[ 3 ].
+s = s && | { lines( e ) }{ e[ 2 ] }|.
+e = l.
+DELETE e WHERE NOT table_line = VALUE i( l[ 9 ] DEFAULT 2 ).
+s = s && | { lines( e ) }{ e[ 1 ] }|.
+e = l.
+READ TABLE e INDEX 1 ASSIGNING <f>.
+MODIFY e FROM 7 TRANSPORTING table_line WHERE table_line = <f>.
+s = s && | { e[ 1 ] }{ e[ 4 ] }|.
+e = l.
+READ TABLE e INDEX 1 REFERENCE INTO r.
+MODIFY e FROM 7 TRANSPORTING table_line WHERE table_line = r->*.
+s = s && | { e[ 1 ] }{ e[ 4 ] }|.
+DELETE t WHERE k = t[ 2 ]-k AND n = h[ k = 'b' ]-n.
+s = s && | { lines( t ) }{ t[ 2 ]-k }|.
+MODIFY h FROM w TRANSPORTING n WHERE k = h[ n = 2 ]-k OR n = h[ k = 'a' ]-n.
+s = s && | { h[ k = 'a' ]-n }{ h[ k = 'b' ]-n }{ h[ k = 'c' ]-n }|.
+DELETE h WHERE k = h[ k = 'b' ]-k.
+s = s && | { lines( h ) }|.
+DELETE dt WHERE t = dt[ 1 ]-t.
+s = s && | { lines( dt ) }|.
+out->write( s ).`, "21 77 212 23 12 77 77 2c 333 2 0\n");
+});
+
+test("in the WHERE of MODIFY and DELETE: a missing row raises also where no row is compared, behind the other operands", () => {
+  const statements: [string, string][] = [
+    ["DELETE l WHERE table_line = 99 AND table_line = l[ 9 ].", "row"],
+    ["DELETE l WHERE table_line > 0 OR table_line = l[ 9 ].", "row"],
+    ["DELETE e WHERE table_line = l[ 9 ].", "row"],
+    ["MODIFY e FROM 7 TRANSPORTING table_line WHERE table_line = l[ 9 ].", "row"],
+    ["DELETE l FROM 9 WHERE table_line = l[ 9 ].", "row"],
+    ["DELETE l FROM 0 WHERE table_line = l[ 9 ].", "row"],
+    ["DELETE l FROM 1 / 0 WHERE table_line = l[ 9 ].", "zero"],
+    ["DELETE l TO 1 / 0 WHERE table_line = l[ 9 ].", "zero"],
+  ];
+  outputs(statements.map(([statement]) => `TRY.
+    sy-subrc = 7.
+    sy-tabix = 2.
+    ${statement}
+    s = s && \`none \`.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && |row{ sy-subrc }{ sy-tabix }{ lines( l ) } |.
+  CATCH cx_sy_zerodivide.
+    s = s && |zero{ sy-subrc }{ sy-tabix }{ lines( l ) } |.
+ENDTRY.
+`).join("") + "s = s && `end`.\nout->write( s ).", statements.map(([, caught]) => `${caught}723 `).join("") + "end\n");
+});
+
+test("IS BOUND in the WHERE of LOOP and DELETE", () => {
+  outputs(`TYPES: BEGIN OF ty_ref, d TYPE REF TO i, END OF ty_ref.
+DATA q TYPE STANDARD TABLE OF ty_ref WITH EMPTY KEY.
+DATA a TYPE ty_ref.
+APPEND a TO q.
+GET REFERENCE OF x INTO a-d.
+APPEND a TO q.
+LOOP AT q INTO a WHERE d IS BOUND.
+  s = s && \`bound \`.
+ENDLOOP.
+DELETE q WHERE d IS NOT BOUND.
+s = s && |{ lines( q ) }|.
+DELETE q WHERE d = q[ 1 ]-d.
+s = s && | { lines( q ) }|.
+out->write( s ).`, "bound 1 0\n");
+});
+
 test("what is not compiled yet is refused, also next to a read", () => {
   for (const [code, finding] of [
     ["l = VALUE #( ( 1 ) ( 2 ) ).", /only VALUE of a table expression is compiled yet/],
     ["w = VALUE #( k = 'a' ).", /only VALUE of a table expression is compiled yet/],
-    ["DELETE l WHERE table_line = l[ 1 ].", /a table expression in a condition of WHERE is compiled only in LOOP AT yet/],
+    ["DELETE t WHERE k = t[ 1 ]-k+0(1).", /a subfield or a group as an operand of WHERE is not compiled yet/],
   ] as [string, RegExp][]) {
     const result = run("clas", classrun(TYPES + code));
     assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);
