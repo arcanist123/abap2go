@@ -1,7 +1,9 @@
 package abap
 
 import (
+	"bytes"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -147,5 +149,63 @@ func TestTableFreeInLoop(t *testing.T) {
 			t.Errorf("%s in a LOOP … INTO: %v", change.name, err)
 		}
 		tab.EndLoop(l)
+	}
+}
+
+// In the cells a pointer into rows next to each other is a defect once the table moved its rows: every change that
+// inserts, deletes, sorts, clears or takes rows counts, a change of a row in place does not, and the runner reports
+// a pointer it meets in a data object of the cell as a broken invariant.
+func TestStalePointers(t *testing.T) {
+	defer func(was bool) { checkPointers = was }(checkPointers)
+	checkPointers = true
+	stale := func(f func()) (got bool) {
+		defer func() {
+			if r := recover(); r != nil {
+				if r != errStalePointer {
+					panic(r)
+				}
+				got = true
+			}
+		}()
+		f()
+		return false
+	}
+	byValue := func(a, b *int32) int { return Order(*a, *b) }
+	for _, c := range []struct {
+		name   string
+		change func(tab *TableOf[int32])
+		stale  bool
+	}{
+		{"none", func(*TableOf[int32]) {}, false},
+		{"MODIFY", func(tab *TableOf[int32]) { tab.Modify(9, 1) }, false},
+		{"a write through another field symbol", func(tab *TableOf[int32]) { *RefRow[int32](tab, 1, nil).W("") = 9 }, false},
+		{"APPEND", func(tab *TableOf[int32]) { tab.Append(4) }, true},
+		{"INSERT INDEX", func(tab *TableOf[int32]) { tab.insertAt(0, 0) }, true},
+		{"DELETE INDEX", func(tab *TableOf[int32]) { tab.Delete(3) }, true},
+		{"DELETE WHERE", func(tab *TableOf[int32]) { tab.removeRows([]int32{0}) }, true},
+		{"CLEAR", func(tab *TableOf[int32]) { tab.Clear() }, true},
+		{"a move into it", func(tab *TableOf[int32]) { MoveTableOf(tab, NewTableOf[int32](nil)) }, true},
+		{"a block", func(tab *TableOf[int32]) { tab.insertBlock([]int32{0}, byValue, false) }, true},
+		{"SORT", func(tab *TableOf[int32]) { Sort[int32](tab, func(r *int32) int32 { return -*r }, byValue) }, true},
+	} {
+		tab := NewTableOf[int32](nil)
+		for _, v := range []int32{1, 2, 3} {
+			tab.Append(v)
+		}
+		r := RefRow[int32](tab, 2, nil)
+		found := RefFound[int32](tab, tab.row(2), nil)
+		c.change(tab)
+		for _, use := range []func(){func() { r.R() }, func() { r.Bound() }, func() { found.D() }} {
+			if got := stale(use); got != c.stale {
+				t.Errorf("%s: stale %v, want %v", c.name, got, c.stale)
+			}
+		}
+		if c.stale {
+			var b bytes.Buffer
+			reportCell(&b, CellEnd{}, []CellData{{Name: "r", Type: Type{Kind: KindRef, Ref: &TypeI}, Value: r}})
+			if !strings.Contains(b.String(), errStalePointer.Error()) {
+				t.Errorf("%s: the report %s", c.name, b.String())
+			}
+		}
 	}
 }

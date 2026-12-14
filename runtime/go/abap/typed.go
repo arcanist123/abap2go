@@ -11,6 +11,7 @@ package abap
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -28,7 +29,36 @@ type TableOf[R any] struct {
 	copy    func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
 	collect collectIndex[R] // see collectIndex
 	loops   loopList        // the LOOPs over the table (typed_loop.go)
+	// changes counts the changes that move the rows or put them into new storage, for the check of the pointers into
+	// them in the cells (checkPointers)
+	changes uint32
 }
+
+// checkPointers is set by the runner of the cells (RunCell): a field symbol or a data reference into a table of rows
+// next to each other then checks, wherever it is used, that the table did not insert, delete, sort, clear or take
+// rows since it was taken (docs/spec/storage.md, "The rule"), so that a wrong proof of the compiler fails a cell
+// instead of reading a stale copy. Compiled programs elsewhere do not check.
+var checkPointers bool
+
+// errStalePointer is the defect checkPointers finds: a Go panic, not a runtime error of ABAP.
+var errStalePointer = errors.New("abap: a pointer into rows next to each other used after a change of its table")
+
+// rowsRow is the row of a pointer into a table of rows next to each other in the cells: in the table while the table
+// made no change that moves its rows.
+type rowsRow struct {
+	changes *uint32
+	at      uint32
+}
+
+func (r rowsRow) In() bool {
+	if *r.changes != r.at {
+		panic(errStalePointer)
+	}
+	return true
+}
+
+// moved counts a change of t that moves its rows or puts them into new storage.
+func (t *TableOf[R]) moved() { t.changes++ }
 
 // NewTableOf is an empty table of rows next to each other; copy makes a row that holds tables a copy that shares
 // none of them, nil for a row type that holds none.
@@ -52,6 +82,7 @@ func (t *TableOf[R]) At(i int) R { return t.rows[i-1] }
 func (t *TableOf[R]) Append(row R) {
 	t.collect.drop()
 	t.loops.inserted(int32(len(t.rows)))
+	t.moved()
 	t.rows = append(t.rows, t.copyRow(row))
 }
 
@@ -65,6 +96,7 @@ func (t *TableOf[R]) Insert(row R, unique bool, compare func(a, b *R) int) int32
 	}
 	t.collect.drop()
 	t.loops.inserted(int32(at))
+	t.moved()
 	t.rows = slices.Insert(t.rows, at, t.copyRow(row))
 	return 0
 }
@@ -118,6 +150,7 @@ func (t *TableOf[R]) Delete(n int32) (int32, error) {
 	}
 	t.collect.drop()
 	t.loops.removed(n - 1)
+	t.moved()
 	t.rows = slices.Delete(t.rows, int(n-1), int(n))
 	return 0, nil
 }
@@ -126,6 +159,7 @@ func (t *TableOf[R]) Delete(n int32) (int32, error) {
 func (t *TableOf[R]) Clear() {
 	t.loops.replaced()
 	t.collect.drop()
+	t.moved()
 	t.rows = nil
 }
 
@@ -133,6 +167,7 @@ func (t *TableOf[R]) Clear() {
 func (t *TableOf[R]) insertAt(i int32, row R) {
 	t.collect.drop()
 	t.loops.inserted(i)
+	t.moved()
 	t.rows = slices.Insert(t.rows, int(i), row)
 }
 
@@ -165,6 +200,7 @@ func MoveTableOf[R any](dst, src *TableOf[R]) {
 	}
 	dst.loops.replaced()
 	dst.collect.drop()
+	dst.moved()
 	dst.rows = append(dst.rows[:0:0], src.rows...)
 	if dst.copy != nil {
 		for k := range dst.rows {
@@ -259,6 +295,7 @@ func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique boo
 	if compare == nil {
 		for range rows {
 			t.loops.inserted(int32(len(t.rows)))
+			t.moved()
 		}
 		t.rows = append(t.rows, rows...)
 		return nil
@@ -279,6 +316,7 @@ func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique boo
 	for k := len(sorted) - 1; k >= 0; k-- {
 		at := t.lowerBound(&sorted[k], compare)
 		t.loops.inserted(int32(at))
+		t.moved()
 		t.rows = slices.Insert(t.rows, at, sorted[k])
 	}
 	return nil
@@ -436,11 +474,19 @@ func (r RefOf[T]) Pointee() RefOf[T] {
 func (t *TableOf[R]) refAt(i int32) RefOf[R] {
 	// a write through the reference may change the key of the row
 	t.collect.drop()
-	return RefOf[R]{P: &t.rows[i]}
+	return t.pointer(&t.rows[i])
 }
 
 func (t *TableOf[R]) refOf(p *R) RefOf[R] {
 	t.collect.drop()
+	return t.pointer(p)
+}
+
+// pointer is a reference to the row at p, which in the cells checks that t did not move its rows (checkPointers).
+func (t *TableOf[R]) pointer(p *R) RefOf[R] {
+	if checkPointers {
+		return RefOf[R]{P: p, Row: rowsRow{&t.changes, t.changes}}
+	}
 	return RefOf[R]{P: p}
 }
 
