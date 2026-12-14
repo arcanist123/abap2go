@@ -244,8 +244,9 @@ func main() {
 			{
 				key := &v_w
 				_ = key
+				calc2 := abap.AddI(v_x, int32(1))
 				abap.StatementConvert(false, func() {
-					session.Sy.Subrc = abap.ModifyWhere(v_t, func(v__where38 *s2) bool { return ((v__where38.F_k == v_c) && ((v__where38.F_n > abap.AddI(v_x, int32(1))) || abap.MustOperate(&session.Sy, abap.OpCP, abap.TypeC(2), v__where38.F_s.F_b, abap.TypeC(2), lit1))) }, func(r *s2) {
+					session.Sy.Subrc = abap.ModifyWhere(v_t, func(v__where38 *s2) bool { return ((v__where38.F_k == v_c) && ((v__where38.F_n > calc2) || abap.MustOperate(&session.Sy, abap.OpCP, abap.TypeC(2), v__where38.F_s.F_b, abap.TypeC(2), lit1))) }, func(r *s2) {
 						r.F_m = key.F_m
 					})
 				})
@@ -268,9 +269,9 @@ func main() {
 					})
 				})
 			}
-			ca2 := v_t.Lines()
+			ca3 := v_t.Lines()
 			{
-				rc, err := v_t.Delete(ca2)
+				rc, err := v_t.Delete(ca3)
 				if err != nil {
 					panic(err)
 				}

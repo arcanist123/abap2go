@@ -81,7 +81,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_targets TYPE SORTED TABLE OF ty_target WITH UNIQUE KEY name.
 
     "! What the emitting of one root keeps: the text literals by text and in the order of their first use; the
-    "! temporaries of the subfields, numbered in the order they are computed over the whole root; the loops around
+    "! temporaries of the subfields, numbered in the order they are computed over the whole root, and those of the
+    "! expressions taken ahead of a WHERE (taken), by their id in the expressions of the IR; the loops around
     "! the statement being emitted, innermost last, and the number of loop labels so far; the TRY blocks around it
     "! (escape_depth), the jumps that leave them and where these go; the processing block being emitted, which CHECK
     "! outside a loop leaves: its number, whether it is the last and whether a jump names its label.
@@ -89,6 +90,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES literals TYPE ty_literals.
       TYPES order TYPE ty_strings.
       TYPES temporaries TYPE ty_temporaries.
+      TYPES taken TYPE ty_temporaries.
       TYPES count TYPE i.
       TYPES loops TYPE ty_loops.
       TYPES labels TYPE i.
@@ -638,12 +640,20 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(call) TYPE string.
 
     "! The statements of list, each move between data objects of different types run by abap.StatementConvert, whose
-    "! exceptions end the program (the conversions of a table statement).
+    "! exceptions end the program (the conversions of a table statement), and each take by take_operand.
     CLASS-METHODS statement_conversions
       IMPORTING ir    TYPE zabap2g_ir=>ty_ir
                 list  TYPE i
       CHANGING  state TYPE ty_state
                 lines TYPE ty_strings.
+
+    "! The statement take: the subfield or the arithmetic expression computed into a temporary that the condition of
+    "! WHERE, emitted behind it, names. Its exceptions can be caught.
+    CLASS-METHODS take_operand
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
 
     "! The comparisons of the rows that the Go pointers a and b point at, rows of the table at row table of the tables,
     "! by the components items, each "path" or "path offset length" for a subfield of a flat character-like
@@ -3593,10 +3603,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD expr.
     DATA row TYPE zabap2g_ir=>ty_expression.
     DATA argument TYPE zabap2g_ir=>ty_expression.
+    DATA entry TYPE ty_temporary.
     DATA a TYPE string.
     DATA b TYPE string.
     DATA name TYPE string.
 
+    READ TABLE state-taken INTO entry WITH TABLE KEY source = id.
+    IF sy-subrc = 0.
+      go = entry-name.
+      RETURN.
+    ENDIF.
     READ TABLE ir-expressions INTO row INDEX id.
     CASE row-kind.
       WHEN `operand`.
@@ -4423,6 +4439,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD hoist_expr.
     DATA row TYPE zabap2g_ir=>ty_expression.
 
+    READ TABLE state-taken WITH TABLE KEY source = id TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      RETURN.
+    ENDIF.
     READ TABLE ir-expressions INTO row INDEX id.
     CASE row-kind.
       WHEN `operand` OR `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
@@ -5031,6 +5051,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA leaf TYPE zabap2g_ir=>ty_leaf.
     DATA body TYPE ty_strings.
     DATA prepare TYPE ty_strings.
+    DATA taken TYPE ty_strings.
     DATA converted TYPE ty_strings.
     DATA put TYPE ty_strings.
     DATA keys TYPE ty_strings.
@@ -5083,6 +5104,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     " the condition of WHERE: a function of the row, the variable that stands for it a pointer to a structured row
     IF statement-condition <> 0.
+      " its operands taken first, which it then names; their lines go behind the work area and the interval
+      IF statement-body <> 0.
+        statement_conversions( EXPORTING ir = ir list = statement-body CHANGING state = state lines = taken ).
+      ENDIF.
       READ TABLE ir-sources INTO where_row INDEX statement-label.
       name = go_name( where_row ).
       value = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
@@ -5186,9 +5211,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
         interval = `interval`.
       ENDIF.
-      CLEAR body.
-      statement_conversions( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
-      add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
+      add_lines( EXPORTING more = taken prefix = |\t| CHANGING lines = lines ).
     ENDIF.
     IF statement-kind = `modify` AND find( val = statement-options sub = ` where` ) >= 0.
       line = |\tabap.StatementConvert(false, func() \{|.
@@ -5379,6 +5402,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       IF row-kind = `data`.
         CONTINUE.
       ENDIF.
+      IF row-kind = `take`.
+        take_operand( EXPORTING ir = ir statement = row CHANGING state = state lines = lines ).
+        CONTINUE.
+      ENDIF.
       CLEAR one.
       statement( EXPORTING ir = ir statement = row CHANGING state = state lines = one ).
       READ TABLE ir-sources INTO variable INDEX row-variable.
@@ -5399,6 +5426,58 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = `})`.
       APPEND line TO lines.
     ENDWHILE.
+  ENDMETHOD.
+
+  METHOD take_operand.
+    DATA comparison TYPE zabap2g_ir=>ty_condition.
+    DATA entry TYPE ty_temporary.
+    DATA static TYPE abap_bool.
+    DATA rank TYPE i.
+    DATA value TYPE string.
+    DATA type TYPE string.
+    DATA line TYPE string.
+
+    IF statement-value <> 0.
+      hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      RETURN.
+    ENDIF.
+    READ TABLE ir-conditions INTO comparison INDEX statement-condition.
+    IF comparison-kind <> `between_calc`.
+      comparison-high = 0.
+    ENDIF.
+    hoist_expr( EXPORTING ir = ir id = statement-expression CHANGING state = state lines = lines ).
+    rank = comparison_rank( ir = ir left = comparison-left right = comparison-right high = comparison-high ).
+    IF rank <> 0.
+      value = static_comparand( EXPORTING ir = ir id = statement-expression rank = rank CHANGING state = state ).
+    ELSE.
+      " an operand has its type at run time only, but the calculation type is known: the length does not count
+      rank = 1.
+      calculation_rank( EXPORTING ir = ir id = comparison-left CHANGING rank = rank static = static ).
+      calculation_rank( EXPORTING ir = ir id = comparison-right CHANGING rank = rank static = static ).
+      IF comparison-high <> 0.
+        calculation_rank( EXPORTING ir = ir id = comparison-high CHANGING rank = rank static = static ).
+      ENDIF.
+      CASE rank.
+        WHEN 1.
+          type = `CalcI`.
+        WHEN 2.
+          type = `CalcInt8`.
+        WHEN 3.
+          type = `CalcP`.
+        WHEN 4.
+          type = `CalcF`.
+        WHEN OTHERS.
+          type = `CalcDecfloat34`.
+      ENDCASE.
+      value = expr( EXPORTING ir = ir id = statement-expression CHANGING state = state ).
+      value = |abap.MustTake({ value }, abap.{ type })|.
+    ENDIF.
+    state-count = state-count + 1.
+    entry-source = statement-expression.
+    entry-name = |calc{ state-count }|.
+    INSERT entry INTO TABLE state-taken.
+    line = |{ entry-name } := { value }|.
+    APPEND line TO lines.
   ENDMETHOD.
 
   METHOD sort_table.
@@ -6503,6 +6582,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD static_comparand.
+    DATA entry TYPE ty_temporary.
+
+    READ TABLE state-taken INTO entry WITH TABLE KEY source = id.
+    IF sy-subrc = 0.
+      go = entry-name.
+      RETURN.
+    ENDIF.
     IF rank = 3.
       go = p_calculation( EXPORTING ir = ir id = id CHANGING state = state ).
       go = |abap.ComparandP({ go })|.

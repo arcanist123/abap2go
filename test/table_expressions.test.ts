@@ -689,6 +689,132 @@ ENDTRY.
 `).join("") + "s = s && `end`.\nout->write( s ).", statements.map(([, caught]) => `${caught}723 `).join("") + "end\n");
 });
 
+test("in a WHERE: a calculation and a subfield computed once, with the values from before the first row", () => {
+  outputs(`FIELD-SYMBOLS <w> TYPE ty_row.
+DATA p TYPE p LENGTH 4 DECIMALS 2 VALUE '0.33'.
+DATA str TYPE string VALUE \`12\`.
+DATA c1 TYPE c LENGTH 1 VALUE '2'.
+x = 2.
+LOOP AT l INTO w-n WHERE table_line < x + 1.
+  x = 9.
+  s = s && |{ w-n }|.
+ENDLOOP.
+x = 2.
+e = l.
+DELETE e WHERE table_line = p * 3 + '0.01'.
+s = s && | { lines( e ) }|.
+e = l.
+DELETE e WHERE table_line BETWEEN x AND sqrt( 9 ).
+s = s && | { lines( e ) }|.
+e = l.
+DELETE e WHERE table_line = str+1(1).
+s = s && | { lines( e ) }{ e[ 2 ] }|.
+e = l.
+DELETE e WHERE table_line = str+1(1) + 1 OR table_line = str+0(1) * 1.
+s = s && | { lines( e ) }{ e[ 1 ] }|.
+e = l.
+DELETE e WHERE table_line BETWEEN c1 AND str+1(1) + 1.
+s = s && | { lines( e ) }{ e[ 1 ] }|.
+LOOP AT l INTO x WHERE table_line = str+1(1) OR table_line = l[ 1 ] - l[ 3 ].
+  str = \`99\`.
+  s = s && | { x }|.
+ENDLOOP.
+s = s && \` \`.
+LOOP AT t INTO w WHERE k = t[ 2 ]-k+0(1) OR k+0(1) = h[ n = 3 ]-k+0(1).
+  s = s && w-k.
+ENDLOOP.
+w-k = 'a'. w-n = 4. APPEND w TO t.
+w-k = 'zzz'.
+READ TABLE t INDEX 1 ASSIGNING <w>.
+MODIFY t FROM w TRANSPORTING k WHERE k = <w>-k+0(1).
+s = s && | { t[ 1 ]-k }{ t[ 2 ]-k }{ t[ 4 ]-k }|.
+out->write( s ).`, "12 2 1 21 12 11 1 2 bc zzzbzzz\n");
+});
+
+test("in a WHERE: what a calculation and a subfield raise, also where no row is compared, and in which order", () => {
+  const conditions: [string, string][] = [
+    ["table_line = 1 / z", "zero"],
+    ["table_line = 99 AND table_line = 1 / z", "zero"],
+    ["table_line BETWEEN 1 AND 1 / z", "zero"],
+    ["table_line = c1 + 1", "number"],
+    ["table_line = 1 + str+0(1)", "number"],
+    ["table_line = l[ 1 ] * 2000000000", "overflow"],
+    // a data object next to a calculation is converted for a row only
+    ["table_line BETWEEN c1 AND 1 + 1", "none"],
+    ["table_line BETWEEN 1 + 1 AND c1", "none"],
+    // the subfields of data objects first
+    ["table_line = str+o5(1)", "range"],
+    ["table_line = 1 / z OR table_line = str+o5(1)", "range"],
+    ["table_line = l[ 9 ] OR table_line = str+o5(1)", "range"],
+    ["table_line = t[ 9 ]-k+0(1) OR table_line = str+o5(1)", "range"],
+    ["table_line = t[ 9 ]-n OR table_line = str+o5(1) + 1", "range"],
+    // then from left to right, the subfields of table expressions among them
+    ["table_line = 1 / z OR table_line = t[ 1 ]-k+o5(1)", "zero"],
+    ["table_line = 1 / z OR table_line = t[ 9 ]-k+0(1)", "zero"],
+    ["table_line = t[ 1 ]-k+o5(1) OR table_line = 1 / z", "range"],
+    // the table expressions of a calculation before it
+    ["table_line = l[ 9 ] + 1 / z", "row"],
+    ["table_line = 1 / z + l[ 9 ]", "row"],
+  ];
+  const statements: [string, string][] = [
+    ...conditions.map(([condition, caught]): [string, string] => [`DELETE e WHERE ${condition}.`, caught]),
+    ...conditions.map(([condition, caught]): [string, string] => [`LOOP AT e INTO x WHERE ${condition}. ENDLOOP.`, caught]),
+    ["MODIFY e FROM 7 TRANSPORTING table_line WHERE table_line = 1 / z.", "zero"],
+    ["MODIFY e FROM l[ 9 ] TRANSPORTING table_line WHERE table_line = str+o5(1).", "row"],
+    ["DELETE e FROM 1 / z WHERE table_line = str+o5(1).", "zero"],
+    ["DELETE l WHERE table_line = 1 / z.", "zero"],
+  ];
+  outputs(`DATA z TYPE i.
+DATA o5 TYPE i VALUE 5.
+DATA c1 TYPE c LENGTH 1 VALUE 'x'.
+DATA str TYPE string VALUE \`ab\`.
+` + statements.map(([statement]) => `TRY.
+    ${statement}
+    s = s && \`none \`.
+  CATCH cx_sy_itab_line_not_found.
+    s = s && \`row \`.
+  CATCH cx_sy_zerodivide.
+    s = s && \`zero \`.
+  CATCH cx_sy_range_out_of_bounds.
+    s = s && \`range \`.
+  CATCH cx_sy_conversion_no_number.
+    s = s && \`number \`.
+  CATCH cx_sy_arithmetic_overflow.
+    s = s && \`overflow \`.
+ENDTRY.
+`).join("") + "s = s && |{ lines( l ) }|.\nout->write( s ).", statements.map(([, caught]) => `${caught} `).join("") + "3\n");
+});
+
+test("in a WHERE: structures and their characters as operands", () => {
+  outputs(`TYPES: BEGIN OF ty_text, a TYPE c LENGTH 1, b TYPE c LENGTH 2, END OF ty_text.
+DATA u TYPE STANDARD TABLE OF ty_text WITH EMPTY KEY.
+DATA v TYPE ty_text.
+TYPES BEGIN OF ty_group.
+INCLUDE TYPE ty_text AS text.
+TYPES n TYPE i.
+TYPES END OF ty_group.
+DATA g TYPE ty_group.
+v-a = 'b'. APPEND v TO u.
+v-a = 'a'. v-b = 'bc'. APPEND v TO u.
+LOOP AT t INTO w WHERE k = u[ 1 ].
+  s = s && w-k.
+ENDLOOP.
+LOOP AT t INTO w WHERE k = v+0(1).
+  s = s && w-k.
+ENDLOOP.
+DELETE t WHERE k = u[ 1 ].
+s = s && |{ lines( t ) }|.
+DELETE t WHERE k = v+0(1).
+s = s && |{ lines( t ) }|.
+g-a = 'c'.
+LOOP AT t INTO w WHERE k = g-text.
+  s = s && w-k.
+ENDLOOP.
+DELETE t WHERE k = g-text.
+s = s && |{ lines( t ) }|.
+out->write( s ).`, "ba21c0\n");
+});
+
 test("IS BOUND in the WHERE of LOOP and DELETE", () => {
   outputs(`TYPES: BEGIN OF ty_ref, d TYPE REF TO i, END OF ty_ref.
 DATA q TYPE STANDARD TABLE OF ty_ref WITH EMPTY KEY.
@@ -710,7 +836,6 @@ test("what is not compiled yet is refused, also next to a read", () => {
   for (const [code, finding] of [
     ["l = VALUE #( ( 1 ) ( 2 ) ).", /only VALUE of a table expression is compiled yet/],
     ["w = VALUE #( k = 'a' ).", /only VALUE of a table expression is compiled yet/],
-    ["DELETE t WHERE k = t[ 1 ]-k+0(1).", /a subfield or a group as an operand of WHERE is not compiled yet/],
   ] as [string, RegExp][]) {
     const result = run("clas", classrun(TYPES + code));
     assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);

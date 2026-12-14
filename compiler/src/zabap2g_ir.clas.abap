@@ -213,8 +213,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   operands of WITH TABLE KEY into the key row, first and in an empty table too, its exceptions ending the
     "!   program; an arithmetic line number is a calculation of type i. A condition of WHERE is condition, label the
     "!   variable of the row type that stands for the row it is applied to; the list body then moves the operands of
-    "!   the condition that could change or raise an exception into the variables it names, once, after the work area
-    "!   and the interval are evaluated, in an empty table too.
+    "!   the condition that could change or raise an exception into the variables it names, or takes them, once, after
+    "!   the work area and the interval are evaluated, in an empty table too.
+    "! - take: an operand of the condition of WHERE computed ahead of the first row, which the condition then names by
+    "!   its temporary: the subfield value, or the expression, an operand of the comparison condition (compare_calc or
+    "!   between_calc) in whose calculation type it is calculated.
     "! - loop: LOOP AT variable (docs/spec/table_statements.md, "LOOP AT") with the list body, INTO target or with
     "!   target 0 TRANSPORTING NO FIELDS; with the option assigning, ASSIGNING target, a field symbol. Where target has another type than the row, value is a variable of the row
     "!   type that takes the row, and the list expression moves it into target, its exceptions ending the program.
@@ -223,7 +226,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   condition, label the variable of the row type that stands for the row it is applied to. The list otherwise
     "!   runs as the loop starts: it converts FROM and STEP of another type than i into variables of type i, its
     "!   exceptions ending the program, then moves the operands of the condition that are not the row's into the
-    "!   variables the condition names.
+    "!   variables the condition names, or takes them.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
     "!   dropped.
     "! - raise: RAISE EXCEPTION TYPE of the exception class at row class of the classes: a new instance, its

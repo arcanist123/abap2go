@@ -610,11 +610,11 @@ and the ABAP compiler.
    an exception are taken into variables once before the first row, as `LOOP AT` takes them, so also in an empty table;
    before, a field symbol pointing into the table was read again for each row `MODIFY` had changed. `IS BOUND` in the
    `WHERE` of `LOOP AT` is compiled with it.
-   Left, refused until then but for the last:
+   Arithmetic expressions and subfields, of table expressions too, as operands of `WHERE` in `LOOP AT`, `MODIFY` and
+   `DELETE` computed once before the first row (2026-12-14), so `WHERE n = 1 / 0` raises on an empty table too
+   ([spec/table_statements.md](spec/table_statements.md), "The WHERE condition").
+   Left, refused until then:
    - [ ] `line_index( )` as an operand of a string template, of a chain or not
-   - [ ] a subfield of a table expression as an operand of `WHERE`, in `LOOP AT`, `MODIFY` and `DELETE`
-   - [ ] an arithmetic operand of `WHERE` calculated once before the first row, in `LOOP AT`, `MODIFY` and `DELETE`: its
-     operands are, but the calculation runs for each row, so `WHERE n = 1 / 0` raises nothing on an empty table
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step
 8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,

@@ -501,7 +501,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The condition id of WHERE, whose operands that do not depend on the row (the variable row) each take
     "! a new variable of its type, declared in list, moved into it by a move in the list moves (created where it is
     "! 0) and named by the condition from then on. MODIFY and DELETE keep the operands that do not change while they
-    "! run (operand_origin). False with a finding at the statement for an operand that is not compiled.
+    "! run (operand_origin). A subfield and an arithmetic expression keep their place in the condition: a statement
+    "! take in moves computes them once. The order is that of docs/spec/table_statements.md, "The WHERE condition": the
+    "! subfields of data objects first, then everything else from left to right.
     CLASS-METHODS freeze_condition
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -509,32 +511,45 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 row       TYPE i
                 list      TYPE i
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-                moves     TYPE i
-      RETURNING VALUE(ok) TYPE abap_bool.
+                moves     TYPE i.
 
-    "! freeze_condition for the operands of an arithmetic expression.
-    CLASS-METHODS freeze_expression
+    "! One pass of freeze_condition over the condition id: subfields, the subfields of data objects; values, the other
+    "! operands.
+    CLASS-METHODS freeze_operands
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 id        TYPE i
                 row       TYPE i
                 list      TYPE i
+                pass      TYPE string
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
-                context   TYPE ty_context
-                moves     TYPE i
-      RETURNING VALUE(ok) TYPE abap_bool.
+                moves     TYPE i.
 
-    "! freeze_condition for one operand: the operand itself where it is a literal or depends on the row, otherwise
-    "! the new variable; 0 with a finding for one that is not compiled.
+    "! freeze_operands for the arithmetic expression id, an operand of the comparison condition, or 0 for a part of one:
+    "! an operand that does not depend on the row is taken as a whole, behind the operands in it that could raise an
+    "! exception on their own (the pass once).
+    CLASS-METHODS freeze_expression
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                id        TYPE i
+                condition TYPE i
+                row       TYPE i
+                list      TYPE i
+                pass      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                moves     TYPE i.
+
+    "! freeze_operands for one operand: the operand itself where it is a literal, a subfield, depends on the row or is
+    "! not of this pass, otherwise the new variable. In the pass once the value is used right behind, so that only a
+    "! table expression and a computed operand take a variable.
     CLASS-METHODS freeze_source
       IMPORTING dump          TYPE zabap2g_dump=>ty_dump
                 statement     TYPE i
                 id            TYPE i
                 row           TYPE i
                 list          TYPE i
+                pass          TYPE string
       CHANGING  ir            TYPE zabap2g_ir=>ty_ir
-                context       TYPE ty_context
                 moves         TYPE i
       RETURNING VALUE(new_id) TYPE i.
 
@@ -9153,12 +9168,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
       conversions = statement-otherwise.
-      IF freeze_condition( EXPORTING dump = dump statement = loop_node id = statement-condition
-                                     row = statement-label list = list
-                           CHANGING ir = ir context = context moves = conversions ) = abap_false.
-        blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
-        RETURN.
-      ENDIF.
+      freeze_condition( EXPORTING dump = dump statement = loop_node id = statement-condition row = statement-label
+                                  list = list
+                        CHANGING ir = ir moves = conversions ).
       statement-otherwise = conversions.
     ENDIF.
     APPEND table_source-table TO context-looped.
@@ -9169,92 +9181,95 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD freeze_condition.
+    freeze_operands( EXPORTING dump = dump statement = statement id = id row = row list = list pass = `subfields`
+                     CHANGING ir = ir moves = moves ).
+    freeze_operands( EXPORTING dump = dump statement = statement id = id row = row list = list pass = `values`
+                     CHANGING ir = ir moves = moves ).
+  ENDMETHOD.
+
+  METHOD freeze_operands.
     DATA condition_row TYPE zabap2g_ir=>ty_condition.
 
-    ok = abap_true.
     IF id = 0.
       RETURN.
     ENDIF.
     READ TABLE ir-conditions INTO condition_row INDEX id.
     CASE condition_row-kind.
       WHEN `not`.
-        ok = freeze_condition( EXPORTING dump = dump statement = statement id = condition_row-left row = row
-                                         list = list
-                               CHANGING ir = ir context = context moves = moves ).
-        RETURN.
+        freeze_operands( EXPORTING dump = dump statement = statement id = condition_row-left row = row list = list
+                                   pass = pass
+                         CHANGING ir = ir moves = moves ).
       WHEN `and` OR `or` OR `equiv`.
-        ok = freeze_condition( EXPORTING dump = dump statement = statement id = condition_row-left row = row
-                                         list = list
-                               CHANGING ir = ir context = context moves = moves ).
-        IF ok = abap_true.
-          ok = freeze_condition( EXPORTING dump = dump statement = statement id = condition_row-right row = row
-                                           list = list
-                                 CHANGING ir = ir context = context moves = moves ).
-        ENDIF.
-        RETURN.
+        freeze_operands( EXPORTING dump = dump statement = statement id = condition_row-left row = row list = list
+                                   pass = pass
+                         CHANGING ir = ir moves = moves ).
+        freeze_operands( EXPORTING dump = dump statement = statement id = condition_row-right row = row list = list
+                                   pass = pass
+                         CHANGING ir = ir moves = moves ).
       WHEN `compare_calc` OR `between_calc`.
-        ok = freeze_expression( EXPORTING dump = dump statement = statement id = condition_row-left row = row
-                                          list = list
-                                CHANGING ir = ir context = context moves = moves ).
-        IF ok = abap_true.
-          ok = freeze_expression( EXPORTING dump = dump statement = statement id = condition_row-right row = row
-                                            list = list
-                                  CHANGING ir = ir context = context moves = moves ).
+        freeze_expression( EXPORTING dump = dump statement = statement id = condition_row-left condition = id
+                                     row = row list = list pass = pass
+                           CHANGING ir = ir moves = moves ).
+        freeze_expression( EXPORTING dump = dump statement = statement id = condition_row-right condition = id
+                                     row = row list = list pass = pass
+                           CHANGING ir = ir moves = moves ).
+        IF condition_row-kind = `between_calc`.
+          freeze_expression( EXPORTING dump = dump statement = statement id = condition_row-high condition = id
+                                       row = row list = list pass = pass
+                             CHANGING ir = ir moves = moves ).
         ENDIF.
-        IF ok = abap_true AND condition_row-kind = `between_calc`.
-          ok = freeze_expression( EXPORTING dump = dump statement = statement id = condition_row-high row = row
-                                            list = list
-                                  CHANGING ir = ir context = context moves = moves ).
-        ENDIF.
-        RETURN.
-      WHEN `initial` OR `predicate` OR `bound` OR `assigned`.
-        condition_row-left = freeze_source( EXPORTING dump = dump statement = statement id = condition_row-left
-                                                      row = row list = list
-                                            CHANGING ir = ir context = context moves = moves ).
       WHEN OTHERS.
         condition_row-left = freeze_source( EXPORTING dump = dump statement = statement id = condition_row-left
-                                                      row = row list = list
-                                            CHANGING ir = ir context = context moves = moves ).
-        IF condition_row-left <> 0.
+                                                      row = row list = list pass = pass
+                                            CHANGING ir = ir moves = moves ).
+        IF condition_row-kind <> `initial` AND condition_row-kind <> `predicate` AND condition_row-kind <> `bound`
+            AND condition_row-kind <> `assigned`.
           condition_row-right = freeze_source( EXPORTING dump = dump statement = statement id = condition_row-right
-                                                         row = row list = list
-                                               CHANGING ir = ir context = context moves = moves ).
+                                                         row = row list = list pass = pass
+                                               CHANGING ir = ir moves = moves ).
         ENDIF.
+        MODIFY ir-conditions FROM condition_row INDEX id.
     ENDCASE.
-    IF condition_row-left = 0 OR ( condition_row-kind <> `initial` AND condition_row-kind <> `predicate`
-        AND condition_row-kind <> `bound` AND condition_row-kind <> `assigned` AND condition_row-right = 0 ).
-      ok = abap_false.
-      RETURN.
-    ENDIF.
-    MODIFY ir-conditions FROM condition_row INDEX id.
   ENDMETHOD.
 
   METHOD freeze_expression.
     DATA expression_row TYPE zabap2g_ir=>ty_expression.
+    DATA taking TYPE zabap2g_ir=>ty_statement.
+    DATA inner TYPE string.
+    DATA taken TYPE abap_bool.
 
-    ok = abap_true.
     IF id = 0.
       RETURN.
     ENDIF.
     READ TABLE ir-expressions INTO expression_row INDEX id.
+    inner = pass.
+    " a data object next to a calculation is converted for each row it is compared with, so it is not taken as a whole
+    IF pass = `values` AND condition <> 0 AND expression_row-kind <> `operand`
+        AND expression_dependent( ir = ir id = id row = row ) = abap_false.
+      taken = abap_true.
+      inner = `once`.
+    ENDIF.
     IF expression_row-source <> 0.
       expression_row-source = freeze_source( EXPORTING dump = dump statement = statement id = expression_row-source
-                                                       row = row list = list
-                                             CHANGING ir = ir context = context moves = moves ).
-      IF expression_row-source = 0.
-        ok = abap_false.
-        RETURN.
-      ENDIF.
+                                                       row = row list = list pass = inner
+                                             CHANGING ir = ir moves = moves ).
       MODIFY ir-expressions FROM expression_row INDEX id.
-      RETURN.
+    ELSE.
+      freeze_expression( EXPORTING dump = dump statement = statement id = expression_row-left condition = 0
+                                   row = row list = list pass = inner
+                         CHANGING ir = ir moves = moves ).
+      freeze_expression( EXPORTING dump = dump statement = statement id = expression_row-right condition = 0
+                                   row = row list = list pass = inner
+                         CHANGING ir = ir moves = moves ).
     ENDIF.
-    ok = freeze_expression( EXPORTING dump = dump statement = statement id = expression_row-left row = row
-                                      list = list
-                            CHANGING ir = ir context = context moves = moves ).
-    IF ok = abap_true.
-      ok = freeze_expression( EXPORTING dump = dump statement = statement id = expression_row-right row = row
-                                        list = list
-                              CHANGING ir = ir context = context moves = moves ).
+    IF taken = abap_true.
+      IF moves = 0.
+        moves = zabap2g_ir=>new_list( CHANGING ir = ir ).
+      ENDIF.
+      taking-kind = `take`.
+      taking-expression = id.
+      taking-condition = condition.
+      zabap2g_ir=>append_statement( EXPORTING list = moves statement = taking CHANGING ir = ir ).
     ENDIF.
   ENDMETHOD.
 
@@ -9294,8 +9309,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA frozen TYPE zabap2g_ir=>ty_source.
     DATA declaration TYPE zabap2g_ir=>ty_statement.
     DATA taking TYPE zabap2g_ir=>ty_statement.
-    DATA text TYPE string.
-    DATA message TYPE string.
     DATA count TYPE i.
 
     new_id = id.
@@ -9306,25 +9319,31 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value-kind = `literal` OR row_dependent( ir = ir id = id row = row ) = abap_true.
       RETURN.
     ENDIF.
-    READ TABLE dump-nodes INTO statement_row INDEX statement.
-    IF statement_row-kind <> `Loop`.
-      origin = operand_origin( ir = ir id = id ).
-      IF origin = `fixed`.
+    origin = operand_origin( ir = ir id = id ).
+    IF value-kind = `substring`.
+      " a subfield of a table expression takes its turn among the other operands
+      IF ( pass = `subfields` AND origin = `searched` ) OR ( pass <> `subfields` AND origin <> `searched` ).
         RETURN.
       ENDIF.
+      IF moves = 0.
+        moves = zabap2g_ir=>new_list( CHANGING ir = ir ).
+      ENDIF.
+      taking-kind = `take`.
+      taking-value = id.
+      zabap2g_ir=>append_statement( EXPORTING list = moves statement = taking CHANGING ir = ir ).
+      RETURN.
     ENDIF.
-    IF value-kind = `substring` OR value-kind = `group` OR value-kind = `structure_text`.
-      IF origin = `pointed`.
-        RETURN.
-      ENDIF.
-      new_id = 0.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
-      message = |{ text }: a subfield or a group as an operand of WHERE is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    IF pass = `subfields`.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO statement_row INDEX statement.
+    IF origin = `fixed` AND ( pass = `once` OR statement_row-kind <> `Loop` ).
+      RETURN.
+    ENDIF.
+    IF origin = `pointed` AND pass = `once`.
       RETURN.
     ENDIF.
     " a variable of its type, which takes its value before the first row
-    CLEAR frozen.
     frozen-kind = `variable`.
     frozen-type = value-type.
     frozen-length = value-length.
@@ -10583,11 +10602,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
       conversions = statement-body.
-      IF freeze_condition( EXPORTING dump = dump statement = node id = statement-condition row = statement-label
-                                     list = list
-                           CHANGING ir = ir context = context moves = conversions ) = abap_false.
-        RETURN.
-      ENDIF.
+      freeze_condition( EXPORTING dump = dump statement = node id = statement-condition row = statement-label
+                                  list = list
+                        CHANGING ir = ir moves = conversions ).
       statement-body = conversions.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -10938,11 +10955,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
           RETURN.
         ENDIF.
         conversions = statement-body.
-        IF freeze_condition( EXPORTING dump = dump statement = node id = statement-condition row = statement-label
-                                       list = list
-                             CHANGING ir = ir context = context moves = conversions ) = abap_false.
-          RETURN.
-        ENDIF.
+        freeze_condition( EXPORTING dump = dump statement = node id = statement-condition row = statement-label
+                                    list = list
+                          CHANGING ir = ir moves = conversions ).
         statement-body = conversions.
       ENDIF.
     ENDIF.
