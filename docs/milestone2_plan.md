@@ -20,7 +20,7 @@ file has to be read whole to find one statement:
 | [spec/tables.md](spec/tables.md) | the table types: kinds, primary keys (empty, default, explicit, `table_line`), the order of the rows and the index, moves, `CLEAR`, `FREE`, `lines( )`, `DESCRIBE TABLE`, `sy-tabix` and `sy-tfill`; the bootstrap rules move into the sections below | 4 |
 | `spec/table_statements.md` (new) | `APPEND`, `INSERT`, `COLLECT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP AT` (without control levels), `SORT`, a section each with its result forms | 4 |
 | `spec/references.md` (new) | field symbols and data references: `ASSIGN`, `ASSIGNING`, `REFERENCE INTO`, `REF #( )`, `->*`, `->comp`, `UNASSIGN`, `CLEAR`, what they point at after the table changes | 5 |
-| `spec/table_expressions.md` (new) | `itab[ … ]` as operand and target, chained, `OPTIONAL`, `DEFAULT`, `CX_SY_ITAB_LINE_NOT_FOUND`; `line_exists( )` and `line_index( )` | 6 |
+| `spec/table_expressions.md` (new) | `itab[ … ]` as operand and target, chained, `OPTIONAL`, `DEFAULT`, `CX_SY_ITAB_LINE_NOT_FOUND`; `line_exists( )` and `line_index( )` of a chain | 6 |
 | `spec/secondary_keys.md` (new) | secondary keys: declaration, uniqueness, `USING KEY` in every statement and expression, when the indexes are updated, `sy-tabix` by a secondary key | 7 |
 | `spec/grouping.md` (new) | `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`, `LOOP AT GROUP`, and `FOR GROUPS` / `IN GROUP` | 8, 9 |
 | `spec/constructors.md` (new) | `VALUE`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND` and `SWITCH` on structures and tables | 9 |
@@ -146,7 +146,7 @@ to files by subject:
 | 3 | `structure.tsv` (nested and deep structures, `CLEAR`, `FREE`, `IS INITIAL`), `structure_move.tsv` (fragment views, a flat structure and an elementary field), `structure_operand.tsv` (a flat character-like structure as operand), `move_corresponding.tsv`, `structure_comparison.tsv` |
 | 4 | `itab_types.tsv` (kinds and primary keys, moves between kinds and keys, comparisons of tables, `DESCRIBE TABLE`), `itab_insert.tsv` (`APPEND`, `INSERT`), `itab_collect.tsv`, `itab_read.tsv`, `itab_change.tsv` (`MODIFY`, `DELETE`), `itab_loop.tsv`, `itab_sort.tsv`, `itab_functions.tsv` (`lines( )`, `line_exists( )`, `line_index( )`) |
 | 5 | `reference.tsv` (field symbols and references, what they point at after the table changes) |
-| 6 | `table_expression.tsv` |
+| 6 | `itab_expression.tsv` |
 | 7 | `secondary_key.tsv` |
 | 8 | `control_level.tsv`, `group_by.tsv` |
 | 9 | `value_constructor.tsv`, `corresponding.tsv`, `for_reduce.tsv`, `filter.tsv`, `cond_switch_struct.tsv` |

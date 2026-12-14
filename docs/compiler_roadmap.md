@@ -580,7 +580,13 @@ and the ABAP compiler.
    Left by step 3 for this step:
    - [x] reference components of structures, dictionary structures included, with their equivalents in `TYPES`
      (2026-12-13, `test/ddic_structure.test.ts`)
-6. [ ] **Table expressions**: `itab[ … ]` as operand and target, chained, with `OPTIONAL` and `DEFAULT`
+6. [ ] **Table expressions**: `itab[ … ]` as operand and target, chained, with `OPTIONAL` and `DEFAULT`.
+   Specified (2026-12-14, [spec/table_expressions.md](spec/table_expressions.md)): 285 cells in `itab_expression.tsv`
+   (the row by a line number, a free key, `KEY primary_key` and `TABLE KEY primary_key`, reads and writes of rows,
+   components and subfields, chains, `ASSIGN`, `VALUE` and `REF` with `OPTIONAL` and `DEFAULT`), run on the generic
+   path (`runtime/go/abap/table_expression.go`): all 251 that are no syntax error pass. Two of them, `REF #( itab[ … ]
+   DEFAULT dref )`, need a fix in abaplint before they can compile, which does not parse `DEFAULT` there
+   ([arcanist123/abaplint#127](https://github.com/arcanist123/abaplint/issues/127)). Compiling them comes next.
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step
 8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,

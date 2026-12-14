@@ -1,0 +1,6 @@
+CLASS cx_sy_itab_line_not_found DEFINITION PUBLIC INHERITING FROM cx_sy_itab_error CREATE PUBLIC.
+  PUBLIC SECTION.
+ENDCLASS.
+
+CLASS cx_sy_itab_line_not_found IMPLEMENTATION.
+ENDCLASS.
