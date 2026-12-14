@@ -498,10 +498,10 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! The condition id of a LOOP's WHERE, whose operands that do not depend on the row (the variable row) each take
+    "! The condition id of WHERE, whose operands that do not depend on the row (the variable row) each take
     "! a new variable of its type, declared in list, moved into it by a move in the list moves (created where it is
-    "! 0) and named by the condition from then on. False with a finding at the statement for an operand that is not
-    "! compiled.
+    "! 0) and named by the condition from then on. MODIFY and DELETE keep the operands that do not change while they
+    "! run (operand_origin). False with a finding at the statement for an operand that is not compiled.
     CLASS-METHODS freeze_condition
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -537,6 +537,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context       TYPE ty_context
                 moves         TYPE i
       RETURNING VALUE(new_id) TYPE i.
+
+    "! Where the operand id of WHERE has its value from: fixed, a literal, a system field or a variable of its own, or
+    "! a part of one, which MODIFY and DELETE do not change; pointed, what a field symbol, a reference or a parameter
+    "! passed by reference names, which may be a row they change; searched, the row of a table expression; computed,
+    "! anything else.
+    CLASS-METHODS operand_origin
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                id            TYPE i
+      RETURNING VALUE(origin) TYPE string.
 
     "! Whether the source id is the variable row or is built from it: a component, a subfield, a function, a call or
     "! a calculation of it, at any depth.
@@ -9198,7 +9207,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                   CHANGING ir = ir context = context moves = moves ).
         ENDIF.
         RETURN.
-      WHEN `initial` OR `predicate`.
+      WHEN `initial` OR `predicate` OR `bound` OR `assigned`.
         condition_row-left = freeze_source( EXPORTING dump = dump statement = statement id = condition_row-left
                                                       row = row list = list
                                             CHANGING ir = ir context = context moves = moves ).
@@ -9213,7 +9222,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
     ENDCASE.
     IF condition_row-left = 0 OR ( condition_row-kind <> `initial` AND condition_row-kind <> `predicate`
-        AND condition_row-right = 0 ).
+        AND condition_row-kind <> `bound` AND condition_row-kind <> `assigned` AND condition_row-right = 0 ).
       ok = abap_false.
       RETURN.
     ENDIF.
@@ -9249,7 +9258,38 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD operand_origin.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA next TYPE i.
+
+    origin = `fixed`.
+    next = id.
+    WHILE next <> 0.
+      READ TABLE ir-sources INTO value INDEX next.
+      CASE value-kind.
+        WHEN `literal` OR `system_field`.
+          RETURN.
+        WHEN `variable`.
+          IF value-target <> 0 OR find( val = value-name sub = `%line` ) >= 0
+              OR find( val = value-name sub = `%value` ) >= 0.
+            origin = `searched`.
+          ELSEIF value-reference = abap_true OR find( val = value-name sub = `<` ) >= 0
+              OR find( val = value-name sub = `->` ) >= 0.
+            origin = `pointed`.
+          ENDIF.
+          RETURN.
+        WHEN `component` OR `substring` OR `group` OR `structure_text`.
+          next = value-base.
+        WHEN OTHERS.
+          origin = `computed`.
+          RETURN.
+      ENDCASE.
+    ENDWHILE.
+  ENDMETHOD.
+
   METHOD freeze_source.
+    DATA statement_row TYPE zabap2g_dump=>ty_node.
+    DATA origin TYPE string.
     DATA value TYPE zabap2g_ir=>ty_source.
     DATA frozen TYPE zabap2g_ir=>ty_source.
     DATA declaration TYPE zabap2g_ir=>ty_statement.
@@ -9266,14 +9306,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value-kind = `literal` OR row_dependent( ir = ir id = id row = row ) = abap_true.
       RETURN.
     ENDIF.
+    READ TABLE dump-nodes INTO statement_row INDEX statement.
+    IF statement_row-kind <> `Loop`.
+      origin = operand_origin( ir = ir id = id ).
+      IF origin = `fixed`.
+        RETURN.
+      ENDIF.
+    ENDIF.
     IF value-kind = `substring` OR value-kind = `group` OR value-kind = `structure_text`.
+      IF origin = `pointed`.
+        RETURN.
+      ENDIF.
       new_id = 0.
       text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
       message = |{ text }: a subfield or a group as an operand of WHERE is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
-    " a variable of its type, which takes its value before the loop
+    " a variable of its type, which takes its value before the first row
     CLEAR frozen.
     frozen-kind = `variable`.
     frozen-type = value-type.
@@ -9932,7 +9982,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA table TYPE zabap2g_ir=>ty_table.
     DATA read TYPE zabap2g_ir=>ty_statement.
     DATA declaration TYPE zabap2g_ir=>ty_statement.
-    DATA row TYPE zabap2g_dump=>ty_node.
     DATA line TYPE zabap2g_ir=>ty_source.
     DATA operand TYPE zabap2g_ir=>ty_source.
     DATA what TYPE string.
@@ -9949,13 +9998,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO table_source INDEX base.
     IF table_source-type <> `table` OR context-declare = 0.
       message = |{ text }: a table expression is compiled only on a table yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-      RETURN.
-    ENDIF.
-    " LOOP takes the operands of WHERE once as it starts (freeze_source); MODIFY and DELETE evaluate them for each row
-    READ TABLE dump-nodes INTO row INDEX statement.
-    IF context-where_row <> 0 AND row-kind <> `Loop`.
-      message = |{ text }: a table expression in a condition of WHERE is compiled only in LOOP AT yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -10540,6 +10582,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
                           CHANGING ir = ir context = context row = statement ) = abap_false.
         RETURN.
       ENDIF.
+      conversions = statement-body.
+      IF freeze_condition( EXPORTING dump = dump statement = node id = statement-condition row = statement-label
+                                     list = list
+                           CHANGING ir = ir context = context moves = conversions ) = abap_false.
+        RETURN.
+      ENDIF.
+      statement-body = conversions.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
@@ -10888,6 +10937,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
                             CHANGING ir = ir context = context row = statement ) = abap_false.
           RETURN.
         ENDIF.
+        conversions = statement-body.
+        IF freeze_condition( EXPORTING dump = dump statement = node id = statement-condition row = statement-label
+                                       list = list
+                             CHANGING ir = ir context = context moves = conversions ) = abap_false.
+          RETURN.
+        ENDIF.
+        statement-body = conversions.
       ENDIF.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).

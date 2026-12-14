@@ -605,9 +605,16 @@ and the ABAP compiler.
    of its type.
    `line_exists( )` and `line_index( )` of a chain compiled (2026-12-14): the rows in front of the last one are searched by
    the functions of `OPTIONAL`, and one that is missing gives false or 0. A method call in the brackets of a chain is
-   refused. All 251 cells that are no syntax error run end to end, all passing. Left, and refused until then:
+   refused. All 251 cells that are no syntax error run end to end, all passing.
+   Table expressions in the `WHERE` of `MODIFY` and `DELETE` compiled (2026-12-14): the operands that could change or raise
+   an exception are taken into variables once before the first row, as `LOOP AT` takes them, so also in an empty table;
+   before, a field symbol pointing into the table was read again for each row `MODIFY` had changed. `IS BOUND` in the
+   `WHERE` of `LOOP AT` is compiled with it.
+   Left, refused until then but for the last:
    - [ ] `line_index( )` as an operand of a string template, of a chain or not
-   - [ ] a table expression in the `WHERE` of `MODIFY` and `DELETE`
+   - [ ] a subfield of a table expression as an operand of `WHERE`, in `LOOP AT`, `MODIFY` and `DELETE`
+   - [ ] an arithmetic operand of `WHERE` calculated once before the first row, in `LOOP AT`, `MODIFY` and `DELETE`: its
+     operands are, but the calculation runs for each row, so `WHERE n = 1 / 0` raises nothing on an empty table
 7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step
 8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,

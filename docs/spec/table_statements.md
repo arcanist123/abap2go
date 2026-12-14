@@ -272,6 +272,15 @@ The relational expressions are the comparisons, `BETWEEN` and the string operato
   component compares with `'2'` as with 2, and a text that is no number ends the program with `CONVT_NO_NUMBER`.
 - **The other operands are evaluated once**, before any row: `DELETE t WHERE table_line = lines( t )` on the rows 3 2 1
   deletes the row 3 only. An arithmetic expression is calculated in its calculation type (`n > 1 + 1`).
+- They are evaluated from left to right, after the work area of `MODIFY` and after `FROM` and `TO`, and all of them, whatever
+  `AND` and `OR` decide, also where the table is empty or the interval has no row: `WHERE n = 1 AND n = l[ 9 ]` raises
+  `CX_SY_ITAB_LINE_NOT_FOUND` where `l` has no row 9, with `sy-subrc` and the table as they were, and so does
+  `DELETE t FROM 0 WHERE n = l[ 9 ]`, before 0 is checked as an index.
+- What they give does not change while the statement runs: `MODIFY t FROM 7 TRANSPORTING table_line WHERE table_line =
+  <f>` with `<f>` pointing at the first row changes every row equal to it.
+- **The compiled form** takes the operands into variables before the first row, in `MODIFY` and `DELETE` only those that
+  could change or raise an exception. An arithmetic expression is still calculated for each row it is compared
+  with, so `n = 1 / 0` raises nothing on an empty table: a known gap.
 
 Not here: `IS BOUND` and `IS INSTANCE OF` (step 5), `IN` a ranges table (step 10), and a condition given dynamically,
 `WHERE (cond_syntax)`, which milestone 2 leaves out.
