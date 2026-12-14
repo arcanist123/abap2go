@@ -1562,7 +1562,6 @@ const NOT_COMPILED_EXPRESSIONS: [RegExp, string][] = [
   [/REF #\( t\[/, "a reference to a table expression, which is not compiled yet (step 6 of milestone 2)"],
   [/ASSIGN t\[/, "ASSIGN of a table expression, which is not compiled yet (step 6 of milestone 2)"],
   [/line_(?:exists|index)\( t\[[^\]]*\](?:-t)?\[/, "a table function of a chain, which is not compiled yet (step 6 of milestone 2)"],
-  [/(?:^|\. )(?:CLEAR )?(?:t|w-t|<f>|d->\*)\[/, "a table expression as a target, which is not compiled yet (step 6 of milestone 2)"],
 ];
 
 /**
@@ -1662,7 +1661,7 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
 /** reference.tsv has contrasts without field symbols and references; in reference_component.tsv every type holds one. */
 export const reference = referenceCells("reference.tsv", true);
 export const referenceComponent = referenceCells("reference_component.tsv", false);
-/** The cells of a table expression that is read; the others wait for the compiler (NOT_COMPILED_EXPRESSIONS). */
+/** The cells of a table expression that is read or written; the others wait for the compiler (NOT_COMPILED_EXPRESSIONS). */
 export const itabExpression = referenceCells("itab_expression.tsv", false, true);
 
 export const GROUPS: Record<string, Record<string, Table>> = {

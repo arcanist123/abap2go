@@ -593,9 +593,11 @@ and the ABAP compiler.
    `LOOP AT` and `READ TABLE` included. Each is a Go function declared once for the procedure, behind its variables,
    which searches as `READ TABLE` does and returns a pointer to the row or raises `CX_SY_ITAB_LINE_NOT_FOUND`; it is
    called where the operand is evaluated, so not where `AND` or `OR` have decided already
-   ([spec/table_expressions.md](spec/table_expressions.md), "The compiled form"). 139 cells run end to end, all
-   passing. Left, and refused until then:
-   - [ ] table expressions as targets, `CLEAR` and the calculation assignments included
+   ([spec/table_expressions.md](spec/table_expressions.md), "The compiled form").
+   Targets compiled (2026-12-14): rows, components and subfields on the left of `=` and of the calculation assignments,
+   in `CLEAR` and `SET BIT`, at the end of chains too. Each is a temporary field symbol that the statement points at the
+   row first. 173 cells run end to end, all passing. Left, and refused until then:
+   - [ ] a table expression as an actual parameter that a method writes
    - [ ] `ASSIGN itab[ … ]`, `REF #( itab[ … ] )` and `GET REFERENCE OF itab[ … ]`
    - [ ] `VALUE #( itab[ … ] )`, and `OPTIONAL` and `DEFAULT`
    - [ ] `line_exists( )` and `line_index( )` of a chain

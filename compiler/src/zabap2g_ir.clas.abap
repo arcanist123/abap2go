@@ -95,6 +95,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! (docs/spec/table_expressions.md): base the table, target a list that searches it, its last statement a read with the options
     "! function line. It is searched each time the source is evaluated, and raises CX_SY_ITAB_LINE_NOT_FOUND where
     "! there is none; components of it are components of the variable.
+    "! The row of a table expression that is written is a field symbol named <%line<n>>, base the row %line<n> that is
+    "! read: the statement points it at the row before anything else (docs/spec/table_expressions.md, "The compiled
+    "! form").
     "! A field symbol is a variable whose name is <name> (docs/spec/references.md): it reads and writes the data object
     "! it points at, and its components and subfields are those of that data object. write: the source is written, a
     "! field symbol or a component or subfield of one as a target, which a literal, a constant or the key of a sorted
@@ -371,7 +374,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! (row_table, its row of the tables). slots: the table is held in slots that never move (abap.SlotTableOf), not
     "! as rows next to each other (abap.TableOf; docs/spec/storage.md, "The compiled form"). size: its INITIAL SIZE,
     "! 0 for none. pointed: a field symbol points into its rows (ASSIGNING), which a write through it must not change
-    "! where they are a key of a sorted or hashed table.
+    "! where they are a key of a sorted or hashed table. written: a table expression writes into its rows, under the same
+    "! check; pointed is set with it only where a method may change the table in the meantime.
     TYPES BEGIN OF ty_table.
       TYPES kind TYPE string.
       TYPES row_type TYPE string.
@@ -385,6 +389,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES slots TYPE abap_bool.
       TYPES size TYPE i.
       TYPES pointed TYPE abap_bool.
+      TYPES written TYPE abap_bool.
     TYPES END OF ty_table.
     TYPES ty_tables TYPE STANDARD TABLE OF ty_table WITH EMPTY KEY.
 
