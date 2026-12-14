@@ -34,6 +34,7 @@ type CellData struct {
 // RunCell runs the statements of one cell. The session starts as that of a new program, so no cell sees another.
 func RunCell(session *Session, statements func()) (end CellEnd) {
 	session.Sy, session.handlers = Sy{}, nil
+	checkPointers = true
 	defer func() {
 		switch r := recover().(type) {
 		case nil:
@@ -79,7 +80,11 @@ func reportCell(w io.Writer, end CellEnd, data []CellData) {
 	}
 	for _, d := range data {
 		// a structure or a table of compiled code is checked and written as the generic path holds it
-		value := Generic(d.Type, d.Value)
+		value, err := genericReported(d.Type, d.Value)
+		if err != nil {
+			report.Invalid = append(report.Invalid, fmt.Sprintf("%s: %v", d.Name, err))
+			continue
+		}
 		// a value that breaks an invariant may not be one Notation can write
 		if err := CheckValue(d.Type, value); err != nil {
 			report.Invalid = append(report.Invalid, fmt.Sprintf("%s: %v", d.Name, err))
@@ -94,6 +99,20 @@ func reportCell(w io.Writer, end CellEnd, data []CellData) {
 	if _, err := w.Write(append(line, '\n')); err != nil {
 		panic(err)
 	}
+}
+
+// genericReported is Generic of a data object of a cell, or the defect a field symbol or a reference among it shows
+// that points into rows a change of their table moved (checkPointers).
+func genericReported(t Type, v any) (value any, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			if r != errStalePointer {
+				panic(r)
+			}
+			err = errStalePointer
+		}
+	}()
+	return Generic(t, v), nil
 }
 
 // TypeName is the name of a type in the rule tables: c10, p8.2, i.

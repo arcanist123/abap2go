@@ -541,8 +541,8 @@ and the ABAP compiler.
    - [x] `IS INITIAL` of an internal table (2026-12-12, the cells of `itab_types.tsv`)
    - [x] a dictionary table type with a key, with its equivalent in `TYPES` (2026-12-12, the standard key,
      `test/ddic_structure.test.ts`)
-5. [ ] **Field symbols and references**: `ASSIGNING`, `REFERENCE INTO`, `ASSIGN`, `->*`, `IS ASSIGNED`, `IS BOUND`,
-   what they point at after the table changes.
+5. [x] **Field symbols and references** (done 2026-12-14): `ASSIGNING`, `REFERENCE INTO`, `ASSIGN`, `->*`, `IS
+   ASSIGNED`, `IS BOUND`, what they point at after the table changes.
    Specified (2026-12-13, [spec/references.md](spec/references.md)): 193 cells in `reference.tsv` (`ASSIGN`,
    `ASSIGNING`, `REFERENCE INTO`, `GET REFERENCE`, `REF #( )`, `->*`, moves and comparisons of references, writes into
    keys, and what field symbols and references point at after every change of the table, inside a `LOOP` too), run on
@@ -562,9 +562,11 @@ and the ABAP compiler.
    and `ASSIGN dref->* TO <fs> [ELSE UNASSIGN]`. Every cell of `reference.tsv` that is no syntax error passes end to
    end, 183 cells; the contrast without field symbols and references runs in `itab_loop.tsv` and the one after a
    catchable exception is left out. Generic references (`REF TO data`) and `NEW #( )` are not part of the milestone
-   (2026-12-13, with the generic types, `CREATE DATA` and `NEW`, see above) and stay refused. Still open, from the rule
-   of the slots: the check in the cells that a pointer into rows next to each other is not used after a change of the
-   table.
+   (2026-12-13, with the generic types, `CREATE DATA` and `NEW`, see above) and stay refused. The check of the rule of
+   the slots (2026-12-14): in the cells a table of rows next to each other counts the changes that move its rows, and a
+   field symbol or a reference into it checks the count wherever it is used, the report of the cell's data objects
+   included, so that a table type wrongly left without slots fails a cell instead of reading a stale copy; every cell
+   passes with it.
    References in structures and rows (2026-12-13): specified ([spec/references.md](spec/references.md), "References
    in structures and tables" and "No order of references") with the 55 cells of `reference_component.tsv`, run on the
    generic path and compiled, all 46 that are not refused passing end to end: a reference component at any depth and in

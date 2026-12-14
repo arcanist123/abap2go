@@ -513,6 +513,7 @@ func (t *TableOf[R]) row(i int32) *R { return &t.rows[i] }
 // permute moves the rows along the cycles of perm, each row once: row i takes the row perm[i] was.
 func (t *TableOf[R]) permute(perm []int32) {
 	t.collect.drop()
+	t.moved()
 	done := make([]bool, len(perm))
 	for i := range perm {
 		if done[i] || perm[i] == int32(i) {

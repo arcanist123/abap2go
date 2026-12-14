@@ -452,8 +452,10 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   anything it calls, may change a table of the type. Where the analysis cannot tell, the type gets slots: that costs
   speed, while the other mistake writes into a stale copy. In the cells, a table of rows next to each other counts its
   changes, and each pointer into it checks that the count did not move while it was used, so a wrong proof fails a
-  cell. The rows deleted in a loop are a rule of speed, to be tuned by measurement as programs show it. As compiled
-  (2026-12-13): a `DELETE` of one row (`INDEX`, `TABLE … FROM`, `WITH TABLE KEY`) in the body of a `LOOP AT` of the
+  cell (2026-12-14: `TableOf` counts every change that inserts, deletes, sorts, clears or takes rows, not a change of
+  a row in place; under `RunCell` a pointer from `refAt` or `refOf` carries the count, and a use after it moved is a Go
+  panic of abap2go, in the report of the cell's data objects a broken invariant). The rows deleted in a loop are a
+  rule of speed, to be tuned by measurement as programs show it. As compiled (2026-12-13): a `DELETE` of one row (`INDEX`, `TABLE … FROM`, `WITH TABLE KEY`) in the body of a `LOOP AT` of the
   same procedure, at any depth, over a table of a compatible type; `DELETE … WHERE`, of an interval and `ADJACENT
   DUPLICATES` remove their rows in one pass and do not count, nor does a delete in a method the loop calls. Field
   symbols as compiled (2026-12-13): a table type that a `LOOP AT … ASSIGNING` or `READ TABLE … ASSIGNING` points into
