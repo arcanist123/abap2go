@@ -148,7 +148,7 @@ to files by subject:
 | 5 | `reference.tsv` (field symbols and references, what they point at after the table changes) |
 | 6 | `itab_expression.tsv` |
 | 7 | `secondary_key.tsv` (the order of the indexes, the statements and expressions by a key, unique keys, the delayed update) |
-| 8 | `control_level.tsv`, `group_by.tsv` |
+| 8 | `control_level.tsv` (the levels, the work area in their blocks, `SUM`, changes of the table in the loop), `group_by.tsv` |
 | 9 | `value_constructor.tsv`, `corresponding.tsv`, `for_reduce.tsv`, `filter.tsv`, `cond_switch_struct.tsv` |
 | 10 | `comparison_in.tsv` and `comparison_in_random.tsv` (exist), `string_tables.tsv`, `describe_field.tsv` (extended) |
 
