@@ -735,9 +735,25 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-The pinned release is 2.120.146 (2026-12-14). It contains every PR abap2go needs, so there is no patch, and
-`package.json` has neither the `postinstall` hook nor `patch-package`. `patches/abaplint-skipped.txt` lists what a
-patch would leave out.
+The pinned release is 2.120.146 (2026-12-14). `patches/@abaplint+core+2.120.146.patch` adds the PRs it lacks
+(`patches/abaplint-prs.txt`), applied by the `postinstall` hook with `patch-package` (2026-12-15):
+- [#5132](https://github.com/abaplint/abaplint/pull/5132), merged, not released: `USING KEY` with `FROM` and `TO` in
+  `DELETE itab`, and in front of `FROM` in `MODIFY itab`
+- [#5133](https://github.com/abaplint/abaplint/pull/5133), merged, not released: `LOOP … WHERE` and `READ TABLE … INDEX` by
+  a sorted secondary key
+- [#5134](https://github.com/abaplint/abaplint/pull/5134), merged, not released: the alias of a secondary key
+- [#5138](https://github.com/abaplint/abaplint/pull/5138), open: numeric functions on the right of the string and byte
+  operators
+- [#5139](https://github.com/abaplint/abaplint/pull/5139), merged, not released: `LOOP AT GROUP` with `TRANSPORTING NO
+  FIELDS`
+- [#5140](https://github.com/abaplint/abaplint/pull/5140), open: `STEP` and `USING KEY` behind `INDEX INTO` in `FOR … IN itab`
+- [#5141](https://github.com/abaplint/abaplint/pull/5141), merged, not released: `STEP` and `USING KEY` in `VALUE ( LINES OF
+  itab )`
+- [#5142](https://github.com/abaplint/abaplint/pull/5142), merged, not released: the table range in `REPLACE … IN TABLE itab`
+- [#5143](https://github.com/abaplint/abaplint/pull/5143), merged, not released: the initial size of a dictionary table type
+  from `OCCURS`
+
+`patches/abaplint-skipped.txt` lists what the patch leaves out.
 
 Released and out of the patch:
 - by 2.120.146: [#5093](https://github.com/abaplint/abaplint/pull/5093) (`APPEND` and `INSERT LINES OF` with
