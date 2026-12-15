@@ -459,7 +459,7 @@ for (const [name, source, refused] of [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
     "TYPES srt TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k n.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
     "DATA t TYPE std.", "DATA u TYPE srt.", "DATA w TYPE ty_row.", "DATA c TYPE c LENGTH 2.", "DATA x TYPE string.",
-    "MODIFY u FROM w INDEX 1 USING KEY primary_key.", "DELETE t USING KEY primary_key WHERE n = 1.",
+    "DELETE t USING KEY (x) WHERE n = 1.",
     "SORT t AS TEXT BY k.",
   ].join("\n"), true],
   ["APPEND and INSERT not compiled yet", [

@@ -1565,8 +1565,11 @@ const datasetStatements: Table = {
  * reference is a data object of the cell.
  * In itab_expression.tsv (expressions) the code may also declare a variable v, shown with the others, and a catchable
  * exception is followed by the data objects; a field symbol of such a cell was never assigned, so its flag tells so.
+ * In secondary_key.tsv (keyed) the result starts with the passes of the first LOOP of the code, sy-tabix and the row it
+ * took, logged as in itab_loop.tsv, and t is followed by its rows in the order of each secondary key, read by LOOP ...
+ * USING KEY behind the code, behind a catchable exception too.
  */
-const referenceCells = (file: string, contrasts: boolean, expressions = false): Table => {
+const referenceCells = (file: string, contrasts: boolean, expressions = false, keyed = false): Table => {
   const REFERENCE_TYPES = cellFileTypes(file);
   return {
     columns: 6,
@@ -1577,6 +1580,9 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
       }
       if (want.startsWith("EXC:") && !expressions) {
         return { notRun: "a field symbol after a catchable exception, which the reads behind the code do not reach" };
+      }
+      if (keyed && /(^|\. )(DELETE t|MODIFY t FROM \S+)\./.test(code)) {
+        return { notRun: "an ambiguous statement, which abap2go refuses (docs/abaplint_ambiguous_parsing.md)" };
       }
       if (contrasts && !/<\w+>|REF TO|REF #|REFERENCE/.test(code)) {
         return { notRun: "a contrast without field symbols and references, run end to end in itab_loop.tsv" };
@@ -1591,6 +1597,13 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
       if (typeW !== "") {
         data.push(`DATA w_${n} TYPE ${types.abap(typeW)}.`, ...types.assign(`w_${n}`, typeW, valueW));
       }
+      const saved = `saved_${n}`;
+      const keys = keyed ? types.secondary(typeT) : [];
+      if (keyed) {
+        const row = types.row(typeT);
+        data.push(declare(saved, "i"), `DATA pt_${n} TYPE STANDARD TABLE OF i WITH EMPTY KEY.`, `DATA kw_${n} TYPE ${row}.`,
+          ...[`pw_${n}`, ...keys.map(k => `k${k}_${n}`)].map(name => `DATA ${name} TYPE STANDARD TABLE OF ${row} WITH EMPTY KEY.`));
+      }
       // the names of the cell renamed outside literals, the types it names by their ABAP names
       const renamed = code.split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
         // w2 becomes wb: CellTypes names the rows it fills w2_n; a row component after KEY, WHERE, COMPARING,
@@ -1602,6 +1615,17 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
           .replace(/\bTYPE (REF TO )?(\w+)/g, (_, ref, name) => `TYPE ${ref ?? ""}${types.abap(name)}`)
           .replace(/\bVALUE (\w+)\(/g, (_, name) => `VALUE ${types.abap(name)}(`)).join("");
       const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
+      const first = keyed ? statements.findIndex(s => s.startsWith("LOOP AT")) : -1;
+      let passRows = false;
+      if (first >= 0) {
+        const m = /(?<!REFERENCE )(?:INTO|ASSIGNING) (?:[\w-]+\()?(<?\w+>?)/.exec(statements[first]);
+        passRows = m !== null;
+        statements.splice(first + 1, 0, `${saved} = sy-tabix.`, `APPEND ${saved} TO pt_${n}.`,
+          ...(m !== null ? [`APPEND ${m[1]} TO pw_${n}.`] : []), `sy-tabix = ${saved}.`);
+      }
+      // the class of the exception the cell expects, caught so that the keys are read behind it
+      const caught = keyed ? /^EXC:(\w+)/.exec(want)?.[1] : undefined;
+      const orders = keys.flatMap(k => [`LOOP AT t_${n} INTO kw_${n} USING KEY ${k}.`, `APPEND kw_${n} TO k${k}_${n}.`, "ENDLOOP."]);
       // the field symbols and data references the code declares, in the order of their first declaration
       const declared: string[] = [];
       for (const m of code.matchAll(/FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|(?:DATA|FINAL)\(([dev])\)/g)) {
@@ -1618,9 +1642,15 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
       const namesX = /(^|[^\w'-])x([^\w'-]|$)/.test(code.replace(/'[^']*'|`[^`]*`/g, "''"));
       const result = (run: CellRun) => {
         const parts: string[] = [];
+        if (first >= 0) {
+          const rows = splitItems(unwrap(run.value(`pw_${n}`), "<", ">"));
+          const passes = splitItems(unwrap(run.value(`pt_${n}`), "<", ">"));
+          parts.push(`passes=<${passes.map((p, i) => passRows ? `${p}:${rows[i]}` : p).join(" ")}>`);
+        }
         if (typeT !== "") {
           parts.push(`t=${run.value(`t_${n}`)}`);
         }
+        keys.forEach(k => parts.push(`${k}=${run.value(`k${k}_${n}`)}`));
         if (typeW !== "") {
           parts.push(`w=${run.value(`w_${n}`)}`);
         }
@@ -1635,13 +1665,17 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false): 
             parts.push(`${name}=${run.value(`${name}_${n}`)}`);
           }
         }
-        return run.end !== "" ? `${run.end},${parts.join(" ")}`
+        const end = caught !== undefined && run.end === "" && run.value(`exc_${n}`) === "[X]" ? `EXC:${caught}` : run.end;
+        return end !== "" ? `${end},${parts.join(" ")}`
           : `${parts.join(" ")} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
       };
       return {
         setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i"),
-          ...fieldSymbols.map(name => declare(`fa_${name.slice(1, -1)}_${n}`, "c1"))],
-        tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...statements, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`, ...read],
+          ...fieldSymbols.map(name => declare(`fa_${name.slice(1, -1)}_${n}`, "c1")),
+          ...(caught !== undefined ? [declare(`exc_${n}`, "c1")] : [])],
+        tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...(caught !== undefined ? ["TRY."] : []), ...statements,
+          `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`,
+          ...(caught !== undefined ? [`CATCH ${caught.toLowerCase()}.`, `exc_${n} = 'X'.`, "ENDTRY."] : []), ...orders, ...read],
         outcome: run => run.end === "" || expressions && run.end.startsWith("EXC:") ? result(run) : run.end,
       };
     },
@@ -1652,6 +1686,8 @@ export const reference = referenceCells("reference.tsv", true);
 export const referenceComponent = referenceCells("reference_component.tsv", false);
 /** The cells of a table expression, read, written and pointed at. */
 export const itabExpression = referenceCells("itab_expression.tsv", false, true);
+/** The cells of a table with secondary keys. */
+export const secondaryKey = referenceCells("secondary_key.tsv", false, true, true);
 
 export const GROUPS: Record<string, Record<string, Table>> = {
   functions: {
@@ -1754,6 +1790,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "reference.tsv": reference,
     "reference_component.tsv": referenceComponent,
     "itab_expression.tsv": itabExpression,
+    "secondary_key.tsv": secondaryKey,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1761,9 +1798,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and the compiler does not compile
- * secondary keys yet (secondary_key.tsv).
+ * The tables that do not run end to end: IN takes an internal table, and escape_units.tsv lists the result for one code
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "secondary_key.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
 

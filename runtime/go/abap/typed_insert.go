@@ -33,6 +33,7 @@ func AppendRow[R any](t Tab[R], row R, compare func(a, b *R) int, unique bool) i
 			panic(err)
 		}
 	}
+	t.single(&row)
 	t.insertAt(n, t.copyRow(row))
 	return n + 1
 }
@@ -67,9 +68,9 @@ func AppendRows[R any](t Tab[R], rows []R, compare func(a, b *R) int, unique boo
 
 // AppendSortedBy is APPEND row TO t SORTED BY comp, for a standard table, compare the order of comp (TableAppendSortedBy
 // on the generic path): from the last row back, a copy of row goes behind the first row whose comp is not smaller
-// than its own, in front of the first row where there is none; then, where t held size rows or more before, its
-// INITIAL SIZE, the last row is deleted. With a size of 0 nothing happens. It returns sy-tabix, the line number of the
-// new row, 0 where it is not in the table; sy-subrc is always 0.
+// than its own, in front of the first row where there is none. Where t held size rows or more before, its INITIAL SIZE,
+// the last row is deleted first, and a row that would be the last is not taken. With a size of 0 nothing happens. It
+// returns sy-tabix, the line number of the new row, 0 where it is not in the table; sy-subrc is always 0.
 func AppendSortedBy[R any](t Tab[R], row R, size int32, compare func(a, b *R) int) int32 {
 	if size == 0 {
 		return 0
@@ -82,17 +83,17 @@ func AppendSortedBy[R any](t Tab[R], row R, size int32, compare func(a, b *R) in
 			break
 		}
 	}
-	t.insertAt(at, t.copyRow(row))
-	tabix := at + 1
 	if before >= size {
 		if at == before {
-			tabix = 0
+			return 0
 		}
-		if _, err := t.Delete(t.Lines()); err != nil {
+		if _, err := t.Delete(before); err != nil {
 			panic(err)
 		}
 	}
-	return tabix
+	t.single(&row)
+	t.insertAt(at, t.copyRow(row))
+	return at + 1
 }
 
 // InsertRows is INSERT LINES OF … INTO TABLE t: rows, which t then owns, put in as a block (insertBlock): a standard
@@ -135,6 +136,7 @@ func InsertIndexRow[R any](t Tab[R], row R, n int32, compare func(a, b *R) int, 
 			}
 		}
 	}
+	t.single(&row)
 	t.insertAt(at, t.copyRow(row))
 }
 

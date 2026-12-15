@@ -130,8 +130,8 @@ test("not compiled yet: TRY, CATCH and CLEANUP", () => {
 
 test("not compiled yet: a structure that is not compiled, and what its blocks lack", () => {
   expect(report(
-    "DATA i TYPE i.",
-    "DATA itab TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line WITH NON-UNIQUE SORTED KEY s COMPONENTS table_line.",
+    "DATA i TYPE f.",
+    "DATA itab TYPE HASHED TABLE OF f WITH UNIQUE KEY table_line.",
     "LOOP AT itab INTO i.",
     "  i = i + 1.",
     "  IF i = 1.",
@@ -153,7 +153,7 @@ test("not compiled yet: a structure that is not compiled, and what its blocks la
 
 // The dump carries every type of milestone 2 (docs/dump_format.md); what the lowering does not compile of them yet is
 // refused, never compiled as another type.
-test("not compiled yet: secondary keys, subfields of groups and generic data references", () => {
+test("not compiled yet: a dynamic key name, subfields of groups and generic data references", () => {
   expect(report(
     "TYPES BEGIN OF ty_inc.",
     "  TYPES x TYPE c LENGTH 2.",
@@ -166,10 +166,17 @@ test("not compiled yet: secondary keys, subfields of groups and generic data ref
     "DATA s TYPE ty_s.",
     "DATA r TYPE REF TO data.",
     "s-grp+1(1) = 'a'.",
+    "DATA name TYPE string VALUE `S`.",
+    "DELETE secondary INDEX 1 USING KEY (name).",
+    "LOOP AT secondary INTO DATA(i) USING KEY (name).",
+    "ENDLOOP.",
+    "DATA hashed TYPE STANDARD TABLE OF f WITH EMPTY KEY WITH UNIQUE HASHED KEY h COMPONENTS table_line.",
   ), [
-    [9, /secondary: type .* is not compiled yet/],
     [11, /r: type .*REF TO .*data.* is not compiled yet/],
     [12, /s-grp: a group is compiled as a target only of a move, CLEAR, FREE and MOVE-CORRESPONDING, and without a subfield, yet/],
+    [14, /DELETE secondary INDEX 1 USING KEY \(name\)/],
+    [15, /LOOP AT secondary INTO DATA\(i\) USING KEY \(name\)/],
+    [17, /hashed: type .* is not compiled yet/],
   ]);
 });
 

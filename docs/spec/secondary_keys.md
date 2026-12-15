@@ -20,8 +20,8 @@ paths, the last two outside the milestone.
 | [`secondary_key.tsv`](../../runtime/go/abap/testdata/secondary_key.tsv) | 516 | sorted secondary keys, unique and not, and hashed ones, of standard, sorted and hashed tables, of one and of two components, of `table_line`, a `string` and a component of a nested structure, several keys of one table; the order of the indexes after `APPEND`, `INSERT`, `LINES OF`, moves, `MODIFY`, `DELETE`, `SORT` and `CLEAR`; `LOOP AT … USING KEY` with `FROM`, `TO`, `STEP` and `WHERE`, and changes of the table inside it; `READ TABLE` by a line number, a work area, a full key and a part of a key, found and not found, on empty tables; `MODIFY`, `DELETE`, `DELETE ADJACENT DUPLICATES` and `LINES OF` with `USING KEY`; `loop_key`; `COLLECT` and `APPEND … SORTED BY`; duplicates of unique keys; writes into key components through field symbols and references, and which access finds the duplicate; table expressions, `line_exists( )` and `line_index( )`; the syntax errors |
 
 The cells run on the generic path (`runtime/go/abap/reference_test.go`, `runtime/go/abap/table_secondary.go`): all 458
-that are no syntax error pass. The compiler still refuses tables with secondary keys, so the file does not run end to
-end yet.
+that are no syntax error pass. Compiled and run end to end all of these pass too, but for the ambiguous short form
+`DELETE itab`, which abap2go refuses. How the keys are compiled is in [storage.md](storage.md), "The compiled form".
 
 ## The order of a key
 

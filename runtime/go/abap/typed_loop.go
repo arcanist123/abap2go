@@ -30,7 +30,11 @@ type TabLoop struct {
 // loopList is the loops that run over a table: the innermost, and through outer the others. An insert or a delete of
 // a row moves their positions, as Table.insertRow and Table.removeRow do on the generic path. Loops over a table end
 // innermost first, so the loops that ended and are still linked come first.
-type loopList struct{ inner *TabLoop }
+type loopList struct {
+	inner *TabLoop
+	// secondary is the loops by the secondary keys of the table, whose rows none of them lets go as a whole
+	secondary []*loopList
+}
 
 // live is the innermost loop over the table that runs, nil for none; the loops in front of it, which ended, are
 // unlinked.
@@ -67,11 +71,16 @@ func (ls *loopList) removed(at int32) {
 func (l *TabLoop) HoldRow() { l.holdsRow = true }
 
 // replaced is the check of a change of the table of ls as a whole (SORT, CLEAR, FREE, a move into it):
-// TABLE_FREE_IN_LOOP where a loop that holds its current row runs over it (docs/spec/references.md, "Changes of the
+// TABLE_FREE_IN_LOOP where a loop that holds its current row, or one by a secondary key, runs over it (docs/spec/references.md, "Changes of the
 // whole table in a LOOP").
 func (ls *loopList) replaced() {
 	for l := ls.live(); l != nil; l = l.outer {
 		if l.holdsRow {
+			panic(errTableFreeInLoop)
+		}
+	}
+	for _, k := range ls.secondary {
+		if k.live() != nil {
 			panic(errTableFreeInLoop)
 		}
 	}

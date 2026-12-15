@@ -1190,6 +1190,39 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
+    "! The lock of a field symbol or a reference into a row of the table type table, a row of the tables: the variable
+    "! lockT of the type; nil for a standard table without secondary keys, whose rows a write can change as it likes.
+    CLASS-METHODS lock_name
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The numbers of the secondary keys of the table type table that MODIFY reaches, as further arguments of
+    "! abap.ChangeRow, each behind a comma: those with a component among transported, every one for a whole row.
+    CLASS-METHODS changed_keys
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                table       TYPE i
+                transported TYPE ty_strings
+      RETURNING VALUE(go)   TYPE string.
+
+    "! The Go that follows a statement that wrote into source, a place behind a field symbol or a data reference, in a
+    "! program with secondary keys (abap.RefOf.Written).
+    CLASS-METHODS written_line
+      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
+                source TYPE i
+      CHANGING  lines  TYPE ty_strings.
+
+    "! Whether the program has a table type with secondary keys.
+    CLASS-METHODS has_secondary_keys
+      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(found) TYPE abap_bool.
+
+    "! The components of the key keys of a table type (ty_table) as Go strings, separated by commas: what a write must
+    "! not change, as paths from the row, "" for table_line.
+    CLASS-METHODS lock_keys
+      IMPORTING keys      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
     "! The type a data reference type, a row of the references, points to, as an operand of that type.
     CLASS-METHODS pointee
       IMPORTING ir            TYPE zabap2g_ir=>ty_ir
@@ -1263,6 +1296,17 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir            TYPE zabap2g_ir=>ty_ir
                 table         TYPE i
       RETURNING VALUE(leaves) TYPE zabap2g_ir=>ty_leaves.
+
+    "! The Go functions of the key of a table type or of a secondary key, at row number of the tables, with the
+    "! components leaves of rows of Go type type: for a sorted one keyT, for a hashed one hashT and, of several
+    "! components, the type hT of its Go value.
+    CLASS-METHODS key_functions
+      IMPORTING number    TYPE i
+                kind      TYPE string
+                type      TYPE string
+                leaves    TYPE zabap2g_ir=>ty_leaves
+      CHANGING  types     TYPE ty_strings
+                functions TYPE ty_strings.
 
     "! The Go of the key component path (see key_leaves) of the row that the Go pointer row points at.
     CLASS-METHODS key_access
@@ -1727,6 +1771,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA next TYPE i.
     DATA ids TYPE zabap2g_ir=>ty_ids.
 
+    IF statement-kind = `written`.
+      written_line( EXPORTING ir = ir source = statement-variable CHANGING lines = lines ).
+      RETURN.
+    ENDIF.
     target_line( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
     " REF #( itab[ ... ] ) points at the row as a target does; ASSIGN searches it with the field symbol
     IF statement-kind = `assign` AND find( val = statement-options sub = ` line` ) < 0.
@@ -2901,6 +2949,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA pairs TYPE ty_pairs.
     DATA seen TYPE ty_pair_set.
     DATA component TYPE zabap2g_ir=>ty_component.
+    DATA table TYPE zabap2g_ir=>ty_table.
     DATA element TYPE zabap2g_ir=>ty_source.
     DATA index TYPE i.
     DATA number TYPE i.
@@ -2946,6 +2995,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
               t = |v.{ fa } == ""|.
             WHEN `table`.
               t = |v.{ fa }.Lines() == 0|.
+              READ TABLE ir-tables INTO table INDEX component-table.
+              IF table-secondary IS NOT INITIAL.
+                t = |v.{ fa }.Empty()|.
+              ENDIF.
             WHEN `ref`.
               t = |v.{ fa } == nil|.
             WHEN `dref`.
@@ -4866,8 +4919,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |\t\}|.
         APPEND line TO lines.
         value = `nil`.
-        IF table_type-kind <> `standard` AND ( table_type-pointed = abap_true OR table_type-written = abap_true ).
-          value = |lockT{ table-table }|.
+        IF table_type-pointed = abap_true OR table_type-written = abap_true OR table_type-base <> 0
+            OR table_type-secondary IS NOT INITIAL.
+          value = lock_name( ir = ir table = table-table ).
         ENDIF.
         line = |\treturn abap.RefFound({ go }, row, { value })|.
         APPEND line TO lines.
@@ -5049,6 +5103,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD change_table.
     DATA table TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA owner TYPE zabap2g_ir=>ty_table.
     DATA row_type TYPE zabap2g_ir=>ty_source.
     DATA work TYPE zabap2g_ir=>ty_source.
     DATA new_row TYPE zabap2g_ir=>ty_source.
@@ -5194,7 +5249,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO put.
       ENDLOOP.
       IF transported IS INITIAL.
-        IF find( val = statement-options sub = ` index` ) >= 0 AND table_type-kind = `sorted`.
+        IF table_type-base <> 0.
+          " found by a secondary key: the primary key of a sorted or hashed table must not change
+          READ TABLE ir-tables INTO owner INDEX table_type-base.
+          IF owner-kind = `sorted`.
+            compare = |keyT{ table_type-base }|.
+          ELSEIF owner-kind = `hashed`.
+            compare = key_order( ir = ir table = table_type-base type = type ).
+          ENDIF.
+        ELSEIF find( val = statement-options sub = ` index` ) >= 0 AND table_type-kind = `sorted`.
           compare = |keyT{ table-table }|.
         ENDIF.
         IF find( val = statement-options sub = ` table` ) >= 0.
@@ -5206,6 +5269,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
           value = go_name( new_row ).
         ENDIF.
         line = |abap.PutRow({ go }, r, { value }, { compare })|.
+        APPEND line TO put.
+      ENDIF.
+      " the secondary keys the statement reaches follow the row
+      position = table-table.
+      IF table_type-base <> 0.
+        position = table_type-base.
+      ENDIF.
+      x = changed_keys( ir = ir table = position transported = transported ).
+      IF x IS NOT INITIAL.
+        parts = put.
+        CLEAR put.
+        line = |abap.ChangeRow({ go }, r, func(r *{ type }) \{|.
+        APPEND line TO put.
+        add_lines( EXPORTING more = parts prefix = |\t| CHANGING lines = put ).
+        line = |\}{ x })|.
         APPEND line TO put.
       ENDIF.
     ENDIF.
@@ -5282,7 +5360,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
     ELSEIF find( val = statement-options sub = ` index` ) >= 0.
       " DELETE itab INDEX idx: a runtime error panics, to end the program
-      value = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
+      IF find( val = statement-options sub = ` current` ) >= 0.
+        " the current row of the innermost LOOP over the table by the key
+        value = |{ go }.CurrentLine()|.
+      ELSE.
+        value = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
+      ENDIF.
       line = |\trc, err := { go }.Delete({ value })|.
       APPEND line TO lines.
       line = |\tif err != nil \{|.
@@ -6299,6 +6382,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD condition.
     DATA row TYPE zabap2g_ir=>ty_condition.
+    DATA table TYPE zabap2g_ir=>ty_table.
     DATA left TYPE zabap2g_ir=>ty_source.
     DATA right TYPE zabap2g_ir=>ty_source.
     DATA hoisted TYPE ty_strings.
@@ -6422,6 +6506,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = |{ ta }({ a })|.
         ELSEIF left-type = `table`.
           go = |({ a }.Lines() == 0)|.
+          READ TABLE ir-tables INTO table INDEX left-table.
+          IF table-secondary IS NOT INITIAL.
+            " no access to the table (docs/spec/secondary_keys.md, "When an index is brought up to date")
+            go = |{ a }.Empty()|.
+          ENDIF.
         ELSEIF left-type = `dref`.
           go = |{ a }.IsInitial()|.
         ELSE.
@@ -6641,6 +6730,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA base TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE ty_temporary.
+    DATA table TYPE zabap2g_ir=>ty_table.
 
     READ TABLE ir-sources INTO source INDEX id.
     IF source-kind = `call` OR source-kind = `string_function` OR source-kind = `calculation`.
@@ -6673,6 +6763,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = fragment_text( ir = ir source = base ).
     ELSE.
       go = operand( EXPORTING source = source CHANGING state = state ).
+    ENDIF.
+    IF source-type = `table`.
+      " the table by a secondary key
+      READ TABLE ir-tables INTO table INDEX source-table.
+      IF table-base <> 0.
+        go = |{ go }.By({ table-number })|.
+      ENDIF.
     ENDIF.
   ENDMETHOD.
 
@@ -8608,9 +8705,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     name = symbol_name( symbol ).
     go = line_name( row-name ).
     place = operand_at( EXPORTING ir = ir id = row-base CHANGING state = state ).
-    IF table-kind <> `standard`.
-      lock = |lockT{ table_source-table }|.
-    ENDIF.
+    lock = lock_name( ir = ir table = table_source-table ).
     go = |{ go }()|.
     " the row that line_value has found
     READ TABLE ir-lists INTO entry INDEX row-target.
@@ -8621,7 +8716,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     line = |{ name } := abap.RefFound({ place }, { go }, { lock })|.
     APPEND line TO lines.
     " the key of a sorted or hashed table and the initial reference end the program before the source is evaluated
-    IF written-name IS NOT INITIAL AND ( table-kind <> `standard` OR find( val = written-name sub = `->*` ) > 0 ).
+    IF written-name IS NOT INITIAL AND ( lock <> `nil` OR find( val = written-name sub = `->*` ) > 0 ).
       go = go_name( written ).
       IF written-kind = `group`.
         line = |_ = { go }|.
@@ -8646,9 +8741,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-tables INTO table_type INDEX table_source-table.
     READ TABLE ir-sources INTO symbol INDEX target.
     name = operand_at( EXPORTING ir = ir id = table CHANGING state = state ).
-    IF table_type-kind <> `standard`.
-      lock = |lockT{ table_source-table }|.
-    ENDIF.
+    lock = lock_name( ir = ir table = table_source-table ).
     go = |abap.{ fn }({ name }, { at }, { lock })|.
     row_type-type = table_type-row_type.
     row_type-length = table_type-row_length.
@@ -8664,6 +8757,129 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF type <> symbol_type.
       go = |abap.Retype[{ symbol_type }]({ go })|.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD lock_name.
+    DATA number TYPE i.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+
+    go = `nil`.
+    number = table.
+    READ TABLE ir-tables INTO table_type INDEX number.
+    IF table_type-base <> 0.
+      number = table_type-base.
+      READ TABLE ir-tables INTO table_type INDEX number.
+    ENDIF.
+    IF table_type-kind <> `standard` OR table_type-secondary IS NOT INITIAL.
+      go = |lockT{ number }|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD lock_keys.
+    DATA names TYPE ty_strings.
+    DATA name TYPE string.
+
+    SPLIT keys AT ` ` INTO TABLE names.
+    LOOP AT names INTO name.
+      IF go IS NOT INITIAL.
+        go = go && `, `.
+      ENDIF.
+      IF name = `table_line`.
+        go = go && `""`.
+      ELSE.
+        name = go_utf8( name ).
+        go = go && name.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD changed_keys.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA keys TYPE ty_strings.
+    DATA key TYPE string.
+    DATA item TYPE string.
+    DATA path TYPE string.
+    DATA position TYPE i.
+    DATA reached TYPE abap_bool.
+
+    LOOP AT ir-tables INTO table_type.
+      IF table_type-base <> table.
+        CONTINUE.
+      ENDIF.
+      reached = abap_false.
+      IF transported IS INITIAL.
+        reached = abap_true.
+      ENDIF.
+      CLEAR keys.
+      SPLIT table_type-keys AT ` ` INTO TABLE keys.
+      LOOP AT transported INTO item.
+        " a subfield has its offset and length behind the component
+        path = item.
+        position = find( val = path sub = ` ` ).
+        IF position > 0.
+          path = path+0(position).
+        ENDIF.
+        LOOP AT keys INTO key.
+          IF path = key OR path = `table_line` OR key = `table_line` OR find( val = path sub = |{ key }-| ) = 0
+              OR find( val = key sub = |{ path }-| ) = 0.
+            reached = abap_true.
+          ENDIF.
+        ENDLOOP.
+      ENDLOOP.
+      IF reached = abap_true.
+        go = |{ go }, { table_type-number }|.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD has_secondary_keys.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+
+    found = abap_false.
+    LOOP AT ir-tables INTO table_type.
+      IF table_type-secondary IS NOT INITIAL.
+        found = abap_true.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD written_line.
+    DATA place TYPE zabap2g_ir=>ty_source.
+    DATA go TYPE string.
+    DATA path TYPE string.
+    DATA position TYPE i.
+    DATA start TYPE i.
+    DATA length TYPE i.
+    DATA line TYPE string.
+
+    IF has_secondary_keys( ir ) = abap_false.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO place INDEX source.
+    IF place-kind = `group`.
+      " any component of the row
+      go = symbol_name( place ).
+      line = |{ go }.Written("")|.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
+    " (*fs.W("path")) or (*ref.DW("path")): the field symbol or the reference, and the path
+    go = go_name( place ).
+    start = 5.
+    position = find( val = go sub = `.DW("` ).
+    IF position < 0.
+      start = 4.
+      position = find( val = go sub = `.W("` ).
+    ENDIF.
+    start = position + start.
+    path = go+start.
+    length = find( val = path sub = `"` ).
+    path = path+0(length).
+    position = position - 2.
+    go = go+2(position).
+    line = |{ go }.Written("{ path }")|.
+    APPEND line TO lines.
   ENDMETHOD.
 
   METHOD symbol_name.
@@ -9191,6 +9407,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD table_type_lines.
     DATA table TYPE zabap2g_ir=>ty_table.
+    DATA by_key TYPE zabap2g_ir=>ty_table.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA type TYPE string.
     DATA type_value TYPE string.
@@ -9199,14 +9416,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA components TYPE string.
     DATA keys TYPE ty_strings.
     DATA key TYPE string.
+    DATA key_number TYPE i.
+    DATA secondary TYPE string.
+    DATA locks TYPE string.
+    DATA adding TYPE ty_strings.
     DATA leaves TYPE zabap2g_ir=>ty_leaves.
-    DATA leaf TYPE zabap2g_ir=>ty_leaf.
-    DATA count TYPE i.
-    DATA position TYPE i.
+    DATA value TYPE string.
     DATA x TYPE string.
-    DATA field TYPE string.
-    DATA fields TYPE string.
-    DATA key_type TYPE string.
     DATA line TYPE string.
 
     READ TABLE ir-tables INTO table INDEX number.
@@ -9226,6 +9442,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
         copy_row = |copyS{ table-row_structure }|.
       ENDIF.
     ENDIF.
+    " the table by a secondary key: the order or the hash of the key alone
+    leaves = key_leaves( ir = ir table = number ).
+    IF table-base <> 0.
+      key_functions( EXPORTING number = number kind = table-kind type = type leaves = leaves
+                     CHANGING types = types functions = functions ).
+      RETURN.
+    ENDIF.
     form = `TableOf`.
     IF table-slots = abap_true.
       form = `SlotTableOf`.
@@ -9243,32 +9466,72 @@ CLASS zabap2g_emit IMPLEMENTATION.
     CASE table-kind.
       WHEN `sorted`.
         x = go_bool( table-unique ).
-        line = |\ttable{ number } = abap.SortedTable({ type_value }, { x }{ components })|.
+        value = |abap.SortedTable({ type_value }, { x }{ components })|.
       WHEN `hashed`.
-        line = |\ttable{ number } = abap.HashedTable({ type_value }{ components })|.
+        value = |abap.HashedTable({ type_value }{ components })|.
       WHEN OTHERS.
         IF components IS INITIAL.
-          line = |\ttable{ number } = abap.StandardTable({ type_value })|.
+          value = |abap.StandardTable({ type_value })|.
         ELSE.
-          line = |\ttable{ number } = abap.StandardTableKey({ type_value }{ components })|.
+          value = |abap.StandardTableKey({ type_value }{ components })|.
         ENDIF.
     ENDCASE.
-    APPEND line TO variables.
-    " the key a write through a field symbol into a row must not change: its components as paths, table_line as ""
-    IF ( table-pointed = abap_true OR table-written = abap_true ) AND table-kind <> `standard`.
-      components = ``.
-      LOOP AT keys INTO key.
-        IF components IS NOT INITIAL.
-          components = components && `, `.
+    IF table-secondary IS NOT INITIAL.
+      " the secondary keys in the order of their numbers
+      LOOP AT ir-tables INTO by_key.
+        key_number = key_number + 1.
+        IF by_key-base <> number.
+          CONTINUE.
         ENDIF.
-        IF key = `table_line`.
-          components = components && `""`.
-        ELSE.
+        components = ``.
+        CLEAR keys.
+        SPLIT by_key-keys AT ` ` INTO TABLE keys.
+        LOOP AT keys INTO key.
           x = go_utf8( key ).
-          components = components && x.
+          components = |{ components }, { x }|.
+        ENDLOOP.
+        x = go_bool( by_key-unique ).
+        key = go_utf8( by_key-name ).
+        line = `abap.AccessSorted`.
+        IF by_key-kind = `hashed`.
+          line = `abap.AccessHashed`.
         ENDIF.
+        secondary = |{ secondary }, abap.SecondaryKey({ type_value }, { key }, { line }, { x }{ components })|.
+        components = lock_keys( by_key-keys ).
+        IF locks IS NOT INITIAL.
+          locks = locks && `, `.
+        ENDIF.
+        locks = |{ locks }\{{ components }\}|.
+        IF by_key-kind = `hashed`.
+          line = |\tabap.AddHashedKey(t, hashT{ key_number })|.
+        ELSE.
+          line = |\tabap.AddSortedKey(t, keyT{ key_number }, { x })|.
+        ENDIF.
+        APPEND line TO adding.
       ENDLOOP.
-      line = |\tlockT{ number } = &abap.Lock\{Keys: []string\{{ components }\}\}|.
+      type_value = value.
+      value = |abap.KeyedTable({ type_value }{ secondary })|.
+    ENDIF.
+    line = |\ttable{ number } = { value }|.
+    APPEND line TO variables.
+    " what a write through a field symbol into a row must not change, the primary key of a sorted or hashed table, and
+    " the secondary keys it has to tell of it
+    components = lock_keys( table-keys ).
+    IF table-kind = `standard`.
+      components = ``.
+    ELSE.
+      components = |Keys: []string\{{ components }\}|.
+    ENDIF.
+    IF table-secondary IS NOT INITIAL.
+      IF components IS NOT INITIAL.
+        components = components && `, `.
+      ENDIF.
+      components = |{ components }Secondary: [][]string\{{ locks }\}|.
+    ELSEIF table-pointed = abap_false AND table-written = abap_false.
+      components = ``.
+    ENDIF.
+    IF components IS NOT INITIAL.
+      line = |\tlockT{ number } = &abap.Lock\{{ components }\}|.
       APPEND line TO variables.
     ENDIF.
     line = ``.
@@ -9276,11 +9539,22 @@ CLASS zabap2g_emit IMPLEMENTATION.
     line = |func newT{ number }() *t{ number } \{|.
     APPEND line TO functions.
     IF table-kind = `hashed`.
-      line = |\treturn abap.NewHashedOf(hashT{ number }, { copy_row })|.
+      value = |abap.NewHashedOf(hashT{ number }, { copy_row })|.
     ELSE.
-      line = |\treturn abap.New{ form }[{ type }]({ copy_row })|.
+      value = |abap.New{ form }[{ type }]({ copy_row })|.
     ENDIF.
-    APPEND line TO functions.
+    IF adding IS INITIAL.
+      line = |\treturn { value }|.
+      APPEND line TO functions.
+    ELSE.
+      line = |\tt := { value }|.
+      APPEND line TO functions.
+      LOOP AT adding INTO line.
+        APPEND line TO functions.
+      ENDLOOP.
+      line = |\treturn t|.
+      APPEND line TO functions.
+    ENDIF.
     line = `}`.
     APPEND line TO functions.
     line = ``.
@@ -9291,9 +9565,22 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO functions.
     line = `}`.
     APPEND line TO functions.
-    leaves = key_leaves( ir = ir table = number ).
+    key_functions( EXPORTING number = number kind = table-kind type = type leaves = leaves
+                   CHANGING types = types functions = functions ).
+  ENDMETHOD.
+
+  METHOD key_functions.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA count TYPE i.
+    DATA position TYPE i.
+    DATA x TYPE string.
+    DATA field TYPE string.
+    DATA fields TYPE string.
+    DATA key_type TYPE string.
+    DATA line TYPE string.
+
     count = lines( leaves ).
-    IF table-kind = `sorted`.
+    IF kind = `sorted`.
       " the order of the key: its components one after the other
       line = ``.
       APPEND line TO functions.
@@ -9324,7 +9611,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = `}`.
       APPEND line TO functions.
     ENDIF.
-    IF table-kind = `hashed`.
+    IF kind = `hashed`.
       " the key of a row as a Go value that is equal exactly where the keys are: a decfloat by its value
       fields = ``.
       key_type = ``.

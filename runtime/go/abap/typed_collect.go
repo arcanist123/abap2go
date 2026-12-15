@@ -42,8 +42,18 @@ func CollectRow[R any](t Tab[R], row R, compare func(a, b *R) int, sorted bool, 
 		t.insertAt(n, t.copyRow(row))
 		return n + 1
 	}
-	add(t.row(at), &row)
+	addTo(t, t.row(at), &row, add)
 	return at + 1
+}
+
+// addTo adds row to the row at p of t, whose secondary keys follow: a unique one that gets a duplicate ends the
+// program with ITAB_DUPLICATE_KEY.
+func addTo[R any](t Tab[R], p, row *R, add func(dst, src *R)) {
+	settle := t.adding(p)
+	add(p, row)
+	if settle != nil {
+		settle()
+	}
 }
 
 // CollectStandard is COLLECT row INTO t for a standard table with a key, key the Go value of the key of a row, equal
@@ -88,7 +98,7 @@ func CollectStandard[R any, K comparable](t Tab[R], row R, key func(*R) K, add f
 		return n + 1
 	}
 	c.primed = true
-	add(t.row(at), &row)
+	addTo(t, t.row(at), &row, add)
 	return at + 1
 }
 
@@ -139,11 +149,12 @@ func checkCollect[R any](t Tab[R]) error {
 // CollectHashed is COLLECT row INTO t for a hashed table: add adds row to the row of its key, or a copy of row goes in
 // behind the last row of the order of t. sy-tabix is 0, sy-subrc 0.
 func CollectHashed[R any](t *SlotTableOf[R], row R, add func(dst, src *R)) {
+	t.access()
 	if s, ok := t.hash.find(&row); ok {
-		add(t.slot(s), &row)
+		addTo(t, t.slot(s), &row, add)
 		return
 	}
-	t.insert(t.copyRow(row), true, nil)
+	t.insert(t.copyRow(row), true, nil, false)
 }
 
 // CollectI to CollectDecfloat add b to the component *a as COLLECT does, in the type of the component: where the sum

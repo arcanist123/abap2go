@@ -156,6 +156,16 @@ export class CellTypes {
     return typeName;
   }
 
+  /** The ABAP type of the rows of a table type of the file. */
+  row(name: string): string {
+    return this.named(table(this.types.get(name)!).row);
+  }
+
+  /** The names of the secondary keys of a table type of the file. */
+  secondary(name: string): string[] {
+    return table(this.types.get(name)!).secondary.map(k => k.name);
+  }
+
   /** The ABAP of a table definition, after TYPE: its row a type of the file or an elementary type, given a name. */
   private tableType(def: string): string {
     const t = table(def);
