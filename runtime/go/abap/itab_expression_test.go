@@ -574,5 +574,5 @@ func (e *expressionCell) condition(toks []string) (bool, error) {
 		return false, err
 	}
 	n, err := Compare(l.typ, l.v, r.typ, r.v)
-	return map[string]bool{"=": n == 0, ">": n > 0}[toks[1]], err
+	return map[string]bool{"=": n == 0, ">": n > 0, "<": n < 0}[toks[1]], err
 }

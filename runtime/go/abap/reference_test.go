@@ -16,7 +16,7 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv"} {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv"} {
 		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
 	}
 }
@@ -49,7 +49,8 @@ func referenceTable(t *testing.T, file string) {
 		}
 		stmts := loopStatements(cols[0])
 		keyed := file == "secondary_key.tsv"
-		if file == "itab_expression.tsv" || keyed {
+		c.levels = file == "control_level.tsv"
+		if file == "itab_expression.tsv" || keyed || c.levels {
 			c.expressions = &expressionCell{c}
 			for i := range stmts {
 				stmts[i] = foldExpressions(stmts[i])
@@ -57,6 +58,14 @@ func referenceTable(t *testing.T, file string) {
 		}
 		_, err := c.run(c.parse(stmts))
 		var parts []string
+		if c.levels {
+			if strings.Contains(cols[0], "LOOP AT") {
+				parts = append(parts, "trace=<"+strings.Join(c.trace, " ")+">")
+			}
+			if err != nil && !strings.HasPrefix(describe(err), "EXC:") {
+				return describe(err)
+			}
+		}
 		if keyed {
 			if strings.Contains(cols[0], "LOOP AT") {
 				parts = append(parts, "passes=<"+strings.Join(c.passes, " ")+">")
@@ -142,6 +151,11 @@ type refCell struct {
 	loops  []*Loop
 	passes []string
 	logged bool
+	// levels is set for control_level.tsv: trace is what it expects of the code's loops, targets how the target of
+	// each LOOP running is shown and, for a work area, its place
+	levels  bool
+	trace   []string
+	targets []loopTarget
 	// expressions is the runner of the cells with table expressions (itab_expression.tsv), nil for the others. A table
 	// expression is one token of their statements, t[ k = 'b' ]-n with its blanks.
 	expressions *expressionCell
@@ -154,7 +168,7 @@ func (c *refCell) declare(name string, typ Type, v any, constant bool) *refVar {
 	x := &refVar{typ: typ, place: new(any), constant: constant}
 	*x.place = v
 	c.vars[name] = x
-	if typ.Kind == KindRef || c.expressions != nil && name == "v" {
+	if typ.Kind == KindRef || c.expressions != nil && !c.levels && name == "v" {
 		c.order = append(c.order, name)
 	}
 	return x
@@ -192,7 +206,7 @@ func (c *refCell) parse(stmts [][]string) []loopNode {
 func (c *refCell) block(stmts [][]string) (loopNode, [][]string) {
 	n := loopNode{toks: stmts[0]}
 	stmts = stmts[1:]
-	end := map[string]string{"LOOP": "ENDLOOP", "IF": "ENDIF", "DO": "ENDDO"}[n.toks[0]]
+	end := map[string]string{"LOOP": "ENDLOOP", "IF": "ENDIF", "DO": "ENDDO", "AT": "ENDAT"}[n.toks[0]]
 	if end == "" {
 		return n, stmts
 	}
@@ -215,6 +229,11 @@ func (c *refCell) run(nodes []loopNode) (flow, error) {
 }
 
 func (c *refCell) statement(n loopNode) (flow, error) {
+	if c.levels {
+		if done, err := c.levelStatement(&n); done || err != nil {
+			return flowNext, err
+		}
+	}
 	toks := n.toks
 	if c.expressions != nil {
 		if done, f, err := c.expressions.statement(n); done {
@@ -224,6 +243,18 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 	switch {
 	case toks[0] == "LOOP":
 		return flowNext, c.loop(n)
+	case toks[0] == "AT":
+		return c.at(n)
+	case toks[0] == "SUM":
+		return flowNext, c.sum()
+	case toks[0] == "CONTINUE":
+		return flowContinue, nil
+	case toks[0] == "CHECK":
+		ok, err := c.holds(toks[1:])
+		if err != nil || ok {
+			return flowNext, err
+		}
+		return flowContinue, nil
 	case toks[0] == "IF":
 		ok, err := c.holds(toks[1:])
 		if err != nil || !ok {
@@ -700,8 +731,16 @@ func (c *refCell) holds(toks []string) (bool, error) {
 // [FROM n] [TO n] [STEP n] [WHERE …] and its body.
 func (c *refCell) loop(n loopNode) error {
 	toks := n.toks
-	tab, err := c.table(toks[2])
-	if err != nil {
+	var tab *Table
+	var err error
+	if toks[2] == "VALUE" {
+		// LOOP AT VALUE type( … ): a table of its own
+		end := closing(toks, 3)
+		if tab, err = c.valueTable(toks[2 : end+1]); err != nil {
+			return err
+		}
+		toks = append([]string{"LOOP", "AT", "t"}, toks[end+1:]...)
+	} else if tab, err = c.table(toks[2]); err != nil {
 		return err
 	}
 	row := tab.typ.Row
@@ -753,6 +792,8 @@ func (c *refCell) loop(n loopNode) error {
 	l.HoldsRow = kind == "ASSIGNING" || kind == "REFERENCE"
 	c.loops = append(c.loops, l)
 	defer func() { c.loops = c.loops[:len(c.loops)-1] }()
+	c.targets = append(c.targets, loopTarget{})
+	defer func() { c.targets = c.targets[:len(c.targets)-1] }()
 	first := !c.logged
 	c.logged = true
 	before := c.tabix
@@ -768,6 +809,13 @@ func (c *refCell) loop(n loopNode) error {
 		pass := strconv.Itoa(int(c.tabix))
 		switch kind {
 		case "INTO":
+			if fs := c.fs[target]; fs != nil {
+				if err := fs.ref.Store(l.Row()); err != nil {
+					return err
+				}
+				c.target(loopTarget{typ: fs.typ, value: fs.ref.Value, store: fs.ref.Store})
+				break
+			}
 			v := c.vars[target]
 			if m := refInlineData.FindStringSubmatch(target); m != nil {
 				v = c.declare(m[1], row, Initial(row), false)
@@ -778,11 +826,20 @@ func (c *refCell) loop(n loopNode) error {
 			}
 			*v.place = moveValue(*v.place, r)
 			pass += ":" + Notation(v.typ, r)
+			c.target(loopTarget{typ: v.typ, value: func() any { return *v.place },
+				store: func(x any) error { *v.place = moveValue(*v.place, x); return nil }})
 		case "ASSIGNING":
-			c.fsTarget(target, row).ref = RefToRow(l.CurrentRow())
+			fs := c.fsTarget(target, row)
+			fs.ref = RefToRow(l.CurrentRow())
+			c.target(loopTarget{typ: row, value: fs.ref.Value})
 			pass += ":" + Notation(row, l.Row())
 		case "REFERENCE":
-			*c.refTarget(target, row).place = RefToRow(l.CurrentRow())
+			v := c.refTarget(target, row)
+			*v.place = RefToRow(l.CurrentRow())
+			c.target(loopTarget{typ: v.typ, value: func() any { return *v.place }})
+		}
+		if c.levels {
+			c.logLevel(strconv.Itoa(int(c.tabix)))
 		}
 		if first {
 			c.passes = append(c.passes, pass)

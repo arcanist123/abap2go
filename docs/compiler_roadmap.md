@@ -632,7 +632,12 @@ and the ABAP compiler.
    [#5133](https://github.com/abaplint/abaplint/pull/5133) in the patch. Refused: a key named dynamically, and a hashed
    key with a component of type `f`, as for the primary key.
 8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,
-   `LOOP AT GROUP`
+   `LOOP AT GROUP`.
+   Control levels specified (2026-12-15, [spec/grouping.md](spec/grouping.md)): 421 cells in `control_level.tsv` (when
+   the block of each level runs, what the work area holds in it and behind it, `SUM` in every level and outside of them,
+   nested blocks and loops, changes of the table in the loop), run on the generic path
+   (`runtime/go/abap/table_level.go`): all 389 that are no syntax error pass. Compiling them comes next, then
+   `GROUP BY`.
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
 10. [ ] **Ranges tables and `IN`**, then **the table forms of the string statements** and **`DESCRIBE FIELD`** of
     structures, tables and references.

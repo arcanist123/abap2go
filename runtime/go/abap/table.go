@@ -121,6 +121,7 @@ type Loop struct {
 	hasFrom  bool
 	where    Where
 	started  bool
+	level    *loopLevel // the control level the loop is in, nil for none
 }
 
 // StandardTable is STANDARD TABLE OF row WITH EMPTY KEY.

@@ -8,8 +8,8 @@ kinds, keys, moves and comparisons are in [tables.md](tables.md), "Table kinds a
 subset in [tables.md](tables.md), "Internal tables", are a part of these and stay valid.
 
 Not here: `USING KEY` and the secondary keys ([secondary_keys.md](secondary_keys.md)), the result additions `ASSIGNING` and
-`REFERENCE INTO` (step 5, `spec/references.md`), and the control levels and groups of a `LOOP` (step 8,
-`spec/grouping.md`). What a unique secondary key does to a row that would be a duplicate is in
+`REFERENCE INTO` (step 5, `spec/references.md`), and the control levels and groups of a `LOOP`
+([grouping.md](grouping.md)). What a unique secondary key does to a row that would be a duplicate is in
 [secondary_keys.md](secondary_keys.md), "Unique keys".
 
 ## Test cases
