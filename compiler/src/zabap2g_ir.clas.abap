@@ -388,6 +388,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! 0 for none. pointed: a field symbol points into its rows (ASSIGNING), which a write through it must not change
     "! where they are a key of a sorted or hashed table. written: a table expression writes into its rows, under the same
     "! check; pointed is set with it only where a method may change the table in the meantime.
+    "!
+    "! A table type with secondary keys (docs/spec/secondary_keys.md) has them in secondary, one behind the other, each
+    "! its access, unique or not and its components, for the comparison of two types; it is held in slots. Behind it
+    "! comes a row per secondary key: the table in the order of that key, a sorted or a hashed table of the same rows
+    "! with the components of the key as its keys, base the row of the table type itself, number the number of the key
+    "! from 1 and name its name. A source whose table is such a row is the table by that key.
     TYPES BEGIN OF ty_table.
       TYPES kind TYPE string.
       TYPES row_type TYPE string.
@@ -402,6 +408,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES size TYPE i.
       TYPES pointed TYPE abap_bool.
       TYPES written TYPE abap_bool.
+      TYPES secondary TYPE string.
+      TYPES base TYPE i.
+      TYPES number TYPE i.
+      TYPES name TYPE string.
     TYPES END OF ty_table.
     TYPES ty_tables TYPE STANDARD TABLE OF ty_table WITH EMPTY KEY.
 

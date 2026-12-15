@@ -445,6 +445,7 @@ Compiled code holds the model of the sections above typed, without boxing a comp
     target outlives such a change, the target stored in a table, an attribute or a returning parameter counting as
     living for the whole program;
   - it is a hashed table: its index points at slots, which no change moves;
+  - it has secondary keys, whose indexes point at slots too (2026-12-15);
   - rows are deleted one by one inside a `LOOP` over a table of the type, which moves the rows behind each one again
     and again.
   Otherwise it keeps its rows next to each other, and a field symbol into them is a plain Go pointer. The analysis
@@ -507,9 +508,17 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   to a row that a write could go through (`Ref`, later a field symbol), since the index cannot see such a write. After
   a drop the next `COLLECT` searches the rows from the first, and the one after it builds the index again, so a table
   changed between every two `COLLECT`s costs no more than that search. The index finds the row the search finds, so it
-  changes only the time `COLLECT` takes; `abap.CheckTyped` checks it against the rows. The secondary keys come
-  with step 7, their indexes as on the generic path, over slot numbers; until then the lowering refuses those table
-  types.
+  changes only the time `COLLECT` takes; `abap.CheckTyped` checks it against the rows.
+- **Secondary keys** (2026-12-15). The constructor of a table type with secondary keys gives the table an index per
+  key, `AddSortedKey` with a generated order or `AddHashedKey` with a generated Go value, as for the primary key: a
+  paged order of slot numbers, or a hash index with the order of insertion. An index of a non-unique key is built when
+  the table is first read by it, and only the rows changed since then are put in place again at the next read; a unique
+  one is kept in step by every insert, as its duplicates are found there. `t.By(n)` is the table by its n-th key, with
+  the same methods as the table itself, so one search, loop or delete serves every key. `MODIFY` goes through
+  `abap.ChangeRow` with the numbers of the keys it can change, and a write through a field symbol or a reference tells
+  the table which component it wrote (`Written`, emitted only in programs with such tables): a key with that component
+  is brought up to date at the next access to the table, where a duplicate of a unique key ends the program.
+  `abap.CheckTyped` checks every index against the rows.
 - **Field symbols and data references** are `abap.RefOf[T]`: `P`, a typed pointer to the place (a Go variable or
   a field of a struct), `Row`, which tells whether the row the place lies in is still in its table, nil outside a
   table, and `Lock`, what a write must not change: all of a literal or a constant, which the field symbol points at a

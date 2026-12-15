@@ -15,6 +15,10 @@ type Tab[R any] interface {
 	// insertAt puts row, which the table then owns, in front of row i, counting from 0, of a standard or a sorted
 	// table; i of Lines() appends it.
 	insertAt(i int32, row R)
+	// single is the check of the unique secondary keys for a single row that goes in next, and adding what COLLECT does
+	// to them around the sums (typed_key.go).
+	single(row *R)
+	adding(p *R) func()
 	// copyRow is a copy of a row that shares no table with it.
 	copyRow(row R) R
 	// insertBlock puts rows the table then owns into it as a block (TableOf.insertBlock).

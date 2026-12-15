@@ -59,6 +59,14 @@ type SlotTableOf[R any] struct {
 	collect collectIndex[R] // see collectIndex
 	loops   loopList        // the LOOPs over the table (typed_loop.go)
 	found   int32           // the slot that slot gave last (refOf)
+	// of a table with secondary keys (typed_key.go): the indexes; by slot the insertion number of its row, and the one
+	// the next row gets; whether a unique key is not up to date; and whether single looked for a duplicate of the row
+	// that goes in next
+	keys      []*keyIndex[R]
+	nums      []int64
+	next      int64
+	unsettled bool
+	checked   bool
 }
 
 // NewSlotTableOf is an empty standard or sorted table of slots; copy as for NewTableOf.
@@ -75,6 +83,10 @@ func (t *SlotTableOf[R]) copyRow(row R) R {
 // slot is the row in slot s, which a reference to the row a search finds takes (refOf).
 func (t *SlotTableOf[R]) slot(s int32) *R {
 	t.found = s
+	return t.place(s)
+}
+
+func (t *SlotTableOf[R]) place(s int32) *R {
 	b, o := slotAddress(s)
 	return &t.blocks[b][o]
 }
@@ -135,8 +147,14 @@ func (t *SlotTableOf[R]) paged() *pagedOrder {
 	return t.pages
 }
 
-// Lines is lines( t ): the number of rows.
-func (t *SlotTableOf[R]) Lines() int32 { return t.lines }
+// Lines is lines( t ): the number of rows. Every statement on the table asks for them first, so this is where the
+// unique secondary keys are brought up to date (settle).
+func (t *SlotTableOf[R]) Lines() int32 {
+	if t.unsettled {
+		t.settle()
+	}
+	return t.lines
+}
 
 // At is row i of t (1 to Lines()), as a Go value, for the work area of a LOOP.
 func (t *SlotTableOf[R]) At(i int) R { return *t.slot(t.rowSlot(int32(i - 1))) }
@@ -156,18 +174,24 @@ func (t *SlotTableOf[R]) refSlot(s int32) RefOf[R] {
 	// a write through the reference may change the key of the row
 	t.collect.drop()
 	g := t.gen(s)
+	if t.keys != nil {
+		return RefOf[R]{P: t.slot(s), Row: keyedRow[R]{slotRow{g, *g}, t, s}}
+	}
 	return RefOf[R]{P: t.slot(s), Row: slotRow{g, *g}}
 }
 
 // refOf is a reference to the row at p, which a search of t has just found: the slot that t.row or t.slot gave last,
 // or else the slot whose place p is.
-func (t *SlotTableOf[R]) refOf(p *R) RefOf[R] {
-	if t.found < t.used && t.slot(t.found) == p {
-		return t.refSlot(t.found)
+func (t *SlotTableOf[R]) refOf(p *R) RefOf[R] { return t.refSlot(t.slotOf(p)) }
+
+// slotOf is the slot of the row at p, as for refOf.
+func (t *SlotTableOf[R]) slotOf(p *R) int32 {
+	if t.found < t.used && t.place(t.found) == p {
+		return t.found
 	}
 	for s := range t.used {
-		if t.slot(s) == p {
-			return t.refSlot(s)
+		if t.place(s) == p {
+			return s
 		}
 	}
 	panic("abap: a row found that is not in its table")
@@ -183,9 +207,16 @@ type slotRow struct {
 func (r slotRow) In() bool { return *r.gen == r.at }
 
 // Append is APPEND row TO t, for a standard table: row as the last row.
-func (t *SlotTableOf[R]) Append(row R) { t.appendRow(t.copyRow(row)) }
+func (t *SlotTableOf[R]) Append(row R) {
+	t.access()
+	t.single(&row)
+	t.appendRow(t.copyRow(row))
+}
 
 func (t *SlotTableOf[R]) appendRow(row R) int32 {
+	if t.keys != nil {
+		t.uniques(&row)
+	}
 	t.collect.drop()
 	t.loops.inserted(t.lines)
 	s := t.newSlot(row)
@@ -198,6 +229,7 @@ func (t *SlotTableOf[R]) appendRow(row R) int32 {
 		panic("abap: the identity order of a table of slots is broken")
 	}
 	t.lines++
+	t.indexed(s)
 	return s
 }
 
@@ -207,25 +239,36 @@ func (t *SlotTableOf[R]) insertAt(i int32, row R) {
 		t.appendRow(row)
 		return
 	}
+	if t.keys != nil {
+		t.uniques(&row)
+	}
 	t.collect.drop()
 	t.loops.inserted(i)
 	p := t.paged()
-	p.insert(i, t.newSlot(row))
+	s := t.newSlot(row)
+	p.insert(i, s)
 	t.lines++
+	t.indexed(s)
 }
 
 // Insert is INSERT row INTO TABLE t: for a sorted table whose key compare orders, row where its key belongs, in front
 // of the rows with the same key; for a hashed table, under its key. With a unique key and a row of the same key in t
-// nothing is inserted. It returns sy-subrc: 4 where nothing was inserted, 0 otherwise.
+// nothing is inserted. It returns sy-subrc: 4 where nothing was inserted, 0 otherwise. A row that the primary key lets
+// in but that would give a unique secondary key a duplicate raises CX_SY_ITAB_DUPLICATE_KEY.
 func (t *SlotTableOf[R]) Insert(row R, unique bool, compare func(a, b *R) int) int32 {
-	return t.insert(t.copyRow(row), unique, compare)
+	t.access()
+	return t.insert(t.copyRow(row), unique, compare, true)
 }
 
-// insert is Insert of a row the table then owns.
-func (t *SlotTableOf[R]) insert(row R, unique bool, compare func(a, b *R) int) int32 {
+// insert is Insert of a row the table then owns; one of a block (single false) ends the program with a duplicate of a
+// secondary key.
+func (t *SlotTableOf[R]) insert(row R, unique bool, compare func(a, b *R) int, single bool) int32 {
 	if t.hash != nil {
 		if _, ok := t.hash.find(&row); ok {
 			return 4
+		}
+		if single {
+			t.single(&row)
 		}
 		t.hash.put(&row, t.appendRow(row))
 		return 0
@@ -234,12 +277,16 @@ func (t *SlotTableOf[R]) insert(row R, unique bool, compare func(a, b *R) int) i
 	if unique && at < t.lines && compare(t.row(at), &row) == 0 {
 		return 4
 	}
+	if single {
+		t.single(&row)
+	}
 	t.insertAt(at, row)
 	return 0
 }
 
 // ReadIndex is READ TABLE t INDEX n: row n and sy-subrc 0, or the zero row and 4 where there is no row n.
 func (t *SlotTableOf[R]) ReadIndex(n int32) (R, int32) {
+	t.access()
 	if n < 1 || n > t.lines {
 		var none R
 		return none, 4
@@ -251,6 +298,7 @@ func (t *SlotTableOf[R]) ReadIndex(n int32) (R, int32) {
 // key and sy-subrc 0. Where there is none: for a sorted table whose key compare orders, the zero row and sy-subrc 4
 // where a row with a greater key exists, 8 where none does; for a hashed table, the zero row and 4.
 func (t *SlotTableOf[R]) ReadKey(key *R, compare func(a, b *R) int) (R, int32) {
+	t.access()
 	var none R
 	if t.hash != nil {
 		s, ok := t.hash.find(key)
@@ -275,7 +323,7 @@ func (t *SlotTableOf[R]) Modify(row R, n int32) (int32, error) {
 	if n < 1 {
 		return 0, errInvalidIndex
 	}
-	if n > t.lines {
+	if n > t.Lines() {
 		return 4, nil
 	}
 	t.collect.drop()
@@ -289,7 +337,7 @@ func (t *SlotTableOf[R]) Delete(n int32) (int32, error) {
 	if n < 1 {
 		return 0, errInvalidIndex
 	}
-	if n > t.lines {
+	if n > t.Lines() {
 		return 4, nil
 	}
 	t.collect.drop()
@@ -307,6 +355,7 @@ func (t *SlotTableOf[R]) Delete(n int32) (int32, error) {
 	default:
 		s = t.paged().remove(n - 1)
 	}
+	t.unindexed(s)
 	t.lines--
 	t.dropSlot(s)
 	return 0, nil
@@ -315,6 +364,7 @@ func (t *SlotTableOf[R]) Delete(n int32) (int32, error) {
 // DeleteKey is DELETE TABLE t WITH TABLE KEY of a hashed table, with key a row holding the values of the key
 // components: the row of that key removed. It returns sy-subrc, 4 where there is none.
 func (t *SlotTableOf[R]) DeleteKey(key *R) int32 {
+	t.access()
 	s, ok := t.hash.find(key)
 	if !ok {
 		return 4
@@ -331,6 +381,7 @@ func (t *SlotTableOf[R]) deleteSlot(s int32) {
 		t.loops.removed(t.seq.place[s])
 	}
 	t.hash.remove(t.slot(s))
+	t.unindexed(s)
 	t.seq.remove(s)
 	t.lines--
 	t.dropSlot(s)
@@ -350,6 +401,10 @@ func (t *SlotTableOf[R]) Clear() {
 		t.hash.reset()
 		t.seq = &insertionOrder{}
 	}
+	for _, k := range t.keys {
+		k.reset()
+	}
+	t.unsettled = false
 }
 
 // Free is FREE of a table: every row deleted, the blocks dropped.
@@ -374,8 +429,10 @@ func (t *SlotTableOf[R]) lowerBound(key *R, compare func(a, b *R) int) int32 {
 }
 
 // insertBlock puts rows into t as a block, as TableOf.insertBlock does; a hashed table takes them in their order, and
-// a key among them or in t twice gives ITAB_DUPLICATE_KEY, nothing inserted.
+// a key among them or in t twice gives ITAB_DUPLICATE_KEY, nothing inserted. For the secondary keys the rows come in in
+// the order of rows, whatever their places in a sorted table.
 func (t *SlotTableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique bool) error {
+	t.access()
 	if t.hash != nil {
 		seen := t.hash.empty()
 		for k := range rows {
@@ -388,7 +445,7 @@ func (t *SlotTableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique
 			seen.put(&rows[k], 0)
 		}
 		for _, r := range rows {
-			t.insert(r, true, nil)
+			t.insert(r, true, nil, false)
 		}
 		return nil
 	}
@@ -410,8 +467,24 @@ func (t *SlotTableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique
 			}
 		}
 	}
+	first := t.next
+	var numbers []int64
+	if t.keys != nil {
+		// the places of the sorted rows in the block, sorted the same way
+		numbers = make([]int64, len(rows))
+		for k := range numbers {
+			numbers[k] = int64(k)
+		}
+		slices.SortStableFunc(numbers, func(a, b int64) int { return compare(&rows[a], &rows[b]) })
+	}
 	for k := len(sorted) - 1; k >= 0; k-- {
+		if numbers != nil {
+			t.next = first + numbers[k]
+		}
 		t.insertAt(t.lowerBound(&sorted[k], compare), sorted[k])
+	}
+	if numbers != nil {
+		t.next = first + int64(len(rows))
 	}
 	return nil
 }
@@ -444,6 +517,13 @@ func CopySlotTableOf[R any](t *SlotTableOf[R]) *SlotTableOf[R] {
 	if t.hash != nil {
 		c.hash, c.seq = t.hash.empty(), &insertionOrder{}
 	}
+	for _, k := range t.keys {
+		n := &keyIndex[R]{compare: k.compare, unique: k.unique}
+		if k.hash != nil {
+			n.hash = k.hash.empty()
+		}
+		c.addKey(n)
+	}
 	c.copyRows(t)
 	return c
 }
@@ -454,12 +534,14 @@ func MoveSlotTableOf[R any](dst, src *SlotTableOf[R]) {
 	if dst == src {
 		return
 	}
+	src.access()
 	defer dst.loops.hold()()
 	dst.Clear()
 	dst.copyRows(src)
 }
 
 func (t *SlotTableOf[R]) copyRows(src *SlotTableOf[R]) {
+	src.access()
 	for i := range src.lines {
 		r := t.copyRow(*src.row(i))
 		s := t.appendRow(r)
@@ -611,7 +693,7 @@ func (t *SlotTableOf[R]) check() error {
 			}
 		}
 	}
-	return nil
+	return t.checkKeys(slots)
 }
 
 // hashIndex is the primary key of a hashed table: the slot of each row under the Go value of its key.

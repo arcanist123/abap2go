@@ -338,9 +338,13 @@ type RefOf[T any] struct {
 // "Read-only places" and "Keys"): all of the place, a literal or a constant; or the components of the primary key of
 // a sorted or hashed table, as paths from the place (a-b for a component of a nested structure, "" for the place
 // itself, a table_line key).
+//
+// Secondary is, of a table with secondary keys, the components of each of them in the same form, which a write must not
+// change while a LOOP by the key runs, and which the write tells the index of (typed_key.go).
 type Lock struct {
-	All  bool
-	Keys []string
+	All       bool
+	Keys      []string
+	Secondary [][]string
 }
 
 // Constant is the lock of a literal and of a constant.
@@ -349,10 +353,12 @@ var Constant = &Lock{All: true}
 // blocks reports whether a write into path ("" for the place itself) changes what l locks: a key component, a
 // component of one or a structure holding one.
 func (l *Lock) blocks(path string) bool {
-	if l.All {
-		return true
-	}
-	for _, key := range l.Keys {
+	return l.All || overlap(l.Keys, path)
+}
+
+// overlap reports whether path is one of the components keys, a component of one or a structure holding one.
+func overlap(keys []string, path string) bool {
+	for _, key := range keys {
 		if key == "" || path == "" || key == path || strings.HasPrefix(key, path+"-") || strings.HasPrefix(path, key+"-") {
 			return true
 		}
@@ -374,10 +380,40 @@ func (l *Lock) sub(path string) *Lock {
 			keys = append(keys, key[len(path)+1:])
 		}
 	}
-	if keys == nil {
+	var secondary [][]string
+	for i, paths := range l.Secondary {
+		for _, key := range paths {
+			switch {
+			case key == "" || key == path || strings.HasPrefix(path, key+"-"):
+				key = ""
+			case strings.HasPrefix(key, path+"-"):
+				key = key[len(path)+1:]
+			default:
+				continue
+			}
+			if secondary == nil {
+				secondary = make([][]string, len(l.Secondary))
+			}
+			secondary[i] = append(secondary[i], key)
+		}
+	}
+	if keys == nil && secondary == nil {
 		return nil
 	}
-	return &Lock{Keys: keys}
+	return &Lock{Keys: keys, Secondary: secondary}
+}
+
+// write is the check of a write at path into a place under l in row, nil outside a table: what l locks must not
+// change, and the secondary keys the write reaches are told of it.
+func (l *Lock) write(row interface{ In() bool }, path string) {
+	if l.blocks(path) {
+		panic(errReadOnly)
+	}
+	if l.Secondary != nil {
+		if k, ok := row.(keyedPlace); ok {
+			k.write(l.Secondary, path)
+		}
+	}
 }
 
 // Bound reports whether r points at a data object: IS BOUND of a reference, IS ASSIGNED of a field symbol. A
@@ -401,8 +437,8 @@ func (r RefOf[T]) R() *T {
 // hashed table.
 func (r RefOf[T]) W(path string) *T {
 	p := r.R()
-	if r.Lock != nil && r.Lock.blocks(path) {
-		panic(errReadOnly)
+	if r.Lock != nil {
+		r.Lock.write(r.Row, path)
 	}
 	return p
 }
@@ -422,8 +458,8 @@ func (r RefOf[T]) D() *T {
 // DW is the place of the data reference r dereferenced and written at path, as D and with the check of W.
 func (r RefOf[T]) DW(path string) *T {
 	p := r.D()
-	if r.Lock != nil && r.Lock.blocks(path) {
-		panic(errReadOnly)
+	if r.Lock != nil {
+		r.Lock.write(r.Row, path)
 	}
 	return p
 }
@@ -629,6 +665,11 @@ func genericValue(t Type, v reflect.Value) any {
 		tab := NewTable(t)
 		for i, r := range typed.values() {
 			tab.insertRow(i, genericValue(t.Table.Row, reflect.ValueOf(r)))
+		}
+		if keyed, ok := typed.(interface{ pending() []int }); ok {
+			for _, i := range keyed.pending() {
+				tab.markStale(i)
+			}
 		}
 		return tab
 	case KindRef:

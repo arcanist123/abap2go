@@ -615,13 +615,22 @@ and the ABAP compiler.
    ([spec/table_statements.md](spec/table_statements.md), "The WHERE condition").
    `line_index( )`, of a chain or not, as an embedded expression of a string template and as the value of `WIDTH`,
    `DECIMALS` and `EXPONENT` (2026-12-14), calculated as the numeric functions are.
-7. [ ] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
+7. [x] **Secondary keys**: `USING KEY` in every statement and expression that takes it, the secondary indexes kept in
    step.
    Specified (2026-12-14, [spec/secondary_keys.md](spec/secondary_keys.md)): 516 cells in `secondary_key.tsv` (the order
    of the indexes after every change, `LOOP AT`, `READ TABLE`, `MODIFY`, `DELETE` and `LINES OF` with `USING KEY`,
    `loop_key`, table expressions and table functions by a key, unique keys and their duplicates, the delayed update,
    the key a `LOOP` locks), run on the generic path (`runtime/go/abap/table_secondary.go`): all 458 that are no syntax
-   error pass. The compiler refuses tables with secondary keys until the next part of this step.
+   error pass.
+   Compiled (2026-12-15, [spec/storage.md](spec/storage.md), "The compiled form"): tables with secondary keys of every
+   kind, as variables, parameters, components and rows, with `USING KEY`, `loop_key` and key names in every statement
+   and expression above. Such a table always has slots; each key is an index over their numbers, generated with its
+   table type. All 457 cells that run are passing; besides the 58 syntax errors, the short form `DELETE itab` is not run,
+   an ambiguous statement, which abap2go refuses ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)).
+   `USING KEY` with `FROM` and `TO` in `DELETE` and in front of `FROM` in `MODIFY`, and a sorted secondary key in `LOOP …
+   WHERE` and by an index, are taken from [#5132](https://github.com/abaplint/abaplint/pull/5132) and
+   [#5133](https://github.com/abaplint/abaplint/pull/5133) in the patch. Refused: a key named dynamically, and a hashed
+   key with a component of type `f`, as for the primary key.
 8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,
    `LOOP AT GROUP`
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`

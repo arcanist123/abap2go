@@ -76,18 +76,25 @@ func ReadSorted[R any](t Tab[R], part func(*R) int, match func(*R) bool, whole b
 	return nil, 4, -1
 }
 
-// ReadHashed is the search of a hashed table by its hash, key the key row; match the other components of a free key,
+// hashedTab is a hashed table, or a table in the order of a hashed secondary key: hashed is the row whose key is that of
+// key, nil for none.
+type hashedTab[R any] interface{ hashed(key *R) *R }
+
+func (t *SlotTableOf[R]) hashed(key *R) *R {
+	if t.Lines() == 0 {
+		return nil
+	}
+	if s, ok := t.hash.find(key); ok {
+		return t.slot(s)
+	}
+	return nil
+}
+
+// ReadHashed is the search of a hashed table, or by a hashed secondary key, by its hash, key the key row; match the other components of a free key,
 // nil for none. sy-tabix is 0; sy-subrc 4 without a row.
-func ReadHashed[R any](t *SlotTableOf[R], key *R, match func(*R) bool) (*R, int32, int32) {
-	if t.lines == 0 {
-		return nil, 4, 0
-	}
-	s, ok := t.hash.find(key)
-	if !ok {
-		return nil, 4, 0
-	}
-	r := t.slot(s)
-	if match != nil && !match(r) {
+func ReadHashed[R any](t hashedTab[R], key *R, match func(*R) bool) (*R, int32, int32) {
+	r := t.hashed(key)
+	if r == nil || match != nil && !match(r) {
 		return nil, 4, 0
 	}
 	return r, 0, 0
