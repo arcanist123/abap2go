@@ -52,12 +52,21 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A loop being emitted: its label loop<number>, whether a jump names the label, and the number of TRY blocks
     "! (function literals) around it.
     "! A loop being emitted: the number of its label, whether a jump names it, the depth of the TRY blocks around it,
-    "! and for a LOOP AT the Go statement that ends it, which a RETURN out of it runs too ("" for DO and WHILE).
+    "! and for a LOOP AT the Go statement that ends it, which a RETURN out of it runs too ("" for DO and WHILE). For the
+    "! control levels of a LOOP AT: at, its number in the IR, 0 for DO and WHILE; name, its abap.TabLoop; table, the Go
+    "! expression of its table; table_id, the row of the tables; target, its work area, 0 without one; reload, the lines
+    "! that put the current row into the work area.
     TYPES BEGIN OF ty_loop.
       TYPES number TYPE i.
       TYPES used TYPE abap_bool.
       TYPES depth TYPE i.
       TYPES ender TYPE string.
+      TYPES at TYPE i.
+      TYPES name TYPE string.
+      TYPES table TYPE string.
+      TYPES table_id TYPE i.
+      TYPES target TYPE i.
+      TYPES reload TYPE ty_strings.
     TYPES END OF ty_loop.
     TYPES ty_loops TYPE STANDARD TABLE OF ty_loop WITH EMPTY KEY.
 
@@ -85,7 +94,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! expressions taken ahead of a WHERE (taken), by their id in the expressions of the IR; the loops around
     "! the statement being emitted, innermost last, and the number of loop labels so far; the TRY blocks around it
     "! (escape_depth), the jumps that leave them and where these go; the processing block being emitted, which CHECK
-    "! outside a loop leaves: its number, whether it is the last and whether a jump names its label.
+    "! outside a loop leaves: its number, whether it is the last and whether a jump names its label. entry: what loop_at
+    "! gives loop for the row of the loops it adds.
     TYPES BEGIN OF ty_state.
       TYPES literals TYPE ty_literals.
       TYPES order TYPE ty_strings.
@@ -101,7 +111,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES block_last TYPE abap_bool.
       TYPES block_used TYPE abap_bool.
       TYPES p_receiver TYPE string.
-      TYPES ender TYPE string.
+      TYPES entry TYPE ty_loop.
     TYPES END OF ty_state.
 
     "! main of a program: the processing blocks of a report write the basic list, the body of a classrun the
@@ -691,6 +701,65 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! AT ... ENDAT (docs/spec/grouping.md): where the current row starts or ends the level, the loop enters it, the work
+    "! area takes the asterisks and initial values behind the key, and the block runs; ENDAT leaves the level and puts
+    "! the current row back into the work area.
+    CLASS-METHODS at_level
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! The innermost LOOP AT being emitted.
+    CLASS-METHODS looping
+      IMPORTING state        TYPE ty_state
+      RETURNING VALUE(entry) TYPE ty_loop.
+
+    "! SUM: the sums of the level it is in, or where that is not known here a switch over the levels of its loop.
+    CLASS-METHODS sum
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! SUM in the loop entry in the level at row level of the levels, 0 for none: the numeric components behind the key
+    "! added over the rows of the level, all rows without a key.
+    CLASS-METHODS sum_in_level
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                entry TYPE ty_loop
+                level TYPE i
+      CHANGING  lines TYPE ty_strings.
+
+    "! The elementary components of the rows of a control level: in its key, with the one a subfield of which ends the
+    "! key, and behind it. Of an elementary row the component is table_line.
+    CLASS-METHODS level_leaves
+      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
+                level  TYPE zabap2g_ir=>ty_level
+      CHANGING  key    TYPE zabap2g_ir=>ty_leaves
+                behind TYPE zabap2g_ir=>ty_leaves.
+
+    "! The Go condition that the rows that the Go pointers a and b point at have the same key of a control level.
+    CLASS-METHODS same_level
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                level     TYPE zabap2g_ir=>ty_level
+                a         TYPE string
+                b         TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go pointer to the work area target, as one to a row of the table at row table of the tables.
+    CLASS-METHODS work_pointer
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
+                target    TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! The elementary component path of the rows of a table as a source: its type.
+    CLASS-METHODS leaf_source
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                table         TYPE i
+                path          TYPE string
+      RETURNING VALUE(source) TYPE zabap2g_ir=>ty_source.
+
     "! MOVE-CORRESPONDING between tables (docs/spec/corresponding.md, "Internal tables"), statement corresponding, as
     "! abap.CorrespondingRows: its body, in a function literal of the new row and the source row, assigns the one to
     "! the other; with the option nonempty only where the source has rows. Statement move_rows, the move of a table
@@ -701,10 +770,11 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
-    "! The assignment of row, a Go expression of the Go type of the row, to the work area target, a row of the
-    "! sources.
+    "! The assignment of row, a Go expression of the Go type of the rows of the table at row table of the tables, to the
+    "! work area target, a row of the sources of a compatible type.
     CLASS-METHODS row_assignment
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE i
                 target    TYPE i
                 row       TYPE string
       CHANGING  state     TYPE ty_state
@@ -1329,6 +1399,14 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 table     TYPE i
                 type      TYPE string
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go statement that adds the Go value b to the numeric component a of type leaf, as COLLECT and SUM do; "" for
+    "! a component of another type.
+    CLASS-METHODS collect_call
+      IMPORTING leaf      TYPE zabap2g_ir=>ty_leaf
+                a         TYPE string
+                b         TYPE string
       RETURNING VALUE(go) TYPE string.
 
     "! The Go function literal that gives the key of a row of Go type type, by the primary key of the table at row table
@@ -2324,6 +2402,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
         sort_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `loop`.
         loop_at( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `at`.
+        at_level( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `sum`.
+        sum( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `corresponding` OR `move_rows` OR `convert_rows`.
         corresponding( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `split_table` OR `concat_lines`.
@@ -3065,6 +3147,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA parts TYPE ty_strings.
     DATA next TYPE i.
+    DATA level TYPE zabap2g_ir=>ty_level.
+    DATA behind TYPE zabap2g_ir=>ty_leaves.
 
     LOOP AT ir-conditions INTO condition.
       READ TABLE ir-sources INTO a INDEX condition-left.
@@ -3140,6 +3224,23 @@ CLASS zabap2g_emit IMPLEMENTATION.
           ENDIF.
         ENDIF.
       ENDWHILE.
+    ENDLOOP.
+    " the tables in the keys of control levels (same_level)
+    LOOP AT ir-levels INTO level.
+      CLEAR leaves.
+      CLEAR behind.
+      level_leaves( EXPORTING ir = ir level = level CHANGING key = leaves behind = behind ).
+      LOOP AT leaves INTO leaf.
+        IF leaf-type = `table`.
+          a = leaf_source( ir = ir table = level-table path = leaf-name ).
+          pair-a = 0 - a-table.
+          pair-b = pair-a.
+          INSERT pair INTO TABLE seen.
+          IF sy-subrc = 0.
+            APPEND pair TO pairs.
+          ENDIF.
+        ENDIF.
+      ENDLOOP.
     ENDLOOP.
     " the pairs of their nested structures, which come after them
     WHILE index < lines( pairs ).
@@ -4646,12 +4747,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA line TYPE string.
 
     state-labels = state-labels + 1.
+    " what loop_at gives of a LOOP AT
+    entry = state-entry.
+    CLEAR state-entry.
     entry-number = state-labels.
     entry-used = abap_false.
     entry-depth = state-escape_depth.
-    " the end of a LOOP AT, which loop_at gives
-    entry-ender = state-ender.
-    CLEAR state-ender.
     APPEND entry TO state-loops.
     index = lines( state-loops ).
     inner = start.
@@ -5046,7 +5147,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
       " the components of TRANSPORTING, each into the same component of the work area
       LOOP AT transported INTO path.
         IF path = `table_line`.
-          line = row_assignment( EXPORTING ir = ir target = statement-target row = `*row` CHANGING state = state ).
+          line = row_assignment( EXPORTING ir = ir table = table-table target = statement-target row = `*row`
+                                 CHANGING state = state ).
         ELSE.
           value = key_access( row = `row` path = path ).
           name = key_access( row = target path = path ).
@@ -5056,7 +5158,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         APPEND line TO lines.
       ENDLOOP.
     ELSE.
-      line = row_assignment( EXPORTING ir = ir target = statement-target row = `*row` CHANGING state = state ).
+      line = row_assignment( EXPORTING ir = ir table = table-table target = statement-target row = `*row`
+                             CHANGING state = state ).
       line = |\t\t{ line }|.
       APPEND line TO lines.
     ENDIF.
@@ -5743,6 +5846,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA leaves TYPE zabap2g_ir=>ty_leaves.
     DATA leaf TYPE zabap2g_ir=>ty_leaf.
     DATA component TYPE zabap2g_ir=>ty_component.
+    DATA source TYPE zabap2g_ir=>ty_source.
     DATA item TYPE string.
     DATA path TYPE string.
     DATA x TYPE string.
@@ -5788,7 +5892,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
         x = key_access( row = a path = leaf-name ).
         y = key_access( row = b path = leaf-name ).
-        go = order_of( leaf = leaf a = x b = y ).
+        IF leaf-type = `table`.
+          " by the comparator of its type, which structure_comparators writes
+          source = leaf_source( ir = ir table = table path = leaf-name ).
+          first = 0 - source-table.
+          go = comparator_name( a = first b = first ).
+          go = |{ go }({ x }, { y })|.
+        ELSE.
+          go = order_of( leaf = leaf a = x b = y ).
+        ENDIF.
         APPEND go TO found.
       ENDLOOP.
     ENDLOOP.
@@ -5861,6 +5973,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA head TYPE string.
     DATA line TYPE string.
     DATA symbol TYPE zabap2g_ir=>ty_source.
+    DATA reload TYPE ty_strings.
 
     READ TABLE ir-sources INTO table INDEX statement-variable.
     READ TABLE ir-tables INTO table_type INDEX table-table.
@@ -5972,8 +6085,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |{ loop_name }.HoldRow()|.
       APPEND line TO before.
     ELSEIF statement-target <> 0.
-      line = row_assignment( EXPORTING ir = ir target = statement-target row = row CHANGING state = state ).
-      APPEND line TO start.
+      line = row_assignment( EXPORTING ir = ir table = table-table target = statement-target row = row
+                             CHANGING state = state ).
+      APPEND line TO reload.
+      " a work area that is a row of a table with secondary keys
+      READ TABLE ir-sources INTO symbol INDEX statement-target.
+      IF symbol-write = abap_true.
+        written_line( EXPORTING ir = ir source = statement-target CHANGING lines = reload ).
+      ENDIF.
+      add_lines( EXPORTING more = reload prefix = `` CHANGING lines = start ).
+      state-entry-target = statement-target.
     ENDIF.
     line = |{ go }.EndLoop({ loop_name })|.
     APPEND line TO after.
@@ -5981,7 +6102,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO after.
     line = |session.Sy.Subrc = { loop_name }.Subrc()|.
     APPEND line TO after.
-    state-ender = |{ go }.EndLoop({ loop_name })|.
+    state-entry-ender = |{ go }.EndLoop({ loop_name })|.
+    state-entry-at = statement-index.
+    state-entry-name = loop_name.
+    state-entry-table = go.
+    state-entry-table_id = table-table.
+    state-entry-reload = reload.
     loop( EXPORTING ir = ir head = head before = before start = start after = after sets_index = abap_false
                     body = statement-body
           CHANGING state = state lines = lines ).
@@ -6065,7 +6191,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD row_assignment.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
     DATA name TYPE string.
+    DATA place TYPE string.
 
     READ TABLE ir-sources INTO source INDEX target.
     name = go_name( source ).
@@ -6075,10 +6203,395 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = table_function( ir = ir table = source-table name = `Move` ).
       go = |{ go }({ name }, { row })|.
     ELSEIF source-type = `structure`.
+      READ TABLE ir-tables INTO table_type INDEX table.
+      place = work_pointer( ir = ir table = table target = target ).
+      " a structure of another, compatible type: written in its place as one of the row type
+      IF table_type-row_structure <> source-structure.
+        go = |*{ place } = { row }|.
+      ENDIF.
       IF zabap2g_ir=>has_tables( ir = ir structure = source-structure ) = abap_true.
-        go = |moveS{ source-structure }(&{ name }, { row })|.
+        go = |moveS{ table_type-row_structure }({ place }, { row })|.
       ENDIF.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD work_pointer.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+
+    READ TABLE ir-sources INTO source INDEX target.
+    READ TABLE ir-tables INTO table_type INDEX table.
+    go = go_name( source ).
+    go = |&{ go }|.
+    IF source-type = `structure` AND table_type-row_structure <> source-structure.
+      go = |abap.Cast[s{ table_type-row_structure }]({ go })|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD leaf_source.
+    DATA component TYPE zabap2g_ir=>ty_component.
+
+    component = zabap2g_ir=>key_component( ir = ir table = table path = path ).
+    source-type = component-type.
+    source-length = component-length.
+    source-decimals = component-decimals.
+    source-structure = component-nested.
+    source-table = component-table.
+  ENDMETHOD.
+
+  METHOD level_leaves.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA last TYPE i.
+    DATA position TYPE i.
+
+    READ TABLE ir-tables INTO table_type INDEX level-table.
+    IF table_type-row_type = `structure`.
+      leaves = zabap2g_ir=>leaves( ir = ir structure = table_type-row_structure ).
+    ELSE.
+      leaf-name = `table_line`.
+      leaf-type = table_type-row_type.
+      leaf-length = table_type-row_length.
+      leaf-decimals = table_type-row_decimals.
+      APPEND leaf TO leaves.
+    ENDIF.
+    " the last component of the key
+    IF level-path = `table_line`.
+      last = lines( leaves ).
+    ELSEIF level-path IS NOT INITIAL.
+      LOOP AT leaves INTO leaf.
+        position = position + 1.
+        IF leaf-name = level-path OR find( val = leaf-name sub = |{ level-path }-| ) = 0.
+          last = position.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+    position = 0.
+    LOOP AT leaves INTO leaf.
+      position = position + 1.
+      IF position <= last.
+        APPEND leaf TO key.
+      ELSE.
+        APPEND leaf TO behind.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD same_level.
+    DATA key TYPE zabap2g_ir=>ty_leaves.
+    DATA behind TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA items TYPE ty_strings.
+    DATA item TYPE string.
+    DATA comparisons TYPE ty_strings.
+    DATA comparison TYPE string.
+    DATA position TYPE i.
+    DATA x TYPE string.
+    DATA y TYPE string.
+    DATA unit TYPE i.
+
+    level_leaves( EXPORTING ir = ir level = level CHANGING key = key behind = behind ).
+    LOOP AT key INTO leaf.
+      position = position + 1.
+      IF level-length = 0 OR position < lines( key ).
+        item = leaf-name.
+        APPEND item TO items.
+      ENDIF.
+    ENDLOOP.
+    comparisons = row_comparisons( ir = ir table = level-table items = items a = a b = b ).
+    LOOP AT comparisons INTO comparison.
+      IF go IS NOT INITIAL.
+        go = go && ` && `.
+      ENDIF.
+      go = |{ go }{ comparison } == 0|.
+    ENDLOOP.
+    IF level-length <> 0.
+      " the subfield that ends the key: its characters, two bytes each, or its bytes
+      unit = 2.
+      IF leaf-type = `x`.
+        unit = 1.
+      ENDIF.
+      unit = unit * level-length.
+      x = key_access( row = a path = leaf-name ).
+      y = key_access( row = b path = leaf-name ).
+      IF go IS NOT INITIAL.
+        go = go && ` && `.
+      ENDIF.
+      go = |{ go }{ x }[:{ unit }] == { y }[:{ unit }]|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD at_level.
+    DATA entry TYPE ty_loop.
+    DATA level TYPE zabap2g_ir=>ty_level.
+    DATA key TYPE zabap2g_ir=>ty_leaves.
+    DATA behind TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA mask TYPE ty_strings.
+    DATA body TYPE ty_strings.
+    DATA size TYPE i.
+    DATA count TYPE i.
+    DATA type TYPE string.
+    DATA name TYPE string.
+    DATA value TYPE string.
+    DATA go TYPE string.
+    DATA line TYPE string.
+
+    entry = looping( state ).
+    READ TABLE ir-levels INTO level INDEX statement-index.
+    READ TABLE ir-tables INTO table_type INDEX level-table.
+    source-type = table_type-row_type.
+    source-length = table_type-row_length.
+    source-decimals = table_type-row_decimals.
+    source-structure = table_type-row_structure.
+    source-table = table_type-row_table.
+    type = go_type( source ).
+    CASE statement-options.
+      WHEN ` first`.
+        go = |{ entry-name }.First()|.
+      WHEN ` last`.
+        go = |{ entry-name }.Last({ entry-table }.Lines())|.
+      WHEN OTHERS.
+        value = same_level( ir = ir level = level a = `a` b = `b` ).
+        go = `AtNew`.
+        IF statement-options = ` end`.
+          go = `AtEndOf`.
+        ENDIF.
+        go = |{ entry-table }.{ go }({ entry-name }, func(a, b *{ type }) bool \{ return { value } \})|.
+    ENDCASE.
+    line = |if { go } \{|.
+    APPEND line TO lines.
+    line = |\t{ entry-name }.Level = { statement-index }|.
+    APPEND line TO lines.
+    " the work area behind the key
+    IF entry-target <> 0.
+      level_leaves( EXPORTING ir = ir level = level CHANGING key = key behind = behind ).
+      IF level-length <> 0.
+        count = lines( key ).
+        READ TABLE key INTO leaf INDEX count.
+        name = key_access( row = `wa` path = leaf-name ).
+        source = leaf_source( ir = ir table = level-table path = leaf-name ).
+        value = go_type_value( source ).
+        line = |{ name } = abap.LevelText({ name }, { level-length }, { value })|.
+        APPEND line TO mask.
+      ENDIF.
+      LOOP AT behind INTO leaf.
+        name = key_access( row = `wa` path = leaf-name ).
+        CASE leaf-type.
+          WHEN `c` OR `n` OR `d` OR `t`.
+            size = leaf-length.
+            IF leaf-type = `d`.
+              size = 8.
+            ELSEIF leaf-type = `t`.
+              size = 6.
+            ENDIF.
+            value = repeat( val = `*` occ = size ).
+            value = go_text( EXPORTING text = value CHANGING state = state ).
+            line = |{ name } = { value }|.
+          WHEN `table`.
+            line = |{ name }.Clear()|.
+          WHEN `ref`.
+            line = |{ name } = nil|.
+          WHEN `i` OR `int8` OR `b` OR `s` OR `f` OR `utclong`.
+            line = |{ name } = 0|.
+          WHEN `string` OR `xstring`.
+            line = |{ name } = ""|.
+          WHEN OTHERS.
+            source = leaf_source( ir = ir table = level-table path = leaf-name ).
+            value = go_initial( source ).
+            line = |{ name } = { value }|.
+        ENDCASE.
+        APPEND line TO mask.
+      ENDLOOP.
+    ENDIF.
+    IF mask IS NOT INITIAL.
+      line = `{`.
+      APPEND line TO body.
+      value = work_pointer( ir = ir table = level-table target = entry-target ).
+      line = |\twa := { value }|.
+      APPEND line TO body.
+      add_lines( EXPORTING more = mask prefix = |\t| CHANGING lines = body ).
+      line = `}`.
+      APPEND line TO body.
+      READ TABLE ir-sources INTO target INDEX entry-target.
+      IF target-write = abap_true.
+        written_line( EXPORTING ir = ir source = entry-target CHANGING lines = body ).
+      ENDIF.
+    ENDIF.
+    block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
+    " ENDAT
+    line = |{ entry-name }.Level = 0|.
+    APPEND line TO body.
+    IF entry-reload IS NOT INITIAL.
+      line = |if { entry-name }.OnRow({ entry-table }.Lines()) \{|.
+      APPEND line TO body.
+      add_lines( EXPORTING more = entry-reload prefix = |\t| CHANGING lines = body ).
+      line = `}`.
+      APPEND line TO body.
+    ENDIF.
+    add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
+    line = `}`.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD looping.
+    DATA loop TYPE ty_loop.
+
+    LOOP AT state-loops INTO loop.
+      IF loop-at <> 0.
+        entry = loop.
+      ENDIF.
+    ENDLOOP.
+    IF entry-at = 0.
+      internal_error( `AT or SUM outside a LOOP` ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD sum.
+    DATA entry TYPE ty_loop.
+    DATA level TYPE zabap2g_ir=>ty_level.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA body TYPE ty_strings.
+    DATA number TYPE i.
+    DATA several TYPE abap_bool.
+    DATA line TYPE string.
+
+    IF statement-options = ` outside`.
+      line = `abap.SumOutsideLoop()`.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
+    entry = looping( state ).
+    " a loop without a work area has none it could change
+    IF entry-target = 0.
+      RETURN.
+    ENDIF.
+    IF statement-index <> 0.
+      sum_in_level( EXPORTING ir = ir entry = entry level = statement-index CHANGING lines = lines ).
+    ELSE.
+      LOOP AT ir-levels INTO level.
+        number = number + 1.
+        IF level-loop <> entry-at.
+          CONTINUE.
+        ENDIF.
+        IF several = abap_false.
+          line = |switch { entry-name }.Level \{|.
+          APPEND line TO lines.
+          several = abap_true.
+        ENDIF.
+        line = |case { number }:|.
+        APPEND line TO lines.
+        CLEAR body.
+        sum_in_level( EXPORTING ir = ir entry = entry level = number CHANGING lines = body ).
+        add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
+      ENDLOOP.
+      CLEAR body.
+      sum_in_level( EXPORTING ir = ir entry = entry level = 0 CHANGING lines = body ).
+      IF several = abap_true.
+        line = `default:`.
+        APPEND line TO lines.
+        add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
+        line = `}`.
+        APPEND line TO lines.
+      ELSE.
+        add_lines( EXPORTING more = body prefix = `` CHANGING lines = lines ).
+      ENDIF.
+    ENDIF.
+    READ TABLE ir-sources INTO target INDEX entry-target.
+    IF target-write = abap_true.
+      written_line( EXPORTING ir = ir source = entry-target CHANGING lines = lines ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD sum_in_level.
+    DATA row TYPE zabap2g_ir=>ty_level.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA key TYPE zabap2g_ir=>ty_leaves.
+    DATA behind TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA zeros TYPE ty_strings.
+    DATA adds TYPE ty_strings.
+    DATA type TYPE string.
+    DATA a TYPE string.
+    DATA b TYPE string.
+    DATA value TYPE string.
+    DATA line TYPE string.
+
+    row-table = entry-table_id.
+    IF level <> 0.
+      READ TABLE ir-levels INTO row INDEX level.
+    ENDIF.
+    READ TABLE ir-tables INTO table_type INDEX row-table.
+    " in no level an elementary work area keeps its value
+    IF level = 0 AND table_type-row_type <> `structure`.
+      RETURN.
+    ENDIF.
+    source-type = table_type-row_type.
+    source-length = table_type-row_length.
+    source-decimals = table_type-row_decimals.
+    source-structure = table_type-row_structure.
+    source-table = table_type-row_table.
+    type = go_type( source ).
+    level_leaves( EXPORTING ir = ir level = row CHANGING key = key behind = behind ).
+    LOOP AT behind INTO leaf.
+      IF leaf-type = `table`.
+        line = `abap.SumNotNumeric()`.
+        APPEND line TO lines.
+        RETURN.
+      ENDIF.
+      a = key_access( row = `wa` path = leaf-name ).
+      b = key_access( row = `r` path = leaf-name ).
+      line = collect_call( leaf = leaf a = a b = b ).
+      IF line IS INITIAL.
+        CONTINUE.
+      ENDIF.
+      APPEND line TO adds.
+      CASE leaf-type.
+        WHEN `i` OR `int8` OR `b` OR `s` OR `f`.
+          line = |{ a } = 0|.
+        WHEN OTHERS.
+          source = leaf_source( ir = ir table = row-table path = leaf-name ).
+          value = go_initial( source ).
+          line = |{ a } = { value }|.
+      ENDCASE.
+      APPEND line TO zeros.
+    ENDLOOP.
+    IF adds IS INITIAL AND row-path IS INITIAL.
+      RETURN.
+    ENDIF.
+    line = `{`.
+    APPEND line TO lines.
+    value = work_pointer( ir = ir table = row-table target = entry-target ).
+    line = |\twa := { value }|.
+    APPEND line TO lines.
+    IF row-path IS NOT INITIAL.
+      " the rows of the level are found also where there is nothing to add: without a current row the program ends
+      value = same_level( ir = ir level = row a = `r` b = `wa` ).
+      value = |{ entry-table }.LevelSpan({ entry-name }, func(r *{ type }) bool \{ return { value } \})|.
+      IF adds IS INITIAL.
+        line = |\t{ value }|.
+      ELSE.
+        line = |\tfrom, to := { value }|.
+      ENDIF.
+    ELSE.
+      line = |\tfrom, to := int32(0), { entry-table }.Lines()|.
+    ENDIF.
+    APPEND line TO lines.
+    IF adds IS NOT INITIAL.
+      add_lines( EXPORTING more = zeros prefix = |\t| CHANGING lines = lines ).
+      line = |\t{ entry-table }.EachRow(from, to, func(r *{ type }) \{|.
+      APPEND line TO lines.
+      add_lines( EXPORTING more = adds prefix = |\t\t| CHANGING lines = lines ).
+      line = |\t\})|.
+      APPEND line TO lines.
+    ENDIF.
+    line = `}`.
+    APPEND line TO lines.
   ENDMETHOD.
 
   METHOD try_statement.
@@ -9786,7 +10299,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA keys TYPE zabap2g_ir=>ty_leaves.
     DATA leaves TYPE zabap2g_ir=>ty_leaves.
     DATA leaf TYPE zabap2g_ir=>ty_leaf.
-    DATA source TYPE zabap2g_ir=>ty_source.
     DATA names TYPE string VALUE ` `.
     DATA a TYPE string.
     DATA b TYPE string.
@@ -9814,32 +10326,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       a = key_access( row = `dst` path = leaf-name ).
       b = key_access( row = `src` path = leaf-name ).
-      CASE leaf-type.
-        WHEN `i`.
-          x = |abap.CollectI(&{ a }, { b })|.
-        WHEN `int8`.
-          x = |abap.CollectInt8(&{ a }, { b })|.
-        WHEN `b`.
-          x = |abap.CollectB(&{ a }, { b })|.
-        WHEN `s`.
-          x = |abap.CollectS(&{ a }, { b })|.
-        WHEN `f`.
-          x = |abap.CollectF(&{ a }, { b })|.
-        WHEN `p`.
-          CLEAR source.
-          source-type = leaf-type.
-          source-length = leaf-length.
-          source-decimals = leaf-decimals.
-          x = go_type_value( source ).
-          x = |abap.CollectP(&{ a }, { b }, { x })|.
-        WHEN `decfloat16` OR `decfloat34`.
-          CLEAR source.
-          source-type = leaf-type.
-          x = go_type_value( source ).
-          x = |abap.CollectDecfloat(&{ a }, { b }, { x })|.
-        WHEN OTHERS.
-          CONTINUE.
-      ENDCASE.
+      x = collect_call( leaf = leaf a = a b = b ).
+      IF x IS INITIAL.
+        CONTINUE.
+      ENDIF.
       IF adds IS INITIAL.
         adds = x.
       ELSE.
@@ -9851,6 +10341,33 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       go = |func(dst, src *{ type }) \{ { adds } \}|.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD collect_call.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA type_value TYPE string.
+
+    source-type = leaf-type.
+    source-length = leaf-length.
+    source-decimals = leaf-decimals.
+    CASE leaf-type.
+      WHEN `i`.
+        go = |abap.CollectI(&{ a }, { b })|.
+      WHEN `int8`.
+        go = |abap.CollectInt8(&{ a }, { b })|.
+      WHEN `b`.
+        go = |abap.CollectB(&{ a }, { b })|.
+      WHEN `s`.
+        go = |abap.CollectS(&{ a }, { b })|.
+      WHEN `f`.
+        go = |abap.CollectF(&{ a }, { b })|.
+      WHEN `p`.
+        type_value = go_type_value( source ).
+        go = |abap.CollectP(&{ a }, { b }, { type_value })|.
+      WHEN `decfloat16` OR `decfloat34`.
+        type_value = go_type_value( source ).
+        go = |abap.CollectDecfloat(&{ a }, { b }, { type_value })|.
+    ENDCASE.
   ENDMETHOD.
 
   METHOD order_of.

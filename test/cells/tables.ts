@@ -1689,6 +1689,109 @@ export const itabExpression = referenceCells("itab_expression.tsv", false, true)
 /** The cells of a table with secondary keys. */
 export const secondaryKey = referenceCells("secondary_key.tsv", false, true, true);
 
+/**
+ * The cells of control_level.tsv: the columns and the data objects of the result as in reference.tsv. Where the code has
+ * a LOOP, the result starts with the trace: an entry as a pass starts (sy-tabix), as the block of an AT is entered
+ * (FIRST, LAST, NEW(comp), END(comp)), behind a SUM and behind an ENDAT, each with what the target of the innermost LOOP
+ * holds then. The entries go into a table of texts and the targets into a table per target, whose rows the entries of
+ * that target take in their order.
+ */
+const CONTROL_LEVEL_TYPES = cellFileTypes("control_level.tsv");
+export const controlLevel: Table = {
+  columns: 6,
+  expected: 1,
+  cell([code, typeT, valueT, typeW, valueW], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    if (/\b(VALUE|NEW) (#|\w+)\(/.test(code)) {
+      return { notRun: "VALUE or NEW, which come with the constructor expressions (step 9 of milestone 2)" };
+    }
+    if (/(^|\. )(DELETE t|MODIFY t FROM \S+)\./.test(code)) {
+      return { notRun: "an ambiguous statement, which abap2go refuses (docs/abaplint_ambiguous_parsing.md)" };
+    }
+    const types = new CellTypes(CONTROL_LEVEL_TYPES, n);
+    const [rc, tabix, saved, entry, trace] = [`rc_${n}`, `tabix_${n}`, `saved_${n}`, `entry_${n}`, `trace_${n}`];
+    // the types are declared as they are used, so types.setup is complete only afterwards
+    const data = [declare(`x_${n}`, "i"), declare(saved, "i"), declare(entry, "string"),
+      `DATA ${trace} TYPE STANDARD TABLE OF string WITH EMPTY KEY.`,
+      `DATA t_${n} TYPE ${types.abap(typeT)}.`, ...types.assign(`t_${n}`, typeT, valueT),
+      `DATA w_${n} TYPE ${types.abap(typeW)}.`, ...types.assign(`w_${n}`, typeW, valueW)];
+    // the names of the cell renamed outside literals, but not a component after AT NEW, AT END OF or WHERE
+    const renamed = code.split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
+      : part.replace(/(?<=^|[ (])(?<!(?:NEW|OF|WHERE) )([twxudv])(?=[ .)-]|$)/g, `$1_${n}`)
+        .replace(/<([fg])>/g, `<$1_${n}>`)
+        .replace(/\bTYPE (\w+)/g, (_, name) => `TYPE ${types.abap(name)}`)).join("");
+    const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
+    // the target of each LOOP around a statement: the letter of its name, how it is read, "" for NO FIELDS
+    const loops: { name: string; read: string; reference: boolean }[] = [];
+    const logged = new Set<string>();
+    const log = (text: string): string[] => {
+      const { name, read } = loops[loops.length - 1];
+      if (name !== "" && !logged.has(name)) {
+        logged.add(name);
+        data.push(`DATA l${name}_${n} ${name === "w" ? `LIKE STANDARD TABLE OF w_${n}`
+          : `TYPE STANDARD TABLE OF ${types.row(typeT)}`} WITH EMPTY KEY.`);
+      }
+      return [`${saved} = sy-tabix.`, `${entry} = |{ ${text} }:${name}|.`, `APPEND ${entry} TO ${trace}.`,
+        ...(name !== "" ? [`APPEND ${read} TO l${name}_${n}.`] : []), `sy-tabix = ${saved}.`];
+    };
+    const tested: string[] = [];
+    for (const statement of statements) {
+      tested.push(statement);
+      if (statement.startsWith("LOOP AT ")) {
+        const m = /(REFERENCE )?(?:INTO|ASSIGNING) (?:[\w-]+\()?(<?(\w)_\w+>?)/.exec(statement);
+        const reference = m?.[1] !== undefined;
+        loops.push(m === null ? { name: "", read: "", reference } : { name: m[3], read: reference ? `${m[2]}->*` : m[2], reference });
+        tested.push(...log(saved));
+      } else if (statement === "ENDLOOP.") {
+        loops.pop();
+      } else if (loops.length > 0) {
+        const at = /^AT (?:(FIRST|LAST)|(NEW|END)(?: OF)? (\S+))\.$/.exec(statement);
+        if (at !== null) {
+          tested.push(...log(`\`${at[1] ?? `${at[2]}(${at[3]})`}\``));
+        } else if (statement === "SUM." || statement === "ENDAT.") {
+          tested.push(...log(`\`${statement.slice(0, -1)}\``));
+        }
+      }
+    }
+    const declared = [...new Set([...code.matchAll(/FIELD-SYMBOL\((<\w>)\)|DATA\((d)\)/g)].map(m => m[1] ?? m[2]))];
+    const fieldSymbols = declared.filter(name => name.startsWith("<")).map(name => name[1]);
+    const read = fieldSymbols.flatMap(f =>
+      [`IF <${f}_${n}> IS ASSIGNED.`, `  fa_${f}_${n} = 'X'.`, `  DATA(fv_${f}_${n}) = <${f}_${n}>.`, "ENDIF."]);
+    const namesX = /(^|[^\w'-])x([^\w'-]|$)/.test(code.replace(/'[^']*'|`[^`]*`/g, "''"));
+    const references = /REFERENCE INTO/.test(code);
+    const result = (run: CellRun) => {
+      const parts: string[] = [];
+      if (code.includes("LOOP AT")) {
+        const rows = new Map([...logged].map(name => [name, splitItems(unwrap(run.value(`l${name}_${n}`), "<", ">"))]));
+        const entries = splitItems(unwrap(run.value(trace), "<", ">")).map(item => {
+          const [, text, name] = /^(.*):(\w?)$/.exec(unbracket(item))!;
+          return name === "" ? text : `${text}:${references && name === "d" ? "->" : ""}${rows.get(name)!.shift()}`;
+        });
+        parts.push(`trace=<${entries.join(" ")}>`);
+      }
+      parts.push(`t=${run.value(`t_${n}`)}`, `w=${run.value(`w_${n}`)}`);
+      if (namesX) {
+        parts.push(`x=${run.value(`x_${n}`)}`);
+      }
+      for (const name of declared) {
+        const f = name[1];
+        parts.push(name === "d" ? `d=${run.value(`d_${n}`)}`
+          : `${name}=${run.value(`fa_${f}_${n}`) === "[X]" ? run.value(`fv_${f}_${n}`) : "unassigned"}`);
+      }
+      return run.end !== "" ? `${run.end},${parts.join(" ")}`
+        : `${parts.join(" ")} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
+    };
+    return {
+      setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i"),
+        ...fieldSymbols.map(f => declare(`fa_${f}_${n}`, "c1"))],
+      tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...tested, `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`, ...read],
+      outcome: run => run.end === "" || run.end.startsWith("EXC:") ? result(run) : run.end,
+    };
+  },
+};
+
 export const GROUPS: Record<string, Record<string, Table>> = {
   functions: {
     "case_functions.tsv": builtInFunction("string"),
@@ -1791,6 +1894,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "reference_component.tsv": referenceComponent,
     "itab_expression.tsv": itabExpression,
     "secondary_key.tsv": secondaryKey,
+    "control_level.tsv": controlLevel,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1798,9 +1902,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and the compiler does not compile
- * control levels yet (control_level.tsv).
+ * The tables that do not run end to end: IN takes an internal table, and escape_units.tsv lists the result for one code
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "control_level.tsv", "escape_units.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
 

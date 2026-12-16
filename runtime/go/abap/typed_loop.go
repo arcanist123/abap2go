@@ -13,7 +13,10 @@ package abap
 // TabLoop is a LOOP AT over a table of compiled code. Current is the position of its current row, counting from 1,
 // in the order the loop reads.
 type TabLoop struct {
-	Current    int32
+	Current int32
+	// Level is the control level the loop is in, from the AT whose block it entered up to the ENDAT behind a block that ran
+	// (typed_level.go): the number the compiler gave it, 0 for none.
+	Level      int32
 	from, step int32
 	hasFrom    bool
 	started    bool
