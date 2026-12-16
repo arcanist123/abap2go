@@ -95,7 +95,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! the statement being emitted, innermost last, and the number of loop labels so far; the TRY blocks around it
     "! (escape_depth), the jumps that leave them and where these go; the processing block being emitted, which CHECK
     "! outside a loop leaves: its number, whether it is the last and whether a jump names its label. entry: what loop_at
-    "! gives loop for the row of the loops it adds.
+    "! gives loop for the row of the loops it adds. grouping: while the statement that reads the rows of a group_loop is
+    "! emitted, that loop's row of the groupings. group_targets: the procedure being emitted has a loop over groups with a
+    "! target of the group.
     TYPES BEGIN OF ty_state.
       TYPES literals TYPE ty_literals.
       TYPES order TYPE ty_strings.
@@ -112,6 +114,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES block_used TYPE abap_bool.
       TYPES p_receiver TYPE string.
       TYPES entry TYPE ty_loop.
+      TYPES grouping TYPE i.
+      TYPES group_targets TYPE abap_bool.
     TYPES END OF ty_state.
 
     "! main of a program: the processing blocks of a report write the basic list, the body of a classrun the
@@ -462,23 +466,6 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! Raises rank to the calculation type the arithmetic expression at id asks for, as a rank (type_rank), f for **
-    "! and the floating point functions, decfloat34 for round( ) and rescale( ); clears static for an operand that has
-    "! its type at run time only (a subfield, a function, a CASE result) or of no rank. The exponent of ipow( ) and
-    "! dec, prec and mode of round( ) and rescale( ) do not count: they are calculated on their own.
-    CLASS-METHODS calculation_rank
-      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
-                id     TYPE i
-      CHANGING  rank   TYPE i
-                static TYPE abap_bool.
-
-    "! The calculation type a data type asks for (docs/spec/calculation.md) as a rank: 1 i (also b, s, d, t, x and
-    "! xstring), 2 int8, 3 p (also c, n and string), 4 f, 5 decfloat34 (also decfloat16); 0 for a type that is no
-    "! operand of an arithmetic expression.
-    CLASS-METHODS type_rank
-      IMPORTING type        TYPE string
-      RETURNING VALUE(rank) TYPE i.
-
     "! The arithmetic expression at id in the calculation type of rank, a Go value of int32, int64 or float64 for i,
     "! int8 and f, of abap.Decimal for p and decfloat34: each operation a call of its function (abap.AddI,
     "! abap.UnaryF, abap.IpowInt8, abap.AddDecfloat34, ..., for p a method of the abap.PCalc pc), each operand
@@ -701,6 +688,49 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! The lines that give the row at the position at of the table place, a Go expression, to the target of the loop or
+    "! members statement: copied or converted into a work area, or a field symbol or reference that points at it. reload:
+    "! those that copy it into a work area of the row type.
+    CLASS-METHODS bind_row
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+                place     TYPE string
+                at        TYPE string
+      CHANGING  state     TYPE ty_state
+                reload    TYPE ty_strings
+                lines     TYPE ty_strings.
+
+    "! The condition of the WHERE of a loop or members statement as a function of a row.
+    CLASS-METHODS where_function
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The loop over the groups of LOOP AT … GROUP BY (docs/spec/grouping.md) as an abap.Groups g<n>, n the number of
+    "! the grouping: its table (group_table), taken once; the loop that reads the rows and adds them; then the loop over the
+    "! groups, registered with the session, and with the table where the groups have members, which the table is locked
+    "! for. In each pass sy-tabix and the first member or the key of the group in its target.
+    CLASS-METHODS group_loop
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! The Go variable of the table whose rows the grouping number groups, that of the outermost loop over groups where
+    "! it groups members.
+    CLASS-METHODS group_table
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                number    TYPE i
+      RETURNING VALUE(go) TYPE string.
+
+    "! LOOP AT GROUP (docs/spec/grouping.md) over the abap.Members of the current group of its grouping.
+    CLASS-METHODS members
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
     "! AT ... ENDAT (docs/spec/grouping.md): where the current row starts or ends the level, the loop enters it, the work
     "! area takes the asterisks and initial values behind the key, and the block runs; ENDAT leaves the level and puts
     "! the current row back into the work area.
@@ -872,9 +902,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
-    "! The calculation type, as a rank (type_rank), of the arithmetic expressions left, right and, unless it is 0,
-    "! high of one comparison, which is also the type they are compared in (docs/spec/comparison.md, "Arithmetic
-    "! expressions as operands"); 0 when an operand has its type at run time only.
+    "! The calculation type, as a rank (zabap2g_ir=>type_rank), of the arithmetic expressions left, right and, unless
+    "! it is 0, high of one comparison, which is also the type they are compared in (docs/spec/comparison.md,
+    "! "Arithmetic expressions as operands"); 0 when an operand has its type at run time only.
     CLASS-METHODS comparison_rank
       IMPORTING ir          TYPE zabap2g_ir=>ty_ir
                 left        TYPE i
@@ -1249,15 +1279,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state TYPE ty_state
                 lines TYPE ty_strings.
 
-    "! The abap.RefOf that ASSIGNING target, a field symbol, takes of a row of the table source: fn (abap.RefRow or
-    "! abap.RefFound) of the table, at and the lock of its key, as the type of the field symbol.
+    "! The abap.RefOf that ASSIGNING target, a field symbol, takes of a row of the table source, place as a Go
+    "! expression: fn (abap.RefRow or abap.RefFound) of it, at and the lock of its key, as the type of the field symbol.
     CLASS-METHODS row_reference
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 table     TYPE i
+                place     TYPE string
                 target    TYPE i
                 fn        TYPE string
                 at        TYPE string
-      CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
     "! The lock of a field symbol or a reference into a row of the table type table, a row of the tables: the variable
@@ -2252,6 +2282,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA before TYPE ty_strings.
     DATA start TYPE ty_strings.
     DATA pair TYPE abap_bool.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
     DATA integer TYPE zabap2g_ir=>ty_source.
     DATA table TYPE zabap2g_ir=>ty_table.
     DATA value_source TYPE zabap2g_ir=>ty_source.
@@ -2402,6 +2433,25 @@ CLASS zabap2g_emit IMPLEMENTATION.
         sort_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `loop`.
         loop_at( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `group_loop`.
+        group_loop( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `members`.
+        members( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `group_add`.
+        " the key is in its variable, the row that of the loop around
+        READ TABLE ir-groupings INTO grouping INDEX statement-index.
+        READ TABLE ir-sources INTO source INDEX grouping-key.
+        go = go_name( source ).
+        count = lines( state-loops ).
+        READ TABLE state-loops INTO entry INDEX count.
+        line = |g{ statement-index }.Add(&{ go }, l{ entry-number }.Current)|.
+        APPEND line TO lines.
+      WHEN `group_changed`.
+        line = `abap.GroupSymbolAssigned()`.
+        IF statement-options = ` reference`.
+          line = `abap.GroupReferenceChanged()`.
+        ENDIF.
+        APPEND line TO lines.
       WHEN `at`.
         at_level( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `sum`.
@@ -3922,12 +3972,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA source TYPE zabap2g_ir=>ty_source.
 
     pair = abap_false.
-    rank = type_rank( target-type ).
+    rank = zabap2g_ir=>type_rank( target-type ).
     IF rank = 0.
       RETURN.
     ENDIF.
     static = abap_true.
-    calculation_rank( EXPORTING ir = ir id = id CHANGING rank = rank static = static ).
+    zabap2g_ir=>calculation_rank( EXPORTING ir = ir id = id CHANGING rank = rank static = static ).
     IF static = abap_false.
       RETURN.
     ENDIF.
@@ -4070,76 +4120,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = |abap.CalculateP(func(pc abap.PCalc) abap.PInterim \{ return { go } \})|.
     ENDIF.
     state-p_receiver = receiver.
-  ENDMETHOD.
-
-  METHOD calculation_rank.
-    DATA row TYPE zabap2g_ir=>ty_expression.
-    DATA source TYPE zabap2g_ir=>ty_source.
-    DATA operand TYPE i.
-    DATA argument TYPE i.
-
-    READ TABLE ir-expressions INTO row INDEX id.
-    CASE row-kind.
-      WHEN `operand`.
-        READ TABLE ir-sources INTO source INDEX row-source.
-        IF source-kind = `substring` OR source-kind = `function` OR source-kind = `result`.
-          static = abap_false.
-        ENDIF.
-        operand = type_rank( source-type ).
-        IF operand = 0.
-          static = abap_false.
-        ELSEIF operand > rank.
-          rank = operand.
-        ENDIF.
-      WHEN `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
-        " an operand of type i, the lowest rank
-      WHEN `binary`.
-        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
-        calculation_rank( EXPORTING ir = ir id = row-right CHANGING rank = rank static = static ).
-        IF row-op = `**` AND rank < 4.
-          rank = 4.
-        ENDIF.
-      WHEN `unary`.
-        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
-        CASE row-op.
-          WHEN `-` OR `abs` OR `sign` OR `ceil` OR `floor` OR `trunc` OR `frac`.
-          WHEN OTHERS.
-            IF rank < 4.
-              rank = 4.
-            ENDIF.
-        ENDCASE.
-      WHEN `ipow`.
-        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
-      WHEN `round` OR `rescale`.
-        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
-        rank = 5.
-      WHEN `nmax` OR `nmin`.
-        argument = row-left.
-        WHILE argument <> 0.
-          READ TABLE ir-expressions INTO row INDEX argument.
-          calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
-          argument = row-right.
-        ENDWHILE.
-      WHEN OTHERS.
-        static = abap_false.
-    ENDCASE.
-  ENDMETHOD.
-
-  METHOD type_rank.
-    CASE type.
-      WHEN `i` OR `b` OR `s` OR `d` OR `t` OR `x` OR `xstring`.
-        rank = 1.
-      WHEN `int8`.
-        rank = 2.
-      WHEN `p` OR `c` OR `n` OR `string`.
-        rank = 3.
-      WHEN `f`.
-        rank = 4.
-      WHEN `decfloat16` OR `decfloat34`.
-        rank = 5.
-      WHEN OTHERS.
-        rank = 0.
-    ENDCASE.
   ENDMETHOD.
 
   METHOD rank_source.
@@ -5082,9 +5062,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " unassigned
     IF find( val = statement-options sub = ` assigning` ) >= 0.
       name = symbol_name( work ).
-      value = row_reference( EXPORTING ir = ir table = statement-variable target = statement-target fn = `RefFound`
-                                       at = `row`
-                             CHANGING state = state ).
+      value = row_reference( ir = ir table = statement-variable place = go target = statement-target fn = `RefFound`
+                             at = `row` ).
       line = |\tif row != nil \{|.
       APPEND line TO lines.
       line = |\t\t{ name } = { value }|.
@@ -5645,10 +5624,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       " an operand has its type at run time only, but the calculation type is known: the length does not count
       rank = 1.
-      calculation_rank( EXPORTING ir = ir id = comparison-left CHANGING rank = rank static = static ).
-      calculation_rank( EXPORTING ir = ir id = comparison-right CHANGING rank = rank static = static ).
+      zabap2g_ir=>calculation_rank( EXPORTING ir = ir id = comparison-left CHANGING rank = rank static = static ).
+      zabap2g_ir=>calculation_rank( EXPORTING ir = ir id = comparison-right CHANGING rank = rank static = static ).
       IF comparison-high <> 0.
-        calculation_rank( EXPORTING ir = ir id = comparison-high CHANGING rank = rank static = static ).
+        zabap2g_ir=>calculation_rank( EXPORTING ir = ir id = comparison-high CHANGING rank = rank static = static ).
       ENDIF.
       CASE rank.
         WHEN 1.
@@ -5944,9 +5923,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD loop_at.
     DATA table TYPE zabap2g_ir=>ty_source.
     DATA table_type TYPE zabap2g_ir=>ty_table.
-    DATA row_type TYPE zabap2g_ir=>ty_source.
-    DATA where_row TYPE zabap2g_ir=>ty_source.
-    DATA new_row TYPE zabap2g_ir=>ty_source.
     DATA to_source TYPE zabap2g_ir=>ty_source.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA before TYPE ty_strings.
@@ -5957,8 +5933,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA next TYPE i.
     DATA to_id TYPE i.
     DATA go TYPE string.
-    DATA type TYPE string.
-    DATA name TYPE string.
     DATA value TYPE string.
     DATA from TYPE string VALUE `0`.
     DATA has_from TYPE string VALUE `false`.
@@ -5969,29 +5943,26 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA where TYPE string VALUE `nil`.
     DATA has_where TYPE string VALUE `false`.
     DATA loop_name TYPE string.
-    DATA row TYPE string.
+    DATA at TYPE string.
     DATA head TYPE string.
     DATA line TYPE string.
-    DATA symbol TYPE zabap2g_ir=>ty_source.
     DATA reload TYPE ty_strings.
 
     READ TABLE ir-sources INTO table INDEX statement-variable.
     READ TABLE ir-tables INTO table_type INDEX table-table.
-    go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
-    row_type-type = table_type-row_type.
-    row_type-length = table_type-row_length.
-    row_type-decimals = table_type-row_decimals.
-    row_type-structure = table_type-row_structure.
-    row_type-table = table_type-row_table.
-    type = go_type( row_type ).
     " the abap.TabLoop, named after the label loop gives the loop
     next = state-labels + 1.
     loop_name = |l{ next }|.
-    " a table that a table expression gives is searched once, as the loop starts
-    IF find( val = table-name sub = `%line` ) = 0 OR find( val = table-name sub = `%value` ) = 0.
-      line = |{ loop_name }Table := { go }|.
-      APPEND line TO before.
-      go = |{ loop_name }Table|.
+    IF find( val = statement-options sub = ` grouping` ) >= 0.
+      go = group_table( ir = ir number = state-grouping ).
+    ELSE.
+      go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+      " a table that a table expression gives is searched once, as the loop starts
+      IF find( val = table-name sub = `%line` ) = 0 OR find( val = table-name sub = `%value` ) = 0.
+        line = |{ loop_name }Table := { go }|.
+        APPEND line TO before.
+        go = |{ loop_name }Table|.
+      ENDIF.
     ENDIF.
     next = statement-arguments.
     WHILE next <> 0.
@@ -6016,17 +5987,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF statement-otherwise <> 0.
       statement_conversions( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = before ).
     ENDIF.
-    " the condition of WHERE: a function of the row, the variable that stands for it a pointer to a structured row
     IF statement-condition <> 0.
       has_where = `true`.
-      READ TABLE ir-sources INTO where_row INDEX statement-label.
-      name = go_name( where_row ).
-      value = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
-      IF table_type-row_type = `structure`.
-        where = |func({ name } *{ type }) bool \{ return { value } \}|.
-      ELSE.
-        where = |func(r *{ type }) bool \{ { name } := *r; return { value } \}|.
-      ENDIF.
+      where = where_function( EXPORTING ir = ir statement = statement CHANGING state = state ).
     ENDIF.
     line = |{ loop_name } := { go }.StartLoop(session, { from }, { has_from }, { step }, { has_step }, { has_where })|.
     APPEND line TO before.
@@ -6063,37 +6026,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = |session.Sy.Tabix = { loop_name }.Current|.
     ENDIF.
     APPEND line TO start.
-    row = |{ go }.At(int({ loop_name }.Current))|.
-    IF statement-value <> 0.
-      " converted into the work area, its exceptions ending the program
-      READ TABLE ir-sources INTO new_row INDEX statement-value.
-      name = go_name( new_row ).
-      line = |{ name } := { row }|.
-      APPEND line TO start.
-      CLEAR body.
-      statement_conversions( EXPORTING ir = ir list = statement-expression CHANGING state = state lines = body ).
-      add_lines( EXPORTING more = body prefix = `` CHANGING lines = start ).
-    ELSEIF find( val = statement-options sub = ` assigning` ) >= 0.
-      " ASSIGNING <fs>: the field symbol points at the current row, which the loop holds
-      READ TABLE ir-sources INTO symbol INDEX statement-target.
-      name = symbol_name( symbol ).
-      value = row_reference( EXPORTING ir = ir table = statement-variable target = statement-target fn = `RefRow`
-                                       at = |{ loop_name }.Current|
-                             CHANGING state = state ).
-      line = |{ name } = { value }|.
-      APPEND line TO start.
+    at = |{ loop_name }.Current|.
+    bind_row( EXPORTING ir = ir statement = statement place = go at = at
+              CHANGING state = state reload = reload lines = start ).
+    IF find( val = statement-options sub = ` assigning` ) >= 0.
+      " the loop holds the row the field symbol or the reference points at
       line = |{ loop_name }.HoldRow()|.
       APPEND line TO before.
-    ELSEIF statement-target <> 0.
-      line = row_assignment( EXPORTING ir = ir table = table-table target = statement-target row = row
-                             CHANGING state = state ).
-      APPEND line TO reload.
-      " a work area that is a row of a table with secondary keys
-      READ TABLE ir-sources INTO symbol INDEX statement-target.
-      IF symbol-write = abap_true.
-        written_line( EXPORTING ir = ir source = statement-target CHANGING lines = reload ).
-      ENDIF.
-      add_lines( EXPORTING more = reload prefix = `` CHANGING lines = start ).
+    ENDIF.
+    IF reload IS NOT INITIAL.
       state-entry-target = statement-target.
     ENDIF.
     line = |{ go }.EndLoop({ loop_name })|.
@@ -6108,6 +6049,277 @@ CLASS zabap2g_emit IMPLEMENTATION.
     state-entry-table = go.
     state-entry-table_id = table-table.
     state-entry-reload = reload.
+    loop( EXPORTING ir = ir head = head before = before start = start after = after sets_index = abap_false
+                    body = statement-body
+          CHANGING state = state lines = lines ).
+  ENDMETHOD.
+
+  METHOD where_function.
+    DATA row TYPE zabap2g_ir=>ty_source.
+    DATA name TYPE string.
+    DATA type TYPE string.
+    DATA value TYPE string.
+
+    " the variable that stands for the row a pointer to a structured one
+    READ TABLE ir-sources INTO row INDEX statement-label.
+    name = go_name( row ).
+    type = go_type( row ).
+    value = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
+    IF row-type = `structure`.
+      go = |func({ name } *{ type }) bool \{ return { value } \}|.
+    ELSE.
+      go = |func(r *{ type }) bool \{ { name } := *r; return { value } \}|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD bind_row.
+    DATA table TYPE zabap2g_ir=>ty_source.
+    DATA new_row TYPE zabap2g_ir=>ty_source.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA body TYPE ty_strings.
+    DATA row TYPE string.
+    DATA name TYPE string.
+    DATA value TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-sources INTO table INDEX statement-variable.
+    row = |{ place }.At(int({ at }))|.
+    IF statement-value <> 0.
+      " converted into the work area, its exceptions ending the program
+      READ TABLE ir-sources INTO new_row INDEX statement-value.
+      name = go_name( new_row ).
+      line = |{ name } := { row }|.
+      APPEND line TO lines.
+      statement_conversions( EXPORTING ir = ir list = statement-expression CHANGING state = state lines = body ).
+      add_lines( EXPORTING more = body prefix = `` CHANGING lines = lines ).
+    ELSEIF find( val = statement-options sub = ` assigning` ) >= 0.
+      " ASSIGNING <fs> or REFERENCE INTO: the target points at the row
+      READ TABLE ir-sources INTO target INDEX statement-target.
+      name = symbol_name( target ).
+      value = row_reference( ir = ir table = statement-variable place = place target = statement-target
+                             fn = `RefRow` at = at ).
+      line = |{ name } = { value }|.
+      APPEND line TO lines.
+    ELSEIF statement-target <> 0.
+      line = row_assignment( EXPORTING ir = ir table = table-table target = statement-target row = row
+                             CHANGING state = state ).
+      APPEND line TO reload.
+      " a work area that is a row of a table with secondary keys
+      READ TABLE ir-sources INTO target INDEX statement-target.
+      IF target-write = abap_true.
+        written_line( EXPORTING ir = ir source = statement-target CHANGING lines = reload ).
+      ENDIF.
+      add_lines( EXPORTING more = reload prefix = `` CHANGING lines = lines ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD group_loop.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
+    DATA rows TYPE zabap2g_ir=>ty_statement.
+    DATA table TYPE zabap2g_ir=>ty_source.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA key TYPE zabap2g_ir=>ty_source.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA pointed TYPE zabap2g_ir=>ty_source.
+    DATA before TYPE ty_strings.
+    DATA start TYPE ty_strings.
+    DATA after TYPE ty_strings.
+    DATA part TYPE ty_strings.
+    DATA reload TYPE ty_strings.
+    DATA name TYPE string.
+    DATA place TYPE string.
+    DATA go TYPE string.
+    DATA type TYPE string.
+    DATA symbol_type TYPE string.
+    DATA value TYPE string.
+    DATA set TYPE string VALUE `nil`.
+    DATA order TYPE string VALUE `nil`.
+    DATA descending TYPE string VALUE `false`.
+    DATA leave TYPE string VALUE `nil`.
+    DATA members TYPE string.
+    DATA outer TYPE i.
+    DATA line TYPE string.
+
+    READ TABLE ir-groupings INTO grouping INDEX statement-index.
+    READ TABLE ir-statements INTO rows INDEX grouping-rows.
+    READ TABLE ir-sources INTO table INDEX grouping-table.
+    READ TABLE ir-tables INTO table_type INDEX table-table.
+    READ TABLE ir-sources INTO key INDEX grouping-key.
+    name = |g{ statement-index }|.
+    place = group_table( ir = ir number = statement-index ).
+    type = go_type( key ).
+    line = `savedTabix := session.Sy.Tabix`.
+    APPEND line TO before.
+    IF grouping-outer = 0.
+      " the same table to the end of the loop, whatever the body makes of a field symbol or a reference to it
+      go = operand_at( EXPORTING ir = ir id = grouping-table CHANGING state = state ).
+      line = |{ place } := { go }|.
+      APPEND line TO before.
+    ENDIF.
+    value = key_value( ir = ir table = grouping-keys type = type ).
+    members = go_bool( grouping-members ).
+    line = |{ name } := abap.NewGroups({ value }, { members })|.
+    APPEND line TO before.
+    " the rows
+    outer = state-grouping.
+    state-grouping = statement-index.
+    block( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = part ).
+    state-grouping = outer.
+    add_lines( EXPORTING more = part prefix = `` CHANGING lines = before ).
+    " GROUP SIZE and GROUP INDEX, and the order
+    IF grouping-size IS NOT INITIAL OR grouping-index IS NOT INITIAL.
+      set = |func(k *{ type }, size, number int32) \{ |.
+      IF grouping-size IS NOT INITIAL.
+        go = key_access( row = `k` path = grouping-size ).
+        set = |{ set }{ go } = size; |.
+      ENDIF.
+      IF grouping-index IS NOT INITIAL.
+        go = key_access( row = `k` path = grouping-index ).
+        set = |{ set }{ go } = number; |.
+      ENDIF.
+      set = |{ set }\}|.
+    ENDIF.
+    IF grouping-order IS NOT INITIAL.
+      order = key_order( ir = ir table = grouping-keys type = type ).
+    ENDIF.
+    IF grouping-order = `descending`.
+      descending = `true`.
+    ENDIF.
+    line = |{ name }.Finish({ set }, { order }, { descending })|.
+    APPEND line TO before.
+    IF grouping-target <> 0.
+      " the target of the group loses what it holds as the loop ends, also by an exception caught in the procedure
+      state-group_targets = abap_true.
+      CLEAR part.
+      block( EXPORTING ir = ir list = grouping-leave CHANGING state = state lines = part ).
+      line = |{ name }Leave := func() \{|.
+      APPEND line TO before.
+      add_lines( EXPORTING more = part prefix = |\t| CHANGING lines = before ).
+      line = `}`.
+      APPEND line TO before.
+      leave = |{ name }Leave|.
+    ENDIF.
+    " the members of another group: its loop has the table locked
+    go = `session.StartGroups(`.
+    IF grouping-members = abap_true AND grouping-outer = 0.
+      go = |{ place }.StartGroups(session, |.
+    ENDIF.
+    line = |{ name }Loop := { go }{ leave })|.
+    APPEND line TO before.
+    IF grouping-target <> 0.
+      CLEAR part.
+      block( EXPORTING ir = ir list = grouping-start CHANGING state = state lines = part ).
+      add_lines( EXPORTING more = part prefix = `` CHANGING lines = before ).
+    ENDIF.
+    line = `session.Sy.Subrc = 0`.
+    APPEND line TO before.
+    " a pass
+    IF grouping-target = 0.
+      line = |session.Sy.Tabix = { name }.First()|.
+      IF table_type-kind = `hashed`.
+        line = `session.Sy.Tabix = 0`.
+      ENDIF.
+      APPEND line TO start.
+      value = |{ name }.First()|.
+      bind_row( EXPORTING ir = ir statement = rows place = place at = value
+                CHANGING state = state reload = reload lines = start ).
+    ELSE.
+      line = |session.Sy.Tabix = { name }.Pass()|.
+      APPEND line TO start.
+      READ TABLE ir-sources INTO target INDEX grouping-target.
+      IF grouping-assigning = abap_true.
+        value = |abap.RefOf[{ type }]\{P: { name }.Key(), Row: { name }Loop, Lock: abap.Constant\}|.
+        pointed = target.
+        IF target-type = `dref`.
+          pointed = pointee( ir = ir reference = target-table ).
+        ENDIF.
+        symbol_type = go_type( pointed ).
+        IF symbol_type <> type.
+          value = |abap.Retype[{ symbol_type }]({ value })|.
+        ENDIF.
+        go = symbol_name( target ).
+        line = |{ go } = { value }|.
+        APPEND line TO start.
+      ELSE.
+        go = go_name( key ).
+        line = |{ go } = *{ name }.Key()|.
+        APPEND line TO start.
+        CLEAR part.
+        statement_conversions( EXPORTING ir = ir list = grouping-moves CHANGING state = state lines = part ).
+        add_lines( EXPORTING more = part prefix = `` CHANGING lines = start ).
+      ENDIF.
+    ENDIF.
+    line = |{ name }Loop.End()|.
+    APPEND line TO after.
+    line = `session.Sy.Tabix = savedTabix`.
+    APPEND line TO after.
+    line = |session.Sy.Subrc = { name }.Subrc()|.
+    APPEND line TO after.
+    " a RETURN leaves the target of the group as it is
+    state-entry-ender = |{ name }Loop.Return()|.
+    line = |{ name }.Next()|.
+    loop( EXPORTING ir = ir head = line before = before start = start after = after sets_index = abap_false
+                    body = statement-body
+          CHANGING state = state lines = lines ).
+  ENDMETHOD.
+
+  METHOD group_table.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
+    DATA index TYPE i.
+
+    index = number.
+    READ TABLE ir-groupings INTO grouping INDEX index.
+    WHILE grouping-outer <> 0.
+      index = grouping-outer.
+      READ TABLE ir-groupings INTO grouping INDEX index.
+    ENDWHILE.
+    go = |g{ index }Table|.
+  ENDMETHOD.
+
+  METHOD members.
+    DATA table TYPE zabap2g_ir=>ty_source.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA before TYPE ty_strings.
+    DATA start TYPE ty_strings.
+    DATA after TYPE ty_strings.
+    DATA reload TYPE ty_strings.
+    DATA number TYPE i.
+    DATA name TYPE string.
+    DATA place TYPE string.
+    DATA where TYPE string.
+    DATA head TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-sources INTO table INDEX statement-variable.
+    READ TABLE ir-tables INTO table_type INDEX table-table.
+    " named after the label loop gives the loop
+    number = state-labels + 1.
+    name = |l{ number }|.
+    place = group_table( ir = ir number = statement-index ).
+    line = `savedTabix := session.Sy.Tabix`.
+    APPEND line TO before.
+    IF statement-otherwise <> 0.
+      statement_conversions( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = before ).
+    ENDIF.
+    line = |{ name } := g{ statement-index }.Members()|.
+    APPEND line TO before.
+    head = |{ name }.Next()|.
+    IF statement-condition <> 0.
+      where = where_function( EXPORTING ir = ir statement = statement CHANGING state = state ).
+      head = |{ place }.NextMember({ name }, { where })|.
+    ENDIF.
+    line = |session.Sy.Tabix = { name }.Current|.
+    IF table_type-kind = `hashed`.
+      line = `session.Sy.Tabix = 0`.
+    ENDIF.
+    APPEND line TO start.
+    line = |{ name }.Current|.
+    bind_row( EXPORTING ir = ir statement = statement place = place at = line
+              CHANGING state = state reload = reload lines = start ).
+    line = `session.Sy.Tabix = savedTabix`.
+    APPEND line TO after.
+    line = `session.Sy.Subrc = 0`.
+    APPEND line TO after.
     loop( EXPORTING ir = ir head = head before = before start = start after = after sets_index = abap_false
                     body = statement-body
           CHANGING state = state lines = lines ).
@@ -6462,6 +6674,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     IF statement-options = ` outside`.
       line = `abap.SumOutsideLoop()`.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
+    IF statement-options = ` grouped`.
+      line = `abap.SumInGroups()`.
       APPEND line TO lines.
       RETURN.
     ENDIF.
@@ -7177,10 +7394,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
     static = abap_true.
     rank = 0.
-    calculation_rank( EXPORTING ir = ir id = left CHANGING rank = rank static = static ).
-    calculation_rank( EXPORTING ir = ir id = right CHANGING rank = rank static = static ).
+    zabap2g_ir=>calculation_rank( EXPORTING ir = ir id = left CHANGING rank = rank static = static ).
+    zabap2g_ir=>calculation_rank( EXPORTING ir = ir id = right CHANGING rank = rank static = static ).
     IF high <> 0.
-      calculation_rank( EXPORTING ir = ir id = high CHANGING rank = rank static = static ).
+      zabap2g_ir=>calculation_rank( EXPORTING ir = ir id = high CHANGING rank = rank static = static ).
     ENDIF.
     IF static = abap_false.
       rank = 0.
@@ -8535,6 +8752,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       state-block_number = 0.
       state-block_last = abap_true.
       state-block_used = abap_false.
+      state-group_targets = abap_false.
       declarations( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
       line_functions( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
       block( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
@@ -8542,6 +8760,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
       line = |{ head } \{|.
       APPEND line TO lines.
+      IF state-group_targets = abap_true.
+        line = |\tdefer session.LeaveLoops(session.Loops())|.
+        APPEND line TO lines.
+      ENDIF.
       add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
       IF entry-returning <> 0.
         line = |\treturn|.
@@ -9245,7 +9467,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA table_type TYPE zabap2g_ir=>ty_table.
     DATA row_type TYPE zabap2g_ir=>ty_source.
     DATA symbol TYPE zabap2g_ir=>ty_source.
-    DATA name TYPE string.
     DATA lock TYPE string VALUE `nil`.
     DATA type TYPE string.
     DATA symbol_type TYPE string.
@@ -9253,9 +9474,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-sources INTO table_source INDEX table.
     READ TABLE ir-tables INTO table_type INDEX table_source-table.
     READ TABLE ir-sources INTO symbol INDEX target.
-    name = operand_at( EXPORTING ir = ir id = table CHANGING state = state ).
     lock = lock_name( ir = ir table = table_source-table ).
-    go = |abap.{ fn }({ name }, { at }, { lock })|.
+    go = |abap.{ fn }({ place }, { at }, { lock })|.
     row_type-type = table_type-row_type.
     row_type-length = table_type-row_length.
     row_type-decimals = table_type-row_decimals.
@@ -9878,6 +10098,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     number = 0.
     LOOP AT ir-tables INTO table.
       number = number + 1.
+      IF table-kind = `group_key`.
+        " the type of a key of groups, no table
+        CONTINUE.
+      ENDIF.
       table_type_lines( EXPORTING ir = ir number = number CHANGING variables = lines types = types functions = copy ).
     ENDLOOP.
     " a data reference type: a pointer to its type (docs/spec/storage.md, "The compiled form")

@@ -30,6 +30,8 @@ type Tab[R any] interface {
 	collecting() *collectIndex[R]
 	// looping is the LOOPs over the table (typed_loop.go).
 	looping() *loopList
+	// unlocked ends the program where a loop over groups of the rows lets none in or out (typed_group.go).
+	unlocked()
 	// refAt is a field symbol or a reference to row i, counting from 0; refOf one to the row at p that a search has
 	// just found.
 	refAt(i int32) RefOf[R]

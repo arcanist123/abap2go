@@ -48,13 +48,20 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! secondary key (zabap2g_ir=>ty_table) or the table type itself. For its control levels: number, that of the loop
     "! in the IR, 0 for a loop that is not compiled, whose blocks are lowered for their findings only; converted, its
     "! work area is not compatible with the row type; level, the level the statement being lowered is in, a row of the
-    "! levels, where no other is possible, otherwise 0.
+    "! levels, where no other is possible, otherwise 0. grouped: a loop over groups or over the members of one, which
+    "! has no control levels, number is -1. For a loop over groups grouping is its row of the groupings, group the name
+    "! the group has in the loop, that of the target bound to it, and bound is set where that is a field symbol or a
+    "! reference variable that points at the key and which the body must not change.
     TYPES BEGIN OF ty_loop_key.
       TYPES name TYPE string.
       TYPES table TYPE i.
       TYPES number TYPE i.
       TYPES converted TYPE abap_bool.
       TYPES level TYPE i.
+      TYPES grouped TYPE abap_bool.
+      TYPES grouping TYPE i.
+      TYPES group TYPE string.
+      TYPES bound TYPE abap_bool.
     TYPES END OF ty_loop_key.
     TYPES ty_loop_keys TYPE STANDARD TABLE OF ty_loop_key WITH EMPTY KEY.
 
@@ -546,6 +553,99 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 list    TYPE i
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
+
+    "! The loop over groups node, whose statement is loop_node with the GROUP BY group_node (docs/spec/grouping.md,
+    "! "LOOP AT … GROUP BY"): rows is the statement that reads its rows, a loop or members, without a body. ok is not
+    "! set, with a finding, where it is not compiled.
+    CLASS-METHODS group_by
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                node       TYPE i
+                loop_node  TYPE i
+                group_node TYPE i
+                list       TYPE i
+                rows       TYPE zabap2g_ir=>ty_statement
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+      RETURNING VALUE(ok)  TYPE abap_bool.
+
+    "! An operand of the key of GROUP BY: value has its type, which is the one DATA( ) gives it, and moving is the
+    "! statement that moves it into a variable of that type, without the variable. ok is not set, with a finding,
+    "! where it is not compiled.
+    CLASS-METHODS group_operand
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+                value     TYPE zabap2g_ir=>ty_source
+                moving    TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(ok) TYPE abap_bool.
+
+    "! The type that DATA( ) takes from the calculation expression, whose expressions are those from row first on
+    "! (docs/spec/calculation.md).
+    CLASS-METHODS calculation_type
+      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
+                expression   TYPE i
+                first        TYPE i
+      RETURNING VALUE(value) TYPE zabap2g_ir=>ty_source.
+
+    "! Appends the moves of the key of a group into its target to the list moves; message says why they are not
+    "! compiled, otherwise it is empty. built: the key is a structure built in place; inline: the target is declared
+    "! in place, with the type of the key.
+    CLASS-METHODS group_moves
+      IMPORTING key            TYPE i
+                target         TYPE i
+                built          TYPE abap_bool
+                inline         TYPE abap_bool
+                moves          TYPE i
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(message) TYPE string.
+
+    "! Why the move of a key, or of a component of one, into a target of another type is not compiled, "" where it is.
+    CLASS-METHODS group_move
+      IMPORTING ir             TYPE zabap2g_ir=>ty_ir
+                key            TYPE zabap2g_ir=>ty_source
+                target         TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(message) TYPE string.
+
+    "! Whether the sources a and b have the same type, structures compatible ones.
+    CLASS-METHODS same_type
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                a           TYPE zabap2g_ir=>ty_source
+                b           TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(same) TYPE abap_bool.
+
+    "! Whether the structures a and b have components of the same names in the same order.
+    CLASS-METHODS same_names
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                a           TYPE i
+                b           TYPE i
+      RETURNING VALUE(same) TYPE abap_bool.
+
+    "! Appends a statement that makes the target of a loop, 0 for none, initial to the list: a variable cleared, a field
+    "! symbol that is assigned by the loop unassigned.
+    CLASS-METHODS release_target
+      IMPORTING target   TYPE i
+                assigned TYPE abap_bool
+                list     TYPE i
+      CHANGING  ir       TYPE zabap2g_ir=>ty_ir.
+
+    "! Whether a loop over groups around the statement being lowered binds the source, a field symbol or a reference
+    "! variable, to the key of its group.
+    CLASS-METHODS bound_to_group
+      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
+                source       TYPE i
+                context      TYPE ty_context
+      RETURNING VALUE(bound) TYPE abap_bool.
+
+    "! Behind a statement that changes the source: the end of the program where a loop around it binds the source to
+    "! the key of its group. options: those of the statement group_changed.
+    CLASS-METHODS group_change
+      IMPORTING source  TYPE i
+                options TYPE string
+                list    TYPE i
+                context TYPE ty_context
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
 
     "! AT FIRST, AT LAST, AT NEW comp or AT END OF comp. ... ENDAT. in a LOOP AT (docs/spec/grouping.md).
     CLASS-METHODS at_structure
@@ -6157,6 +6257,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         reference_move( EXPORTING dump = dump statement = node node = source_node variable = statement-variable
                                   list = list
                         CHANGING ir = ir context = context ).
+        group_change( EXPORTING source = statement-variable options = ` reference` list = list context = context
+                      CHANGING ir = ir ).
         RETURN.
       ENDIF.
       IF target_source-type = `structure` OR target_source-type = `table`.
@@ -6497,6 +6599,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF target_source-type <> `dref`.
       text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
       message = |{ text }: REFERENCE INTO is compiled only into a typed data reference yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      id = 0.
+    ELSEIF bound_to_group( ir = ir source = id context = context ) = abap_true.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      message = |{ text }: REFERENCE INTO a reference to the key of a group is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       id = 0.
     ENDIF.
@@ -9089,6 +9196,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA symbol_node TYPE i.
     DATA reference_node TYPE i.
     DATA key_node TYPE i.
+    DATA group_node TYPE i.
+    DATA of_group TYPE abap_bool.
+    DATA group_name TYPE string.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
+    DATA compiled TYPE abap_bool.
     DATA no_fields TYPE abap_bool.
     DATA unsupported TYPE abap_bool.
     DATA same TYPE abap_bool.
@@ -9125,13 +9237,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CASE word.
           WHEN `FROM` OR `TO` OR `STEP` OR `WHERE` OR `USING`.
             mode = word.
+          WHEN `GROUP`.
+            IF position = 3.
+              of_group = abap_true.
+            ELSE.
+              mode = word.
+            ENDIF.
           WHEN `KEY`.
             IF mode <> `USING`.
               unsupported = abap_true.
             ENDIF.
+          WHEN `BY`.
+            IF mode <> `GROUP`.
+              unsupported = abap_true.
+            ENDIF.
           WHEN `.`.
           WHEN OTHERS.
-            " GROUP BY
             unsupported = abap_true.
         ENDCASE.
         CONTINUE.
@@ -9140,7 +9261,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         WHEN `LoopSource`.
           source_node = child.
         WHEN `LoopTarget`.
-          " INTO wa or TRANSPORTING NO FIELDS; ASSIGNING, REFERENCE INTO and CASTING come with step 5
+          " INTO wa, ASSIGNING <fs>, REFERENCE INTO dref or TRANSPORTING NO FIELDS, not CASTING
           parts = zabap2g_cst=>children( dump = dump node = child ).
           words = ``.
           LOOP AT parts INTO part.
@@ -9191,8 +9312,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
             unsupported = abap_true.
           ENDIF.
           mode = ``.
+        WHEN `LoopGroupBy`.
+          group_node = child.
+          mode = ``.
         WHEN OTHERS.
-          " a dynamic condition, GROUP BY
+          " a dynamic condition
           unsupported = abap_true.
       ENDCASE.
     ENDLOOP.
@@ -9208,15 +9332,40 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF unsupported = abap_true OR source_node = 0
         OR ( target_node = 0 AND symbol_node = 0 AND reference_node = 0 AND no_fields = abap_false ).
-      message = |{ text }: only LOOP AT itab INTO wa, ASSIGNING <fs>, REFERENCE INTO dref or TRANSPORTING NO FIELDS, with FROM, TO, STEP |
-          && |and WHERE, is compiled yet|.
+      message = |{ text }: only LOOP AT itab INTO wa, ASSIGNING <fs>, REFERENCE INTO dref or TRANSPORTING NO FIELDS, with FROM, TO, STEP, |
+          && |WHERE and GROUP BY, is compiled yet|.
       not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
       blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
     statement-kind = `loop`.
-    statement-variable = table_operand( EXPORTING dump = dump statement = loop_node node = source_node
-                                        CHANGING ir = ir context = context ).
+    IF of_group = abap_true.
+      " LOOP AT GROUP: the group of the innermost loop around it that has the name
+      statement-kind = `members`.
+      group_name = zabap2g_cst=>concat_tokens( dump = dump node = source_node ).
+      group_name = to_lower( group_name ).
+      count = strlen( group_name ) - 3.
+      IF count > 0 AND find( val = group_name sub = `->*` ) = count.
+        group_name = group_name+0(count).
+      ENDIF.
+      LOOP AT context-loop_keys INTO loop_key.
+        IF loop_key-grouping <> 0 AND loop_key-group = group_name.
+          statement-index = loop_key-grouping.
+        ENDIF.
+      ENDLOOP.
+      CLEAR loop_key.
+      IF statement-index = 0.
+        message = |{ text }: no loop over groups around it that is compiled has the group { group_name }|.
+        not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+        blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+      READ TABLE ir-groupings INTO grouping INDEX statement-index.
+      statement-variable = grouping-table.
+    ELSE.
+      statement-variable = table_operand( EXPORTING dump = dump statement = loop_node node = source_node
+                                          CHANGING ir = ir context = context ).
+    ENDIF.
     IF statement-variable <> 0 AND key_node <> 0.
       statement-variable = by_key( EXPORTING dump = dump statement = loop_node id = statement-variable
                                              node = key_node
@@ -9382,19 +9531,575 @@ CLASS zabap2g_lower IMPLEMENTATION.
                         CHANGING ir = ir moves = conversions ).
       statement-otherwise = conversions.
     ENDIF.
+    IF of_group = abap_false.
+      ir-loops = ir-loops + 1.
+      statement-index = ir-loops.
+    ENDIF.
     APPEND table_source-table TO context-looped.
+    IF group_node <> 0.
+      compiled = group_by( EXPORTING dump = dump node = node loop_node = loop_node group_node = group_node list = list
+                                     rows = statement
+                           CHANGING ir = ir context = context ).
+      looped = lines( context-looped ).
+      DELETE context-looped INDEX looped.
+      IF compiled = abap_false.
+        blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
+      ENDIF.
+      RETURN.
+    ENDIF.
     loop_key-name = table_source-name.
     loop_key-table = table_source-table.
-    ir-loops = ir-loops + 1.
-    loop_key-number = ir-loops.
+    loop_key-number = statement-index.
     loop_key-converted = converted.
-    statement-index = loop_key-number.
+    IF of_group = abap_true.
+      loop_key-number = -1.
+      loop_key-grouped = abap_true.
+    ENDIF.
     APPEND loop_key TO context-loop_keys.
     statement-body = loop_body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
     looped = lines( context-looped ).
     DELETE context-looped INDEX looped.
     looped = lines( context-loop_keys ).
     DELETE context-loop_keys INDEX looped.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD group_by.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA part TYPE i.
+    DATA operands TYPE zabap2g_ir=>ty_ids.
+    DATA operand_node TYPE i.
+    DATA word TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA number TYPE i.
+    DATA position TYPE i.
+    DATA count TYPE i.
+    DATA built TYPE abap_bool.
+    DATA same TYPE abap_bool.
+    DATA assigned TYPE abap_bool.
+    DATA target_node TYPE i.
+    DATA symbol_node TYPE i.
+    DATA reference TYPE abap_bool.
+    DATA inline TYPE abap_bool.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
+    DATA reading TYPE zabap2g_ir=>ty_statement.
+    DATA moving TYPE zabap2g_ir=>ty_statement.
+    DATA movings TYPE zabap2g_ir=>ty_statements.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA key TYPE zabap2g_ir=>ty_source.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA components TYPE zabap2g_ir=>ty_components.
+    DATA key_table TYPE zabap2g_ir=>ty_table.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA pointed TYPE zabap2g_ir=>ty_reference.
+    DATA loop_key TYPE ty_loop_key.
+
+    ok = abap_false.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = loop_node ).
+    APPEND grouping TO ir-groupings.
+    number = lines( ir-groupings ).
+    grouping-table = rows-variable.
+    grouping-members = abap_true.
+    IF rows-kind = `members`.
+      grouping-outer = rows-index.
+    ENDIF.
+
+    " the parts: the key, its order, WITHOUT MEMBERS and the target of the group
+    children = zabap2g_cst=>children( dump = dump node = group_node ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        word = upper_text( dump = dump node = child ).
+        CASE word.
+          WHEN `(`.
+            built = abap_true.
+          WHEN `)` OR `MEMBERS`.
+          WHEN `ASCENDING` OR `DESCENDING`.
+            grouping-order = to_lower( word ).
+          WHEN `WITHOUT`.
+            grouping-members = abap_false.
+          WHEN OTHERS.
+            message = |{ text }: the order AS TEXT is not compiled yet|.
+        ENDCASE.
+      ELSEIF row-kind = `Source` OR row-kind = `LoopGroupByComponent`.
+        APPEND child TO operands.
+      ELSEIF row-kind = `LoopGroupByTarget`.
+        symbol_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `FSTarget` ).
+        target_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Target` ).
+        word = upper_text( dump = dump node = child ).
+        IF find( val = word sub = `REFERENCE ` ) = 0.
+          reference = abap_true.
+        ENDIF.
+      ELSE.
+        message = |{ text }: this GROUP BY is not compiled yet|.
+      ENDIF.
+    ENDLOOP.
+    IF message IS NOT INITIAL.
+      not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+
+    " the key: the statements that move its operands, and its type
+    LOOP AT operands INTO child.
+      CLEAR component.
+      operand_node = child.
+      IF built = abap_true.
+        " comp = operand, comp = GROUP SIZE or comp = GROUP INDEX
+        part = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `ComponentCompareSingle` ).
+        IF part = 0.
+          part = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `ComponentName` ).
+          word = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+          component-name = to_lower( word ).
+          component-type = `i`.
+          APPEND component TO components.
+          word = upper_text( dump = dump node = child ).
+          IF find( val = word sub = ` GROUP SIZE` ) > 0.
+            grouping-size = component-name.
+          ELSE.
+            grouping-index = component-name.
+          ENDIF.
+          CONTINUE.
+        ENDIF.
+        operand_node = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `Source` ).
+        part = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `ComponentChainSimple` ).
+        word = zabap2g_cst=>concat_tokens( dump = dump node = part ).
+        component-name = to_lower( word ).
+      ENDIF.
+      CLEAR value.
+      CLEAR moving.
+      IF group_operand( EXPORTING dump = dump statement = loop_node node = operand_node
+                        CHANGING ir = ir context = context value = value moving = moving ) = abap_false.
+        RETURN.
+      ENDIF.
+      IF value-type = `dref` AND grouping-order IS NOT INITIAL.
+        message = |{ text }: an order by references is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      component-type = value-type.
+      component-length = value-length.
+      component-decimals = value-decimals.
+      component-table = value-table.
+      component-nested = value-structure.
+      APPEND component TO components.
+      IF key_table-keys IS NOT INITIAL.
+        key_table-keys = |{ key_table-keys } |.
+      ENDIF.
+      key_table-keys = key_table-keys && component-name.
+      " the place of the component, until the key has its source
+      moving-variable = lines( components ).
+      APPEND moving TO movings.
+    ENDLOOP.
+
+    " the target of the group
+    IF symbol_node <> 0.
+      grouping-assigning = abap_true.
+      grouping-target = field_symbol_target( EXPORTING dump = dump statement = loop_node node = symbol_node list = list
+                                             CHANGING ir = ir context = context ).
+    ELSEIF reference = abap_true.
+      grouping-assigning = abap_true.
+      grouping-target = reference_target( EXPORTING dump = dump statement = loop_node node = target_node list = list
+                                          CHANGING ir = ir context = context ).
+    ELSEIF target_node <> 0.
+      grouping-target = work_target( EXPORTING dump = dump statement = loop_node node = target_node list = list
+                                     CHANGING ir = ir context = context ).
+      IF zabap2g_cst=>direct_child( dump = dump node = target_node level = `expression` kind = `InlineData` ) <> 0.
+        inline = abap_true.
+      ENDIF.
+    ENDIF.
+    IF ( symbol_node <> 0 OR target_node <> 0 ) AND grouping-target = 0.
+      RETURN.
+    ENDIF.
+    IF grouping-target <> 0.
+      READ TABLE ir-sources INTO target_source INDEX grouping-target.
+      loop_key-group = target_source-name.
+      loop_key-bound = grouping-assigning.
+      IF reference = abap_true.
+        READ TABLE ir-references INTO pointed INDEX target_source-table.
+        target_source-type = pointed-type.
+        target_source-length = pointed-length.
+        target_source-decimals = pointed-decimals.
+        target_source-structure = pointed-structure.
+        target_source-table = pointed-table.
+      ENDIF.
+    ELSEIF rows-target <> 0.
+      READ TABLE ir-sources INTO value INDEX rows-target.
+      loop_key-group = value-name.
+    ENDIF.
+
+    " the variable of the key; a structure built in place is of the type of the target where that is the same
+    key-kind = `variable`.
+    key-name = |%key{ number }|.
+    IF built = abap_true.
+      ir-structures = ir-structures + 1.
+      key-type = `structure`.
+      key-structure = ir-structures.
+      LOOP AT components INTO component.
+        component-structure = key-structure.
+        APPEND component TO ir-components.
+      ENDLOOP.
+      IF grouping-target <> 0 AND target_source-type = `structure`.
+        IF same_names( ir = ir a = key-structure b = target_source-structure ) = abap_true
+            AND compatible( ir = ir a = key-structure b = target_source-structure ) = abap_true.
+          key-structure = target_source-structure.
+        ENDIF.
+      ENDIF.
+    ELSE.
+      key-type = component-type.
+      key-length = component-length.
+      key-decimals = component-decimals.
+      key-table = component-table.
+      key-structure = component-nested.
+      key_table-keys = `table_line`.
+    ENDIF.
+    grouping-key = zabap2g_ir=>add_source( EXPORTING source = key CHANGING ir = ir ).
+    statement-kind = `data`.
+    statement-variable = grouping-key.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+    key_table-kind = `group_key`.
+    key_table-row_type = key-type.
+    key_table-row_length = key-length.
+    key_table-row_decimals = key-decimals.
+    key_table-row_structure = key-structure.
+    key_table-row_table = key-table.
+    APPEND key_table TO ir-tables.
+    grouping-keys = lines( ir-tables ).
+
+    " its way into the target
+    IF grouping-assigning = abap_true.
+      same = same_type( ir = ir a = key b = target_source ).
+      IF same = abap_false.
+        message = `a target that points at another type than that of the key is not compiled yet`.
+      ENDIF.
+    ELSEIF grouping-target <> 0.
+      grouping-moves = zabap2g_ir=>new_list( CHANGING ir = ir ).
+      message = group_moves( EXPORTING key = grouping-key target = grouping-target built = built inline = inline
+                                       moves = grouping-moves
+                             CHANGING ir = ir ).
+    ENDIF.
+    IF message IS NOT INITIAL.
+      message = |{ text }: { message }|.
+      not_compiled( EXPORTING dump = dump node = loop_node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+
+    " what reads the rows: the key moved and given to the grouping
+    reading = rows.
+    reading-options = |{ rows-options } grouping|.
+    reading-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    LOOP AT movings INTO moving.
+      position = moving-variable.
+      moving-variable = grouping-key.
+      IF built = abap_true.
+        component = component_at( ir = ir structure = key-structure position = position ).
+        moving-variable = component_source( EXPORTING base = grouping-key component = component position = position
+                                            CHANGING ir = ir ).
+      ENDIF.
+      zabap2g_ir=>append_statement( EXPORTING list = reading-body statement = moving CHANGING ir = ir ).
+    ENDLOOP.
+    CLEAR statement.
+    statement-kind = `group_add`.
+    statement-index = number.
+    zabap2g_ir=>append_statement( EXPORTING list = reading-body statement = statement CHANGING ir = ir ).
+    CLEAR statement.
+    statement-kind = `group_loop`.
+    statement-index = number.
+    statement-otherwise = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    zabap2g_ir=>append_statement( EXPORTING list = statement-otherwise statement = reading CHANGING ir = ir ).
+    grouping-rows = lines( ir-statements ).
+    " the target of the rows before the first pass, that of the group behind the loop
+    IF grouping-target <> 0.
+      grouping-start = zabap2g_ir=>new_list( CHANGING ir = ir ).
+      grouping-leave = zabap2g_ir=>new_list( CHANGING ir = ir ).
+      assigned = abap_false.
+      IF find( val = rows-options sub = ` assigning` ) >= 0.
+        assigned = abap_true.
+      ENDIF.
+      release_target( EXPORTING target = rows-target assigned = assigned list = grouping-start CHANGING ir = ir ).
+      release_target( EXPORTING target = grouping-target assigned = grouping-assigning list = grouping-leave
+                      CHANGING ir = ir ).
+    ENDIF.
+    MODIFY ir-groupings FROM grouping INDEX number.
+
+    READ TABLE ir-sources INTO value INDEX rows-variable.
+    loop_key-name = value-name.
+    loop_key-table = value-table.
+    loop_key-number = -1.
+    loop_key-grouped = abap_true.
+    loop_key-grouping = number.
+    APPEND loop_key TO context-loop_keys.
+    statement-body = loop_body( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
+    count = lines( context-loop_keys ).
+    DELETE context-loop_keys INDEX count.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+    ok = abap_true.
+  ENDMETHOD.
+
+  METHOD group_operand.
+    DATA id TYPE i.
+    DATA first TYPE i.
+    DATA bound_source TYPE zabap2g_ir=>ty_source.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA function TYPE abap_bool.
+    DATA fixed TYPE abap_bool.
+
+    ok = abap_false.
+    function = abap_false.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    moving-kind = `move`.
+    IF is_bit_expression( dump = dump node = node ) = abap_true.
+      id = bit_expression( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+      IF id = 0.
+        RETURN.
+      ENDIF.
+      READ TABLE ir-sources INTO value INDEX id.
+    ELSEIF is_data_object_function( dump = dump node = node ) = abap_false
+        AND is_arithmetic( dump = dump node = node ) = abap_true.
+      first = lines( ir-expressions ) + 1.
+      moving-kind = `calculate`.
+      moving-expression = arithmetic( EXPORTING dump = dump statement = statement node = node
+                                      CHANGING ir = ir context = context ).
+      IF moving-expression = 0.
+        RETURN.
+      ENDIF.
+      value = calculation_type( ir = ir expression = moving-expression first = first ).
+      IF function_name( dump = dump node = node ) IS NOT INITIAL.
+        function = abap_true.
+      ENDIF.
+    ELSE.
+      id = whole_comparand( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+      IF id = 0.
+        RETURN.
+      ENDIF.
+      READ TABLE ir-sources INTO value INDEX id.
+      IF value-kind = `function`.
+        " calculated, its result has the type of the function
+        function = abap_true.
+        moving-kind = `calculate`.
+        moving-expression = value-expression.
+        id = 0.
+      ELSE.
+        moving-options = row_options( ir = ir value = id ).
+      ENDIF.
+      IF value-kind = `substring` AND value-type <> `string` AND value-type <> `xstring`.
+        fixed = abap_true.
+        IF value-offset <> 0.
+          READ TABLE ir-sources INTO bound_source INDEX value-offset.
+          IF bound_source-kind <> `literal`.
+            fixed = abap_false.
+          ENDIF.
+        ENDIF.
+        IF value-sub_length <> 0.
+          " a length that is static fixes it whatever the offset
+          fixed = abap_true.
+          READ TABLE ir-sources INTO bound_source INDEX value-sub_length.
+          IF bound_source-kind <> `literal`.
+            fixed = abap_false.
+          ENDIF.
+        ENDIF.
+        IF fixed = abap_false.
+          message = |{ text }: a subfield whose length is not static is not compiled as the key of a group yet|.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+    moving-value = id.
+    IF function = abap_true AND value-type = `p`.
+      message = |{ text }: a function of packed numbers is not compiled as the key of a group yet|.
+    ENDIF.
+    CASE value-type.
+      WHEN `table`.
+        message = |{ text }: a table is no key of a group|.
+      WHEN `ref`.
+        message = |{ text }: an object reference is not compiled as the key of a group yet|.
+      WHEN `structure`.
+        IF zabap2g_ir=>has_tables( ir = ir structure = value-structure ) = abap_true.
+          message = |{ text }: a structure that holds a table is no key of a group|.
+        ENDIF.
+    ENDCASE.
+    IF message IS NOT INITIAL.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    ok = abap_true.
+  ENDMETHOD.
+
+  METHOD calculation_type.
+    DATA rank TYPE i VALUE 1.
+    DATA known TYPE abap_bool.
+    DATA row TYPE zabap2g_ir=>ty_expression.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+
+    known = abap_true.
+    zabap2g_ir=>calculation_rank( EXPORTING ir = ir id = expression CHANGING rank = rank static = known ).
+    CASE rank.
+      WHEN 1.
+        value-type = `i`.
+      WHEN 2.
+        value-type = `int8`.
+      WHEN 3.
+        value-type = `p`.
+        value-length = 8.
+      WHEN 4.
+        value-type = `f`.
+      WHEN OTHERS.
+        value-type = `decfloat16`.
+        LOOP AT ir-expressions INTO row FROM first.
+          CASE row-kind.
+            WHEN `round` OR `rescale`.
+              value-type = `decfloat34`.
+            WHEN `operand`.
+              READ TABLE ir-sources INTO operand INDEX row-source.
+              IF operand-type = `decfloat34`.
+                value-type = `decfloat34`.
+              ENDIF.
+          ENDCASE.
+        ENDLOOP.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD group_moves.
+    DATA key_source TYPE zabap2g_ir=>ty_source.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA components TYPE zabap2g_ir=>ty_components.
+    DATA position TYPE i.
+    DATA same TYPE abap_bool.
+    DATA writes TYPE abap_bool.
+    DATA structure TYPE i.
+    DATA moved TYPE zabap2g_ir=>ty_statement.
+
+    message = ``.
+    READ TABLE ir-sources INTO key_source INDEX key.
+    READ TABLE ir-sources INTO target_source INDEX target.
+    same = same_type( ir = ir a = key_source b = target_source ).
+    IF same = abap_false AND inline = abap_true.
+      message = `the type the inline declaration has is not that of the key`.
+      RETURN.
+    ENDIF.
+    moved-kind = `move`.
+    IF same = abap_true OR built = abap_false OR target_source-type <> `structure`.
+      IF same = abap_false.
+        message = group_move( ir = ir key = key_source target = target_source ).
+      ENDIF.
+      moved-variable = target.
+      moved-value = key.
+      zabap2g_ir=>append_statement( EXPORTING list = moves statement = moved CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    " one component after the other
+    IF same_names( ir = ir a = key_source-structure b = target_source-structure ) = abap_false.
+      message = `a target with other components than the key is not compiled`.
+      RETURN.
+    ENDIF.
+    writes = target_source-write.
+    structure = target_source-structure.
+    LOOP AT ir-components INTO component.
+      IF component-structure = key_source-structure.
+        APPEND component TO components.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT components INTO component.
+      position = position + 1.
+      moved-value = component_source( EXPORTING base = key component = component position = position CHANGING ir = ir ).
+      component = component_at( ir = ir structure = structure position = position ).
+      moved-variable = component_source( EXPORTING base = target component = component position = position
+                                        CHANGING ir = ir ).
+      READ TABLE ir-sources INTO key_source INDEX moved-value.
+      READ TABLE ir-sources INTO target_source INDEX moved-variable.
+      target_source-write = writes.
+      MODIFY ir-sources FROM target_source INDEX moved-variable.
+      IF same_type( ir = ir a = key_source b = target_source ) = abap_false.
+        message = group_move( ir = ir key = key_source target = target_source ).
+      ENDIF.
+      IF message IS NOT INITIAL.
+        RETURN.
+      ENDIF.
+      zabap2g_ir=>append_statement( EXPORTING list = moves statement = moved CHANGING ir = ir ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD group_move.
+    message = ``.
+    IF key-type = `structure` OR target-type = `structure`.
+      message = structure_move( ir = ir target = target value = key ).
+    ELSEIF target-type = `table` OR key-type = `dref` OR target-type = `dref`.
+      message = `a target of this type is not compiled as that of a group`.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD same_type.
+    same = abap_false.
+    IF a-type <> b-type OR a-length <> b-length OR a-decimals <> b-decimals.
+      RETURN.
+    ENDIF.
+    IF a-type = `structure`.
+      same = compatible( ir = ir a = a-structure b = b-structure ).
+    ELSEIF a-table = b-table.
+      same = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD same_names.
+    DATA row TYPE zabap2g_ir=>ty_component.
+    DATA left TYPE string.
+    DATA right TYPE string.
+
+    LOOP AT ir-components INTO row.
+      IF row-structure = a.
+        left = |{ left } { row-name }|.
+      ENDIF.
+      IF row-structure = b.
+        right = |{ right } { row-name }|.
+      ENDIF.
+    ENDLOOP.
+    same = abap_false.
+    IF left = right.
+      same = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD release_target.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    IF target = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO source INDEX target.
+    statement-variable = target.
+    statement-kind = `clear`.
+    IF assigned = abap_true AND source-type <> `dref`.
+      statement-kind = `assign`.
+    ENDIF.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD bound_to_group.
+    DATA changed TYPE zabap2g_ir=>ty_source.
+    DATA loop_key TYPE ty_loop_key.
+
+    bound = abap_false.
+    READ TABLE ir-sources INTO changed INDEX source.
+    LOOP AT context-loop_keys INTO loop_key.
+      IF loop_key-bound = abap_true AND loop_key-group = changed-name.
+        bound = abap_true.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD group_change.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    IF bound_to_group( ir = ir source = source context = context ) = abap_false.
+      RETURN.
+    ENDIF.
+    statement-kind = `group_changed`.
+    statement-options = options.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
 
@@ -9536,6 +10241,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE context-loop_keys INTO loop_key INDEX count.
       IF loop_key-number = 0.
         " in a loop that is not compiled, which is reported
+        RETURN.
+      ENDIF.
+      IF loop_key-grouped = abap_true.
+        statement-options = ` grouped`.
+        zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
         RETURN.
       ENDIF.
       IF loop_key-converted = abap_true.
@@ -11541,6 +12251,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
       zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      group_change( EXPORTING source = statement-variable options = `` list = list context = context CHANGING ir = ir ).
       RETURN.
     ENDIF.
     " ASSIGN source TO target.: CASTING, RANGE, ELSE UNASSIGN and the dynamic forms have more
@@ -11596,7 +12307,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF statement-value = 0 OR statement-variable = 0.
       RETURN.
     ENDIF.
+    IF statement-options IS NOT INITIAL
+        AND bound_to_group( ir = ir source = statement-variable context = context ) = abap_true.
+      " what happens where there is nothing to assign is open
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |{ text }: the field symbol points at the key of a group, only ASSIGN dobj and UNASSIGN are compiled for it yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+    group_change( EXPORTING source = statement-variable options = `` list = list context = context CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD get_reference_statement.
@@ -11646,6 +12366,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+    group_change( EXPORTING source = statement-variable options = ` reference` list = list context = context
+                  CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD reference_move.
@@ -11741,6 +12463,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD field_symbol_target.
+    DATA text TYPE string.
+    DATA message TYPE string.
     DATA inline_node TYPE i.
     DATA symbol_node TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
@@ -11751,7 +12475,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-nodes INTO row INDEX symbol_node.
     id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
                       CHANGING ir = ir context = context ).
-    IF id = 0 OR inline_node = 0.
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX statement.
+    IF row-kind <> `Assign` AND row-kind <> `Unassign`
+        AND bound_to_group( ir = ir source = id context = context ) = abap_true.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      message = |{ text }: the field symbol points at the key of a group, only ASSIGN dobj and UNASSIGN are compiled for it yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      id = 0.
+      RETURN.
+    ENDIF.
+    IF inline_node = 0.
       RETURN.
     ENDIF.
     " the field symbol belongs to the whole procedure: the emitter declares it with the variables of DATA
@@ -12725,6 +13461,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF kinds IS INITIAL.
       " a subfield is cleared to the initial value of its type, the rest of the field stays
       zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+      group_change( EXPORTING source = statement-variable options = ` reference` list = list context = context
+                    CHANGING ir = ir ).
       RETURN.
     ENDIF.
     IF target_source-kind = `group`.
@@ -14500,7 +15238,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       CASE statement-kind.
         WHEN `call` OR `raise`.
           unknown = abap_true.
-        WHEN `read` OR `loop` OR `modify` OR `describe_table` OR `assign` OR `data` OR `line_function`
+        WHEN `read` OR `loop` OR `members` OR `modify` OR `describe_table` OR `assign` OR `data` OR `line_function`
             OR `line_check` OR `written`.
         WHEN OTHERS.
           IF statement-variable <> 0.

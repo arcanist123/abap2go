@@ -16,6 +16,7 @@ import (
 // key in a sorted one. It returns sy-tabix, the line number of the row added to or put in; sy-subrc is always 0. An
 // exception of add leaves the row as add left it.
 func CollectRow[R any](t Tab[R], row R, compare func(a, b *R) int, sorted bool, add func(dst, src *R)) int32 {
+	t.unlocked()
 	n := t.Lines()
 	at := n
 	switch {
@@ -64,6 +65,7 @@ func addTo[R any](t Tab[R], p, row *R, add func(dst, src *R)) {
 // The row is found by the COLLECT index of t (collectIndex) where t has one; otherwise by a search from the first row,
 // and the next COLLECT, unless something else changed the table in between, builds the index from the rows.
 func CollectStandard[R any, K comparable](t Tab[R], row R, key func(*R) K, add func(dst, src *R)) int32 {
+	t.unlocked()
 	c := t.collecting()
 	n := t.Lines()
 	if c.lines == nil && (n == 0 || c.primed) {
@@ -149,6 +151,7 @@ func checkCollect[R any](t Tab[R]) error {
 // CollectHashed is COLLECT row INTO t for a hashed table: add adds row to the row of its key, or a copy of row goes in
 // behind the last row of the order of t. sy-tabix is 0, sy-subrc 0.
 func CollectHashed[R any](t *SlotTableOf[R], row R, add func(dst, src *R)) {
+	t.unlocked()
 	t.access()
 	if s, ok := t.hash.find(&row); ok {
 		addTo(t, t.slot(s), &row, add)

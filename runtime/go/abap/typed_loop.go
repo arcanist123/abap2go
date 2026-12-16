@@ -20,9 +20,11 @@ type TabLoop struct {
 	from, step int32
 	hasFrom    bool
 	started    bool
-	passed     bool // the loop made a pass
-	stepOne    bool // the loop made a pass and reads every row forwards: Next inlines the next one
-	holdsRow   bool // LOOP … ASSIGNING or REFERENCE INTO: a field symbol or a reference holds its current row
+	passed     bool   // the loop made a pass
+	stepOne    bool   // the loop made a pass and reads every row forwards: Next inlines the next one
+	holdsRow   bool   // LOOP … ASSIGNING or REFERENCE INTO: a field symbol or a reference holds its current row
+	grouped    bool   // a loop over groups of the rows that have their members, which locks the table (typed_group.go)
+	leave      func() // what runs as the loop ends, however it ends; nil for nothing
 	// ended: the loop ended. One that a RETURN or an exception left stays linked to its table, which skips it.
 	ended   bool
 	outer   *TabLoop // the loop over the same table it runs in, nil for none
@@ -74,11 +76,11 @@ func (ls *loopList) removed(at int32) {
 func (l *TabLoop) HoldRow() { l.holdsRow = true }
 
 // replaced is the check of a change of the table of ls as a whole (SORT, CLEAR, FREE, a move into it):
-// TABLE_FREE_IN_LOOP where a loop that holds its current row, or one by a secondary key, runs over it (docs/spec/references.md, "Changes of the
-// whole table in a LOOP").
+// TABLE_FREE_IN_LOOP where a loop that holds its current row, one over groups of the rows or one by a secondary key
+// runs over it (docs/spec/references.md, "Changes of the whole table in a LOOP").
 func (ls *loopList) replaced() {
 	for l := ls.live(); l != nil; l = l.outer {
-		if l.holdsRow {
+		if l.holdsRow || l.grouped {
 			panic(errTableFreeInLoop)
 		}
 	}
@@ -111,6 +113,14 @@ func (ls *loopList) start(s *Session, from int32, hasFrom bool, step int32, hasS
 	if step == 0 || where && step != 1 && step != -1 {
 		panic(errIllegalStep)
 	}
+	l := s.newLoop()
+	*l = TabLoop{from: from, hasFrom: hasFrom, step: step, outer: ls.live(), session: s, depth: len(s.loops) - 1}
+	ls.inner = l
+	return l
+}
+
+// newLoop is the next loop of the session, one that an ENDLOOP gave back where there is one at its place.
+func (s *Session) newLoop() *TabLoop {
 	depth := len(s.loops)
 	var l *TabLoop
 	if depth < cap(s.loops) {
@@ -119,8 +129,6 @@ func (ls *loopList) start(s *Session, from int32, hasFrom bool, step int32, hasS
 	if l == nil {
 		l = &TabLoop{}
 	}
-	*l = TabLoop{from: from, hasFrom: hasFrom, step: step, outer: ls.live(), session: s, depth: depth}
-	ls.inner = l
 	s.loops = append(s.loops, l)
 	return l
 }
@@ -142,7 +150,11 @@ func (ls *loopList) end(l *TabLoop) {
 // and are not taken again.
 func (s *Session) endLoops(depth int, reuse bool) {
 	for k := len(s.loops) - 1; k >= depth; k-- {
-		s.loops[k].ended = true
+		l := s.loops[k]
+		l.ended = true
+		if l.leave != nil {
+			l.leave()
+		}
 		if !reuse || k > depth {
 			s.loops[k] = nil
 		}
@@ -196,20 +208,23 @@ func (l *TabLoop) first(lines int32) int64 {
 	return int64(lines)
 }
 
+// conditionFailed, deferred, makes an exception of a WHERE condition the runtime error that ends the program.
+func conditionFailed() {
+	if r := recover(); r != nil {
+		if exc, ok := r.(*Exception); ok {
+			if err := statementError(exc, false); err != nil {
+				panic(err)
+			}
+		}
+		panic(r)
+	}
+}
+
 // nextWhere is Next for a LOOP with WHERE over a table of lines rows, row i of it row(i) counting from 0
 // (NextWhere): a row the condition where does not select is skipped. An exception of the condition ends the program
 // with its runtime error.
 func nextWhere[R any](lines int32, row func(i int32) *R, l *TabLoop, to int32, hasTo bool, where func(*R) bool) bool {
-	defer func() {
-		if r := recover(); r != nil {
-			if exc, ok := r.(*Exception); ok {
-				if err := statementError(exc, false); err != nil {
-					panic(err)
-				}
-			}
-			panic(r)
-		}
-	}()
+	defer conditionFailed()
 	var at int64
 	if l.started {
 		at = int64(l.Current) + int64(l.step)
@@ -247,10 +262,11 @@ func (l *TabLoop) End() {
 }
 
 // currentLine is the line number of the current row of the innermost LOOP over the table (CurrentLine). Without a
-// LOOP over the table the program ends with TABLE_ILLEGAL_STATEMENT.
+// LOOP over the table the program ends with TABLE_ILLEGAL_STATEMENT, and so it does in one over groups, which has no
+// current row.
 func (ls *loopList) currentLine() int32 {
 	l := ls.live()
-	if l == nil {
+	if l == nil || l.grouped {
 		panic(errIllegalStatement)
 	}
 	return l.Current

@@ -25,7 +25,10 @@ expression, which the compiler does not compile yet; `test/control_levels.test.t
 them.
 
 Those of `group_by.tsv` run on the generic path (`runtime/go/abap/table_group.go`): of the 532, 90 are syntax errors and 8
-out of scope, and the other 434 pass. The compiler does not compile groups yet.
+out of scope, and the other 434 pass. End to end as compiled programs (`runtime/go/abap/typed_group.go`) 427 cells run
+and pass. Of the other 7, 3 hold a `VALUE` or `NEW` expression, and 4 have a calculation with type `p` as the key of a
+`DATA(k)`, which the compiler refuses. `test/groups.test.ts` has what the cells do not reach: groups in methods, `RETURN`
+and exceptions out of them, and references as keys.
 
 ## The levels
 
@@ -165,7 +168,7 @@ string expression, a string template, a function or a table expression.
 | In a pass | the target in `result` has the first member | the target in `group` has the key of the group, that in `result` is initial: a work area and a reference initial, a field symbol unassigned |
 | `sy-tabix` | the line number of that member, 0 for a hashed key | the number of the pass: 1, 2, … |
 | The name of the group | the target in `result` | the target in `group` |
-| Behind the loop | the target keeps the last group, and where there was no row its value from before | both targets are initial or unassigned, also where there was no row and after an `EXIT` or an exception of the body |
+| Behind the loop | the target keeps the last group, and where there was no row its value from before | the target in `group` is initial or unassigned, also after an `EXIT` or an exception of the body, and that in `result` holds what the body left in it; both are initial where there was no row. A `RETURN`, or an exception that leaves the procedure, keeps the key in a variable of the caller; a reference to it is not bound then |
 
 - `INTO` a variable of another type converts the key, and a value that does not convert ends the program. A structure has to
   have the components of the key, with the same names in the same order.

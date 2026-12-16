@@ -492,6 +492,7 @@ func (k *keyIndex[R]) row(i int32) *R { return k.t.slot(k.order.at(i)) }
 
 // Delete is DELETE t INDEX n USING KEY, as SlotTableOf.Delete.
 func (k *keyIndex[R]) Delete(n int32) (int32, error) {
+	k.unlocked()
 	if n < 1 {
 		return 0, errInvalidIndex
 	}
@@ -512,6 +513,7 @@ func (k *keyIndex[R]) removeRows(gone []int32) {
 
 // DeleteKey is DELETE TABLE t WITH TABLE KEY of a hashed secondary key, as SlotTableOf.DeleteKey.
 func (k *keyIndex[R]) DeleteKey(key *R) int32 {
+	k.unlocked()
 	k.t.access()
 	s, ok := k.hash.find(key)
 	if !ok {

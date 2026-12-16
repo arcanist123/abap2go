@@ -631,7 +631,7 @@ and the ABAP compiler.
    WHERE` and by an index, are taken from [#5132](https://github.com/abaplint/abaplint/pull/5132) and
    [#5133](https://github.com/abaplint/abaplint/pull/5133) in the patch. Refused: a key named dynamically, and a hashed
    key with a component of type `f`, as for the primary key.
-8. [ ] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,
+8. [x] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,
    `LOOP AT GROUP`.
    Control levels specified (2026-12-15, [spec/grouping.md](spec/grouping.md)): 421 cells in `control_level.tsv` (when
    the block of each level runs, what the work area holds in it and behind it, `SUM` in every level and outside of them,
@@ -647,8 +647,20 @@ and the ABAP compiler.
    cells in `group_by.tsv` (group keys of every type, the order of groups and members, both bindings, `GROUP SIZE`,
    `GROUP INDEX`, `WITHOUT MEMBERS`, groups of groups, changes of the table in the loop), run on the generic path
    (`runtime/go/abap/table_group.go`): all 434 that run pass; 90 are syntax errors and 8 out of scope, an order `AS TEXT`
-   or of references. Next: compiling them.
+   or of references.
+   `GROUP BY` and `LOOP AT GROUP` compiled (2026-12-16): the `LOOP` over the rows is compiled as any other, with the key
+   evaluated in its body; the groups, their members and the lock of the table are in
+   `runtime/go/abap/typed_group.go`, for every form of a table and by secondary keys. All 427 cells that run pass; 3
+   wait for `VALUE` and `NEW` (step 9), and 4 for abaplint, which gives `DATA(k)` the type of the operand where the key
+   is a calculation with type `p`. Refused besides those: an order `AS TEXT` or of references, a function of a packed
+   number or an object reference as a key, a subfield without a static length in a key, a field symbol or reference of
+   another type than the key as its target, and a statement other than `ASSIGN`, `UNASSIGN`, `CLEAR`, `GET REFERENCE`
+   and `=` that points such a target elsewhere in the loop. `FOR GROUPS` comes with step 9.
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
+   Left by step 8 for this step:
+   - [ ] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) is
+     refused as a form of `MOVE` or `COMPUTE` that is not compiled, because `METHOD move` of the lowering goes by the
+     first word of the statement alone
 10. [ ] **Ranges tables and `IN`**, then **the table forms of the string statements** and **`DESCRIBE FIELD`** of
     structures, tables and references.
     Left by step 3 for this step:

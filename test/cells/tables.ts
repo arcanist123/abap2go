@@ -1792,6 +1792,127 @@ export const controlLevel: Table = {
   },
 };
 
+/**
+ * The cells of group_by.tsv: the columns and the data objects of the result as in control_level.tsv. The trace has an
+ * entry as each pass of a loop starts: sy-tabix and the target of its rows, or for a loop over groups G and sy-tabix,
+ * and what is bound to the group, and behind that, where it is the key, ROW and the target of the rows. What a target
+ * holds goes into a table per target, an entry names that table; a reference or a field symbol that points at nothing has
+ * an entry without a row.
+ */
+const GROUP_BY_TYPES = cellFileTypes("group_by.tsv");
+export const groupBy: Table = {
+  columns: 6,
+  expected: 1,
+  cell([code, typeT, valueT, typeW, valueW], want, n): Cell {
+    if (want === "SYNTAX") {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    if (/\b(VALUE|NEW) (#|\w+)\(/.test(code)) {
+      return { notRun: "VALUE or NEW, which come with the constructor expressions (step 9 of milestone 2)" };
+    }
+    if (code.includes("TYPE REF TO data")) {
+      return { notRun: "a reference variable of the generic type data, which is not compiled yet" };
+    }
+    if (/GROUP BY w-(p \* 2|i [+/] w-p) INTO DATA\(k\)/.test(code)) {
+      return { notRun: "a packed calculation as the key of DATA( ), which abaplint gives the type of its operand; it is refused" };
+    }
+    const types = new CellTypes(GROUP_BY_TYPES, n);
+    const caught = /^EXC:(\w+)/.exec(want)?.[1];
+    const [rc, tabix, saved, entry, trace] = [`rc_${n}`, `tabix_${n}`, `saved_${n}`, `entry_${n}`, `trace_${n}`];
+    const data = [declare(`x_${n}`, "i"), declare(saved, "i"), declare(entry, "string"),
+      `DATA ${trace} TYPE STANDARD TABLE OF string WITH EMPTY KEY.`,
+      `DATA t_${n} TYPE ${types.abap(typeT)}.`, ...types.assign(`t_${n}`, typeT, valueT),
+      `DATA w_${n} TYPE ${types.abap(typeW)}.`, ...types.assign(`w_${n}`, typeW, valueW)];
+    // the names of the cell renamed outside literals, but not the components of a key or of a table expression
+    let depth = 0;
+    const renamed = code.split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
+      : part.replace(/[(\[\])]|(?<=^|[ (])(?:[twxuvdekm]|kr|k2)(?=[ .)\-[]|$)/g, (token, at: number) => {
+        if (/[(\[]/.test(token)) {
+          depth++;
+        } else if (/[\])]/.test(token)) {
+          depth--;
+        } else if (depth === 0 || !part.slice(at + token.length).startsWith(" = ")) {
+          return `${token}_${n}`;
+        }
+        return token;
+      }).replace(/<([a-z])>/g, `<$1_${n}>`)
+        .replace(/\bTYPE (?!c LENGTH|REF)(\w+)/g, (_, name) => `TYPE ${types.abap(name)}`)).join("");
+    const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
+    // the targets of the loops by how they are written
+    const logged = new Map<string, number>();
+    const log = (text: string, binding: string): string[] => {
+      const m = /(REFERENCE )?(?:INTO|ASSIGNING) (?:[\w-]+\()?(<?\w+>?(?:-\w+)?)/.exec(binding);
+      const end = [`APPEND ${entry} TO ${trace}.`, `sy-tabix = ${saved}.`];
+      if (m === null) {
+        return [`${saved} = sy-tabix.`, `${entry} = |${text}:|.`, ...end];
+      }
+      const [, reference, target] = m;
+      const first = !logged.has(target);
+      if (first) {
+        logged.set(target, logged.size);
+      }
+      const value = `value${logged.get(target)}_${n}`;
+      const copy = [
+        ...(reference ? [`ASSIGN ${target}->* TO ${first ? `FIELD-SYMBOL(<${value}>)` : `<${value}>`}.`] : []),
+        `${first ? `DATA(${value})` : value} = ${reference ? `<${value}>` : target}.`,
+        ...(first ? [`DATA log${value} LIKE STANDARD TABLE OF ${value} WITH EMPTY KEY.`] : []),
+        `APPEND ${value} TO log${value}.`];
+      const set = `${entry} = |${text}:${logged.get(target)}${reference ? "r" : ""}|.`;
+      const unset = `${entry} = |${text}:${reference ? "initial" : "unassigned"}|.`;
+      const there = reference ? `${target} IS BOUND` : target.startsWith("<") ? `${target} IS ASSIGNED` : "";
+      return [`${saved} = sy-tabix.`,
+        ...(there === "" ? [...copy, set] : [`IF ${there}.`, ...copy, set, "ELSE.", unset, "ENDIF."]), ...end];
+    };
+    const tested: string[] = [];
+    for (const statement of statements) {
+      tested.push(statement);
+      if (statement.startsWith("LOOP AT ")) {
+        const [rows, group] = statement.split(" GROUP BY ");
+        const key = /(?:REFERENCE INTO|INTO|ASSIGNING) \S+\.$/.exec(group ?? "");
+        const number = `{ ${saved} }`;
+        tested.push(...log(group === undefined ? number : `G${number}`, key === null ? rows : key[0]),
+          ...(key === null ? [] : log("ROW", rows)));
+      }
+    }
+    const names = /FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA (kr?) TYPE|DATA\((d|e|kr?|k2)\)/g;
+    const declared = [...new Set([...code.matchAll(names)].map(m => m[1] ?? m[2] ?? m[3] ?? m[4]))].filter(name => name !== "<t>");
+    const fieldSymbols = declared.filter(name => name.startsWith("<")).map(name => name[1]);
+    const read = fieldSymbols.flatMap(f =>
+      [`IF <${f}_${n}> IS ASSIGNED.`, `  fa_${f}_${n} = 'X'.`, `  DATA(fv_${f}_${n}) = <${f}_${n}>.`, "ENDIF."]);
+    const namesX = /(^|[^\w'-])x([^\w'-]|$)/.test(code.replace(/'[^']*'|`[^`]*`/g, "''"));
+    const result = (run: CellRun) => {
+      const parts: string[] = [];
+      const rows = [...logged.values()].map(i => splitItems(unwrap(run.value(`logvalue${i}_${n}`), "<", ">")));
+      const entries = splitItems(unwrap(run.value(trace), "<", ">")).map(item => {
+        const [, text, holds] = /^(.*):(\w*)$/.exec(unbracket(item))!;
+        const m = /^(\d+)(r?)$/.exec(holds);
+        return holds === "" ? text : `${text}:${m === null ? holds : (m[2] === "" ? "" : "->") + rows[Number(m[1])].shift()}`;
+      });
+      parts.push(`trace=<${entries.join(" ")}>`, `t=${run.value(`t_${n}`)}`, `w=${run.value(`w_${n}`)}`);
+      if (namesX) {
+        parts.push(`x=${run.value(`x_${n}`)}`);
+      }
+      for (const name of declared) {
+        const f = name[1];
+        parts.push(!name.startsWith("<") ? `${name}=${run.value(`${name}_${n}`)}`
+          : `${name}=${run.value(`fa_${f}_${n}`) === "[X]" ? run.value(`fv_${f}_${n}`) : "unassigned"}`);
+      }
+      const end = caught !== undefined && run.end === "" && run.value(`exc_${n}`) === "[X]" ? `EXC:${caught}` : run.end;
+      return end !== "" ? `${end},${parts.join(" ")}`
+        : `${parts.join(" ")} sy-subrc=${run.value(rc)} sy-tabix=${run.value(tabix)}`;
+    };
+    return {
+      setup: [...types.setup, ...data, declare(rc, "i"), declare(tabix, "i"),
+        ...fieldSymbols.map(f => declare(`fa_${f}_${n}`, "c1")),
+        ...(caught !== undefined ? [declare(`exc_${n}`, "c1")] : [])],
+      tested: ["sy-subrc = 99.", "sy-tabix = 99.", ...(caught !== undefined ? ["TRY."] : []), ...tested,
+        `${rc} = sy-subrc.`, `${tabix} = sy-tabix.`,
+        ...(caught !== undefined ? [`CATCH ${caught.toLowerCase()}.`, `exc_${n} = 'X'.`, "ENDTRY."] : []), ...read],
+      outcome: run => run.end === "" || run.end.startsWith("EXC:") ? result(run) : run.end,
+    };
+  },
+};
+
 export const GROUPS: Record<string, Record<string, Table>> = {
   functions: {
     "case_functions.tsv": builtInFunction("string"),
@@ -1895,6 +2016,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "itab_expression.tsv": itabExpression,
     "secondary_key.tsv": secondaryKey,
     "control_level.tsv": controlLevel,
+    "group_by.tsv": groupBy,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -1902,9 +2024,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and the compiler does not compile
- * LOOP AT … GROUP BY yet (group_by.tsv).
+ * The tables that do not run end to end: IN takes an internal table, and escape_units.tsv lists the result for one code
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "group_by.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
 
