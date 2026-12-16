@@ -15,8 +15,10 @@ the milestone: a component named dynamically, `AT NEW (name)`, and the obsolete 
 |---|---|---|
 | [`control_level.tsv`](../../runtime/go/abap/testdata/control_level.tsv) | 421 | the four levels, alone and together, on standard, sorted and hashed tables and by secondary keys; what the work area holds in a block, for components of every type, nested structures, tables and references; elementary rows; subfields; `SUM` in every level and outside of them, for every numeric type and beyond its range; `FROM`, `TO` and `WHERE`; work areas changed in the loop and in a block; `EXIT`, `CONTINUE` and `CHECK` in a block; nested blocks and loops; `ASSIGNING`, `REFERENCE INTO` and `TRANSPORTING NO FIELDS`; rows inserted, changed and deleted in the loop; the syntax errors |
 
-The cells run on the generic path (`runtime/go/abap/table_level.go`): all 389 that are no syntax error pass. The
-compiler does not compile control levels yet.
+The cells run on the generic path (`runtime/go/abap/table_level.go`): all 389 that are no syntax error pass. End to end
+as compiled programs (`runtime/go/abap/typed_level.go`) 378 cells run and pass. The other 11 hold a `VALUE` or `NEW`
+expression, which the compiler does not compile yet; `test/control_levels.test.ts` has levels over references without
+them.
 
 ## The levels
 

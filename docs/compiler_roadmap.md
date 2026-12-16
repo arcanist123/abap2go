@@ -636,8 +636,13 @@ and the ABAP compiler.
    Control levels specified (2026-12-15, [spec/grouping.md](spec/grouping.md)): 421 cells in `control_level.tsv` (when
    the block of each level runs, what the work area holds in it and behind it, `SUM` in every level and outside of them,
    nested blocks and loops, changes of the table in the loop), run on the generic path
-   (`runtime/go/abap/table_level.go`): all 389 that are no syntax error pass. Compiling them comes next, then
-   `GROUP BY`.
+   (`runtime/go/abap/table_level.go`): all 389 that are no syntax error pass.
+   Control levels compiled (2026-12-16): the comparison of the key of a level, what its block does to the work area and
+   the additions of `SUM` are generated per statement, the conditions and the rows of a level are in
+   `runtime/go/abap/typed_level.go`, for every form of a table and by secondary keys. All 378 cells that run pass; 11
+   wait for `VALUE` and `NEW` (step 9). Refused: `AT NEW (name)` and `AT NEW <fs>`, which are not part of the
+   milestone. Also compiled now: `LOOP` and `READ TABLE … INTO` a work area of a compatible structured type with
+   other component names. Next: `GROUP BY` and `LOOP AT GROUP`, specified first.
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
 10. [ ] **Ranges tables and `IN`**, then **the table forms of the string statements** and **`DESCRIBE FIELD`** of
     structures, tables and references.
@@ -727,8 +732,8 @@ Next, with milestone 2:
 - [ ] structure rules of the conversion table: `MOVE-CORRESPONDING`, `CORRESPONDING`; moves between flat structures
   by their fragment views are compiled for every valid move, from the types and without a layout (decision "Fragment
   views without a layout", 2026-12-10), while the operations that depend on ABAP's memory layout stay build errors
-- [ ] the rest of the calculation type table: `COLLECT` and `SUM`; arithmetic expressions as actual parameters come
-  with procedures
+- [ ] the rest of the calculation type table: `COLLECT` and `SUM` are compiled; arithmetic expressions as actual
+  parameters come with procedures
 - [ ] `INSERT LINES OF` into a sorted table with a non-unique key, under the decision "Documentation enforced
   behaviour" (2026-11-30, [aot_for_abap.md](aot_for_abap.md))
 

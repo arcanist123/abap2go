@@ -226,7 +226,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   condition, label the variable of the row type that stands for the row it is applied to. The list otherwise
     "!   runs as the loop starts: it converts FROM and STEP of another type than i into variables of type i, its
     "!   exceptions ending the program, then moves the operands of the condition that are not the row's into the
-    "!   variables the condition names, or takes them.
+    "!   variables the condition names, or takes them. index: the number of the loop, by which the levels name it.
+    "! - at: AT ... ENDAT in the innermost LOOP AT around it with the list body (docs/spec/grouping.md), by the options:
+    "!   first, last, new or end; index its level, a row of the levels.
+    "! - sum: SUM in the innermost LOOP AT around it; index the level it is in, a row of the levels, or 0 where it can be
+    "!   in any of the loop's or in none. With the option outside a SUM outside a LOOP, which ends the program.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
     "!   dropped.
     "! - raise: RAISE EXCEPTION TYPE of the exception class at row class of the classes: a new instance, its
@@ -415,6 +419,19 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_table.
     TYPES ty_tables TYPE STANDARD TABLE OF ty_table WITH EMPTY KEY.
 
+    "! A control level of a LOOP AT, by which its statements AT and SUM name it: loop the number of the loop, table the
+    "! row of the tables it runs over. path: the component that ends the key of the level, a-b for one of a nested
+    "! structure, table_line for the row; "" for AT FIRST and AT LAST, which have no key. length: where a subfield ends
+    "! the key, the characters or bytes of the component up to its end; 0 for the whole component. AT NEW and AT END OF
+    "! the same component are one level.
+    TYPES BEGIN OF ty_level.
+      TYPES loop TYPE i.
+      TYPES table TYPE i.
+      TYPES path TYPE string.
+      TYPES length TYPE i.
+    TYPES END OF ty_level.
+    TYPES ty_levels TYPE STANDARD TABLE OF ty_level WITH EMPTY KEY.
+
     "! A data reference type, REF TO the type type, length, decimals, structure (a row of the structures) and table (a
     "! row of the tables) say, as a source does.
     TYPES BEGIN OF ty_reference.
@@ -460,7 +477,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! blocks: of a report, the lists of the START-OF-SELECTION blocks in the order they run, the first one holding the
     "! statements before any event keyword; of a classrun (a class implementing IF_OO_ADT_CLASSRUN), one list, the
     "! body of IF_OO_ADT_CLASSRUN~MAIN. structures: the number of structured types, whose components are components.
-    "! tables: the table types. methods: the methods the root calls. classes: the exception classes.
+    "! tables: the table types. methods: the methods the root calls. classes: the exception classes. loops: the number
+    "! of LOOP ATs, levels: their control levels.
     TYPES BEGIN OF ty_ir.
       TYPES kind TYPE string.
       TYPES name TYPE string.
@@ -480,6 +498,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES arguments TYPE ty_arguments.
       TYPES methods TYPE ty_methods.
       TYPES classes TYPE ty_classes.
+      TYPES loops TYPE i.
+      TYPES levels TYPE ty_levels.
     TYPES END OF ty_ir.
 
     "! A new empty list.
