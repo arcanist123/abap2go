@@ -138,29 +138,32 @@ func TableModifyWhereBy(t *Table, key int, wa any, transporting []ReadComponent,
 // TableDeleteKey is DELETE TABLE t WITH TABLE KEY …: values holds the values of the primary key's components, in the
 // order of the key definition, each of its component's type. The first row of that key, as READ TABLE … WITH TABLE
 // KEY finds it, is deleted. It returns sy-subrc, 4 where there is no such row.
-func TableDeleteKey(t *Table, values []any) int32 { return TableDeleteKeyBy(t, 0, values) }
+func TableDeleteKey(t *Table, values []any) (int32, error) { return TableDeleteKeyBy(t, 0, values) }
 
 // TableDeleteKeyBy is DELETE TABLE t WITH TABLE KEY name COMPONENTS …, the row as TableFindKeyBy finds it.
-func TableDeleteKeyBy(t *Table, key int, values []any) int32 {
+func TableDeleteKeyBy(t *Table, key int, values []any) (int32, error) {
 	return deleteFound(t, TableFindKeyBy(t, key, values))
 }
 
 // TableDeleteFrom is DELETE TABLE t FROM wa: TableDeleteKey with the key of wa, a value of the row type; the first row
 // of a standard table with an empty key.
-func TableDeleteFrom(t *Table, wa any) int32 { return TableDeleteFromBy(t, 0, wa) }
+func TableDeleteFrom(t *Table, wa any) (int32, error) { return TableDeleteFromBy(t, 0, wa) }
 
 // TableDeleteFromBy is DELETE TABLE t FROM wa USING KEY key, the row as TableFindFromBy finds it.
-func TableDeleteFromBy(t *Table, key int, wa any) int32 {
+func TableDeleteFromBy(t *Table, key int, wa any) (int32, error) {
 	return deleteFound(t, TableFindFromBy(t, key, wa))
 }
 
 // deleteFound deletes the row a search found and returns sy-subrc, 4 where it found none.
-func deleteFound(t *Table, res ReadResult) int32 {
+func deleteFound(t *Table, res ReadResult) (int32, error) {
+	if err := t.grouped(); err != nil {
+		return 0, err
+	}
 	if res.At < 0 {
-		return 4
+		return 4, nil
 	}
 	t.removeRow(res.At)
-	return 0
+	return 0, nil
 }
 
 // TableDeleteLines is DELETE t [FROM idx1] [TO idx2] [STEP n] [WHERE cond]: the rows from row idx1, or the first, up
@@ -205,6 +208,11 @@ func TableDeleteLinesBy(t *Table, key int, iv Interval, where Where) (int32, err
 		}
 		gone = append(gone, rows[i-1])
 	}
+	if where == nil || len(gone) > 0 {
+		if err := t.grouped(); err != nil {
+			return 0, err
+		}
+	}
 	for _, r := range slices.Backward(gone) {
 		t.removeRow(t.position(r))
 	}
@@ -220,13 +228,16 @@ func TableDeleteLinesBy(t *Table, key int, iv Interval, where Where) (int32, err
 // COMPARING ALL FIELDS (all), and without COMPARING the components of the primary key; a standard table with an empty
 // key compares the whole row where the row type is elementary and deletes nothing where it is a structure. It returns
 // sy-subrc, 0 where a row was deleted, 4 otherwise.
-func TableDeleteAdjacent(t *Table, comps []ReadComponent, all bool) int32 {
+func TableDeleteAdjacent(t *Table, comps []ReadComponent, all bool) (int32, error) {
 	return TableDeleteAdjacentBy(t, 0, comps, all)
 }
 
 // TableDeleteAdjacentBy is DELETE ADJACENT DUPLICATES FROM t USING KEY key [COMPARING …]: the runs of rows in the order
 // of the key, compared without COMPARING by its components.
-func TableDeleteAdjacentBy(t *Table, key int, comps []ReadComponent, all bool) int32 {
+func TableDeleteAdjacentBy(t *Table, key int, comps []ReadComponent, all bool) (int32, error) {
+	if err := t.grouped(); err != nil {
+		return 0, err
+	}
 	tt, k := t.typ, t.typ.KeyByNumber(key)
 	if comps == nil && !all {
 		switch {
@@ -235,7 +246,7 @@ func TableDeleteAdjacentBy(t *Table, key int, comps []ReadComponent, all bool) i
 				comps = append(comps, ReadComponent{Path: path})
 			}
 		case tt.Row.Kind == KindStruct:
-			return 4
+			return 4, nil
 		default:
 			all = true
 		}
@@ -263,5 +274,5 @@ func TableDeleteAdjacentBy(t *Table, key int, comps []ReadComponent, all bool) i
 		}
 		first = r
 	}
-	return subrc
+	return subrc, nil
 }

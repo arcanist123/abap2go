@@ -16,7 +16,7 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv"} {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv"} {
 		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
 	}
 }
@@ -49,7 +49,8 @@ func referenceTable(t *testing.T, file string) {
 		}
 		stmts := loopStatements(cols[0])
 		keyed := file == "secondary_key.tsv"
-		c.levels = file == "control_level.tsv"
+		c.groups = file == "group_by.tsv"
+		c.levels = file == "control_level.tsv" || c.groups
 		if file == "itab_expression.tsv" || keyed || c.levels {
 			c.expressions = &expressionCell{c}
 			for i := range stmts {
@@ -94,7 +95,7 @@ func referenceTable(t *testing.T, file string) {
 				checkValue(t, v.typ, *v.place)
 			}
 		}
-		for _, name := range c.order {
+		for _, name := range c.shown(cols[0]) {
 			if fs := c.fs[name]; fs != nil {
 				if fs.ref.Bound() {
 					checkValue(t, fs.typ, fs.ref.Value())
@@ -156,6 +157,11 @@ type refCell struct {
 	levels  bool
 	trace   []string
 	targets []loopTarget
+	// groups is set for group_by.tsv (table_group_test.go): groupOf is the group a name stands for in its loop, bound the
+	// field symbols and reference variables that hold the key of a group, with the error of changing them
+	groups  bool
+	groupOf map[string]boundGroup
+	bound   map[string]error
 	// expressions is the runner of the cells with table expressions (itab_expression.tsv), nil for the others. A table
 	// expression is one token of their statements, t[ k = 'b' ]-n with its blanks.
 	expressions *expressionCell
@@ -229,7 +235,12 @@ func (c *refCell) run(nodes []loopNode) (flow, error) {
 }
 
 func (c *refCell) statement(n loopNode) (flow, error) {
-	if c.levels {
+	if c.groups {
+		if done, err := c.groupStatement(&n); done || err != nil {
+			return flowNext, err
+		}
+	}
+	if c.levels && !(c.groups && n.toks[0] == "LOOP") {
 		if done, err := c.levelStatement(&n); done || err != nil {
 			return flowNext, err
 		}
@@ -706,7 +717,7 @@ func (c *refCell) holds(toks []string) (bool, error) {
 	}
 	op := indexOf(toks, "=")
 	if op < 0 {
-		op = max(indexOf(toks, "<>"), indexOf(toks, "<"))
+		op = max(indexOf(toks, "<>"), indexOf(toks, "<"), indexOf(toks, ">"))
 	}
 	if a, b := c.vars[toks[0]], c.vars[toks[op+1]]; a != nil && b != nil && a.typ.Kind == KindRef {
 		eq, err := RefEqual(a.typ, (*a.place).(DataRef), b.typ, (*b.place).(DataRef))
@@ -724,7 +735,7 @@ func (c *refCell) holds(toks []string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return map[string]bool{"=": n == 0, "<>": n != 0, "<": n < 0}[toks[op]], nil
+	return map[string]bool{"=": n == 0, "<>": n != 0, "<": n < 0, ">": n > 0}[toks[op]], nil
 }
 
 // loop is LOOP AT itab INTO dobj | ASSIGNING <fs> | REFERENCE INTO dref | TRANSPORTING NO FIELDS [USING KEY key]

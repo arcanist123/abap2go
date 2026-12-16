@@ -163,7 +163,7 @@ func TestTypedChangeAgainstGeneric(t *testing.T) {
 				check(fmt.Sprintf("DELETE INDEX %d", idx), g, tab, rc, failed, wantRC, wantErr)
 			}
 			g, tab = generic(c.typ, c.rows), c.tab()
-			wantRC = TableDeleteFrom(g, Struct{wa.F_k, wa.F_n})
+			wantRC, wantErr = TableDeleteFrom(g, Struct{wa.F_k, wa.F_n})
 			rc, failed = run(func() int32 {
 				switch {
 				case c.hashed:
@@ -175,7 +175,7 @@ func TestTypedChangeAgainstGeneric(t *testing.T) {
 				r, _, tabix := ReadLinear(tab, nil, false)
 				return DeleteFound(tab, r, tabix)
 			})
-			check(fmt.Sprintf("DELETE TABLE FROM %v", wa), g, tab, rc, failed, wantRC, nil)
+			check(fmt.Sprintf("DELETE TABLE FROM %v", wa), g, tab, rc, failed, wantRC, wantErr)
 
 			for _, cond := range []bool{false, true} {
 				civ := iv
@@ -198,11 +198,11 @@ func TestTypedChangeAgainstGeneric(t *testing.T) {
 			}
 
 			g, tab = generic(c.typ, c.rows), c.tab()
-			wantRC = TableDeleteAdjacent(g, []ReadComponent{n}, false)
+			wantRC, wantErr = TableDeleteAdjacent(g, []ReadComponent{n}, false)
 			rc, failed = run(func() int32 {
 				return DeleteAdjacent(tab, func(a, b *typedRow) bool { return a.F_n == b.F_n })
 			})
-			check("DELETE ADJACENT DUPLICATES COMPARING n", g, tab, rc, failed, wantRC, nil)
+			check("DELETE ADJACENT DUPLICATES COMPARING n", g, tab, rc, failed, wantRC, wantErr)
 		}
 	}
 }

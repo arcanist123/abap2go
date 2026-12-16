@@ -10,11 +10,12 @@ import (
 // levels"): AT … ENDAT and SUM, with the trace of the loops, and what their code needs besides.
 
 // loopTarget is the target of a LOOP: its type and its value, and for a work area how it is written; the zero value
-// for TRANSPORTING NO FIELDS.
+// for TRANSPORTING NO FIELDS. assigned is set for a field symbol that may point at nothing.
 type loopTarget struct {
-	typ   Type
-	value func() any
-	store func(any) error
+	typ      Type
+	value    func() any
+	store    func(any) error
+	assigned func() bool
 }
 
 // target sets the target of the innermost LOOP.
@@ -22,7 +23,9 @@ func (c *refCell) target(t loopTarget) { c.targets[len(c.targets)-1] = t }
 
 // logLevel adds an entry to the trace: tag and what the target of the innermost LOOP holds.
 func (c *refCell) logLevel(tag string) {
-	if t := c.targets[len(c.targets)-1]; t.value != nil {
+	if t := c.targets[len(c.targets)-1]; t.assigned != nil && !t.assigned() {
+		tag += ":unassigned"
+	} else if t.value != nil {
 		checkValue(c.t, t.typ, t.value())
 		tag += ":" + Notation(t.typ, t.value())
 	}
@@ -47,6 +50,13 @@ func (c *refCell) at(n loopNode) (flow, error) {
 	case "END":
 		k := levelKeyOf(l.table.typ.Row, comp)
 		key, runs, tag = &k, l.AtEndOf(k), "END("+comp+")"
+	}
+	if c.groups {
+		// the trace of group_by.tsv has the passes only
+		if !runs {
+			return flowNext, nil
+		}
+		return c.run(n.body)
 	}
 	if runs {
 		if target.store == nil {
@@ -150,8 +160,8 @@ func (c *refCell) levelStatement(n *loopNode) (bool, error) {
 		if err != nil {
 			return true, err
 		}
-		c.subrc = TableDeleteFrom(tab, (&loopCell{t: c.t, row: tab.typ.Row}).valueRow(toks[4:]))
-		return true, nil
+		c.subrc, err = TableDeleteFrom(tab, (&loopCell{t: c.t, row: tab.typ.Row}).valueRow(toks[4:]))
+		return true, err
 	}
 	return false, nil
 }

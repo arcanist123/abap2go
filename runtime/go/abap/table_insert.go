@@ -84,6 +84,9 @@ func TableBlockBy(src Type, j *Table, key int, iv Interval, row Type) ([]any, er
 // ITAB_ILLEGAL_SORT_ORDER or ITAB_DUPLICATE_KEY_IDX_OP for one row and the _BLK and _BLK_OP forms for a block, and
 // nothing is appended.
 func TableAppendRows(t *Table, rows []any, block bool) (int32, error) {
+	if err := t.grouped(); err != nil {
+		return 0, err
+	}
 	tt := t.typ
 	if tt.Kind == KindSorted {
 		var last any
@@ -131,6 +134,9 @@ func sortedNeighbours(tt *TableType, a, b any, block bool) error {
 // taken. With an INITIAL SIZE of 0 nothing happens. It returns sy-subrc, always 0, and sy-tabix, the line number of the
 // new row, 0 where it is not in the table.
 func TableAppendSortedBy(t *Table, row any, comp []int) (int32, int32, error) {
+	if err := t.grouped(); err != nil {
+		return 0, 0, err
+	}
 	size := t.typ.InitialSize
 	if size == 0 {
 		return 0, 0, nil
@@ -160,6 +166,9 @@ func TableAppendSortedBy(t *Table, row any, comp []int) (int32, int32, error) {
 // would hold a duplicate ends the program with ITAB_DUPLICATE_KEY. It returns sy-subrc, 0, also for a block without
 // rows.
 func TableInsertRows(t *Table, rows []any) (int32, error) {
+	if err := t.grouped(); err != nil {
+		return 0, err
+	}
 	if err := insertBlock(t, rows); err != nil {
 		return 0, err
 	}
@@ -172,6 +181,9 @@ func TableInsertRows(t *Table, rows []any) (int32, error) {
 // TABLE_INVALID_INDEX; in a sorted table, rows that break the order or give a unique key a duplicate with their
 // neighbours or among them end it as in TableAppendRows, and nothing is inserted.
 func TableInsertIndex(t *Table, rows []any, n int32, block bool) (int32, error) {
+	if err := t.grouped(); err != nil {
+		return 0, err
+	}
 	if n < 1 {
 		return 0, errInvalidIndex
 	}
