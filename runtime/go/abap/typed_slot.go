@@ -208,6 +208,7 @@ func (r slotRow) In() bool { return *r.gen == r.at }
 
 // Append is APPEND row TO t, for a standard table: row as the last row.
 func (t *SlotTableOf[R]) Append(row R) {
+	t.unlocked()
 	t.access()
 	t.single(&row)
 	t.appendRow(t.copyRow(row))
@@ -267,6 +268,7 @@ func (t *SlotTableOf[R]) insert(row R, unique bool, compare func(a, b *R) int, s
 		if _, ok := t.hash.find(&row); ok {
 			return 4
 		}
+		t.unlocked()
 		if single {
 			t.single(&row)
 		}
@@ -277,6 +279,7 @@ func (t *SlotTableOf[R]) insert(row R, unique bool, compare func(a, b *R) int, s
 	if unique && at < t.lines && compare(t.row(at), &row) == 0 {
 		return 4
 	}
+	t.unlocked()
 	if single {
 		t.single(&row)
 	}
@@ -334,6 +337,7 @@ func (t *SlotTableOf[R]) Modify(row R, n int32) (int32, error) {
 // Delete is DELETE t INDEX n: row n removed, the rows behind it moving up by one. It returns sy-subrc, 4 where n is
 // beyond the last row and nothing changes, or the runtime error for an n of 0 or less.
 func (t *SlotTableOf[R]) Delete(n int32) (int32, error) {
+	t.unlocked()
 	if n < 1 {
 		return 0, errInvalidIndex
 	}
@@ -364,6 +368,7 @@ func (t *SlotTableOf[R]) Delete(n int32) (int32, error) {
 // DeleteKey is DELETE TABLE t WITH TABLE KEY of a hashed table, with key a row holding the values of the key
 // components: the row of that key removed. It returns sy-subrc, 4 where there is none.
 func (t *SlotTableOf[R]) DeleteKey(key *R) int32 {
+	t.unlocked()
 	t.access()
 	s, ok := t.hash.find(key)
 	if !ok {
@@ -432,6 +437,7 @@ func (t *SlotTableOf[R]) lowerBound(key *R, compare func(a, b *R) int) int32 {
 // a key among them or in t twice gives ITAB_DUPLICATE_KEY, nothing inserted. For the secondary keys the rows come in in
 // the order of rows, whatever their places in a sorted table.
 func (t *SlotTableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique bool) error {
+	t.unlocked()
 	t.access()
 	if t.hash != nil {
 		seen := t.hash.empty()

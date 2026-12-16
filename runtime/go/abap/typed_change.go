@@ -78,6 +78,9 @@ func DeleteRows[R any](t Tab[R], iv Interval, where func(*R) bool) int32 {
 			break
 		}
 	}
+	if where == nil || len(gone) > 0 {
+		t.unlocked()
+	}
 	if len(gone) == 0 {
 		return 4
 	}
@@ -88,6 +91,7 @@ func DeleteRows[R any](t Tab[R], iv Interval, where func(*R) bool) int32 {
 // DeleteFound is DELETE TABLE of a standard or a sorted table for the row a search found at line number tabix, nil
 // for none. It returns sy-subrc, 4 where there is no row.
 func DeleteFound[R any](t Tab[R], row *R, tabix int32) int32 {
+	t.unlocked()
 	if row == nil {
 		return 4
 	}
@@ -99,6 +103,7 @@ func DeleteFound[R any](t Tab[R], row *R, tabix int32) int32 {
 // table that same takes as equal to the first row of the run, all but the first are deleted. It returns sy-subrc, 0
 // where a row was deleted, 4 otherwise.
 func DeleteAdjacent[R any](t Tab[R], same func(a, b *R) bool) int32 {
+	t.unlocked()
 	var gone []int32
 	n := t.Lines()
 	for first, at := int32(0), int32(1); at < n; at++ {

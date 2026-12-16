@@ -80,6 +80,7 @@ func (t *TableOf[R]) At(i int) R { return t.rows[i-1] }
 
 // Append is APPEND row TO t, for a standard table: row as the last row.
 func (t *TableOf[R]) Append(row R) {
+	t.unlocked()
 	t.collect.drop()
 	t.loops.inserted(int32(len(t.rows)))
 	t.moved()
@@ -94,6 +95,7 @@ func (t *TableOf[R]) Insert(row R, unique bool, compare func(a, b *R) int) int32
 	if unique && at < len(t.rows) && compare(&t.rows[at], &row) == 0 {
 		return 4
 	}
+	t.unlocked()
 	t.collect.drop()
 	t.loops.inserted(int32(at))
 	t.moved()
@@ -142,6 +144,7 @@ func (t *TableOf[R]) Modify(row R, n int32) (int32, error) {
 // Delete is DELETE t INDEX n: row n removed, the rows behind it moving up by one. It returns sy-subrc, 4 where n is
 // beyond the last row and nothing changes, or the runtime error for an n of 0 or less.
 func (t *TableOf[R]) Delete(n int32) (int32, error) {
+	t.unlocked()
 	if n < 1 {
 		return 0, errInvalidIndex
 	}
@@ -291,6 +294,7 @@ func MoveRows[R any](dst, src Tab[R], keeping bool, compare func(a, b *R) int, u
 // t held. A unique key that would hold a duplicate, among the rows or with a row of t, gives ITAB_DUPLICATE_KEY, and
 // nothing is inserted.
 func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique bool) error {
+	t.unlocked()
 	t.collect.drop()
 	if compare == nil {
 		for range rows {

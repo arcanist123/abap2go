@@ -227,10 +227,19 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   runs as the loop starts: it converts FROM and STEP of another type than i into variables of type i, its
     "!   exceptions ending the program, then moves the operands of the condition that are not the row's into the
     "!   variables the condition names, or takes them. index: the number of the loop, by which the levels name it.
+    "!   With the option grouping the loop only reads the rows of a group_loop, which has the table.
+    "! - group_loop: the loop over the groups of the grouping at row index of the groupings, with the list body; the list
+    "!   otherwise reads the rows (ty_grouping).
+    "! - group_add: gives the current row of the loop around it, with the key evaluated, to the grouping index.
+    "! - members: LOOP AT GROUP over the members of the current group of the grouping index, rows of the table variable;
+    "!   the rest as for loop, without arguments.
     "! - at: AT ... ENDAT in the innermost LOOP AT around it with the list body (docs/spec/grouping.md), by the options:
     "!   first, last, new or end; index its level, a row of the levels.
     "! - sum: SUM in the innermost LOOP AT around it; index the level it is in, a row of the levels, or 0 where it can be
-    "!   in any of the loop's or in none. With the option outside a SUM outside a LOOP, which ends the program.
+    "!   in any of the loop's or in none. With the option outside a SUM outside a LOOP, with grouped
+    "!   one in a loop over groups, which end the program.
+    "! - group_changed: a change of the field symbol, or with the option reference of the reference variable, that a loop
+    "!   around the statement binds to the key of its group; it ends the program.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
     "!   dropped.
     "! - raise: RAISE EXCEPTION TYPE of the exception class at row class of the classes: a new instance, its
@@ -432,6 +441,34 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_level.
     TYPES ty_levels TYPE STANDARD TABLE OF ty_level WITH EMPTY KEY.
 
+    "! The grouping of a LOOP AT … GROUP BY (docs/spec/grouping.md, "LOOP AT … GROUP BY"). table: the source of the table
+    "! whose rows are grouped; outer: the grouping whose members are grouped again, LOOP AT GROUP … GROUP BY, 0 otherwise.
+    "! rows: the statement that reads the rows, a loop or members with the option grouping, the only one the list
+    "! otherwise of the group_loop runs, whose body moves the key into key, a variable, and gives it to group_add. keys: a
+    "! row of the tables of kind group_key, whose row type is the type of the key and whose keys are what the groups are
+    "! told apart and ordered by, the key without size and index, its components GROUP SIZE and GROUP INDEX ("" for none).
+    "! order: ascending, descending or "". members: not set for WITHOUT MEMBERS. target: that of the group, 0 where the
+    "! target of the rows takes the first member; with assigning a field symbol or a reference to the key, otherwise a
+    "! variable that the list moves moves key into, its exceptions ending the program. start, leave: the lists that
+    "! make the target of the rows initial before the first pass, and that of the group behind the loop, also by an EXIT.
+    TYPES BEGIN OF ty_grouping.
+      TYPES table TYPE i.
+      TYPES outer TYPE i.
+      TYPES rows TYPE i.
+      TYPES key TYPE i.
+      TYPES keys TYPE i.
+      TYPES size TYPE string.
+      TYPES index TYPE string.
+      TYPES order TYPE string.
+      TYPES members TYPE abap_bool.
+      TYPES target TYPE i.
+      TYPES assigning TYPE abap_bool.
+      TYPES moves TYPE i.
+      TYPES start TYPE i.
+      TYPES leave TYPE i.
+    TYPES END OF ty_grouping.
+    TYPES ty_groupings TYPE STANDARD TABLE OF ty_grouping WITH EMPTY KEY.
+
     "! A data reference type, REF TO the type type, length, decimals, structure (a row of the structures) and table (a
     "! row of the tables) say, as a source does.
     TYPES BEGIN OF ty_reference.
@@ -500,6 +537,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES classes TYPE ty_classes.
       TYPES loops TYPE i.
       TYPES levels TYPE ty_levels.
+      TYPES groupings TYPE ty_groupings.
     TYPES END OF ty_ir.
 
     "! A new empty list.
@@ -542,6 +580,23 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING branch TYPE ty_branch
       CHANGING  ir     TYPE ty_ir
                 first  TYPE i.
+
+    "! Raises rank to the calculation type the arithmetic expression at id asks for, as a rank (type_rank), f for **
+    "! and the floating point functions, decfloat34 for round( ) and rescale( ); clears static for an operand that has
+    "! its type at run time only (a subfield, a function, a CASE result) or of no rank. The exponent of ipow( ) and
+    "! dec, prec and mode of round( ) and rescale( ) do not count: they are calculated on their own.
+    CLASS-METHODS calculation_rank
+      IMPORTING ir     TYPE ty_ir
+                id     TYPE i
+      CHANGING  rank   TYPE i
+                static TYPE abap_bool.
+
+    "! The calculation type a data type asks for (docs/spec/calculation.md) as a rank: 1 i (also b, s, d, t, x and
+    "! xstring), 2 int8, 3 p (also c, n and string), 4 f, 5 decfloat34 (also decfloat16); 0 for a type that is no
+    "! operand of an arithmetic expression.
+    CLASS-METHODS type_rank
+      IMPORTING type        TYPE string
+      RETURNING VALUE(rank) TYPE i.
 
     "! A component of a flat structure in its fragment view (docs/spec/conversion.md, "Structures"): fragment its
     "! number, from 1; class char (c, n, d and t), byte (x), p (every p a fragment of its own), bs (b and s) or the
@@ -697,6 +752,76 @@ CLASS zabap2g_ir IMPLEMENTATION.
     ENDWHILE.
     before-next = id.
     MODIFY ir-branches FROM before INDEX last.
+  ENDMETHOD.
+
+  METHOD calculation_rank.
+    DATA row TYPE ty_expression.
+    DATA source TYPE ty_source.
+    DATA operand TYPE i.
+    DATA argument TYPE i.
+
+    READ TABLE ir-expressions INTO row INDEX id.
+    CASE row-kind.
+      WHEN `operand`.
+        READ TABLE ir-sources INTO source INDEX row-source.
+        IF source-kind = `substring` OR source-kind = `function` OR source-kind = `result`.
+          static = abap_false.
+        ENDIF.
+        operand = type_rank( source-type ).
+        IF operand = 0.
+          static = abap_false.
+        ELSEIF operand > rank.
+          rank = operand.
+        ENDIF.
+      WHEN `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
+        " an operand of type i, the lowest rank
+      WHEN `binary`.
+        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+        calculation_rank( EXPORTING ir = ir id = row-right CHANGING rank = rank static = static ).
+        IF row-op = `**` AND rank < 4.
+          rank = 4.
+        ENDIF.
+      WHEN `unary`.
+        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+        CASE row-op.
+          WHEN `-` OR `abs` OR `sign` OR `ceil` OR `floor` OR `trunc` OR `frac`.
+          WHEN OTHERS.
+            IF rank < 4.
+              rank = 4.
+            ENDIF.
+        ENDCASE.
+      WHEN `ipow`.
+        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+      WHEN `round` OR `rescale`.
+        calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+        rank = 5.
+      WHEN `nmax` OR `nmin`.
+        argument = row-left.
+        WHILE argument <> 0.
+          READ TABLE ir-expressions INTO row INDEX argument.
+          calculation_rank( EXPORTING ir = ir id = row-left CHANGING rank = rank static = static ).
+          argument = row-right.
+        ENDWHILE.
+      WHEN OTHERS.
+        static = abap_false.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD type_rank.
+    CASE type.
+      WHEN `i` OR `b` OR `s` OR `d` OR `t` OR `x` OR `xstring`.
+        rank = 1.
+      WHEN `int8`.
+        rank = 2.
+      WHEN `p` OR `c` OR `n` OR `string`.
+        rank = 3.
+      WHEN `f`.
+        rank = 4.
+      WHEN `decfloat16` OR `decfloat34`.
+        rank = 5.
+      WHEN OTHERS.
+        rank = 0.
+    ENDCASE.
   ENDMETHOD.
 
   METHOD leaves.

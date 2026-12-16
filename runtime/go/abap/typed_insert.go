@@ -27,6 +27,7 @@ func neighbours[R any](a, b *R, compare func(a, b *R) int, unique, block bool) e
 // one, and with a unique key differ from it: otherwise the program ends with ITAB_ILLEGAL_SORT_ORDER or
 // ITAB_DUPLICATE_KEY_IDX_OP, and nothing is appended.
 func AppendRow[R any](t Tab[R], row R, compare func(a, b *R) int, unique bool) int32 {
+	t.unlocked()
 	n := t.Lines()
 	if compare != nil && n > 0 {
 		if err := neighbours(t.row(n-1), &row, compare, unique, false); err != nil {
@@ -43,6 +44,7 @@ func AppendRow[R any](t Tab[R], row R, compare func(a, b *R) int, unique bool) i
 // it, the first after the last row of the table, as in AppendRow; otherwise the program ends with
 // ITAB_ILLEGAL_SORT_ORDER_BLK or ITAB_DUPLICATE_KEY_BLK_OP, and nothing is appended.
 func AppendRows[R any](t Tab[R], rows []R, compare func(a, b *R) int, unique bool) int32 {
+	t.unlocked()
 	n := t.Lines()
 	if compare != nil {
 		for k := range rows {
@@ -72,6 +74,7 @@ func AppendRows[R any](t Tab[R], rows []R, compare func(a, b *R) int, unique boo
 // the last row is deleted first, and a row that would be the last is not taken. With a size of 0 nothing happens. It
 // returns sy-tabix, the line number of the new row, 0 where it is not in the table; sy-subrc is always 0.
 func AppendSortedBy[R any](t Tab[R], row R, size int32, compare func(a, b *R) int) int32 {
+	t.unlocked()
 	if size == 0 {
 		return 0
 	}
@@ -110,6 +113,7 @@ func InsertRows[R any](t Tab[R], rows []R, compare func(a, b *R) int, unique boo
 // may go in front of row n, n of Lines()+1 included, 4 where n is greater and nothing is inserted. An n of 0 or less
 // ends the program with TABLE_INVALID_INDEX.
 func IndexPosition[R any](t Tab[R], n int32) int32 {
+	t.unlocked()
 	if n < 1 {
 		panic(errInvalidIndex)
 	}
