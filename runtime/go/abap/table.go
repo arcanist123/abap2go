@@ -122,6 +122,7 @@ type Loop struct {
 	where    Where
 	started  bool
 	level    *loopLevel // the control level the loop is in, nil for none
+	grouped  bool       // its rows are read and the body runs for their groups (Grouping.Groups)
 }
 
 // StandardTable is STANDARD TABLE OF row WITH EMPTY KEY.
@@ -403,15 +404,15 @@ func CopyTable(v *Table) *Table {
 }
 
 // errTableFreeInLoop ends the program where a table is replaced as a whole while a LOOP that holds its current row
-// (ASSIGNING, REFERENCE INTO), or one by a secondary key, runs over it. Another LOOP … INTO or TRANSPORTING NO FIELDS goes on from the position of its
-// current row in the rows the table holds then.
+// (ASSIGNING, REFERENCE INTO), one by a secondary key, or one whose groups keep their members, runs over it. Another
+// LOOP … INTO or TRANSPORTING NO FIELDS goes on from the position of its current row in the rows the table holds then.
 var errTableFreeInLoop = &RuntimeError{Name: "TABLE_FREE_IN_LOOP", Text: "a table was replaced inside a LOOP over it"}
 
-// freeInLoop is the runtime error of replacing t as a whole, nil where no LOOP over it holds its current row or runs by
-// a secondary key.
+// freeInLoop is the runtime error of replacing t as a whole, nil where no LOOP over it holds its current row, runs by a
+// secondary key or keeps the members of its groups.
 func (t *Table) freeInLoop() error {
 	for _, l := range t.loops {
-		if l.HoldsRow || l.key != 0 {
+		if l.HoldsRow || l.key != 0 || l.grouped {
 			return errTableFreeInLoop
 		}
 	}
@@ -557,6 +558,9 @@ func TableDelete(t *Table, n int32) (int32, error) { return TableDeleteBy(t, 0, 
 
 // TableDeleteBy is DELETE t INDEX n USING KEY key: the row with the line number n in the index of the key is deleted.
 func TableDeleteBy(t *Table, key int, n int32) (int32, error) {
+	if err := t.grouped(); err != nil {
+		return 0, err
+	}
 	if n < 1 {
 		return 0, errInvalidIndex
 	}

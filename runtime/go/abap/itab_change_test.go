@@ -165,7 +165,7 @@ func (c *changeCell) run() (int32, error) {
 		if wa, err = c.rowOf(wa); err != nil {
 			return 0, err
 		}
-		return TableDeleteFromBy(c.tab, c.key, wa), nil
+		return TableDeleteFromBy(c.tab, c.key, wa)
 	case c.peek("DELETE", "TABLE", "t", "WITH", "TABLE", "KEY"):
 		c.at += 6
 		if c.toks[c.at+1] != "=" {
@@ -188,21 +188,21 @@ func (c *changeCell) run() (int32, error) {
 		for k, path := range components {
 			key[k] = values[slices.IndexFunc(paths, func(p []int) bool { return slices.Equal(p, path) })]
 		}
-		return TableDeleteKeyBy(c.tab, c.key, key), nil
+		return TableDeleteKeyBy(c.tab, c.key, key)
 	case c.peek("DELETE", "ADJACENT", "DUPLICATES", "FROM", "t"):
 		c.at += 5
 		if !c.peek("COMPARING") {
-			return TableDeleteAdjacentBy(c.tab, c.key, nil, false), nil
+			return TableDeleteAdjacentBy(c.tab, c.key, nil, false)
 		}
 		c.at++
 		if c.peek("ALL", "FIELDS") {
-			return TableDeleteAdjacentBy(c.tab, c.key, nil, true), nil
+			return TableDeleteAdjacentBy(c.tab, c.key, nil, true)
 		}
 		var comps []ReadComponent
 		for ; c.at < len(c.toks); c.at++ {
 			comps = append(comps, c.component(c.toks[c.at]))
 		}
-		return TableDeleteAdjacentBy(c.tab, c.key, comps, false), nil
+		return TableDeleteAdjacentBy(c.tab, c.key, comps, false)
 	case c.peek("DELETE", "t", "INDEX"):
 		c.at += 3
 		n, err := c.number()

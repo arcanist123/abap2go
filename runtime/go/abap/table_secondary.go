@@ -118,8 +118,11 @@ func (t *Table) duplicate(v any, except *Row) bool {
 }
 
 // put is insertRow of a single row or of one of a block, with the error of a duplicate of a unique secondary key, which
-// is not inserted.
+// is not inserted, and that of a table whose rows are grouped.
 func (t *Table) put(at int, v any, block bool) error {
+	if err := t.grouped(); err != nil {
+		return err
+	}
 	switch {
 	case !t.duplicate(v, nil):
 		t.insertRow(at, v)

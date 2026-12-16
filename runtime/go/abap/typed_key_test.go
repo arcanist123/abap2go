@@ -226,7 +226,7 @@ func (m *keyedModel) act(depth int) bool {
 			})
 	case 10:
 		step(fmt.Sprintf("DELETE by the hashed key %v", row), func() { m.typed.By(3).DeleteKey(&row) },
-			func() error { TableDeleteFromBy(m.generic, 3, genericRow(row)); return nil })
+			func() error { _, err := TableDeleteFromBy(m.generic, 3, genericRow(row)); return err })
 	case 11:
 		if m.kind == KindSorted {
 			return true

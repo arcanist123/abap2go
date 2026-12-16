@@ -15,6 +15,9 @@ import "slices"
 // beyond its component's type raises CX_SY_ARITHMETIC_OVERFLOW and stops there: the components before it keep their
 // sums, the later ones their values, and the component itself holds what collectAdd leaves in it.
 func TableCollect(t *Table, row any) (int32, error) {
+	if err := t.grouped(); err != nil {
+		return 0, err
+	}
 	tt := t.typ
 	at := -1
 	switch tt.Kind {

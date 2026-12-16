@@ -642,7 +642,12 @@ and the ABAP compiler.
    `runtime/go/abap/typed_level.go`, for every form of a table and by secondary keys. All 378 cells that run pass; 11
    wait for `VALUE` and `NEW` (step 9). Refused: `AT NEW (name)` and `AT NEW <fs>`, which are not part of the
    milestone. Also compiled now: `LOOP` and `READ TABLE … INTO` a work area of a compatible structured type with
-   other component names. Next: `GROUP BY` and `LOOP AT GROUP`, specified first.
+   other component names.
+   `GROUP BY` and `LOOP AT GROUP` specified (2026-12-16, [spec/grouping.md](spec/grouping.md), "LOOP AT … GROUP BY"): 532
+   cells in `group_by.tsv` (group keys of every type, the order of groups and members, both bindings, `GROUP SIZE`,
+   `GROUP INDEX`, `WITHOUT MEMBERS`, groups of groups, changes of the table in the loop), run on the generic path
+   (`runtime/go/abap/table_group.go`): all 434 that run pass; 90 are syntax errors and 8 out of scope, an order `AS TEXT`
+   or of references. Next: compiling them.
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
 10. [ ] **Ranges tables and `IN`**, then **the table forms of the string statements** and **`DESCRIBE FIELD`** of
     structures, tables and references.

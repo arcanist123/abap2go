@@ -75,7 +75,8 @@ func (l *Loop) LeaveLevel() (any, bool) {
 }
 
 // TableSum is SUM in the loop l, the innermost LOOP, with its work area wa, a value of the row type; it returns wa with
-// the sums. l nil, no LOOP, ends the program with SUM_NO_INTERNAL_TABLE. In no level and at AT FIRST and AT LAST the
+// the sums. l nil, no LOOP, ends the program with SUM_NO_INTERNAL_TABLE, and a
+// loop that runs over groups with TABLE_ILLEGAL_STATEMENT. In no level and at AT FIRST and AT LAST the
 // sums are those of all rows, for every numeric component; in no level an elementary wa stays as it is. At AT NEW and
 // AT END OF they are those of the rows next to each other whose key of the level is the one wa has, from the first of
 // them in front of the current row on, for the numeric components behind the key.
@@ -85,6 +86,9 @@ func (l *Loop) LeaveLevel() (any, bool) {
 func TableSum(l *Loop, wa any) (any, error) {
 	if l == nil {
 		return wa, errSumNoTable
+	}
+	if l.grouped {
+		return wa, errIllegalStatement
 	}
 	row := l.table.typ.Row
 	if l.level == nil && row.Kind != KindStruct {
