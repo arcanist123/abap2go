@@ -271,9 +271,18 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
 1. [ ] In the milestone: [arcanist123/abaplint#140](https://github.com/arcanist123/abaplint/issues/140) `FOR … IN itab` with a dynamic
    key, `USING KEY (name)`, and with `FROM`, `TO` or `STEP` in front of `USING KEY` or `INDEX INTO`, does not parse
 2. [ ] In the milestone: [arcanist123/abaplint#150](https://github.com/arcanist123/abaplint/issues/150) `COMPUTE x = y = 3.` does not parse
-3. [ ] In the milestone: [arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149) `t = w = VALUE #( … )`: `#` gets the type of the first
+3. [ ] In the milestone, found with `COND`, `SWITCH` and `LET` on 2026-12-17; 27 cells of `cond_switch.tsv` wait for them:
+   - [arcanist123/abaplint#151](https://github.com/arcanist123/abaplint/issues/151) `LET` behind `THEN` and `ELSE` does not parse (8 cells)
+   - [arcanist123/abaplint#152](https://github.com/arcanist123/abaplint/issues/152) `EXACT` with `LET` does not parse (3)
+   - [arcanist123/abaplint#153](https://github.com/arcanist123/abaplint/issues/153) `LET` with the name of an earlier helper field and a text literal of another length is rejected (4)
+   - [arcanist123/abaplint#154](https://github.com/arcanist123/abaplint/issues/154) `#` of `COND` in `LOOP AT` and `APPEND LINES OF` gets the type of a row (3) instead of the type of the first result
+   - [arcanist123/abaplint#157](https://github.com/arcanist123/abaplint/issues/157) `#` of `COND` in a string template, as the first operand of a calculation and as the operand of `SWITCH` gets a type from
+     outside instead of the type of the first result (6)
+   - [arcanist123/abaplint#155](https://github.com/arcanist123/abaplint/issues/155) `#` in the index of a table expression, `t[ COND #( … ) ]` and `t[ CONV #( … ) ]`, gets the row type instead of `i` (2)
+   - [arcanist123/abaplint#156](https://github.com/arcanist123/abaplint/issues/156) a constructor expression behind a leading sign, `- COND i( … )` and `- CONV i( … )`, is not checked (1)
+4. [ ] In the milestone: [arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149) `t = w = VALUE #( … )`: `#` gets the type of the first
    target instead of the last
-4. [ ] `NEW`, started although the compiler does not need it yet:
+5. [ ] `NEW`, started although the compiler does not need it yet:
    [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) (`LET`, `FOR`, `BASE`, `LINES OF`,
    default components) is merged as [PR #5161](https://github.com/abaplint/abaplint/pull/5161), not released yet;
    [arcanist123/abaplint#146](https://github.com/arcanist123/abaplint/issues/146) (`LET … IN` without parameters) builds on it

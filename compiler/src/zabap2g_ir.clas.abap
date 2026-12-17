@@ -148,8 +148,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - calculate: variable = expression, by the calculation type table of docs/spec/calculation.md (IRCalculate);
     "!   variable is a variable or a substring.
     "! - if: the body of the first of the branches whose condition holds, else otherwise (IRIf in src/ir.ts).
+    "!   variable: of COND, the target that the bodies write; a row itab[ ... ] of it is searched before the conditions.
     "! - case: value is the operand, evaluated first; then the list body, the statements before the first WHEN;
     "!   then the body of the first of the branches with a value equal to the operand, else otherwise (IRCase).
+    "!   variable: of SWITCH, as that of an if for COND.
     "! - do: DO [value TIMES] with the list body; value 0 without TIMES (IRDo). An arithmetic expression as the
     "!   number of passes is expression instead of value, calculated as for an i result field.
     "! - while: WHILE condition with the list body (IRWhile).
@@ -172,7 +174,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   exception, and unnumbered is LINES OF with FROM or TO by a hashed key, which ends the program.
     "! - construct: the rows of VALUE put into the table variable by the list body, while the loops over it keep their
     "!   positions, with the option clear cleared first; place: variable, a target written through a field symbol or a
-    "!   reference, checked before anything is evaluated.
+    "!   reference, checked before anything is evaluated, or with the option row only the row of a target itab[ ... ]
+    "!   searched, whose key each write behind it checks.
     "! - collect: COLLECT value INTO variable, a table of any kind, value one row as for append, or with value 0 the
     "!   new row target that the list body sets (docs/spec/table_statements.md, "COLLECT").
     "! - move_rows: the move of the table value into the table variable of another kind or key with rows of the same

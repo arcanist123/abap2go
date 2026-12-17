@@ -24,13 +24,20 @@ End to end 597 run, all passing. Not run besides the syntax errors: an ambiguous
 gives `#` the type of `t` ([arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149)).
 
 The cells of `cond_switch.tsv` run on the generic path (`runtime/go/abap/cond_switch_test.go`): 145 are syntax errors, 589
-pass, and 3 are not run, with `NEW`, `REDUCE` and `CORRESPONDING` in or around them. The compiler does not compile `COND`,
-`SWITCH` and `LET` yet.
+pass, and 3 are not run, with `NEW`, `REDUCE` and `CORRESPONDING` in or around them. End to end 543 run, all passing. Not
+run besides the syntax errors and those 3: 16 with `THROW`, 27 that abaplint does not parse or types wrongly
+([abaplint_roadmap.md](../abaplint_roadmap.md)), 2 that read `sy-datum` and 1 with a structured constant.
 
 The compiled form of `VALUE` is made of the statements the compiler has already: a value built in its target is a `CLEAR` or a
 move of the start value and an assignment per component or an insertion per row; one built aside is the same on a
 variable of its own, which is then moved. Only the rows of a table have an `INSERT` of their own that raises for a duplicate
 (`runtime/go/abap/typed_construct.go`).
+
+The compiled form of `COND` and `SWITCH` is an `IF` or a `CASE` whose branches assign the result to the target, or `CLEAR` it
+where there is none. As an operand they are a function of the procedure that fills a variable and returns it, or, where the
+statement takes the operand once, a variable filled in front of it. A helper field is a variable of the procedure, one for each name. The
+operand of `SWITCH` is taken into a variable first if it is computed, as that of `CASE`. A method call inside
+a `COND` that is an operand of a calculation, a condition or a function is refused.
 
 ## The type
 
