@@ -723,9 +723,6 @@ const typedFunction: Table = {
   columns: 4,
   expected: 1,
   cell([expression, operandColumn, type], _, n): Cell {
-    if (/\bBIT-NOT\s+BIT-NOT\b/.test(expression)) {
-      return { notRun: "a repeated BIT-NOT, which abaplint does not parse yet (arcanist123/abaplint#111)" };
-    }
     const { setup, names } = namedOperands(operandColumn, n);
     const r = `r_${n}`;
     setup.push(declare(r, type));
@@ -1170,14 +1167,6 @@ export const itabInsert: Table = {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
     }
-    if (/ STEP /.test(statement)) {
-      return { notRun: "LINES OF with STEP, which abaplint does not parse yet (arcanist123/abaplint#119)" };
-    }
-    if (statement.startsWith("INSERT w INTO t INDEX") && typeW !== table(ITAB_INSERT_TYPES.get(typeT) ?? "").row) {
-      return {
-        notRun: "a work area of another type than the row in INSERT ... INDEX, which abaplint refuses (arcanist123/abaplint#120)",
-      };
-    }
     const types = new CellTypes(ITAB_INSERT_TYPES, n);
     const t = `t_${n}`;
     const w = `w_${n}`;
@@ -1251,10 +1240,7 @@ export const itabRead: Table = {
       return { notRun: "VALUE, which comes with the constructor expressions (step 9 of milestone 2)" };
     }
     if (/ (COMPARING|TRANSPORTING) .*\+\d/.test(statement)) {
-      return { notRun: "a subfield after COMPARING or TRANSPORTING, which abaplint does not parse yet (arcanist123/abaplint#121)" };
-    }
-    if (/ TRANSPORTING table_line/.test(statement)) {
-      return { notRun: "TRANSPORTING table_line, which abaplint refuses (arcanist123/abaplint#122)" };
+      return { notRun: "a subfield after COMPARING or TRANSPORTING of READ TABLE, which is not compiled yet" };
     }
     const types = new CellTypes(ITAB_READ_TYPES, n);
     const t = `t_${n}`;
@@ -1812,9 +1798,6 @@ export const groupBy: Table = {
     }
     if (code.includes("TYPE REF TO data")) {
       return { notRun: "a reference variable of the generic type data, which is not compiled yet" };
-    }
-    if (/GROUP BY w-(p \* 2|i [+/] w-p) INTO DATA\(k\)/.test(code)) {
-      return { notRun: "a packed calculation as the key of DATA( ), which abaplint gives the type of its operand; it is refused" };
     }
     const types = new CellTypes(GROUP_BY_TYPES, n);
     const caught = /^EXC:(\w+)/.exec(want)?.[1];

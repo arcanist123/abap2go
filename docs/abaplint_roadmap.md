@@ -292,11 +292,11 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
    Declaration"); the parser reads them as `InlineData` and the check reports `Variable name "len" already defined`.
    Found 2026-12-08 with compiler step 11 (`FINAL( )`). [PR #5018](https://github.com/abaplint/abaplint/pull/5018),
    released by 2.120.141
-7. [ ] [arcanist123/abaplint#111](https://github.com/arcanist123/abaplint/issues/111) `BIT-NOT` written more than once in
+7. [x] [arcanist123/abaplint#111](https://github.com/arcanist123/abaplint/issues/111) `BIT-NOT` written more than once in
    a row (`s = BIT-NOT BIT-NOT a.`, `a BIT-AND BIT-NOT BIT-NOT b`) does not parse: `Source` takes one prefix only.
-   The keyword documentation ("Bit Expressions (bit_exp)") allows it any number of times. 14 cells of
-   `bit_expression.tsv` are pending until the fix is in the patch. Found 2026-12-08 with compiler step 11 (bit
-   expressions)
+   The keyword documentation ("Bit Expressions (bit_exp)") allows it any number of times. Found
+   2026-12-08 with compiler step 11 (bit expressions). [PR #5099](https://github.com/abaplint/abaplint/pull/5099),
+   released by 2.120.146
 8. [ ] [arcanist123/abaplint#112](https://github.com/arcanist123/abaplint/issues/112) `BIT-NOT bit-set( )` and `BIT-NOT
    boolx( )` next to another operand (`BIT-NOT bit-set( 4 ) BIT-AND a`, `a BIT-AND ( BIT-NOT bit-set( 3 ) )`) are
    reported as "Operator only valid for XSTRING or HEX"; alone they are accepted. `test/bit_expressions.test.ts` leaves
@@ -646,7 +646,6 @@ Valid ABAP that abaplint mistypes, fails to parse or rejects:
 | Issue | What | Pick up with |
 |---|---|---|
 | [arcanist123/abaplint#29](https://github.com/arcanist123/abaplint/issues/29) | a move of an `x`, `xstring` or `i` field into a flat character-like structure is reported as incompatible: valid code rejected | structure assignments |
-| [arcanist123/abaplint#70](https://github.com/arcanist123/abaplint/issues/70) | a literal passed to a parameter of the generic type `p` is reported as not compatible: valid code rejected | method calls with parameters |
 | [arcanist123/abaplint#68](https://github.com/arcanist123/abaplint/issues/68) | `NEW lcl( )->attr = 1.` gives "Not an object reference, target" for any attribute | objects and `NEW` |
 | [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) | `NEW` with `LET`, `FOR`, `BASE`, `LINES OF` or default components in front of table rows does not parse | objects and `NEW` |
 | [arcanist123/abaplint#57](https://github.com/arcanist123/abaplint/issues/57) | `CORRESPONDING`: `APPENDING`, `EXACT`, lookup table and `MAPPING ... DEFAULT` not parsed (nested `MAPPING` is merged, [PR #4688](https://github.com/abaplint/abaplint/pull/4688)) | structures and `CORRESPONDING` |
@@ -735,27 +734,29 @@ HTML tag in ABAP Doc is expected to give warnings only ([#4655](https://github.c
 
 ## In the patch
 
-The pinned release is 2.120.146 (2026-12-14). `patches/@abaplint+core+2.120.146.patch` adds the PRs it lacks
-(`patches/abaplint-prs.txt`), applied by the `postinstall` hook with `patch-package` (2026-12-15):
-- [#5132](https://github.com/abaplint/abaplint/pull/5132), merged, not released: `USING KEY` with `FROM` and `TO` in
-  `DELETE itab`, and in front of `FROM` in `MODIFY itab`
-- [#5133](https://github.com/abaplint/abaplint/pull/5133), merged, not released: `LOOP … WHERE` and `READ TABLE … INDEX` by
-  a sorted secondary key
-- [#5134](https://github.com/abaplint/abaplint/pull/5134), merged, not released: the alias of a secondary key
-- [#5138](https://github.com/abaplint/abaplint/pull/5138), open: numeric functions on the right of the string and byte
-  operators
-- [#5139](https://github.com/abaplint/abaplint/pull/5139), merged, not released: `LOOP AT GROUP` with `TRANSPORTING NO
-  FIELDS`
-- [#5140](https://github.com/abaplint/abaplint/pull/5140), open: `STEP` and `USING KEY` behind `INDEX INTO` in `FOR … IN itab`
-- [#5141](https://github.com/abaplint/abaplint/pull/5141), merged, not released: `STEP` and `USING KEY` in `VALUE ( LINES OF
-  itab )`
-- [#5142](https://github.com/abaplint/abaplint/pull/5142), merged, not released: the table range in `REPLACE … IN TABLE itab`
-- [#5143](https://github.com/abaplint/abaplint/pull/5143), merged, not released: the initial size of a dictionary table type
-  from `OCCURS`
-
-`patches/abaplint-skipped.txt` lists what the patch leaves out.
+The pinned release is 2.120.147 (2026-12-17). It contains every PR abap2go needs, so there is no patch, and
+`package.json` has neither the `postinstall` hook nor `patch-package`. `patches/abaplint-skipped.txt` lists what a
+patch would leave out.
 
 Released and out of the patch:
+- by 2.120.147: [#5132](https://github.com/abaplint/abaplint/pull/5132) (`USING KEY` with `FROM` and `TO` in
+  `DELETE itab`, and in front of `FROM` in `MODIFY itab`), [#5133](https://github.com/abaplint/abaplint/pull/5133)
+  (`LOOP … WHERE` and `READ TABLE … INDEX` by a sorted secondary key),
+  [#5134](https://github.com/abaplint/abaplint/pull/5134) (the alias of a secondary key),
+  [#5138](https://github.com/abaplint/abaplint/pull/5138) (numeric functions on the right of the string and byte
+  operators), [#5139](https://github.com/abaplint/abaplint/pull/5139) (`LOOP AT GROUP` with `TRANSPORTING NO
+  FIELDS`), [#5140](https://github.com/abaplint/abaplint/pull/5140) (`STEP` and `USING KEY` behind `INDEX INTO` in
+  `FOR … IN itab`), [#5141](https://github.com/abaplint/abaplint/pull/5141) (`STEP` and `USING KEY` in
+  `VALUE ( LINES OF itab )`), [#5142](https://github.com/abaplint/abaplint/pull/5142) (the table range in
+  `REPLACE … IN TABLE itab`) and [#5143](https://github.com/abaplint/abaplint/pull/5143) (the initial size of a
+  dictionary table type from `OCCURS`). Also PRs that were never in the patch:
+  [#5147](https://github.com/abaplint/abaplint/pull/5147) (a calculation as the key of `GROUP BY` has its
+  calculation type, arcanist123/abaplint#141), [#5150](https://github.com/abaplint/abaplint/pull/5150),
+  [#5153](https://github.com/abaplint/abaplint/pull/5153) and [#5156](https://github.com/abaplint/abaplint/pull/5156)
+  (the additions, the mandatory `GROUP BY` and the names of `FOR GROUPS`),
+  [#5154](https://github.com/abaplint/abaplint/pull/5154) (`GROUP SIZE` and `GROUP INDEX` need a group) and
+  [#5158](https://github.com/abaplint/abaplint/pull/5158) (literals for parameters of the generic type `p`,
+  arcanist123/abaplint#70)
 - by 2.120.146: [#5093](https://github.com/abaplint/abaplint/pull/5093) (`APPEND` and `INSERT LINES OF` with
   `STEP` and `USING KEY`), [#5095](https://github.com/abaplint/abaplint/pull/5095) (`INSERT … INDEX` converts a
   character-like work area to a numeric row), [#5096](https://github.com/abaplint/abaplint/pull/5096) and

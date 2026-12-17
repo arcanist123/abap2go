@@ -1006,8 +1006,7 @@ Built in ABAP, after the fixed point of the self-hosted compiler:
         - [x] the bit expressions `BIT-AND`, `BIT-OR`, `BIT-XOR` and `BIT-NOT` of `x` and `xstring` operands
           (2026-12-08: as the source of `=`, `COMPUTE` and a chained assignment, into `x`, `xstring`, `c`, `string`,
           a subfield, `DATA( )` and `FINAL( )`; the operands padded to the longest, the operators by their priorities;
-          docs/spec/functions.md, "Bit expressions", 946 of the 960 cells of `bit_expression.tsv` pass end to end, the
-          others wait for abaplint, which does not parse `BIT-NOT` written twice in a row, arcanist123/abaplint#111;
+          docs/spec/functions.md, "Bit expressions", all 960 cells of `bit_expression.tsv` pass end to end;
           `test/bit_expressions.test.ts`. In a comparison, a template, `CASE` and `CONV` they stay refused: a
           comparison takes the length of all its operands, docs/spec/functions.md, "Bit expressions")
         - [x] the literal operator `&` (`'abc' & 'def'`) (2026-12-08: per the keyword documentation, "Literal Operator",
@@ -1063,7 +1062,7 @@ Done:
   `patches/@abaplint+core+<version>.patch` on `npm install`. The patch holds the abap2go PRs to abaplint that the
   release does not contain yet, open or merged but unreleased (listed in `patches/abaplint-prs.txt`);
   `scripts/abaplint-patch.sh` regenerates it, and each PR drops out once a release has it; a PR listed in
-  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.146 since 2026-12-14, with a patch since 2026-12-15
+  `patches/abaplint-skipped.txt` is left out. Pinned to 2.120.147 since 2026-12-17, without a patch
   (the PRs are listed in [abaplint_roadmap.md](abaplint_roadmap.md), "In the patch"; #4633 and #4635 left the patch when they were
   closed on 2026-11-29). The PRs that only add
   checks leave the patch as layer 2 takes them over, and #4684 (EXEC SQL and AMDP, which the compiler does not

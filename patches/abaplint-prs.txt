@@ -1,9 +1,0 @@
-abaplint#5132
-abaplint#5133
-abaplint#5134
-abaplint#5138
-abaplint#5139
-abaplint#5140
-abaplint#5141
-abaplint#5142
-abaplint#5143
