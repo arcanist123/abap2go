@@ -1712,8 +1712,8 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, s
       // the field symbols and data references the code declares, in the order of their first declaration
       const declared: string[] = [];
       for (const m of code.matchAll(/FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|(?:DATA|FINAL)\(([devu])\)|DATA (u) TYPE/g)) {
-        const name = m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5];
-        if (!declared.includes(name) && (name !== "v" || expressions)) {
+        const name = m[1] ?? m[2] ?? m[3] ?? m[4] ?? (conditional ? m[5] : undefined);
+        if (name !== undefined && !declared.includes(name) && (name !== "v" || expressions)) {
           declared.push(name);
         }
       }
