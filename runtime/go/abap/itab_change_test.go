@@ -303,8 +303,14 @@ func (c *changeCell) single() (Type, any) {
 	case strings.HasPrefix(tok, "`"):
 		return TypeString, cellFileValue(c.t, TypeString, "["+tok[1:len(tok)-1]+"]")
 	case tok == "lines(":
+		tab := c.tab
+		if name := c.toks[c.at]; c.vars[name] != nil {
+			tab = (*c.vars[name].place).(*Table)
+		} else if name == "w" {
+			tab = c.wv.(*Table)
+		}
 		c.at += 2
-		return TypeI, Lines(c.tab)
+		return TypeI, Lines(tab)
 	case c.vars[tok] != nil:
 		return c.vars[tok].typ, *c.vars[tok].place
 	case tok == "w":

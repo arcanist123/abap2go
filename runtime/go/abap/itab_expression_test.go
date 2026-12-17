@@ -304,6 +304,8 @@ func (e *expressionCell) value(toks []string, to *Type) (expressionValue, error)
 		return e.reducedValue(toks, to)
 	case constructs(toks):
 		return e.constructed(toks, to)
+	case tok == "FILTER":
+		return e.filtered(toks, to)
 	case tok == "VALUE":
 		return e.valueOf(toks, to)
 	case tok == "CONV" || tok == "EXACT":
@@ -459,7 +461,7 @@ func (e *expressionCell) typeOfOperand(toks []string, to *Type) Type {
 		return e.reductionType(toks)
 	case tok == "VALUE" && toks[2] == "BASE":
 		return e.typeOfOperand(toks[3:], nil)
-	case tok == "VALUE":
+	case tok == "VALUE" || tok == "FILTER":
 		return e.typeOfOperand(toks[2:], nil)
 	case tok == "REF":
 		return RefType(e.typeOfOperand(toks[2:], nil))

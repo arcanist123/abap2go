@@ -10,7 +10,7 @@ secondary key locks. Specified with step 7 of milestone 2 ([compiler_roadmap.md]
 [storage.md](storage.md), "The table type" and "The value"; the statements by the primary key are in
 [table_statements.md](table_statements.md), and everything not said here is as there.
 
-Not here: `FOR … USING KEY` ([constructors.md](constructors.md), "FOR"), the key fields of `FILTER` (step 9), keys named dynamically (`(name)`), and mesh
+Not here: `FOR … USING KEY` ([constructors.md](constructors.md), "FOR"), `FILTER` with a key ([constructors.md](constructors.md), "FILTER"), keys named dynamically (`(name)`), and mesh
 paths, the last two outside the milestone.
 
 ## Test cases
