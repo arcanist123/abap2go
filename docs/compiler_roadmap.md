@@ -654,6 +654,11 @@ and the ABAP compiler.
    target, and a statement other than `ASSIGN`, `UNASSIGN`, `CLEAR`, `GET REFERENCE` and `=` that points such a target
    elsewhere in the loop. `FOR GROUPS` comes with step 9.
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
+   `VALUE` specified (2026-12-17, [spec/constructors.md](spec/constructors.md)): 732 cells in `value_constructor.tsv`
+   (structures, tables of every kind, `BASE`, the short form, `LINES OF`, where the value is built and what a target holds
+   after an exception), run on the generic path (`runtime/go/abap/value_constructor.go`): all 599 that run pass; 133 are
+   syntax errors. Without `LET` and `FOR`. Next: compiling it; then `LET`, `COND` and `SWITCH`, then `FOR` and `REDUCE`,
+   then `CORRESPONDING` and `FILTER`, each specified first.
    Left by step 8 for this step:
    - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was
      refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)

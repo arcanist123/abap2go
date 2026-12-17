@@ -1,0 +1,355 @@
+package abap
+
+import (
+	"slices"
+	"strings"
+)
+
+// The cells of the constructor operator VALUE, from testdata/value_constructor.tsv (its header explains the format), run
+// on the generic path (docs/spec/constructors.md) by the runner of reference.tsv (TestReferenceTable). A VALUE that is
+// the whole right side of an assignment is built in its target where the specification says so (construct); any other is
+// a value of its own (constructed), which a statement on tables finds in a hidden variable (operands).
+
+// constructs reports whether the operand toks, VALUE type( … ), builds a value: ( ), components, rows or a start value,
+// and not VALUE type( itab[ … ] … ).
+func constructs(toks []string) bool {
+	return toks[0] == "VALUE" && (toks[2] == ")" || toks[2] == "(" || toks[2] == "BASE" || toks[3] == "=")
+}
+
+// sameType reports whether a and b are the same named type, not only compatible ones: the types of a cell file are
+// parsed once.
+func sameType(a, b Type) bool {
+	switch {
+	case a.Kind != b.Kind:
+		return false
+	case a.Kind == KindStruct:
+		return a.Struct == b.Struct
+	case a.Kind == KindTable:
+		return a.Table == b.Table
+	}
+	return Compatible(a, b)
+}
+
+// wholeObject reports whether the target tok is a data object of its own or a row, not a component.
+func wholeObject(tok string) bool {
+	if i := strings.LastIndex(tok, "]"); i >= 0 {
+		tok = tok[i:]
+	}
+	return !strings.Contains(strings.ReplaceAll(tok, "->*", ""), "-")
+}
+
+// constructed is the value of VALUE type( … ), built in a data object of its own; to is the type # takes.
+func (e *expressionCell) constructed(toks []string, to *Type) (expressionValue, error) {
+	typ := e.typeOfOperand(toks, to)
+	var place any = Initial(typ)
+	err := e.construct(RefToVariable(&place, false), typ, toks, "")
+	return expressionValue{typ: typ, v: place}, err
+}
+
+// storeAs is a move of v into the data object r of type t; with a conversion error r takes the value it leaves, if any.
+func (e *expressionCell) storeAs(r DataRef, t Type, v expressionValue) error {
+	x, err := v.as(t)
+	if x == nil {
+		return err
+	}
+	if serr := storeInto(r, t, x); serr != nil {
+		return serr
+	}
+	return err
+}
+
+func storeInto(r DataRef, t Type, v any) error {
+	if t.Kind != KindTable {
+		return r.Store(v)
+	}
+	if err := r.Writable(); err != nil {
+		return err
+	}
+	defer r.written()
+	return MoveTable(r.Value().(*Table), v.(*Table))
+}
+
+// assignConstructed is target = VALUE type( … ): built in the target r of type t where # stands for its type or, for a
+// whole data object, its own type is named; otherwise built aside and moved. name is the target as the code names it.
+func (e *expressionCell) assignConstructed(r DataRef, t Type, toks []string, name string, whole bool) error {
+	if toks[1] == "#(" || whole && sameType(e.typeOfOperand(toks, nil), t) {
+		return e.construct(r, t, toks, name)
+	}
+	if err := r.Writable(); err != nil {
+		return err
+	}
+	v, err := e.constructed(toks, nil)
+	if err != nil {
+		return err
+	}
+	return e.storeAs(r, t, v)
+}
+
+// construct builds VALUE type( … ) in the data object r of type t, which the code calls name.
+func (e *expressionCell) construct(r DataRef, t Type, toks []string, name string) error {
+	inner := toks[2 : len(toks)-1]
+	if len(inner) == 0 || inner[0] != "BASE" {
+		done, err := ConstructStart(r, t)
+		if err != nil {
+			return err
+		}
+		defer done()
+		return e.fill(r, t, inner)
+	}
+	n := extent(inner[1:])
+	base, inner := inner[1:1+n], inner[1+n:]
+	if n == 1 && base[0] == name {
+		// the target itself: no assignment
+		return e.fill(r, t, inner)
+	}
+	if err := r.Writable(); err != nil {
+		return err
+	}
+	if constructs(base) && (base[1] == "#(" || sameType(e.typeOfOperand(base, nil), t)) {
+		if err := e.construct(r, t, base, ""); err != nil {
+			return err
+		}
+		return e.held(r, t, inner)
+	}
+	v, err := e.value(base, &t)
+	if err != nil {
+		return err
+	}
+	if err := e.storeAs(r, t, v); err != nil {
+		return err
+	}
+	if t.Kind == KindTable && v.v == r.Value() {
+		return e.fill(r, t, inner)
+	}
+	return e.held(r, t, inner)
+}
+
+// held is fill behind a start value that replaced the rows of a table: a LOOP over it keeps its position.
+func (e *expressionCell) held(r DataRef, t Type, inner []string) error {
+	if t.Kind == KindTable {
+		tab := r.Value().(*Table)
+		loops := tab.loops
+		tab.loops = nil
+		defer func() { tab.loops = loops }()
+	}
+	return e.fill(r, t, inner)
+}
+
+// fill writes the components or the rows inner into r, which holds the start value.
+func (e *expressionCell) fill(r DataRef, t Type, inner []string) error {
+	if len(inner) == 0 {
+		return nil
+	}
+	if t.Kind != KindTable {
+		return e.components(r, t, inner)
+	}
+	tab := r.Value().(*Table)
+	row := t.Table.Row
+	var outer any = Initial(row)
+	for len(inner) > 0 {
+		if inner[0] != "(" {
+			// c1 = v1 … for the rows behind it
+			end := slices.Index(inner, "=") + 1
+			for end += operandExtent(inner[end:]); end < len(inner) && inner[end] != "("; {
+				end += 2 + operandExtent(inner[end+2:])
+			}
+			if err := e.components(RefToVariable(&outer, false), row, inner[:end]); err != nil {
+				return err
+			}
+			inner = inner[end:]
+			continue
+		}
+		end := parenEnd(inner, 0)
+		line := inner[1:end]
+		inner = inner[end+1:]
+		if len(line) > 0 && line[0] == "LINES" {
+			if err := e.linesOf(tab, line[2:]); err != nil {
+				return err
+			}
+			continue
+		}
+		v := copyValue(outer)
+		switch {
+		case len(line) == 0:
+		case len(line) > 1 && line[1] == "=":
+			if err := e.components(RefToVariable(&v, false), row, line); err != nil {
+				return err
+			}
+		default:
+			var err error
+			if v, err = e.source(line, row); err != nil {
+				return err
+			}
+		}
+		if err := ConstructRow(tab, v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// operandExtent is the number of tokens of the operand position toks starts with: single operands joined by operators.
+func operandExtent(toks []string) int {
+	n := 0
+	for {
+		if toks[n] == "-" {
+			n++
+		}
+		n += extent(toks[n:])
+		if n >= len(toks) || toks[n] != "&&" && !arithmeticOperator(toks[n]) {
+			return n
+		}
+		n++
+	}
+}
+
+// components is c1 = v1 c2 = v2 …, assigned in their order to the structure r of type t.
+func (e *expressionCell) components(r DataRef, t Type, toks []string) error {
+	for len(toks) > 0 {
+		n := 2 + operandExtent(toks[2:])
+		src := toks[2:n]
+		ct, c, err := follow(t, r, strings.Split(toks[0], "-"), nil)
+		if err != nil {
+			return err
+		}
+		if constructs(src) && extent(src) == len(src) {
+			err = e.assignConstructed(c, ct, src, "", false)
+		} else {
+			var v any
+			if err = c.Writable(); err != nil {
+				return err
+			}
+			if v, err = e.source(src, ct); v != nil {
+				if serr := storeInto(c, ct, v); serr != nil {
+					return serr
+				}
+			}
+		}
+		if err != nil {
+			return err
+		}
+		toks = toks[n:]
+	}
+	return nil
+}
+
+// linesOf is ( LINES OF jtab [FROM n] [TO n] [STEP n] [USING KEY key] ).
+func (e *expressionCell) linesOf(tab *Table, toks []string) error {
+	n := extent(toks)
+	src, err := e.value(toks[:n], &Type{Kind: KindTable, Table: tab.typ})
+	if err != nil {
+		return err
+	}
+	j := src.v.(*Table)
+	if err := TableAccess(j); err != nil {
+		return err
+	}
+	var iv Interval
+	key := 0
+	for toks = toks[n:]; len(toks) > 0; toks = toks[n:] {
+		if toks[0] == "USING" {
+			key, n = keyNumber(e.t, j, toks[2], nil), 3
+			continue
+		}
+		n = 1 + operandExtent(toks[1:])
+		v, err := e.source(toks[1:n], TypeI)
+		if err != nil {
+			return err
+		}
+		switch i := v.(int32); toks[0] {
+		case "FROM":
+			iv.From, iv.HasFrom = i, true
+		case "TO":
+			iv.To, iv.HasTo = i, true
+		case "STEP":
+			iv.Step, iv.HasStep = i, true
+		default:
+			e.t.Fatalf("LINES OF addition %q", toks[0])
+		}
+	}
+	return ConstructLines(tab, src.typ, j, key, iv)
+}
+
+// constructorOperands is the statements whose operands are found in hidden variables.
+var constructorOperands = []string{"APPEND", "INSERT", "MODIFY", "READ", "DELETE", "LOOP", "MOVE-CORRESPONDING"}
+
+// operands puts every VALUE of a statement on tables into a hidden variable and gives the statement with their names.
+// # is the row type of the table of the statement, behind a component of WITH KEY the type of the component.
+func (e *expressionCell) operands(toks []string) ([]string, []*Table, error) {
+	var out []string
+	var tables []*Table
+	for i := 0; i < len(toks); i++ {
+		if toks[i] != "VALUE" {
+			out = append(out, toks[i])
+			continue
+		}
+		end := parenEnd(toks, i+1)
+		to, err := e.operandType(toks, i)
+		if err != nil {
+			return nil, nil, err
+		}
+		v, err := e.value(toks[i:end+1], to)
+		if err != nil {
+			return nil, nil, err
+		}
+		e.hidden++
+		name := hiddenName + strings.Repeat("i", e.hidden)
+		e.declare(name, v.typ, v.v, false)
+		if tab, ok := v.v.(*Table); ok {
+			tables = append(tables, tab)
+		}
+		out, i = append(out, name), end
+	}
+	return out, tables, nil
+}
+
+// hiddenName starts the names of the hidden variables.
+const hiddenName = "value$"
+
+// operandType is the type that # takes in the operand position i of a statement on tables, nil where an explicit type
+// stands there.
+func (e *expressionCell) operandType(toks []string, i int) (*Type, error) {
+	if toks[i+1] != "#(" {
+		return nil, nil
+	}
+	at := 1
+	switch toks[0] {
+	case "APPEND":
+		at = indexOf(toks, "TO") + 1
+	case "INSERT":
+		at = indexOf(toks, "INTO") + 1
+	}
+	if toks[at] == "TABLE" {
+		at++
+	}
+	typ, _, err := e.place(toks[at])
+	if err != nil {
+		return nil, err
+	}
+	typ = typ.Table.Row
+	if toks[i-1] == "=" {
+		typ = FreeComponentType(typ, FreeComponent{Path: KeyPaths(typ, toks[i-2])[0]})
+	}
+	return &typ, nil
+}
+
+// template is the string template toks, |a{ dobj }b|: the texts and the operands of its tokens.
+func (e *expressionCell) template(toks []string) (expressionValue, error) {
+	out := ""
+	toks = slices.Clone(toks)
+	toks[0] = toks[0][1:]
+	toks[len(toks)-1] = strings.TrimSuffix(toks[len(toks)-1], "|")
+	for i := 0; ; {
+		text, more := strings.CutSuffix(strings.TrimPrefix(toks[i], "}"), "{")
+		out += goText(text)
+		if !more {
+			return expressionValue{typ: TypeString, v: out}, nil
+		}
+		end := i + 1 + operandExtent(toks[i+1:])
+		typ, v, err := e.keyOperand(toks[i+1 : end])
+		if err != nil {
+			return expressionValue{typ: TypeString}, err
+		}
+		out, i = out+e.text(typ, v), end
+	}
+}

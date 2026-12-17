@@ -1,0 +1,786 @@
+# The constructor operator VALUE, see docs/spec/constructors.md. Columns: the code; the type of t, its value; the type of
+# w, its value; the expected result. Types and values in the notation of itab_types.tsv and secondary_key.tsv. The code
+# also has a variable x of type i, initial, and declares its own variables (u), data references (d) and field symbols. It
+# runs with sy-subrc and sy-tabix set to 99.
+# Expected: where the code has a LOOP, trace=<...> with sy-tabix and the target of the loop as each pass starts. Then t=
+# and w= afterwards, behind a t with secondary keys its rows in the order of each key under the name of the key, x= where
+# the code names x, the variables, references and field symbols the code declares in their order (unassigned for a field
+# symbol without an object), sy-subrc and sy-tabix behind the code.
+# DUMP:<runtime error> where the program ends; EXC:<class>, and the data objects, for a catchable exception; SYNTAX for
+# code that is a syntax error.
+#type r {a:c2 b:c2 n:i}
+#type rq {x:c2 y:c2 z:i}
+#type rl {a:c3 b:c2 n:c4}
+#type rd {a:c2 n:i}
+#type rf {a:c2 b:c2 c:c2}
+#type rs {a:c2 n:i}
+#type rn {k:c2 s:rs v:i}
+#type rm {k:c2 s:{a:c2 q:{m:i o:c2}} v:i}
+#type ti <std empty i>
+#type rt {k:c2 l:ti v:i}
+#type ral {i:i j:int8 b:b s:s p:p5.2 f:f e:decfloat16 g:decfloat34 c:c3 m:n3 d:d t:t h:string x:x2 y:xstring}
+#type rrf {k:c2 q:&i}
+#type t0 <std empty r>
+#type td <std default r>
+#type tq <std empty rq>
+#type tl <std empty rl>
+#type so <sorted nonunique:a r>
+#type su <sorted unique:a r>
+#type ha <hashed unique:a r>
+#type sk <std empty r s=nonunique:b>
+#type uk <std empty r h=hashed:n>
+#type us <std empty r u=unique:b>
+#type tsi <sorted unique:table_line i>
+#type tni <sorted nonunique:table_line i>
+#type thi <hashed unique:table_line i>
+#type tc <std empty c3>
+#type tsc <sorted nonunique:table_line c3>
+#type tx <std empty x2>
+#type ts <std empty string>
+#type tp <std empty p5.2>
+#type tti <std empty ti>
+#type tn <std empty rn>
+#type tt <std empty rt>
+#type trf <std empty rrf>
+#type rts {k:i s:su}
+#type al <std empty ral>
+#type rk {a:c4 n:i}
+#type rg {a:c2 b:c2 n:i m:i}
+#type tk <std empty rk>
+#type tg <std empty rg>
+#type rz {a:c2 b:c2 n:i}
+#type tz <std empty r>
+#type rns {k:c2 s:{a:c2 n:i} v:i}
+#type hs <hashed unique:a r s=nonunique:b>
+t = VALUE #( ).	r	{[ab] [cd] 7}			t={[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+t = VALUE r( ).	r	{[ab] [cd] 7}			t={[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<> sy-subrc=99 sy-tabix=99
+t = VALUE #( ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<> sy-subrc=99 sy-tabix=99
+t = VALUE #( ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<> sy-subrc=99 sy-tabix=99
+t = VALUE t0( ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<> sy-subrc=99 sy-tabix=99
+t = VALUE #( ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 0} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( ).	rt	{[k1] <3 1 2> 5}			t={[  ] <> 0} sy-subrc=99 sy-tabix=99
+x = 5. x = VALUE #( ).					x=0 sy-subrc=99 sy-tabix=99
+x = 5. x = VALUE i( ).					x=0 sy-subrc=99 sy-tabix=99
+x = 5. x = VALUE string( ).					x=0 sy-subrc=99 sy-tabix=99
+x = VALUE i( ) + 1.					x=1 sy-subrc=99 sy-tabix=99
+x = VALUE #( ) + 1.					SYNTAX
+x = strlen( VALUE string( ) ).					x=0 sy-subrc=99 sy-tabix=99
+x = strlen( VALUE #( ) ).					SYNTAX
+x = lines( VALUE t0( ) ).					x=0 sy-subrc=99 sy-tabix=99
+x = lines( VALUE #( ) ).					SYNTAX
+DATA(u) = VALUE i( ).					u=0 sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE string( ).					u=[] sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE #( ).					SYNTAX
+DATA(u) = VALUE r( ).					u={[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE so( ).					u=<> sy-subrc=99 sy-tabix=99
+FINAL(u) = VALUE r( ).					u={[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE d( ).					u=[00000000] sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE t( ).					u=[000000] sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE decfloat34( ).					u=0E+0000 sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE c( ).					SYNTAX
+DATA(u) = VALUE p( ).					SYNTAX
+DATA(u) = VALUE string( ) && 'a'.					u=[a] sy-subrc=99 sy-tabix=99
+DATA(u) = |[{ VALUE i( ) }]|.					u=[[0]] sy-subrc=99 sy-tabix=99
+x = VALUE i( 5 ).					SYNTAX
+x = VALUE #( 5 ).					SYNTAX
+x = VALUE #( x ).					SYNTAX
+DATA(u) = VALUE string( `a` ).					SYNTAX
+DATA d TYPE REF TO i. d = VALUE #( ).					d=initial sy-subrc=99 sy-tabix=99
+GET REFERENCE OF x INTO DATA(d). d = VALUE #( ).					x=0 d=initial sy-subrc=99 sy-tabix=99
+x = 5. x += VALUE i( ).					x=5 sy-subrc=99 sy-tabix=99
+IF VALUE i( ) = 0. x = 1. ENDIF.					x=1 sy-subrc=99 sy-tabix=99
+IF x = VALUE #( ). x = 1. ENDIF.					SYNTAX
+t-n = VALUE #( ).	r	{[ab] [cd] 7}			t={[ab] [cd] 0} sy-subrc=99 sy-tabix=99
+t-s = VALUE #( ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[  ] 0} 5} sy-subrc=99 sy-tabix=99
+t-l = VALUE #( ).	rt	{[k1] <3 1 2> 5}			t={[k1] <> 5} sy-subrc=99 sy-tabix=99
+t[ 2 ] = VALUE #( ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[a ] [x ] 1} {[  ] [  ] 0} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t[ 2 ]-a = VALUE #( ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[a ] [x ] 1} {[  ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t[ 2 ]-n = VALUE #( ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[a ] [x ] 1} {[b ] [y ] 0} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t[ 2 ]-a = VALUE #( ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t-a+1(1) = VALUE #( ).	r	{[ab] [cd] 7}			t={[a ] [cd] 7} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = VALUE #( ) b = 'x' ).	r	{[ab] [cd] 7}			t={[  ] [x ] 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' b = 'y' n = 1 ).	r	{[ab] [cd] 7}			t={[x ] [y ] 1} sy-subrc=99 sy-tabix=99
+t = VALUE r( a = 'x' b = 'y' n = 1 ).	r	{[ab] [cd] 7}			t={[x ] [y ] 1} sy-subrc=99 sy-tabix=99
+t = VALUE #( n = 1 b = 'y' a = 'x' ).	r	{[ab] [cd] 7}			t={[x ] [y ] 1} sy-subrc=99 sy-tabix=99
+t = VALUE #( n = 1 ).	r	{[ab] [cd] 7}			t={[  ] [  ] 1} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' a = 'y' ).	r	{[ab] [cd] 7}			SYNTAX
+t = VALUE #( c = 'x' ).	r	{[ab] [cd] 7}			SYNTAX
+t = VALUE #( 'x' ).	r	{[ab] [cd] 7}			SYNTAX
+t = VALUE #( a = 'xyz' n = '12' ).	r	{[ab] [cd] 7}			t={[xy] [  ] 12} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 12 n = `12` ).	r	{[ab] [cd] 7}			t={[12] [  ] 12} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' n = 'abc' b = 'y' ).	r	{[ab] [cd] 7}			EXC:CX_SY_CONVERSION_NO_NUMBER,t={[x ] [  ] 0}
+t = VALUE #( a = 'x' n = `abc` b = 'y' ).	r	{[ab] [cd] 7}			EXC:CX_SY_CONVERSION_NO_NUMBER,t={[x ] [  ] 0}
+t = VALUE #( b = 'y' n = 1 / 0 a = 'x' ).	r	{[ab] [cd] 7}			EXC:CX_SY_ZERODIVIDE,t={[  ] [y ] 0}
+t = VALUE #( n = 1 + 2 * 3 a = 'p' && 'q' ).	r	{[ab] [cd] 7}			t={[pq] [  ] 7} sy-subrc=99 sy-tabix=99
+t = VALUE #( n = 7 / 2 ).	r	{[ab] [cd] 7}			t={[  ] [  ] 4} sy-subrc=99 sy-tabix=99
+t = VALUE #( n = 2147483647 + 1 a = 'x' ).	r	{[ab] [cd] 7}			EXC:CX_SY_ARITHMETIC_OVERFLOW,t={[  ] [  ] 0}
+t = VALUE #( a = |{ x }y| b = to_upper( 'ab' ) ).	r	{[ab] [cd] 7}			t={[0y] [AB] 0} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( a+1(1) = 'x' ).	r	{[ab] [cd] 7}			SYNTAX
+t = VALUE #( table_line = 'x' ).	r	{[ab] [cd] 7}			SYNTAX
+t = VALUE #( a = 'x', b = 'y' ).	r	{[ab] [cd] 7}			SYNTAX
+t = VALUE #( ( a = 'x' ) ).	r	{[ab] [cd] 7}			SYNTAX
+t = VALUE #( n = x ).	r	{[ab] [cd] 7}			t={[  ] [  ] 0} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( n = lines( VALUE ti( ( 1 ) ( 2 ) ) ) ).	r	{[ab] [cd] 7}			t={[  ] [  ] 2} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE r( a = 'x' n = 1 ).	r	{[ab] [cd] 7}			t={[ab] [cd] 7} u={[x ] [  ] 1} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE #( a = 'x' ).	r	{[ab] [cd] 7}			SYNTAX
+DATA(u) = t. u = VALUE #( a = t-b b = t-a n = t-n + 1 ).	r	{[ab] [cd] 7}			t={[ab] [cd] 7} u={[cd] [ab] 8} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' b = t-a ).	r	{[ab] [cd] 7}			t={[x ] [x ] 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = t-b b = t-a n = t-n ).	r	{[ab] [cd] 7}			t={[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( n = 3 a = t-n ).	r	{[ab] [cd] 7}			t={[3 ] [  ] 3} sy-subrc=99 sy-tabix=99
+t = VALUE r( a = t-b b = t-a n = t-n ).	r	{[ab] [cd] 7}			t={[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( b = 'zz' a = t-b n = t-n + 1 ).	r	{[ab] [cd] 7}			t={[zz] [zz] 1} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t a = t-b b = t-a ).	r	{[ab] [cd] 7}			t={[cd] [cd] 7} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t n = t-n + 1 ).	r	{[ab] [cd] 7}			t={[ab] [cd] 8} sy-subrc=99 sy-tabix=99
+t = VALUE rq( x = t-b y = t-a z = t-n ).	r	{[ab] [cd] 7}			t={[cd] [ab] 7} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE rl( a = t-b b = t-a n = t-n ).	r	{[ab] [cd] 7}			SYNTAX
+ASSIGN t TO FIELD-SYMBOL(<f>). <f> = VALUE #( a = <f>-b b = <f>-a n = 1 ).	r	{[ab] [cd] 7}			t={[  ] [  ] 1} <f>={[  ] [  ] 1} sy-subrc=99 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). <f> = VALUE #( a = t-b b = t-a n = 1 ).	r	{[ab] [cd] 7}			t={[  ] [  ] 1} <f>={[  ] [  ] 1} sy-subrc=99 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). t = VALUE #( a = <f>-b b = <f>-a n = 1 ).	r	{[ab] [cd] 7}			t={[  ] [  ] 1} <f>={[  ] [  ] 1} sy-subrc=99 sy-tabix=99
+GET REFERENCE OF t INTO DATA(d). d->* = VALUE #( a = d->b b = t-a n = 1 ).	r	{[ab] [cd] 7}			t={[  ] [  ] 1} d=->{[  ] [  ] 1} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = VALUE r( a = t-b )-a ).	r	{[ab] [cd] 7}			SYNTAX
+t-a = VALUE r( a = t-b ).	r	{[ab] [cd] 7}			t={[cd] [cd] 7} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE r( a = t-b b = t-a n = t-n ).	r	{[ab] [cd] 7}			t={[ab] [cd] 7} u={[cd] [ab] 7} sy-subrc=99 sy-tabix=99
+t = VALUE #( n = 1 / 0 ).	r	{[ab] [cd] 7}			EXC:CX_SY_ZERODIVIDE,t={[  ] [  ] 0}
+t = VALUE rq( x = 'x' z = 1 / 0 ).	r	{[ab] [cd] 7}			EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} x=0
+t = VALUE rl( a = 'x' n = 1 / 0 ).	r	{[ab] [cd] 7}			SYNTAX
+t = VALUE #( k = 'x' s-a = 'y' s-n = 1 v = 2 ).	rn	{[k1] {[s1] 3} 5}			t={[x ] {[y ] 1} 2} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE #( a = 'y' n = 1 ) v = 2 ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[y ] 1} 2} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE rs( n = 1 ) ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 1} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( s-n = 1 ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 1} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = t-s ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 0} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE #( n = 1 ) s-a = 'y' ).	rn	{[k1] {[s1] 3} 5}			SYNTAX
+t = VALUE #( s-a = 'y' s = VALUE #( n = 1 ) ).	rn	{[k1] {[s1] 3} 5}			SYNTAX
+t = VALUE #( s-a = 'y' s-a = 'z' ).	rn	{[k1] {[s1] 3} 5}			SYNTAX
+t = VALUE #( s = VALUE #( a = t-s-a n = t-v ) ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 0} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( v = 4 s = VALUE #( a = t-s-a n = t-v ) ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 4} 4} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s-n = 1 ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 1} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE #( n = 1 ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[  ] 1} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE #( BASE t-s n = 1 ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 1} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE #( BASE t-s n = 1 ) ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 1} 0} sy-subrc=99 sy-tabix=99
+t-s = VALUE #( n = 1 ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[  ] 1} 5} sy-subrc=99 sy-tabix=99
+t-s = VALUE #( a = t-s-a n = t-s-n + t-v ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[  ] 5} 5} sy-subrc=99 sy-tabix=99
+t-s = VALUE #( BASE t-s n = t-s-n + 1 ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 4} 5} sy-subrc=99 sy-tabix=99
+t-s-n = VALUE rs( n = 8 )-n.	rn	{[k1] {[s1] 3} 5}			SYNTAX
+t = VALUE #( s = VALUE #( a = 'y' n = 1 / 0 ) v = 2 ).	rn	{[k1] {[s1] 3} 5}			EXC:CX_SY_ZERODIVIDE,t={[  ] {[y ] 0} 0}
+t = VALUE #( k = 'x' s-a = 'y' s-n = 1 / 0 v = 2 ).	rn	{[k1] {[s1] 3} 5}			EXC:CX_SY_ZERODIVIDE,t={[x ] {[y ] 0} 0}
+t-s = VALUE #( a = 'y' n = 1 / 0 ).	rn	{[k1] {[s1] 3} 5}			EXC:CX_SY_ZERODIVIDE,t={[k1] {[y ] 0} 5}
+t = VALUE #( s = VALUE r( a = 'y' b = 'z' ) ).	rn	{[k1] {[s1] 3} 5}			SYNTAX
+t = VALUE #( s = VALUE rd( a = 'y' n = 4 ) ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[y ] 4} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = 'ab' ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[ab] 0} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( k = 'x' s = VALUE #( ) ).	rn	{[k1] {[s1] 3} 5}			t={[x ] {[  ] 0} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE #( a = t-s-n n = t-v ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[0 ] 5} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( s-q-m = 1 s-a = 'y' ).	rm	{[k1] {[s1] {3 [o1]}} 5}			t={[  ] {[y ] {1 [  ]}} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( s-q = VALUE #( m = 1 ) ).	rm	{[k1] {[s1] {3 [o1]}} 5}			t={[  ] {[  ] {1 [  ]}} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE #( q-o = 'y' ) ).	rm	{[k1] {[s1] {3 [o1]}} 5}			t={[  ] {[  ] {0 [y ]}} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE #( q = VALUE #( m = 1 o = 'y' ) a = 'z' ) k = 'x' ).	rm	{[k1] {[s1] {3 [o1]}} 5}			t={[x ] {[z ] {1 [y ]}} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s-q-m = t-s-q-m + 1 ).	rm	{[k1] {[s1] {3 [o1]}} 5}			t={[k1] {[s1] {4 [o1]}} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( s-q-m = 1 s-q-m = 2 ).	rm	{[k1] {[s1] {3 [o1]}} 5}			SYNTAX
+t = VALUE #( s-q = t-s-q s-q-m = 2 ).	rm	{[k1] {[s1] {3 [o1]}} 5}			SYNTAX
+t-s-q = VALUE #( BASE t-s-q m = 9 ).	rm	{[k1] {[s1] {3 [o1]}} 5}			t={[k1] {[s1] {9 [o1]}} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = w-x n = w-z ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[xy] [  ] 9} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = w. t = VALUE #( b = w-y ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[  ] [zz] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w b = 'n' ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[xy] [n ] 9} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE r( BASE w b = 'n' ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[xy] [n ] 9} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE rq( BASE w y = 'n' ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[xy] [n ] 9} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE #( BASE w y = 'n' ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} u={[xy] [n ] 9} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE r( BASE w b = 'n' ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} u={[xy] [n ] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( BASE w BASE t b = 'n' ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( b = 'n' BASE w ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	SYNTAX
+w = VALUE rq( BASE t y = t-a ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[ab] [ab] 7} sy-subrc=99 sy-tabix=99
+w = VALUE r( a = 'x' ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[x ] [  ] 0} sy-subrc=99 sy-tabix=99
+t = w = VALUE #( x = 'm' ).	r	{[ab] [cd] 7}	rq	{[xy] [zz] 9}	t={[m ] [  ] 0} w={[m ] [  ] 0} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w n = 1 ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = VALUE #( BASE w b = 'n' ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+DATA(u) = VALUE r( BASE w b = 'n' ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+DATA(u) = VALUE #( BASE w n = 'n' ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	t={[ab] [cd] 7} w={[uvw] [zz] [12  ]} u={[uvw] [zz] [n   ]} sy-subrc=99 sy-tabix=99
+w = VALUE #( BASE t a = 'abc' ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = VALUE #( BASE VALUE #( a = 'x' b = 'y' ) n = 1 ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	t={[x ] [y ] 1} w={[uvw] [zz] [12  ]} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE VALUE rl( a = 'xyz' ) n = 1 ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = VALUE rl( BASE t a = 'mno' ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = VALUE #( BASE w b = 'n' ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [ab  ]}	SYNTAX
+t = VALUE #( BASE w b = 'BB' ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	t={[xx] [BB] [  ]} w=[xxyy] sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE 'xxyyzz' b = 'BB' ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	t={[xx] [BB] [zz]} w=[xxyy] sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE `xxyyzz` b = 'BB' ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	t={[xx] [BB] [zz]} w=[xxyy] sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE `xxyyzzuu` b = 'BB' ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	t={[xx] [BB] [zz]} w=[xxyy] sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE rf( BASE w b = 'BB' ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	t={[pp] [qq] [rr]} w=[xxyy] u={[xx] [BB] [  ]} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE #( BASE w b = 'BB' ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	SYNTAX
+t = VALUE #( BASE 12 b = 'BB' ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	t={[  ] [BB] [2 ]} w=[xxyy] sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w && 'uu' b = 'BB' ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	SYNTAX
+t = VALUE #( BASE to_upper( w ) b = 'BB' ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	SYNTAX
+t = VALUE #( BASE t b = t ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	t={[pp] [pp] [rr]} w=[xxyy] sy-subrc=99 sy-tabix=99
+t = VALUE #( a = t ).	rf	{[pp] [qq] [rr]}	string	[xxyy]	t={[  ] [  ] [  ]} w=[xxyy] sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w n = 1 ).	r	{[ab] [cd] 7}	string	[xxyy]	SYNTAX
+t = VALUE #( BASE 'abcd' n = 1 ).	r	{[ab] [cd] 7}	string	[xxyy]	t={[ab] [cd] 1} w=[xxyy] sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE x a = 'x' ).	r	{[ab] [cd] 7}	string	[xxyy]	SYNTAX
+t = VALUE #( BASE w n = 1 ).	rd	{[ab] 7}	r	{[ab] [cd] 7}	SYNTAX
+t = VALUE #( BASE w a = 'x' ).	r	{[ab] [cd] 7}	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	SYNTAX
+t = VALUE #( BASE w[ 2 ] a = 'x' ).	r	{[ab] [cd] 7}	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t={[x ] [y ] 2} w=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w[ 9 ] a = 'x' ).	r	{[ab] [cd] 7}	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t={[ab] [cd] 7} w=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>
+t = VALUE #( a = 'x' n = w[ 9 ]-n b = 'y' ).	r	{[ab] [cd] 7}	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t={[x ] [  ] 0} w=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>
+t = VALUE #( a = w[ 3 ]-b n = w[ a = 'b' ]-n ).	r	{[ab] [cd] 7}	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t={[z ] [  ] 2} w=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t = VALUE #( n = VALUE #( w[ 9 ]-n DEFAULT 3 ) a = VALUE #( w[ 9 ]-a OPTIONAL ) ).	r	{[ab] [cd] 7}	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t={[  ] [  ] 3} w=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' n = lines( w ) ).	r	{[ab] [cd] 7}	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t={[x ] [  ] 3} w=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t = VALUE #( i = 1 j = 2 b = 3 s = 4 p = '5.256' f = '0.5' e = '1.25' g = 7 c = 'abcd' m = 42 d = '20240101' t = '120000' h = 'ab ' x = 'FF' y = '0A0B' ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.26 3FE0000000000000 1.25E+0000 7E+0000 [abc] [042] [20240101] [120000] [ab] FF00 0A0B} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( h = `ab ` ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [ab ] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( h = 'ab ' ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [ab] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( h = 12 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [12 ] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( c = `abcdef` ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [abc] [000] [00000000] [000000] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( m = 'a1b2' ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [012] [00000000] [000000] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( b = 256 i = 1 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			EXC:CX_SY_CONVERSION_OVERFLOW,t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 }
+t = VALUE #( i = 1 b = 256 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			EXC:CX_SY_CONVERSION_OVERFLOW,t={1 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 }
+t = VALUE #( s = 40000 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			EXC:CX_SY_CONVERSION_OVERFLOW,t={0 0 0 -25536 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 }
+t = VALUE #( p = 12345678 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			SYNTAX
+t = VALUE #( p = 1 / 3 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.33 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( e = 1 / 3 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 3.333333333333333E-0001 0E+0000 [   ] [000] [00000000] [000000] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( f = 1 / 4 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 3FD0000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( i = '1.5' ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={2 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( x = 258 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0102 } x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( y = t-x ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 0000} sy-subrc=99 sy-tabix=99
+t = VALUE #( x = `ABC` ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] ABC0 } x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( d = '2024' ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [2024    ] [000000] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( i = t-i j = t-j ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t i = t-i + t-j ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={3 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t = VALUE #( d = 1 t = 1 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={0 0 0 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00010102] [000001] [] 0000 } sy-subrc=99 sy-tabix=99
+t = VALUE #( k = 'a' q = REF #( x ) ).	rrf	{[k ] initial}			t={[a ] ->0} x=0 sy-subrc=99 sy-tabix=99
+x = 3. t = VALUE #( q = REF #( x ) ). x = 4.	rrf	{[k ] initial}			t={[  ] ->4} x=4 sy-subrc=99 sy-tabix=99
+x = 3. GET REFERENCE OF x INTO DATA(d). t = VALUE #( q = d ).	rrf	{[k ] initial}			t={[  ] ->3} x=3 d=->3 sy-subrc=99 sy-tabix=99
+x = 3. t = VALUE #( q = REF #( x ) ). t = VALUE #( BASE t k = 'b' ).	rrf	{[k ] initial}			t={[b ] ->3} x=3 sy-subrc=99 sy-tabix=99
+x = 3. t = VALUE #( q = REF #( x ) ). t = VALUE #( k = 'b' q = t-q ).	rrf	{[k ] initial}			t={[b ] initial} x=3 sy-subrc=99 sy-tabix=99
+t = VALUE #( q = 1 ).	rrf	{[k ] initial}			SYNTAX
+x = 3. t = VALUE #( q = REF #( x ) ). t-q->* = 8.	rrf	{[k ] initial}			t={[  ] ->8} x=8 sy-subrc=99 sy-tabix=99
+t = VALUE #( k = 'x' l = VALUE #( ( 1 ) ( 2 ) ) ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	t={[x ] <1 2> 0} w=<6 4> sy-subrc=99 sy-tabix=99
+t = VALUE #( l = t-l ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	t={[  ] <> 0} w=<6 4> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t l = VALUE #( ( 7 ) ) ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	t={[k1] <7> 5} w=<6 4> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t l = VALUE #( BASE t-l ( 7 ) ) ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	t={[k1] <3 1 2 7> 5} w=<6 4> sy-subrc=99 sy-tabix=99
+t = VALUE #( l = VALUE #( BASE t-l ( 7 ) ) ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	t={[  ] <7> 0} w=<6 4> sy-subrc=99 sy-tabix=99
+t-l = VALUE #( ( 7 ) ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	t={[k1] <7> 5} w=<6 4> sy-subrc=99 sy-tabix=99
+t-l = VALUE #( BASE t-l ( 7 ) ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	t={[k1] <3 1 2 7> 5} w=<6 4> sy-subrc=99 sy-tabix=99
+t = VALUE #( l = ( 1 ) ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	SYNTAX
+t = VALUE #( l = VALUE ti( ( 1 ) ( 1 / 0 ) ) v = 2 ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	EXC:CX_SY_ZERODIVIDE,t={[  ] <> 0} w=<6 4>
+t = VALUE #( k = 'x' l = VALUE #( ( 8 ) ( 1 / 0 ) ) v = 2 ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	EXC:CX_SY_ZERODIVIDE,t={[x ] <8> 0} w=<6 4>
+t = VALUE #( l = w ).	rt	{[k1] <3 1 2> 5}	ti	<6 4>	t={[  ] <6 4> 0} w=<6 4> sy-subrc=99 sy-tabix=99
+t = VALUE #( k = 1 s = VALUE #( ( a = 'b' ) ( a = 'a' ) ) ).	rts	{3 <>}			t={1 <{[a ] [  ] 0} {[b ] [  ] 0}>} sy-subrc=99 sy-tabix=99
+t = VALUE #( k = 1 s = VALUE #( ( a = 'b' ) ( a = 'b' n = 1 ) ) ).	rts	{3 <>}			EXC:CX_SY_ITAB_DUPLICATE_KEY,t={1 <{[b ] [  ] 0}>}
+t = VALUE #( k = 1 s = w ).	rts	{3 <>}	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( k = 1 s = w ).	rts	{3 <>}	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t={1 <{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>} w=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ( a = 'b' b = 'x' n = 1 ) ( a = 'c' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [x ] 1} {[a ] [y ] 2} {[b ] [x ] 1} {[c ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( a = 'b' b = 'x' n = 9 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [x ] 9}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( a = 'd' b = 'a' n = 8 ) ( a = 'a' b = 'b' n = 9 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[d ] [a ] 8} {[a ] [b ] 9}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF t ) ( a = 'd' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[d ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ( a = 'x' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[  ] [  ] 0} {[x ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'z' n = 3 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[z ] [  ] 3}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( LINES OF w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ).	td	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ( a = 'b' b = 'x' n = 1 ) ( a = 'c' ) ).	td	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [x ] 1} {[a ] [y ] 2} {[b ] [x ] 1} {[c ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( a = 'b' b = 'x' n = 9 ) ).	td	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [x ] 9}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( a = 'd' b = 'a' n = 8 ) ( a = 'a' b = 'b' n = 9 ) ).	td	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[d ] [a ] 8} {[a ] [b ] 9}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF t ) ( a = 'd' ) ).	td	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[d ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ( a = 'x' ) ).	td	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[  ] [  ] 0} {[x ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w ) ).	td	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'z' n = 3 ) ).	td	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[z ] [  ] 3}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( LINES OF w ) ).	td	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [y ] 2} {[b ] [x ] 1}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ( a = 'b' b = 'x' n = 1 ) ( a = 'c' ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [y ] 2} {[b ] [x ] 1} {[b ] [x ] 1} {[c ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( a = 'b' b = 'x' n = 9 ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [x ] 9} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( a = 'd' b = 'a' n = 8 ) ( a = 'a' b = 'b' n = 9 ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [b ] 9} {[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[d ] [a ] 8}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF t ) ( a = 'd' ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[d ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ( a = 'x' ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[  ] [  ] 0} {[x ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [q ] 8} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'z' n = 3 ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [q ] 8} {[b ] [r ] 32} {[z ] [  ] 3}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( LINES OF w ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[a ] [x ] 1} {[b ] [q ] 8} {[b ] [r ] 32} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [y ] 2} {[b ] [x ] 1}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ( a = 'b' b = 'x' n = 1 ) ( a = 'c' ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [y ] 2} {[b ] [x ] 1}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE t ( a = 'b' b = 'x' n = 9 ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE t ( a = 'd' b = 'a' n = 8 ) ( a = 'a' b = 'b' n = 9 ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[d ] [a ] 8}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( ( LINES OF t ) ( a = 'd' ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[d ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ( a = 'x' ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[  ] [  ] 0} {[x ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( BASE w ( a = 'z' n = 3 ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( BASE t ( LINES OF w ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ( a = 'b' b = 'x' n = 1 ) ( a = 'c' ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE t ( a = 'b' b = 'x' n = 9 ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE t ( a = 'd' b = 'a' n = 8 ) ( a = 'a' b = 'b' n = 9 ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[d ] [a ] 8}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( ( LINES OF t ) ( a = 'd' ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[d ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ( a = 'x' ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[  ] [  ] 0} {[x ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( BASE w ( a = 'z' n = 3 ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( BASE t ( LINES OF w ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ).	sk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [x ] 1} {[a ] [y ] 2}> s=<{[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ( a = 'b' b = 'x' n = 1 ) ( a = 'c' ) ).	sk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [x ] 1} {[a ] [y ] 2} {[b ] [x ] 1} {[c ] [  ] 0}> s=<{[c ] [  ] 0} {[b ] [x ] 1} {[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( a = 'b' b = 'x' n = 9 ) ).	sk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [x ] 9}> s=<{[b ] [x ] 9} {[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( a = 'd' b = 'a' n = 8 ) ( a = 'a' b = 'b' n = 9 ) ).	sk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[d ] [a ] 8} {[a ] [b ] 9}> s=<{[d ] [a ] 8} {[a ] [b ] 9} {[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF t ) ( a = 'd' ) ).	sk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[d ] [  ] 0}> s=<{[d ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ( a = 'x' ) ).	sk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[  ] [  ] 0} {[x ] [  ] 0}> s=<{[x ] [  ] 0} {[  ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w ) ).	sk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> s=<{[a ] [p ] 16} {[b ] [q ] 8} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'z' n = 3 ) ).	sk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[z ] [  ] 3}> s=<{[z ] [  ] 3} {[a ] [p ] 16} {[b ] [q ] 8} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( LINES OF w ) ).	sk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> s=<{[a ] [p ] 16} {[b ] [q ] 8} {[b ] [r ] 32} {[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [x ] 1} {[a ] [y ] 2}> h=<{[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ( a = 'b' b = 'x' n = 1 ) ( a = 'c' ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b ] [x ] 1} {[a ] [y ] 2}> h=<{[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE t ( a = 'b' b = 'x' n = 9 ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [x ] 9}> h=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [x ] 9}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( a = 'd' b = 'a' n = 8 ) ( a = 'a' b = 'b' n = 9 ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[d ] [a ] 8} {[a ] [b ] 9}> h=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[d ] [a ] 8} {[a ] [b ] 9}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF t ) ( a = 'd' ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[d ] [  ] 0}> h=<{[d ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ( a = 'x' ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[  ] [  ] 0}> h=<{[  ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( ( LINES OF w ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> h=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'z' n = 3 ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[z ] [  ] 3}> h=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[z ] [  ] 3}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( LINES OF w ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> h=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [x ] 1} {[a ] [y ] 2}> u=<{[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'b' b = 'x' n = 1 ) ( a = 'a' b = 'y' n = 2 ) ( a = 'b' b = 'x' n = 1 ) ( a = 'c' ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b ] [x ] 1} {[a ] [y ] 2}> u=<{[b ] [x ] 1} {[a ] [y ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE t ( a = 'b' b = 'x' n = 9 ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> u=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE t ( a = 'd' b = 'a' n = 8 ) ( a = 'a' b = 'b' n = 9 ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[d ] [a ] 8} {[a ] [b ] 9}> u=<{[d ] [a ] 8} {[a ] [b ] 9} {[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF t ) ( a = 'd' ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[d ] [  ] 0}> u=<{[d ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ( a = 'x' ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[  ] [  ] 0}> u=<{[  ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( ( LINES OF w ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> u=<{[a ] [p ] 16} {[b ] [q ] 8} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'z' n = 3 ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[z ] [  ] 3}> u=<{[z ] [  ] 3} {[a ] [p ] 16} {[b ] [q ] 8} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( LINES OF w ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> u=<{[a ] [p ] 16} {[b ] [q ] 8} {[b ] [r ] 32} {[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'q' b = 'q' n = 3 ) ( LINES OF w ) ( a = 'p' b = 's' n = 5 ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[a ] [l ] 16} {[b ] [m ] 8} {[p ] [s ] 5} {[q ] [q ] 3}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'q' b = 'q' n = 3 ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[a ] [l ] 16} {[b ] [m ] 8} {[q ] [q ] 3}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'q' b = 'q' n = 3 ) ( LINES OF w ) ( a = 'p' b = 's' n = 5 ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[a ] [l ] 16} {[b ] [m ] 8} {[p ] [s ] 5} {[q ] [q ] 3}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'q' b = 'q' n = 3 ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[a ] [l ] 16} {[b ] [m ] 8} {[q ] [q ] 3}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'q' b = 'q' n = 3 ) ( LINES OF w ) ( a = 'p' b = 's' n = 5 ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[q ] [q ] 3} {[b ] [m ] 8} {[a ] [l ] 16} {[p ] [s ] 5}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'q' b = 'q' n = 3 ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[b ] [m ] 8} {[a ] [l ] 16} {[q ] [q ] 3}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'q' b = 'q' n = 3 ) ( LINES OF w ) ( a = 'p' b = 's' n = 5 ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[q ] [q ] 3} {[b ] [m ] 8} {[a ] [l ] 16} {[p ] [s ] 5}> h=<{[q ] [q ] 3} {[b ] [m ] 8} {[a ] [l ] 16} {[p ] [s ] 5}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'q' b = 'q' n = 3 ) ).	uk	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[b ] [m ] 8} {[a ] [l ] 16} {[q ] [q ] 3}> h=<{[b ] [m ] 8} {[a ] [l ] 16} {[q ] [q ] 3}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'q' b = 'q' n = 3 ) ( LINES OF w ) ( a = 'p' b = 's' n = 5 ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[q ] [q ] 3} {[b ] [m ] 8} {[a ] [l ] 16} {[p ] [s ] 5}> u=<{[a ] [l ] 16} {[b ] [m ] 8} {[q ] [q ] 3} {[p ] [s ] 5}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'q' b = 'q' n = 3 ) ).	us	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [m ] 8} {[a ] [l ] 16}>	t=<{[b ] [m ] 8} {[a ] [l ] 16} {[q ] [q ] 3}> u=<{[a ] [l ] 16} {[b ] [m ] 8} {[q ] [q ] 3}> w=<{[b ] [m ] 8} {[a ] [l ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[  ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ) ( ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[  ] [  ] 0} {[  ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( w ) ( w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[xy] [zz] 9} {[xy] [zz] 9}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( w ) ( n = w-n + 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[xy] [zz] 9} {[  ] [  ] 10}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( VALUE #( a = 'x' ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( VALUE r( BASE w a = 'x' ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [zz] 9}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( BASE w a = 'x' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( ( t[ 2 ] ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> w={[xy] [zz] 9}
+t = VALUE #( BASE t ( t[ 2 ] ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [y ] 2}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( t[ 4 ] ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9}
+t = VALUE #( BASE t ( a = 'x' n = lines( t ) ) ( a = 'y' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 3} {[y ] [  ] 4}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'x' n = lines( t ) ) ( a = 'y' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 0} {[y ] [  ] 1}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE t0( ( a = 'x' n = lines( t ) ) ( a = 'y' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 0} {[y ] [  ] 1}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE td( ( a = 'x' n = lines( t ) ) ( a = 'y' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 3} {[y ] [  ] 3}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE so( ( a = 'y' n = lines( t ) ) ( a = 'x' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 3} {[y ] [  ] 3}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'x' ) ( a = 'y' n = 1 / 0 ) ( a = 'z' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[x ] [  ] 0}> w={[xy] [zz] 9}
+t = VALUE #( BASE t ( a = 'x' ) ( a = 'y' n = 1 / 0 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[xy] [zz] 9}
+t = VALUE so( ( a = 'x' ) ( a = 'y' n = 1 / 0 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9}
+t = VALUE #( ( a = 'x' ) ( a = 'y' n = 'abc' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_CONVERSION_NO_NUMBER,t=<{[x ] [  ] 0}> w={[xy] [zz] 9}
+t = VALUE #( ( a = 'x' ) ( t[ 1 ] ) ( t[ 9 ] ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[x ] [  ] 0} {[x ] [  ] 0}> w={[xy] [zz] 9}
+t = VALUE #( ( a = 'x' a = 'y' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( ( c = 'x' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( ( 'x' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( ( x ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( a = 'x' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( ( a = 'x' ) a = 'y' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( t ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( ( t ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( BASE t ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( BASE t ( ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( INITIAL LINE ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( ( a = 'x' ), ( a = 'y' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( ( ( a = 'x' ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t[ 2 ] = VALUE #( a = 'x' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[x ] [  ] 0} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t[ 2 ] = VALUE #( a = t[ 2 ]-b b = t[ 2 ]-a ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[  ] [  ] 0} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t[ 2 ] = VALUE #( BASE t[ 2 ] a = t[ 1 ]-a ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[a ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t[ 2 ] = VALUE #( a = 'x' n = 1 / 0 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[x ] [  ] 0} {[c ] [z ] 4}> w={[xy] [zz] 9}
+t[ 9 ] = VALUE #( n = 1 / 0 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9}
+t[ 2 ] = VALUE r( a = t[ 2 ]-b b = t[ 2 ]-a ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[  ] [  ] 0} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t[ 2 ]-n = VALUE r( n = 5 )-n.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( a = 'x' ( n = 1 ) ( n = 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 1} {[x ] [  ] 2}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' ( n = 1 ) ( n = 2 ) a = 'y' ( n = 3 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 1} {[x ] [  ] 2} {[y ] [  ] 3}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' b = 'p' ( n = 1 ) b = 'q' ( n = 2 ) ( ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [p ] 1} {[x ] [q ] 2} {[x ] [q ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' ( a = 'y' n = 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( ( a = 'y' n = 1 ) a = 'x' ( n = 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[y ] [  ] 1} {[x ] [  ] 2}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'y' n = 1 ) n = 5 ( a = 'x' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[y ] [  ] 1} {[x ] [  ] 5}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' ( n = 1 ) n = 2 ( b = 'q' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 1} {[x ] [q ] 2}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' a = 'y' ( n = 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( a = 'x' ( n = 1 ) a = 'y' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( a = 'x' ( w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( a = 'x' ( LINES OF t ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( a = 'x' ( LINES OF t ) ( n = 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 1}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t a = 'x' ( n = 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 1}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' BASE t ( n = 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( n = lines( t ) ( a = 'x' ) ( a = 'y' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 0} {[y ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t n = lines( t ) ( a = 'x' ) ( a = 'y' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 3} {[y ] [  ] 3}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' n = 1 / 0 ( b = 'q' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<> w={[xy] [zz] 9}
+t = VALUE #( ( a = 'x' ) n = 1 / 0 ( b = 'q' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[x ] [  ] 0}> w={[xy] [zz] 9}
+t = VALUE #( n = 'abc' ( b = 'q' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_CONVERSION_NO_NUMBER,t=<> w={[xy] [zz] 9}
+t = VALUE #( a = 'x' ( VALUE #( n = 1 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( n = 1 ( n = 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( s-a = 'x' ( s-n = 1 ) ( s-n = 2 k = 'y' ) ).	tn	<>			t=<{[  ] {[x ] 1} 0} {[y ] {[x ] 2} 0}> sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE #( a = 'x' n = 4 ) ( k = 'y' ) ( k = 'z' ) ).	tn	<>			t=<{[y ] {[x ] 4} 0} {[z ] {[x ] 4} 0}> sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE #( a = 'x' n = 4 ) ( s-n = 1 ) ).	tn	<>			SYNTAX
+t = VALUE #( s-a = 'x' ( s = VALUE #( n = 1 ) ) ).	tn	<>			SYNTAX
+t = VALUE #( ( k = 'y' s-a = 'x' ) ( s = VALUE #( n = 1 ) ) ).	tn	<>			t=<{[y ] {[x ] 0} 0} {[  ] {[  ] 1} 0}> sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'b' ( n = 1 ) a = 'a' ( n = 2 ) ( n = 3 ) ).	so	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[a ] [  ] 3} {[a ] [  ] 2} {[b ] [  ] 1}> sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'b' ( n = 1 ) a = 'a' ( n = 2 ) ( n = 3 ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [  ] 2} {[b ] [  ] 1}>
+t = VALUE #( a = 'b' ( n = 1 ) a = 'a' ( n = 2 ) ( n = 3 ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b ] [  ] 1} {[a ] [  ] 2}>
+t = VALUE #( ( 3 ) ( 1 ) ( 2 ) ).	ti	<4 2>	ti	<8 6 7>	t=<3 1 2> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 3 ) ( ) ( x ) ).	ti	<4 2>	ti	<8 6 7>	t=<3 0 0> w=<8 6 7> x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( 5 ) ).	ti	<4 2>	ti	<8 6 7>	t=<4 2 5> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 3 ) ( 3 ) ).	ti	<4 2>	ti	<8 6 7>	t=<3 3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 1 + 2 ) ( 2 * 3 ) ( 7 / 2 ) ).	ti	<4 2>	ti	<8 6 7>	t=<3 6 4> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( '3' ) ).	ti	<4 2>	ti	<8 6 7>	SYNTAX
+t = VALUE #( ( `3` ) ).	ti	<4 2>	ti	<8 6 7>	SYNTAX
+t = VALUE #( ( |3| ) ).	ti	<4 2>	ti	<8 6 7>	t=<3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( |a| ) ).	ti	<4 2>	ti	<8 6 7>	EXC:CX_SY_CONVERSION_NO_NUMBER,t=<> w=<8 6 7>
+t = VALUE #( ( 1 ) ( |a| ) ).	ti	<4 2>	ti	<8 6 7>	EXC:CX_SY_CONVERSION_NO_NUMBER,t=<1> w=<8 6 7>
+t = VALUE #( ( 1 ) ( 1 / 0 ) ).	ti	<4 2>	ti	<8 6 7>	EXC:CX_SY_ZERODIVIDE,t=<1> w=<8 6 7>
+t = VALUE #( ( lines( t ) ) ( lines( t ) ) ).	ti	<4 2>	ti	<8 6 7>	t=<0 1> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( lines( t ) + 7 ) ( lines( t ) + 9 ) ).	ti	<4 2>	ti	<8 6 7>	t=<4 2 9 12> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( CONV i( '3' ) ) ).	ti	<4 2>	ti	<8 6 7>	t=<3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( VALUE #( ) ) ).	ti	<4 2>	ti	<8 6 7>	t=<0> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( VALUE i( ) ) ).	ti	<4 2>	ti	<8 6 7>	t=<0> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( table_line = 3 ) ).	ti	<4 2>	ti	<8 6 7>	SYNTAX
+t = VALUE #( table_line = 3 ( ) ).	ti	<4 2>	ti	<8 6 7>	SYNTAX
+t = VALUE #( 3 ).	ti	<4 2>	ti	<8 6 7>	SYNTAX
+t = VALUE #( ( 3 4 ) ).	ti	<4 2>	ti	<8 6 7>	SYNTAX
+t = VALUE #( ( -3 ) ( - 4 ) ).	ti	<4 2>	ti	<8 6 7>	t=<-3 -4> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w ) ( 9 ) ).	ti	<4 2>	ti	<8 6 7>	t=<8 6 7 9> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF t ) ( LINES OF w ) ).	ti	<4 2>	ti	<8 6 7>	t=<8 6 7> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( LINES OF t ) ).	ti	<4 2>	ti	<8 6 7>	t=<4 2 4 2> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( LINES OF w ) ).	ti	<4 2>	ti	<8 6 7>	t=<8 6 7 8 6 7> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF VALUE #( ( 1 ) ) ) ).	ti	<4 2>	ti	<8 6 7>	t=<1> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF VALUE ti( ( 5 ) ( 6 ) ) ) ).	ti	<4 2>	ti	<8 6 7>	t=<5 6> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( strlen( 'abc' ) ) ).	ti	<4 2>	ti	<8 6 7>	t=<3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( x = 1 ) ).	ti	<4 2>	ti	<8 6 7>	SYNTAX
+t = VALUE #( ( 99999999999 ) ).	ti	<4 2>	ti	<8 6 7>	SYNTAX
+t = VALUE #( ( 2147483647 + 1 ) ).	ti	<4 2>	ti	<8 6 7>	EXC:CX_SY_ARITHMETIC_OVERFLOW,t=<> w=<8 6 7>
+t = VALUE #( ( 3 ) ( 1 ) ( 2 ) ).	tsi	<2 4>	ti	<8 6 7>	t=<1 2 3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 3 ) ( 1 ) ( 3 ) ( 2 ) ).	tsi	<2 4>	ti	<8 6 7>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<1 3> w=<8 6 7>
+t = VALUE #( BASE t ( 5 ) ( 1 ) ).	tsi	<2 4>	ti	<8 6 7>	t=<1 2 4 5> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( 4 ) ( 1 ) ).	tsi	<2 4>	ti	<8 6 7>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<2 4> w=<8 6 7>
+t = VALUE #( ( LINES OF w ) ).	tsi	<2 4>	ti	<8 6 7>	t=<6 7 8> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 8 ) ( LINES OF w ) ).	tsi	<2 4>	ti	<8 6 7>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( BASE w ( 1 ) ).	tsi	<2 4>	ti	<8 6 7>	t=<1 6 7 8> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( |3| ) ).	tsi	<2 4>	ti	<8 6 7>	t=<3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 3 ) ( 1 ) ( 2 ) ).	tni	<2 4>	ti	<8 6 7>	t=<1 2 3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 3 ) ( 1 ) ( 3 ) ( 2 ) ).	tni	<2 4>	ti	<8 6 7>	t=<1 2 3 3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( 5 ) ( 1 ) ).	tni	<2 4>	ti	<8 6 7>	t=<1 2 4 5> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( 4 ) ( 1 ) ).	tni	<2 4>	ti	<8 6 7>	t=<1 2 4 4> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w ) ).	tni	<2 4>	ti	<8 6 7>	t=<6 7 8> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 8 ) ( LINES OF w ) ).	tni	<2 4>	ti	<8 6 7>	t=<6 7 8 8> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( 1 ) ).	tni	<2 4>	ti	<8 6 7>	t=<1 6 7 8> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( |3| ) ).	tni	<2 4>	ti	<8 6 7>	t=<3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 3 ) ( 1 ) ( 2 ) ).	thi	<2 4>	ti	<8 6 7>	t=<3 1 2> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 3 ) ( 1 ) ( 3 ) ( 2 ) ).	thi	<2 4>	ti	<8 6 7>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<3 1> w=<8 6 7>
+t = VALUE #( BASE t ( 5 ) ( 1 ) ).	thi	<2 4>	ti	<8 6 7>	t=<2 4 5 1> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( 4 ) ( 1 ) ).	thi	<2 4>	ti	<8 6 7>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<2 4> w=<8 6 7>
+t = VALUE #( ( LINES OF w ) ).	thi	<2 4>	ti	<8 6 7>	t=<8 6 7> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 8 ) ( LINES OF w ) ).	thi	<2 4>	ti	<8 6 7>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( BASE w ( 1 ) ).	thi	<2 4>	ti	<8 6 7>	t=<8 6 7 1> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( |3| ) ).	thi	<2 4>	ti	<8 6 7>	t=<3> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 'abc' ) ).	tc	<[p  ]>	string	[uvwx]	t=<[abc]> w=[uvwx] sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 'ab' ) ).	tc	<[p  ]>	string	[uvwx]	t=<[ab ]> w=[uvwx] sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 'abcd' ) ).	tc	<[p  ]>	string	[uvwx]	SYNTAX
+t = VALUE #( ( `ab` ) ).	tc	<[p  ]>	string	[uvwx]	SYNTAX
+t = VALUE #( ( w ) ).	tc	<[p  ]>	string	[uvwx]	SYNTAX
+t = VALUE #( ( |ab| ) ( |abcd| ) ).	tc	<[p  ]>	string	[uvwx]	t=<[ab ] [abc]> w=[uvwx] sy-subrc=99 sy-tabix=99
+t = VALUE #( ( to_upper( 'ab' ) ) ).	tc	<[p  ]>	string	[uvwx]	t=<[AB ]> w=[uvwx] sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 12 ) ).	tc	<[p  ]>	string	[uvwx]	SYNTAX
+t = VALUE #( ( 1 + 2 ) ).	tc	<[p  ]>	string	[uvwx]	t=<[ 3 ]> w=[uvwx] sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 'a' && 'b' ) ).	tc	<[p  ]>	string	[uvwx]	t=<[ab ]> w=[uvwx] sy-subrc=99 sy-tabix=99
+t = VALUE #( ( CONV #( w ) ) ).	tc	<[p  ]>	string	[uvwx]	t=<[uvw]> w=[uvwx] sy-subrc=99 sy-tabix=99
+t = VALUE #( ( x ) ).	tc	<[p  ]>	string	[uvwx]	SYNTAX
+t = VALUE #( ( 'abc' ) ( 'abb' ) ).	tsc	<[p  ]>			t=<[abb] [abc]> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 'ab' ) ).	tsc	<[p  ]>			SYNTAX
+t = VALUE #( ( |ab| ) ( |aa| ) ).	tsc	<[p  ]>			t=<[aa ] [ab ]> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( `ab ` ) ( `` ) ).	ts	<[p]>			t=<[ab ] []> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 'ab' ) ).	ts	<[p]>			SYNTAX
+t = VALUE #( ( |a| ) ( 1 + 2 ) ).	ts	<[p]>			t=<[a] [3 ]> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 12 ) ).	ts	<[p]>			SYNTAX
+t = VALUE #( ( w ) ).	tx	<[0102]>	xstring	[FF]	SYNTAX
+t = VALUE #( ( '0AFF' ) ).	tx	<[0102]>	xstring	[FF]	SYNTAX
+t = VALUE #( ( CONV #( '0AFF' ) ) ).	tx	<[0102]>	xstring	[FF]	t=<0AFF> w=FF sy-subrc=99 sy-tabix=99
+t = VALUE #( ( CONV xstring( '0A' ) ) ).	tx	<[0102]>	xstring	[FF]	t=<0A00> w=FF sy-subrc=99 sy-tabix=99
+t = VALUE #( ( '1.5' ) ).	tp	<[1.00]>			SYNTAX
+t = VALUE #( ( 1 ) ).	tp	<[1.00]>			SYNTAX
+t = VALUE #( ( 1 / 3 ) ).	tp	<[1.00]>			t=<0.33> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 12345678 + 1 ) ( 1 + 1 ) ).	tp	<[1.00]>			EXC:CX_SY_ARITHMETIC_OVERFLOW,t=<>
+t = VALUE #( ( w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rq	{[xy] [zz] 9}	t=<{[xy] [zz] 9}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( VALUE rq( x = 'm' ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rq	{[xy] [zz] 9}	t=<{[m ] [  ] 0}> w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = VALUE #( ( VALUE rl( a = 'mno' n = '3' ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = VALUE #( ( CONV #( w ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = VALUE #( ( VALUE #( ( 1 ) ( 2 ) ) ) ( w ) ( ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	t=<<1 2> <8 6 7> <>> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( ( 1 ) ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	SYNTAX
+t = VALUE #( BASE t ( t[ 1 ] ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	t=<<3 4> <5> <3 4>> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( VALUE ti( BASE w ( 1 ) ) ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	t=<<8 6 7 1>> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF t ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	t=<> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t[ 1 ] = VALUE #( ( 9 ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	t=<<9> <5>> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t[ 1 ] = VALUE #( BASE t[ 1 ] ( 9 ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	t=<<3 4 9> <5>> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t[ 1 ] = VALUE #( ( lines( t[ 1 ] ) ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	t=<<0> <5>> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( VALUE #( ( 1 ) ( 1 / 0 ) ) ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	EXC:CX_SY_ZERODIVIDE,t=<> w=<8 6 7>
+t = VALUE #( ( w ) ( VALUE #( ( 1 ) ( 1 / 0 ) ) ) ).	tti	<<3 4> <5>>	ti	<8 6 7>	EXC:CX_SY_ZERODIVIDE,t=<<8 6 7>> w=<8 6 7>
+t = VALUE #( ( k = 'x' l = VALUE #( ( 1 ) ( 2 ) ) ) ( l = w ) ).	tt	<{[k ] <3> 1}>	ti	<8 6 7>	t=<{[x ] <1 2> 0} {[  ] <8 6 7> 0}> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( l = w ( k = 'x' ) ( k = 'y' ) ).	tt	<{[k ] <3> 1}>	ti	<8 6 7>	t=<{[x ] <8 6 7> 0} {[y ] <8 6 7> 0}> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( k = 'x' l = t[ 1 ]-l ) ).	tt	<{[k ] <3> 1}>	ti	<8 6 7>	t=<{[k ] <3> 1} {[x ] <3> 0}> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t[ 1 ]-l = VALUE #( BASE t[ 1 ]-l ( 9 ) ).	tt	<{[k ] <3> 1}>	ti	<8 6 7>	t=<{[k ] <3 9> 1}> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( k = 'a' q = REF #( x ) ) ( q = REF #( x ) ) ). x = 7.	trf	<>			t=<{[a ] ->7} {[  ] ->7}> x=7 sy-subrc=99 sy-tabix=99
+x = 7. t = VALUE #( q = REF #( x ) ( k = 'a' ) ( k = 'b' ) ).	trf	<>			t=<{[a ] ->7} {[b ] ->7}> x=7 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( i = 1 p = '1.5' h = 'ab' ) ( b = 200 ) ).	al	<>			t=<{1 0 0 0 1.50 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [ab] 0000 } {0 0 200 0 0.00 0000000000000000 0E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0000 }> sy-subrc=99 sy-tabix=99
+t = VALUE #( e = '1.5' ( m = 7 ) ( x = '0A' ) ).	al	<>			t=<{0 0 0 0 0.00 0000000000000000 1.5E+0000 0E+0000 [   ] [007] [00000000] [000000] [] 0000 } {0 0 0 0 0.00 0000000000000000 1.5E+0000 0E+0000 [   ] [000] [00000000] [000000] [] 0A00 }> x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w TO 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 2 TO 3 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 2 TO 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 9 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w TO 9 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 0 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:TABLE_INVALID_INDEX
+t = VALUE #( ( LINES OF w TO 0 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:TABLE_INVALID_INDEX
+t = VALUE #( ( LINES OF w FROM -1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:TABLE_INVALID_INDEX
+t = VALUE #( ( LINES OF w STEP 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 2 STEP 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w STEP 0 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	SYNTAX
+t = VALUE #( ( LINES OF w STEP -1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	SYNTAX
+t = VALUE #( ( LINES OF w FROM x + 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM lines( w ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM '2' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w USING KEY primary_key ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w USING KEY primary_key FROM 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 2 USING KEY primary_key ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 1 / 0 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ZERODIVIDE,t=<> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( ( a = 'm' ) ( LINES OF w FROM 1 / 0 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ZERODIVIDE,t=<{[m ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( ( a = 'm' ) ( LINES OF w FROM 0 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:TABLE_INVALID_INDEX
+t = VALUE #( ( LINES OF w TO 1 ) ( a = 'm' ) ( LINES OF w FROM 3 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[m ] [  ] 0} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF t FROM 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w USING KEY s ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	sk	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [q ] 8} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 2 USING KEY s ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	sk	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w STEP 2 USING KEY s ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	sk	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w USING KEY z ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	sk	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	SYNTAX
+t = VALUE #( ( LINES OF w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	DUMP:ITAB_ILLEGAL_INDEX_OP
+t = VALUE #( ( LINES OF w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tq	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( a = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tq	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[n ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE t0( BASE w ( a = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tq	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> u=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[n ] [  ] 0}> sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE #( BASE w ( x = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tq	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> x=0 u=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[n ] [  ] 0}> sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE #( BASE t ( a = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tq	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> u=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[n ] [  ] 0}> sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE #( ( a = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tq	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	SYNTAX
+t = VALUE #( ( LINES OF w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tl	<{[uvw] [zz] [12  ]}>	SYNTAX
+t = VALUE #( BASE w ( a = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tl	<{[uvw] [zz] [12  ]}>	SYNTAX
+t = VALUE #( ( LINES OF w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tl	<{[uvw] [zz] [ab  ]}>	SYNTAX
+t = VALUE #( BASE w ( a = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tl	<{[uvw] [zz] [ab  ]}>	SYNTAX
+t = VALUE #( ( a = 'm' ) ( LINES OF w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tl	<{[uvw] [zz] [ab  ]}>	SYNTAX
+t = VALUE #( ( LINES OF w ) ).	ts	<[p]>	ti	<8 6 7>	SYNTAX
+t = VALUE #( BASE w ( |q| ) ).	ts	<[p]>	ti	<8 6 7>	t=<[8 ] [6 ] [7 ] [q]> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE VALUE ti( ( 5 ) ) ( |q| ) ).	ts	<[p]>	ti	<8 6 7>	t=<[5 ] [q]> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE x ( |q| ) ).	ts	<[p]>	ti	<8 6 7>	SYNTAX
+t = VALUE #( BASE VALUE #( ( |m| ) ) ( |q| ) ).	ts	<[p]>	ti	<8 6 7>	t=<[m] [q]> w=<8 6 7> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( 5 ) ).	ti	<4>	ts	<[1] [b]>	EXC:CX_SY_CONVERSION_NO_NUMBER,t=<1> w=<[1] [b]>
+t = VALUE #( ( 5 ) ( LINES OF w ) ).	ti	<4>	ts	<[1] [b]>	SYNTAX
+APPEND VALUE #( a = 'x' ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=4
+APPEND VALUE r( a = 'x' ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=4
+APPEND VALUE #( ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=4
+APPEND VALUE #( n = lines( t ) ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 3}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=4
+APPEND VALUE #( a = 'x' n = 1 / 0 ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9}
+APPEND VALUE rq( x = 'x' ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=4
+APPEND VALUE rl( a = 'xyz' n = '5' ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+APPEND VALUE rl( n = 'abc' ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+APPEND VALUE #( BASE t[ 1 ] a = 'x' ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [x ] 1}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=4
+APPEND LINES OF VALUE t0( ( a = 'x' ) ( a = 'y' ) ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0} {[y ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=5
+APPEND LINES OF VALUE #( ( a = 'x' ) ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+INSERT VALUE #( a = 'x' ) INTO TABLE t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+INSERT VALUE #( a = 'x' ) INTO t INDEX 1.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 0} {[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+INSERT LINES OF VALUE t0( ( a = 'x' ) ( a = 'y' ) ) INTO t INDEX 2.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[x ] [  ] 0} {[y ] [  ] 0} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+INSERT LINES OF VALUE t0( ( a = 'x' ) ( a = 'y' ) ) INTO TABLE t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0} {[y ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+MODIFY t FROM VALUE #( a = 'x' ) INDEX 2.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[x ] [  ] 0} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+MODIFY t FROM VALUE #( b = 'x' n = 5 ) TRANSPORTING b WHERE a = 'b'.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [x ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+MODIFY t FROM VALUE #( n = 5 ) INDEX 2 TRANSPORTING n.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 5} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+LOOP AT VALUE t0( ( a = 'x' ) ( a = 'y' ) ) INTO w. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[x ] [  ] 0} 2:{[y ] [  ] 0}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[y ] [  ] 0} sy-subrc=0 sy-tabix=99
+LOOP AT VALUE #( ( a = 'x' ) ) INTO w. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+LOOP AT VALUE t0( BASE t ( a = 'y' ) ) INTO w WHERE n < 3. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 4:{[y ] [  ] 0}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[y ] [  ] 0} sy-subrc=0 sy-tabix=99
+LOOP AT VALUE t0( ( a = 'x' ) ) ASSIGNING FIELD-SYMBOL(<f>). <f>-n = 3. w = <f>. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[x ] [  ] 0}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[x ] [  ] 3} <f>=unassigned sy-subrc=0 sy-tabix=99
+READ TABLE t INTO w WITH KEY a = VALUE #( ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=4 sy-tabix=0
+READ TABLE t INTO w WITH KEY n = VALUE r( n = 2 )-n.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+READ TABLE VALUE t0( ( a = 'x' ) ( a = 'y' ) ) INTO w INDEX 2.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[y ] [  ] 0} sy-subrc=0 sy-tabix=2
+x = lines( VALUE t0( BASE t ( ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=4 sy-subrc=99 sy-tabix=99
+x = lines( VALUE t0( ( ) ( ) ) ) + 1.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=3 sy-subrc=99 sy-tabix=99
+IF t = VALUE t0( ( a = 'x' ) ). x = 1. ENDIF.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+IF t = VALUE #( ( a = 'x' ) ). x = 1. ENDIF.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+IF t = VALUE #( ). x = 1. ENDIF.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+IF VALUE t0( ) IS INITIAL. x = 1. ENDIF.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=1 sy-subrc=99 sy-tabix=99
+IF line_exists( t[ a = VALUE #( ) ] ). x = 1. ENDIF.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+x = t[ a = VALUE #( t[ 2 ]-a ) ]-n.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=2 sy-subrc=99 sy-tabix=99
+w = VALUE t0( ( a = 'x' ) ( a = 'y' n = 3 ) )[ 2 ].	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+x = VALUE r( n = 3 )-n.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+x = VALUE r( n = 3 )-n + 1.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+w = VALUE t0( ( a = 'x' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE r( a = 'x' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+INSERT VALUE #( a = 'a' n = 7 ) INTO TABLE t.	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=4 sy-tabix=99
+INSERT VALUE #( a = 'x' ) INTO TABLE t.	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+INSERT LINES OF VALUE t0( ( a = 'y' ) ( a = 'x' ) ) INTO TABLE t.	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0} {[y ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+COLLECT VALUE #( a = 'b' b = 'y' n = 5 ) INTO t.	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+READ TABLE t FROM VALUE #( a = 'b' ) INTO w.	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t WITH TABLE KEY a = VALUE #( ) INTO w.	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=4 sy-tabix=1
+MODIFY TABLE t FROM VALUE #( a = 'b' n = 5 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [  ] 5} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+DELETE TABLE t FROM VALUE #( a = 'b' ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+DELETE TABLE t FROM VALUE #( a = 'q' ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=4 sy-tabix=99
+INSERT VALUE #( a = 'a' n = 7 ) INTO TABLE t.	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=4 sy-tabix=99
+INSERT VALUE #( a = 'x' ) INTO TABLE t.	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+INSERT LINES OF VALUE t0( ( a = 'y' ) ( a = 'x' ) ) INTO TABLE t.	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[y ] [  ] 0} {[x ] [  ] 0}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+COLLECT VALUE #( a = 'b' b = 'y' n = 5 ) INTO t.	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+READ TABLE t FROM VALUE #( a = 'b' ) INTO w.	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[b ] [y ] 2} sy-subrc=0 sy-tabix=0
+READ TABLE t WITH TABLE KEY a = VALUE #( ) INTO w.	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=4 sy-tabix=0
+MODIFY TABLE t FROM VALUE #( a = 'b' n = 5 ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [  ] 5} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+DELETE TABLE t FROM VALUE #( a = 'b' ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=0 sy-tabix=99
+DELETE TABLE t FROM VALUE #( a = 'q' ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} sy-subrc=4 sy-tabix=99
+IF t = VALUE r( a = 'ab' b = 'cd' n = 7 ). x = 1. ENDIF.	r	{[ab] [cd] 7}			t={[ab] [cd] 7} x=1 sy-subrc=99 sy-tabix=99
+IF t = VALUE #( a = 'ab' b = 'cd' n = 7 ). x = 1. ENDIF.	r	{[ab] [cd] 7}			SYNTAX
+IF VALUE r( a = 'ab' ) < t. x = 1. ENDIF.	r	{[ab] [cd] 7}			t={[ab] [cd] 7} x=1 sy-subrc=99 sy-tabix=99
+IF VALUE r( ) = VALUE r( ). x = 1. ENDIF.	r	{[ab] [cd] 7}			t={[ab] [cd] 7} x=1 sy-subrc=99 sy-tabix=99
+IF t = VALUE #( ). x = 1. ENDIF.	r	{[ab] [cd] 7}			SYNTAX
+IF VALUE r( n = 1 / 0 ) = t. x = 1. ENDIF.	r	{[ab] [cd] 7}			EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} x=0
+CLEAR t. IF t = VALUE #( ). x = 1. ENDIF.	r	{[ab] [cd] 7}			SYNTAX
+MOVE VALUE #( a = 'x' ) TO t.	r	{[ab] [cd] 7}			SYNTAX
+MOVE VALUE r( a = t-b ) TO t.	r	{[ab] [cd] 7}			SYNTAX
+MOVE-CORRESPONDING VALUE rq( x = 'x' ) TO t.	r	{[ab] [cd] 7}			t={[ab] [cd] 7} x=0 sy-subrc=99 sy-tabix=99
+MOVE-CORRESPONDING VALUE rd( a = 'x' n = 2 ) TO t.	r	{[ab] [cd] 7}			t={[x ] [cd] 2} sy-subrc=99 sy-tabix=99
+t = VALUE rd( a = 'x' n = 2 ).	r	{[ab] [cd] 7}			SYNTAX
+x = 4. t = VALUE #( a = x n = x ).	r	{[ab] [cd] 7}			t={[4 ] [  ] 4} x=4 sy-subrc=99 sy-tabix=99
+t = VALUE #( n = sy-subrc ).	r	{[ab] [cd] 7}			t={[  ] [  ] 99} sy-subrc=99 sy-tabix=99
+t = VALUE #( n = sy-tabix ).	r	{[ab] [cd] 7}			t={[  ] [  ] 99} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( n = sy-tabix ) ( n = sy-tabix ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[  ] [  ] 99} {[  ] [  ] 99}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'q' ) ( LINES OF w ) ( n = sy-tabix ) ( n = sy-subrc ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[q ] [  ] 0} {[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[  ] [  ] 99} {[  ] [  ] 99}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'x' ) ( n = VALUE #( w[ 9 ]-n OPTIONAL ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[x ] [  ] 0} {[  ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+LOOP AT t INTO w. t = VALUE #( ( a = 'x' ) ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1}> t=<{[x ] [  ] 0}> w={[a ] [x ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. t = VALUE #( BASE t ( a = 'x' ) ). EXIT. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[a ] [x ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f> = VALUE #( a = <f>-b b = <f>-a ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[  ] [  ] 0} {[  ] [  ] 0} {[  ] [  ] 0}> w={[xy] [zz] 9} <f>={[  ] [  ] 0} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). <f> = VALUE #( BASE <f> n = <f>-n + 1 ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 2} {[b ] [y ] 3} {[c ] [z ] 5}> w={[xy] [zz] 9} <f>={[c ] [z ] 5} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. w = VALUE #( BASE w b = 'x' ). MODIFY t FROM w. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [x ] 2} {[c ] [x ] 4}> w={[c ] [x ] 4} sy-subrc=0 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = VALUE #( ( a = 'x' ) ( a = 'y' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[x ] [  ] 0} {[y ] [  ] 0}> w={[xy] [zz] 9} <f>=unassigned sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = VALUE #( BASE t ( a = 'x' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[xy] [zz] 9} <f>={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = VALUE #( ( <f> ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:GETWA_NOT_ASSIGNED
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = VALUE #( BASE t ( <f> ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [y ] 2}> w={[xy] [zz] 9} <f>={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. <f> = VALUE #( a = 'z' ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. <f> = VALUE #( BASE <f> n = 9 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 9} {[c ] [z ] 4}> w={[xy] [zz] 9} <f>={[b ] [y ] 9} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. <f> = VALUE #( n = 1 / 0 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t = VALUE #( BASE w n = 1 ).	r	{[ab] [cd] 7}	rk	{[uvwx] 12}	t={[uv] [wx] 1} w={[uvwx] 12} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w b = 'n' ).	r	{[ab] [cd] 7}	rk	{[uvwx] 12}	t={[uv] [n ] 12} w={[uvwx] 12} sy-subrc=99 sy-tabix=99
+t = VALUE rk( a = t-b n = t-n ).	r	{[ab] [cd] 7}	rk	{[uvwx] 12}	t={[cd] [  ] 7} w={[uvwx] 12} sy-subrc=99 sy-tabix=99
+t = VALUE rk( a = 'mnop' n = 1 / 0 ).	r	{[ab] [cd] 7}	rk	{[uvwx] 12}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[uvwx] 12}
+t = VALUE rk( BASE t n = 3 ).	r	{[ab] [cd] 7}	rk	{[uvwx] 12}	t={[ab] [cd] 3} w={[uvwx] 12} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE #( BASE w n = 3 ).	r	{[ab] [cd] 7}	rk	{[uvwx] 12}	t={[ab] [cd] 7} w={[uvwx] 12} u={[uvwx] 3} sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE r( BASE w n = 3 ).	r	{[ab] [cd] 7}	rk	{[uvwx] 12}	t={[ab] [cd] 7} w={[uvwx] 12} u={[uv] [wx] 3} sy-subrc=99 sy-tabix=99
+w = VALUE #( BASE t n = 3 ).	r	{[ab] [cd] 7}	rk	{[uvwx] 12}	t={[ab] [cd] 7} w={[abcd] 3} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w n = 1 ).	r	{[ab] [cd] 7}	rg	{[uu] [vv] 5 6}	t={[uu] [vv] 1} w={[uu] [vv] 5 6} sy-subrc=99 sy-tabix=99
+t = VALUE rg( a = t-b b = t-a m = 3 ).	r	{[ab] [cd] 7}	rg	{[uu] [vv] 5 6}	t={[cd] [ab] 0} w={[uu] [vv] 5 6} sy-subrc=99 sy-tabix=99
+w = VALUE #( BASE t m = 3 ).	r	{[ab] [cd] 7}	rg	{[uu] [vv] 5 6}	t={[ab] [cd] 7} w={[ab] [cd] 7 3} sy-subrc=99 sy-tabix=99
+w = VALUE #( BASE t a = 'q' ).	r	{[ab] [cd] 7}	rg	{[uu] [vv] 5 6}	t={[ab] [cd] 7} w={[q ] [cd] 7 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rk	{[uvwx] 12}	SYNTAX
+t = VALUE #( ( VALUE rk( a = 'mnop' n = 3 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rk	{[uvwx] 12}	t=<{[mn] [op] 3}> w={[uvwx] 12} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( CONV #( w ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rk	{[uvwx] 12}	t=<{[uv] [wx] 12}> w={[uvwx] 12} sy-subrc=99 sy-tabix=99
+APPEND VALUE rk( a = 'mnop' ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rk	{[uvwx] 12}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[mn] [op] 0}> w={[uvwx] 12} sy-subrc=99 sy-tabix=4
+t[ 2 ] = VALUE rk( a = 'mnop' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	rk	{[uvwx] 12}	t=<{[a ] [x ] 1} {[mn] [op] 0} {[c ] [z ] 4}> w={[uvwx] 12} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tk	<{[uvwx] 12}>	SYNTAX
+t = VALUE #( BASE w ( a = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tk	<{[uvwx] 12}>	t=<{[uv] [wx] 12} {[n ] [  ] 0}> w=<{[uvwx] 12}> sy-subrc=99 sy-tabix=99
+t = VALUE tk( ( a = 'mnop' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tk	<{[uvwx] 12}>	t=<{[mn] [op] 0}> w=<{[uvwx] 12}> sy-subrc=99 sy-tabix=99
+t = VALUE tk( BASE t ( a = 'mnop' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tk	<{[uvwx] 12}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[mn] [op] 0}> w=<{[uvwx] 12}> sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE t0( BASE w ( a = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tk	<{[uvwx] 12}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[uvwx] 12}> u=<{[uv] [wx] 12} {[n ] [  ] 0}> sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE #( BASE w ( a = 'n' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	tk	<{[uvwx] 12}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[uvwx] 12}> u=<{[uvwx] 12} {[n   ] 0}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( 5 ) ).	tsi	<2 4>	ti	<3 1 3>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( BASE w ( 1 / 0 ) ).	tsi	<2 4>	ti	<3 1 3>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( BASE w ( 5 ) ).	thi	<2 4>	ti	<3 1 3>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( ( LINES OF w ) ).	thi	<2 4>	ti	<3 1 3>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( ( 9 ) ( LINES OF w ) ).	thi	<2 4>	ti	<3 1 3>	DUMP:ITAB_DUPLICATE_KEY
+t = VALUE #( BASE w ( 5 ) ).	tni	<2 2 4>	ti	<3 1 3 2>	t=<1 2 3 3 5> w=<3 1 3 2> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( 2 ) ( LINES OF w ) ).	tni	<2 2 4>	ti	<3 1 3 2>	t=<1 2 2 3 3> w=<3 1 3 2> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( 5 ) ( 2 ) ).	tsi	<2 4>	thi	<3 1>	t=<1 2 3 5> w=<3 1> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( 5 ) ( 5 ) ( 6 ) ).	tsi	<2 4>	thi	<3 1>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<1 3 5> w=<3 1>
+t = VALUE #( BASE t ( 5 ) ( 5 ) ( 6 ) ).	tsi	<2 4>	thi	<3 1>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<2 4 5> w=<3 1>
+x = 2. t = VALUE #( ( LINES OF w STEP x ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> x=2 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'm' ) ( LINES OF w STEP x ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:ITAB_ILLEGAL_STEP_SIZE
+x = -1. t = VALUE #( ( LINES OF w STEP x ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	DUMP:ITAB_ILLEGAL_STEP_SIZE
+COLLECT VALUE r( a = 'b' b = 'y' n = 5 ) INTO t.	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			SYNTAX
+t = VALUE #( BASE t ( a = 'x' ) ( a = 'b' ) ( a = 'y' ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}>
+t = VALUE su( ( a = 'x' ) ( a = 'x' ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[x ] [  ] 0}>
+t = VALUE #( ( a = 'x' ) ( a = 'x' n = 1 / 0 ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ZERODIVIDE,t=<{[x ] [  ] 0}>
+COLLECT VALUE r( a = 'b' b = 'y' n = 5 ) INTO t.	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			SYNTAX
+t = VALUE #( BASE t ( a = 'x' ) ( a = 'b' ) ( a = 'y' ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}>
+t = VALUE su( ( a = 'x' ) ( a = 'x' ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>
+t = VALUE #( ( a = 'x' ) ( a = 'x' n = 1 / 0 ) ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ZERODIVIDE,t=<{[x ] [  ] 0}>
+t = VALUE #( ( a = VALUE #( t[ 1 ]-a DEFAULT 'q' ) ) ( a = VALUE #( t[ 1 ]-a DEFAULT 'q' ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[q ] [  ] 0} {[q ] [  ] 0}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = 'm' n = 5 ) ( t[ 1 ] ) ( t[ 2 ] ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[m ] [  ] 5} {[m ] [  ] 5} {[m ] [  ] 5}> sy-subrc=99 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). <f> = VALUE #( ( a = 'x' n = lines( t ) ) ( a = 'y' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[x ] [  ] 0} {[y ] [  ] 1}> <f>=<{[x ] [  ] 0} {[y ] [  ] 1}> sy-subrc=99 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). t = VALUE #( ( a = 'x' n = lines( <f> ) ) ( a = 'y' n = lines( <f> ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[x ] [  ] 0} {[y ] [  ] 1}> <f>=<{[x ] [  ] 0} {[y ] [  ] 1}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w a = t-b ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[zz] [zz] 9} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE VALUE #( a = t-b b = t-a n = 1 ) n = t-n ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 1} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE VALUE r( a = t-b b = t-a n = 1 ) n = t-n ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 1} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE VALUE #( n = 1 / 0 ) a = 'x' ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[  ] [  ] 0} w={[xy] [zz] 9}
+t = VALUE rz( a = t-b b = t-a n = 1 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 1} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE rz( a = 'x' n = 1 / 0 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9}
+ASSIGN t TO FIELD-SYMBOL(<f>). t = VALUE #( BASE <f> a = <f>-b b = <f>-a ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [cd] 7} w={[xy] [zz] 9} <f>={[cd] [cd] 7} sy-subrc=99 sy-tabix=99
+t = w = VALUE #( a = t-b b = w-b ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [  ] 0} w={[cd] [  ] 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE rs( a = t-s-a n = t-v ) ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 0} 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE rs( a = t-s-a n = t-v ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 5} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE rs( a = 'y' n = 1 / 0 ) ).	rn	{[k1] {[s1] 3} 5}			EXC:CX_SY_ZERODIVIDE,t={[k1] {[s1] 3} 5}
+t = VALUE #( BASE t s = VALUE #( a = 'y' n = 1 / 0 ) ).	rn	{[k1] {[s1] 3} 5}			EXC:CX_SY_ZERODIVIDE,t={[k1] {[y ] 0} 5}
+t-s = VALUE rs( a = t-s-a n = t-v ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 5} 5} sy-subrc=99 sy-tabix=99
+t-s = VALUE rs( a = 'y' n = 1 / 0 ).	rn	{[k1] {[s1] 3} 5}			EXC:CX_SY_ZERODIVIDE,t={[k1] {[s1] 3} 5}
+t-s = VALUE rd( a = t-s-a n = t-v ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 5} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE rd( a = t-s-a n = t-s-n ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 3} 5} sy-subrc=99 sy-tabix=99
+t = VALUE rn( BASE t s = VALUE #( a = t-s-n n = t-v ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[0 ] 5} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE #( a = t-s-a n = t-v ) ).	rns	{[k1] {[s1] 3} 5}			t={[k1] {[  ] 5} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE rs( a = t-s-a n = t-v ) ).	rns	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 5} 5} sy-subrc=99 sy-tabix=99
+t-s = VALUE rs( a = t-s-a n = t-v ).	rns	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 5} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t l = VALUE ti( ( lines( t-l ) ) ( lines( t-l ) ) ) ).	rt	{[k1] <3 1 2> 5}			t={[k1] <3 3> 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t l = VALUE #( ( lines( t-l ) ) ( lines( t-l ) ) ) ).	rt	{[k1] <3 1 2> 5}			t={[k1] <0 1> 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t l = VALUE ti( ( 1 ) ( 1 / 0 ) ) ).	rt	{[k1] <3 1 2> 5}			EXC:CX_SY_ZERODIVIDE,t={[k1] <3 1 2> 5}
+t = VALUE #( BASE t l = VALUE #( ( 1 ) ( 1 / 0 ) ) ).	rt	{[k1] <3 1 2> 5}			EXC:CX_SY_ZERODIVIDE,t={[k1] <1> 5}
+t-l = VALUE ti( ( lines( t-l ) ) ( lines( t-l ) ) ).	rt	{[k1] <3 1 2> 5}			t={[k1] <3 3> 5} sy-subrc=99 sy-tabix=99
+t-l = VALUE #( BASE t-l ( 7 ) ( 1 / 0 ) ).	rt	{[k1] <3 1 2> 5}			EXC:CX_SY_ZERODIVIDE,t={[k1] <3 1 2 7> 5}
+t = VALUE #( BASE t l = VALUE ti( BASE t-l ( lines( t-l ) ) ( lines( t-l ) ) ) ).	rt	{[k1] <3 1 2> 5}			t={[k1] <3 1 2 3 3> 5} sy-subrc=99 sy-tabix=99
+t = VALUE tz( ( a = 'x' n = lines( t ) ) ( a = 'y' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[x ] [  ] 3} {[y ] [  ] 3}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE tz( ( a = 'x' ) ( n = 1 / 0 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE VALUE #( ( t[ 2 ] ) ) ( a = 'x' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE VALUE t0( ( t[ 2 ] ) ) ( a = 'x' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE t ( a = t[ 1 ]-b ) ( t[ 4 ] ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0} {[x ] [  ] 0}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE VALUE #( ( n = 1 / 0 ) ) ( a = 'x' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ZERODIVIDE,t=<> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( ( VALUE #( a = 'x' n = lines( t ) ) ) ( VALUE r( a = 'y' n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[x ] [  ] 0} {[y ] [  ] 1}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF VALUE t0( ( t[ 2 ] ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>
+t = VALUE #( BASE w ( n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[  ] [  ] 3}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' n = lines( t ) ( b = 'p' ) n = lines( t ) ( b = 'q' ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[x ] [p ] 0} {[x ] [q ] 1}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). t = VALUE #( ( a = 'x' ) ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). t = VALUE #( BASE t ( a = 'x' ) ). EXIT. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 0}> w={[xy] [zz] 9} <f>={[a ] [x ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. t = VALUE #( ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1}> t=<> w={[a ] [x ] 1} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. t = VALUE t0( ( a = 'x' ) ( a = 'y' ) ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[y ] [  ] 0}> t=<{[x ] [  ] 0} {[y ] [  ] 0}> w={[y ] [  ] 0} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). t = VALUE td( ( a = 'x' ) ( a = 'y' ) ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t INTO w. t = VALUE #( BASE t ( a = 'x' n = lines( t ) ) ). IF lines( t ) > 5. EXIT. ENDIF. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[x ] [  ] 3} {[x ] [  ] 4} {[x ] [  ] 5}> w={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = VALUE #( BASE <f> a = 'b' ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = VALUE #( BASE <f> b = 'q' n = 1 / 0 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [q ] 2} {[c ] [z ] 4}> <f>={[b ] [q ] 2}
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = VALUE #( BASE VALUE #( a = 'b' ) n = 9 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ a = 'b' ] = VALUE #( BASE t[ a = 'b' ] n = 9 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ a = 'b' ] = VALUE #( a = 'b' n = 9 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = VALUE rz( a = 'b' n = 9 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ a = 'b' ]-n = VALUE #( ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[a ] [x ] 1} {[b ] [y ] 0} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = VALUE #( BASE <f> a = 'b' ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = VALUE #( BASE <f> b = 'q' n = 1 / 0 ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [q ] 2} {[c ] [z ] 4}> <f>={[b ] [q ] 2}
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = VALUE #( BASE VALUE #( a = 'b' ) n = 9 ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ a = 'b' ] = VALUE #( BASE t[ a = 'b' ] n = 9 ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ a = 'b' ] = VALUE #( a = 'b' n = 9 ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = VALUE rz( a = 'b' n = 9 ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ a = 'b' ]-n = VALUE #( ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[a ] [x ] 1} {[b ] [y ] 0} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE w ( LINES OF t ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( LINES OF t FROM 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t ( LINES OF t STEP 2 ) ( LINES OF t FROM 4 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[a ] [x ] 1} {[c ] [z ] 4} {[a ] [x ] 1} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). <f> = VALUE r( a = <f>-b b = <f>-a ).	r	{[ab] [cd] 7}			t={[  ] [  ] 0} <f>={[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+GET REFERENCE OF t INTO DATA(d). d->* = VALUE r( a = d->b b = d->a ).	r	{[ab] [cd] 7}			t={[  ] [  ] 0} d=->{[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE VALUE rz( a = t-b b = t-a n = 1 ) n = t-n ).	r	{[ab] [cd] 7}			t={[cd] [ab] 1} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE VALUE rz( n = 1 / 0 ) a = 'x' ).	r	{[ab] [cd] 7}			EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7}
+t = VALUE #( BASE VALUE tz( ( t[ 2 ] ) ) ( a = 'x' n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[b ] [y ] 2} {[x ] [  ] 1}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF VALUE tz( ( t[ 2 ] ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<> w={[xy] [zz] 9}
+LOOP AT t INTO w. t = VALUE #( ( a = 'p' ) ( a = 'q' ) ( a = 'r' ) ( a = 's' ) ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[q ] [  ] 0} 3:{[r ] [  ] 0} 4:{[s ] [  ] 0}> t=<{[p ] [  ] 0} {[q ] [  ] 0} {[r ] [  ] 0} {[s ] [  ] 0}> w={[s ] [  ] 0} sy-subrc=0 sy-tabix=99
+t[ 1 ] = VALUE ti( ( lines( t[ 1 ] ) ) ( lines( t[ 1 ] ) ) ).	tti	<<3 4> <5>>			t=<<0 1> <5>> sy-subrc=99 sy-tabix=99
+t[ 1 ] = VALUE ti( ( 9 ) ( 1 / 0 ) ).	tti	<<3 4> <5>>			EXC:CX_SY_ZERODIVIDE,t=<<9> <5>>
+t[ 1 ]-l = VALUE ti( ( lines( t[ 1 ]-l ) ) ( lines( t[ 1 ]-l ) ) ).	tt	<{[k ] <3> 1}>			t=<{[k ] <1 1> 1}> sy-subrc=99 sy-tabix=99
+t[ 1 ]-l = VALUE #( ( lines( t[ 1 ]-l ) ) ( lines( t[ 1 ]-l ) ) ).	tt	<{[k ] <3> 1}>			t=<{[k ] <0 1> 1}> sy-subrc=99 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. ASSIGN t[ 2 ] TO FIELD-SYMBOL(<g>). <f> = VALUE #( BASE <g> n = 9 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t REFERENCE INTO DATA(d) INDEX 2. d->* = VALUE #( BASE d->* n = 9 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[a ] [x ] 1} {[b ] [y ] 9} {[c ] [z ] 4}> d=->{[b ] [y ] 9} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. <f> = VALUE r( BASE <f> n = 9 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>			t=<{[a ] [x ] 1} {[b ] [y ] 9} {[c ] [z ] 4}> <f>={[b ] [y ] 9} sy-subrc=0 sy-tabix=2
+t = VALUE #( ( LINES OF w TO 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	DUMP:ITAB_ILLEGAL_INDEX_OP
+t = VALUE #( ( LINES OF w STEP 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t=<{[a ] [x ] 1} {[c ] [z ] 4}> w=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w FROM 2 USING KEY s ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	hs	<{[b ] [q ] 8} {[a ] [p ] 16} {[c ] [r ] 32}>	t=<{[b ] [q ] 8} {[c ] [r ] 32}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[c ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF w TO 2 USING KEY s ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	hs	<{[b ] [q ] 8} {[a ] [p ] 16} {[c ] [r ] 32}>	t=<{[a ] [p ] 16} {[b ] [q ] 8}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[c ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' ( LINES OF w ) ( n = 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32} {[x ] [  ] 1}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' ( n = 1 ) ( LINES OF w TO 1 ) ( n = 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}>	t=<{[x ] [  ] 1} {[b ] [q ] 8} {[x ] [  ] 2}> w=<{[b ] [q ] 8} {[a ] [p ] 16} {[b ] [r ] 32}> sy-subrc=99 sy-tabix=99

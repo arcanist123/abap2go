@@ -149,7 +149,7 @@ to files by subject:
 | 6 | `itab_expression.tsv` |
 | 7 | `secondary_key.tsv` (the order of the indexes, the statements and expressions by a key, unique keys, the delayed update) |
 | 8 | `control_level.tsv` (the levels, the work area in their blocks, `SUM`, changes of the table in the loop), `group_by.tsv` (group keys, the order of groups and members, both bindings, the members and groups of them, changes of the table in the loop) |
-| 9 | `value_constructor.tsv`, `corresponding.tsv`, `for_reduce.tsv`, `filter.tsv`, `cond_switch_struct.tsv` |
+| 9 | `value_constructor.tsv` (structures, rows, `BASE`, the short form, `LINES OF`, where the value is built), `corresponding.tsv`, `for_reduce.tsv`, `filter.tsv`, `cond_switch_struct.tsv` |
 | 10 | `comparison_in.tsv` and `comparison_in_random.tsv` (exist), `string_tables.tsv`, `describe_field.tsv` (extended) |
 
 **The notation of the types.** The cells of `itab.tsv` name their types by short names that the Go tests and
