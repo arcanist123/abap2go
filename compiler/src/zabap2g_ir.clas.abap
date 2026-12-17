@@ -191,6 +191,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   CORRESPONDING build, the table it builds, held, its loops keep their positions, copied, value is a copy of variable,
     "!   mapped, with MAPPING or EXCEPT, and discard, DISCARDING DUPLICATES.
     "! - corresponding_self: ends the program where the structures variable and value are one data object.
+    "! - filter: the rows of the table value that FILTER takes become the table variable (docs/spec/constructors.md,
+    "!   "FILTER"). label is a variable for a row of the table whose key is used, target one for what it is compared with:
+    "!   the key row, or with index, the table behind IN, a row of the other table. arguments: pairs of a component of
+    "!   label and one of target; the kind of the first is part, a component of the initial part of the key that the
+    "!   search uses, in the order of the key, or meets, followed by the operator eq, ne, lt, le, gt or ge. The options:
+    "!   except, EXCEPT; in, with the table index; by, its key is used; hashed, that key is a hashed one.
     "! - line_once: the row value, a source %hit<n> whose base is the row %line<n>, searched for the statements behind it.
     "! - describe_table: what DESCRIBE TABLE variable sets besides its targets: sy-tfill and sy-tleng.
     "! - read: READ TABLE variable INTO target (0 for TRANSPORTING NO FIELDS; docs/spec/table_statements.md, "READ

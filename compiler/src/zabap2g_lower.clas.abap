@@ -90,6 +90,16 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_rule.
     TYPES ty_rules TYPE STANDARD TABLE OF ty_rule WITH EMPTY KEY.
 
+    "! A comparison of the condition of FILTER. path: the component of the table whose key is used, lower case; operator
+    "! from its point of view: eq, ne, lt, le, gt or ge. left is that component and right what it is compared with, sources.
+    TYPES BEGIN OF ty_comparison.
+      TYPES path TYPE string.
+      TYPES operator TYPE string.
+      TYPES left TYPE i.
+      TYPES right TYPE i.
+    TYPES END OF ty_comparison.
+    TYPES ty_comparisons TYPE STANDARD TABLE OF ty_comparison WITH EMPTY KEY.
+
     "! How the components of two structures or rows are assigned. deep: nested tables row by row, by EXPANDING NESTED
     "! TABLES or DEEP; keeping: the nested tables of a structure keep their rows; discard: DISCARDING DUPLICATES; level:
     "! the level of the rules that hold, 0 where everything is assigned by name.
@@ -896,7 +906,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(value) TYPE abap_bool.
 
     "! Whether the constructor expression that the children of a Source hold from index on (is_constructor) is built by
-    "! statements: VALUE, CORRESPONDING, COND, SWITCH, REDUCE, and CONV with LET.
+    "! statements: VALUE, CORRESPONDING, COND, SWITCH, REDUCE, FILTER, and CONV with LET.
     CLASS-METHODS is_built
       IMPORTING dump         TYPE zabap2g_dump=>ty_dump
                 children     TYPE zabap2g_ir=>ty_ids
@@ -2220,6 +2230,90 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 target    TYPE i
                 type      TYPE i
                 whole     TYPE abap_bool
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context.
+
+    "! The rows FILTER takes, the FilterBody node, evaluated in list (docs/spec/constructors.md, "FILTER"): a source of
+    "! the type of the table they are in, read before that table changes. 0 with the findings.
+    CLASS-METHODS filter
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                body      TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The comparisons of the condition of FILTER, the ComponentCond node, that the statement filtering gets as its
+    "! arguments. keyed is the variable for a row of the table whose key is used, at row table of the tables. other is
+    "! that for a row of the other table (with_table), or the key row that the operands are assigned to in list.
+    "! flipped: keyed is a row of the table behind IN.
+    CLASS-METHODS filter_comparisons
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                statement  TYPE i
+                node       TYPE i
+                keyed      TYPE i
+                other      TYPE i
+                with_table TYPE abap_bool
+                flipped    TYPE abap_bool
+                table      TYPE i
+                list       TYPE i
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+                filtering  TYPE zabap2g_ir=>ty_statement.
+
+    "! The operator of a comparison as ty_comparison has it, empty for one that FILTER does not know.
+    CLASS-METHODS filter_operator
+      IMPORTING word            TYPE string
+      RETURNING VALUE(operator) TYPE string.
+
+    "! Adds a comparison of the sources left and right to the arguments of the statement filtering.
+    CLASS-METHODS add_comparison
+      IMPORTING kind      TYPE string
+                left      TYPE i
+                right     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                filtering TYPE zabap2g_ir=>ty_statement.
+
+    "! Moves the rows that filter gives, value, into the table target in list. node is the FilterBody node.
+    CLASS-METHODS filter_into
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                value     TYPE i
+                target    TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context.
+
+    "! A new variable for the result of FILTER, of the table type at row table of the tables.
+    CLASS-METHODS filter_table
+      IMPORTING table     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! FILTER as a new table, a variable of the type type; where that is no table type, # in a position without a type,
+    "! of the type of the table the rows are in. 0 with the findings.
+    CLASS-METHODS filter_value
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                body      TYPE i
+                type      TYPE zabap2g_ir=>ty_source
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! target = FILTER type( ... ) where the result has the type of the target: the rows are taken, then moved into the
+    "! target, through a table of their own where they have to be converted, or where the target has secondary keys: a
+    "! move of a table gives the rows of an equal secondary key another order than putting them in does.
+    CLASS-METHODS filter_assignment
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                body      TYPE i
+                target    TYPE i
                 list      TYPE i
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context.
@@ -5487,7 +5581,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     text = zabap2g_cst=>concat_tokens( dump = dump node = keyword ).
     text = to_upper( text ).
     IF row-level <> `token` OR ( text <> `CONV` AND text <> `EXACT` AND text <> `VALUE` AND text <> `COND`
-        AND text <> `SWITCH` AND text <> `REDUCE` AND text <> `CORRESPONDING` ).
+        AND text <> `SWITCH` AND text <> `REDUCE` AND text <> `CORRESPONDING` AND text <> `FILTER` ).
       RETURN.
     ENDIF.
     position = index + 1.
@@ -5521,7 +5615,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE children INTO keyword INDEX index.
     word = upper_text( dump = dump node = keyword ).
     CASE word.
-      WHEN `VALUE` OR `COND` OR `SWITCH` OR `REDUCE` OR `CORRESPONDING`.
+      WHEN `VALUE` OR `COND` OR `SWITCH` OR `REDUCE` OR `CORRESPONDING` OR `FILTER`.
         built = abap_true.
       WHEN `CONV`.
         body = value_body( dump = dump children = children index = index ).
@@ -5698,7 +5792,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " aside, then moved into the target, whose place is checked before anything is evaluated. The conditions of COND
     " and SWITCH and the helper fields of LET come in front of that check, behind the search of a row itab[ ... ]
     late = abap_false.
-    IF keyword <> `VALUE` AND keyword <> `CORRESPONDING`.
+    IF keyword <> `VALUE` AND keyword <> `CORRESPONDING` AND keyword <> `FILTER`.
       late = abap_true.
     ELSEIF body <> 0.
       IF zabap2g_cst=>direct_child( dump = dump node = body level = `expression` kind = `Let` ) <> 0.
@@ -6637,6 +6731,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA body TYPE i.
     DATA type TYPE i.
     DATA count TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
     DATA result TYPE zabap2g_ir=>ty_source.
     DATA declaration TYPE zabap2g_ir=>ty_statement.
     DATA findings TYPE i.
@@ -6650,6 +6745,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE children INTO type_node INDEX 2.
     body = value_body( dump = dump children = children index = 1 ).
     result = value_type( EXPORTING dump = dump type_node = type_node CHANGING ir = ir context = context ).
+    IF body <> 0.
+      READ TABLE dump-nodes INTO row INDEX body.
+    ENDIF.
+    IF row-kind = `FilterBody`.
+      id = filter_value( EXPORTING dump = dump statement = statement body = body type = result list = list
+                         CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
     " # in a position that the dump has no type for
     IF result-kind IS INITIAL AND like-type IS NOT INITIAL
         AND zabap2g_cst=>concat_tokens( dump = dump node = type_node ) = `#`.
@@ -6745,6 +6848,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-kind = `ReduceBody`.
         reduce( EXPORTING dump = dump statement = statement body = body target = target list = list
                 CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+      IF row-kind = `FilterBody`.
+        filter_assignment( EXPORTING dump = dump statement = statement body = body target = target list = list
+                           CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
       IF row-kind = `CorrespondingBody`.
@@ -7056,6 +7164,463 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF message IS NOT INITIAL.
       message = |CORRESPONDING ... ( { text } ): { message }|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD filter.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA word TYPE string.
+    DATA table_node TYPE i.
+    DATA by_node TYPE i.
+    DATA key_node TYPE i.
+    DATA by_key_node TYPE i.
+    DATA where_node TYPE i.
+    DATA place TYPE string.
+    DATA where_row TYPE i.
+    DATA findings TYPE i.
+    DATA filtering TYPE zabap2g_ir=>ty_statement.
+    DATA flipped TYPE abap_bool.
+    DATA with_table TYPE abap_bool.
+    DATA keyed_table TYPE i.
+    DATA other_table TYPE i.
+    DATA keyed TYPE i.
+    DATA other TYPE i.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA selected TYPE zabap2g_ir=>ty_source.
+    DATA variable TYPE zabap2g_ir=>ty_source.
+    DATA declaration TYPE zabap2g_ir=>ty_statement.
+    DATA number TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    id = 0.
+    children = zabap2g_cst=>children( dump = dump node = body ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level <> `expression`.
+        word = upper_text( dump = dump node = child ).
+        IF word = `EXCEPT`.
+          filtering-options = ` except`.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      CASE row-kind.
+        WHEN `Source`.
+          IF table_node = 0.
+            table_node = child.
+          ELSE.
+            by_node = child.
+          ENDIF.
+        WHEN `SimpleName`.
+          IF by_node = 0.
+            key_node = child.
+          ELSE.
+            by_key_node = child.
+          ENDIF.
+        WHEN `ComponentCond`.
+          where_node = child.
+      ENDCASE.
+    ENDLOOP.
+    IF context-declare = 0 OR table_node = 0 OR where_node = 0.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = body ).
+      message = |FILTER ... ( { text } ): not compiled here yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+
+    " the expressions inside are operands of their own, not of the position of this one
+    place = context-place.
+    where_row = context-where_row.
+    CLEAR context-place.
+    CLEAR context-where_row.
+    findings = lines( context-findings ).
+    filtering-kind = `filter`.
+    filtering-value = corresponding_operand( EXPORTING dump = dump statement = statement node = table_node list = list
+                                             CHANGING ir = ir context = context ).
+    IF by_node <> 0 AND filtering-value <> 0.
+      filtering-index = corresponding_operand( EXPORTING dump = dump statement = statement node = by_node list = list
+                                               CHANGING ir = ir context = context ).
+    ENDIF.
+    IF key_node <> 0 AND filtering-value <> 0.
+      filtering-value = by_key( EXPORTING dump = dump statement = statement id = filtering-value node = key_node
+                                CHANGING ir = ir context = context ).
+    ENDIF.
+    IF by_key_node <> 0 AND filtering-index <> 0.
+      filtering-index = by_key( EXPORTING dump = dump statement = statement id = filtering-index node = by_key_node
+                                CHANGING ir = ir context = context ).
+    ENDIF.
+    IF filtering-value <> 0 AND ( filtering-index <> 0 OR by_node = 0 ) AND lines( context-findings ) = findings.
+      READ TABLE ir-sources INTO source INDEX filtering-value.
+      keyed_table = source-table.
+      other_table = source-table.
+      READ TABLE ir-tables INTO table INDEX source-table.
+      selected-kind = `variable`.
+      selected-type = `table`.
+      selected-table = source-table.
+      IF table-base <> 0.
+        selected-table = table-base.
+      ENDIF.
+      IF by_node <> 0.
+        with_table = abap_true.
+        READ TABLE ir-sources INTO source INDEX filtering-index.
+        IF key_node = 0.
+          flipped = abap_true.
+          keyed_table = source-table.
+          filtering-options = filtering-options && ` in by`.
+        ELSE.
+          other_table = source-table.
+          filtering-options = filtering-options && ` in`.
+        ENDIF.
+      ENDIF.
+      READ TABLE ir-tables INTO table INDEX keyed_table.
+      IF table-kind = `hashed`.
+        filtering-options = filtering-options && ` hashed`.
+      ENDIF.
+      number = lines( ir-sources ).
+      variable-kind = `variable`.
+      variable-type = table-row_type.
+      variable-length = table-row_length.
+      variable-decimals = table-row_decimals.
+      variable-structure = table-row_structure.
+      variable-table = table-row_table.
+      variable-name = |%where{ number }|.
+      keyed = zabap2g_ir=>add_source( EXPORTING source = variable CHANGING ir = ir ).
+      filtering-label = keyed.
+      READ TABLE ir-tables INTO table INDEX other_table.
+      variable-type = table-row_type.
+      variable-length = table-row_length.
+      variable-decimals = table-row_decimals.
+      variable-structure = table-row_structure.
+      variable-table = table-row_table.
+      variable-name = |%key{ number }|.
+      other = zabap2g_ir=>add_source( EXPORTING source = variable CHANGING ir = ir ).
+      filtering-target = other.
+      IF with_table = abap_false.
+        declaration-kind = `data`.
+        declaration-variable = filtering-target.
+        zabap2g_ir=>append_statement( EXPORTING list = context-declare statement = declaration CHANGING ir = ir ).
+      ENDIF.
+      filter_comparisons( EXPORTING dump = dump statement = statement node = where_node keyed = keyed
+                                    other = other with_table = with_table flipped = flipped
+                                    table = keyed_table list = list
+                          CHANGING ir = ir context = context filtering = filtering ).
+    ENDIF.
+    context-place = place.
+    context-where_row = where_row.
+    IF filtering-arguments = 0 OR lines( context-findings ) > findings.
+      RETURN.
+    ENDIF.
+    selected-name = |%filter{ number }|.
+    id = zabap2g_ir=>add_source( EXPORTING source = selected CHANGING ir = ir ).
+    filtering-variable = id.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = filtering CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD filter_comparisons.
+    DATA compares TYPE zabap2g_ir=>ty_ids.
+    DATA compare TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA comparison TYPE ty_comparison.
+    DATA comparisons TYPE ty_comparisons.
+    DATA table_row TYPE zabap2g_ir=>ty_table.
+    DATA keys TYPE ty_strings.
+    DATA key TYPE string.
+    DATA found TYPE i.
+    DATA position TYPE i.
+    DATA word TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA path TYPE string.
+    DATA key_path TYPE string.
+    DATA value_node TYPE i.
+    DATA initial TYPE abap_bool.
+    DATA negated TYPE abap_bool.
+    DATA cleared TYPE zabap2g_ir=>ty_statement.
+    DATA findings TYPE i.
+
+    findings = lines( context-findings ).
+    compares = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT compares INTO compare.
+      READ TABLE dump-nodes INTO row INDEX compare.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = compare ).
+      IF row-level <> `expression`.
+        word = to_upper( text ).
+        IF word <> `AND`.
+          message = |FILTER ... WHERE ... { text }: this condition is not compiled|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+          RETURN.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      CLEAR comparison.
+      CLEAR path.
+      CLEAR value_node.
+      CLEAR message.
+      initial = abap_false.
+      negated = abap_false.
+      children = zabap2g_cst=>children( dump = dump node = compare ).
+      LOOP AT children INTO child.
+        READ TABLE dump-nodes INTO row INDEX child.
+        word = upper_text( dump = dump node = child ).
+        IF row-level <> `expression`.
+          CASE word.
+            WHEN `IS`.
+            WHEN `NOT`.
+              negated = abap_true.
+            WHEN `INITIAL`.
+              initial = abap_true.
+            WHEN OTHERS.
+              message = `this condition`.
+          ENDCASE.
+          CONTINUE.
+        ENDIF.
+        CASE row-kind.
+          WHEN `ComponentChainSimple`.
+            path = to_lower( word ).
+          WHEN `CompareOperator`.
+            comparison-operator = filter_operator( word ).
+          WHEN `Source`.
+            value_node = child.
+          WHEN OTHERS.
+            message = `this condition`.
+        ENDCASE.
+      ENDLOOP.
+      IF path CA `+(`.
+        message = `a subfield of a component`.
+      ELSEIF initial = abap_true AND with_table = abap_false.
+        comparison-operator = `eq`.
+        IF negated = abap_true.
+          comparison-operator = `ne`.
+        ENDIF.
+      ELSEIF path IS INITIAL OR value_node = 0 OR comparison-operator IS INITIAL.
+        message = `this condition`.
+      ENDIF.
+      IF message IS NOT INITIAL.
+        message = |FILTER ... WHERE { text }: { message } is not compiled|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      " the component of the table whose key is used, and the other operand
+      key_path = path.
+      IF with_table = abap_true.
+        word = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+        word = to_lower( word ).
+        IF flipped = abap_true.
+          key_path = word.
+          CASE comparison-operator.
+            WHEN `lt`.
+              comparison-operator = `gt`.
+            WHEN `le`.
+              comparison-operator = `ge`.
+            WHEN `gt`.
+              comparison-operator = `lt`.
+            WHEN `ge`.
+              comparison-operator = `le`.
+          ENDCASE.
+        ELSE.
+          path = word.
+        ENDIF.
+      ENDIF.
+      comparison-path = key_path.
+      comparison-left = path_source( EXPORTING base = keyed path = key_path offset = `` length = `` CHANGING ir = ir ).
+      comparison-right = path_source( EXPORTING base = other path = path offset = `` length = `` CHANGING ir = ir ).
+      IF comparison-left = 0 OR comparison-right = 0.
+        message = |FILTER ... WHERE { text }: this component is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      IF initial = abap_true.
+        CLEAR cleared.
+        cleared-kind = `clear`.
+        cleared-variable = comparison-right.
+        zabap2g_ir=>append_statement( EXPORTING list = list statement = cleared CHANGING ir = ir ).
+      ELSEIF with_table = abap_false.
+        " converted to the type of the component, which a calculation is done in
+        assign( EXPORTING dump = dump node = statement target_node = 0 target_id = comparison-right
+                          source_node = value_node inline_node = 0 operator = `=` exact = abap_false
+                          calculation = abap_false list = list
+                CHANGING ir = ir context = context ).
+        IF lines( context-findings ) > findings.
+          RETURN.
+        ENDIF.
+      ENDIF.
+      APPEND comparison TO comparisons.
+    ENDLOOP.
+
+    " the initial part of the key: components compared with =, and one behind them with an order
+    READ TABLE ir-tables INTO table_row INDEX table.
+    SPLIT table_row-keys AT ` ` INTO TABLE keys.
+    LOOP AT keys INTO key.
+      found = 0.
+      position = 0.
+      LOOP AT comparisons INTO comparison.
+        position = position + 1.
+        IF comparison-path = key AND comparison-operator <> `ne`.
+          found = position.
+        ENDIF.
+      ENDLOOP.
+      IF found = 0.
+        EXIT.
+      ENDIF.
+      READ TABLE comparisons INTO comparison INDEX found.
+      DELETE comparisons INDEX found.
+      text = |part { comparison-operator }|.
+      add_comparison( EXPORTING kind = text left = comparison-left right = comparison-right
+                      CHANGING ir = ir filtering = filtering ).
+      IF comparison-operator <> `eq`.
+        EXIT.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT comparisons INTO comparison.
+      text = |meets { comparison-operator }|.
+      add_comparison( EXPORTING kind = text left = comparison-left right = comparison-right
+                      CHANGING ir = ir filtering = filtering ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD filter_operator.
+    CASE word.
+      WHEN `=` OR `EQ`.
+        operator = `eq`.
+      WHEN `<>` OR `NE` OR `><`.
+        operator = `ne`.
+      WHEN `<` OR `LT`.
+        operator = `lt`.
+      WHEN `<=` OR `LE` OR `=<`.
+        operator = `le`.
+      WHEN `>` OR `GT`.
+        operator = `gt`.
+      WHEN `>=` OR `GE` OR `=>`.
+        operator = `ge`.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD add_comparison.
+    DATA first TYPE i.
+    DATA number TYPE i.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+
+    first = filtering-arguments.
+    zabap2g_ir=>append_argument( EXPORTING source = left CHANGING ir = ir first = first ).
+    number = lines( ir-arguments ).
+    READ TABLE ir-arguments INTO argument INDEX number.
+    argument-kind = kind.
+    MODIFY ir-arguments FROM argument INDEX number.
+    zabap2g_ir=>append_argument( EXPORTING source = right CHANGING ir = ir first = first ).
+    filtering-arguments = first.
+  ENDMETHOD.
+
+  METHOD filter_into.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA moved TYPE zabap2g_ir=>ty_statement.
+    DATA cleared TYPE zabap2g_ir=>ty_statement.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    READ TABLE ir-sources INTO target_source INDEX target.
+    READ TABLE ir-sources INTO value_source INDEX value.
+    moved-variable = target.
+    moved-value = value.
+    IF same_rows( ir = ir a = target_source-table b = value_source-table ) = abap_true.
+      moved-kind = `move_rows`.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = moved CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    " an exception of a conversion ends the program, as with LINES OF
+    moved-kind = `insert`.
+    moved-options = ` build lines convert`.
+    message = row_conversion( EXPORTING target_table = target_source-table value_table = value_source-table
+                              CHANGING ir = ir statement = moved ).
+    IF message IS NOT INITIAL.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |FILTER ... ( { text } ): { message }|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    cleared-kind = `clear`.
+    cleared-variable = target.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = cleared CHANGING ir = ir ).
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = moved CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD filter_value.
+    DATA value TYPE i.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA findings TYPE i.
+
+    id = 0.
+    findings = lines( context-findings ).
+    value = filter( EXPORTING dump = dump statement = statement body = body list = list
+                    CHANGING ir = ir context = context ).
+    IF value = 0.
+      RETURN.
+    ENDIF.
+    source = type.
+    IF source-type <> `table`.
+      READ TABLE ir-sources INTO source INDEX value.
+    ENDIF.
+    id = filter_table( EXPORTING table = source-table CHANGING ir = ir context = context ).
+    filter_into( EXPORTING dump = dump statement = statement node = body value = value target = id list = list
+                 CHANGING ir = ir context = context ).
+    IF lines( context-findings ) > findings.
+      id = 0.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD filter_table.
+    DATA result TYPE zabap2g_ir=>ty_source.
+    DATA number TYPE i.
+    DATA declaration TYPE zabap2g_ir=>ty_statement.
+
+    number = lines( ir-sources ).
+    result-kind = `variable`.
+    result-type = `table`.
+    result-table = table.
+    result-name = |%new{ number }|.
+    id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+    declaration-kind = `data`.
+    declaration-variable = id.
+    zabap2g_ir=>append_statement( EXPORTING list = context-declare statement = declaration CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD filter_assignment.
+    DATA value TYPE i.
+    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA value_source TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA built TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    target_place( EXPORTING target = target list = list CHANGING ir = ir ).
+    value = filter( EXPORTING dump = dump statement = statement body = body list = list
+                    CHANGING ir = ir context = context ).
+    IF value = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO target_source INDEX target.
+    READ TABLE ir-sources INTO value_source INDEX value.
+    READ TABLE ir-tables INTO table INDEX target_source-table.
+    IF table-secondary IS INITIAL
+        AND same_rows( ir = ir a = target_source-table b = value_source-table ) = abap_true.
+      filter_into( EXPORTING dump = dump statement = statement node = body value = value target = target list = list
+                   CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    built = filter_table( EXPORTING table = target_source-table CHANGING ir = ir context = context ).
+    filter_into( EXPORTING dump = dump statement = statement node = body value = value target = built list = list
+                 CHANGING ir = ir context = context ).
+    message = value_move( EXPORTING target = target value = built list = list CHANGING ir = ir ).
+    IF message IS NOT INITIAL.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      message = |{ text }: { message }|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
   ENDMETHOD.

@@ -287,9 +287,12 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
    - [arcanist123/abaplint#165](https://github.com/arcanist123/abaplint/issues/165) a variable declared with `INIT x TYPE type` gets the type of the `REDUCE` (5)
 5. [ ] In the milestone, found with `CORRESPONDING` on 2026-12-17: [arcanist123/abaplint#169](https://github.com/arcanist123/abaplint/issues/169)
    `DISCARDING DUPLICATES` in a mapping does not parse; 9 cells of `corresponding.tsv` wait for it
-6. [ ] In the milestone: [arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149) `t = w = VALUE #( … )`: `#` gets the type of the first
+6. [ ] In the milestone, found with `FILTER` on 2026-12-17: [arcanist123/abaplint#170](https://github.com/arcanist123/abaplint/issues/170)
+   `EXCEPT` behind `USING KEY` does not parse; 38 cells of `filter.tsv` wait for it, and 1 with `APPEND LINES OF` for
+   [arcanist123/abaplint#154](https://github.com/arcanist123/abaplint/issues/154)
+7. [ ] In the milestone: [arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149) `t = w = VALUE #( … )`: `#` gets the type of the first
    target instead of the last
-7. [ ] `NEW`, started although the compiler does not need it yet:
+8. [ ] `NEW`, started although the compiler does not need it yet:
    [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) (`LET`, `FOR`, `BASE`, `LINES OF`,
    default components) is merged as [PR #5161](https://github.com/abaplint/abaplint/pull/5161), not released yet;
    [arcanist123/abaplint#146](https://github.com/arcanist123/abaplint/issues/146) (`LET … IN` without parameters) builds on it
@@ -317,6 +320,7 @@ type `f` is left to #26; of #101, the obsolete dictionary types stay unknown.
 **Invalid code that abaplint still accepts (2026-12-17)**, recorded and not scheduled (see "Rules"). Grouped by what
 one change could cover, in case it is picked up:
 - `NEW`, on top of PR #5161: [#147](https://github.com/arcanist123/abaplint/issues/147) (component given twice), [#148](https://github.com/arcanist123/abaplint/issues/148) (type of a single row), [#74](https://github.com/arcanist123/abaplint/issues/74) (parentheses)
+- conditions of `FILTER`: [#171](https://github.com/arcanist123/abaplint/issues/171)
 - constants as offset or length: [#25](https://github.com/arcanist123/abaplint/issues/25), [#26](https://github.com/arcanist123/abaplint/issues/26), [#27](https://github.com/arcanist123/abaplint/issues/27)
 - `ASSIGN` with an offset or length: [#19](https://github.com/arcanist123/abaplint/issues/19), [#20](https://github.com/arcanist123/abaplint/issues/20)
 - operands of `&&`: [#9](https://github.com/arcanist123/abaplint/issues/9), [#33](https://github.com/arcanist123/abaplint/issues/33), [#47](https://github.com/arcanist123/abaplint/issues/47), part of [#117](https://github.com/arcanist123/abaplint/issues/117)

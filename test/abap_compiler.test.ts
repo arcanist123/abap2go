@@ -439,11 +439,6 @@ for (const [name, source, refused] of [
     "w = VALUE #( t[ k = 'a' ] OPTIONAL ).", "x = 1 + VALUE i( t[ 1 ]-l[ 2 ] OPTIONAL ).",
     "d = REF #( t[ 1 ]-l[ 2 ] OPTIONAL ).",
   ].join("\n"), false],
-  ["table expressions not compiled yet", [
-    "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.",
-    "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES END OF ty_row.", "DATA x TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
-    "l = VALUE #( ( LINES OF FILTER #( l WHERE table_line > 1 ) ) ).",
-  ].join("\n"), true],
   ["VALUE of structures and tables", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
     "TYPES rows TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.", "DATA w TYPE ty_row.", "DATA t TYPE rows.",
@@ -487,6 +482,18 @@ for (const [name, source, refused] of [
     "u = CORRESPONDING #( t ).", "u = CORRESPONDING #( BASE ( u ) t MAPPING ( t = t MAPPING n = n EXCEPT k ) ).",
     "h = CORRESPONDING #( u DISCARDING DUPLICATES ).", "APPEND CORRESPONDING #( a ) TO u.",
     "ASSIGN u[ 1 ] TO FIELD-SYMBOL(<r>).", "<r> = CORRESPONDING #( b MAPPING l = k ).",
+  ].join("\n"), false],
+  ["FILTER", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 2.", "TYPES m TYPE c LENGTH 2.", "TYPES n TYPE i.",
+    "TYPES END OF ty_row.", "TYPES std TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY WITH NON-UNIQUE SORTED KEY s COMPONENTS m.",
+    "TYPES srt TYPE SORTED TABLE OF ty_row WITH NON-UNIQUE KEY k m.", "TYPES hsh TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY k.",
+    "TYPES ints TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.", "TYPES txts TYPE STANDARD TABLE OF string WITH EMPTY KEY.",
+    "DATA t TYPE std.", "DATA u TYPE srt.", "DATA h TYPE hsh.", "DATA l TYPE ints.", "DATA x TYPE txts.", "DATA n TYPE i.",
+    "u = FILTER #( u WHERE k = 'a' AND m > 'b' ).", "u = FILTER #( u EXCEPT WHERE k <> 'a' AND m IS INITIAL ).",
+    "h = FILTER #( h EXCEPT WHERE k = 'a' ).", "t = FILTER #( t USING KEY s WHERE m <= 'x' ).",
+    "t = FILTER #( t IN u WHERE k = k AND m < m ).", "t = FILTER #( t EXCEPT IN h WHERE k = k ).",
+    "h = FILTER #( h USING KEY primary_key IN t WHERE k = k ).", "t = FILTER #( t USING KEY s IN u WHERE m >= m ).",
+    "x = FILTER txts( l WHERE table_line > n / 2 ).", "n = lines( FILTER #( l WHERE table_line = n ) ).",
   ].join("\n"), false],
   ["table expressions in the WHERE of MODIFY and DELETE", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.", "DATA x TYPE i.",

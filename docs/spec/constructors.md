@@ -38,7 +38,9 @@ syntax errors and 2 with `NEW`: 25 that abaplint does not parse or types wrongly
 and 1 with the order `AS TEXT`, which is not compiled yet.
 
 The cells of `filter.tsv` run on the generic path (`runtime/go/abap/filter.go`): 493 are syntax errors, and the other 1131
-pass. The compiler does not compile `FILTER` yet.
+pass. End to end 1084 run, all passing. Not run besides the syntax errors: 39 that abaplint does not parse or types wrongly
+([abaplint_roadmap.md](../abaplint_roadmap.md)), 5 with a structure as a component of a secondary key and 3 with `CONV` or `EXACT`
+around the `FILTER`, which are not compiled yet.
 
 The compiled form of `VALUE` is made of the statements the compiler has already: a value built in its target is a `CLEAR` or a
 move of the start value and an assignment per component or an insertion per row; one built aside is the same on a
@@ -56,6 +58,12 @@ without the system fields, over groups that of `LOOP AT … GROUP BY`, with a co
 operands of `WHERE` are evaluated once in front of it. `REDUCE` assigns the start values, runs the loops with the assignments
 behind `NEXT` in them, and moves the first variable to the target. The variables of `FOR` and `INIT` are variables of the
 procedure, one for each name, as those of `LET`. A method call inside is refused where one inside `COND` is.
+
+The compiled form of `FILTER` searches by the key (`runtime/go/abap/typed_filter.go`): the operands of the condition are assigned to the
+components of a key row; a sorted key is searched by its components compared with `=` and one behind them with an order, in two
+binary searches, and the other comparisons are made for the rows between; a hashed key is looked up once. With `IN` the table whose
+key is used is searched for each row of the other one. The rows found are copied once, as a block, into the target, or through a
+table aside where they are converted or the target has secondary keys.
 
 ## The type
 
