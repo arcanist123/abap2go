@@ -184,7 +184,14 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - move_rows: the move of the table value into the table variable of another kind or key with rows of the same
     "!   type, with the option keeping its rows added; convert_rows: the move of the table value into the table
     "!   variable of another row type, the list body moving the row index, a variable of the body, into the new row
-    "!   target (docs/spec/tables.md, "Moves").
+    "!   target (docs/spec/tables.md, "Moves"), with the option keeping its rows added.
+    "! - corresponding: the rows of the table value assigned by name to new rows of the table variable, by the list body
+    "!   from the row index to the new row target, both variables of the body (docs/spec/corresponding.md); without a body
+    "!   no row. The options: keeping, its rows are kept; nonempty, nothing where value has no row; of the operator
+    "!   CORRESPONDING build, the table it builds, held, its loops keep their positions, copied, value is a copy of variable,
+    "!   mapped, with MAPPING or EXCEPT, and discard, DISCARDING DUPLICATES.
+    "! - corresponding_self: ends the program where the structures variable and value are one data object.
+    "! - line_once: the row value, a source %hit<n> whose base is the row %line<n>, searched for the statements behind it.
     "! - describe_table: what DESCRIBE TABLE variable sets besides its targets: sy-tfill and sy-tleng.
     "! - read: READ TABLE variable INTO target (0 for TRANSPORTING NO FIELDS; docs/spec/table_statements.md, "READ
     "!   TABLE"); with the option assigning ASSIGNING target, a field symbol, and with unassign ELSE UNASSIGN. The row by the options: index, INDEX index; from, FROM value, a work area of the row type; key, WITH

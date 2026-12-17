@@ -285,9 +285,11 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
    - [arcanist123/abaplint#163](https://github.com/arcanist123/abaplint/issues/163) `INIT <fs> TYPE type` does not parse (6)
    - [arcanist123/abaplint#164](https://github.com/arcanist123/abaplint/issues/164) `FOR GROUPS … IN GROUP g` does not parse (6)
    - [arcanist123/abaplint#165](https://github.com/arcanist123/abaplint/issues/165) a variable declared with `INIT x TYPE type` gets the type of the `REDUCE` (5)
-5. [ ] In the milestone: [arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149) `t = w = VALUE #( … )`: `#` gets the type of the first
+5. [ ] In the milestone, found with `CORRESPONDING` on 2026-12-17: [arcanist123/abaplint#169](https://github.com/arcanist123/abaplint/issues/169)
+   `DISCARDING DUPLICATES` in a mapping does not parse; 9 cells of `corresponding.tsv` wait for it
+6. [ ] In the milestone: [arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149) `t = w = VALUE #( … )`: `#` gets the type of the first
    target instead of the last
-6. [ ] `NEW`, started although the compiler does not need it yet:
+7. [ ] `NEW`, started although the compiler does not need it yet:
    [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) (`LET`, `FOR`, `BASE`, `LINES OF`,
    default components) is merged as [PR #5161](https://github.com/abaplint/abaplint/pull/5161), not released yet;
    [arcanist123/abaplint#146](https://github.com/arcanist123/abaplint/issues/146) (`LET … IN` without parameters) builds on it

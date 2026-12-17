@@ -27,13 +27,13 @@ End to end 597 run, all passing. Not run besides the syntax errors: an ambiguous
 gives `#` the type of `t` ([arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149)).
 
 The cells of `cond_switch.tsv` run on the generic path (`runtime/go/abap/cond_switch_test.go`): 145 are syntax errors, 591
-pass, and 1 is not run, with `NEW` in it. End to end 544 run, all passing. Not
-run besides the syntax errors and 2 with `NEW` or `CORRESPONDING`: 16 with `THROW`, 27 that abaplint does not parse or types wrongly
+pass, and 1 is not run, with `NEW` in it. End to end 545 run, all passing. Not
+run besides the syntax errors and 1 with `NEW`: 16 with `THROW`, 27 that abaplint does not parse or types wrongly
 ([abaplint_roadmap.md](../abaplint_roadmap.md)), 2 that read `sy-datum` and 1 with a structured constant.
 
 The cells of `for_reduce.tsv` run on the generic path (`runtime/go/abap/for_reduce_test.go`): 222 are syntax errors, 752
-pass, and 2 are not run, with `NEW` in them. End to end 725 run, all passing. Not run besides the
-syntax errors and 3 with `NEW` or `CORRESPONDING`: 25 that abaplint does not parse or types wrongly ([abaplint_roadmap.md](../abaplint_roadmap.md)),
+pass, and 2 are not run, with `NEW` in them. End to end 726 run, all passing. Not run besides the
+syntax errors and 2 with `NEW`: 25 that abaplint does not parse or types wrongly ([abaplint_roadmap.md](../abaplint_roadmap.md)),
 and 1 with the order `AS TEXT`, which is not compiled yet.
 
 The compiled form of `VALUE` is made of the statements the compiler has already: a value built in its target is a `CLEAR` or a

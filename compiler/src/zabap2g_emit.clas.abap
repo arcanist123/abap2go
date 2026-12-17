@@ -796,12 +796,18 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! MOVE-CORRESPONDING between tables (docs/spec/corresponding.md, "Internal tables"), statement corresponding, as
     "! abap.CorrespondingRows: its body, in a function literal of the new row and the source row, assigns the one to
     "! the other; with the option nonempty only where the source has rows. Statement move_rows, the move of a table
-    "! into one of another kind or key, or with the option keeping its rows added, as abap.MoveRows.
+    "! into one of another kind or key, or with the option keeping its rows added, as abap.MoveRows. With one of the
+    "! options of the operator CORRESPONDING, build and discard, it is abap.BuildCorresponding.
     CLASS-METHODS corresponding
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 statement TYPE zabap2g_ir=>ty_statement
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
+
+    "! The options of a statement corresponding as an abap.CorrespondingMode.
+    CLASS-METHODS corresponding_mode
+      IMPORTING options   TYPE string
+      RETURNING VALUE(go) TYPE string.
 
     "! The assignment of row, a Go expression of the Go type of the rows of the table at row table of the tables, to the
     "! work area target, a row of the sources of a compatible type.
@@ -2400,6 +2406,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
         block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = before ).
         add_lines( EXPORTING more = before prefix = |\t| CHANGING lines = lines ).
         line = `}()`.
+        APPEND line TO lines.
+      WHEN `line_once`.
+        " the row of a table expression that the statements behind it read, searched once
+        READ TABLE ir-sources INTO moved INDEX statement-value.
+        READ TABLE ir-sources INTO source INDEX moved-base.
+        go = line_name( source-name ).
+        name = found_name( source-name ).
+        line = |{ name } := { go }()|.
+        APPEND line TO lines.
+        line = |_ = { name }|.
+        APPEND line TO lines.
+      WHEN `corresponding_self`.
+        go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+        value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        line = |abap.CorrespondingSelf(&{ go }, &{ value })|.
         APPEND line TO lines.
       WHEN `line_check`.
         " a table expression inside the brackets of another one, evaluated for an empty table too
@@ -6616,6 +6637,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA keeping TYPE string VALUE `false`.
     DATA prefix TYPE string.
     DATA line TYPE string.
+    DATA function TYPE string.
+    DATA ending TYPE string.
+    DATA mode TYPE string.
 
     READ TABLE ir-sources INTO target INDEX statement-variable.
     READ TABLE ir-tables INTO table INDEX target-table.
@@ -6652,12 +6676,26 @@ CLASS zabap2g_emit IMPLEMENTATION.
       prefix = |\t|.
     ENDIF.
     " the new row is a variable of the body, written back when the body ends, also by an exception
-    IF statement-kind = `convert_rows`.
-      line = |abap.ConvertRows({ dst }, { src }, { initial }, func(row *{ type }, { source_name } { source_type }) \{|.
+    ending = |, { compare }, { unique })|.
+    IF statement-kind = `convert_rows` AND keeping = `true`.
+      function = |abap.InsertRows({ dst }, abap.ConvertBlock({ src }, abap.Interval\{\}, { initial }|.
+      ending = |){ ending }|.
+    ELSEIF statement-kind = `convert_rows`.
+      function = |abap.ConvertRows({ dst }, { src }, { initial }|.
+    ELSEIF find( val = statement-options sub = ` build` ) >= 0
+        OR find( val = statement-options sub = ` discard` ) >= 0.
+      mode = corresponding_mode( statement-options ).
+      function = |{ prefix }abap.BuildCorresponding({ dst }, { src }, { mode }, { initial }|.
     ELSE.
-      line = |{ prefix }abap.CorrespondingRows({ dst }, { src }, { keeping }, { initial }, |
-          && |func(row *{ type }, { source_name } { source_type }) \{|.
+      function = |{ prefix }abap.CorrespondingRows({ dst }, { src }, { keeping }, { initial }|.
     ENDIF.
+    IF statement-body = 0.
+      " no component in common: no row
+      line = |{ function }, (func(row *{ type }, { source_name } { source_type }))(nil){ ending }|.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
+    line = |{ function }, func(row *{ type }, { source_name } { source_type }) \{|.
     APPEND line TO lines.
     line = |{ prefix }\t{ name } := *row|.
     APPEND line TO lines.
@@ -6666,12 +6704,36 @@ CLASS zabap2g_emit IMPLEMENTATION.
     block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = body ).
     line = |{ prefix }\t|.
     add_lines( EXPORTING more = body prefix = line CHANGING lines = lines ).
-    line = |{ prefix }\}, { compare }, { unique })|.
+    line = |{ prefix }\}{ ending }|.
     APPEND line TO lines.
     IF prefix IS NOT INITIAL.
       line = `}`.
       APPEND line TO lines.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD corresponding_mode.
+    DATA names TYPE ty_strings.
+
+    IF find( val = options sub = ` keeping` ) >= 0.
+      APPEND `abap.CorrKeep` TO names.
+    ENDIF.
+    IF find( val = options sub = ` build` ) >= 0.
+      APPEND `abap.CorrBuilt` TO names.
+    ENDIF.
+    IF find( val = options sub = ` held` ) >= 0.
+      APPEND `abap.CorrHeld` TO names.
+    ENDIF.
+    IF find( val = options sub = ` copied` ) >= 0.
+      APPEND `abap.CorrCopied` TO names.
+    ENDIF.
+    IF find( val = options sub = ` mapped` ) >= 0.
+      APPEND `abap.CorrMapped` TO names.
+    ENDIF.
+    IF find( val = options sub = ` discard` ) >= 0.
+      APPEND `abap.CorrDiscard` TO names.
+    ENDIF.
+    go = concat_lines_of( table = names sep = `|` ).
   ENDMETHOD.
 
   METHOD row_assignment.
