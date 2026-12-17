@@ -1,0 +1,757 @@
+# The conditional operators COND and SWITCH and the local helper fields of LET, see docs/spec/constructors.md. Columns:
+# the code; the type of t, its value; the type of w, its value; the expected result. Types, values and the result in the
+# notation of value_constructor.tsv. The code also has a variable x of type i, initial, and declares its own variables
+# (u), data references (d) and field symbols. It runs with sy-subrc and sy-tabix set to 99.
+# A variable declared with a type and the helper fields of LET are not shown, u and d are.
+#type r {a:c2 b:c2 n:i}
+#type rz {a:c2 b:c2 n:i}
+#type rl {a:c3 b:c2 n:c4}
+#type rs {a:c2 n:i}
+#type rn {k:c2 s:rs v:i}
+#type ti <std empty i>
+#type rt {k:c2 l:ti v:i}
+#type t0 <std empty r>
+#type td <std default r>
+#type tz <std empty rz>
+#type so <sorted nonunique:a r>
+#type su <sorted unique:a r>
+#type ha <hashed unique:a r>
+#type ral {i:i j:int8 b:b s:s p:p5.2 f:f e:decfloat16 g:decfloat34 c:c3 m:n3 d:d t:t h:string x:x2 y:xstring}
+#type rrf {k:c2 q:&i}
+x = COND #( WHEN x = 0 THEN 1 ELSE 2 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 1 THEN 1 ELSE 2 ).					x=2 sy-subrc=99 sy-tabix=99
+x = 5. x = COND #( WHEN x = 1 THEN 1 ).					x=0 sy-subrc=99 sy-tabix=99
+x = COND i( WHEN x = 0 THEN 1 ELSE 2 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 1 THEN 1 WHEN x = 0 THEN 2 WHEN x < 5 THEN 3 ELSE 4 ).					x=2 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 THEN 1 WHEN 1 / x = 1 THEN 2 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 1 THEN 1 / x ELSE 3 ).					x=3 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 THEN 3 ELSE 1 / x ).					x=3 sy-subrc=99 sy-tabix=99
+x = 5. x = COND #( WHEN 1 / 0 = 1 THEN 1 ).					EXC:CX_SY_ZERODIVIDE,x=5
+x = 5. x = COND #( WHEN x = 5 THEN 1 / 0 ).					EXC:CX_SY_ZERODIVIDE,x=5
+x = 5. x = COND #( WHEN x = 5 THEN 'abc' ).					EXC:CX_SY_CONVERSION_NO_NUMBER,x=0
+x = 5. x = COND i( WHEN x = 5 THEN 'abc' ).					EXC:CX_SY_CONVERSION_NO_NUMBER,x=0
+x = 5. x = COND #( WHEN x = 5 THEN x + 1 ELSE x - 1 ).					x=6 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 AND 1 = 1 THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 1 OR 1 = 1 THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN NOT x = 1 THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN NOT ( x = 1 OR x = 2 ) THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x IS INITIAL THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x IS NOT INITIAL THEN 1 ELSE 2 ).					x=2 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x BETWEEN 0 AND 3 THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 'abc' CO 'ab' THEN 1 ELSE sy-fdpos ).					x=2 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 'abc' CS 'C' THEN sy-fdpos ).					x=2 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN contains( val = `abc` sub = `b` ) THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x + 1 = 1 THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN strlen( `abc` ) = 3 THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 THEN COND #( WHEN 1 = 2 THEN 5 ELSE 6 ) ELSE 7 ).					x=6 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN COND i( WHEN x = 0 THEN 5 ) = 5 THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN COND #( WHEN x = 0 THEN 5 ) = 5 THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 THEN COND #( WHEN 1 = 2 THEN 5 ) ELSE 7 ).					x=0 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN 7 / 2 ).					x=4 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN 7 / 2 * 2 ).					x=8 sy-subrc=99 sy-tabix=99
+x = COND i( WHEN 1 = 1 THEN 7 / 2 ) * 2.					x=8 sy-subrc=99 sy-tabix=99
+x = COND decfloat34( WHEN 1 = 1 THEN 7 / 2 ) * 2.					x=7 sy-subrc=99 sy-tabix=99
+x = COND f( WHEN 1 = 1 THEN 7 / 2 ) * 2.					x=7 sy-subrc=99 sy-tabix=99
+x = 2 * COND #( WHEN 1 = 1 THEN 7 ).					x=14 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN 7 ) + 1.					x=8 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN '7' ) + 1.					x=8 sy-subrc=99 sy-tabix=99
+x = - COND i( WHEN 1 = 1 THEN 7 ).					x=-7 sy-subrc=99 sy-tabix=99
+x = 3. x += COND #( WHEN 1 = 1 THEN 4 ).					x=7 sy-subrc=99 sy-tabix=99
+x = 3. x += COND i( WHEN 1 = 1 THEN 4 ).					x=7 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN '3.5' ).					x=4 sy-subrc=99 sy-tabix=99
+x = COND string( WHEN 1 = 1 THEN '3.5' ).					x=4 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN `12` ).					x=12 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN `a` && `b` ).					EXC:CX_SY_CONVERSION_NO_NUMBER,x=0
+x = COND #( WHEN 1 = 1 THEN |12| ).					x=12 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN '1' && '2' ).					x=12 sy-subrc=99 sy-tabix=99
+x = COND i( WHEN 1 = 1 THEN 'ab' ELSE |12| ).					EXC:CX_SY_CONVERSION_NO_NUMBER,x=0
+x = COND i( WHEN 1 = 1 THEN to_upper( `1` ) ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN strlen( `abc` ) ).					x=3 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN VALUE #( ) ELSE 3 ).					x=0 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN CONV #( '3' ) ).					x=3 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN CONV i( '3' ) ).					x=3 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 1 = 1 THEN EXACT #( '3.5' ) ).					EXC:CX_SY_CONVERSION_ROUNDING,x=0
+x = 2147483647. x = COND #( WHEN 1 = 1 THEN x + 1 ).					EXC:CX_SY_ARITHMETIC_OVERFLOW,x=2147483647
+x = COND int8( WHEN 1 = 1 THEN 3000000000 ).					EXC:CX_SY_CONVERSION_OVERFLOW,x=-1294967296
+COMPUTE x = COND #( WHEN 1 = 1 THEN 4 ).					x=4 sy-subrc=99 sy-tabix=99
+MOVE COND i( WHEN 1 = 1 THEN 4 ) TO x.					SYNTAX
+DO COND i( WHEN 1 = 1 THEN 3 ) TIMES. x = x + 1. ENDDO.					x=3 sy-subrc=99 sy-tabix=99
+DO COND #( WHEN 1 = 1 THEN 3 ) TIMES. x = x + 1. ENDDO.					x=3 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN 1 ELSE 2 ).					u=1 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN 'ab' ELSE 'cdef' ).					u=[cd] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN `ab` ELSE 'cd ' ).					u=[cd] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN 'ab' ELSE `c` ). u = 'defg'.					u=[de] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN 1 ELSE '2.5' ).					u=3 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN 'ab' ELSE 12 ).					u=[12] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN `ab` ELSE 12 ).					u=[12 ] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN `ab` ELSE -12 ).					u=[12-] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN x + 1 ).					SYNTAX
+DATA(u) = COND #( WHEN 1 = 1 THEN 7 / 2 ).					SYNTAX
+DATA(u) = COND #( WHEN 1 = 1 THEN 'a' && 'b' ).					u=[ab] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN |a{ x }| ).					x=0 u=[a0] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN strlen( 'ab' ) ).					SYNTAX
+DATA(u) = COND #( WHEN 1 = 1 THEN to_upper( 'ab' ) ).					u=[AB] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN sy-datum ELSE '20240229' ).					u=[20240229] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN VALUE #( ) ELSE 3 ).					SYNTAX
+DATA(u) = COND #( WHEN 1 = 1 THEN VALUE i( ) ELSE 3 ).					u=0 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN COND #( WHEN 1 = 2 THEN 'abc' ELSE 'defg' ) ).					SYNTAX
+DATA(u) = COND #( WHEN 1 = 2 THEN COND #( WHEN 1 = 2 THEN 'abc' ) ELSE 'defg' ).					SYNTAX
+DATA(u) = COND #( WHEN 1 = 1 THEN CONV string( 5 ) ).					u=[5 ] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN CONV decfloat34( '1.5' ) ).					u=1.5E+0000 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN CONV f( 1 ) ELSE '1.5' ).					u=3FF8000000000000 sy-subrc=99 sy-tabix=99
+DATA(u) = COND decfloat34( WHEN 1 = 1 THEN 1 / 3 ).					u=3.333333333333333333333333333333333E-0001 sy-subrc=99 sy-tabix=99
+DATA(u) = COND decfloat34( WHEN 1 = 1 THEN 7 / 2 ).					u=3.5E+0000 sy-subrc=99 sy-tabix=99
+DATA(u) = COND f( WHEN 1 = 1 THEN 7 / 2 ).					u=400C000000000000 sy-subrc=99 sy-tabix=99
+DATA(u) = COND decfloat16( WHEN 1 = 1 THEN 2 / 3 ).					u=6.666666666666667E-0001 sy-subrc=99 sy-tabix=99
+DATA(u) = COND string( WHEN 1 = 1 THEN 1 + 2 ).					u=[3 ] sy-subrc=99 sy-tabix=99
+DATA(u) = COND string( WHEN 1 = 1 THEN 7 / 2 ).					u=[3.5 ] sy-subrc=99 sy-tabix=99
+DATA(u) = COND string( WHEN 1 = 2 THEN 1 ELSE 'ab ' ).					u=[ab] sy-subrc=99 sy-tabix=99
+DATA(u) = COND string( WHEN 1 = 2 THEN 1 ).					u=[] sy-subrc=99 sy-tabix=99
+DATA(u) = COND d( WHEN 1 = 2 THEN '20240229' ).					u=[00000000] sy-subrc=99 sy-tabix=99
+DATA(u) = COND d( WHEN 1 = 1 THEN '20240229' ).					u=[20240229] sy-subrc=99 sy-tabix=99
+DATA(u) = COND d( WHEN 1 = 1 THEN 0 ).					u=[00000000] sy-subrc=99 sy-tabix=99
+DATA(u) = COND t( WHEN 1 = 1 THEN 3600 ).					u=[010000] sy-subrc=99 sy-tabix=99
+DATA(u) = COND xstring( WHEN 1 = 1 THEN 'AB' ).					u=AB sy-subrc=99 sy-tabix=99
+DATA(u) = COND c( WHEN 1 = 1 THEN 'ab' ).					SYNTAX
+DATA(u) = COND p( WHEN 1 = 1 THEN 1 ).					SYNTAX
+DATA(u) = COND n( WHEN 1 = 1 THEN 1 ).					SYNTAX
+DATA(u) = COND x( WHEN 1 = 1 THEN 1 ).					SYNTAX
+DATA(u) = COND any( WHEN 1 = 1 THEN 1 ).					SYNTAX
+DATA(u) = COND csequence( WHEN 1 = 1 THEN 'a' ).					SYNTAX
+FINAL(u) = COND #( WHEN 1 = 1 THEN 'abc' ).					u=[abc] sy-subrc=99 sy-tabix=99
+DATA(u) = |[{ COND #( WHEN 1 = 1 THEN 'ab ' ELSE 'cdefg' ) }]|.					u=[[ab]] sy-subrc=99 sy-tabix=99
+DATA(u) = |[{ COND #( WHEN 1 = 2 THEN 'ab' ELSE 'cdefg' ) }]|.					u=[[cd]] sy-subrc=99 sy-tabix=99
+DATA(u) = |[{ COND string( WHEN 1 = 1 THEN 'ab ' ) }]|.					u=[[ab]] sy-subrc=99 sy-tabix=99
+DATA(u) = |[{ COND #( WHEN 1 = 2 THEN 1 ELSE '2.5' ) }]|.					u=[[3]] sy-subrc=99 sy-tabix=99
+DATA(u) = |{ COND #( WHEN 1 = 1 THEN 5 ) WIDTH = 4 ALIGN = RIGHT }|.					u=[   5] sy-subrc=99 sy-tabix=99
+DATA(u) = |{ 5 WIDTH = COND #( WHEN 1 = 1 THEN 4 ) }|.					u=[5   ] sy-subrc=99 sy-tabix=99
+DATA(u) = `a` && COND #( WHEN 1 = 1 THEN `b` ) && `c`.					u=[abc] sy-subrc=99 sy-tabix=99
+DATA(u) = `a` && COND #( WHEN 1 = 2 THEN 'bc' ELSE 'defg' ) && `c`.					u=[adec] sy-subrc=99 sy-tabix=99
+DATA(u) = `a` && COND string( WHEN 1 = 1 THEN 1 ) && `c`.					u=[a1 c] sy-subrc=99 sy-tabix=99
+DATA(u) = `a` && COND #( WHEN 1 = 1 THEN 1 ) && `c`.					u=[a1c] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN `b` ) && `c`.					u=[bc] sy-subrc=99 sy-tabix=99
+x = strlen( COND #( WHEN 1 = 1 THEN `abc` ) ).					x=3 sy-subrc=99 sy-tabix=99
+x = strlen( COND #( WHEN 1 = 2 THEN 'ab' ELSE `abcd` ) ).					x=2 sy-subrc=99 sy-tabix=99
+x = strlen( COND string( WHEN 1 = 1 THEN `abc` ) ).					x=3 sy-subrc=99 sy-tabix=99
+DATA(u) = to_upper( COND #( WHEN 1 = 1 THEN `abc` ) ).					u=[ABC] sy-subrc=99 sy-tabix=99
+DATA(u) = substring( val = COND #( WHEN 1 = 1 THEN `abc` ) off = COND #( WHEN 1 = 1 THEN 1 ) ).					u=[bc] sy-subrc=99 sy-tabix=99
+DATA(u) = repeat( val = `ab` occ = COND #( WHEN 1 = 1 THEN 2 ) ).					u=[abab] sy-subrc=99 sy-tabix=99
+x = abs( COND #( WHEN 1 = 1 THEN -2 ) ).					x=2 sy-subrc=99 sy-tabix=99
+x = abs( COND i( WHEN 1 = 1 THEN -2 ) ).					x=2 sy-subrc=99 sy-tabix=99
+x = nmax( val1 = COND #( WHEN 1 = 1 THEN 4 ) val2 = 3 ).					x=4 sy-subrc=99 sy-tabix=99
+IF x = COND #( WHEN 1 = 1 THEN 0 ). x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+IF COND #( WHEN 1 = 1 THEN 0 ) = x. x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+IF COND i( WHEN 1 = 1 THEN 0 ) = x. x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+IF COND #( WHEN 1 = 2 THEN 'ab' ELSE 'abc' ) = 'ab'. x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+IF 'ab' = COND #( WHEN 1 = 2 THEN 'ab' ELSE 'abc' ). x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+IF COND #( WHEN 1 = 1 THEN 'ab' ) IS INITIAL. x = 5. ENDIF.					x=0 sy-subrc=99 sy-tabix=99
+IF COND string( WHEN 1 = 2 THEN 'ab' ) IS INITIAL. x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+IF COND #( WHEN 1 = 1 THEN `abc` ) CS 'B'. x = sy-fdpos. ENDIF.					x=1 sy-subrc=99 sy-tabix=99
+IF x BETWEEN COND #( WHEN 1 = 1 THEN 0 ) AND COND i( WHEN 1 = 1 THEN 2 ). x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+CASE COND #( WHEN 1 = 1 THEN 3 ). WHEN 3. x = 5. ENDCASE.					x=5 sy-subrc=99 sy-tabix=99
+CASE COND i( WHEN 1 = 1 THEN 3 ). WHEN 3. x = 5. ENDCASE.					x=5 sy-subrc=99 sy-tabix=99
+CONCATENATE COND #( WHEN 1 = 1 THEN 'a' ) 'b' INTO DATA(u).					SYNTAX
+DATA u TYPE string. u = COND #( WHEN 1 = 1 THEN 'ab ' ).					u=[ab] sy-subrc=99 sy-tabix=99
+DATA u TYPE c LENGTH 3. u = COND #( WHEN 1 = 1 THEN 'abcd' ).					u=[abc] sy-subrc=99 sy-tabix=99
+DATA u TYPE c LENGTH 3. u = COND #( WHEN 1 = 1 THEN 12 ).					u=[12 ] sy-subrc=99 sy-tabix=99
+DATA u TYPE p LENGTH 5 DECIMALS 2. u = COND #( WHEN 1 = 1 THEN 1 / 3 ).					u=0.33 sy-subrc=99 sy-tabix=99
+DATA u TYPE p LENGTH 5 DECIMALS 2. u = COND #( WHEN 1 = 2 THEN 1 ELSE '2.345' ).					u=2.35 sy-subrc=99 sy-tabix=99
+DATA u TYPE p LENGTH 5 DECIMALS 2. u = COND i( WHEN 1 = 1 THEN '2.345' ).					u=2.00 sy-subrc=99 sy-tabix=99
+DATA u TYPE p LENGTH 5 DECIMALS 2. u = COND #( WHEN 1 = 1 THEN '99999999999' ).					EXC:CX_SY_CONVERSION_OVERFLOW,u=0.00
+DATA u TYPE f. u = COND #( WHEN 1 = 1 THEN 1 / 3 ).					u=3FD5555555555555 sy-subrc=99 sy-tabix=99
+DATA u TYPE c LENGTH 5. u = 'abcde'. u+1(2) = COND #( WHEN 1 = 1 THEN 'xyz' ).					u=[axyde] sy-subrc=99 sy-tabix=99
+DATA u TYPE c LENGTH 5. u = 'abcde'. u+1(2) = COND #( WHEN 1 = 2 THEN 'xyz' ).					u=[a  de] sy-subrc=99 sy-tabix=99
+DATA u TYPE c LENGTH 5. u = 'abcde'. u = COND #( WHEN 1 = 1 THEN u+3 ELSE u ).					u=[de   ] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN 'ab ' ) && 'c'.					u=[abc] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN `ab ` && `c` ELSE 5 ).					u=[ab c] sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN x TO <f>. <f> = COND #( WHEN 1 = 1 THEN 5 ).					x=5 <f>=5 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. ASSIGN x TO <f>. <f> = COND #( WHEN <f> = 0 THEN x + 2 ).					x=2 <f>=2 sy-subrc=99 sy-tabix=99
+FIELD-SYMBOLS <f> TYPE i. x = COND #( WHEN <f> IS ASSIGNED THEN <f> ELSE 4 ).					x=4 <f>=unassigned sy-subrc=99 sy-tabix=99
+t-i = COND #( WHEN 1 = 1 THEN t-c ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			EXC:CX_SY_CONVERSION_NO_NUMBER,t={0 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102}
+t-i = COND #( WHEN 1 = 1 THEN t-m ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={12 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-j = COND #( WHEN 1 = 1 THEN t-i * 3 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 3 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-b = COND #( WHEN 1 = 1 THEN 300 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			EXC:CX_SY_CONVERSION_OVERFLOW,t={1 2 44 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102}
+t-b = 200. t-b = COND #( WHEN 1 = 1 THEN t-i + 299 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			EXC:CX_SY_CONVERSION_OVERFLOW,t={1 2 44 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102}
+t-p = COND #( WHEN 1 = 1 THEN t-f ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 1.50 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-f = COND #( WHEN 1 = 1 THEN t-e ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 4004000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-g = COND #( WHEN 1 = 1 THEN t-p * t-i / 3 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 1.75E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-c = COND #( WHEN 1 = 1 THEN t-h ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [str] [012] [20240229] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-m = COND #( WHEN 1 = 1 THEN t-h ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [000] [20240229] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-m = COND #( WHEN 1 = 1 THEN '1234' ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [234] [20240229] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-d = COND #( WHEN 1 = 1 THEN t-d + 1 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240301] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-d = COND #( WHEN 1 = 1 THEN 'abc' ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [abc     ] [235959] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-t = COND #( WHEN 1 = 1 THEN t-t + 2 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [000001] [str] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-h = COND #( WHEN 1 = 1 THEN t-p ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [5.25 ] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-h = COND #( WHEN 1 = 1 THEN t-f ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [1.5000000000000000E+00] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-h = COND #( WHEN 1 = 1 THEN t-x ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [0AFF] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-x = COND #( WHEN 1 = 1 THEN t-y ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0102 0102} sy-subrc=99 sy-tabix=99
+t-y = COND #( WHEN 1 = 1 THEN t-x BIT-AND t-y ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0002} sy-subrc=99 sy-tabix=99
+t-h = COND #( WHEN 1 = 1 THEN t-x BIT-AND t-y ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [0002] 0AFF 0102} sy-subrc=99 sy-tabix=99
+t-y = COND #( WHEN 1 = 1 THEN t-i ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 01} sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN t-p ELSE t-g ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} u=3.50 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN t-m ELSE t-i ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} u=[001] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN t-x ELSE t-y ). u = 'ABCDEF'.	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} u=ABCD sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN t-p + t-i ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			SYNTAX
+DATA(u) = COND #( WHEN 1 = 1 THEN t-e / 3 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			SYNTAX
+DATA(u) = COND #( WHEN 1 = 1 THEN t-f / 3 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			SYNTAX
+DATA(u) = COND #( WHEN 1 = 1 THEN t-c + 1 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			SYNTAX
+DATA(u) = COND #( WHEN 1 = 1 THEN t-x BIT-OR t-y ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} u=0BFF sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 2 THEN t-b ELSE 300 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			EXC:CX_SY_CONVERSION_OVERFLOW,t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} u=44
+DATA(u) = COND f( WHEN 1 = 1 THEN t-p / 3 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			t={1 2 3 4 5.25 3FF8000000000000 2.5E+0000 3.5E+0000 [abc] [012] [20240229] [235959] [str] 0AFF 0102} u=3FFC000000000000 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN 1 = 1 THEN t-d + 1 ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			SYNTAX
+DATA(u) = COND #( WHEN t-i = 1 THEN t-p / 3 ELSE t-i ).	ral	{1 2 3 4 [5.25] [1.5] [2.5] [3.5] [abc] [012] [20240229] [235959] [str] [0AFF] [0102]}			SYNTAX
+x = COND #( ).					SYNTAX
+x = COND #( 1 ).					SYNTAX
+x = COND #( ELSE 1 ).					SYNTAX
+x = COND #( WHEN x = 0 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN ).					SYNTAX
+x = COND #( WHEN x = 0 THEN 1 ELSE ).					SYNTAX
+x = COND #( WHEN x = 0 THEN 1 ELSE 2 ELSE 3 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN 1 ELSE 2 WHEN x = 1 THEN 3 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN 1 2 ).					SYNTAX
+x = COND #( WHEN x THEN 1 ).					SYNTAX
+x = COND ( WHEN x = 0 THEN 1 ).					SYNTAX
+x = COND #( x = 0 THEN 1 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN 1, 2 ).					SYNTAX
+COND #( WHEN x = 0 THEN 1 ).					SYNTAX
+x = COND nosuch( WHEN x = 0 THEN 1 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN x = 5 ).					SYNTAX
+x = COND #( IF x = 0 THEN 1 ).					SYNTAX
+DATA(u) = COND string( WHEN 1 = 1 THEN `abc` )+1(1).					SYNTAX
+x = COND #( WHEN xsdbool( x = 0 ) = 'X' THEN 1 ).					x=1 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x IS BOUND THEN 1 ).					SYNTAX
+x = COND #( WHEN boolc( x = 0 ) THEN 1 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN 1 ELSEIF x = 1 THEN 2 ).					SYNTAX
+x = SWITCH #( x WHEN 0 THEN 5 WHEN 1 THEN 6 ELSE 7 ).					x=5 sy-subrc=99 sy-tabix=99
+x = 1. x = SWITCH #( x WHEN 0 THEN 5 WHEN 1 THEN 6 ELSE 7 ).					x=6 sy-subrc=99 sy-tabix=99
+x = 2. x = SWITCH #( x WHEN 0 THEN 5 WHEN 1 THEN 6 ELSE 7 ).					x=7 sy-subrc=99 sy-tabix=99
+x = 2. x = SWITCH #( x WHEN 0 THEN 5 WHEN 1 THEN 6 ).					x=0 sy-subrc=99 sy-tabix=99
+x = SWITCH i( x WHEN 0 THEN 5 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN 0 THEN 5 WHEN 0 THEN 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN '0' THEN 5 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN `0` THEN 5 ).					x=5 sy-subrc=99 sy-tabix=99
+x = 1. x = SWITCH #( x WHEN '1.0' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = 1. x = SWITCH #( x WHEN '1.5' THEN 5 ELSE 6 ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN 'a' THEN 5 ELSE 6 ).					DUMP:CONVT_NO_NUMBER
+x = SWITCH #( x WHEN 0 THEN 5 WHEN 'a' THEN 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN ' ' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x + 1 WHEN 0 THEN 5 WHEN 1 THEN 6 ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( 7 / 2 WHEN 3 THEN 5 WHEN 4 THEN 6 ELSE 7 ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( 7 / 2 WHEN '3.5' THEN 5 WHEN 4 THEN 6 ELSE 7 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( 1 / x WHEN 0 THEN 5 ).					EXC:CX_SY_ZERODIVIDE,x=0
+x = SWITCH #( 'ab' WHEN 'ab ' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( `ab` WHEN 'ab ' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( `ab ` WHEN 'ab' THEN 5 ELSE 6 ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( `ab ` WHEN `ab` THEN 5 ELSE 6 ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( 'ab' && 'c' WHEN 'abc' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( |a{ x }| WHEN `a0` THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( to_upper( 'ab' ) WHEN 'AB' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( strlen( 'ab' ) WHEN 2 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( 'ab' WHEN 'AB' THEN 5 ELSE 6 ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( 5 WHEN 5 THEN 5 ).					x=5 sy-subrc=99 sy-tabix=99
+CONSTANTS k TYPE i VALUE 2. x = 2. x = SWITCH #( x WHEN k THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+CONSTANTS: BEGIN OF k, a TYPE i VALUE 2, END OF k. x = 2. x = SWITCH #( x WHEN k-a THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+CONSTANTS k TYPE c LENGTH 3 VALUE 'abc'. x = SWITCH #( 'a' WHEN k(1) THEN 5 ELSE 6 ).					SYNTAX
+DATA y TYPE i. x = SWITCH #( x WHEN y THEN 5 ELSE 6 ).					SYNTAX
+FINAL(y) = 0. x = SWITCH #( x WHEN y THEN 5 ELSE 6 ).					SYNTAX
+x = SWITCH #( x WHEN sy-fdpos THEN 5 ELSE 6 ).					SYNTAX
+x = SWITCH #( x WHEN 1 - 1 THEN 5 ELSE 6 ).					SYNTAX
+x = SWITCH #( x WHEN CONV i( 0 ) THEN 5 ELSE 6 ).					SYNTAX
+x = SWITCH #( x WHEN -1 THEN 5 ELSE 6 ).					x=6 sy-subrc=99 sy-tabix=99
+x = -1. x = SWITCH #( x WHEN -1 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN 0 OR 1 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = 1. x = SWITCH #( x WHEN 0 OR 1 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN OTHERS THEN 5 ).					SYNTAX
+x = SWITCH #( x WHEN 0 THEN 5 WHEN OTHERS THEN 6 ).					SYNTAX
+x = SWITCH #( x WHEN x = 0 THEN 5 ).					SYNTAX
+x = SWITCH #( x WHEN < 1 THEN 5 ).					SYNTAX
+x = SWITCH #( ' ' WHEN space THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( 'X' WHEN abap_true THEN 5 WHEN abap_false THEN 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( xsdbool( x = 0 ) WHEN 'X' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( xsdbool( x = 0 ) WHEN abap_true THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( ).					SYNTAX
+x = SWITCH #( x ).					SYNTAX
+x = SWITCH #( x ELSE 5 ).					SYNTAX
+x = SWITCH #( WHEN 0 THEN 5 ).					SYNTAX
+x = SWITCH #( x WHEN 0 ).					SYNTAX
+x = SWITCH #( x WHEN THEN 5 ).					SYNTAX
+x = SWITCH #( x WHEN 0 THEN 5 ELSE 6 WHEN 1 THEN 7 ).					SYNTAX
+x = SWITCH #( x WHEN 0 THEN 5 ELSE 6 ELSE 7 ).					SYNTAX
+x = SWITCH #( x x WHEN 0 THEN 5 ).					SYNTAX
+x = SWITCH #( x WHEN 0 THEN ).					SYNTAX
+x = 5. x = SWITCH #( x WHEN 5 THEN 1 / 0 ).					EXC:CX_SY_ZERODIVIDE,x=5
+x = SWITCH #( x WHEN 1 THEN 1 / x ELSE 8 ).					x=8 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN 0 THEN SWITCH #( x WHEN 1 THEN 5 ELSE 6 ) ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN 0 THEN COND #( WHEN x = 1 THEN 5 ELSE 6 ) ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( COND i( WHEN x = 0 THEN 3 ) WHEN 3 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( COND #( WHEN x = 0 THEN 3 ) WHEN 3 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( SWITCH #( x WHEN 0 THEN 3 ) WHEN 3 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH i( x WHEN 0 THEN 3 ) * 2.					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN 0 THEN 3 ) * 2.					x=6 sy-subrc=99 sy-tabix=99
+IF SWITCH #( x WHEN 0 THEN 3 ) = 3. x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+x = strlen( SWITCH #( x WHEN 0 THEN `abc` ) ).					x=3 sy-subrc=99 sy-tabix=99
+DATA(u) = SWITCH #( x WHEN 1 THEN 'ab' ELSE 'cdef' ).					x=0 u=[cd] sy-subrc=99 sy-tabix=99
+DATA(u) = SWITCH #( x WHEN 1 THEN `ab` ELSE 'cdef' ).					x=0 u=[cdef] sy-subrc=99 sy-tabix=99
+DATA(u) = SWITCH string( x WHEN 0 THEN 'ab ' ).					x=0 u=[ab] sy-subrc=99 sy-tabix=99
+DATA(u) = SWITCH string( x WHEN 1 THEN 'ab ' ).					x=0 u=[] sy-subrc=99 sy-tabix=99
+DATA(u) = SWITCH #( x WHEN 0 THEN x + 1 ).					SYNTAX
+DATA(u) = SWITCH c( x WHEN 0 THEN 'a' ).					SYNTAX
+DATA(u) = |{ SWITCH #( x WHEN 1 THEN 'ab' ELSE 'cdef' ) }|.					x=0 u=[cd] sy-subrc=99 sy-tabix=99
+DATA(u) = SWITCH #( x WHEN 0 THEN 'a' && 'b' ).					x=0 u=[ab] sy-subrc=99 sy-tabix=99
+x = SWITCH i( x WHEN 0 THEN |12| ).					x=12 sy-subrc=99 sy-tabix=99
+DATA f1 TYPE f VALUE '0.1'. x = SWITCH #( f1 WHEN '0.1' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+DATA g1 TYPE decfloat34 VALUE '0.1'. x = SWITCH #( g1 WHEN '0.1' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+DATA d1 TYPE d VALUE '20240229'. x = SWITCH #( d1 WHEN '20240229' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+DATA d1 TYPE d VALUE '20240229'. x = SWITCH #( d1 WHEN '2024' THEN 5 ELSE 6 ).					x=6 sy-subrc=99 sy-tabix=99
+DATA n1 TYPE n LENGTH 3 VALUE '005'. x = SWITCH #( n1 WHEN 5 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+DATA n1 TYPE n LENGTH 3 VALUE '005'. x = SWITCH #( n1 WHEN '5' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+DATA x1 TYPE x LENGTH 1 VALUE '0A'. x = SWITCH #( x1 WHEN 10 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+DATA x1 TYPE x LENGTH 1 VALUE '0A'. x = SWITCH #( x1 WHEN '0A' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+DATA c1 TYPE c LENGTH 3 VALUE '12'. x = SWITCH #( c1 WHEN 12 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+DATA c1 TYPE c LENGTH 3 VALUE 'ab'. x = SWITCH #( c1 WHEN 12 THEN 5 ELSE 6 ).					DUMP:CONVT_NO_NUMBER
+DATA c1 TYPE c LENGTH 3 VALUE 'ab'. x = SWITCH #( c1 WHEN 'ab' THEN 4 WHEN 12 THEN 5 ELSE 6 ).					x=4 sy-subrc=99 sy-tabix=99
+x = COND #( LET h = 5 IN WHEN h = 5 THEN h + 1 ).					x=6 sy-subrc=99 sy-tabix=99
+x = COND #( LET h = 5 g = h * 2 IN WHEN 1 = 1 THEN h + g ).					x=15 sy-subrc=99 sy-tabix=99
+x = COND #( LET g = h h = 5 IN WHEN 1 = 1 THEN g ).					SYNTAX
+x = COND #( LET h = 5 h = 6 IN WHEN 1 = 1 THEN h ).					SYNTAX
+x = COND #( WHEN x = 0 THEN LET h = 5 IN h * 2 ELSE 1 ).					x=10 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 1 THEN LET h = 1 / x IN h ELSE LET g = 7 IN g + 1 ).					x=8 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 THEN LET h = 5 IN h ELSE LET h = 7 IN h ).					x=5 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 1 THEN LET h = 5 IN h ELSE LET h = 7 IN h ).					x=7 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 1 THEN LET h = 5 IN h ELSE LET h = 'a' IN h ).					SYNTAX
+x = COND #( WHEN x = 1 THEN LET h = 5 IN h ELSE h ).					SYNTAX
+x = COND #( LET h = 5 IN WHEN x = 0 THEN LET h = 6 IN h ).					SYNTAX
+x = COND #( LET h = 5 IN WHEN x = 0 THEN LET g = h + 1 IN g ).					x=6 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 THEN LET h = 5 IN h WHEN h = 5 THEN 3 ).					SYNTAX
+x = COND #( WHEN LET h = 5 IN h = 5 THEN 3 ).					SYNTAX
+x = 5. x = COND #( LET h = 1 / 0 IN WHEN 1 = 1 THEN 3 ).					EXC:CX_SY_ZERODIVIDE,x=5
+x = COND #( LET h = 1 / 0 IN WHEN 1 = 2 THEN h ).					EXC:CX_SY_ZERODIVIDE,x=0
+x = COND #( LET IN WHEN 1 = 1 THEN 3 ).					SYNTAX
+x = COND #( LET h = 5 WHEN 1 = 1 THEN h ).					SYNTAX
+x = COND #( LET x = 5 IN WHEN 1 = 1 THEN x ).					SYNTAX
+DATA h TYPE i. x = COND #( LET h = 5 IN WHEN 1 = 1 THEN h ).					SYNTAX
+x = COND #( LET h = 5 IN WHEN 1 = 1 THEN h ). DATA h TYPE i.					SYNTAX
+x = COND #( LET h = 5 IN WHEN 1 = 1 THEN h ). x = h.					SYNTAX
+x = COND #( LET h = 5 IN WHEN 1 = 1 THEN h ). h = 6.					SYNTAX
+x = COND #( LET h = 5 IN WHEN 1 = 1 THEN h ) + h.					SYNTAX
+x = COND i( LET h = 5 IN WHEN 1 = 1 THEN h ) + COND i( LET h = 6 IN WHEN 1 = 1 THEN h ).					x=11 sy-subrc=99 sy-tabix=99
+x = COND #( LET h = 5 IN WHEN 1 = 1 THEN h ). x = x + COND i( LET h = 6 IN WHEN 1 = 1 THEN h ).					x=11 sy-subrc=99 sy-tabix=99
+x = COND #( LET h = 5 IN WHEN 1 = 1 THEN h ). x = COND #( LET h = 'a' IN WHEN h = 'a' THEN 3 ).					SYNTAX
+x = COND #( LET h = 'ab' IN WHEN 1 = 1 THEN 1 ). x = COND #( LET h = 'a' IN WHEN h = 'a' THEN 3 ).					x=3 sy-subrc=99 sy-tabix=99
+x = COND #( LET h = COND i( LET h = 5 IN WHEN 1 = 1 THEN h ) IN WHEN 1 = 1 THEN h ).					SYNTAX
+x = COND #( LET h = COND i( LET g = 5 IN WHEN 1 = 1 THEN g ) IN WHEN 1 = 1 THEN h + 1 ).					x=6 sy-subrc=99 sy-tabix=99
+x = COND #( LET h = COND i( LET g = 5 IN WHEN 1 = 1 THEN g ) IN WHEN 1 = 1 THEN g ).					SYNTAX
+DO 3 TIMES. x = COND #( LET h = sy-index IN WHEN h < 3 THEN x + h ELSE x ). ENDDO.					x=3 sy-subrc=99 sy-tabix=99
+x = COND #( LET h TYPE i IN WHEN 1 = 1 THEN h ).					SYNTAX
+x = COND #( LET h = 5, g = 6 IN WHEN 1 = 1 THEN h ).					SYNTAX
+x = COND #( LET h = 5 IN LET g = 6 IN WHEN 1 = 1 THEN h + g ).					SYNTAX
+x = LET h = 5 IN h.					SYNTAX
+x = SWITCH #( LET h = 5 IN h WHEN 5 THEN h + 1 ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( LET h = x + 1 IN x WHEN 0 THEN h ).					x=1 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN 0 THEN LET h = 4 IN h ELSE LET g = 5 IN g ).					x=4 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x LET h = 4 IN WHEN 0 THEN h ).					SYNTAX
+x = SWITCH #( LET h = 0 IN x WHEN h THEN 5 ).					SYNTAX
+DATA(u) = COND #( LET h = 'abc' IN WHEN 1 = 1 THEN h ). u = 'defgh'.					u=[def] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = `abc` IN WHEN 1 = 1 THEN h ). u = 'defgh'.					u=[defgh] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = 7 / 2 IN WHEN 1 = 1 THEN h ).					u=4 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = 'a' && 'bc' IN WHEN 1 = 1 THEN h ). u = 'defgh'.					u=[defgh] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = |a{ x }| IN WHEN 1 = 1 THEN h ).					x=0 u=[a0] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = CONV decfloat34( 1 ) IN WHEN 1 = 1 THEN h / 3 ).					SYNTAX
+DATA(u) = COND #( LET h = sy-datum IN WHEN 1 = 2 THEN h ).					u=[00000000] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = x IN WHEN 1 = 1 THEN h ).					x=0 u=0 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = VALUE i( ) IN WHEN 1 = 1 THEN h ).					u=0 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = VALUE #( ) IN WHEN 1 = 1 THEN h ).					SYNTAX
+DATA(u) = COND #( LET h = COND #( WHEN 1 = 1 THEN 'ab' ) IN WHEN 1 = 1 THEN h ).					u=[ab] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = to_upper( 'ab' ) IN WHEN 1 = 1 THEN h ).					u=[AB] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = 'ab ' IN WHEN 1 = 1 THEN |[{ h }]| ).					u=[[ab]] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = xsdbool( x = 0 ) IN WHEN h = 'X' THEN h ).					x=0 u=[X] sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = 3000000000 IN WHEN 1 = 1 THEN h ).					u=3000000000 sy-subrc=99 sy-tabix=99
+DATA(u) = CONV string( LET h = 5 IN h ).					u=[5 ] sy-subrc=99 sy-tabix=99
+DATA(u) = CONV i( LET h = 5 g = 6 IN h * g ).					u=30 sy-subrc=99 sy-tabix=99
+x = CONV #( LET h = 5 IN h + 1 ).					x=6 sy-subrc=99 sy-tabix=99
+x = CONV i( LET h = 1 / 0 IN 3 ).					EXC:CX_SY_ZERODIVIDE,x=0
+DATA(u) = CONV string( LET h = 'a' IN h && h ).					u=[aa] sy-subrc=99 sy-tabix=99
+x = EXACT #( LET h = '5' IN h ).					x=5 sy-subrc=99 sy-tabix=99
+x = EXACT #( LET h = '5.5' IN h ).					EXC:CX_SY_CONVERSION_ROUNDING,x=0
+x = EXACT i( LET h = 5 IN h ).					x=5 sy-subrc=99 sy-tabix=99
+DATA(d) = REF i( LET h = 5 IN x ).					SYNTAX
+DATA(d) = REF #( LET h = 5 IN h ).					SYNTAX
+DATA(d) = NEW i( LET h = 5 IN h ).					d=->5 sy-subrc=99 sy-tabix=99
+DATA(u) = VALUE i( LET h = 5 IN ).					SYNTAX
+DATA(u) = VALUE string( LET h = 5 IN ).					SYNTAX
+x = boolc( LET h = 5 IN h = 5 ).					SYNTAX
+x = strlen( LET h = `a` IN h ).					SYNTAX
+DATA d TYPE REF TO i. d = COND #( LET h = 5 IN WHEN 1 = 1 THEN REF #( h ) ).					d=->5 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. d = COND #( LET h = 5 IN WHEN 1 = 1 THEN REF #( h ) ). x = COND #( LET h = 6 IN WHEN 1 = 1 THEN h ).					x=6 d=->6 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. d = COND #( WHEN 1 = 1 THEN REF #( x ) ). d->* = 4.					x=4 d=->4 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. d = COND #( WHEN 1 = 2 THEN REF #( x ) ).					x=0 d=initial sy-subrc=99 sy-tabix=99
+DATA(d) = COND #( WHEN 1 = 1 THEN REF #( x ) ).					SYNTAX
+DATA(d) = COND #( WHEN 1 = 1 THEN REF i( x ) ). d->* = 3.					x=3 d=->3 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. x = COND #( WHEN d IS BOUND THEN d->* ELSE 4 ).					x=4 d=initial sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. x = COND #( WHEN d IS INITIAL THEN 3 ELSE d->* ).					x=3 d=initial sy-subrc=99 sy-tabix=99
+x = COND #( LET <h> = x IN WHEN 1 = 1 THEN <h> ).					SYNTAX
+x = COND #( LET <h> = REF #( x )->* IN WHEN 1 = 1 THEN <h> ).					SYNTAX
+x = COND #( LET <h> = 5 IN WHEN 1 = 1 THEN <h> ).					SYNTAX
+x = COND #( LET <h> = NEW i( 5 )->* IN WHEN 1 = 1 THEN <h> + 1 ).					SYNTAX
+x = 5. x = COND #( WHEN x = 5 THEN THROW cx_sy_zerodivide( ) ELSE 3 ).					EXC:CX_SY_ZERODIVIDE,x=5
+x = 5. x = COND i( WHEN x = 5 THEN THROW cx_sy_zerodivide( ) ELSE 3 ).					EXC:CX_SY_ZERODIVIDE,x=5
+x = COND #( WHEN x = 5 THEN THROW cx_sy_zerodivide( ) ELSE 3 ).					x=3 sy-subrc=99 sy-tabix=99
+x = 5. x = COND #( WHEN x = 0 THEN 1 ELSE THROW cx_sy_zerodivide( ) ).					EXC:CX_SY_ZERODIVIDE,x=5
+x = COND #( WHEN x = 0 THEN 1 ELSE THROW cx_sy_zerodivide( ) ).					x=1 sy-subrc=99 sy-tabix=99
+x = 5. x = SWITCH #( x WHEN 0 THEN 1 ELSE THROW cx_sy_range_out_of_bounds( ) ).					EXC:CX_SY_RANGE_OUT_OF_BOUNDS,x=5
+DATA(u) = COND #( WHEN x = 0 THEN THROW cx_sy_zerodivide( ) ELSE 3 ).					SYNTAX
+DATA(u) = COND i( WHEN x = 0 THEN THROW cx_sy_zerodivide( ) ELSE 3 ).					EXC:CX_SY_ZERODIVIDE,x=0 u=0
+DATA(u) = COND #( WHEN x = 0 THEN 3 ELSE THROW cx_sy_zerodivide( ) ).					x=0 u=3 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 THEN THROW cx_sy_zerodivide ELSE 3 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN THROW nosuch( ) ELSE 3 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN THROW i( ) ELSE 3 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN THROW SHORTDUMP cx_sy_zerodivide( ) ELSE 3 ).					DUMP:RAISE_SHORTDUMP
+x = COND #( WHEN x = 1 THEN THROW SHORTDUMP cx_sy_zerodivide( ) ELSE 3 ).					x=3 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 THEN THROW RESUMABLE cx_sy_zerodivide( ) ELSE 3 ).					EXC:CX_SY_ZERODIVIDE,x=0
+x = COND #( WHEN x = 0 THEN LET h = 5 IN THROW cx_sy_zerodivide( ) ELSE 3 ).					EXC:CX_SY_ZERODIVIDE,x=0
+x = COND #( WHEN x = 0 THEN THROW cx_sy_zerodivide( operation = 'a' ) ELSE 3 ).					EXC:CX_SY_ZERODIVIDE,x=0
+x = COND #( WHEN x = 0 THEN THROW cx_sy_zerodivide( EXPORTING operation = 'a' ) ELSE 3 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN THROW cx_sy_zerodivide( nosuch = 'a' ) ELSE 3 ).					SYNTAX
+x = THROW cx_sy_zerodivide( ).					SYNTAX
+x = COND #( WHEN x = 0 THEN 1 + THROW cx_sy_zerodivide( ) ELSE 3 ).					SYNTAX
+t = COND #( WHEN x = 0 THEN w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[xy] [zz] 9} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 1 THEN w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 1 THEN w ELSE t ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE #( a = t-b b = t-a n = t-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE #( a = 'x' n = 1 / 0 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[x ] [  ] 0} w={[xy] [zz] 9} x=0
+t = COND #( WHEN x = 0 THEN VALUE r( a = t-b b = t-a n = t-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE r( a = 'x' n = 1 / 0 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[x ] [  ] 0} w={[xy] [zz] 9} x=0
+t = COND #( WHEN x = 0 THEN VALUE rz( a = t-b b = t-a ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE #( BASE t n = t-n + 1 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 8} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN t-n = 7 THEN VALUE #( a = t-a ) ELSE w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = COND #( WHEN 1 / x = 1 THEN w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9} x=0
+t = COND #( WHEN x = 0 THEN COND #( WHEN x = 0 THEN VALUE #( a = t-b b = t-a ) ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN THROW cx_sy_zerodivide( ) ELSE w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9} x=0
+t = SWITCH #( t-n WHEN 7 THEN VALUE #( a = t-b b = t-a n = t-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = COND #( LET h = t IN WHEN x = 0 THEN VALUE #( a = h-b b = h-a n = h-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND r( WHEN x = 0 THEN w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[xy] [zz] 9} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND r( WHEN x = 1 THEN w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND r( WHEN x = 1 THEN w ELSE t ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND r( WHEN x = 0 THEN VALUE #( a = t-b b = t-a n = t-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND r( WHEN x = 0 THEN VALUE #( a = 'x' n = 1 / 0 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[x ] [  ] 0} w={[xy] [zz] 9} x=0
+t = COND r( WHEN x = 0 THEN VALUE r( a = t-b b = t-a n = t-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND r( WHEN x = 0 THEN VALUE r( a = 'x' n = 1 / 0 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[x ] [  ] 0} w={[xy] [zz] 9} x=0
+t = COND r( WHEN x = 0 THEN VALUE rz( a = t-b b = t-a ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND r( WHEN x = 0 THEN VALUE #( BASE t n = t-n + 1 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 8} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND r( WHEN t-n = 7 THEN VALUE #( a = t-a ) ELSE w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = COND r( WHEN 1 / x = 1 THEN w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9} x=0
+t = COND r( WHEN x = 0 THEN COND #( WHEN x = 0 THEN VALUE #( a = t-b b = t-a ) ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND r( WHEN x = 0 THEN THROW cx_sy_zerodivide( ) ELSE w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9} x=0
+t = SWITCH r( t-n WHEN 7 THEN VALUE #( a = t-b b = t-a n = t-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = COND r( LET h = t IN WHEN x = 0 THEN VALUE #( a = h-b b = h-a n = h-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN x = 0 THEN w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[xy] [zz] 9} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN x = 1 THEN w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN x = 1 THEN w ELSE t ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN x = 0 THEN VALUE #( a = t-b b = t-a n = t-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN x = 0 THEN VALUE #( a = 'x' n = 1 / 0 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9} x=0
+t = COND rz( WHEN x = 0 THEN VALUE r( a = t-b b = t-a n = t-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN x = 0 THEN VALUE r( a = 'x' n = 1 / 0 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9} x=0
+t = COND rz( WHEN x = 0 THEN VALUE rz( a = t-b b = t-a ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN x = 0 THEN VALUE #( BASE t n = t-n + 1 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 8} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN t-n = 7 THEN VALUE #( a = t-a ) ELSE w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [  ] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN 1 / x = 1 THEN w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9} x=0
+t = COND rz( WHEN x = 0 THEN COND #( WHEN x = 0 THEN VALUE #( a = t-b b = t-a ) ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND rz( WHEN x = 0 THEN THROW cx_sy_zerodivide( ) ELSE w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9} x=0
+t = SWITCH rz( t-n WHEN 7 THEN VALUE #( a = t-b b = t-a n = t-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 7} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = COND rz( LET h = t IN WHEN x = 0 THEN VALUE #( a = h-b b = h-a n = h-n ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE rl( a = 'xyz' n = 'q' ) ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = COND rl( WHEN x = 0 THEN w ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = COND #( WHEN x = 0 THEN w ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = COND #( WHEN x = 1 THEN VALUE #( ) ELSE w ).	r	{[ab] [cd] 7}	rl	{[uvw] [zz] [12  ]}	SYNTAX
+t = VALUE #( a = COND #( WHEN x = 0 THEN t-b ) b = COND #( WHEN x = 0 THEN t-a ELSE 'q' ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' b = COND #( WHEN x = 0 THEN t-a ) n = COND #( WHEN x = 1 THEN 3 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[x ] [x ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t a = COND #( WHEN x = 0 THEN t-b ) b = COND #( WHEN x = 0 THEN t-a ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [cd] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' n = COND #( WHEN x = 0 THEN 1 / 0 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[x ] [  ] 0} w={[xy] [zz] 9} x=0
+t = VALUE #( BASE COND #( WHEN x = 0 THEN w ) n = 1 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[xy] [zz] 1} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE COND #( WHEN x = 0 THEN VALUE #( a = t-b b = t-a ) ) n = 1 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 1} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE COND r( WHEN x = 0 THEN VALUE #( a = t-b b = t-a ) ) n = t-n ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE COND #( WHEN x = 0 THEN t ) n = 1 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 1} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t-n = COND #( WHEN x = 0 THEN 1 / 0 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9} x=0
+t-n = COND #( WHEN x = 1 THEN 3 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t-a = COND #( WHEN x = 0 THEN t-b ELSE 'q' ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [cd] 7} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 0 THEN t ELSE w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 u={[ab] [cd] 7} sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 1 THEN t ELSE w ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 u={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 1 THEN t ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 u={[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+DATA(u) = COND r( WHEN x = 0 THEN VALUE #( a = 'x' ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 u={[x ] [  ] 0} sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 0 THEN VALUE r( a = 'x' ) ELSE VALUE #( b = 'y' ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 u={[x ] [  ] 0} sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 0 THEN VALUE #( a = 'x' ) ELSE t ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+DATA(u) = COND #( WHEN x = 1 THEN VALUE r( a = 'x' ) ELSE VALUE #( b = 'y' ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 u={[  ] [y ] 0} sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 1 THEN t-a ELSE 'xyz' ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=0 u=[xy] sy-subrc=99 sy-tabix=99
+x = COND r( WHEN x = 0 THEN w )-n.	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+x = COND #( WHEN x = 0 THEN w )-n.	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+t = w = COND #( WHEN x = 0 THEN VALUE #( a = 'p' ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[p ] [  ] 0} w={[p ] [  ] 0} x=0 sy-subrc=99 sy-tabix=99
+ASSIGN t TO FIELD-SYMBOL(<f>). <f> = COND #( WHEN x = 0 THEN VALUE #( a = t-b b = t-a ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 <f>={[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+GET REFERENCE OF t INTO DATA(d). d->* = COND #( WHEN x = 0 THEN VALUE #( a = t-b b = t-a ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 0} w={[xy] [zz] 9} x=0 d=->{[  ] [  ] 0} sy-subrc=99 sy-tabix=99
+IF t = COND #( WHEN x = 0 THEN w ). x = 1. ELSE. x = 2. ENDIF.	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=2 sy-subrc=99 sy-tabix=99
+IF t = COND r( WHEN x = 1 THEN w ELSE t ). x = 1. ELSE. x = 2. ENDIF.	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=1 sy-subrc=99 sy-tabix=99
+IF COND r( WHEN x = 1 THEN w ) IS INITIAL. x = 1. ENDIF.	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=1 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN t = w THEN VALUE #( ) WHEN t <> w THEN VALUE #( n = 1 ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 1} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+x = SWITCH #( t WHEN 'abcd' THEN 1 ELSE 2 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=2 sy-subrc=99 sy-tabix=99
+x = SWITCH #( t-a WHEN 'ab' THEN 1 ELSE 2 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} x=1 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN 'abcdefgh' ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+t = COND #( WHEN x = 0 THEN 5 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+t = COND #( WHEN x = 0 THEN LET h = t IN VALUE #( a = h-b b = h-a ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( LET h = t-a g = t-b IN WHEN x = 0 THEN VALUE #( a = g b = h ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN CORRESPONDING #( w ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[xy] [zz] 9} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = CONV #( LET h = t IN VALUE r( a = h-b b = h-a ) ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = CONV r( LET h = t IN h ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = t IN a = h-b b = h-a n = h-n ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 7} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = t-a g = t-b IN a = g b = h ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE r( LET h = t-a IN b = h a = t-b ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [ab] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE rz( LET h = t-a IN b = h a = t-b ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [ab] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = 1 / 0 IN a = 'x' ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9}
+t = VALUE #( LET h = 1 / 0 IN BASE t a = 'x' ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} w={[xy] [zz] 9}
+t = VALUE #( LET h = t-a IN BASE t b = h ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [ab] 7} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = t IN BASE h n = 1 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 1} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = w IN BASE h n = 1 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[xy] [zz] 1} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t LET h = t-a IN b = h ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( a = 'x' LET h = t-a IN b = h ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( LET h = 'x' IN ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( LET h = t IN BASE VALUE #( a = h-b ) b = t-a ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [cd] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = 5 IN n = h a = h ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[5 ] [  ] 5} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET a = 'x' IN a = a b = a ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[x ] [x ] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET n = 3 IN n = n * 2 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 6} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = VALUE r( a = t-b ) IN a = h-a n = t-n ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[cd] [  ] 0} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = VALUE #( a = t-b ) IN a = h-a ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+DATA(u) = VALUE r( LET h = t-a IN a = h b = h ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[ab] [cd] 7} w={[xy] [zz] 9} u={[ab] [ab] 0} sy-subrc=99 sy-tabix=99
+t-n = VALUE #( LET h = 5 IN ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+t = VALUE #( LET h = t-n IN n = h + t-n ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[  ] [  ] 7} w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = t-s IN s = VALUE #( a = h-a n = t-v ) v = h-n ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[s1] 0} 3} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE #( LET h = t-s IN n = h-n + 1 a = h-a ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 4} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = VALUE rs( LET h = t-s IN n = h-n + 1 a = h-a ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 4} 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = 2 IN s = VALUE #( LET h = 3 IN n = h ) v = h ).	rn	{[k1] {[s1] 3} 5}			SYNTAX
+t = VALUE #( LET h = 2 IN s = VALUE #( LET g = 3 IN n = g + h ) v = h ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 5} 2} sy-subrc=99 sy-tabix=99
+t = VALUE #( s = VALUE #( LET g = 3 IN n = g ) v = g ).	rn	{[k1] {[s1] 3} 5}			SYNTAX
+t = VALUE #( s = VALUE #( LET g = 3 IN n = g ) v = COND #( LET g = 4 IN WHEN x = 0 THEN g ) ).	rn	{[k1] {[s1] 3} 5}			t={[  ] {[  ] 3} 4} x=0 sy-subrc=99 sy-tabix=99
+t-s = COND #( WHEN x = 0 THEN VALUE #( a = t-s-a n = t-s-n ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[  ] 0} 5} x=0 sy-subrc=99 sy-tabix=99
+t-s = COND rs( WHEN x = 0 THEN VALUE #( a = t-s-a n = t-s-n ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[s1] 3} 5} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = COND #( WHEN x = 0 THEN VALUE #( a = t-s-a n = t-v ) ) ).	rn	{[k1] {[s1] 3} 5}			t={[k1] {[  ] 5} 5} x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t s = COND #( WHEN x = 0 THEN VALUE #( a = 'y' n = 1 / 0 ) ) ).	rn	{[k1] {[s1] 3} 5}			EXC:CX_SY_ZERODIVIDE,t={[k1] {[y ] 0} 5} x=0
+t = COND #( WHEN x = 0 THEN w ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 1 THEN w ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 1 THEN w ELSE t ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE #( ( n = lines( t ) ) ( n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 0} {[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE #( ( n = 1 ) ( n = 1 / 0 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ZERODIVIDE,t=<{[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0
+t = COND #( WHEN x = 0 THEN VALUE #( BASE t ( n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 3}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE t0( ( n = lines( t ) ) ( n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 0} {[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( LET h = lines( t ) IN WHEN h = 3 THEN VALUE #( ( n = h ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 3}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = COND #( WHEN x = 0 THEN t ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 <f>={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = COND #( WHEN x = 0 THEN VALUE #( BASE t ( n = 9 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 9}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 <f>={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+t = COND t0( WHEN x = 0 THEN w ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND t0( WHEN x = 1 THEN w ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND t0( WHEN x = 1 THEN w ELSE t ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND t0( WHEN x = 0 THEN VALUE #( ( n = lines( t ) ) ( n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 0} {[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND t0( WHEN x = 0 THEN VALUE #( ( n = 1 ) ( n = 1 / 0 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ZERODIVIDE,t=<{[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0
+t = COND t0( WHEN x = 0 THEN VALUE #( BASE t ( n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 3}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND t0( WHEN x = 0 THEN VALUE t0( ( n = lines( t ) ) ( n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 0} {[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND t0( LET h = lines( t ) IN WHEN h = 3 THEN VALUE #( ( n = h ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 3}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = COND t0( WHEN x = 0 THEN t ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 <f>={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = COND t0( WHEN x = 0 THEN VALUE #( BASE t ( n = 9 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 9}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 <f>={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+t = COND tz( WHEN x = 0 THEN w ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND tz( WHEN x = 1 THEN w ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND tz( WHEN x = 1 THEN w ELSE t ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND tz( WHEN x = 0 THEN VALUE #( ( n = lines( t ) ) ( n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 3} {[  ] [  ] 3}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND tz( WHEN x = 0 THEN VALUE #( ( n = 1 ) ( n = 1 / 0 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0
+t = COND tz( WHEN x = 0 THEN VALUE #( BASE t ( n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 3}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND tz( WHEN x = 0 THEN VALUE t0( ( n = lines( t ) ) ( n = lines( t ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 3} {[  ] [  ] 3}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND tz( LET h = lines( t ) IN WHEN h = 3 THEN VALUE #( ( n = h ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 3}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = COND tz( WHEN x = 0 THEN t ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 <f>=unassigned sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) INDEX 2. t = COND tz( WHEN x = 0 THEN VALUE #( BASE t ( n = 9 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 9}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 <f>=unassigned sy-subrc=0 sy-tabix=2
+t = COND #( WHEN x = 0 THEN w ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND t0( WHEN x = 0 THEN w ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE #( ( a = 'b' ) ( a = 'a' ) ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [  ] 0} {[b ] [  ] 0}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN VALUE #( ( a = 'b' ) ( a = 'b' ) ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ITAB_DUPLICATE_KEY,t=<{[b ] [  ] 0}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0
+t = VALUE #( LET h = w IN ( LINES OF h ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 0 THEN t ELSE w ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 u=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 1 THEN t ELSE w ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 u=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+x = lines( COND #( WHEN x = 0 THEN t ELSE w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=3 sy-subrc=99 sy-tabix=99
+x = lines( COND t0( WHEN x = 1 THEN t ELSE w ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=2 sy-subrc=99 sy-tabix=99
+LOOP AT COND #( WHEN x = 0 THEN t ) INTO DATA(u). x = x + u-n. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=7 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT COND t0( WHEN x = 0 THEN t ) INTO DATA(u). x = x + u-n. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=7 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT COND t0( WHEN x = 0 THEN t ) ASSIGNING FIELD-SYMBOL(<f>). <f>-n = 5. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 <f>={[c ] [z ] 5} sy-subrc=0 sy-tabix=99
+APPEND LINES OF COND #( WHEN x = 0 THEN t ELSE w ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=6
+APPEND LINES OF COND t0( WHEN x = 1 THEN t ELSE w ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=5
+APPEND COND #( WHEN x = 0 THEN w[ 1 ] ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [q ] 8}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=4
+APPEND COND r( WHEN x = 0 THEN w[ 1 ] ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [q ] 8}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=4
+APPEND COND #( WHEN x = 1 THEN w[ 1 ] ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 0}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=4
+INSERT COND #( WHEN x = 0 THEN VALUE #( a = 'q' ) ) INTO TABLE t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[q ] [  ] 0}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=0 sy-tabix=99
+INSERT COND #( WHEN x = 0 THEN VALUE #( a = 'q' ) ) INTO t INDEX 2.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[q ] [  ] 0} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=0 sy-tabix=99
+MODIFY t FROM COND #( WHEN x = 0 THEN w[ 1 ] ) INDEX 2.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [q ] 8} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=0 sy-tabix=99
+DELETE t INDEX COND #( WHEN x = 0 THEN 2 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=0 sy-tabix=99
+DELETE t INDEX COND i( WHEN x = 0 THEN 2 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=0 sy-tabix=99
+READ TABLE t INTO DATA(u) INDEX COND #( WHEN x = 0 THEN 2 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 u={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t INTO DATA(u) WITH KEY a = COND #( WHEN x = 0 THEN 'bcd' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 u={[  ] [  ] 0} sy-subrc=4 sy-tabix=0
+READ TABLE t INTO DATA(u) WITH KEY n = COND #( WHEN x = 1 THEN 1 ELSE 4 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=3
+LOOP AT t INTO DATA(u) WHERE n > COND i( WHEN x = 0 THEN 1 ). x = x + u-n. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	trace=<2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=6 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO DATA(u) WHERE n > COND #( WHEN x = 0 THEN 1 ). x = x + u-n. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	trace=<2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=6 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+DELETE t WHERE a = COND #( WHEN x = 0 THEN 'b' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=0 sy-tabix=99
+x = t[ COND #( WHEN x = 0 THEN 2 ) ]-n.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=2 sy-subrc=99 sy-tabix=99
+x = t[ a = COND #( WHEN x = 0 THEN 'cde' ) ]-n.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0
+x = COND #( WHEN line_exists( t[ a = 'b' ] ) THEN t[ a = 'b' ]-n ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=2 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN line_exists( t[ a = 'q' ] ) THEN t[ a = 'q' ]-n ELSE -1 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=-1 sy-subrc=99 sy-tabix=99
+x = 7. x = COND #( WHEN 1 = 1 THEN t[ 9 ]-n ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=7
+x = COND #( WHEN t IS NOT INITIAL THEN lines( t ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=3 sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 0 THEN t[ 2 ] ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 u={[b ] [y ] 2} sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( WHEN x = 1 THEN t[ 2 ]-a ELSE 'xyz' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 u=[xy] sy-subrc=99 sy-tabix=99
+t[ 2 ] = COND #( WHEN x = 0 THEN w[ 1 ] ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [q ] 8} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t[ 2 ]-n = COND #( WHEN x = 1 THEN 4 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 0} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t[ 9 ]-n = COND #( WHEN x = 0 THEN 1 / 0 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0
+t[ 2 ] = COND #( WHEN x = 0 THEN VALUE #( a = t[ 2 ]-b b = t[ 2 ]-a ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[  ] [  ] 0} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( COND #( WHEN x = 0 THEN w[ 1 ] ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( COND r( WHEN x = 1 THEN w[ 1 ] ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 0}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( a = COND #( WHEN x = 0 THEN 'xyz' ) n = COND #( WHEN x = 1 THEN 3 ELSE 4 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[xy] [  ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF COND #( WHEN x = 0 THEN w ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LINES OF COND t0( WHEN x = 0 THEN w ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE COND #( WHEN x = 0 THEN w ) ( n = 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16} {[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+x = SWITCH #( lines( t ) WHEN 3 THEN 1 ELSE 2 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=1 sy-subrc=99 sy-tabix=99
+x = SWITCH #( t[ 2 ]-a WHEN 'b' THEN 1 ELSE 2 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=1 sy-subrc=99 sy-tabix=99
+x = SWITCH #( t WHEN 1 THEN 1 ELSE 2 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+t = COND #( WHEN x = 0 THEN t ELSE w ). x = COND #( WHEN t = w THEN 1 WHEN t <> w THEN 2 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=2 sy-subrc=99 sy-tabix=99
+LOOP AT t INTO DATA(u). x = x + COND #( WHEN u-n > 1 THEN u-n ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=6 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t INTO DATA(u). x = x + COND i( WHEN u-n > 1 THEN u-n ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=6 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+t = VALUE #( LET h = lines( t ) IN ( n = h ) ( n = lines( t ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 3} {[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = t IN ( LINES OF h FROM 2 ) ( h[ 1 ] ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [y ] 2} {[c ] [z ] 4} {[a ] [x ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = t IN BASE h ( n = 1 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = lines( t ) IN BASE t ( n = h ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 3}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = 'x' IN a = h ( n = 1 ) ( n = 2 ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[x ] [  ] 1} {[x ] [  ] 2}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( a = 'x' LET h = 5 IN ( n = h ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+t = VALUE #( ( LET h = 5 IN n = h ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+t = VALUE #( ( VALUE #( LET h = 5 IN n = h ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 5}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( ( LET h = w[ 1 ] IN h ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+t = VALUE #( LET h = w[ 9 ] IN ( h ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}>
+t = VALUE #( LET h = 1 IN ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+t = VALUE t0( LET h = t IN ( h[ 2 ] ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [y ] 2}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE tz( LET h = t IN ( h[ 2 ] ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [y ] 2}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = VALUE t0( ( n = 1 ) ) IN ( LINES OF h ) ( LINES OF h ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[  ] [  ] 1} {[  ] [  ] 1}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+x = COND #( LET <h> = t[ 2 ] IN WHEN x = 0 THEN <h>-n ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=2 sy-subrc=99 sy-tabix=99
+x = COND #( LET <h> = t[ 2 ]-n IN WHEN x = 0 THEN <h> ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=2 sy-subrc=99 sy-tabix=99
+x = 7. x = COND #( LET <h> = t[ 9 ] IN WHEN 1 = 1 THEN 3 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=7
+x = 7. x = COND #( LET <h> = t[ 9 ] IN WHEN <h> IS ASSIGNED THEN 3 ELSE 4 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=7
+x = 7. x = COND #( LET <h> = t[ 9 ] IN WHEN 1 = 1 THEN <h>-n ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=7
+x = COND #( LET <h> = t[ 2 ] IN WHEN x = 0 THEN <h>-n ). x = <h>-n.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+x = COND #( LET <h> = t IN WHEN x = 0 THEN lines( <h> ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+x = COND #( LET <h> = t[ 2 ] <g> = t[ 3 ] h = <h>-n IN WHEN x = 0 THEN h + <g>-n ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=6 sy-subrc=99 sy-tabix=99
+t = VALUE #( LET <h> = t[ 2 ] IN ( <h> ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	DUMP:GETWA_NOT_ASSIGNED
+t = VALUE #( LET <h> = t[ 2 ] IN BASE t ( <h> ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [y ] 2}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE #( LET <h> = w[ 2 ] IN ( <h> ) ( a = <h>-b ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[d ] [p ] 16} {[p ] [  ] 0}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+t = VALUE tz( LET <h> = t[ 2 ] IN ( <h> ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [y ] 2}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> sy-subrc=99 sy-tabix=99
+x = COND i( LET <h> = t[ 2 ] IN WHEN x = 0 THEN <h>-n ) + COND i( LET <h> = t[ 3 ] IN WHEN x = 0 THEN <h>-n ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=6 sy-subrc=99 sy-tabix=99
+x = COND i( LET <h> = t[ 2 ] IN WHEN x = 0 THEN <h>-n ). x = COND i( LET <h> = t[ 2 ]-n IN WHEN x = 0 THEN <h> ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+x = COND #( LET <h> = t[ 2 ] IN WHEN x = 0 THEN <h>-n ). x = COND #( LET <h> = t[ 9 ] IN WHEN <h> IS ASSIGNED THEN <h>-n ELSE 8 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=2
+FIELD-SYMBOLS <h> TYPE r. x = COND #( LET <h> = t[ 2 ] IN WHEN x = 0 THEN <h>-n ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+LOOP AT t INTO DATA(u). x = COND #( LET h = u-n * 2 IN WHEN h > 2 THEN x + h ELSE x ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=12 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+x = CONV #( LET <h> = t[ 2 ] IN <h>-n + 1 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=3 sy-subrc=99 sy-tabix=99
+GET REFERENCE OF t INTO DATA(d). x = COND #( LET <h> = d->* IN WHEN x = 0 THEN lines( <h> ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	SYNTAX
+GET REFERENCE OF t INTO DATA(d). x = COND #( LET <h> = d->*[ 2 ] IN WHEN x = 0 THEN <h>-n ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=2 d=-><{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = t[ 2 ] IN WHEN x = 0 THEN h ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 u={[b ] [y ] 2} sy-subrc=99 sy-tabix=99
+DATA(u) = COND #( LET h = t[ 2 ] IN WHEN x = 0 THEN h-a ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	t0	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 u=[b ] sy-subrc=99 sy-tabix=99
+t = VALUE #( BASE t l = COND #( WHEN x = 0 THEN VALUE #( ( lines( t-l ) ) ( lines( t-l ) ) ) ) ).	rt	{[k1] <3 1 2> 5}			t={[k1] <0 1> 5} x=0 sy-subrc=99 sy-tabix=99
+t-l = COND #( WHEN x = 0 THEN VALUE #( ( lines( t-l ) ) ( lines( t-l ) ) ) ).	rt	{[k1] <3 1 2> 5}			t={[k1] <0 1> 5} x=0 sy-subrc=99 sy-tabix=99
+t-l = VALUE #( LET h = lines( t-l ) IN ( h ) ( h ) ).	rt	{[k1] <3 1 2> 5}			t={[k1] <3 3> 5} sy-subrc=99 sy-tabix=99
+t = VALUE #( LET h = t IN BASE h l = VALUE #( ( h-v ) ) ).	rt	{[k1] <3 1 2> 5}			t={[k1] <5> 5} sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 1 THEN VALUE #( ) ELSE VALUE #( l = VALUE #( ( 1 ) ) ) ).	rt	{[k1] <3 1 2> 5}			t={[  ] <1> 0} x=0 sy-subrc=99 sy-tabix=99
+x = 3. t = COND #( WHEN x = 3 THEN VALUE #( q = REF #( x ) ) ).	rrf	{[k ] initial}			t={[  ] ->3} x=3 sy-subrc=99 sy-tabix=99
+x = 3. t = VALUE #( q = COND #( WHEN x = 3 THEN REF #( x ) ) ).	rrf	{[k ] initial}			t={[  ] ->3} x=3 sy-subrc=99 sy-tabix=99
+x = 3. t = VALUE #( LET h = 4 IN q = REF #( h ) ).	rrf	{[k ] initial}			t={[  ] ->4} x=3 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 0 THEN w ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	ha	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[b ] [q ] 8} {[d ] [p ] 16}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 1 THEN w ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	ha	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+t = COND #( WHEN x = 1 THEN w ELSE t ).	ha	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	ha	<{[b ] [q ] 8} {[d ] [p ] 16}>	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w=<{[b ] [q ] 8} {[d ] [p ] 16}> x=0 sy-subrc=99 sy-tabix=99
+x = COND #( LET h = 'ab' IN WHEN x = 0 THEN 0 ). DATA(u) = COND #( LET h = 'wxyz' IN WHEN x = 0 THEN h ). u = 'defghi'.					x=0 u=[de] sy-subrc=99 sy-tabix=99
+x = COND #( LET h = 'wxyz' IN WHEN x = 0 THEN 0 ). DATA(u) = COND #( LET h = 'ab' IN WHEN x = 0 THEN h ). u = 'defghi'.					x=0 u=[defg] sy-subrc=99 sy-tabix=99
+x = COND #( LET h = 'ab' IN WHEN x = 0 THEN 0 ). DATA(u) = COND #( LET h = 'wxyz' IN WHEN x = 0 THEN |[{ h }]| ).					x=0 u=[[wx]] sy-subrc=99 sy-tabix=99
+x = COND #( LET h = `ab` IN WHEN x = 0 THEN 0 ). DATA(u) = COND #( LET h = 'wxyz' IN WHEN x = 0 THEN h ).					SYNTAX
+x = COND #( LET h = 5 IN WHEN x = 0 THEN 0 ). DATA(u) = COND #( LET h = 3000000000 IN WHEN x = 0 THEN h ).					SYNTAX
+x = COND #( WHEN x = 1 THEN LET h = 'ab' IN 1 ELSE LET h = 'wxyz' IN strlen( h ) ).					x=2 sy-subrc=99 sy-tabix=99
+DATA d TYPE REF TO i. DO 2 TIMES. d = COND #( LET h = sy-index IN WHEN d IS NOT BOUND THEN REF #( h ) ELSE d ). ENDDO.					d=->2 sy-subrc=99 sy-tabix=99
+x = COND #( LET h = CONV d( 0 ) IN WHEN x = 0 THEN 0 ). DATA(u) = COND #( LET h = CONV t( 0 ) IN WHEN x = 0 THEN h ).					SYNTAX
+x = COND #( LET h = 'a' IN WHEN x = 0 THEN 3 ). FINAL(h) = 5.					SYNTAX
+DATA(u) = COND i( LET h = 5 IN WHEN x = 0 THEN h ). u = u + COND i( LET h = 7 g = h IN WHEN g = 7 THEN h + g ).					x=0 u=19 sy-subrc=99 sy-tabix=99
+x = COND #( LET H = 5 IN WHEN x = 0 THEN h ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( 7 / 2 WHEN 4 THEN 5 WHEN '3.5' THEN 6 ELSE 7 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( 7 / 2 WHEN '4' THEN 5 WHEN '3.5' THEN 6 ELSE 7 ).					x=5 sy-subrc=99 sy-tabix=99
+CASE 7 / 2. WHEN 4. x = 5. WHEN '3.5'. x = 6. WHEN OTHERS. x = 7. ENDCASE.					x=5 sy-subrc=99 sy-tabix=99
+CASE 7 / 2. WHEN '3.5'. x = 5. WHEN 4. x = 6. WHEN OTHERS. x = 7. ENDCASE.					x=5 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 7 / 2 = 4 THEN 5 WHEN 7 / 2 = '3.5' THEN 6 ELSE 7 ).					SYNTAX
+x = SWITCH #( 1 / 3 WHEN 0 THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN 1 THEN 5 WHEN 2 OR 0 THEN 6 ).					x=6 sy-subrc=99 sy-tabix=99
+x = SWITCH #( x WHEN 1 OR 'a' THEN 5 ELSE 6 ).					DUMP:CONVT_NO_NUMBER
+x = SWITCH #( x WHEN 0 OR 'a' THEN 5 ELSE 6 ).					x=5 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 'a' THEN 5 ELSE 6 ).					DUMP:CONVT_NO_NUMBER
+IF x = 'a'. x = 5. ENDIF.					DUMP:CONVT_NO_NUMBER
+x = SWITCH #( x WHEN 0 OR THEN 5 ).					SYNTAX
+x = SWITCH #( x WHEN 0 AND 1 THEN 5 ).					SYNTAX
+x = COND #( WHEN x = 0 THEN '1.5' ) + COND #( WHEN x = 0 THEN '1.5' ).	r	{[ab] [cd] 7}			t={[ab] [cd] 7} x=3 sy-subrc=99 sy-tabix=99
+x = 9. x /= COND #( WHEN x = 9 THEN '1.5' ).	r	{[ab] [cd] 7}			t={[ab] [cd] 7} x=5 sy-subrc=99 sy-tabix=99
+x = 9. x = x / COND #( WHEN x = 9 THEN '1.5' ).	r	{[ab] [cd] 7}			t={[ab] [cd] 7} x=6 sy-subrc=99 sy-tabix=99
+x = 1. IF x = COND #( WHEN x = 1 THEN '1.4' ). x = 5. ENDIF.	r	{[ab] [cd] 7}			t={[ab] [cd] 7} x=5 sy-subrc=99 sy-tabix=99
+x = t-n + COND #( WHEN x = 0 THEN t-a ELSE 5 ).	r	{[ab] [cd] 7}			EXC:CX_SY_CONVERSION_NO_NUMBER,t={[ab] [cd] 7} x=0
+t-n = COND i( WHEN x = 0 THEN 'abc' ).	r	{[ab] [cd] 7}			EXC:CX_SY_CONVERSION_NO_NUMBER,t={[ab] [cd] 7} x=0
+t-n = COND #( WHEN x = 0 THEN 'abc' ).	r	{[ab] [cd] 7}			EXC:CX_SY_CONVERSION_NO_NUMBER,t={[ab] [cd] 0} x=0
+t-n = CONV i( 'abc' ).	r	{[ab] [cd] 7}			EXC:CX_SY_CONVERSION_NO_NUMBER,t={[ab] [cd] 7}
+x = 5. x = COND i( WHEN x = 5 THEN x + 1 / 0 ).	r	{[ab] [cd] 7}			EXC:CX_SY_ZERODIVIDE,t={[ab] [cd] 7} x=5
+READ TABLE t INTO DATA(u) WITH KEY n = COND #( WHEN x = 0 THEN '4.4' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=3
+LOOP AT t INTO DATA(u) WHERE n = COND #( WHEN x = 0 THEN '4.4' ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 u={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+DATA(u) = t[ n = COND #( WHEN x = 0 THEN '4.4' ) ].	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 u={[c ] [z ] 4} sy-subrc=99 sy-tabix=99
+READ TABLE t INTO DATA(u) INDEX COND #( WHEN x = 0 THEN '2.2' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 u={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+DATA(u) = t[ COND #( WHEN x = 0 THEN '2.2' ) ].	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 u={[b ] [y ] 2} sy-subrc=99 sy-tabix=99
+DELETE t WHERE n = COND #( WHEN x = 0 THEN '4.4' ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2}> w={[xy] [zz] 9} x=0 sy-subrc=0 sy-tabix=99
+t[ 9 ]-n = COND #( WHEN 1 / x = 1 THEN 1 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0
+t[ 9 ] = VALUE #( LET h = 1 / 0 IN n = h ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9}
+t[ 9 ]-n = COND i( WHEN 1 / x = 1 THEN 1 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0
+t[ 9 ] = COND rz( WHEN 1 / x = 1 THEN w ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ITAB_LINE_NOT_FOUND,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0
+LOOP AT t INTO w. t = COND #( WHEN x = 0 THEN VALUE #( ( a = 'x' ) ( a = 'y' ) ) ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[y ] [  ] 0}> t=<{[x ] [  ] 0} {[y ] [  ] 0}> w={[y ] [  ] 0} x=0 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w. t = COND #( WHEN x = 0 THEN t ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[c ] [z ] 4} x=0 sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). t = COND #( WHEN x = 0 THEN t ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 <f>={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). t = COND #( WHEN x = 0 THEN VALUE #( BASE t ( n = 9 ) ) ). x = 1. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t ASSIGNING FIELD-SYMBOL(<f>). t = COND #( WHEN x = 0 THEN VALUE #( ( n = 9 ) ) ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:TABLE_FREE_IN_LOOP
+LOOP AT t INTO w WHERE n > COND i( WHEN x = 0 THEN 1 ELSE 9 ). x = x + 1. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[c ] [z ] 4} x=2 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE n > COND i( LET h = 1 IN WHEN x = 0 THEN h ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[c ] [z ] 4} x=0 sy-subrc=0 sy-tabix=99
+LOOP AT t INTO w WHERE n > COND i( WHEN a = 'b' THEN 1 ). ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	SYNTAX
+LOOP AT VALUE t0( LET h = t IN ( h[ 2 ] ) ) INTO w. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[b ] [y ] 2}> t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[b ] [y ] 2} sy-subrc=0 sy-tabix=99
+READ TABLE t INTO w WITH KEY a = COND #( LET h = 'b' IN WHEN x = 0 THEN h ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[b ] [y ] 2} x=0 sy-subrc=0 sy-tabix=2
+APPEND VALUE #( LET h = lines( t ) IN n = h ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[  ] [  ] 3}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=4
+APPEND VALUE #( LET <h> = t[ 2 ] IN a = <h>-b n = <h>-n ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[y ] [  ] 2}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=4
+INSERT COND #( LET h = t[ 3 ] IN WHEN x = 0 THEN h ) INTO t INDEX 1.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[c ] [z ] 4} {[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 sy-subrc=0 sy-tabix=99
+WHILE COND i( LET h = x IN WHEN h < 3 THEN 1 ) = 1. x = x + 1. ENDWHILE.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=3 sy-subrc=99 sy-tabix=99
+IF x = 1. x = 4. ELSEIF COND i( LET h = x IN WHEN h = 0 THEN 1 ) = 1. x = 5. ENDIF.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=5 sy-subrc=99 sy-tabix=99
+x = lines( VALUE t0( LET h = t IN ( LINES OF h ) ( h[ 1 ] ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=4 sy-subrc=99 sy-tabix=99
+APPEND LINES OF VALUE t0( LET h = t IN ( h[ 2 ] ) ) TO t.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4} {[b ] [y ] 2}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=4
+x = COND #( WHEN x = 0 THEN REDUCE i( INIT s = 0 FOR l IN t NEXT s = s + l-n ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=7 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN t[ 2 ] = VALUE r( a = 'b' b = 'y' n = 2 ) THEN 3 ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=3 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN x = 0 THEN lines( VALUE t0( ( w ) ( w ) ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=2 sy-subrc=99 sy-tabix=99
+LOOP AT COND #( WHEN x = 0 THEN t ) ASSIGNING FIELD-SYMBOL(<f>). DELETE t INDEX 1. x = 1. ENDLOOP.	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	trace=<1:{[a ] [x ] 1} 2:{[b ] [y ] 2} 3:{[c ] [z ] 4}> t=<> w={[xy] [zz] 9} x=1 <f>={[c ] [z ] 4} sy-subrc=0 sy-tabix=99
+t = VALUE #( LET <h> = t[ 2 ] IN BASE VALUE #( ( a = 'x' ) ) ( <h> ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:GETWA_NOT_ASSIGNED
+t = COND #( LET <h> = t[ 2 ] IN WHEN x = 0 THEN VALUE #( ( <h> ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:GETWA_NOT_ASSIGNED
+t = COND #( LET <h> = t[ 2 ] IN WHEN <h>-n = 2 THEN VALUE #( ( n = 5 ) ) ).	t0	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[  ] [  ] 5}> w={[xy] [zz] 9} sy-subrc=99 sy-tabix=99
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = COND #( WHEN 1 / x = 1 THEN w ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 <f>={[b ] [y ] 2}
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = COND #( WHEN x = 0 THEN VALUE #( BASE <f> n = 9 ) ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 9} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 <f>={[b ] [y ] 9} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = COND #( WHEN x = 0 THEN <f> ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 <f>={[b ] [y ] 2} sy-subrc=0 sy-tabix=2
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = COND rz( WHEN 1 / x = 1 THEN w ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 <f>={[b ] [y ] 2}
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f>-n = COND #( WHEN x = 0 THEN 9 ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	t=<{[a ] [x ] 1} {[b ] [y ] 9} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0 <f>={[b ] [y ] 9} sy-subrc=0 sy-tabix=2
+t[ 2 ]-a = COND #( WHEN 1 / x = 1 THEN 'q' ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} x=0
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = VALUE #( LET h = 1 / 0 IN a = 'b' ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	EXC:CX_SY_ZERODIVIDE,t=<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}> w={[xy] [zz] 9} <f>={[b ] [y ] 2}
+IF 'ab' = COND #( WHEN x = 1 THEN 'a' ELSE 'ab' ). x = 5. ENDIF.					x=0 sy-subrc=99 sy-tabix=99
+IF COND #( WHEN x = 1 THEN 'a' ELSE 'ab' ) = 'ab'. x = 5. ENDIF.					x=0 sy-subrc=99 sy-tabix=99
+IF 'abc' = COND #( WHEN x = 0 THEN 'abcd' ). x = 5. ENDIF.					x=0 sy-subrc=99 sy-tabix=99
+IF COND #( WHEN x = 0 THEN 'abcd' ) = 'abc'. x = 5. ENDIF.					x=0 sy-subrc=99 sy-tabix=99
+IF x = COND #( WHEN x = 0 THEN 3000000000 ). x = 5. ENDIF.					x=0 sy-subrc=99 sy-tabix=99
+IF x + 1 = COND #( WHEN x = 0 THEN 3000000000 ). x = 5. ENDIF.					x=0 sy-subrc=99 sy-tabix=99
+IF COND #( WHEN x = 0 THEN 'abcd' ) = COND #( WHEN x = 0 THEN 'abc' ). x = 5. ENDIF.					x=0 sy-subrc=99 sy-tabix=99
+IF x BETWEEN COND #( WHEN x = 0 THEN 0 ) AND COND #( WHEN x = 0 THEN 3000000000 ). x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+IF `ab` = COND #( WHEN x = 1 THEN 'a' ELSE 'ab' ). x = 5. ENDIF.					x=0 sy-subrc=99 sy-tabix=99
+IF 'ab' CS COND #( WHEN x = 1 THEN 'a' ELSE 'bc' ). x = 5. ENDIF.					x=5 sy-subrc=99 sy-tabix=99
+x = COND #( WHEN 'ab' = COND #( WHEN x = 1 THEN 'a' ELSE 'ab' ) THEN 5 ELSE 6 ).					x=6 sy-subrc=99 sy-tabix=99
+IF COND #( WHEN x = 0 THEN x + 1 ) = 1. x = 5. ENDIF.					SYNTAX
+x = SWITCH #( COND #( WHEN x = 1 THEN 'a' ELSE 'ab' ) WHEN 'ab' THEN 5 ELSE 6 ).					x=6 sy-subrc=99 sy-tabix=99
+t = COND #( LET h = t IN WHEN x = 0 THEN h ). t = COND #( LET h = VALUE rz( a = 'q' ) IN WHEN x = 0 THEN h ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	t={[q ] [  ] 0} w={[xy] [zz] 9} x=0 sy-subrc=99 sy-tabix=99
+t = COND #( LET h = t IN WHEN x = 0 THEN h ). x = COND #( LET h = t-s IN WHEN x = 0 THEN 4 ).	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+IF t = COND #( WHEN x = 0 THEN VALUE #( a = 'x' ) ). x = 5. ENDIF.	r	{[ab] [cd] 7}	r	{[xy] [zz] 9}	SYNTAX
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = COND #( WHEN x = 0 THEN w ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+READ TABLE t ASSIGNING FIELD-SYMBOL(<f>) WITH KEY a = 'b'. <f> = COND #( WHEN x = 1 THEN w ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ 2 ]-a = COND #( WHEN x = 1 THEN 'q' ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA
+t[ 2 ]-a = COND #( WHEN x = 0 THEN 'b' ).	su	<{[a ] [x ] 1} {[b ] [y ] 2} {[c ] [z ] 4}>	r	{[xy] [zz] 9}	DUMP:MOVE_TO_LIT_NOTALLOWED_NODATA

@@ -1,27 +1,33 @@
 # Constructor expressions
 
-`VALUE` for structures and internal tables, and the initial value of any type. Specified with step 9 of milestone 2
-([compiler_roadmap.md](../compiler_roadmap.md), [milestone2_plan.md](../milestone2_plan.md)), from the keyword
+`VALUE` for structures and internal tables, and the initial value of any type; `COND` and `SWITCH`; `LET`. Specified with
+step 9 of milestone 2 ([compiler_roadmap.md](../compiler_roadmap.md), [milestone2_plan.md](../milestone2_plan.md)), from the keyword
 documentation (`abenconstructor_expression_value`, `abenvalue_constructor_params_init`,
-`abenvalue_constructor_params_struc`, `abenvalue_constructor_params_itab`, `abenvalue_constructor_params_lspc`).
+`abenvalue_constructor_params_struc`, `abenvalue_constructor_params_itab`, `abenvalue_constructor_params_lspc`,
+`abenconditional_expression_cond`, `abenconditional_expression_switch`, `abenconditional_expression_result`,
+`abaplet`).
 `VALUE` with one table expression in the parentheses, also with `OPTIONAL` or `DEFAULT`, is in
 [table_expressions.md](table_expressions.md).
 
-Not here yet, parts of step 9 of their own: `LET`, `FOR`, `REDUCE`, `FILTER`, `COND` and `SWITCH` with structures and
-tables, and `CORRESPONDING`.
+Not here yet, parts of step 9 of their own: `FOR`, `REDUCE`, `FILTER` and `CORRESPONDING`.
 
 ## Test cases
 
 | File | Cells | Covers |
 |---|---|---|
 | [`value_constructor.tsv`](../../runtime/go/abap/testdata/value_constructor.tsv) | 732 | initial values of every kind of type; structures with components of every elementary type, nested ones, tables and references; `BASE` with structures, texts, numbers, table expressions and tables of other types; rows of standard, sorted and hashed tables and of tables with secondary keys, given by components, as data objects and as expressions; the short form; `LINES OF` with `FROM`, `TO`, `STEP` and `USING KEY`; duplicates of unique keys; a right side that reads the target; exceptions in the middle; targets that are variables, components, rows, field symbols and dereferences, also in a loop over the table; `VALUE` as an operand of the statements on tables, of comparisons and of functions; the syntax errors |
+| [`cond_switch.tsv`](../../runtime/go/abap/testdata/cond_switch.tsv) | 737 | `COND` and `SWITCH` with elementary types, structures, tables and references; the type of `#` in every operand position; the order of evaluation; which target is written and what it holds after an exception; constants of `SWITCH`; nested ones, and in and around `VALUE`; as operands of statements, conditions, functions and string templates; rows with protected keys, loops over the target; `LET` in `COND`, `SWITCH`, `VALUE`, `CONV` and `EXACT`, its types, scope and field symbols; `THROW`; the syntax errors |
 
-The cells run on the generic path (`runtime/go/abap/value_constructor.go`): 133 are syntax errors, and the other 599 pass.
+The cells of `value_constructor.tsv` run on the generic path (`runtime/go/abap/value_constructor.go`): 133 are syntax errors, and the other 599 pass.
 End to end 597 run, all passing. Not run besides the syntax errors: an ambiguous statement, which abap2go refuses
 ([abaplint_ambiguous_parsing.md](../abaplint_ambiguous_parsing.md)), and `t = w = VALUE #( x = … )`, where abaplint
 gives `#` the type of `t` ([arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149)).
 
-The compiled form is made of the statements the compiler has already: a value built in its target is a `CLEAR` or a
+The cells of `cond_switch.tsv` run on the generic path (`runtime/go/abap/cond_switch_test.go`): 145 are syntax errors, 589
+pass, and 3 are not run, with `NEW`, `REDUCE` and `CORRESPONDING` in or around them. The compiler does not compile `COND`,
+`SWITCH` and `LET` yet.
+
+The compiled form of `VALUE` is made of the statements the compiler has already: a value built in its target is a `CLEAR` or a
 move of the start value and an assignment per component or an insertion per row; one built aside is the same on a
 variable of its own, which is then moved. Only the rows of a table have an `INSERT` of their own that raises for a duplicate
 (`runtime/go/abap/typed_construct.go`).
@@ -179,3 +185,113 @@ t = VALUE #( a = 'x' ( n = 1 ) ( n = 2 ) a = 'y' ( n = 3 ) ).   " x 1, x 2, y 3
   rows are inserted into the table the loop runs over, and both kinds of loop go on.
 - A table given by `VALUE` as the operand of a statement exists only for that statement. Behind `LOOP AT VALUE t0( … )
   ASSIGNING <f>`, `<f>` is unassigned.
+
+## COND and SWITCH
+
+```abap
+COND  type( [LET … IN] WHEN log_exp THEN [LET … IN] result [WHEN …] [ELSE [LET … IN] result] )
+SWITCH type( [LET … IN] operand WHEN const [OR const …] THEN [LET … IN] result [WHEN …] [ELSE [LET … IN] result] )
+```
+
+- The conditions are evaluated **in the order written, up to the first that is true**. Only the result behind it is
+  evaluated. If none is true, the result is the one behind `ELSE`, and without `ELSE` the initial value of the type.
+- At least one `WHEN`, and one `ELSE` at most, as the last. `SWITCH` has no `WHEN OTHERS`.
+- A condition is any logical expression. It leaves `sy-subrc` and `sy-tabix` as they are; a string operator such as `CS` sets
+  `sy-fdpos`, which the result may read.
+- The result is an operand of a general expression position: a data object, a literal, a calculation, a text
+  expression, a function, a constructor expression, another `COND`.
+- Nothing follows the parenthesis (`COND r( … )-n` is a syntax error). `COND` is no operand of `MOVE … TO` and
+  `CONCATENATE`.
+
+**SWITCH** treats its operand as `CASE` does: it is evaluated once and compared with one constant after the other, by the rules of
+[comparison.md](comparison.md). A calculation is calculated with the type of its own operands: `SWITCH #( 7 / 2 WHEN 4 … )`
+takes this `WHEN`. The constants are literals, `-1`, constants and their components. A variable, a field declared with
+`FINAL`, a system field, a helper field, a subfield or an expression is a syntax error. The same constant may occur
+twice; the first one counts.
+
+An operand that is compared with a number and holds none ends the program with `CONVT_NO_NUMBER`, as in `IF` and
+`CASE`, but only if the comparison is reached.
+
+### The type
+
+`COND type( … )` has the type named; a generic one (`c`, `p`, `n`, `x`, `any`) is a syntax error. `#` stands for:
+
+| Position | Type |
+|---|---|
+| the right side of `=`, a component or a row in a `VALUE`, a result of another `COND #( … )` | the type of the target |
+| behind `x /=` | the type of the target |
+| a component behind `WITH KEY`, in `WHERE` and in a table expression | the type of the component |
+| a line number (`INDEX`, `t[ … ]`), the value of `WIDTH`, a function argument of a fixed type | the type of the position |
+| the work area of `APPEND`, `INSERT`, `MODIFY` | the row type |
+| any other: `DATA(u)`, an operand of a calculation, of `&&`, of a comparison, of `SWITCH` and `CASE`, of a string template, `strlen( )`, `lines( )`, `LOOP AT`, `APPEND LINES OF` | the type of the **first** result |
+
+- With the type of the first result, every other result is converted to it, and is cut if it is longer: `DATA(u) = COND #( WHEN a THEN
+  'ab' ELSE 'cdefg' )` gives `cd`. In a comparison the other operand does not matter: `IF 'ab' = COND #( WHEN a THEN 'a' ELSE 'ab' )`
+  compares `'ab'` with `'a'`.
+- A first result without a type of its own is a syntax error there: a calculation, `strlen( )`, `VALUE #( … )`,
+  `COND #( … )`, `REF #( … )`, `THROW`. Text expressions, string functions, bit expressions and constructor expressions with a named type have one.
+- A calculation has the type of the `COND` as its result field: `COND i( WHEN a THEN 7 / 2 ) * 2` is 8, with
+  `decfloat34` it is 7.
+
+### Where the result goes
+
+`target = COND #( … )` **is the assignment of the result chosen**: the conditions are evaluated, and then the program does what
+`target = result` does. Without a result it does `CLEAR target`. `COND type( … )` with the target's own type is the same where
+the target is a whole data object, as for `VALUE` ("Where the value is built"). So:
+
+- A `VALUE #( … )` as the result is built in the target: `t = COND #( WHEN a THEN VALUE #( a = t-b b = t-a ) )` reads initial
+  components, and after an exception in it the target keeps what was written.
+- The target itself as the result changes nothing. Its rows stay the same rows, and field symbols and loops stay on
+  them. `VALUE #( BASE t … )` keeps the rows too.
+- A result that does not convert leaves in the target what the move leaves: `x = COND #( WHEN a THEN 'abc' )` raises
+  `CX_SY_CONVERSION_NO_NUMBER` with 0 in `x`.
+- An exception in a condition, in `LET` or in the calculation of the result leaves the target as it was.
+- **A row of a sorted or hashed table**: the conditions are evaluated first; then a write of the whole row or of a key
+  component ends the program with `MOVE_TO_LIT_NOTALLOWED_NODATA`, also one that only clears it. `<f> = COND #( WHEN a THEN <f> )` writes nothing.
+- A target `t[ … ]` whose row does not exist raises `CX_SY_ITAB_LINE_NOT_FOUND` before anything is evaluated.
+
+With any other type, and with a named type on a component (`t-n = COND i( … )`), the result is converted to the type of the
+`COND` first and then moved. After an exception the target is as it was: `t-n = COND i( WHEN a THEN 'abc' )` keeps `t-n`. The
+value takes both conversions, so a `p` with two decimals gets 2.00 from `COND i( WHEN a THEN '2.345' )`.
+
+The same holds for a component in a `VALUE`, for a `COND` behind `BASE` and for a `COND` as the result of another.
+
+As the operand of any other statement the result is a value of its own: `LOOP AT COND #( WHEN a THEN t )` runs over a copy
+of `t`, and behind the loop its field symbol still points at the last row of the copy. An operand of `WHERE` is evaluated once, before the
+first row; one in the condition of `WHILE` for every pass.
+
+### THROW
+
+`THROW cx( … )` in the place of a result raises the exception and leaves the target as it was; `THROW RESUMABLE cx( … )` does the same
+where nothing resumes it. `THROW SHORTDUMP cx( … )` ends the program with `RAISE_SHORTDUMP`. The parentheses are needed, and
+`THROW` is always the whole result. It is not part of the milestone: the compiler refuses it.
+
+## LET
+
+`LET h1 = v1 h2 = v2 … IN` declares helper fields for the rest of the expression:
+
+- **Positions**: in front of the first `WHEN` of `COND` and of the operand of `SWITCH`, behind `THEN` and `ELSE`, and as the first
+  thing in the parentheses of `VALUE` (in front of `BASE`), `CONV`, `EXACT` and `NEW`. Something must follow it, and there is only one in each
+  position. `VALUE` takes it for structures and tables only. Not in `REF`, not in a row of a `VALUE` (`( LET … )`), not in
+  a condition or a function.
+- **Type and value** are those of `DATA(h) = v`: `LET h = 7 / 2` is the `i` 4, `LET h = 'abc'` a `c` of length 3. A value
+  without a type of its own (`VALUE #( )`) is a syntax error.
+- **When**: in the order written, before the conditions and **before the target changes**. So helper fields hold old values
+  that the expression would lose, and an exception in them leaves the target as it was:
+
+  ```abap
+  t = VALUE #( LET h = t IN a = h-b b = h-a ).   " swaps a and b
+  ```
+
+  Those behind `THEN` and `ELSE` are evaluated only with their result.
+- **Scope**: the rest of the expression or of the result, the inner expressions included. A name that is already declared, in the
+  procedure or in an outer `LET`, is a syntax error, as is a declaration of it further down. Components may have the same name.
+- **One field for each name**: expressions that follow may use a helper's name again, with the same type. It is the same field
+  then. A text literal of another length and a structured
+  type with the same components count as the same type, and **the length of the first declaration stays**: behind
+  `LET h = 'ab'`, a `LET h = 'wxyz'` gives `wx`. A reference to it (`REF #( h )`) stays valid behind the expression and sees
+  the next value.
+- **Field symbols**: `LET <h> = t[ … ]` points at the row or component of a table expression; any other right side is a
+  syntax error. A row that does not exist raises `CX_SY_ITAB_LINE_NOT_FOUND`. If the target is the table of the row, `t =
+  VALUE #( LET <h> = t[ 2 ] IN ( <h> ) )`, the row is gone when it is read, and the program ends with
+  `GETWA_NOT_ASSIGNED`; with `BASE t` it is still there.

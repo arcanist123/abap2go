@@ -8,7 +8,7 @@
 
 Not here: `line_exists( itab[ … ] )` and `line_index( itab[ … ] )` of a table that is a variable
 ([table_statements.md](table_statements.md), "Table functions"; their chained form is here); `KEY` with a secondary
-key ([secondary_keys.md](secondary_keys.md)); `VALUE` with anything but one operand in the parentheses ([constructors.md](constructors.md)), and `LET` (step 9). Outside the milestone:
+key ([secondary_keys.md](secondary_keys.md)); `VALUE` with anything but one operand in the parentheses ([constructors.md](constructors.md)), and `LET` ([constructors.md](constructors.md)). Outside the milestone:
 components and keys named dynamically, generic tables and mesh paths.
 
 ## Test cases
