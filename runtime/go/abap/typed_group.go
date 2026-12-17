@@ -132,6 +132,10 @@ type Members struct {
 	rows    []int32
 }
 
+// Again is a loop over the same members from the first one on, for FOR … IN GROUP, which may run in a function that
+// does not see the groups.
+func (m *Members) Again() *Members { return &Members{rows: m.rows} }
+
 // Next moves the loop to the next member and reports whether there is one, for a loop without WHERE.
 func (m *Members) Next() bool {
 	if len(m.rows) == 0 {

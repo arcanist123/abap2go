@@ -155,6 +155,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - do: DO [value TIMES] with the list body; value 0 without TIMES (IRDo). An arithmetic expression as the
     "!   number of passes is expression instead of value, calculated as for an i result field.
     "! - while: WHILE condition with the list body (IRWhile).
+    "! - iterate: FOR ... UNTIL | WHILE condition (docs/spec/constructors.md, "With a condition"): the list body runs for each
+    "!   pass, then the list otherwise, which gives the variable its next value. By the options while, the condition checked
+    "!   in front of each pass, or until, checked behind otherwise.
     "! - check: CHECK condition; leaves is pass in a loop, block outside one (IRCheck).
     "! - assert: ASSERT condition.
     "! - exit, continue, return, retry: as IRExit, IRContinue, IRReturn and IRRetry.
@@ -236,6 +239,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   exceptions ending the program, then moves the operands of the condition that are not the row's into the
     "!   variables the condition names, or takes them. index: the number of the loop, by which the levels name it.
     "!   With the option grouping the loop only reads the rows of a group_loop, which has the table.
+    "!   With the option iteration it is a FOR (docs/spec/constructors.md, "FOR"), as are group_loop and members with it: no
+    "!   system field changes, the exceptions of otherwise can be caught, TO is evaluated once too, and the argument of kind
+    "!   number is the variable of INDEX INTO.
     "! - group_loop: the loop over the groups of the grouping at row index of the groupings, with the list body; the list
     "!   otherwise reads the rows (ty_grouping).
     "! - group_add: gives the current row of the loop around it, with the key evaluated, to the grouping index.
@@ -458,7 +464,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! order: ascending, descending or "". members: not set for WITHOUT MEMBERS. target: that of the group, 0 where the
     "! target of the rows takes the first member; with assigning a field symbol or a reference to the key, otherwise a
     "! variable that the list moves moves key into, its exceptions ending the program. start, leave: the lists that
-    "! make the target of the rows initial before the first pass, and that of the group behind the loop, also by an EXIT.
+    "! make the target of the rows initial before the first pass, and that of the group behind the loop, also by an EXIT;
+    "! leave is 0 for FOR GROUPS. shared: a FOR runs over the members, maybe in a function in front of the loop, so that the
+    "! table and the members of the current group are variables of the procedure, declared by a data with the option group.
     TYPES BEGIN OF ty_grouping.
       TYPES table TYPE i.
       TYPES outer TYPE i.
@@ -474,6 +482,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES moves TYPE i.
       TYPES start TYPE i.
       TYPES leave TYPE i.
+      TYPES shared TYPE abap_bool.
     TYPES END OF ty_grouping.
     TYPES ty_groupings TYPE STANDARD TABLE OF ty_grouping WITH EMPTY KEY.
 

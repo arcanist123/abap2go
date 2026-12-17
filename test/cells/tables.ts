@@ -1544,29 +1544,112 @@ const markComponents = (code: string): string => {
   });
 };
 
+/** The names of a cell that stay: they are no data object of it. */
+const FIXED_NAMES = /^(sy|table_line|space|abap_true|abap_false|cx_\w+)$/;
+
+const CONSTRUCTORS = /^(VALUE|COND|SWITCH|CONV|REF|REDUCE|NEW|EXACT)$/;
+
+/** What stands between two parentheses or brackets, see renameCell. */
+interface CellScope {
+  /** A name in front of = is a component: in VALUE, a row of it, a structured group key and a table expression. */
+  row: boolean;
+  /** The condition of WHERE: a name in front of a comparison operator is a component. */
+  where: boolean;
+  /** Within LET ... IN, or within the condition of a FOR, a name in front of = is a data object again. */
+  mode: "" | "helpers" | "condition";
+}
+
 /**
- * As markComponents, for code with COND, SWITCH and LET: a name in front of = is a component only in the parentheses of
- * VALUE, in a row there and in the brackets of a table expression, not in a condition or between LET and IN.
+ * The code of a cell with COND, SWITCH, LET, FOR or REDUCE, each data object and field symbol in it renamed to
+ * <name>_<n>, each type named in it to typeOf. All cells of a program are one procedure, in which a variable of LET, FOR
+ * or INIT is one for each name. Components, methods and literals stay as they are.
  */
-const markRowComponents = (code: string): string => {
-  const open: { row: boolean; helpers: boolean }[] = [];
-  return code.replace(/'[^']*'|`[^`]*`|\w+ [#\w]+\(|\w*\(|\[|[)\]]|\b(?:LET|IN)\b|(?<=[ (])\w+(?= = )/g, part => {
-    const inside = open[open.length - 1];
-    if (/^['`]/.test(part)) {
-      return part;
-    } else if (part.endsWith("(") || part === "[") {
-      open.push({ row: part === "[" || part.startsWith("VALUE ") || part === "(" && inside?.row === true, helpers: false });
-    } else if (part === ")" || part === "]") {
-      open.pop();
-    } else if (part === "LET" || part === "IN") {
-      if (inside !== undefined) {
-        inside.helpers = part === "LET";
+const renameCell = (code: string, n: number, typeOf: (name: string) => string): string => {
+  const scopes: CellScope[] = [{ row: false, where: false, mode: "" }];
+  // the two tokens in front of the current one, blanks left out
+  let [before, previous] = ["", ""];
+  let out = "";
+  // the string templates around the current position: the number of scopes where each expression in braces started
+  const templates: number[] = [];
+  let text = false;
+  const token = /'[^']*'|`[^`]*`|<\w+>|\w+|\s+|[^]/gy;
+  const templateText = /(?:\\[^]|[^\\{|])*[{|]/gy;
+  for (let at = 0; at < code.length;) {
+    const pattern = text ? templateText : token;
+    pattern.lastIndex = at;
+    const part = pattern.exec(code)![0];
+    const behind = code.slice(at + part.length);
+    const front = code.slice(Math.max(0, at - 2), at);
+    at += part.length;
+    if (text) {
+      text = false;
+      if (part.endsWith("{")) {
+        templates.push(scopes.length);
       }
-    } else if (inside?.row === true && !inside.helpers) {
-      return "\u0001" + part;
+      out += part;
+      [before, previous] = [previous, part.slice(-1)];
+      continue;
     }
-    return part;
-  });
+    if (part === "|" || part === "}" && templates[templates.length - 1] === scopes.length) {
+      text = true;
+      if (part === "}") {
+        templates.pop();
+      }
+      out += part;
+      continue;
+    }
+    if (/^\s/.test(part)) {
+      out += part;
+      continue;
+    }
+    const scope = scopes[scopes.length - 1];
+    const attached = !/\s$/.test(front) && front !== "";
+    let renamed = part;
+    if (part === "[") {
+      scopes.push({ row: true, where: false, mode: "" });
+    } else if (part === "(") {
+      if (attached) {
+        // the arguments of a function are named with = too
+        const named = /^[a-z]/.test(previous) && !CONSTRUCTORS.test(before) && !/^(xsdbool|boolc)$/.test(previous);
+        scopes.push({ row: before === "VALUE" || named, where: false, mode: "" });
+      } else if (scope.mode === "condition" && /^(UNTIL|WHILE|AND|OR|NOT|\()$/.test(previous)) {
+        scopes.push({ row: false, where: false, mode: "" });
+      } else {
+        scope.mode = scope.mode === "condition" ? "" : scope.mode;
+        const where = previous === "WHERE" || scope.where;
+        scopes.push({ row: !where && (scope.row || previous === "BY"), where, mode: "" });
+      }
+    } else if (part === ")" || part === "]") {
+      scopes.pop();
+    } else if (part === "." && scopes.length === 1) {
+      scope.where = false;
+    } else if (part === "LET") {
+      scope.mode = "helpers";
+    } else if (part === "IN" && scope.mode === "helpers" || part === "FOR") {
+      scope.mode = "";
+    } else if (part === "UNTIL" || part === "WHILE") {
+      scope.mode = "condition";
+    } else if (part === "WHERE" && scopes.length === 1) {
+      scope.where = true;
+    } else if (/^<\w+>$/.test(part)) {
+      renamed = `<${part.slice(1, -1)}_${n}>`;
+    } else if (/^([a-z]\w*|[A-Z])$/.test(part) && !FIXED_NAMES.test(part) && !/\S-$|->$/.test(front)) {
+      if (behind.startsWith("(")) {
+        renamed = CONSTRUCTORS.test(previous) ? typeOf(part) : part;
+      } else if (previous === "TYPE" || before === "REF" && previous === "TO") {
+        renamed = typeOf(part);
+      } else if (previous === "KEY"
+        || scope.row && scope.mode === "" && previous !== "FOR" && behind.startsWith(" = ")
+        || scope.where && /^(WHERE|AND|OR|NOT|\()$/.test(previous) && /^ ([<>=]|[A-Z]{2})/.test(behind)) {
+        renamed = part;
+      } else {
+        renamed = `${part}_${n}`;
+      }
+    }
+    out += renamed;
+    [before, previous] = [previous, part];
+  }
+  return out;
 };
 
 /** The cells of cond_switch.tsv in which abaplint gives # another type than that of the first result, with the position. */
@@ -1581,13 +1664,13 @@ const OTHER_FIRST_TYPE = new Map([
     "in the operand of SWITCH"],
 ]);
 
-/** Why a cell of cond_switch.tsv is not run, undefined for one that is. */
+/** Why a cell of cond_switch.tsv or for_reduce.tsv is not run, undefined for one that is. */
 function conditionalNotRun(code: string): string | undefined {
   if (/\bTHROW\b/.test(code)) {
     return "THROW, which is not part of the milestone and which the compiler refuses";
   }
-  if (/\b(NEW|REDUCE|CORRESPONDING) /.test(code)) {
-    return "waits for NEW, REDUCE or CORRESPONDING";
+  if (/\b(NEW|CORRESPONDING) /.test(code)) {
+    return "waits for NEW or CORRESPONDING";
   }
   if (/\b(THEN|ELSE) LET\b/.test(code)) {
     return "abaplint does not parse LET behind THEN and ELSE (arcanist123/abaplint#151)";
@@ -1595,20 +1678,38 @@ function conditionalNotRun(code: string): string | undefined {
   if (/\bEXACT \S+\( LET\b/.test(code)) {
     return "abaplint does not parse LET in EXACT (arcanist123/abaplint#152)";
   }
-  if (/LET h = '(\w+)'.*LET h = '(?!\1')/.test(code)) {
+  if (/\b(?:LET h|INIT s) = '(\w+)'.*\b(?:LET h|INIT s) = '(?!\1')/.test(code)) {
     return "abaplint refuses a helper field used again with another length (arcanist123/abaplint#153)";
   }
   if (/^(LOOP AT|APPEND LINES OF) COND #/.test(code)) {
     return "abaplint gives # no type behind LOOP AT and LINES OF (arcanist123/abaplint#154)";
   }
-  if (/\[ COND #/.test(code)) {
+  if (/\[ (COND|REDUCE) #/.test(code)) {
     return "abaplint gives # in the index of a table expression the type of the row (arcanist123/abaplint#155)";
   }
-  if (/= - COND /.test(code)) {
+  if (/= - (COND|REDUCE) /.test(code)) {
     return "abaplint does not check a constructor expression behind a sign (arcanist123/abaplint#156)";
   }
   if (/\bsy-datum\b/.test(code)) {
     return "reads sy-datum, which is not compiled yet";
+  }
+  if (/\bFOR <\w+> IN \S+ INDEX INTO\b/.test(code)) {
+    return "abaplint refuses INDEX INTO behind FOR <fs> (arcanist123/abaplint#162)";
+  }
+  if (/\bFOR \w+ IN \S+ FROM \S+ INDEX INTO\b/.test(code)) {
+    return "abaplint does not parse FROM in front of INDEX INTO (arcanist123/abaplint#140)";
+  }
+  if (/\bINIT\b[^()]* <\w+> TYPE\b/.test(code)) {
+    return "abaplint does not parse INIT <fs> TYPE (arcanist123/abaplint#163)";
+  }
+  if (/\bREDUCE (i|string)\( INIT [^()]*\bTYPE (?!i\b)/.test(code)) {
+    return "abaplint gives a variable of INIT x TYPE t the type of the REDUCE (arcanist123/abaplint#165)";
+  }
+  if (/\bFOR GROUPS( \w+)? OF \w+ IN GROUP\b/.test(code)) {
+    return "abaplint does not parse FOR GROUPS ... IN GROUP (arcanist123/abaplint#164)";
+  }
+  if (/\bAS TEXT\b/.test(code)) {
+    return "the order AS TEXT, which is not compiled yet";
   }
   if (/\bCONSTANTS: BEGIN OF\b/.test(code)) {
     return "a structured constant, which is not compiled yet";
@@ -1635,8 +1736,8 @@ function conditionalNotRun(code: string): string | undefined {
  * USING KEY behind the code, behind a catchable exception too.
  * In value_constructor.tsv (constructed) the code may declare a variable u, the passes of a LOOP are called trace, and a
  * name in front of = inside parentheses or brackets is a component, not a data object of the cell.
- * In cond_switch.tsv (conditional) the helper fields of LET and the variables the code declares beside u (f1, k) are
- * renamed too, as the cells of a program are one procedure, in which a helper field keeps its first type.
+ * In cond_switch.tsv and for_reduce.tsv (conditional) every variable is renamed (renameCell), also those of LET, FOR
+ * and INIT. A LOOP over groups has the trace of group_by.tsv.
  */
 const referenceCells = (file: string, contrasts: boolean, expressions = false, secondaryKeys = false,
   constructed = false, conditional = false): Table => {
@@ -1683,28 +1784,35 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, s
         data.push(declare(saved, "i"), `DATA pt_${n} TYPE STANDARD TABLE OF i WITH EMPTY KEY.`, `DATA kw_${n} TYPE ${row}.`,
           ...[`pw_${n}`, ...keys.map(k => `k${k}_${n}`)].map(name => `DATA ${name} TYPE STANDARD TABLE OF ${row} WITH EMPTY KEY.`));
       }
-      const variables = conditional
-        ? /(?<=^|[ (])(?<!TYPE )([twxudecyvhHgk]|[fgdnxc]1)(?=[ .,)+-]|$)|(?<=(?:^|[ (]))[twh](?=\[)/g
-        : /(?<=^|[ (])(?<!(?:KEY|WHERE|COMPARING|TRANSPORTING|AND|OR) )(w2|[twxudecyv])(?=[ .)-]|$)|(?<=(?:^|[ (]))[tw](?=\[)/g;
-      const typeOf = (name: string) => conditional && !REFERENCE_TYPES.has(name) ? name : types.abap(name);
+      const variables = /(?<=^|[ (])(?<!(?:KEY|WHERE|COMPARING|TRANSPORTING|AND|OR) )(w2|[twxudecyv])(?=[ .)-]|$)|(?<=(?:^|[ (]))[tw](?=\[)/g;
+      const typeOf = (name: string) => REFERENCE_TYPES.has(name) ? types.abap(name) : name;
       // the names of the cell renamed outside literals, the types it names by their ABAP names
-      const renamed = (conditional ? markRowComponents(code) : constructed ? markComponents(code) : code).split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
+      const renamed = conditional ? renameCell(code, n, typeOf) : (constructed ? markComponents(code) : code).split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
         // w2 becomes wb: CellTypes names the rows it fills w2_n; a row component after KEY, WHERE, COMPARING,
       // TRANSPORTING, AND or OR keeps its name
         : part.replace(variables, (name: string, _: string | undefined, at: number, text: string) =>
           // v = 20 within a statement names a component in a row specification
           expressions && /^v = /.test(text.slice(at)) && !/\.\s*$/.test(text.slice(0, at)) ? name : `${name === "w2" ? "wb" : name}_${n}`)
           .replace(/<([fgh])>/g, `<$1_${n}>`)
-          .replace(/\bTYPE (REF TO )?(\w+)/g, (_, ref, name) => `TYPE ${ref ?? ""}${typeOf(name)}`)
-          .replace(/\b(VALUE|COND|SWITCH|CONV|REF) (\w+)\(/g, (_, keyword, name) => `${keyword} ${typeOf(name)}(`)).join("").replace(/\u0001/g, "");
+          .replace(/\bTYPE (REF TO )?(\w+)/g, (_, ref, name) => `TYPE ${ref ?? ""}${types.abap(name)}`)
+          .replace(/\b(VALUE|CONV|REF) (\w+)\(/g, (_, keyword, name) => `${keyword} ${types.abap(name)}(`)).join("").replace(/\u0001/g, "");
       const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
       const first = keyed ? statements.findIndex(s => s.startsWith("LOOP AT")) : -1;
       let passRows = false;
+      // the loop runs over groups; groupTarget: which are bound to a target of their own
+      let groups = false;
+      let groupTarget = false;
       if (first >= 0) {
         const m = /(?<!REFERENCE )(?:INTO|ASSIGNING) (?:[\w-]+\()?(<?\w+>?)/.exec(statements[first]);
         passRows = m !== null;
+        groups = statements[first].includes(" GROUP BY ");
+        const bound = / GROUP BY .*(?:INTO|ASSIGNING) (?:[\w-]+\()(<?\w+>?)/.exec(statements[first])?.[1];
+        groupTarget = bound !== undefined;
+        const row = m === null ? [] : [`APPEND ${m[1]} TO pw_${n}.`];
         statements.splice(first + 1, 0, `${saved} = sy-tabix.`, `APPEND ${saved} TO pt_${n}.`,
-          ...(m !== null ? [`APPEND ${m[1]} TO pw_${n}.`] : []), `sy-tabix = ${saved}.`);
+          ...(groupTarget && m![1].startsWith("<") ? [`IF ${m![1]} IS ASSIGNED.`, ...row, "ENDIF."] : row),
+          ...(groupTarget ? [`DATA(kv_${n}) = ${bound}.`, `DATA kt_${n} LIKE STANDARD TABLE OF kv_${n} WITH EMPTY KEY.`,
+            `APPEND kv_${n} TO kt_${n}.`] : []), `sy-tabix = ${saved}.`);
       }
       // the class of the exception the cell expects, caught so that the keys and the field symbols are read behind it
       const caught = keyed || constructed && code.includes("FIELD-SYMBOL") ? /^EXC:(\w+)/.exec(want)?.[1] : undefined;
@@ -1728,7 +1836,10 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, s
         if (first >= 0) {
           const rows = splitItems(unwrap(run.value(`pw_${n}`), "<", ">"));
           const passes = splitItems(unwrap(run.value(`pt_${n}`), "<", ">"));
-          parts.push(`${constructed ? "trace" : "passes"}=<${passes.map((p, i) => passRows ? `${p}:${rows[i]}` : p).join(" ")}>`);
+          const keyValues = groupTarget ? splitItems(unwrap(run.value(`kt_${n}`), "<", ">")) : [];
+          parts.push(`${constructed ? "trace" : "passes"}=<${passes.map((p, i) => groupTarget
+            ? `G${p}:${keyValues[i]} ROW:${rows[i] ?? "unassigned"}`
+            : `${groups ? "G" : ""}${p}${passRows ? `:${rows[i]}` : ""}`).join(" ")}>`);
         }
         if (typeT !== "") {
           parts.push(`t=${run.value(`t_${n}`)}`);
@@ -1776,6 +1887,8 @@ export const secondaryKey = referenceCells("secondary_key.tsv", false, true, tru
 export const valueConstructor = referenceCells("value_constructor.tsv", false, true, false, true);
 /** The cells of the constructor operators COND and SWITCH and of LET. */
 export const condSwitch = referenceCells("cond_switch.tsv", false, true, false, true, true);
+/** The cells of FOR and of the constructor operator REDUCE. */
+export const forReduce = referenceCells("for_reduce.tsv", false, true, false, true, true);
 
 /**
  * The cells of control_level.tsv: the columns and the data objects of the result as in reference.tsv. Where the code has
@@ -2105,6 +2218,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "group_by.tsv": groupBy,
     "value_constructor.tsv": valueConstructor,
     "cond_switch.tsv": condSwitch,
+    "for_reduce.tsv": forReduce,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -2112,9 +2226,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and the compiler does not compile
- * FOR and REDUCE yet (for_reduce.tsv).
+ * The tables that do not run end to end: IN takes an internal table, and escape_units.tsv lists the result for one code
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "for_reduce.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
 
