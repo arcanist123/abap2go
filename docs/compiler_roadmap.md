@@ -686,7 +686,11 @@ and the ABAP compiler.
    `DISCARDING DUPLICATES`, the target as its own operand, what a target holds after an exception), run on the generic path
    (`runtime/go/abap/corresponding_operator_test.go`): 889 pass, 110 are syntax errors. The cells of `cond_switch.tsv` and
    `for_reduce.tsv` with `CORRESPONDING` run there too. Without `EXACT` and the form with a lookup table.
-   Next: `CORRESPONDING` compiled, then `FILTER`, specified first.
+   `CORRESPONDING` compiled (2026-12-17): the moves of its components, or a loop over the rows in the runtime, built in the target
+   where `VALUE` is. 880 cells run, all passing, and one more each of `cond_switch.tsv` and `for_reduce.tsv`; not run are
+   9 that abaplint does not parse ([abaplint_roadmap.md](abaplint_roadmap.md)). With it `MOVE-CORRESPONDING` moves nested tables
+   of another row type without `EXPANDING NESTED TABLES` too, and searches a table expression once.
+   Next: `FILTER`, specified first.
    Left by step 8 for this step:
    - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was
      refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)

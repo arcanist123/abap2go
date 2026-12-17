@@ -365,3 +365,82 @@ test("FOR and REDUCE the compiler does not compile", () => {
     assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);
   }
 });
+
+// CORRESPONDING (docs/spec/corresponding.md). The cells of corresponding.tsv run it for every kind of table, addition and
+// position; these tests run it in methods, with method calls, and where the compiler refuses it.
+
+const CORR_LIB = { "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_row, k TYPE string, n TYPE i, END OF ty_row.
+    TYPES: BEGIN OF ty_out, n TYPE i, id TYPE string, k TYPE string, END OF ty_out.
+    TYPES ty_rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+    TYPES ty_outs TYPE SORTED TABLE OF ty_out WITH UNIQUE KEY k.
+    CLASS-METHODS rows RETURNING VALUE(r) TYPE ty_rows.
+    CLASS-METHODS row IMPORTING n TYPE i RETURNING VALUE(r) TYPE ty_row.
+    CLASS-METHODS outs IMPORTING rows TYPE ty_rows RETURNING VALUE(r) TYPE ty_outs.
+    CLASS-METHODS swap CHANGING c TYPE ty_out.
+    CLASS-METHODS text IMPORTING outs TYPE ty_outs RETURNING VALUE(r) TYPE string.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD rows.
+    r = VALUE #( ( k = \`b\` n = 1 ) ( k = \`a\` n = 2 ) ( k = \`b\` n = 4 ) ).
+  ENDMETHOD.
+  METHOD row.
+    r = VALUE #( k = |r{ n }| n = n ).
+  ENDMETHOD.
+  METHOD outs.
+    r = CORRESPONDING #( rows DISCARDING DUPLICATES MAPPING id = k ).
+  ENDMETHOD.
+  METHOD swap.
+    c = CORRESPONDING #( BASE ( c ) c MAPPING k = id id = k ).
+  ENDMETHOD.
+  METHOD text.
+    LOOP AT outs INTO DATA(o).
+      r = |{ r }{ o-k }/{ o-id }/{ o-n } |.
+    ENDLOOP.
+  ENDMETHOD.
+ENDCLASS.
+` };
+const CORR_DATA = `DATA t TYPE zcl_lib=>ty_rows.
+DATA u TYPE zcl_lib=>ty_outs.
+DATA o TYPE zcl_lib=>ty_out.
+`;
+
+test("CORRESPONDING in methods, and with method calls as its operands", () => {
+  assert.deepEqual(run("clas", classrun(`${CORR_DATA}t = zcl_lib=>rows( ).
+u = zcl_lib=>outs( t ).
+out->write( zcl_lib=>text( u ) ).
+out->write( zcl_lib=>text( CORRESPONDING #( t DISCARDING DUPLICATES ) ) ).
+u = CORRESPONDING #( zcl_lib=>rows( ) DISCARDING DUPLICATES MAPPING k = DEFAULT \`c\` ).
+out->write( zcl_lib=>text( u ) ).
+o = CORRESPONDING #( zcl_lib=>row( 7 ) MAPPING id = k DEFAULT \`none\` ).
+out->write( |{ o-k }/{ o-id }/{ o-n }| ).
+o-id = \`x\`.
+zcl_lib=>swap( CHANGING c = o ).
+out->write( |{ o-k }/{ o-id }/{ o-n }| ).
+u = VALUE #( FOR r IN zcl_lib=>rows( ) WHERE ( n < 3 ) ( CORRESPONDING #( r EXCEPT n ) ) ).
+out->write( zcl_lib=>text( u ) ).`), undefined, CORR_LIB),
+  { stdout: "a/a/2 b/b/1 \na//2 b//1 \nc//1 \nr7/r7/7\nx/r7/7\na//0 b//0 \n" });
+});
+
+test("a missing row as the operand of CORRESPONDING leaves the target", () => {
+  assert.deepEqual(run("clas", classrun(`${CORR_DATA}t = zcl_lib=>rows( ).
+o = CORRESPONDING #( t[ lines( t ) ] MAPPING id = k ).
+out->write( |{ o-k }/{ o-id }/{ o-n }| ).
+TRY.
+    o = CORRESPONDING #( t[ k = \`z\` ] ).
+  CATCH cx_sy_itab_line_not_found.
+    out->write( |none { o-k }/{ o-id }/{ o-n }| ).
+ENDTRY.`), undefined, CORR_LIB), { stdout: "b/b/4\nnone b/b/4\n" });
+});
+
+test("CORRESPONDING the compiler does not compile", () => {
+  for (const [code, finding] of [
+    ["o = CORRESPONDING #( EXACT t[ 1 ] ).", /EXACT is not compiled/],
+    ["out->write( zcl_lib=>text( CORRESPONDING #( zcl_lib=>rows( ) ) ) ).",
+      /a method call inside is not compiled in this operand yet/],
+  ] as [string, RegExp][]) {
+    const result = run("clas", classrun(CORR_DATA + code), undefined, CORR_LIB);
+    assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);
+  }
+});

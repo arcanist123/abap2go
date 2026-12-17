@@ -80,8 +80,8 @@ moves of the pairs of components, in the order of `dst`, each compiled as a move
 table form or nested with `EXPANDING NESTED TABLES`, become `abap.CorrespondingRows`: a function literal assigns a
 source row to a new row by the same rules, and the runtime clears the target, collects the block, puts it in by the
 key of the target and raises the exception of a row afterwards. A nested table without `EXPANDING NESTED TABLES` is
-moved as a whole; into one of another kind or key, or with `KEEPING TARGET LINES`, by `abap.MoveRows`, which the
-compiler takes for rows of the same type only.
+moved as a whole; into one of another kind or key, or with `KEEPING TARGET LINES`, by `abap.MoveRows` for rows of the same
+type, and for others by the conversion of the rows. A table expression as an operand is searched once, in front of the moves.
 
 # The component operator CORRESPONDING
 
@@ -92,8 +92,9 @@ are assigned by the rules of `MOVE-CORRESPONDING` above; this part says what the
 2: `EXACT`, the form with a lookup table (`FROM … USING`), the RAP forms and `CL_ABAP_CORRESPONDING`.
 
 The cells are in `runtime/go/abap/testdata/corresponding.tsv`, 999 of them, and run on the generic path
-(`runtime/go/abap/corresponding.go`, `corresponding_operator_test.go`): 110 are syntax errors, the other 889 pass. The compiler does
-not compile the operator yet.
+(`runtime/go/abap/corresponding.go`, `corresponding_operator_test.go`): 110 are syntax errors, the other 889 pass. End to end
+880 run, all passing. Not run besides the syntax errors: 9 with `DISCARDING DUPLICATES` in a mapping, which abaplint does not
+parse ([arcanist123/abaplint#169](https://github.com/arcanist123/abaplint/issues/169)).
 
 ## The form
 
@@ -206,3 +207,18 @@ whole data object its own type, is built in the target, any other type aside. Wh
   `MOVE_TO_LIT_NOTALLOWED_NODATA`.
 
 `sy-subrc` and `sy-tabix` are not changed.
+
+## The compiled form
+
+The compiler resolves names, `MAPPING` and `EXCEPT` at build time; nothing of them is left in the program. The operands behind
+`DEFAULT` are assigned to variables in front of the rest. A structure is a `CLEAR` or a move of the value behind `BASE`, and
+the moves of the pairs of components; a `DEFAULT` behind a component is a condition around its move. A table becomes `abap.BuildCorresponding`
+(`runtime/go/abap/typed_corresponding.go`): a function literal assigns a source row to a new row, as for
+`MOVE-CORRESPONDING`, and the runtime puts the rows in as a block, or one by one with `DISCARDING DUPLICATES`.
+
+- The target as its own operand is recognized by its name. With a mapping the operand is copied to a variable first.
+- The target under another name is possible only behind a field symbol, a reference or a row. There `abap.CorrespondingSelf` compares
+  the places at run time, for structures of compatible types only, and `abap.BuildCorresponding` does so for tables.
+- A method call as the operand is taken into a variable. Inside an operand of a calculation, a condition, a function or a method call it
+  is refused, as for `VALUE`.
+- `EXACT` is refused.
