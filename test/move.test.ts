@@ -67,6 +67,54 @@ START-OF-SELECTION.
   assert.match(result.refused ?? "", /:6:\d+: MOVE c TO d PERCENTAGE 50\.?: only MOVE \[EXACT\] source TO target is compiled yet/);
 });
 
+// MOVE and COMPUTE are keywords only in front of an operand: variables can have these names, on both sides
+test("variables named move and compute", () => {
+  const result = run("prog", `REPORT zprobe.
+DATA move TYPE i.
+DATA compute TYPE i.
+
+START-OF-SELECTION.
+  move = 1.
+  compute = move.
+  move = compute + 1.
+  WRITE / |{ move } { compute }|.
+  move += 4.
+  compute *= 3.
+  WRITE / |{ move } { compute }|.
+  move = compute = 7.
+  WRITE / |{ move } { compute }|.
+  MOVE 8 TO move.
+  MOVE move TO compute.
+  COMPUTE move = compute + 1.
+  COMPUTE compute = move + 1.
+  WRITE / |{ move } { compute }|.
+  MOVE EXACT compute TO move.
+  COMPUTE EXACT compute = move * 2.
+  WRITE / |{ move } { compute }|.`);
+  assert.deepEqual(result, { stdout: "2 1\n6 3\n7 7\n9 10\n10 20\n" });
+});
+
+test("structures named move and compute", () => {
+  const result = run("prog", `REPORT zprobe.
+TYPES BEGIN OF ty_s.
+TYPES kind TYPE i.
+TYPES text TYPE c LENGTH 4.
+TYPES END OF ty_s.
+DATA move TYPE ty_s.
+DATA compute TYPE ty_s.
+
+START-OF-SELECTION.
+  move-kind = 1.
+  move-text = 'abcd'.
+  move-text+1(2) = 'xy'.
+  compute = move.
+  compute-kind = compute-kind + 1.
+  MOVE compute-kind TO move-kind.
+  COMPUTE compute-kind = move-kind * 5.
+  WRITE / |{ move-kind } { move-text } { compute-kind } { compute-text }|.`);
+  assert.deepEqual(result, { stdout: "2 axyd 10 axyd\n" });
+});
+
 // FREE of an elementary field works as CLEAR: the field holds its initial value afterwards
 test("FREE of elementary fields", () => {
   const result = run("prog", `REPORT zprobe.

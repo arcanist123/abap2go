@@ -655,9 +655,8 @@ and the ABAP compiler.
    elsewhere in the loop. `FOR GROUPS` comes with step 9.
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
    Left by step 8 for this step:
-   - [ ] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) is
-     refused as a form of `MOVE` or `COMPUTE` that is not compiled, because `METHOD move` of the lowering goes by the
-     first word of the statement alone
+   - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was
+     refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)
 10. [ ] **Ranges tables and `IN`**, then **the table forms of the string statements** and **`DESCRIBE FIELD`** of
     structures, tables and references.
     Left by step 3 for this step:

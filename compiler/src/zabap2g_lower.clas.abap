@@ -6084,7 +6084,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA operator TYPE string.
     DATA text TYPE string.
     DATA message TYPE string.
-    DATA first TYPE zabap2g_dump=>ty_token.
+    DATA keyword TYPE string.
     DATA words TYPE string.
     DATA exact TYPE abap_bool.
     DATA calculation TYPE abap_bool.
@@ -6092,8 +6092,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     children = zabap2g_cst=>children( dump = dump node = node ).
     count = lines( children ).
-    READ TABLE dump-nodes INTO row INDEX node.
-    READ TABLE dump-tokens INTO first INDEX row-first.
     LOOP AT children INTO child.
       index = index + 1.
       READ TABLE dump-nodes INTO row INDEX child.
@@ -6108,6 +6106,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         " the words of MOVE [EXACT] source TO target and COMPUTE [EXACT] target = source
         text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
         text = to_upper( text ).
+        " only a word in front of the target is the keyword: move = 1 assigns to a variable named move
+        IF index = 1.
+          keyword = text.
+        ENDIF.
         IF text <> `.`.
           words = |{ words } { text }|.
         ENDIF.
@@ -6120,7 +6122,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     " MOVE source TO target is target = source, MOVE EXACT source TO target is target = EXACT #( source )
-    IF to_upper( first-text ) = `MOVE`.
+    IF keyword = `MOVE`.
       CASE words.
         WHEN ` MOVE TO`.
           operator = `=`.
@@ -6135,7 +6137,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     " COMPUTE target = source is target = source; COMPUTE EXACT target = source is target = EXACT #( source ) as a
     " lossless calculation, of a single operand too
-    IF to_upper( first-text ) = `COMPUTE`.
+    IF keyword = `COMPUTE`.
       CASE words.
         WHEN ` COMPUTE =`.
           operator = `=`.
@@ -6150,7 +6152,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDCASE.
     ENDIF.
     message = |{ text }: only variable = literal, variable or arithmetic expression is compiled yet|.
-    IF targets < 1 OR sources <> 1 OR ( targets > 1 AND to_upper( first-text ) = `MOVE` ).
+    IF targets < 1 OR sources <> 1 OR ( targets > 1 AND keyword = `MOVE` ).
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.

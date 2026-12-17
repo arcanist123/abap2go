@@ -13846,8 +13846,8 @@ func m101_zabap2g_lower_move(session *abap.Session, v_dump *s12, v_node *int32, 
 	_ = v_text
 	v_message := abap.Initial(abap.TypeString).(string)
 	_ = v_message
-	v_first := initS5()
-	_ = v_first
+	v_keyword := abap.Initial(abap.TypeString).(string)
+	_ = v_keyword
 	v_words := abap.Initial(abap.TypeString).(string)
 	_ = v_words
 	v_exact := abap.Initial(abap.TypeC(1)).(string)
@@ -13858,24 +13858,6 @@ func m101_zabap2g_lower_move(session *abap.Session, v_dump *s12, v_node *int32, 
 	_ = v_target_nodes
 	abap.MoveTableOf(v_children, m23_zabap2g_cst_children(session, &(*v_dump), &(*v_node)))
 	v_count = v_children.Lines()
-	{
-		row, rc, tabix := abap.ReadIndex((*v_dump).F_nodes, (*v_node))
-		session.Sy.Subrc = rc
-		session.Sy.Tabix = tabix
-		session.Sy.Tfill = (*v_dump).F_nodes.Lines()
-		if row != nil {
-			v_row = *row
-		}
-	}
-	{
-		row, rc, tabix := abap.ReadIndex((*v_dump).F_tokens, v_row.F_first)
-		session.Sy.Subrc = rc
-		session.Sy.Tabix = tabix
-		session.Sy.Tfill = (*v_dump).F_tokens.Lines()
-		if row != nil {
-			v_first = *row
-		}
-	}
 	{
 		savedTabix := session.Sy.Tabix
 		l136 := v_children.StartLoop(session, 0, false, 0, false, false)
@@ -13903,6 +13885,9 @@ func m101_zabap2g_lower_move(session *abap.Session, v_dump *s12, v_node *int32, 
 			} else {
 				v_text = m42_zabap2g_cst_concat_tokens(session, &(*v_dump), &v_child)
 				v_text = abap.ToUpper(v_text)
+				if (v_index == int32(1)) {
+					v_keyword = v_text
+				}
 				if (v_text != lit143) {
 					v_words = abap.MustJoin(v_words, lit4, v_text)
 				}
@@ -13917,7 +13902,7 @@ func m101_zabap2g_lower_move(session *abap.Session, v_dump *s12, v_node *int32, 
 		session.Sy.Subrc = l136.Subrc()
 	}
 	v_text = m42_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
-	if (abap.ToUpper(v_first.F_text) == lit767) {
+	if (v_keyword == lit767) {
 		if (v_words == lit768) {
 			v_operator = lit731
 		} else if (v_words == lit769) {
@@ -13929,7 +13914,7 @@ func m101_zabap2g_lower_move(session *abap.Session, v_dump *s12, v_node *int32, 
 			return
 		}
 	}
-	if (abap.ToUpper(v_first.F_text) == lit771) {
+	if (v_keyword == lit771) {
 		if (v_words == lit772) {
 			v_operator = lit731
 		} else if (v_words == lit773) {
@@ -13943,7 +13928,7 @@ func m101_zabap2g_lower_move(session *abap.Session, v_dump *s12, v_node *int32, 
 		}
 	}
 	v_message = abap.MustJoin(v_text, lit775)
-	if (((v_targets < int32(1)) || (v_sources != int32(1))) || ((v_targets > int32(1)) && (abap.ToUpper(v_first.F_text) == lit767))) {
+	if (((v_targets < int32(1)) || (v_sources != int32(1))) || ((v_targets > int32(1)) && (v_keyword == lit767))) {
 		m114_zabap2g_lower_not_compiled(session, &(*v_dump), &(*v_node), &v_message, &(*v_context))
 		return
 	}
@@ -14518,8 +14503,8 @@ func m109_zabap2g_lower_call_chain(session *abap.Session, v_dump *s12, v_node *i
 	_ = v_row
 	v_text := abap.Initial(abap.TypeString).(string)
 	_ = v_text
-	v__key14632 := initS31()
-	_ = v__key14632
+	v__key14621 := initS31()
+	_ = v__key14621
 	v_id = int32(0)
 	{
 		row, rc, tabix := abap.ReadIndex((*v_dump).F_nodes, (*v_node))
@@ -14570,9 +14555,9 @@ func m109_zabap2g_lower_call_chain(session *abap.Session, v_dump *s12, v_node *i
 		v_text = abap.ToLower(v_text)
 		{
 			if (*v_context).F_methods.Lines() > 0 {
-				v__key14632.F_name = v_text
+				v__key14621.F_name = v_text
 			}
-			key := &v__key14632
+			key := &v__key14621
 			_ = key
 			row, rc, tabix := abap.ReadSorted((*v_context).F_methods, func(r *s31) int { return keyT31(r, key) }, nil, true)
 			session.Sy.Subrc = rc
@@ -17132,13 +17117,13 @@ func m138_zabap2g_emit_order_of(session *abap.Session, v_leaf *s41, v_a *string,
 
 func m139_zabap2g_lower_is_builtin_type(session *abap.Session, v_name *string, v_context *s33) (v_builtin string) {
 	v_builtin = abap.Initial(abap.TypeC(1)).(string)
-	v__key18379 := initS31()
-	_ = v__key18379
+	v__key18368 := initS31()
+	_ = v__key18368
 	{
 		if (*v_context).F_builtin.Lines() > 0 {
-			v__key18379.F_name = (*v_name)
+			v__key18368.F_name = (*v_name)
 		}
-		key := &v__key18379
+		key := &v__key18368
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_context).F_builtin, func(r *s31) int { return keyT31(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -21715,8 +21700,8 @@ func m203_zabap2g_lower_bind_arguments(session *abap.Session, v_dump *s12, v_sta
 	_ = v_base
 	v_message := abap.Initial(abap.TypeString).(string)
 	_ = v_message
-	v__key25133 := initS31()
-	_ = v__key25133
+	v__key25122 := initS31()
+	_ = v__key25122
 	v_success = lit4
 	{
 		row, rc, tabix := abap.ReadIndex((*v_ir).F_methods, (*v_method))
@@ -21879,9 +21864,9 @@ func m203_zabap2g_lower_bind_arguments(session *abap.Session, v_dump *s12, v_sta
 			}
 			{
 				if v_changing.Lines() > 0 {
-					v__key25133.F_name = v_base.F_name
+					v__key25122.F_name = v_base.F_name
 				}
-				key := &v__key25133
+				key := &v__key25122
 				_ = key
 				row, rc, tabix := abap.ReadSorted(v_changing, func(r *s31) int { return keyT31(r, key) }, nil, true)
 				session.Sy.Subrc = rc
@@ -22974,13 +22959,13 @@ func m224_zabap2g_emit_go_text(session *abap.Session, v_text *string, v_state *s
 	_ = v_literal
 	v_count := abap.Initial(abap.TypeI).(int32)
 	_ = v_count
-	v__key26626 := initS34()
-	_ = v__key26626
+	v__key26615 := initS34()
+	_ = v__key26615
 	{
 		if (*v_state).F_literals.Lines() > 0 {
-			v__key26626.F_text = (*v_text)
+			v__key26615.F_text = (*v_text)
 		}
-		key := &v__key26626
+		key := &v__key26615
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_state).F_literals, func(r *s34) int { return keyT33(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -23098,8 +23083,8 @@ func m226_zabap2g_emit_target_line(session *abap.Session, v_ir *s28, v_id *int32
 	_ = v_go
 	v_line := abap.Initial(abap.TypeString).(string)
 	_ = v_line
-	v__key26799 := initS35()
-	_ = v__key26799
+	v__key26788 := initS35()
+	_ = v__key26788
 	v_next = (*v_id)
 	v_found = lit4
 	{
@@ -23135,9 +23120,9 @@ func m226_zabap2g_emit_target_line(session *abap.Session, v_ir *s28, v_id *int32
 	}
 	{
 		if (*v_state).F_temporaries.Lines() > 0 {
-			v__key26799.F_source = v_symbol_id
+			v__key26788.F_source = v_symbol_id
 		}
-		key := &v__key26799
+		key := &v__key26788
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_state).F_temporaries, func(r *s35) int { return keyT34(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -23245,8 +23230,8 @@ func m227_zabap2g_emit_hoist(session *abap.Session, v_ir *s28, v_id *int32, v_st
 	_ = v_call
 	v_line := abap.Initial(abap.TypeString).(string)
 	_ = v_line
-	v__key26956 := initS35()
-	_ = v__key26956
+	v__key26945 := initS35()
+	_ = v__key26945
 	if ((*v_id) == int32(0)) {
 		return
 	}
@@ -23264,9 +23249,9 @@ func m227_zabap2g_emit_hoist(session *abap.Session, v_ir *s28, v_id *int32, v_st
 	}
 	{
 		if (*v_state).F_temporaries.Lines() > 0 {
-			v__key26956.F_source = (*v_id)
+			v__key26945.F_source = (*v_id)
 		}
-		key := &v__key26956
+		key := &v__key26945
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_state).F_temporaries, func(r *s35) int { return keyT34(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -23454,13 +23439,13 @@ func m228_zabap2g_emit_hoist_with_calculations(session *abap.Session, v_ir *s28,
 func m229_zabap2g_emit_hoist_expr(session *abap.Session, v_ir *s28, v_id *int32, v_state *s39, v_lines **t1) {
 	v_row := initS18()
 	_ = v_row
-	v__key27274 := initS35()
-	_ = v__key27274
+	v__key27263 := initS35()
+	_ = v__key27263
 	{
 		if (*v_state).F_taken.Lines() > 0 {
-			v__key27274.F_source = (*v_id)
+			v__key27263.F_source = (*v_id)
 		}
-		key := &v__key27274
+		key := &v__key27263
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_state).F_taken, func(r *s35) int { return keyT34(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -25323,15 +25308,15 @@ func m252_zabap2g_lower_string_function(session *abap.Session, v_dump *s12, v_st
 	_ = v_index
 	v_stamps := abap.Initial(abap.TypeString).(string)
 	_ = v_stamps
-	v__key30126 := initS31()
-	_ = v__key30126
+	v__key30115 := initS31()
+	_ = v__key30115
 	v_id = int32(0)
 	v_text = m42_zabap2g_cst_concat_tokens(session, &(*v_dump), &(*v_node))
 	{
 		if (*v_context).F_methods.Lines() > 0 {
-			v__key30126.F_name = (*v_name)
+			v__key30115.F_name = (*v_name)
 		}
-		key := &v__key30126
+		key := &v__key30115
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_context).F_methods, func(r *s31) int { return keyT31(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -26625,8 +26610,8 @@ func m264_zabap2g_lower_concat_lines(session *abap.Session, v_dump *s12, v_state
 	_ = v_concat
 	v_link := abap.Initial(abap.TypeI).(int32)
 	_ = v_link
-	v__key32194 := initS31()
-	_ = v__key32194
+	v__key32183 := initS31()
+	_ = v__key32183
 	v_called = lit4
 	v_chain = m41_zabap2g_cst_direct_child(session, &(*v_dump), &(*v_node), abap.Ref[string](lit87), abap.Ref[string](lit817))
 	if (v_chain == int32(0)) {
@@ -26657,9 +26642,9 @@ func m264_zabap2g_lower_concat_lines(session *abap.Session, v_dump *s12, v_state
 	}
 	{
 		if (*v_context).F_methods.Lines() > 0 {
-			v__key32194.F_name = v_name
+			v__key32183.F_name = v_name
 		}
-		key := &v__key32194
+		key := &v__key32183
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_context).F_methods, func(r *s31) int { return keyT31(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -27772,13 +27757,13 @@ func m276_zabap2g_lower_structure_type(session *abap.Session, v_dump *s12, v_typ
 	_ = v_group
 	v_groups := newT21()
 	_ = v_groups
-	v__key33550 := initS29()
-	_ = v__key33550
+	v__key33539 := initS29()
+	_ = v__key33539
 	{
 		if (*v_context).F_structures.Lines() > 0 {
-			v__key33550.F_type = (*v_type)
+			v__key33539.F_type = (*v_type)
 		}
-		key := &v__key33550
+		key := &v__key33539
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_context).F_structures, func(r *s29) int { return keyT29(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -27915,13 +27900,13 @@ func m277_zabap2g_lower_table_type(session *abap.Session, v_dump *s12, v_type *i
 	_ = v_key_table
 	v_secondary := initS11()
 	_ = v_secondary
-	v__key33722 := initS30()
-	_ = v__key33722
+	v__key33711 := initS30()
+	_ = v__key33711
 	{
 		if (*v_context).F_tables.Lines() > 0 {
-			v__key33722.F_type = (*v_type)
+			v__key33711.F_type = (*v_type)
 		}
-		key := &v__key33722
+		key := &v__key33711
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_context).F_tables, func(r *s30) int { return keyT30(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -30475,12 +30460,12 @@ func m312_zabap2g_lower_catch_classes(session *abap.Session, v_dump *s12, v_stat
 	_ = v_message
 	v_found := abap.Initial(abap.TypeC(1)).(string)
 	_ = v_found
-	v__key37102 := initS44()
-	_ = v__key37102
-	v__key37127 := initS31()
-	_ = v__key37127
-	v__key37143 := initS44()
-	_ = v__key37143
+	v__key37091 := initS44()
+	_ = v__key37091
+	v__key37116 := initS31()
+	_ = v__key37116
+	v__key37132 := initS44()
+	_ = v__key37132
 	v_upper = abap.ToUpper((*v_name))
 	v_object = int32(0)
 	{
@@ -30516,9 +30501,9 @@ func m312_zabap2g_lower_catch_classes(session *abap.Session, v_dump *s12, v_stat
 	}
 	{
 		if v_parents.Lines() > 0 {
-			v__key37102.F_name = v_upper
+			v__key37091.F_name = v_upper
 		}
-		key := &v__key37102
+		key := &v__key37091
 		_ = key
 		row, rc, tabix := abap.ReadSorted(v_parents, func(r *s44) int { return keyT43(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -30550,9 +30535,9 @@ func m312_zabap2g_lower_catch_classes(session *abap.Session, v_dump *s12, v_stat
 					}
 					{
 						if v_seen.Lines() > 0 {
-							v__key37127.F_name = v_current
+							v__key37116.F_name = v_current
 						}
-						key := &v__key37127
+						key := &v__key37116
 						_ = key
 						row, rc, tabix := abap.ReadSorted(v_seen, func(r *s31) int { return keyT31(r, key) }, nil, true)
 						session.Sy.Subrc = rc
@@ -30571,9 +30556,9 @@ func m312_zabap2g_lower_catch_classes(session *abap.Session, v_dump *s12, v_stat
 					}
 					{
 						if v_parents.Lines() > 0 {
-							v__key37143.F_name = v_current
+							v__key37132.F_name = v_current
 						}
-						key := &v__key37143
+						key := &v__key37132
 						_ = key
 						row, rc, tabix := abap.ReadSorted(v_parents, func(r *s44) int { return keyT43(r, key) }, nil, true)
 						session.Sy.Subrc = rc
@@ -30636,8 +30621,8 @@ func m314_zabap2g_emit_operand_at(session *abap.Session, v_ir *s28, v_id *int32,
 	_ = v_entry
 	v_table := initS21()
 	_ = v_table
-	v__key37192 := initS35()
-	_ = v__key37192
+	v__key37181 := initS35()
+	_ = v__key37181
 	{
 		row, rc, tabix := abap.ReadIndex((*v_ir).F_sources, (*v_id))
 		session.Sy.Subrc = rc
@@ -30650,9 +30635,9 @@ func m314_zabap2g_emit_operand_at(session *abap.Session, v_ir *s28, v_id *int32,
 	if (((v_source.F_kind == lit92) || (v_source.F_kind == lit654)) || (v_source.F_kind == lit653)) {
 		{
 			if (*v_state).F_temporaries.Lines() > 0 {
-				v__key37192.F_source = (*v_id)
+				v__key37181.F_source = (*v_id)
 			}
-			key := &v__key37192
+			key := &v__key37181
 			_ = key
 			row, rc, tabix := abap.ReadSorted((*v_state).F_temporaries, func(r *s35) int { return keyT34(r, key) }, nil, true)
 			session.Sy.Subrc = rc
@@ -30902,13 +30887,13 @@ func m319_zabap2g_emit_expr(session *abap.Session, v_ir *s28, v_id *int32, v_sta
 	_ = v_b
 	v_name := abap.Initial(abap.TypeString).(string)
 	_ = v_name
-	v__key37632 := initS35()
-	_ = v__key37632
+	v__key37621 := initS35()
+	_ = v__key37621
 	{
 		if (*v_state).F_taken.Lines() > 0 {
-			v__key37632.F_source = (*v_id)
+			v__key37621.F_source = (*v_id)
 		}
-		key := &v__key37632
+		key := &v__key37621
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_state).F_taken, func(r *s35) int { return keyT34(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -35795,8 +35780,8 @@ func m356_zabap2g_emit_try_statement(session *abap.Session, v_ir *s28, v_stateme
 	_ = v_returns
 	v_reference := initS17()
 	_ = v_reference
-	v__key46387 := initS38()
-	_ = v__key46387
+	v__key46376 := initS38()
+	_ = v__key46376
 	(*v_state).F_escape_depth = abap.AddI((*v_state).F_escape_depth, int32(1))
 	v_level = (*v_state).F_escape_depth
 	m57_zabap2g_emit_block(session, &(*v_ir), abap.Ref[int32]((*v_statement).F_body), &(*v_state), &v_body)
@@ -35986,9 +35971,9 @@ func m356_zabap2g_emit_try_statement(session *abap.Session, v_ir *s28, v_stateme
 			v_name = v_names.At(int(l336.Current))
 			{
 				if (*v_state).F_targets.Lines() > 0 {
-					v__key46387.F_name = v_name
+					v__key46376.F_name = v_name
 				}
-				key := &v__key46387
+				key := &v__key46376
 				_ = key
 				row, rc, tabix := abap.ReadSorted((*v_state).F_targets, func(r *s38) int { return keyT37(r, key) }, nil, true)
 				session.Sy.Subrc = rc
@@ -38402,13 +38387,13 @@ func m392_zabap2g_emit_temporary(session *abap.Session, v_id *int32, v_state *s3
 	v_name = abap.Initial(abap.TypeString).(string)
 	v_entry := initS35()
 	_ = v_entry
-	v__key49642 := initS35()
-	_ = v__key49642
+	v__key49631 := initS35()
+	_ = v__key49631
 	{
 		if (*v_state).F_temporaries.Lines() > 0 {
-			v__key49642.F_source = (*v_id)
+			v__key49631.F_source = (*v_id)
 		}
-		key := &v__key49642
+		key := &v__key49631
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_state).F_temporaries, func(r *s35) int { return keyT34(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -41784,13 +41769,13 @@ func m440_zabap2g_emit_static_comparand(session *abap.Session, v_ir *s28, v_id *
 	v_go = abap.Initial(abap.TypeString).(string)
 	v_entry := initS35()
 	_ = v_entry
-	v__key54976 := initS35()
-	_ = v__key54976
+	v__key54965 := initS35()
+	_ = v__key54965
 	{
 		if (*v_state).F_taken.Lines() > 0 {
-			v__key54976.F_source = (*v_id)
+			v__key54965.F_source = (*v_id)
 		}
-		key := &v__key54976
+		key := &v__key54965
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_state).F_taken, func(r *s35) int { return keyT34(r, key) }, nil, true)
 		session.Sy.Subrc = rc
@@ -42060,8 +42045,8 @@ func m446_zabap2g_lower_function_call(session *abap.Session, v_dump *s12, v_stat
 	_ = v_row
 	v_operand := initS17()
 	_ = v_operand
-	v__key55342 := initS31()
-	_ = v__key55342
+	v__key55331 := initS31()
+	_ = v__key55331
 	v_id = int32(0)
 	v_name = m205_zabap2g_lower_function_name(session, &(*v_dump), &(*v_node))
 	if abap.IsInitial(abap.TypeString, v_name) {
@@ -42087,9 +42072,9 @@ func m446_zabap2g_lower_function_call(session *abap.Session, v_dump *s12, v_stat
 	}
 	{
 		if (*v_context).F_methods.Lines() > 0 {
-			v__key55342.F_name = v_name
+			v__key55331.F_name = v_name
 		}
-		key := &v__key55342
+		key := &v__key55331
 		_ = key
 		row, rc, tabix := abap.ReadSorted((*v_context).F_methods, func(r *s31) int { return keyT31(r, key) }, nil, true)
 		session.Sy.Subrc = rc
