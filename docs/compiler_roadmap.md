@@ -678,7 +678,28 @@ and the ABAP compiler.
     - [ ] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
       among their operands included
     - [ ] `DESCRIBE FIELD` of a structure with `TYPE`, `DECIMALS` and `LENGTH … IN BYTE MODE`, refused until then
-11. [ ] **Close**: an inventory of the refusals, as milestone 1 made one, every fixture within the milestone run, every
+11. [ ] **Sorted tables that grow out of order.** Independent of steps 9 and 10, so it can come before them. A sorted
+    table without secondary keys that no field symbol or reference keeps in slots holds its rows next to each other
+    (`abap.TableOf`), so an `INSERT … INTO TABLE` in the middle moves every row behind it, and filling a table in
+    random order costs time quadratic in its rows, times their size. Measured 2026-12-17 (20,000 rows of `i`, `c(20)`,
+    `string` and `p(10,2)` inserted out of order, then each read by its key; medians of 33 runs on Linux):
+
+    | Form | Time |
+    |---|---|
+    | rows next to each other, as compiled today | 130 ms |
+    | slots with the paged order (`abap.SlotTableOf`), the generated Go changed by hand | 18 ms |
+    | Go written by hand, a sorted slice of pointers | 16 ms |
+
+    - [ ] the rule of [spec/storage.md](spec/storage.md), "The compiled form", gets a case for it: a sorted table type
+      gets slots where the root inserts single rows by the key into a table of a compatible type
+    - [ ] measured before it is taken over for every such type: small tables and the compiler's own sorted tables
+      (slots cost the compiler 15–20% when every table had them), rows inserted in the order of the key (the order
+      stays the identity), `LOOP AT` and `READ TABLE` by the key on a table filled out of order, at 100, 20,000 and
+      1,000,000 rows. If small tables lose, the rule is narrowed or the form changes at run time with the size
+    - [ ] `INSERT LINES OF` into a sorted table, which inserts row by row too (`TableOf.insertBlock`): merged in one
+      pass where the block is large
+    - [ ] the cells of sorted tables pass on the form the rule gives them, and the seed is written again
+12. [ ] **Close**: an inventory of the refusals, as milestone 1 made one, every fixture within the milestone run, every
     exit criterion checked off
 
 ## Decisions that stay
