@@ -606,10 +606,12 @@ func goText(s string) string {
 
 // keyParser reads an arithmetic expression. Each step gives a type and a value, or an expression for more than a single
 // operand; err is the first error of an operand.
+// static gives every operand its static type and the initial value.
 type keyParser struct {
-	c    *refCell
-	toks []string
-	err  error
+	c      *refCell
+	toks   []string
+	err    error
+	static bool
 }
 
 func (p *keyParser) peek() string {
@@ -662,6 +664,11 @@ func (p *keyParser) factor() (Type, any, Expr) {
 		return typ, v, e
 	}
 	n := extent(p.toks)
+	if p.static {
+		typ := p.c.expressions.typeOfOperand(p.toks[:n], nil)
+		p.toks = p.toks[n:]
+		return typ, Initial(typ), nil
+	}
 	typ, v, err := p.c.keySingle(p.toks[:n])
 	if p.toks = p.toks[n:]; p.err == nil {
 		p.err = err
@@ -673,10 +680,9 @@ func (p *keyParser) factor() (Type, any, Expr) {
 func (c *refCell) keySingle(toks []string) (Type, any, error) {
 	switch tok := toks[0]; {
 	case tok == "sy-index":
-		// no DO runs in these cells
-		return TypeI, int32(0), nil
+		return TypeI, c.index, nil
 	case tok == "to_upper(":
-		typ, v, err := c.keySingle(toks[1:2])
+		typ, v, err := c.keySingle(toks[1 : len(toks)-1])
 		if err != nil {
 			return TypeString, nil, err
 		}

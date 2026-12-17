@@ -51,9 +51,10 @@ type changeCell struct {
 	wv   any
 	toks []string
 	at   int
-	isW  bool  // the work area is w
-	key  int   // the number of the key behind USING KEY
-	loop *Loop // the innermost LOOP over t, for the short forms and loop_key
+	isW  bool               // the work area is w
+	key  int                // the number of the key behind USING KEY
+	loop *Loop              // the innermost LOOP over t, for the short forms and loop_key
+	vars map[string]*refVar // the hidden variables of the operands (value_constructor_test.go)
 }
 
 // keyNumber is the number of the key of tab called name, loop_key the key of the LOOP loop.
@@ -304,6 +305,8 @@ func (c *changeCell) single() (Type, any) {
 	case tok == "lines(":
 		c.at += 2
 		return TypeI, Lines(c.tab)
+	case c.vars[tok] != nil:
+		return c.vars[tok].typ, *c.vars[tok].place
 	case tok == "w":
 		return c.wt, c.wv
 	case strings.HasPrefix(tok, "w-"):

@@ -16,7 +16,7 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv", "value_constructor.tsv"} {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv", "value_constructor.tsv", "cond_switch.tsv"} {
 		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
 	}
 }
@@ -50,7 +50,8 @@ func referenceTable(t *testing.T, file string) {
 		stmts := loopStatements(cols[0])
 		keyed := file == "secondary_key.tsv"
 		c.groups = file == "group_by.tsv"
-		c.constructors = file == "value_constructor.tsv"
+		c.conditionals = file == "cond_switch.tsv"
+		c.constructors = file == "value_constructor.tsv" || c.conditionals
 		c.levels = file == "control_level.tsv" || c.groups || c.constructors
 		if file == "itab_expression.tsv" || keyed || c.levels {
 			c.expressions = &expressionCell{c}
@@ -169,6 +170,10 @@ type refCell struct {
 	// constructors is set for value_constructor.tsv (value_constructor_test.go); hidden is the number of hidden variables
 	constructors bool
 	hidden       int
+	// conditionals is set for cond_switch.tsv (cond_switch_test.go); sy holds sy-fdpos, index is sy-index
+	conditionals bool
+	sy           Sy
+	index        int32
 }
 
 func (c *refCell) declare(name string, typ Type, v any, constant bool) *refVar {
@@ -216,7 +221,8 @@ func (c *refCell) parse(stmts [][]string) []loopNode {
 func (c *refCell) block(stmts [][]string) (loopNode, [][]string) {
 	n := loopNode{toks: stmts[0]}
 	stmts = stmts[1:]
-	end := map[string]string{"LOOP": "ENDLOOP", "IF": "ENDIF", "DO": "ENDDO", "AT": "ENDAT"}[n.toks[0]]
+	end := map[string]string{"LOOP": "ENDLOOP", "IF": "ENDIF", "DO": "ENDDO", "AT": "ENDAT",
+		"CASE": "ENDCASE", "WHILE": "ENDWHILE"}[n.toks[0]]
 	if end == "" {
 		return n, stmts
 	}
@@ -522,9 +528,25 @@ func (c *refCell) single(toks []string) (Type, any, int, error) {
 		return RefType(typ), ref, 4, err
 	}
 	if n, err := strconv.Atoi(tok); err == nil {
+		if n != int(int32(n)) {
+			typ := TypeP(8, 0)
+			v, err := Convert(TypeInt8, int64(n), typ)
+			return typ, v, 1, err
+		}
 		return TypeI, int32(n), 1, nil
 	}
 	switch tok {
+	case "sy-fdpos":
+		return TypeI, int32(c.sy.Fdpos), 1, nil
+	case "sy-index":
+		return TypeI, c.index, 1, nil
+	case "abap_true":
+		return TypeC(1), goText("X"), 1, nil
+	case "sy-datum":
+		// an operand whose value the cell does not show
+		return TypeD, goText("20240229"), 1, nil
+	case "space":
+		return TypeC(1), goText(" "), 1, nil
 	case "sy-subrc":
 		return TypeI, c.subrc, 1, nil
 	case "sy-tabix":
@@ -786,7 +808,7 @@ func (c *refCell) loop(n loopNode) error {
 			kind = toks[at]
 			at += 3
 		case "WHERE":
-			ch := &changeCell{t: c.t, tab: tab, row: row, toks: toks[at+1:]}
+			ch := &changeCell{t: c.t, tab: tab, row: row, toks: toks[at+1:], vars: c.hiddenVars()}
 			if wa := c.vars["w"]; wa != nil {
 				// w-comp as an operand, evaluated once as the loop starts
 				ch.wt, ch.wv = wa.typ, copyValue(*wa.place)
@@ -965,7 +987,7 @@ func (c *refCell) change(toks []string) error {
 	}
 	toks = slices.Clone(toks)
 	toks[at] = "t"
-	ch := &changeCell{t: c.t, tab: tab, row: tab.typ.Row, loop: c.current(tab)}
+	ch := &changeCell{t: c.t, tab: tab, row: tab.typ.Row, loop: c.current(tab), vars: c.hiddenVars()}
 	if w := c.vars["w"]; w != nil {
 		ch.wt, ch.wv = w.typ, *w.place
 	}

@@ -13,7 +13,7 @@ import (
 // constructs reports whether the operand toks, VALUE type( … ), builds a value: ( ), components, rows or a start value,
 // and not VALUE type( itab[ … ] … ).
 func constructs(toks []string) bool {
-	return toks[0] == "VALUE" && (toks[2] == ")" || toks[2] == "(" || toks[2] == "BASE" || toks[3] == "=")
+	return toks[0] == "VALUE" && (toks[2] == ")" || toks[2] == "(" || toks[2] == "LET" || toks[2] == "BASE" || toks[3] == "=")
 }
 
 // sameType reports whether a and b are the same named type, not only compatible ones: the types of a cell file are
@@ -87,7 +87,10 @@ func (e *expressionCell) assignConstructed(r DataRef, t Type, toks []string, nam
 
 // construct builds VALUE type( … ) in the data object r of type t, which the code calls name.
 func (e *expressionCell) construct(r DataRef, t Type, toks []string, name string) error {
-	inner := toks[2 : len(toks)-1]
+	inner, err := e.let(toks[2 : len(toks)-1])
+	if err != nil {
+		return err
+	}
 	if len(inner) == 0 || inner[0] != "BASE" {
 		done, err := ConstructStart(r, t)
 		if err != nil {
@@ -98,6 +101,15 @@ func (e *expressionCell) construct(r DataRef, t Type, toks []string, name string
 	}
 	n := extent(inner[1:])
 	base, inner := inner[1:1+n], inner[1+n:]
+	for e.inPlace(base, t, true) {
+		if base, err = e.branch(base); err != nil {
+			return err
+		}
+		if base == nil {
+			return e.construct(r, t, slices.Concat([]string{"VALUE", "#("}, inner, []string{")"}), name)
+		}
+		n = len(base)
+	}
 	if n == 1 && base[0] == name {
 		// the target itself: no assignment
 		return e.fill(r, t, inner)
@@ -212,7 +224,9 @@ func (e *expressionCell) components(r DataRef, t Type, toks []string) error {
 		if err != nil {
 			return err
 		}
-		if constructs(src) && extent(src) == len(src) {
+		if e.inPlace(src, ct, false) {
+			err = e.assign(foundObject{typ: ct, ref: c}, src, "-")
+		} else if constructs(src) && extent(src) == len(src) {
 			err = e.assignConstructed(c, ct, src, "", false)
 		} else {
 			var v any
@@ -273,13 +287,16 @@ func (e *expressionCell) linesOf(tab *Table, toks []string) error {
 // constructorOperands is the statements whose operands are found in hidden variables.
 var constructorOperands = []string{"APPEND", "INSERT", "MODIFY", "READ", "DELETE", "LOOP", "MOVE-CORRESPONDING"}
 
-// operands puts every VALUE of a statement on tables into a hidden variable and gives the statement with their names.
+// constructorWord reports whether tok is the operator of an operand that operands evaluates.
+func constructorWord(tok string) bool { return tok == "VALUE" || tok == "COND" || tok == "SWITCH" }
+
+// operands puts every VALUE, COND and SWITCH of a statement on tables into a hidden variable and gives the statement with their names.
 // # is the row type of the table of the statement, behind a component of WITH KEY the type of the component.
 func (e *expressionCell) operands(toks []string) ([]string, []*Table, error) {
 	var out []string
 	var tables []*Table
 	for i := 0; i < len(toks); i++ {
-		if toks[i] != "VALUE" {
+		if !constructorWord(toks[i]) {
 			out = append(out, toks[i])
 			continue
 		}
@@ -295,7 +312,7 @@ func (e *expressionCell) operands(toks []string) ([]string, []*Table, error) {
 		e.hidden++
 		name := hiddenName + strings.Repeat("i", e.hidden)
 		e.declare(name, v.typ, v.v, false)
-		if tab, ok := v.v.(*Table); ok {
+		if tab, ok := v.v.(*Table); ok && toks[i] == "VALUE" {
 			tables = append(tables, tab)
 		}
 		out, i = append(out, name), end
@@ -306,14 +323,33 @@ func (e *expressionCell) operands(toks []string) ([]string, []*Table, error) {
 // hiddenName starts the names of the hidden variables.
 const hiddenName = "value$"
 
+// hiddenVars is the hidden variables; nil where the file has no constructor expressions.
+func (c *refCell) hiddenVars() map[string]*refVar {
+	var vars map[string]*refVar
+	for name, v := range c.vars {
+		if strings.HasPrefix(name, hiddenName) {
+			if vars == nil {
+				vars = map[string]*refVar{}
+			}
+			vars[name] = v
+		}
+	}
+	return vars
+}
+
 // operandType is the type that # takes in the operand position i of a statement on tables, nil where an explicit type
 // stands there.
 func (e *expressionCell) operandType(toks []string, i int) (*Type, error) {
-	if toks[i+1] != "#(" {
+	if toks[i+1] != "#(" || toks[i-1] == "AT" || toks[i-1] == "OF" {
 		return nil, nil
+	}
+	if toks[i-1] == "INDEX" {
+		return &TypeI, nil
 	}
 	at := 1
 	switch toks[0] {
+	case "LOOP":
+		at = 2
 	case "APPEND":
 		at = indexOf(toks, "TO") + 1
 	case "INSERT":
@@ -327,7 +363,7 @@ func (e *expressionCell) operandType(toks []string, i int) (*Type, error) {
 		return nil, err
 	}
 	typ = typ.Table.Row
-	if toks[i-1] == "=" {
+	if toks[i-1] == "=" || toks[i-1] == ">" {
 		typ = FreeComponentType(typ, FreeComponent{Path: KeyPaths(typ, toks[i-2])[0]})
 	}
 	return &typ, nil
@@ -350,6 +386,28 @@ func (e *expressionCell) template(toks []string) (expressionValue, error) {
 		if err != nil {
 			return expressionValue{typ: TypeString}, err
 		}
-		out, i = out+e.text(typ, v), end
+		var settings []TemplateSetting
+		for !strings.HasPrefix(toks[end], "}") {
+			// WIDTH = n, ALIGN = RIGHT
+			option, n := toks[end], operandExtent(toks[end+2:])
+			src := toks[end+2 : end+2+n]
+			end += 2 + n
+			if option == "ALIGN" {
+				settings = append(settings, Setting(OptionAlign, map[string]int32{"LEFT": AlignLeft, "RIGHT": AlignRight}[src[0]]))
+				continue
+			}
+			w, err := e.source(src, TypeI)
+			if err != nil {
+				return expressionValue{typ: TypeString}, err
+			}
+			settings = append(settings, Setting(OptionWidth, w.(int32)))
+		}
+		text = e.text(typ, v)
+		if settings != nil {
+			if text, err = Embed(templateSession(), typ, v, settings...); err != nil {
+				return expressionValue{typ: TypeString}, err
+			}
+		}
+		out, i = out+text, end
 	}
 }
