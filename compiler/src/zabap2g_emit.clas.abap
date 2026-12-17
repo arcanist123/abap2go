@@ -2234,6 +2234,19 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = `}`.
       APPEND line TO lines.
       RETURN.
+    ELSEIF find( val = statement-options sub = ` build` ) >= 0.
+      " a row or LINES OF in a VALUE: no system field, a duplicate key an exception (docs/spec/constructors.md,
+      " "Tables")
+      IF find( val = statement-options sub = ` unnumbered` ) >= 0.
+        line = `abap.IllegalIndexOp()`.
+      ELSEIF lines_of = abap_true.
+        line = |abap.InsertRows({ go }, { row }, { compare }, { unique })|.
+      ELSEIF table-kind = `sorted` OR table-kind = `hashed`.
+        line = |abap.ConstructedRow({ go }.Insert({ row }, { unique }, { compare }))|.
+      ELSE.
+        line = |{ go }.Append({ row })|.
+      ENDIF.
+      APPEND line TO statement_lines.
     ELSEIF lines_of = abap_true.
       line = |abap.InsertRows({ go }, { row }, { compare }, { unique })|.
       APPEND line TO statement_lines.
@@ -2321,6 +2334,31 @@ CLASS zabap2g_emit IMPLEMENTATION.
             line = |abap.StatementConvert({ go }, func() \{ { line } \})|.
           ENDIF.
         ENDIF.
+        APPEND line TO lines.
+      WHEN `place`.
+        " a target written through a field symbol or a reference, checked before anything is evaluated
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        go = go_name( source ).
+        IF source-kind = `group`.
+          line = |_ = { go }|.
+        ELSE.
+          line = |_ = &{ go }|.
+        ENDIF.
+        APPEND line TO lines.
+      WHEN `construct`.
+        " the rows of VALUE, put into the table while the loops over it keep their positions, also behind an exception
+        go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+        name = `HoldLoops`.
+        IF find( val = statement-options sub = ` clear` ) >= 0.
+          name = `ConstructTable`.
+        ENDIF.
+        line = `func() {`.
+        APPEND line TO lines.
+        line = |\tdefer abap.{ name }({ go })()|.
+        APPEND line TO lines.
+        block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = before ).
+        add_lines( EXPORTING more = before prefix = |\t| CHANGING lines = lines ).
+        line = `}()`.
         APPEND line TO lines.
       WHEN `line_check`.
         " a table expression inside the brackets of another one, evaluated for an empty table too

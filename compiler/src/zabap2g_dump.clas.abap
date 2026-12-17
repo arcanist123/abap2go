@@ -78,7 +78,8 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A row of types.tsv. kind: an elementary kind, structure, table, ref, dref or other. length and decimals: 0 where
     "! the file has none. row: a table type's row type, the type a data reference (dref) points at, a row of the types;
     "! access and unique: a table type's kind, standard, sorted or hashed, and whether its primary key is unique; 0, ""
-    "! and abap_false for other kinds.
+    "! and abap_false for other kinds. same: the first type that differs from it only in its name, itself where there is none
+    "! before it.
     TYPES BEGIN OF ty_type.
       TYPES kind TYPE string.
       TYPES length TYPE i.
@@ -87,6 +88,7 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES row TYPE i.
       TYPES access TYPE string.
       TYPES unique TYPE abap_bool.
+      TYPES same TYPE i.
     TYPES END OF ty_type.
     TYPES ty_types TYPE STANDARD TABLE OF ty_type WITH EMPTY KEY.
 
@@ -585,6 +587,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA row TYPE i.
     DATA access TYPE i.
     DATA unique TYPE i.
+    DATA same TYPE i.
     DATA type TYPE ty_type.
 
     lines = file_lines( files = files name = file ).
@@ -598,6 +601,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
     row = column( columns = columns file = file name = `row` ).
     access = column( columns = columns file = file name = `access` ).
     unique = column( columns = columns file = file name = `unique` ).
+    same = column( columns = columns file = file name = `same` ).
     LOOP AT lines INTO line.
       SPLIT line AT |\t| INTO TABLE values.
       expected = expected + 1.
@@ -609,6 +613,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
       type-row = field( values = values position = row ).
       type-access = field( values = values position = access ).
       type-unique = field( values = values position = unique ).
+      type-same = field( values = values position = same ).
       APPEND type TO dump-types.
     ENDLOOP.
   ENDMETHOD.
@@ -1034,7 +1039,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA row TYPE string.
     DATA access TYPE string.
 
-    line = |id\tkind\tlength\tdecimals\ttext\trow\taccess\tunique|.
+    line = |id\tkind\tlength\tdecimals\ttext\trow\taccess\tunique\tsame|.
     APPEND line TO lines.
     LOOP AT dump-types INTO type.
       id = id + 1.
@@ -1050,7 +1055,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
       value = escape( type-text ).
       row = link( type-row ).
       access = escape( type-access ).
-      line = |{ id }\t{ kind }\t{ length }\t{ decimals }\t{ value }\t{ row }\t{ access }\t{ type-unique }|.
+      line = |{ id }\t{ kind }\t{ length }\t{ decimals }\t{ value }\t{ row }\t{ access }\t{ type-unique }\t{ type-same }|.
       APPEND line TO lines.
     ENDLOOP.
     text = join( lines ).

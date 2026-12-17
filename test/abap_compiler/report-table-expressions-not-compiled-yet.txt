@@ -1,2 +1,2 @@
 refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:8:1: VALUE ... ( ( 1 ) ): only VALUE of a table expression is compiled yet
+<input>/src/zprobe.prog.abap:8:1: VALUE with FOR is not compiled yet

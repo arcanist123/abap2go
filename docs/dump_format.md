@@ -142,6 +142,7 @@ the definition of that type (`definitions.tsv`).
 | `row` | `table`: the type id of the row type; `dref`: the type id of the type referenced |
 | `access` | `table` only: `standard`, `sorted` or `hashed` |
 | `unique` | `table` only: `X` for a unique primary key, empty otherwise |
+| `same` | the id of the first type that differs from this one only in its name, or in the names of the types it is built from; its own id if there is none |
 
 `b` and `s` are the internal types of `INT1` and `INT2`. A structured type is `structure`, its components are in
 `components.tsv`. A table type is `table` (every form since 2026-12-10, milestone 2 step 2.3): standard, sorted and
@@ -157,8 +158,11 @@ A data reference, `REF TO` a complete type, is `dref` (added 2026-12-10), with t
 `REF TO data` and the other generic types are `other`. A field symbol has no type of its own: `definitions.tsv` gives
 it the type of its declaration.
 A type that is none of the kinds above is `other`, and the compiler refuses what uses it as not compiled yet. The row
-type of a table and the type of a data reference come before it in `types.tsv`. Equal types may share a row; nothing
-may rely on that.
+type of a table and the type of a data reference come before it in `types.tsv`. 
+Structures and table types declared with different names have a row each (since 2026-12-17), also where everything else
+is equal: `VALUE type( … )` is built in its target only if `type` is the target's own type
+([spec/constructors.md](spec/constructors.md), "Where the value is built"). Equal types of one name share a row. Two
+types are the same but for their names if their `same` is equal.
 An object reference, `REF TO` a class or an interface, is `ref` (added 2026-12-06, for `CATCH … INTO` and `me`).
 
 Dictionary structures (`TABL` of class `INTTAB`) and table types (`TTYP`) are typed as abaplint reads their XML, as

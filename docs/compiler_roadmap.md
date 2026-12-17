@@ -657,7 +657,14 @@ and the ABAP compiler.
    `VALUE` specified (2026-12-17, [spec/constructors.md](spec/constructors.md)): 732 cells in `value_constructor.tsv`
    (structures, tables of every kind, `BASE`, the short form, `LINES OF`, where the value is built and what a target holds
    after an exception), run on the generic path (`runtime/go/abap/value_constructor.go`): all 599 that run pass; 133 are
-   syntax errors. Without `LET` and `FOR`. Next: compiling it; then `LET`, `COND` and `SWITCH`, then `FOR` and `REDUCE`,
+   syntax errors. Without `LET` and `FOR`.
+   `VALUE` compiled (2026-12-17): into statements on the target, or on a variable of its own where the value is built
+   aside, so the type of every assignment, conversion and insertion in it is known at build time. 597 cells run, all
+   passing; not run are an ambiguous statement and one that abaplint types wrongly
+   ([arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149)). The cells with `VALUE` left by
+   steps 4 to 8 run too, all passing, but for one with `table_line = VALUE …` in `itab_functions.tsv`. Refused: `LET`
+   and `FOR`, and a method call in a `VALUE` that is an operand of a condition or a function.
+   Next: `LET`, `COND` and `SWITCH`, then `FOR` and `REDUCE`,
    then `CORRESPONDING` and `FILTER`, each specified first.
    Left by step 8 for this step:
    - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was

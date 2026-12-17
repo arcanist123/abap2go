@@ -536,7 +536,7 @@ s = s && | { x }{ n }|.
 IF l = VALUE zcl_lib=>ty_t( tt[ 1 ] OPTIONAL ). s = s && | equal|. ENDIF.
 out->write( s ).`), undefined, lib), { stdout: "10 7 20 11 equal\n" });
   const refused = run("clas", classrun(`${data}x = 1 + VALUE i( l[ 9 ] DEFAULT zcl_lib=>next( CHANGING n = n ) ).`), undefined, lib);
-  assert.match(refused.refused ?? "", /a method call behind DEFAULT is compiled only where VALUE is assigned/, JSON.stringify(refused));
+  assert.match(refused.refused ?? "", /a method call inside is not compiled in this operand yet/, JSON.stringify(refused));
 });
 
 test("REF with OPTIONAL and DEFAULT: the row where it exists, and neither system field set", () => {
@@ -881,8 +881,8 @@ out->write( s ).`, "bound 1 0\n");
 
 test("what is not compiled yet is refused, also next to a read", () => {
   for (const [code, finding] of [
-    ["l = VALUE #( ( 1 ) ( 2 ) ).", /only VALUE of a table expression is compiled yet/],
-    ["w = VALUE #( k = 'a' ).", /only VALUE of a table expression is compiled yet/],
+    ["l = VALUE #( FOR y IN l ( y ) ).", /VALUE with FOR is not compiled yet/],
+    ["w = VALUE #( LET y = 1 IN n = y ).", /VALUE with LET is not compiled yet/],
   ] as [string, RegExp][]) {
     const result = run("clas", classrun(TYPES + code));
     assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);

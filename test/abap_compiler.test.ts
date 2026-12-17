@@ -442,8 +442,15 @@ for (const [name, source, refused] of [
   ["table expressions not compiled yet", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.",
     "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES END OF ty_row.", "DATA x TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
-    "l = VALUE #( ( 1 ) ).",
+    "l = VALUE #( FOR y IN l ( y ) ).",
   ].join("\n"), true],
+  ["VALUE of structures and tables", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES rows TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.", "DATA w TYPE ty_row.", "DATA t TYPE rows.",
+    "w = VALUE #( BASE w n = w-n + 1 ).", "t = VALUE #( BASE t ( w ) ( k = 'b' n = 2 ) ( LINES OF t ) ).",
+    "t = VALUE rows( n = 1 ( k = 'c' ) ( k = 'd' ) ).", "INSERT VALUE #( k = 'e' ) INTO TABLE t.",
+    "IF w = VALUE ty_row( k = 'a' ).", "ENDIF.",
+  ].join("\n"), false],
   ["table expressions in the WHERE of MODIFY and DELETE", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.", "DATA x TYPE i.",
     "DELETE l WHERE table_line = l[ 1 ].", "DELETE l FROM x WHERE table_line > l[ 1 ] + 1 AND table_line <> x.",
@@ -566,7 +573,7 @@ for (const [name, source, refused] of [
   ["a move to an inline declaration with FINAL", "REPORT zprobe.\nFINAL(a) = 1.", false],
   ["a chain of moves", "REPORT zprobe.\nDATA a TYPE i.\nDATA b TYPE i.\na = b = 1.", false],
   ["a chain of moves of structures",
-    "REPORT zprobe.\nTYPES: BEGIN OF ty, a TYPE i, END OF ty.\nDATA s TYPE ty.\nDATA t TYPE ty.\nDATA u TYPE ty.\nt = s = u.", true],
+    "REPORT zprobe.\nTYPES: BEGIN OF ty, a TYPE i, END OF ty.\nDATA s TYPE ty.\nDATA t TYPE ty.\nDATA u TYPE ty.\nt = s = u.", false],
   ["a chain of moves to an inline declaration", "REPORT zprobe.\nDATA b TYPE i.\nDATA(a) = b = 1.", true],
   ["a move of a method call", "REPORT zprobe.\nDATA s TYPE string.\ns = dbmaxlen( s ).", true],
   ["WRITE of an i", "REPORT zprobe.\nDATA x TYPE i.\nWRITE x.", true],
@@ -943,14 +950,14 @@ function handDump(change: (tables: Tables) => void = () => {}): string {
       { id: "2", name: "sy", token: "", meta: "built-in", type: "4" },
     ]],
     references: [["token", "definition"], [{ token: "2", definition: "1" }]],
-    types: [["id", "kind", "length", "decimals", "text", "row", "access", "unique"], [
-      { id: "1", kind: "c", length: "10", decimals: "", text: "" },
-      { id: "2", kind: "p", length: "8", decimals: "0", text: "" },
-      { id: "3", kind: "string", length: "", decimals: "", text: "" },
-      { id: "4", kind: "other", length: "", decimals: "", text: "Structure:\n  a\tb \ \r" },
-      { id: "5", kind: "structure", length: "", decimals: "", text: "" },
-      { id: "6", kind: "table", length: "", decimals: "", text: "Table:\n\tsorted", row: "5", access: "sorted", unique: "X" },
-      { id: "7", kind: "table", length: "", decimals: "", text: "Table", row: "3", access: "standard" },
+    types: [["id", "kind", "length", "decimals", "text", "row", "access", "unique", "same"], [
+      { id: "1", kind: "c", length: "10", decimals: "", text: "", same: "1" },
+      { id: "2", kind: "p", length: "8", decimals: "0", text: "", same: "2" },
+      { id: "3", kind: "string", length: "", decimals: "", text: "", same: "3" },
+      { id: "4", kind: "other", length: "", decimals: "", text: "Structure:\n  a\tb \ \r", same: "4" },
+      { id: "5", kind: "structure", length: "", decimals: "", text: "", same: "5" },
+      { id: "6", kind: "table", length: "", decimals: "", text: "Table:\n\tsorted", row: "5", access: "sorted", unique: "X", same: "6" },
+      { id: "7", kind: "table", length: "", decimals: "", text: "Table", row: "3", access: "standard", same: "7" },
     ]],
     components: [["structure", "name", "type", "group"], [
       { structure: "5", name: "a\tb", type: "1" },
