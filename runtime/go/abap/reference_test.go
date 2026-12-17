@@ -16,7 +16,7 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv"} {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv", "value_constructor.tsv"} {
 		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
 	}
 }
@@ -50,7 +50,8 @@ func referenceTable(t *testing.T, file string) {
 		stmts := loopStatements(cols[0])
 		keyed := file == "secondary_key.tsv"
 		c.groups = file == "group_by.tsv"
-		c.levels = file == "control_level.tsv" || c.groups
+		c.constructors = file == "value_constructor.tsv"
+		c.levels = file == "control_level.tsv" || c.groups || c.constructors
 		if file == "itab_expression.tsv" || keyed || c.levels {
 			c.expressions = &expressionCell{c}
 			for i := range stmts {
@@ -83,7 +84,7 @@ func referenceTable(t *testing.T, file string) {
 			v := c.vars[name]
 			checkValue(t, v.typ, *v.place)
 			parts = append(parts, name+"="+Notation(v.typ, *v.place))
-			if name == "t" && keyed {
+			if name == "t" && (keyed || c.constructors && v.typ.Kind == KindTable) {
 				tab := (*v.place).(*Table)
 				for i, k := range v.typ.Table.Secondary {
 					var rows []string
@@ -165,6 +166,9 @@ type refCell struct {
 	// expressions is the runner of the cells with table expressions (itab_expression.tsv), nil for the others. A table
 	// expression is one token of their statements, t[ k = 'b' ]-n with its blanks.
 	expressions *expressionCell
+	// constructors is set for value_constructor.tsv (value_constructor_test.go); hidden is the number of hidden variables
+	constructors bool
+	hidden       int
 }
 
 func (c *refCell) declare(name string, typ Type, v any, constant bool) *refVar {
@@ -174,7 +178,7 @@ func (c *refCell) declare(name string, typ Type, v any, constant bool) *refVar {
 	x := &refVar{typ: typ, place: new(any), constant: constant}
 	*x.place = v
 	c.vars[name] = x
-	if typ.Kind == KindRef || c.expressions != nil && !c.levels && name == "v" {
+	if typ.Kind == KindRef || c.expressions != nil && !c.levels && name == "v" || c.constructors && name == "u" {
 		c.order = append(c.order, name)
 	}
 	return x
@@ -969,7 +973,7 @@ func (c *refCell) change(toks []string) error {
 		switch {
 		case tok == "sy-tabix":
 			tok = strconv.Itoa(int(c.tabix))
-		case c.fs[tok] != nil:
+		case c.fs[tok] != nil || strings.HasPrefix(tok, hiddenName):
 			typ, ref, err := c.place(tok)
 			if err != nil {
 				return err

@@ -71,8 +71,14 @@ func parenEnd(toks []string, open int) int {
 // extent is the number of tokens of the single operand toks starts with.
 func extent(toks []string) int {
 	switch {
-	case toks[0] == "VALUE" || toks[0] == "REF":
+	case toks[0] == "VALUE" || toks[0] == "REF" || toks[0] == "CONV":
 		return parenEnd(toks, 1) + 1
+	case strings.HasPrefix(toks[0], "|"):
+		for i, tok := range toks {
+			if strings.HasSuffix(tok, "|") && (i > 0 || len(tok) > 1) {
+				return i + 1
+			}
+		}
 	case strings.HasSuffix(toks[0], "(") && !literalToken(toks[0]):
 		return parenEnd(toks, 0) + 1
 	}
@@ -291,8 +297,28 @@ func (v expressionValue) as(to Type) (any, error) {
 // value is the value of a single operand; to is the type of the target it is for, nil for none, which #( ) takes.
 func (e *expressionCell) value(toks []string, to *Type) (expressionValue, error) {
 	switch tok := toks[0]; {
+	case tok == "VALUE" && constructs(toks):
+		return e.constructed(toks, to)
 	case tok == "VALUE":
 		return e.valueOf(toks, to)
+	case tok == "CONV":
+		typ := e.typeOfOperand(toks, to)
+		v, err := e.value(toks[2:len(toks)-1], nil)
+		if err == nil {
+			v.v, err = v.as(typ)
+		}
+		return expressionValue{typ: typ, v: v.v}, err
+	case strings.HasPrefix(tok, "|"):
+		return e.template(toks)
+	case tok == "to_upper(":
+		typ, v, err := e.keySingle(toks)
+		return expressionValue{typ: typ, v: v}, err
+	case tok == "lines(" && toks[1] == "VALUE":
+		v, err := e.value(toks[1:len(toks)-1], nil)
+		if err != nil {
+			return expressionValue{typ: TypeI}, err
+		}
+		return expressionValue{typ: TypeI, v: Lines(v.v.(*Table))}, nil
 	case tok == "REF":
 		return e.refOf(toks)
 	case tok == "strlen(":
@@ -392,10 +418,12 @@ func (e *expressionCell) refOf(toks []string) (expressionValue, error) {
 // typeOfOperand is the static type of a single operand, with to as in value; nothing that can fail is evaluated.
 func (e *expressionCell) typeOfOperand(toks []string, to *Type) Type {
 	switch tok := toks[0]; {
-	case tok == "VALUE" && toks[1] != "#(":
+	case (tok == "VALUE" || tok == "CONV") && toks[1] != "#(":
 		return e.typeOf(strings.TrimSuffix(toks[1], "("))
-	case tok == "VALUE" && to != nil:
+	case (tok == "VALUE" || tok == "CONV") && to != nil:
 		return *to
+	case tok == "VALUE" && toks[2] == "BASE":
+		return e.typeOfOperand(toks[3:], nil)
 	case tok == "VALUE":
 		return e.typeOfOperand(toks[2:], nil)
 	case tok == "REF":
@@ -417,7 +445,7 @@ func (e *expressionCell) operandOf(toks []string, to *Type) (typ Type, v any, ca
 		x, err := e.value(toks, to)
 		return x.typ, x.v, false, err
 	}
-	x, err := e.calculation(toks, n)
+	x, err := e.calculation(toks)
 	if err != nil {
 		return *to, nil, true, err
 	}
@@ -425,26 +453,26 @@ func (e *expressionCell) operandOf(toks []string, to *Type) (typ Type, v any, ca
 	return *to, v, true, err
 }
 
-// calculation is the arithmetic expression of two operands, the first of n tokens.
-func (e *expressionCell) calculation(toks []string, n int) (Expr, error) {
-	op, ok := functionOps[toks[n]]
-	if !ok {
-		e.t.Fatalf("operator %q", toks[n])
+// calculation is an arithmetic expression.
+func (e *expressionCell) calculation(toks []string) (Expr, error) {
+	p := &keyParser{c: e.refCell, toks: toks}
+	typ, v, x := p.sum()
+	if p.err != nil {
+		return nil, p.err
 	}
-	l, err := e.value(toks[:n], nil)
-	if err != nil {
-		return nil, err
-	}
-	r, err := e.value(toks[n+1:], nil)
-	if err != nil {
-		return nil, err
-	}
-	return Binary(op, Operand(l.typ, l.v), Operand(r.typ, r.v)), nil
+	return operandExpr(typ, v, x), nil
 }
 
 // source is the value a right-hand side gives a target of type to; with an error the value it leaves, nil for none.
 func (e *expressionCell) source(toks []string, to Type) (any, error) {
 	if n := extent(toks); n < len(toks) {
+		if toks[n] == "&&" {
+			typ, v, err := e.keyOperand(toks)
+			if err != nil {
+				return nil, err
+			}
+			return expressionValue{typ: typ, v: v}.as(to)
+		}
 		_, v, _, err := e.operandOf(toks, &to)
 		return v, err
 	}
@@ -459,6 +487,17 @@ func (e *expressionCell) source(toks []string, to Type) (any, error) {
 func (e *expressionCell) statement(n loopNode) (done bool, f flow, err error) {
 	toks := n.toks
 	switch {
+	case e.constructors && slices.Contains(constructorOperands, toks[0]) && slices.Contains(toks, "VALUE"):
+		var tables []*Table
+		if n.toks, tables, err = e.operands(toks); err != nil {
+			return true, flowNext, err
+		}
+		f, err = e.refCell.statement(n)
+		for _, tab := range tables {
+			// the value is gone behind the statement, and with it what a field symbol of a LOOP points at
+			tab.removeAll()
+		}
+		return true, f, err
 	case toks[0] == "IF":
 		ok, err := e.condition(toks[1:])
 		if err != nil || !ok {
@@ -497,6 +536,13 @@ var expressionInline = regexp.MustCompile(`^(?:DATA|FINAL)\((\w+)\)$`)
 // checked to be writable, before the source is evaluated.
 func (e *expressionCell) moveExpression(toks []string) error {
 	src := toks[2:]
+	if len(src) > 2 && src[1] == "=" {
+		// a = b = source
+		if err := e.moveExpression(src); err != nil {
+			return err
+		}
+		src = src[:1]
+	}
 	if m := expressionInline.FindStringSubmatch(toks[0]); m != nil {
 		typ := e.typeOfOperand(src, nil)
 		target := e.declare(m[1], typ, Initial(typ), false)
@@ -518,10 +564,21 @@ func (e *expressionCell) moveExpression(toks []string) error {
 		if err := target.ref.Writable(); err != nil {
 			return err
 		}
-	} else if target.typ, target.ref, err = e.place(toks[0]); err != nil {
-		return err
+	} else {
+		name := toks[0]
+		if m := subfieldSuffix.FindStringSubmatch(name); m != nil {
+			off, _ := strconv.Atoi("0" + m[2])
+			n, _ := strconv.Atoi(m[3])
+			name, target.off, target.len = m[1], int32(off), int32(n)
+		}
+		if target.typ, target.ref, err = e.place(name); err != nil {
+			return err
+		}
 	}
 	typ := target.typ
+	if target.len == 0 && toks[1] == "=" && constructs(src) && extent(src) == len(src) {
+		return e.assignConstructed(target.ref, typ, src, toks[0], wholeObject(toks[0]))
+	}
 	if target.len > 0 {
 		typ = target.value().typ
 	}
@@ -565,14 +622,18 @@ func (e *expressionCell) condition(toks []string) (bool, error) {
 	if toks[1] == "IS" {
 		return e.holds(toks)
 	}
-	l, err := e.value(toks[:1], nil)
+	at := extent(toks)
+	l, err := e.value(toks[:at], nil)
 	if err != nil {
 		return false, err
 	}
-	r, err := e.value(toks[2:], nil)
+	if toks[at] == "IS" {
+		return IsInitial(l.typ, l.v), nil
+	}
+	r, err := e.value(toks[at+1:], nil)
 	if err != nil {
 		return false, err
 	}
 	n, err := Compare(l.typ, l.v, r.typ, r.v)
-	return map[string]bool{"=": n == 0, ">": n > 0, "<": n < 0}[toks[1]], err
+	return map[string]bool{"=": n == 0, ">": n > 0, "<": n < 0}[toks[at]], err
 }
