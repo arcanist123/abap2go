@@ -13,7 +13,7 @@ import (
 // constructs reports whether the operand toks, VALUE type( … ), builds a value: ( ), components, rows or a start value,
 // and not VALUE type( itab[ … ] … ).
 func constructs(toks []string) bool {
-	return toks[0] == "VALUE" && (toks[2] == ")" || toks[2] == "(" || toks[2] == "LET" || toks[2] == "BASE" || toks[3] == "=")
+	return toks[0] == "VALUE" && (toks[2] == ")" || toks[2] == "(" || toks[2] == "LET" || toks[2] == "BASE" || toks[2] == "FOR" || toks[3] == "=")
 }
 
 // sameType reports whether a and b are the same named type, not only compatible ones: the types of a cell file are
@@ -155,8 +155,11 @@ func (e *expressionCell) fill(r DataRef, t Type, inner []string) error {
 	if t.Kind != KindTable {
 		return e.components(r, t, inner)
 	}
-	tab := r.Value().(*Table)
-	row := t.Table.Row
+	return e.iterate(inner, func(rows []string) error { return e.rows(r.Value().(*Table), t.Table.Row, rows) })
+}
+
+// rows inserts the rows inner into tab.
+func (e *expressionCell) rows(tab *Table, row Type, inner []string) error {
 	var outer any = Initial(row)
 	for len(inner) > 0 {
 		if inner[0] != "(" {
@@ -208,7 +211,7 @@ func operandExtent(toks []string) int {
 			n++
 		}
 		n += extent(toks[n:])
-		if n >= len(toks) || toks[n] != "&&" && !arithmeticOperator(toks[n]) {
+		if n >= len(toks) || !slices.Contains([]string{"&&", "DIV", "MOD", "BIT-AND", "BIT-OR"}, toks[n]) && !arithmeticOperator(toks[n]) {
 			return n
 		}
 		n++
@@ -288,9 +291,9 @@ func (e *expressionCell) linesOf(tab *Table, toks []string) error {
 var constructorOperands = []string{"APPEND", "INSERT", "MODIFY", "READ", "DELETE", "LOOP", "MOVE-CORRESPONDING"}
 
 // constructorWord reports whether tok is the operator of an operand that operands evaluates.
-func constructorWord(tok string) bool { return tok == "VALUE" || tok == "COND" || tok == "SWITCH" }
+func constructorWord(tok string) bool { return tok == "VALUE" || tok == "COND" || tok == "SWITCH" || tok == "REDUCE" }
 
-// operands puts every VALUE, COND and SWITCH of a statement on tables into a hidden variable and gives the statement with their names.
+// operands puts every VALUE, COND, SWITCH and REDUCE of a statement on tables into a hidden variable and gives the statement with their names.
 // # is the row type of the table of the statement, behind a component of WITH KEY the type of the component.
 func (e *expressionCell) operands(toks []string) ([]string, []*Table, error) {
 	var out []string
@@ -312,7 +315,7 @@ func (e *expressionCell) operands(toks []string) ([]string, []*Table, error) {
 		e.hidden++
 		name := hiddenName + strings.Repeat("i", e.hidden)
 		e.declare(name, v.typ, v.v, false)
-		if tab, ok := v.v.(*Table); ok && toks[i] == "VALUE" {
+		if tab, ok := v.v.(*Table); ok && (toks[i] == "VALUE" || toks[i] == "REDUCE") {
 			tables = append(tables, tab)
 		}
 		out, i = append(out, name), end

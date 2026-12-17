@@ -652,7 +652,7 @@ and the ABAP compiler.
    Refused besides those: an order `AS TEXT` or of references, a function of a packed number or an object reference as
    a key, a subfield without a static length in a key, a field symbol or reference of another type than the key as its
    target, and a statement other than `ASSIGN`, `UNASSIGN`, `CLEAR`, `GET REFERENCE` and `=` that points such a target
-   elsewhere in the loop. `FOR GROUPS` comes with step 9.
+   elsewhere in the loop. `FOR GROUPS` is part of step 9.
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
    `VALUE` specified (2026-12-17, [spec/constructors.md](spec/constructors.md)): 732 cells in `value_constructor.tsv`
    (structures, tables of every kind, `BASE`, the short form, `LINES OF`, where the value is built and what a target holds
@@ -673,7 +673,11 @@ and the ABAP compiler.
    passing; not run are `THROW` (16), which is refused, 27 that abaplint does not parse or types wrongly
    ([abaplint_roadmap.md](abaplint_roadmap.md)), and 6 that wait for something else. With it the operand of `CASE` is
    evaluated once: a method call there ran once for every `WHEN`.
-   Next: `FOR` and `REDUCE`, then `CORRESPONDING` and `FILTER`, each specified first.
+   `FOR` and `REDUCE` specified (2026-12-17, [spec/constructors.md](spec/constructors.md)): 976 cells in `for_reduce.tsv`
+   (`FOR` over tables, with `UNTIL` and `WHILE`, `FOR GROUPS` and `IN GROUP`, the target read in its own `FOR`, the type of
+   `#`, what a target holds afterwards), run on the generic path (`runtime/go/abap/for_reduce_test.go`): 751 pass, 222 are
+   syntax errors, 3 wait for other constructor expressions.
+   Next: compiling them; then `CORRESPONDING` and `FILTER`, each specified first.
    Left by step 8 for this step:
    - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was
      refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)

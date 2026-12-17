@@ -1,15 +1,16 @@
 # Constructor expressions
 
-`VALUE` for structures and internal tables, and the initial value of any type; `COND` and `SWITCH`; `LET`. Specified with
+`VALUE` for structures and internal tables, and the initial value of any type; `COND` and `SWITCH`; `LET`; `FOR` and `REDUCE`. Specified with
 step 9 of milestone 2 ([compiler_roadmap.md](../compiler_roadmap.md), [milestone2_plan.md](../milestone2_plan.md)), from the keyword
 documentation (`abenconstructor_expression_value`, `abenvalue_constructor_params_init`,
 `abenvalue_constructor_params_struc`, `abenvalue_constructor_params_itab`, `abenvalue_constructor_params_lspc`,
 `abenconditional_expression_cond`, `abenconditional_expression_switch`, `abenconditional_expression_result`,
-`abaplet`).
+`abaplet`, `abenfor`, `abenfor_itab`, `abenfor_in_itab`, `abenfor_cond`, `abenfor_groups_of`, `abenfor_in_group`,
+`abenconstructor_expression_reduce`).
 `VALUE` with one table expression in the parentheses, also with `OPTIONAL` or `DEFAULT`, is in
 [table_expressions.md](table_expressions.md).
 
-Not here yet, parts of step 9 of their own: `FOR`, `REDUCE`, `FILTER` and `CORRESPONDING`.
+Not here yet, parts of step 9 of their own: `FILTER` and `CORRESPONDING`.
 
 ## Test cases
 
@@ -17,16 +18,20 @@ Not here yet, parts of step 9 of their own: `FOR`, `REDUCE`, `FILTER` and `CORRE
 |---|---|---|
 | [`value_constructor.tsv`](../../runtime/go/abap/testdata/value_constructor.tsv) | 732 | initial values of every kind of type; structures with components of every elementary type, nested ones, tables and references; `BASE` with structures, texts, numbers, table expressions and tables of other types; rows of standard, sorted and hashed tables and of tables with secondary keys, given by components, as data objects and as expressions; the short form; `LINES OF` with `FROM`, `TO`, `STEP` and `USING KEY`; duplicates of unique keys; a right side that reads the target; exceptions in the middle; targets that are variables, components, rows, field symbols and dereferences, also in a loop over the table; `VALUE` as an operand of the statements on tables, of comparisons and of functions; the syntax errors |
 | [`cond_switch.tsv`](../../runtime/go/abap/testdata/cond_switch.tsv) | 737 | `COND` and `SWITCH` with elementary types, structures, tables and references; the type of `#` in every operand position; the order of evaluation; which target is written and what it holds after an exception; constants of `SWITCH`; nested ones, and in and around `VALUE`; as operands of statements, conditions, functions and string templates; rows with protected keys, loops over the target; `LET` in `COND`, `SWITCH`, `VALUE`, `CONV` and `EXACT`, its types, scope and field symbols; `THROW`; the syntax errors |
+| [`for_reduce.tsv`](../../runtime/go/abap/testdata/for_reduce.tsv) | 976 | `FOR` over tables of every kind, with each addition and each kind of operand, with `UNTIL` and `WHILE` for every elementary type, nested ones, with `LET`, `BASE`, several rows, `LINES OF` and the short form; the target read in its own `FOR`, also while rows go into it; exceptions in the middle; `FOR GROUPS` and `IN GROUP` with every kind of key and binding, nested and inside a `LOOP … GROUP BY`; `REDUCE` with elementary types, structures, tables and field symbols, the type of `#` in every operand position, the conversion of the result and what the target holds after an exception; names, scope and references; the system fields; the syntax errors |
 
 The cells of `value_constructor.tsv` run on the generic path (`runtime/go/abap/value_constructor.go`): 133 are syntax errors, and the other 599 pass.
 End to end 597 run, all passing. Not run besides the syntax errors: an ambiguous statement, which abap2go refuses
 ([abaplint_ambiguous_parsing.md](../abaplint_ambiguous_parsing.md)), and `t = w = VALUE #( x = … )`, where abaplint
 gives `#` the type of `t` ([arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149)).
 
-The cells of `cond_switch.tsv` run on the generic path (`runtime/go/abap/cond_switch_test.go`): 145 are syntax errors, 589
-pass, and 3 are not run, with `NEW`, `REDUCE` and `CORRESPONDING` in or around them. End to end 543 run, all passing. Not
-run besides the syntax errors and those 3: 16 with `THROW`, 27 that abaplint does not parse or types wrongly
+The cells of `cond_switch.tsv` run on the generic path (`runtime/go/abap/cond_switch_test.go`): 145 are syntax errors, 590
+pass, and 2 are not run, with `NEW` and `CORRESPONDING` in or around them. End to end 543 run, all passing. Not
+run besides the syntax errors, those 2 and one with `REDUCE`: 16 with `THROW`, 27 that abaplint does not parse or types wrongly
 ([abaplint_roadmap.md](../abaplint_roadmap.md)), 2 that read `sy-datum` and 1 with a structured constant.
+
+The cells of `for_reduce.tsv` run on the generic path (`runtime/go/abap/for_reduce_test.go`): 222 are syntax errors, 751
+pass, and 3 are not run, with `NEW` and `CORRESPONDING` in them. The compiler does not compile `FOR` and `REDUCE` yet.
 
 The compiled form of `VALUE` is made of the statements the compiler has already: a value built in its target is a `CLEAR` or a
 move of the start value and an assignment per component or an insertion per row; one built aside is the same on a
@@ -302,3 +307,173 @@ where nothing resumes it. `THROW SHORTDUMP cx( … )` ends the program with `RAI
   syntax error. A row that does not exist raises `CX_SY_ITAB_LINE_NOT_FOUND`. If the target is the table of the row, `t =
   VALUE #( LET <h> = t[ 2 ] IN ( <h> ) )`, the row is gone when it is read, and the program ends with
   `GETWA_NOT_ASSIGNED`; with `BASE t` it is still there.
+
+## FOR
+
+`FOR` stands in a `VALUE` of a table and in `REDUCE`, and repeats what is behind it:
+
+```abap
+VALUE type( [LET … IN] [BASE itab] FOR … [FOR …] rows )
+
+FOR wa|<fs> IN itab [INDEX INTO i] [USING KEY key] [FROM n1] [TO n2] [STEP n] [WHERE ( log_exp )] [LET … IN]
+FOR wa|<fs> IN GROUP g [INDEX INTO i] [WHERE ( log_exp )] [LET … IN]
+FOR GROUPS [g] OF wa|<fs> IN itab|GROUP g0 [INDEX INTO i] [additions as above]
+    GROUP BY key [ASCENDING|DESCENDING [AS TEXT]] [WITHOUT MEMBERS] [LET … IN]
+FOR i = start [THEN expr] UNTIL|WHILE log_exp [LET … IN]
+```
+
+- All `FOR`s stand together, behind `BASE` and in front of the rows. **Several nest**, the last one is the innermost. A row or an
+  assignment `c = v` in front of a `FOR`, a `FOR` behind the rows or inside one, and a `FOR` without rows are syntax errors, as
+  is `FOR` in a `VALUE` of a structure.
+- Each pass inserts **all the rows behind the `FOR`s**, by the rules of "Tables": several rows, `LINES OF` and the short form are
+  possible, and their operands are evaluated for each pass.
+- `LET` behind a `FOR` is evaluated for each pass of it and is visible in everything behind it. The helper fields are not visible
+  in `THEN` and in the condition of their own `FOR`.
+- `#` needs a type from its position as any `VALUE` does: `DATA(u) = VALUE #( FOR … )`, `lines( VALUE #( FOR … ) )` and `FOR l IN
+  VALUE #( … )` are syntax errors.
+
+### Over a table
+
+The passes are those of `LOOP AT itab` with the same additions ([table_statements.md](table_statements.md), "LOOP AT";
+[secondary_keys.md](secondary_keys.md)):
+
+- The operand behind `IN` is a table, a component, a table expression, a constructor expression with a named type or a
+  functional method call. It is evaluated once, as are `FROM`, `TO`, `STEP` and the operands in `WHERE`: when the `FOR` starts, so an inner `FOR`
+  evaluates them again for each pass of the outer one. A row that does not exist raises `CX_SY_ITAB_LINE_NOT_FOUND`.
+- `FROM` of 0 or less starts at the first row, `TO` of 0 or less gives no pass. A negative `STEP` goes backwards. `STEP` of 0 ends
+  the program with `ITAB_ILLEGAL_STEP_SIZE`; the literal 0 is a syntax error, and so is `WHERE` with a `STEP` other than 1 and
+  -1. `FROM` and `TO` by a hashed key are syntax errors.
+- `WHERE` is the last addition, once, in parentheses. On the left of each comparison stands a component of the row or
+  `table_line`. The loop's own variable is not allowed in it, that of an outer `FOR` is. A name on the left is the component, the same name on the
+  right the variable.
+- `INDEX INTO i` gives the line number of the row in the order of the key, 0 for a hashed key.
+- A work area is a copy of the row. A field symbol points at the row, also behind the expression if it is passed on as a
+  reference (`REF #( <l>-n )`).
+
+### With a condition
+
+- `i` has the type and the value of `DATA(i) = start`: `FOR i = 7 / 2` starts with the `i` 4.
+- **`UNTIL`** is checked **behind** each pass, with the next value: there is always a first pass. `FOR i = 1 UNTIL i = 3` runs for 1 and 2,
+  `FOR i = 5 UNTIL i > 3` for 5, and `FOR i = 1 UNTIL i = 1` never ends. **`WHILE`** is checked in front of each pass, the first one included.
+- **`THEN expr`** is the assignment `i = expr` between the passes, by the rules of "Where the value is built": for a structure `i`,
+  `THEN VALUE #( n = i-n + 1 )` is built in `i` and reads the component after it was cleared. `VALUE #( BASE i n = i-n + 1 )` counts.
+- **Without `THEN`**, 1 is added. This is possible for `i`, `b`, `s`, `p`, `n`, `d`, `t`, `f`, `decfloat16` and `decfloat34`, and a
+  syntax error for `int8`, text, byte and structured types. A value too large raises the exception of the assignment:
+  `CX_SY_ARITHMETIC_OVERFLOW` for `i`, `CX_SY_CONVERSION_OVERFLOW` for `b`.
+- There is one variable, no field symbol, and `THEN` stands in front of `UNTIL` or `WHILE`.
+
+### Groups
+
+`FOR GROUPS` forms the groups of `LOOP AT … GROUP BY` ([grouping.md](grouping.md)), with the same keys, `GROUP SIZE` and
+`GROUP INDEX`, and the same order of groups and members. All rows are read and their keys evaluated before the first pass.
+
+- **With a name `g`**, `g` holds the key and `i` counts the groups from 1. The variable behind `OF` is initial then, a
+  field symbol unassigned.
+- **Without one**, the variable behind `OF` is the representative, the first row of the group, and stands for the group. `i` is the line
+  number of this row.
+- `FOR m IN GROUP g` runs over the members, in a further `FOR`, in a `VALUE` or `REDUCE` inside a row, and for a group
+  of a `LOOP … GROUP BY` around the statement. `i` is the line number in the table, not in the group. `FOR GROUPS … IN GROUP g` forms groups
+  of the members. Neither takes `USING KEY`, `FROM`, `TO` or `STEP`.
+- In a `VALUE`, the `FOR` directly behind a `FOR GROUPS` is one over a group (`IN GROUP`) or another `FOR GROUPS`; one over a table may
+  only come behind that, and one with a condition nowhere behind a `FOR GROUPS`. Anything else is a syntax error. `REDUCE` takes a
+  `FOR` with a condition there too. In front of `FOR GROUPS` any `FOR` may stand.
+- `WITHOUT MEMBERS` stands behind the order and needs a name `g`; its groups have no `IN GROUP`. Members of the groups of an
+  expression (`IN VALUE t0( … )`) are a syntax error too, the groups are not. `i` is not allowed in the key.
+- The groups of the target, with members, cannot be formed while rows go into it: `t = VALUE #( BASE t FOR GROUPS g OF l IN t
+  GROUP BY l-a ( a = g ) )` ends the program with `TABLE_ILLEGAL_STATEMENT`. `WITHOUT MEMBERS` or a value built aside is fine.
+
+### The target in a FOR
+
+"Where the value is built" holds for `VALUE` with `FOR` unchanged, and it matters more here, because the table read is so often the target:
+
+```abap
+t = VALUE #( FOR l IN t WHERE ( n > 1 ) ( l ) ).              " empty: t was cleared first
+t = VALUE #( LET h = t IN FOR l IN h WHERE ( n > 1 ) ( l ) ). " the rows with n > 1
+```
+
+- `FROM`, `TO`, `WHERE` and a function such as `lines( t )` read the cleared target as well. After an exception the target keeps the
+  rows of the passes so far.
+- **`BASE t FOR l IN t`** runs over the table it inserts into: the loop reaches the rows appended, and without a bound it never
+  ends. `TO lines( t )` gives one, as it is evaluated once. In a sorted table a row inserted in front of the current one moves the loop's
+  position, as in `LOOP AT`.
+- A value built aside reads the old rows, and an exception leaves the target as it was.
+- `LET <h> = t[ 1 ]` and field symbols into the target lose their row as described under "LET" and "System fields and the
+  surroundings", and so does the `LOOP AT t ASSIGNING` around it (`TABLE_FREE_IN_LOOP`).
+
+### Variables and system fields
+
+- **Scope**: the variables of a `FOR` are visible in everything behind it, up to the end of the expression. Their names follow the
+  rules of the helper fields of `LET`: one variable for each name in the procedure, which later expressions may use again with the same type; a
+  name that is declared otherwise is a syntax error, as is the use behind the expression.
+- **References**: `REF #( i )` in each row points at the same variable, which holds its last value behind the expression: for `FOR i = 1
+  UNTIL i > 3` the 4 that ended it. A reference to a work area sees the last row. The variable of `INDEX INTO` then holds the position at
+  which the loop ended, past the last row: 4 for a table of three rows, 3 with `TO 2`, 0 with `STEP -1`.
+- `sy-tabix`, `sy-index` and `sy-subrc` stay as they are, with one exception: **behind** the passes of a `FOR GROUPS` that kept
+  members of at least one group, `sy-subrc` is 0. `WITHOUT MEMBERS` and an empty table leave it alone.
+
+## REDUCE
+
+```abap
+REDUCE type( [LET … IN]
+             INIT x1 = v1|x1 TYPE t1|<x1> = t[ … ]|<x1> TYPE t1  x2 …
+             FOR … [FOR …]
+             NEXT x1 = expr  x2 += expr … )
+```
+
+- `INIT` gives the variables their start values, the `FOR`s run by the rules above, and each pass does the assignments behind
+  `NEXT`. The result is the **first variable** behind `INIT`, converted to the type. Without a pass it is its start value.
+- At least one variable, one `FOR` and one assignment. Nothing follows the parenthesis (`REDUCE r( … )-n` is a syntax error), and
+  `REDUCE` is no operand of `MOVE … TO`.
+
+### INIT
+
+- `x = v` has the type and value of `DATA(x) = v`. So `INIT s = 0` sums as an `i`, and `INIT s = ''` is a `c` of length 1 that cuts
+  every text to it; ``INIT s = `` `` is a string. `x TYPE t` is initial, with `c` of length 1; `LENGTH`, `TYPE REF TO`, `LIKE` and `VALUE` are syntax
+  errors.
+- `<x> = t[ … ]` points at the row or component of a table expression, as in `LET`; `<x> TYPE t` is unassigned.
+- **The variables are visible behind `NEXT` only**: not in another start value, not in an operand or condition of a `FOR`, and not in a `LET`
+  there.
+
+### NEXT
+
+- The assignments are done **in the order written** and see the ones before them.
+- Every variable of `INIT` is assigned, the whole of it or a component, and no target twice; a component beside its structure counts as twice.
+  Other variables cannot be assigned.
+- The target is a variable, a component or a subfield; the operators are `=`, `+=`, `-=`, `*=`, `/=` and `&&=`.
+- `s = VALUE #( … )` is built in `s`: `s = VALUE #( ( l ) )` keeps only the last row, `s = VALUE #( BASE s ( l ) )` collects them all.
+- `<x> = t[ … ]` points the field symbol at another row, it does not write the row; `<x>-n = …` writes it. If the result is a field symbol
+  that is not assigned, the program ends with `GETWA_NOT_ASSIGNED`.
+
+### The type
+
+`REDUCE type( … )` has the type named, which is not generic. `#` stands for:
+
+| Position | Type |
+|---|---|
+| the right side of `=`, a component or a row in a `VALUE`, `BASE` and `LINES OF`, the work area of `APPEND`, `INSERT` and `MODIFY`, a component behind `WITH KEY` | the type of the position |
+| `DATA(u)`, an operand of a calculation, of `&&` and of a string template, a result of a `COND` with a type, `strlen( )`, `lines( )` | the type of the first variable |
+| an operand of a comparison, of `BETWEEN` and `IS INITIAL`, of `WHERE`, of `CASE` and `SWITCH`, `LOOP AT`, `APPEND LINES OF`, behind `IN` of a `FOR` | a syntax error |
+
+Where the position has a type, the first variable may start with `#` of it: `t = REDUCE #( INIT s = VALUE #( ) … )`. Where it has none,
+a calculation as the first start value is a syntax error, as is `TYPE c`: `DATA(u) = REDUCE #( INIT s = 7 / 2 … )`.
+
+### The result
+
+The target is written **once, at the end**. The whole expression reads its old value, and an exception before the end leaves it as it
+was, for `#` too. This is the difference to `VALUE`:
+
+```abap
+t = REDUCE #( INIT s = VALUE #( ) FOR l IN t WHERE ( n > 1 ) NEXT s = VALUE #( BASE s ( l ) ) ).   " the rows with n > 1
+```
+
+- The end is the move of the first variable to the target. With `#`, or the target's own type on a whole data object, it leaves in
+  the target what that move leaves: `x = REDUCE #( … )` raises `CX_SY_CONVERSION_NO_NUMBER` with 0 in `x` if the variable holds
+  `abc`. With any other type, and with a named type on a component, the variable is converted to the type first: that exception leaves the
+  target as it was, and a value takes both conversions.
+- A move of rows that give a unique key a duplicate ends the program with `ITAB_DUPLICATE_KEY`.
+- A table target gets new rows: field symbols into it are unassigned, and a `LOOP AT t ASSIGNING` around it ends the program with
+  `TABLE_FREE_IN_LOOP`. A write of a whole row or of a key component of a sorted or hashed table ends it with
+  `MOVE_TO_LIT_NOTALLOWED_NODATA`, behind the passes.
+- As a component of a `VALUE` built in the target, `REDUCE` reads what that target holds by then: `t = VALUE #( ( n = REDUCE #( INIT s = 0
+  FOR l IN t NEXT s = s + 1 ) ) )` counts the rows of the cleared `t`.
+- A table given by `REDUCE` as the operand of a statement exists only for that statement, as with `VALUE`.
