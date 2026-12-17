@@ -489,7 +489,7 @@ func (e *expressionCell) call(toks []string) (v expressionValue, done bool, err 
 		}
 		typ, s := Substring(TypeString, val, args["off"].v.(int32), 0, false)
 		return expressionValue{typ: typ, v: s}, true, nil
-	case "CORRESPONDING", "NEW", "FILTER":
+	case "NEW", "FILTER":
 		panic(notRun("the operator " + toks[0] + " is not specified yet"))
 	}
 	return v, false, nil

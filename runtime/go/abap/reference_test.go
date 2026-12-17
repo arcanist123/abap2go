@@ -16,7 +16,7 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv", "value_constructor.tsv", "cond_switch.tsv", "for_reduce.tsv"} {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv", "value_constructor.tsv", "cond_switch.tsv", "for_reduce.tsv", "corresponding.tsv"} {
 		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
 	}
 }
@@ -50,7 +50,7 @@ func referenceTable(t *testing.T, file string) {
 		stmts := loopStatements(cols[0])
 		keyed := file == "secondary_key.tsv"
 		c.groups = file == "group_by.tsv"
-		c.conditionals = file == "cond_switch.tsv" || file == "for_reduce.tsv"
+		c.conditionals = file == "cond_switch.tsv" || file == "for_reduce.tsv" || file == "corresponding.tsv"
 		c.constructors = file == "value_constructor.tsv" || c.conditionals
 		c.levels = file == "control_level.tsv" || c.groups || c.constructors
 		if file == "itab_expression.tsv" || keyed || c.levels {
@@ -172,7 +172,7 @@ type refCell struct {
 	hidden       int
 	// groupRows is the row type of the groups that the FOR GROUPS of for_reduce.tsv name (for_reduce_test.go)
 	groupRows map[string]Type
-	// conditionals is set for cond_switch.tsv (cond_switch_test.go) and for_reduce.tsv; sy holds sy-fdpos, index is sy-index
+	// conditionals is set for cond_switch.tsv (cond_switch_test.go), for_reduce.tsv and corresponding.tsv; sy holds sy-fdpos, index is sy-index
 	conditionals bool
 	sy           Sy
 	index        int32
@@ -391,7 +391,7 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 		if err != nil {
 			return flowNext, err
 		}
-		return flowNext, MoveCorresponding(st, src.Value(), dt, dst.Value(), false, false)
+		return flowNext, MoveCorresponding(st, src.Value(), dt, dst.Value(), indexOf(toks, "EXPANDING") > 0, indexOf(toks, "KEEPING") > 0)
 	case toks[0] == "MODIFY" || toks[0] == "DELETE":
 		return flowNext, c.change(toks)
 	case len(toks) > 2 && toks[1] == "=" || refInlineData.MatchString(toks[0]):

@@ -10,7 +10,8 @@ documentation (`abenconstructor_expression_value`, `abenvalue_constructor_params
 `VALUE` with one table expression in the parentheses, also with `OPTIONAL` or `DEFAULT`, is in
 [table_expressions.md](table_expressions.md).
 
-Not here yet, parts of step 9 of their own: `FILTER` and `CORRESPONDING`.
+`CORRESPONDING` is in [corresponding.md](corresponding.md), "The component operator CORRESPONDING". Not here yet, a part of step 9
+of its own: `FILTER`.
 
 ## Test cases
 
@@ -25,14 +26,14 @@ End to end 597 run, all passing. Not run besides the syntax errors: an ambiguous
 ([abaplint_ambiguous_parsing.md](../abaplint_ambiguous_parsing.md)), and `t = w = VALUE #( x = … )`, where abaplint
 gives `#` the type of `t` ([arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149)).
 
-The cells of `cond_switch.tsv` run on the generic path (`runtime/go/abap/cond_switch_test.go`): 145 are syntax errors, 590
-pass, and 2 are not run, with `NEW` and `CORRESPONDING` in or around them. End to end 544 run, all passing. Not
-run besides the syntax errors and those 2: 16 with `THROW`, 27 that abaplint does not parse or types wrongly
+The cells of `cond_switch.tsv` run on the generic path (`runtime/go/abap/cond_switch_test.go`): 145 are syntax errors, 591
+pass, and 1 is not run, with `NEW` in it. End to end 544 run, all passing. Not
+run besides the syntax errors and 2 with `NEW` or `CORRESPONDING`: 16 with `THROW`, 27 that abaplint does not parse or types wrongly
 ([abaplint_roadmap.md](../abaplint_roadmap.md)), 2 that read `sy-datum` and 1 with a structured constant.
 
-The cells of `for_reduce.tsv` run on the generic path (`runtime/go/abap/for_reduce_test.go`): 222 are syntax errors, 751
-pass, and 3 are not run, with `NEW` and `CORRESPONDING` in them. End to end 725 run, all passing. Not run besides the
-syntax errors and those 3: 25 that abaplint does not parse or types wrongly ([abaplint_roadmap.md](../abaplint_roadmap.md)),
+The cells of `for_reduce.tsv` run on the generic path (`runtime/go/abap/for_reduce_test.go`): 222 are syntax errors, 752
+pass, and 2 are not run, with `NEW` in them. End to end 725 run, all passing. Not run besides the
+syntax errors and 3 with `NEW` or `CORRESPONDING`: 25 that abaplint does not parse or types wrongly ([abaplint_roadmap.md](../abaplint_roadmap.md)),
 and 1 with the order `AS TEXT`, which is not compiled yet.
 
 The compiled form of `VALUE` is made of the statements the compiler has already: a value built in its target is a `CLEAR` or a

@@ -681,7 +681,12 @@ and the ABAP compiler.
    `NEXT`, which change no system field. 725 cells run, all passing, and one more of `cond_switch.tsv`; not run are 25
    that abaplint does not parse or types wrongly ([abaplint_roadmap.md](abaplint_roadmap.md)), 3 with `NEW` or `CORRESPONDING` and
    1 with the order `AS TEXT`, which is not compiled yet.
-   Next: `CORRESPONDING` and `FILTER`, each specified first.
+   `CORRESPONDING` specified (2026-12-17, [spec/corresponding.md](spec/corresponding.md)): 999 cells in `corresponding.tsv`
+   (structures and tables of every kind, `BASE`, `DEEP`, `APPENDING`, `MAPPING` with `DEFAULT` and nested ones, `EXCEPT`,
+   `DISCARDING DUPLICATES`, the target as its own operand, what a target holds after an exception), run on the generic path
+   (`runtime/go/abap/corresponding_operator_test.go`): 889 pass, 110 are syntax errors. The cells of `cond_switch.tsv` and
+   `for_reduce.tsv` with `CORRESPONDING` run there too. Without `EXACT` and the form with a lookup table.
+   Next: `CORRESPONDING` compiled, then `FILTER`, specified first.
    Left by step 8 for this step:
    - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was
      refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)
