@@ -446,10 +446,7 @@ and the ABAP compiler.
    the row is moved into a new row first, the move of `move` and `calculate`; a conversion of a data object, also of
    the rows of `LINES OF`, ends the program where it raises an exception (`abap.StatementConvert`). The statements are
    the functions of `runtime/go/abap/typed_insert.go`, on both forms of a table (`abap.Tab`). `sy-subrc` and `sy-tabix`
-   compile as targets. 114 cells of `itab_insert.tsv` run end to end, all passing; besides the ten syntax errors,
-   eight valid cells are not run until abaplint takes them: six with `STEP` in `LINES OF`, which it does not parse
-   (arcanist123/abaplint#119), and two with a work area of another type than the row in `INSERT … INDEX`, which its
-   syntax check refuses (arcanist123/abaplint#120).
+   compile as targets. All 122 cells of `itab_insert.tsv` that are no syntax error run end to end and pass.
    `COLLECT` compiled (2026-12-12): `COLLECT wa INTO itab` into standard tables with an empty key, the default key
    and an explicit one, sorted and hashed tables, a work area of the row type or an expression moved into a new row
    first, as for `APPEND`. The row of the same key is found by the order of the primary key (`abap.CollectRow`, a
@@ -468,10 +465,9 @@ and the ABAP compiler.
    binary search of a sorted table by its key or an initial part of it (`abap.ReadSorted`), the hash of a hashed table
    where the key names all of its key (`abap.ReadHashed`), `BINARY SEARCH` on a standard table (`abap.ReadBinary`),
    each comparing a row with the key row by the comparisons of its components. A work area of another type takes the
-   row by a move. 220 cells of `itab_read.tsv` run end to end, all passing; besides the 18 syntax errors, six valid
-   cells are not run: three with `VALUE` (step 9), two with a subfield after `COMPARING` or `TRANSPORTING`, which
-   abaplint does not parse (arcanist123/abaplint#121), and one with `TRANSPORTING table_line`, which its syntax check
-   refuses (arcanist123/abaplint#122).
+   row by a move. 221 cells of `itab_read.tsv` run end to end, all passing; besides the 18 syntax errors, five valid
+   cells are not run: three with `VALUE` (step 9) and two with a subfield after `COMPARING` or `TRANSPORTING`, which
+   is not compiled yet.
    `MODIFY` and `DELETE` compiled (2026-12-12): `MODIFY … INDEX`, `MODIFY TABLE` and `MODIFY … TRANSPORTING … WHERE`,
    with `TRANSPORTING` of components, components of nested structures, subfields and `table_line`; `DELETE … INDEX`,
    `DELETE TABLE … FROM` and `WITH TABLE KEY`, `DELETE` of an interval with `FROM` and `TO` and by `WHERE`, and `DELETE
@@ -628,8 +624,8 @@ and the ABAP compiler.
    table type. All 457 cells that run are passing; besides the 58 syntax errors, the short form `DELETE itab` is not run,
    an ambiguous statement, which abap2go refuses ([abaplint_ambiguous_parsing.md](abaplint_ambiguous_parsing.md)).
    `USING KEY` with `FROM` and `TO` in `DELETE` and in front of `FROM` in `MODIFY`, and a sorted secondary key in `LOOP …
-   WHERE` and by an index, are taken from [#5132](https://github.com/abaplint/abaplint/pull/5132) and
-   [#5133](https://github.com/abaplint/abaplint/pull/5133) in the patch. Refused: a key named dynamically, and a hashed
+   WHERE` and by an index, parse and are checked since [#5132](https://github.com/abaplint/abaplint/pull/5132) and
+   [#5133](https://github.com/abaplint/abaplint/pull/5133), in 2.120.147. Refused: a key named dynamically, and a hashed
    key with a component of type `f`, as for the primary key.
 8. [x] **Control levels and groups**: `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`,
    `LOOP AT GROUP`.
@@ -650,12 +646,13 @@ and the ABAP compiler.
    or of references.
    `GROUP BY` and `LOOP AT GROUP` compiled (2026-12-16): the `LOOP` over the rows is compiled as any other, with the key
    evaluated in its body; the groups, their members and the lock of the table are in
-   `runtime/go/abap/typed_group.go`, for every form of a table and by secondary keys. All 427 cells that run pass; 3
-   wait for `VALUE` and `NEW` (step 9), and 4 for abaplint, which gives `DATA(k)` the type of the operand where the key
-   is a calculation with type `p`. Refused besides those: an order `AS TEXT` or of references, a function of a packed
-   number or an object reference as a key, a subfield without a static length in a key, a field symbol or reference of
-   another type than the key as its target, and a statement other than `ASSIGN`, `UNASSIGN`, `CLEAR`, `GET REFERENCE`
-   and `=` that points such a target elsewhere in the loop. `FOR GROUPS` comes with step 9.
+   `runtime/go/abap/typed_group.go`, for every form of a table and by secondary keys. All 431 cells that run pass,
+   those with a calculation with type `p` as the key of `DATA(k)` since
+   [#5147](https://github.com/abaplint/abaplint/pull/5147), in 2.120.147; 3 wait for `VALUE` and `NEW` (step 9).
+   Refused besides those: an order `AS TEXT` or of references, a function of a packed number or an object reference as
+   a key, a subfield without a static length in a key, a field symbol or reference of another type than the key as its
+   target, and a statement other than `ASSIGN`, `UNASSIGN`, `CLEAR`, `GET REFERENCE` and `=` that points such a target
+   elsewhere in the loop. `FOR GROUPS` comes with step 9.
 9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
    Left by step 8 for this step:
    - [ ] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) is

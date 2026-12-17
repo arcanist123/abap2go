@@ -1037,9 +1037,8 @@ written, then the calculation length (`abap.BitLength`) and the operators on the
 (`abap.BitPad`, `abap.BitNot`, `abap.BitAnd`, `abap.BitXor`, `abap.BitOr`). Operands are data objects, components,
 constants and subfields of type `x` or `xstring`, `bit-set( )` and `boolx( )`; a functional method is not compiled
 yet. A bit expression in a comparison, in a template, as the operand of `CASE` and in `CONV` or `EXACT` is refused as
-not compiled yet. 946 of the 960 cells of `bit_expression.tsv` pass end to end; the 14 others write `BIT-NOT` more than
-once in a row, which abaplint does not parse (arcanist123/abaplint#111). `test/bit_expressions.test.ts` runs the other
-kinds of operand and target and the order of the checks.
+not compiled yet. All 960 cells of `bit_expression.tsv` pass end to end. `test/bit_expressions.test.ts` runs the other kinds
+of operand and target and the order of the checks.
 
 ## Time stamps
 
