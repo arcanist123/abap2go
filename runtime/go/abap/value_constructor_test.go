@@ -10,10 +10,10 @@ import (
 // the whole right side of an assignment is built in its target where the specification says so (construct); any other is
 // a value of its own (constructed), which a statement on tables finds in a hidden variable (operands).
 
-// constructs reports whether the operand toks, VALUE type( … ), builds a value: ( ), components, rows or a start value,
-// and not VALUE type( itab[ … ] … ).
+// constructs reports whether the operand toks builds a value: CORRESPONDING type( … ), or VALUE type( … ) of nothing,
+// components, rows or a start value, and not VALUE type( itab[ … ] … ).
 func constructs(toks []string) bool {
-	return toks[0] == "VALUE" && (toks[2] == ")" || toks[2] == "(" || toks[2] == "LET" || toks[2] == "BASE" || toks[2] == "FOR" || toks[3] == "=")
+	return toks[0] == "CORRESPONDING" || toks[0] == "VALUE" && (toks[2] == ")" || toks[2] == "(" || toks[2] == "LET" || toks[2] == "BASE" || toks[2] == "FOR" || toks[3] == "=")
 }
 
 // sameType reports whether a and b are the same named type, not only compatible ones: the types of a cell file are
@@ -38,7 +38,7 @@ func wholeObject(tok string) bool {
 	return !strings.Contains(strings.ReplaceAll(tok, "->*", ""), "-")
 }
 
-// constructed is the value of VALUE type( … ), built in a data object of its own; to is the type # takes.
+// constructed is the value of VALUE type( … ) or CORRESPONDING type( … ), built in a data object of its own; to is the type # takes.
 func (e *expressionCell) constructed(toks []string, to *Type) (expressionValue, error) {
 	typ := e.typeOfOperand(toks, to)
 	var place any = Initial(typ)
@@ -69,7 +69,7 @@ func storeInto(r DataRef, t Type, v any) error {
 	return MoveTable(r.Value().(*Table), v.(*Table))
 }
 
-// assignConstructed is target = VALUE type( … ): built in the target r of type t where # stands for its type or, for a
+// assignConstructed is target = VALUE type( … ) or CORRESPONDING type( … ): built in the target r of type t where # stands for its type or, for a
 // whole data object, its own type is named; otherwise built aside and moved. name is the target as the code names it.
 func (e *expressionCell) assignConstructed(r DataRef, t Type, toks []string, name string, whole bool) error {
 	if toks[1] == "#(" || whole && sameType(e.typeOfOperand(toks, nil), t) {
@@ -85,8 +85,11 @@ func (e *expressionCell) assignConstructed(r DataRef, t Type, toks []string, nam
 	return e.storeAs(r, t, v)
 }
 
-// construct builds VALUE type( … ) in the data object r of type t, which the code calls name.
+// construct builds VALUE type( … ) or CORRESPONDING type( … ) in the data object r of type t, which the code calls name.
 func (e *expressionCell) construct(r DataRef, t Type, toks []string, name string) error {
+	if toks[0] == "CORRESPONDING" {
+		return e.corresponding(r, t, toks, name)
+	}
 	inner, err := e.let(toks[2 : len(toks)-1])
 	if err != nil {
 		return err
@@ -97,63 +100,70 @@ func (e *expressionCell) construct(r DataRef, t Type, toks []string, name string
 			return err
 		}
 		defer done()
-		return e.fill(r, t, inner)
+		return e.fill(r, t, inner, name)
 	}
 	n := extent(inner[1:])
 	base, inner := inner[1:1+n], inner[1+n:]
-	for e.inPlace(base, t, true) {
-		if base, err = e.branch(base); err != nil {
-			return err
-		}
-		if base == nil {
-			return e.construct(r, t, slices.Concat([]string{"VALUE", "#("}, inner, []string{")"}), name)
-		}
-		n = len(base)
-	}
-	if n == 1 && base[0] == name {
-		// the target itself: no assignment
-		return e.fill(r, t, inner)
-	}
-	if err := r.Writable(); err != nil {
-		return err
-	}
-	if constructs(base) && (base[1] == "#(" || sameType(e.typeOfOperand(base, nil), t)) {
-		if err := e.construct(r, t, base, ""); err != nil {
-			return err
-		}
-		return e.held(r, t, inner)
-	}
-	v, err := e.value(base, &t)
+	kept, err := e.startValue(r, t, base, name)
 	if err != nil {
 		return err
 	}
-	if err := e.storeAs(r, t, v); err != nil {
-		return err
+	if !kept {
+		defer e.held(r, t)()
 	}
-	if t.Kind == KindTable && v.v == r.Value() {
-		return e.fill(r, t, inner)
-	}
-	return e.held(r, t, inner)
+	return e.fill(r, t, inner, name)
 }
 
-// held is fill behind a start value that replaced the rows of a table: a LOOP over it keeps its position.
-func (e *expressionCell) held(r DataRef, t Type, inner []string) error {
-	if t.Kind == KindTable {
-		tab := r.Value().(*Table)
-		loops := tab.loops
-		tab.loops = nil
-		defer func() { tab.loops = loops }()
+// startValue gives the data object r of type t, which the code calls name, the value of the operand base behind BASE. It
+// reports whether r kept its value, being the operand itself.
+func (e *expressionCell) startValue(r DataRef, t Type, base []string, name string) (kept bool, err error) {
+	for e.inPlace(base, t, true) {
+		if base, err = e.branch(base); err != nil {
+			return false, err
+		}
+		if base == nil {
+			done, err := ConstructStart(r, t)
+			if err == nil {
+				done()
+			}
+			return false, err
+		}
 	}
-	return e.fill(r, t, inner)
+	if len(base) == 1 && base[0] == name {
+		return true, nil
+	}
+	if err := r.Writable(); err != nil {
+		return false, err
+	}
+	if constructs(base) && (base[1] == "#(" || sameType(e.typeOfOperand(base, nil), t)) {
+		return false, e.construct(r, t, base, "")
+	}
+	v, err := e.value(base, &t)
+	if err != nil {
+		return false, err
+	}
+	return t.Kind == KindTable && v.v == r.Value(), e.storeAs(r, t, v)
 }
 
-// fill writes the components or the rows inner into r, which holds the start value.
-func (e *expressionCell) fill(r DataRef, t Type, inner []string) error {
+// held keeps the position of the LOOPs over a table while rows are put in behind a start value that replaced its rows,
+// up to the call of what it returns.
+func (e *expressionCell) held(r DataRef, t Type) func() {
+	if t.Kind != KindTable {
+		return func() {}
+	}
+	tab := r.Value().(*Table)
+	loops := tab.loops
+	tab.loops = nil
+	return func() { tab.loops = loops }
+}
+
+// fill writes the components or the rows inner into r, which holds the start value and which the code calls name.
+func (e *expressionCell) fill(r DataRef, t Type, inner []string, name string) error {
 	if len(inner) == 0 {
 		return nil
 	}
 	if t.Kind != KindTable {
-		return e.components(r, t, inner)
+		return e.components(r, t, inner, name)
 	}
 	return e.iterate(inner, func(rows []string) error { return e.rows(r.Value().(*Table), t.Table.Row, rows) })
 }
@@ -168,7 +178,7 @@ func (e *expressionCell) rows(tab *Table, row Type, inner []string) error {
 			for end += operandExtent(inner[end:]); end < len(inner) && inner[end] != "("; {
 				end += 2 + operandExtent(inner[end+2:])
 			}
-			if err := e.components(RefToVariable(&outer, false), row, inner[:end]); err != nil {
+			if err := e.components(RefToVariable(&outer, false), row, inner[:end], ""); err != nil {
 				return err
 			}
 			inner = inner[end:]
@@ -187,7 +197,7 @@ func (e *expressionCell) rows(tab *Table, row Type, inner []string) error {
 		switch {
 		case len(line) == 0:
 		case len(line) > 1 && line[1] == "=":
-			if err := e.components(RefToVariable(&v, false), row, line); err != nil {
+			if err := e.components(RefToVariable(&v, false), row, line, ""); err != nil {
 				return err
 			}
 		default:
@@ -218,8 +228,9 @@ func operandExtent(toks []string) int {
 	}
 }
 
-// components is c1 = v1 c2 = v2 …, assigned in their order to the structure r of type t.
-func (e *expressionCell) components(r DataRef, t Type, toks []string) error {
+// components is c1 = v1 c2 = v2 …, assigned in their order to the structure r of type t, which the code calls name, if
+// anything.
+func (e *expressionCell) components(r DataRef, t Type, toks []string, name string) error {
 	for len(toks) > 0 {
 		n := 2 + operandExtent(toks[2:])
 		src := toks[2:n]
@@ -230,7 +241,12 @@ func (e *expressionCell) components(r DataRef, t Type, toks []string) error {
 		if e.inPlace(src, ct, false) {
 			err = e.assign(foundObject{typ: ct, ref: c}, src, "-")
 		} else if constructs(src) && extent(src) == len(src) {
-			err = e.assignConstructed(c, ct, src, "", false)
+			at := ""
+			if src[0] == "CORRESPONDING" && name != "" {
+				// its operand may be the component itself
+				at = name + "-" + toks[0]
+			}
+			err = e.assignConstructed(c, ct, src, at, false)
 		} else {
 			var v any
 			if err = c.Writable(); err != nil {
@@ -291,9 +307,9 @@ func (e *expressionCell) linesOf(tab *Table, toks []string) error {
 var constructorOperands = []string{"APPEND", "INSERT", "MODIFY", "READ", "DELETE", "LOOP", "MOVE-CORRESPONDING"}
 
 // constructorWord reports whether tok is the operator of an operand that operands evaluates.
-func constructorWord(tok string) bool { return tok == "VALUE" || tok == "COND" || tok == "SWITCH" || tok == "REDUCE" }
+func constructorWord(tok string) bool { return tok == "VALUE" || tok == "COND" || tok == "SWITCH" || tok == "REDUCE" || tok == "CORRESPONDING" }
 
-// operands puts every VALUE, COND, SWITCH and REDUCE of a statement on tables into a hidden variable and gives the statement with their names.
+// operands puts every VALUE, COND, SWITCH, REDUCE and CORRESPONDING of a statement on tables into a hidden variable and gives the statement with their names.
 // # is the row type of the table of the statement, behind a component of WITH KEY the type of the component.
 func (e *expressionCell) operands(toks []string) ([]string, []*Table, error) {
 	var out []string
@@ -315,7 +331,7 @@ func (e *expressionCell) operands(toks []string) ([]string, []*Table, error) {
 		e.hidden++
 		name := hiddenName + strings.Repeat("i", e.hidden)
 		e.declare(name, v.typ, v.v, false)
-		if tab, ok := v.v.(*Table); ok && (toks[i] == "VALUE" || toks[i] == "REDUCE") {
+		if tab, ok := v.v.(*Table); ok && !conditional(toks[i:]) {
 			tables = append(tables, tab)
 		}
 		out, i = append(out, name), end

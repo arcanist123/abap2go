@@ -302,7 +302,7 @@ func (e *expressionCell) value(toks []string, to *Type) (expressionValue, error)
 		return e.conditionalValue(toks, to)
 	case reduction(toks):
 		return e.reducedValue(toks, to)
-	case tok == "VALUE" && constructs(toks):
+	case constructs(toks):
 		return e.constructed(toks, to)
 	case tok == "VALUE":
 		return e.valueOf(toks, to)
@@ -333,7 +333,7 @@ func (e *expressionCell) value(toks []string, to *Type) (expressionValue, error)
 	case tok == "to_upper(" || tok == "to_lower(":
 		typ, v, err := e.keySingle(toks)
 		return expressionValue{typ: typ, v: v}, err
-	case tok == "lines(" && (toks[1] == "VALUE" || conditional(toks[1:]) || reduction(toks[1:])):
+	case tok == "lines(" && constructorWord(toks[1]):
 		v, err := e.value(toks[1:len(toks)-1], nil)
 		if err != nil {
 			return expressionValue{typ: TypeI}, err
@@ -449,9 +449,9 @@ func (e *expressionCell) refOf(toks []string) (expressionValue, error) {
 // typeOfOperand is the static type of a single operand, with to as in value; nothing that can fail is evaluated.
 func (e *expressionCell) typeOfOperand(toks []string, to *Type) Type {
 	switch tok := toks[0]; {
-	case (tok == "VALUE" || tok == "CONV" || tok == "EXACT" || conditional(toks) || reduction(toks)) && toks[1] != "#(":
+	case (constructorWord(tok) || tok == "CONV" || tok == "EXACT") && toks[1] != "#(":
 		return e.typeOf(strings.TrimSuffix(toks[1], "("))
-	case (tok == "VALUE" || tok == "CONV" || tok == "EXACT" || conditional(toks) || reduction(toks)) && to != nil:
+	case (constructorWord(tok) || tok == "CONV" || tok == "EXACT") && to != nil:
 		return *to
 	case conditional(toks):
 		return e.firstResult(toks)

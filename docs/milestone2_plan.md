@@ -125,7 +125,7 @@ subject, not a JS fix (roadmap, "Purpose").
 | 6, 7 | #2020, PR #2129 | `itab[ KEY primary_key COMPONENTS … ]`, `itab[ KEY name INDEX n ]` for the primary and a secondary key; a component named `key` or `components` |
 | 8 | #2022, PR #2138 | `LOOP AT … GROUP BY` with a structured key, `GROUP SIZE`, `GROUP INDEX`, `ASCENDING`/`DESCENDING`, `WITHOUT MEMBERS`, the group as `INTO`, `ASSIGNING`, `REFERENCE INTO` and the representative binding; `LOOP AT GROUP` |
 | 9 | #2226, PR #2261 | `CORRESPONDING #( BASE ( t2 ) t1 )` of tables: the rows of the base kept, the new rows appended (inserted for sorted and hashed targets); also with `MAPPING` |
-| 9 | #2225 | `CORRESPONDING` into a unique key: `DISCARDING DUPLICATES` keeps the first row of each key; without it `CX_SY_ITAB_DUPLICATE_KEY` |
+| 9 | #2225 | `CORRESPONDING` into a unique key: `DISCARDING DUPLICATES` keeps the first row of each key; without it the program ends with `ITAB_DUPLICATE_KEY` |
 | 9 | #2224 | `CORRESPONDING #( DEEP … )` with table components, row by row by name |
 | 9 | #2223 | `CORRESPONDING … EXCEPT` with names and `EXCEPT *` with `MAPPING`, on structures and per row of tables |
 | 9 | #2222 | `MAPPING` of two sub structures matches their components by name, not by position; with `BASE` the unmatched keep their value |
