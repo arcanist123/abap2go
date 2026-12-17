@@ -262,10 +262,65 @@ argument otherwise).
 Reviewed 2026-11-26 against abaplint `main` `fc504b57`: every open issue in this file still behaves on `main` as it
 describes. PRs and fork issues reviewed again on 2026-11-27.
 
-**Proposed next (2026-11-29), not decided yet.** All of it is valid code within milestone 1, checked against
+**Next (proposed 2026-12-17).** The snippets of every open fork issue were run through abaplint again, `main` at
+2.120.147 with [PR #5161](https://github.com/abaplint/abaplint/pull/5161) on top. Valid code that abaplint mistreats, in this order:
+
+1. [ ] In the milestone: [arcanist123/abaplint#140](https://github.com/arcanist123/abaplint/issues/140) `FOR … IN itab` with a dynamic
+   key, `USING KEY (name)`, and with `FROM`, `TO` or `STEP` in front of `USING KEY` or `INDEX INTO`, does not parse
+2. [ ] In the milestone: `COMPUTE x = y = 3.` does not parse (item 5 of the list of 2026-11-29 below, not raised yet)
+3. [ ] `NEW`, started although the compiler does not need it yet:
+   [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) (`LET`, `FOR`, `BASE`, `LINES OF`,
+   default components) is merged as [PR #5161](https://github.com/abaplint/abaplint/pull/5161), not released yet;
+   [arcanist123/abaplint#146](https://github.com/arcanist123/abaplint/issues/146) (`LET … IN` without parameters) builds on it
+   and can go up now
+
+Not in the milestone, so each waits for the compiler step that needs it (see "Later" and "Parked"):
+- [arcanist123/abaplint#124](https://github.com/arcanist123/abaplint/issues/124) `DELETE itab.` outside a `LOOP` is reported as
+  "Table does not have header line": the short forms of `DELETE` and `MODIFY`
+- [arcanist123/abaplint#26](https://github.com/arcanist123/abaplint/issues/26) the valid part: a constant of type `f` with the
+  value 0 as offset of a numeric field, `i+lc_f0`, is reported. Constants of the other types in the issue are invalid
+  code that is accepted
+- [arcanist123/abaplint#68](https://github.com/arcanist123/abaplint/issues/68) `NEW lcl( )->attr = 1.`: objects
+- [arcanist123/abaplint#46](https://github.com/arcanist123/abaplint/issues/46) `ALPHA` on a field symbol typed `data`; `simple`
+  and `csequence` are accepted now: generic field symbols
+- [arcanist123/abaplint#54](https://github.com/arcanist123/abaplint/issues/54) and
+  [arcanist123/abaplint#55](https://github.com/arcanist123/abaplint/issues/55) dataset statements: file access
+- [arcanist123/abaplint#69](https://github.com/arcanist123/abaplint/issues/69) `INSERT itab.`: tables with a header line
+
+Nothing is left to fix for these fork issues, so they can be closed: [#17](https://github.com/arcanist123/abaplint/issues/17), [#24](https://github.com/arcanist123/abaplint/issues/24), [#48](https://github.com/arcanist123/abaplint/issues/48), [#51](https://github.com/arcanist123/abaplint/issues/51), [#52](https://github.com/arcanist123/abaplint/issues/52), [#59](https://github.com/arcanist123/abaplint/issues/59), [#62](https://github.com/arcanist123/abaplint/issues/62),
+[#63](https://github.com/arcanist123/abaplint/issues/63), [#64](https://github.com/arcanist123/abaplint/issues/64), [#65](https://github.com/arcanist123/abaplint/issues/65), [#70](https://github.com/arcanist123/abaplint/issues/70), [#71](https://github.com/arcanist123/abaplint/issues/71),
+[#82](https://github.com/arcanist123/abaplint/issues/82), [#83](https://github.com/arcanist123/abaplint/issues/83), [#93](https://github.com/arcanist123/abaplint/issues/93), [#97](https://github.com/arcanist123/abaplint/issues/97), [#99](https://github.com/arcanist123/abaplint/issues/99), [#100](https://github.com/arcanist123/abaplint/issues/100),
+[#101](https://github.com/arcanist123/abaplint/issues/101), [#107](https://github.com/arcanist123/abaplint/issues/107), [#135](https://github.com/arcanist123/abaplint/issues/135), [#136](https://github.com/arcanist123/abaplint/issues/136), [#139](https://github.com/arcanist123/abaplint/issues/139), [#141](https://github.com/arcanist123/abaplint/issues/141). Of #24, a constant of
+type `f` is left to #26; of #101, the obsolete dictionary types stay unknown.
+
+**Invalid code that abaplint still accepts (2026-12-17)**, recorded and not scheduled (see "Rules"). Grouped by what
+one change could cover, in case it is picked up:
+- `NEW`, on top of PR #5161: [#147](https://github.com/arcanist123/abaplint/issues/147) (component given twice), [#148](https://github.com/arcanist123/abaplint/issues/148) (type of a single row), [#74](https://github.com/arcanist123/abaplint/issues/74) (parentheses)
+- constants as offset or length: [#25](https://github.com/arcanist123/abaplint/issues/25), [#26](https://github.com/arcanist123/abaplint/issues/26), [#27](https://github.com/arcanist123/abaplint/issues/27)
+- `ASSIGN` with an offset or length: [#19](https://github.com/arcanist123/abaplint/issues/19), [#20](https://github.com/arcanist123/abaplint/issues/20)
+- operands of `&&`: [#9](https://github.com/arcanist123/abaplint/issues/9), [#33](https://github.com/arcanist123/abaplint/issues/33), [#47](https://github.com/arcanist123/abaplint/issues/47), part of [#117](https://github.com/arcanist123/abaplint/issues/117)
+- options of string templates: [#38](https://github.com/arcanist123/abaplint/issues/38), [#39](https://github.com/arcanist123/abaplint/issues/39), [#40](https://github.com/arcanist123/abaplint/issues/40), [#41](https://github.com/arcanist123/abaplint/issues/41), [#42](https://github.com/arcanist123/abaplint/issues/42),
+  [#102](https://github.com/arcanist123/abaplint/issues/102), [#104](https://github.com/arcanist123/abaplint/issues/104)
+- arguments of built-in functions: [#35](https://github.com/arcanist123/abaplint/issues/35), [#72](https://github.com/arcanist123/abaplint/issues/72), [#87](https://github.com/arcanist123/abaplint/issues/87), [#90](https://github.com/arcanist123/abaplint/issues/90),
+  [#91](https://github.com/arcanist123/abaplint/issues/91), [#92](https://github.com/arcanist123/abaplint/issues/92), [#105](https://github.com/arcanist123/abaplint/issues/105), the rest of
+  [#88](https://github.com/arcanist123/abaplint/issues/88), [#95](https://github.com/arcanist123/abaplint/issues/95), [#96](https://github.com/arcanist123/abaplint/issues/96)
+- comparisons: [#7](https://github.com/arcanist123/abaplint/issues/7), [#8](https://github.com/arcanist123/abaplint/issues/8), [#10](https://github.com/arcanist123/abaplint/issues/10), [#12](https://github.com/arcanist123/abaplint/issues/12), and of
+  [#32](https://github.com/arcanist123/abaplint/issues/32) the comparison of two structures
+- parentheses and work areas: [#73](https://github.com/arcanist123/abaplint/issues/73), [#75](https://github.com/arcanist123/abaplint/issues/75), [#76](https://github.com/arcanist123/abaplint/issues/76), [#77](https://github.com/arcanist123/abaplint/issues/77),
+  [#79](https://github.com/arcanist123/abaplint/issues/79)
+- index operations on `ANY TABLE`: `INSERT … INDEX` of [#66](https://github.com/arcanist123/abaplint/issues/66); `APPEND` is reported
+- table expressions, field symbols and references, each large: [#128](https://github.com/arcanist123/abaplint/issues/128), [#129](https://github.com/arcanist123/abaplint/issues/129), [#130](https://github.com/arcanist123/abaplint/issues/130)
+- on their own: [#11](https://github.com/arcanist123/abaplint/issues/11), [#13](https://github.com/arcanist123/abaplint/issues/13), [#34](https://github.com/arcanist123/abaplint/issues/34), [#53](https://github.com/arcanist123/abaplint/issues/53), [#56](https://github.com/arcanist123/abaplint/issues/56),
+  [#60](https://github.com/arcanist123/abaplint/issues/60), [#61](https://github.com/arcanist123/abaplint/issues/61), [#80](https://github.com/arcanist123/abaplint/issues/80), [#81](https://github.com/arcanist123/abaplint/issues/81), [#84](https://github.com/arcanist123/abaplint/issues/84),
+  [#85](https://github.com/arcanist123/abaplint/issues/85), [#94](https://github.com/arcanist123/abaplint/issues/94), [#98](https://github.com/arcanist123/abaplint/issues/98), [#106](https://github.com/arcanist123/abaplint/issues/106), [#109](https://github.com/arcanist123/abaplint/issues/109),
+  [#145](https://github.com/arcanist123/abaplint/issues/145)
+
+**Proposed 2026-11-29**, what is done ticked 2026-12-17. All of it is valid code within milestone 1, checked against
 `main` `d69e52223`. Each item goes upstream from `main`; none depends on another.
 
-1. [ ] **The result types of the numeric built-in functions** (not raised yet). Their types are what the compiler
+1. [x] **The result types of the numeric built-in functions**
+   ([arcanist123/abaplint#48](https://github.com/arcanist123/abaplint/issues/48)). Fixed by [PR #4875](https://github.com/abaplint/abaplint/pull/4875),
+   in 2.120.126, and [PR #4874](https://github.com/abaplint/abaplint/pull/4874) and [PR #4892](https://github.com/abaplint/abaplint/pull/4892), in 2.120.128. Their types are what the compiler
    takes over, in inline declarations (compiler step 6) and in every expression that holds one (step 8):
    - `ipow( )` is always typed `i`. It is expected to calculate in the calculation type: `int8`, `p LENGTH 8
      DECIMALS 0`, `f` or a decimal floating point type for such a base, also inside a calculation (`ipow( base = p
@@ -277,12 +332,15 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
      `frac( )`, of every kind of argument
    - the expected types are worked out first, for each function and kind of argument, as cells next to
      `calculation_contexts.tsv`; then one issue on the fork and small PRs, `ipow( )` first
-2. [ ] **The operand after `EXACT` in a calculation**, the rest of
+2. [x] **The operand after `EXACT` in a calculation**, the rest of
    [arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17), free since
-   [PR #4849](https://github.com/abaplint/abaplint/pull/4849) is merged: `DATA(x) = EXACT i( 1 ) + p.` is typed `i`
-3. [ ] [arcanist123/abaplint#24](https://github.com/arcanist123/abaplint/issues/24) a constant with `VALUE IS INITIAL`
-   is not read as 0: `s = i+lc_i.` is rejected
-4. [ ] `CLEAR c WITH NULL.` is reported as `"NULL" not found` (not raised yet)
+   [PR #4849](https://github.com/abaplint/abaplint/pull/4849) is merged: `DATA(x) = EXACT i( 1 ) + p.` was typed `i`.
+   [PR #4896](https://github.com/abaplint/abaplint/pull/4896), in 2.120.128
+3. [x] [arcanist123/abaplint#24](https://github.com/arcanist123/abaplint/issues/24) a constant with `VALUE IS INITIAL`
+   was not read as 0: `s = i+lc_i.` was rejected. [PR #4879](https://github.com/abaplint/abaplint/pull/4879),
+   in 2.120.127
+4. [x] [arcanist123/abaplint#51](https://github.com/arcanist123/abaplint/issues/51) `CLEAR c WITH NULL.` was reported as
+   `"NULL" not found`. [PR #4880](https://github.com/abaplint/abaplint/pull/4880), in 2.120.127
 5. [ ] `COMPUTE` with a multiple assignment, `COMPUTE x = y = 3.`, does not parse (found 2026-12-08, not raised yet):
    the keyword documentation ("COMPUTE") allows it without `EXACT`, the statement matching only `Target = Source`.
    `test/move.test.ts` expects the parser error until the fix is in the patch
@@ -297,10 +355,11 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
    The keyword documentation ("Bit Expressions (bit_exp)") allows it any number of times. Found
    2026-12-08 with compiler step 11 (bit expressions). [PR #5099](https://github.com/abaplint/abaplint/pull/5099),
    released by 2.120.146
-8. [ ] [arcanist123/abaplint#112](https://github.com/arcanist123/abaplint/issues/112) `BIT-NOT bit-set( )` and `BIT-NOT
+8. [x] [arcanist123/abaplint#112](https://github.com/arcanist123/abaplint/issues/112) `BIT-NOT bit-set( )` and `BIT-NOT
    boolx( )` next to another operand (`BIT-NOT bit-set( 4 ) BIT-AND a`, `a BIT-AND ( BIT-NOT bit-set( 3 ) )`) are
    reported as "Operator only valid for XSTRING or HEX"; alone they are accepted. `test/bit_expressions.test.ts` leaves
-   the form out until the fix is in the patch. Found 2026-12-08 with compiler step 11 (bit expressions)
+   the form out until the fix is in the patch. Found 2026-12-08 with compiler step 11 (bit expressions).
+   [PR #5024](https://github.com/abaplint/abaplint/pull/5024), merged 2026-12-09
 9. [x] [arcanist123/abaplint#113](https://github.com/arcanist123/abaplint/issues/113) a text field literal is typed by
    its first token: `DATA(x) = 'it''s'.` is `c LENGTH 5` (expected 4, a doubled quote is one quote) and
    `DATA(x) = 'ab ' & 'c'.` is `c LENGTH 3` (expected 4, the parts joined with the literal operator). Found 2026-12-08
@@ -418,17 +477,17 @@ literals itself, with the same lengths.
 
 Valid code mistyped, found 2026-12-06 when inline declarations were compiled (10 cells of `calculation.tsv` and
 `substring.tsv` differ by them):
-- [ ] [arcanist123/abaplint#99](https://github.com/arcanist123/abaplint/issues/99) an inline declaration from a
+- [x] [arcanist123/abaplint#99](https://github.com/arcanist123/abaplint/issues/99) an inline declaration from a
   calculation with `b`, `s`, `x` or `xstring` operands is typed with the operand's type instead of `i`, and `**` with
-  a decimal floating point operand is typed `f`. [PR #4967](https://github.com/abaplint/abaplint/pull/4967), in the
-  patch
-- [ ] [arcanist123/abaplint#100](https://github.com/arcanist123/abaplint/issues/100) an inline declaration from
+  a decimal floating point operand is typed `f`. [PR #4967](https://github.com/abaplint/abaplint/pull/4967), in
+  2.120.137
+- [x] [arcanist123/abaplint#100](https://github.com/arcanist123/abaplint/issues/100) an inline declaration from
   `d+0(8)`, `d(8)`, `t+0(6)` or `t(6)` is typed `n` instead of the type of the field.
-  [PR #4968](https://github.com/abaplint/abaplint/pull/4968), in the patch
+  [PR #4968](https://github.com/abaplint/abaplint/pull/4968), in 2.120.137
 
 Valid code mistyped and rejected, found 2026-12-06 with the data elements of compiler step 6 (fields typed through a
 data element of every built-in dictionary type):
-- [ ] [arcanist123/abaplint#101](https://github.com/arcanist123/abaplint/issues/101) the built-in dictionary types
+- [x] [arcanist123/abaplint#101](https://github.com/arcanist123/abaplint/issues/101) the built-in dictionary types
   that are not mapped to the ABAP type the keyword documentation gives them. `FLTP`, `DECFLOAT16`, `DECFLOAT34` and
   the `DF16_RAW`/`DF34_RAW` forms resolve to abaplint's own `FloatingPointType` (```f LENGTH n```), which the dump
   writes as `other`, so the compiler refuses such a field. `DF16_DEC`/`DF34_DEC` resolve to `p`, so a field is
@@ -437,9 +496,8 @@ data element of every built-in dictionary type):
   which map it to `f`, or to `decfloat34` at length 34, inside calculations, so `DF16_RAW` calculates in `f`. The open
   question, whether `FloatingPointType` is to stay a type of its own, is upstream as
   [#4972](https://github.com/abaplint/abaplint/issues/4972), with the two ways to fix it. `ACCP` and
-  `D16N`/`D34N` went as a PR of their own, [PR #4970](https://github.com/abaplint/abaplint/pull/4970), in the patch;
-  the rest is option A of #4972, [PR #4978](https://github.com/abaplint/abaplint/pull/4978), in the patch. Blocks the data elements of compiler step 6 for these
-  types; the obsolete `DF16_SCL`, `DF34_SCL` and `PREC` may stay refused
+  `D16N`/`D34N` went as a PR of their own, [PR #4970](https://github.com/abaplint/abaplint/pull/4970), in 2.120.137;
+  the rest is option A of #4972, [PR #4978](https://github.com/abaplint/abaplint/pull/4978), in 2.120.137. The obsolete `DF16_SCL`, `DF34_SCL` and `PREC` may stay refused
 
 ### Invalid syntax to fix, without a check in the compiler
 
@@ -447,20 +505,28 @@ Found 2026-11-26, with 2.120.120 and the patch. Since 2026-11-27 these belong to
 one is ported to a check in `src/check/`, and its fix leaves the patch once the port lands. The entries stay until
 then, as the record of what each fix covers.
 
-- [ ] [arcanist123/abaplint#63](https://github.com/arcanist123/abaplint/issues/63) an arithmetic expression after `WHEN`
+Released in abaplint since, outside the waiting PRs named below (ticked 2026-12-17):
+- arcanist123/abaplint#63: [PR #4895](https://github.com/abaplint/abaplint/pull/4895), in 2.120.128
+- arcanist123/abaplint#64: [PR #5100](https://github.com/abaplint/abaplint/pull/5100), in 2.120.146
+- arcanist123/abaplint#65: [PR #5125](https://github.com/abaplint/abaplint/pull/5125), in 2.120.146
+- arcanist123/abaplint#71: [PR #5114](https://github.com/abaplint/abaplint/pull/5114), in 2.120.146
+- arcanist123/abaplint#82: [PR #5122](https://github.com/abaplint/abaplint/pull/5122), in 2.120.146
+- arcanist123/abaplint#83: [PR #5123](https://github.com/abaplint/abaplint/pull/5123), in 2.120.146
+
+- [x] [arcanist123/abaplint#63](https://github.com/arcanist123/abaplint/issues/63) an arithmetic expression after `WHEN`
   (`WHEN a + 1`, `WHEN ipow( base = a exp = 2 )`, `WHEN abs( a + 0 )`) is accepted, while ABAP is expected to allow only
   a data object or a built-in function of one there. The build still refuses them, as operands it does not compile. Fix
   in [PR #4761](https://github.com/abaplint/abaplint/pull/4761), set to draft by the maintainer since it was stacked on
   [PR #4741](https://github.com/abaplint/abaplint/pull/4741), and closed 2026-11-29 for the open pull request limit (see
   "Waiting PRs on the fork"); ported to layer 2. It also rejects `abs( ( b ) )` and `abs( val = b )` after `WHEN`
-- [ ] [arcanist123/abaplint#64](https://github.com/arcanist123/abaplint/issues/64) `CASE ( a ).` and `WHEN ( b ).`,
+- [x] [arcanist123/abaplint#64](https://github.com/arcanist123/abaplint/issues/64) `CASE ( a ).` and `WHEN ( b ).`,
   parentheses around a single operand (also `( abs( a ) )`, `( ( a ) )`, `( sy-index )`), are accepted, while ABAP is
   expected to reject them; the compiler compiles `CASE ( a ).` as without them. `CASE ( a + 1 ).` is valid. Fixed in
   waiting PR [arcanist123/abaplint#1](https://github.com/arcanist123/abaplint/pull/1), in the patch: after `CASE`
   parentheses only around a calculation (an arithmetic or bit expression, or a numeric built-in function of a calculated
   argument, `( abs( a + 1 ) )`), after `WHEN` none. Not covered: parentheses inside a string expression after `CASE`,
   `( c ) && s`, part of [#4771](https://github.com/abaplint/abaplint/issues/4771)
-- [ ] [arcanist123/abaplint#65](https://github.com/arcanist123/abaplint/issues/65) parentheses around a single operand
+- [x] [arcanist123/abaplint#65](https://github.com/arcanist123/abaplint/issues/65) parentheses around a single operand
   as the argument of `strlen( )`, or of `abs( )` in a comparison, are accepted, while ABAP is expected to reject them
   (`i = abs( ( i ) ).` is valid). Fixed in two parts:
   - [PR #4768](https://github.com/abaplint/abaplint/pull/4768), in 2.120.122: no parentheses in a
@@ -476,7 +542,7 @@ then, as the record of what each fix covers.
   2.120.122: the same for every built-in function with one unnamed argument (`strlen( )`, `lines( )`,
   `sqrt( )` and the others), except `boolc( )`, whose argument is a logical expression. After `WHEN`, `abs( val = b )`
   is reported twice, also by #4761
-- [ ] [arcanist123/abaplint#71](https://github.com/arcanist123/abaplint/issues/71) after `WHEN`, `&&`, string templates,
+- [x] [arcanist123/abaplint#71](https://github.com/arcanist123/abaplint/issues/71) after `WHEN`, `&&`, string templates,
   built-in functions with a character-like result (`condense( )`, `to_upper( )`, `substring( )`, `boolc( )`,
   `xsdbool( )`), bit expressions and table expressions (`tab[ 1 ]`) are accepted, while ABAP is expected to reject them.
   The same forms after `CASE`, `'a' & 'b'` and an expression inside a constructor expression are valid. Fixed in waiting
@@ -495,7 +561,7 @@ then, as the record of what each fix covers.
   abaplint here. Fixed by [PR #4774](https://github.com/abaplint/abaplint/pull/4774), in 2.120.122. Not covered: `NEW`
   ([arcanist123/abaplint#74](https://github.com/arcanist123/abaplint/issues/74)), `MODIFY`, `COLLECT`, `READ TABLE` and
   `DELETE TABLE` ([arcanist123/abaplint#75](https://github.com/arcanist123/abaplint/issues/75)), see "Later"
-- [ ] [arcanist123/abaplint#82](https://github.com/arcanist123/abaplint/issues/82) operands of `CO`, `CN`, `CA`, `NA`,
+- [x] [arcanist123/abaplint#82](https://github.com/arcanist123/abaplint/issues/82) operands of `CO`, `CN`, `CA`, `NA`,
   `CS`, `NS`, `CP` and `NP` that are not character-like (`i CO c`, `c CP 5`) are accepted. Fixed in two waiting PRs,
   both in the patch:
   - [arcanist123/abaplint#4](https://github.com/arcanist123/abaplint/pull/4): both operands are character-like. On the
@@ -505,7 +571,7 @@ then, as the record of what each fix covers.
   - [arcanist123/abaplint#6](https://github.com/arcanist123/abaplint/pull/6): that function is not valid after a
     character-like expression on the left (`s && s CO strlen( s )`). Not covered: parentheses and other comparison
     operators there, arcanist123/abaplint#7 and #8 (see "Later")
-- [ ] [arcanist123/abaplint#83](https://github.com/arcanist123/abaplint/issues/83) operands of `BYTE-…`, `O`, `Z` and
+- [x] [arcanist123/abaplint#83](https://github.com/arcanist123/abaplint/issues/83) operands of `BYTE-…`, `O`, `Z` and
   `M` that are not byte-like (`c BYTE-CO x`, `x O '01'`) are accepted. Fixed in waiting PR
   [arcanist123/abaplint#5](https://github.com/arcanist123/abaplint/pull/5), in the patch, with the same exception for a
   numeric built-in function on the right, here not after a bit expression on the left. Not covered: `WHERE` conditions
@@ -645,10 +711,10 @@ Valid ABAP that abaplint mistypes, fails to parse or rejects:
 
 | Issue | What | Pick up with |
 |---|---|---|
-| [arcanist123/abaplint#29](https://github.com/arcanist123/abaplint/issues/29) | a move of an `x`, `xstring` or `i` field into a flat character-like structure is reported as incompatible: valid code rejected | structure assignments |
+| [arcanist123/abaplint#29](https://github.com/arcanist123/abaplint/issues/29) | **fixed**, [PR #5021](https://github.com/abaplint/abaplint/pull/5021). a move of an `x`, `xstring` or `i` field into a flat character-like structure is reported as incompatible: valid code rejected | structure assignments |
 | [arcanist123/abaplint#68](https://github.com/arcanist123/abaplint/issues/68) | `NEW lcl( )->attr = 1.` gives "Not an object reference, target" for any attribute | objects and `NEW` |
-| [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) | `NEW` with `LET`, `FOR`, `BASE`, `LINES OF` or default components in front of table rows does not parse | objects and `NEW` |
-| [arcanist123/abaplint#57](https://github.com/arcanist123/abaplint/issues/57) | `CORRESPONDING`: `APPENDING`, `EXACT`, lookup table and `MAPPING ... DEFAULT` not parsed (nested `MAPPING` is merged, [PR #4688](https://github.com/abaplint/abaplint/pull/4688)) | structures and `CORRESPONDING` |
+| [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) | **merged as [PR #5161](https://github.com/abaplint/abaplint/pull/5161)**, not released yet. `NEW` with `LET`, `FOR`, `BASE`, `LINES OF` or default components in front of table rows does not parse | objects and `NEW` |
+| [arcanist123/abaplint#57](https://github.com/arcanist123/abaplint/issues/57) | **fixed**, [PR #5022](https://github.com/abaplint/abaplint/pull/5022). `CORRESPONDING`: `APPENDING`, `EXACT`, lookup table and `MAPPING ... DEFAULT` not parsed (nested `MAPPING` is merged, [PR #4688](https://github.com/abaplint/abaplint/pull/4688)) | structures and `CORRESPONDING` |
 | [arcanist123/abaplint#69](https://github.com/arcanist123/abaplint/issues/69) | `INSERT itab.`, the short form for a table with a header line, parses as InsertDatabase (context-free parser). Putting it in the InsertInternal grammar is a design question for the abaplint maintainer | tables with a header line, if they are compiled |
 
 Invalid ABAP that abaplint accepts (not fixed in abaplint since 2026-11-29, see "Two layers"):
@@ -658,8 +724,8 @@ Invalid ABAP that abaplint accepts (not fixed in abaplint since 2026-11-29, see 
 | [arcanist123/abaplint#84](https://github.com/arcanist123/abaplint/issues/84) | `IN` with a right operand that is not a ranges table (`i IN c`, another line type, `( r )`, `VALUE #( )`), and an arithmetic expression before a table with a character-like `low`, are accepted | predicates and operators, `IN` once ranges tables are compiled |
 | [arcanist123/abaplint#85](https://github.com/arcanist123/abaplint/issues/85) | non-character operands of `CO` to `NP` in a `WHERE` condition of an internal table (`LOOP AT`, `DELETE`, `MODIFY`, `FOR`) are accepted: `ComponentCompare` checks no operand types. A numeric built-in function on the right is expected to be an error there too. The byte operators are not checked there either, their expected behaviour is not worked out | predicates and operators |
 | [arcanist123/abaplint#60](https://github.com/arcanist123/abaplint/issues/60) | the literal of a `VALUE` addition that does not convert to a numeric type (`DATA i TYPE i VALUE 'abc'.`, a number outside the range) is accepted. A move of such a literal (`i = 'abc'.`) is expected to give only a warning: valid code, the conversion fails at run time | checked in layer 2 (2026-11-28, `src/check/value.ts`); the other types in [spec/conversion.md](spec/conversion.md), "The literal of VALUE" |
-| [arcanist123/abaplint#52](https://github.com/arcanist123/abaplint/issues/52) | an assignment between flat structures with non-matching fragment views is accepted | structure assignments |
-| [arcanist123/abaplint#32](https://github.com/arcanist123/abaplint/issues/32) | a move or comparison between a structure and a field, and a comparison between two structures, whose fragment views do not match (`c = s.` with a numeric component in `s`) are accepted | structure assignments, with arcanist123/abaplint#52 |
+| [arcanist123/abaplint#52](https://github.com/arcanist123/abaplint/issues/52) | **fixed**, [PR #5053](https://github.com/abaplint/abaplint/pull/5053), in 2.120.143. an assignment between flat structures with non-matching fragment views is accepted | structure assignments |
+| [arcanist123/abaplint#32](https://github.com/arcanist123/abaplint/issues/32) | **moves and comparisons with a field fixed**, [PR #5057](https://github.com/abaplint/abaplint/pull/5057), in 2.120.143; the comparison of two structures is left. a move or comparison between a structure and a field, and a comparison between two structures, whose fragment views do not match (`c = s.` with a numeric component in `s`) are accepted | structure assignments, with arcanist123/abaplint#52 |
 | [arcanist123/abaplint#33](https://github.com/arcanist123/abaplint/issues/33) | a structure as an operand of `&&`, also a character-like one, is accepted | `&&` and string templates |
 | [arcanist123/abaplint#34](https://github.com/arcanist123/abaplint/issues/34) | `DO ... VARYING` and `WHILE ... VARY` without `RANGE` are accepted where the two fields are not components of one structure | `DO ... VARYING`, once structures are compiled |
 | [arcanist123/abaplint#35](https://github.com/arcanist123/abaplint/issues/35) | `BIT-NOT` and `xstrlen( )` of an operand that is not byte-like are accepted | milestone steps 8 and 9 |
@@ -723,7 +789,8 @@ Nothing in the compiler's scope needs these yet.
 - [ ] out of scope since `WRITE` takes strings only (2026-11-27); raised before, open on the fork, not worked on:
   - [arcanist123/abaplint#59](https://github.com/arcanist123/abaplint/issues/59) `sy` components have no type name, so
     `TYPE sy-datum` cannot be told from `TYPE d`. The data elements are expected to be `SYST_<component>` with
-    their own output lengths (`SYST_DATUM` 10). Reopen if RTTI of `sy` components needs it
+    their own output lengths (`SYST_DATUM` 10). Fixed by [PR #4882](https://github.com/abaplint/abaplint/pull/4882),
+    in 2.120.137: the name is set if the data element is in the registry
   - [arcanist123/abaplint#80](https://github.com/arcanist123/abaplint/issues/80) `WRITE` with a blank between `/` and a
     number or `(length)` (`WRITE / 5.`, `WRITE / (10) moo.`), expected to be an error: `/`, position and length are one
     word
@@ -887,8 +954,8 @@ No error from check_syntax where ABAP is expected to give one:
   length functions, `cmax( )`, `cmin( )` and `distance( )`
 - [ ] [arcanist123/abaplint#95](https://github.com/arcanist123/abaplint/issues/95) operands of the case functions that
   are not character-like, and `TRANSLATE … CASE` of a field that is not
-- [ ] [arcanist123/abaplint#93](https://github.com/arcanist123/abaplint/issues/93) a `utclong` as offset or length of a
-  substring
+- [x] [arcanist123/abaplint#93](https://github.com/arcanist123/abaplint/issues/93) a `utclong` as offset or length of a
+  substring. [PR #4903](https://github.com/abaplint/abaplint/pull/4903), in 2.120.128
 - [ ] [arcanist123/abaplint#94](https://github.com/arcanist123/abaplint/issues/94) an inline declaration from a
   substring of a flat field whose length is not static
 - [ ] **[#2088](https://github.com/abaplint/abaplint/issues/2088)** rest: assignment to an IMPORTING (by reference)
@@ -901,7 +968,7 @@ No error from check_syntax where ABAP is expected to give one:
   only a data object. Found 2026-11-26 while fixing arcanist123/abaplint#65
 - [ ] [arcanist123/abaplint#66](https://github.com/arcanist123/abaplint/issues/66) APPEND (and other index operations)
   to a generic `ANY TABLE` is expected to be an error, abaplint only checks hashed; the test "ok, APPEND TO generic
-  tables" still expects no error for `ct_any`
+  tables" still expected no error for `ct_any`. `APPEND` is reported by 2.120.147, `INSERT … INDEX` is not
 - [ ] **[#1692](https://github.com/abaplint/abaplint/issues/1692)** PRIVATE SECTION of a global class uses a class
   from `locals_imp`: no error (only the PUBLIC SECTION check exists, "is local to the class pool")
 - [ ] [#895](https://github.com/abaplint/abaplint/issues/895) `CLASS lcl DEFINITION DEFERRED.` and the class never
@@ -916,12 +983,13 @@ No error from check_syntax where ABAP is expected to give one:
 - [x] [arcanist123/abaplint#16](https://github.com/arcanist123/abaplint/issues/16) a dictionary type of data type
   `UTCL` was read as `c LENGTH 27` (`ddic.ts`) instead of `utclong`. Fixed by
   [PR #4832](https://github.com/abaplint/abaplint/pull/4832), in 2.120.123
-- [ ] [arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17) in a calculation, the operand after
+- [x] [arcanist123/abaplint#17](https://github.com/arcanist123/abaplint/issues/17) in a calculation, the operand after
   a constructor expression (`CONV`, `COND`, `SWITCH`, `VALUE`, `EXACT`, `REDUCE`) is not checked as an operand of it: a
   reference or a `utclong` there is accepted, and after `SWITCH`, `VALUE` and `EXACT` an unknown field too. The type is
   wrong for valid code (`DATA(x) = CONV i( 1 ) + p.` gives `i`, expected `p`), which the compiler takes over. Found
   2026-11-27 while fixing #4729. Fixed by [PR #4854](https://github.com/abaplint/abaplint/pull/4854), merged 2026-11-29,
-  in the patch, except after `EXACT` (see "Now")
+  in
+  2.120.126; after `EXACT` by [PR #4896](https://github.com/abaplint/abaplint/pull/4896), in 2.120.128
 
 Expected behaviour not worked out yet: [#3398](https://github.com/abaplint/abaplint/issues/3398),
 [#1692](https://github.com/abaplint/abaplint/issues/1692). Dropped:
