@@ -823,6 +823,20 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 lines     TYPE ty_strings.
 
     "! A function literal returning the jump that left it, "" at its end.
+    "! The variables of the procedure that a grouping shared with the functions of its expressions needs: its table, and the
+    "! members of the current group (ty_grouping, shared).
+    CLASS-METHODS group_declaration
+      IMPORTING ir     TYPE zabap2g_ir=>ty_ir
+                number TYPE i
+      CHANGING  lines  TYPE ty_strings.
+
+    "! FOR i = start ... UNTIL | WHILE cond: the passes, behind the assignment of start.
+    CLASS-METHODS iterate
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
     "! RAISE EXCEPTION: a new instance of the class, its constructor called, raised.
     CLASS-METHODS raise
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
@@ -1656,6 +1670,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       report = `abap.ReportCell(end`.
       LOOP AT data INTO id.
         READ TABLE ir-statements INTO row INDEX id.
+        IF row-options = ` group`.
+          group_declaration( EXPORTING ir = ir number = row-index CHANGING lines = declare ).
+          CONTINUE.
+        ENDIF.
         READ TABLE ir-sources INTO variable INDEX row-variable.
         " a field symbol is no data object of the cell: what it points at is
         IF find( val = variable-name sub = `<` ) = 0.
@@ -1834,6 +1852,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     data_statements( EXPORTING ir = ir list = list CHANGING ids = data ).
     LOOP AT data INTO id.
       READ TABLE ir-statements INTO row INDEX id.
+      IF row-options = ` group`.
+        group_declaration( EXPORTING ir = ir number = row-index CHANGING lines = lines ).
+        CONTINUE.
+      ENDIF.
       READ TABLE ir-sources INTO variable INDEX row-variable.
       name = go_name( variable ).
       " a field symbol, unassigned
@@ -2492,6 +2514,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         loop_at( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `group_loop`.
         group_loop( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `iterate`.
+        iterate( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `members`.
         members( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `group_add`.
@@ -6004,9 +6028,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA head TYPE string.
     DATA line TYPE string.
     DATA reload TYPE ty_strings.
+    DATA iteration TYPE abap_bool.
+    DATA index TYPE string.
 
     READ TABLE ir-sources INTO table INDEX statement-variable.
     READ TABLE ir-tables INTO table_type INDEX table-table.
+    " FOR: no system field changes
+    IF find( val = statement-options sub = ` iteration` ) >= 0.
+      iteration = abap_true.
+    ENDIF.
     " the abap.TabLoop, named after the label loop gives the loop
     next = state-labels + 1.
     loop_name = |l{ next }|.
@@ -6034,12 +6064,19 @@ CLASS zabap2g_emit IMPLEMENTATION.
         WHEN `to`.
           to_id = argument-source.
           has_to = `true`.
+        WHEN `number`.
+          " INDEX INTO; the rows of a FOR GROUPS are read without it
+          IF find( val = statement-options sub = ` grouping` ) < 0.
+            index = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+          ENDIF.
       ENDCASE.
       next = argument-next.
     ENDWHILE.
     " sy-tabix behind the loop is the value it had before
-    line = `savedTabix := session.Sy.Tabix`.
-    APPEND line TO before.
+    IF iteration = abap_false.
+      line = `savedTabix := session.Sy.Tabix`.
+      APPEND line TO before.
+    ENDIF.
     " FROM and STEP converted, then the operands of the condition taken
     IF statement-otherwise <> 0.
       statement_conversions( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = before ).
@@ -6051,7 +6088,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
     line = |{ loop_name } := { go }.StartLoop(session, { from }, { has_from }, { step }, { has_step }, { has_where })|.
     APPEND line TO before.
     " TO before every pass: a data object as it is, a calculation in a function literal
-    IF to_id <> 0.
+    IF to_id <> 0 AND iteration = abap_true.
+      " once, as FROM
+      CLEAR ids.
+      APPEND to_id TO ids.
+      hoist_with_calculations( EXPORTING ir = ir ids = ids CHANGING state = state lines = before ).
+      value = operand_at( EXPORTING ir = ir id = to_id CHANGING state = state ).
+      to = |{ loop_name }To|.
+      line = |{ to } := int32({ value })|.
+      APPEND line TO before.
+    ELSEIF to_id <> 0.
       READ TABLE ir-sources INTO to_source INDEX to_id.
       IF to_source-kind = `calculation`.
         CLEAR ids.
@@ -6082,8 +6128,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       line = |session.Sy.Tabix = { loop_name }.Current|.
     ENDIF.
-    APPEND line TO start.
+    IF iteration = abap_false.
+      APPEND line TO start.
+    ENDIF.
     at = |{ loop_name }.Current|.
+    IF index IS NOT INITIAL.
+      line = |{ index } = { at }|.
+      IF table_type-kind = `hashed`.
+        line = |{ index } = 0|.
+      ENDIF.
+      APPEND line TO start.
+    ENDIF.
     bind_row( EXPORTING ir = ir statement = statement place = go at = at
               CHANGING state = state reload = reload lines = start ).
     IF find( val = statement-options sub = ` assigning` ) >= 0.
@@ -6096,10 +6151,19 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     line = |{ go }.EndLoop({ loop_name })|.
     APPEND line TO after.
-    line = `session.Sy.Tabix = savedTabix`.
-    APPEND line TO after.
-    line = |session.Sy.Subrc = { loop_name }.Subrc()|.
-    APPEND line TO after.
+    IF iteration = abap_false.
+      line = `session.Sy.Tabix = savedTabix`.
+      APPEND line TO after.
+      line = |session.Sy.Subrc = { loop_name }.Subrc()|.
+      APPEND line TO after.
+    ELSEIF index IS NOT INITIAL AND table_type-kind <> `hashed`.
+      line = |if { loop_name }.Subrc() == 0 \{|.
+      APPEND line TO after.
+      line = |\t{ index } = { loop_name }.Behind()|.
+      APPEND line TO after.
+      line = `}`.
+      APPEND line TO after.
+    ENDIF.
     state-entry-ender = |{ go }.EndLoop({ loop_name })|.
     state-entry-at = statement-index.
     state-entry-name = loop_name.
@@ -6196,6 +6260,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA members TYPE string.
     DATA outer TYPE i.
     DATA line TYPE string.
+    DATA iteration TYPE abap_bool.
+    DATA index TYPE string.
+    DATA next TYPE i.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
 
     READ TABLE ir-groupings INTO grouping INDEX statement-index.
     READ TABLE ir-statements INTO rows INDEX grouping-rows.
@@ -6205,12 +6273,28 @@ CLASS zabap2g_emit IMPLEMENTATION.
     name = |g{ statement-index }|.
     place = group_table( ir = ir number = statement-index ).
     type = go_type( key ).
-    line = `savedTabix := session.Sy.Tabix`.
-    APPEND line TO before.
+    IF find( val = statement-options sub = ` iteration` ) >= 0.
+      " FOR GROUPS: the system fields stay, but for sy-subrc behind groups that have their members
+      iteration = abap_true.
+      next = rows-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        IF argument-kind = `number`.
+          index = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        ENDIF.
+        next = argument-next.
+      ENDWHILE.
+    ELSE.
+      line = `savedTabix := session.Sy.Tabix`.
+      APPEND line TO before.
+    ENDIF.
     IF grouping-outer = 0.
       " the same table to the end of the loop, whatever the body makes of a field symbol or a reference to it
       go = operand_at( EXPORTING ir = ir id = grouping-table CHANGING state = state ).
       line = |{ place } := { go }|.
+      IF grouping-shared = abap_true.
+        line = |{ place } = { go }|.
+      ENDIF.
       APPEND line TO before.
     ENDIF.
     value = key_value( ir = ir table = grouping-keys type = type ).
@@ -6244,7 +6328,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     line = |{ name }.Finish({ set }, { order }, { descending })|.
     APPEND line TO before.
-    IF grouping-target <> 0.
+    IF grouping-leave <> 0.
       " the target of the group loses what it holds as the loop ends, also by an exception caught in the procedure
       state-group_targets = abap_true.
       CLEAR part.
@@ -6268,21 +6352,40 @@ CLASS zabap2g_emit IMPLEMENTATION.
       block( EXPORTING ir = ir list = grouping-start CHANGING state = state lines = part ).
       add_lines( EXPORTING more = part prefix = `` CHANGING lines = before ).
     ENDIF.
-    line = `session.Sy.Subrc = 0`.
-    APPEND line TO before.
+    IF iteration = abap_false.
+      line = `session.Sy.Subrc = 0`.
+      APPEND line TO before.
+    ENDIF.
+    IF grouping-shared = abap_true.
+      line = |{ name }Members = { name }.Members()|.
+      APPEND line TO start.
+    ENDIF.
     " a pass
     IF grouping-target = 0.
       line = |session.Sy.Tabix = { name }.First()|.
       IF table_type-kind = `hashed`.
         line = `session.Sy.Tabix = 0`.
       ENDIF.
-      APPEND line TO start.
+      IF iteration = abap_false.
+        APPEND line TO start.
+      ELSEIF index IS NOT INITIAL.
+        line = |{ index } = { name }.First()|.
+        IF table_type-kind = `hashed`.
+          line = |{ index } = 0|.
+        ENDIF.
+        APPEND line TO start.
+      ENDIF.
       value = |{ name }.First()|.
       bind_row( EXPORTING ir = ir statement = rows place = place at = value
                 CHANGING state = state reload = reload lines = start ).
     ELSE.
       line = |session.Sy.Tabix = { name }.Pass()|.
-      APPEND line TO start.
+      IF iteration = abap_false.
+        APPEND line TO start.
+      ELSEIF index IS NOT INITIAL.
+        line = |{ index } = { name }.Pass()|.
+        APPEND line TO start.
+      ENDIF.
       READ TABLE ir-sources INTO target INDEX grouping-target.
       IF grouping-assigning = abap_true.
         value = |abap.RefOf[{ type }]\{P: { name }.Key(), Row: { name }Loop, Lock: abap.Constant\}|.
@@ -6308,16 +6411,84 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     line = |{ name }Loop.End()|.
     APPEND line TO after.
-    line = `session.Sy.Tabix = savedTabix`.
-    APPEND line TO after.
-    line = |session.Sy.Subrc = { name }.Subrc()|.
-    APPEND line TO after.
+    IF iteration = abap_false.
+      line = `session.Sy.Tabix = savedTabix`.
+      APPEND line TO after.
+      line = |session.Sy.Subrc = { name }.Subrc()|.
+      APPEND line TO after.
+    ELSEIF grouping-members = abap_true.
+      line = |if { name }.Subrc() == 0 \{|.
+      APPEND line TO after.
+      line = |\tsession.Sy.Subrc = 0|.
+      APPEND line TO after.
+      line = `}`.
+      APPEND line TO after.
+    ENDIF.
     " a RETURN leaves the target of the group as it is
     state-entry-ender = |{ name }Loop.Return()|.
     line = |{ name }.Next()|.
     loop( EXPORTING ir = ir head = line before = before start = start after = after sets_index = abap_false
                     body = statement-body
           CHANGING state = state lines = lines ).
+  ENDMETHOD.
+
+  METHOD group_declaration.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
+    DATA table TYPE zabap2g_ir=>ty_source.
+    DATA table_type TYPE zabap2g_ir=>ty_table.
+    DATA row_type TYPE zabap2g_ir=>ty_source.
+    DATA type TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-groupings INTO grouping INDEX number.
+    IF grouping-outer = 0.
+      READ TABLE ir-sources INTO table INDEX grouping-table.
+      READ TABLE ir-tables INTO table_type INDEX table-table.
+      IF table_type-base <> 0.
+        " by a secondary key
+        row_type-type = table_type-row_type.
+        row_type-structure = table_type-row_structure.
+        row_type-table = table_type-row_table.
+        type = go_type( row_type ).
+        type = |*abap.KeyOf[{ type }]|.
+      ELSE.
+        type = go_type( table ).
+      ENDIF.
+      line = |var g{ number }Table { type }|.
+      APPEND line TO lines.
+      line = |_ = g{ number }Table|.
+      APPEND line TO lines.
+    ENDIF.
+    line = |var g{ number }Members *abap.Members|.
+    APPEND line TO lines.
+    line = |_ = g{ number }Members|.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD iterate.
+    DATA go TYPE string.
+    DATA inner TYPE ty_strings.
+    DATA line TYPE string.
+
+    go = condition( EXPORTING ir = ir id = statement-condition CHANGING state = state ).
+    line = `for {`.
+    IF find( val = statement-options sub = ` while` ) >= 0.
+      line = |for { go } \{|.
+    ENDIF.
+    APPEND line TO lines.
+    block( EXPORTING ir = ir list = statement-body CHANGING state = state lines = inner ).
+    block( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = inner ).
+    IF find( val = statement-options sub = ` until` ) >= 0.
+      line = |if { go } \{|.
+      APPEND line TO inner.
+      line = |\tbreak|.
+      APPEND line TO inner.
+      line = `}`.
+      APPEND line TO inner.
+    ENDIF.
+    add_lines( EXPORTING more = inner prefix = |\t| CHANGING lines = lines ).
+    line = `}`.
+    APPEND line TO lines.
   ENDMETHOD.
 
   METHOD group_table.
@@ -6346,6 +6517,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA where TYPE string.
     DATA head TYPE string.
     DATA line TYPE string.
+    DATA iteration TYPE abap_bool.
+    DATA index TYPE string.
+    DATA next TYPE i.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA grouping TYPE zabap2g_ir=>ty_grouping.
 
     READ TABLE ir-sources INTO table INDEX statement-variable.
     READ TABLE ir-tables INTO table_type INDEX table-table.
@@ -6353,13 +6529,34 @@ CLASS zabap2g_emit IMPLEMENTATION.
     number = state-labels + 1.
     name = |l{ number }|.
     place = group_table( ir = ir number = statement-index ).
-    line = `savedTabix := session.Sy.Tabix`.
-    APPEND line TO before.
+    IF find( val = statement-options sub = ` iteration` ) >= 0.
+      " FOR ... IN GROUP: no system field changes
+      iteration = abap_true.
+      next = statement-arguments.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        IF argument-kind = `number`.
+          index = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        ENDIF.
+        next = argument-next.
+      ENDWHILE.
+    ELSE.
+      line = `savedTabix := session.Sy.Tabix`.
+      APPEND line TO before.
+    ENDIF.
     IF statement-otherwise <> 0.
       statement_conversions( EXPORTING ir = ir list = statement-otherwise CHANGING state = state lines = before ).
     ENDIF.
     line = |{ name } := g{ statement-index }.Members()|.
+    READ TABLE ir-groupings INTO grouping INDEX statement-index.
+    IF grouping-shared = abap_true.
+      line = |{ name } := g{ statement-index }Members.Again()|.
+    ENDIF.
     APPEND line TO before.
+    IF index IS NOT INITIAL AND table_type-kind <> `hashed`.
+      line = |{ name }At := int32(0)|.
+      APPEND line TO before.
+    ENDIF.
     head = |{ name }.Next()|.
     IF statement-condition <> 0.
       where = where_function( EXPORTING ir = ir statement = statement CHANGING state = state ).
@@ -6369,14 +6566,33 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF table_type-kind = `hashed`.
       line = `session.Sy.Tabix = 0`.
     ENDIF.
-    APPEND line TO start.
+    IF iteration = abap_false.
+      APPEND line TO start.
+    ELSEIF index IS NOT INITIAL AND table_type-kind = `hashed`.
+      line = |{ index } = 0|.
+      APPEND line TO start.
+    ELSEIF index IS NOT INITIAL.
+      line = |{ name }At = { name }.Current|.
+      APPEND line TO start.
+      line = |{ index } = { name }At|.
+      APPEND line TO start.
+    ENDIF.
     line = |{ name }.Current|.
     bind_row( EXPORTING ir = ir statement = statement place = place at = line
               CHANGING state = state reload = reload lines = start ).
-    line = `session.Sy.Tabix = savedTabix`.
-    APPEND line TO after.
-    line = `session.Sy.Subrc = 0`.
-    APPEND line TO after.
+    IF iteration = abap_false.
+      line = `session.Sy.Tabix = savedTabix`.
+      APPEND line TO after.
+      line = `session.Sy.Subrc = 0`.
+      APPEND line TO after.
+    ELSEIF index IS NOT INITIAL AND table_type-kind <> `hashed`.
+      line = |if { name }At > 0 \{|.
+      APPEND line TO after.
+      line = |\t{ index } = { name }At + 1|.
+      APPEND line TO after.
+      line = `}`.
+      APPEND line TO after.
+    ENDIF.
     loop( EXPORTING ir = ir head = head before = before start = start after = after sets_index = abap_false
                     body = statement-body
           CHANGING state = state lines = lines ).

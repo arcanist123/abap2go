@@ -22,6 +22,7 @@ type TabLoop struct {
 	started    bool
 	passed     bool   // the loop made a pass
 	stepOne    bool   // the loop made a pass and reads every row forwards: Next inlines the next one
+	behind     int32  // where the loop ended: the position past the last row it read (Behind)
 	holdsRow   bool   // LOOP … ASSIGNING or REFERENCE INTO: a field symbol or a reference holds its current row
 	grouped    bool   // a loop over groups of the rows that have their members, which locks the table (typed_group.go)
 	leave      func() // what runs as the loop ends, however it ends; nil for nothing
@@ -185,6 +186,7 @@ func (l *TabLoop) next(lines, to int32, hasTo bool) bool {
 		at = l.first(lines)
 	}
 	if at < 1 || at > int64(lines) || hasTo && (l.step > 0 && at > int64(to) || l.step < 0 && at < int64(to)) {
+		l.behind = int32(at)
 		return false
 	}
 	l.Current = int32(at)
@@ -242,8 +244,13 @@ func nextWhere[R any](lines int32, row func(i int32) *R, l *TabLoop, to int32, h
 		l.passed = true
 		return true
 	}
+	l.behind = int32(at)
 	return false
 }
+
+// Behind is the position at which the loop ended, past the last row it read: what INDEX INTO of a FOR holds behind its
+// passes (docs/spec/constructors.md, "Variables and system fields").
+func (l *TabLoop) Behind() int32 { return l.behind }
 
 // Subrc is sy-subrc behind ENDLOOP: 0 where the body ran at least once, 4 otherwise.
 func (l *TabLoop) Subrc() int32 {

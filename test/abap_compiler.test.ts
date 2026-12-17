@@ -442,7 +442,7 @@ for (const [name, source, refused] of [
   ["table expressions not compiled yet", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.",
     "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES END OF ty_row.", "DATA x TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.",
-    "l = VALUE #( FOR y IN l ( y ) ).",
+    "l = VALUE #( ( LINES OF FILTER #( l WHERE table_line > 1 ) ) ).",
   ].join("\n"), true],
   ["VALUE of structures and tables", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
@@ -461,6 +461,18 @@ for (const [name, source, refused] of [
     "t = VALUE #( LET <h> = t[ 1 ] IN BASE t ( k = 'z' n = <h>-n ) ).",
     "t[ 1 ]-n = COND #( WHEN x = 0 THEN 1 ELSE x ).", "x = x + COND i( WHEN s = `` THEN 1 ).",
     "LOOP AT COND rows( WHEN x = 0 THEN t ) INTO w WHERE n > CONV i( LET q = x IN q ).", "ENDLOOP.",
+  ].join("\n"), false],
+  ["FOR and REDUCE", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY WITH NON-UNIQUE SORTED KEY s COMPONENTS n.",
+    "DATA t TYPE rows.", "DATA u TYPE rows.", "DATA x TYPE i.",
+    "t = VALUE #( FOR a IN u INDEX INTO i FROM 2 TO x WHERE ( n > x ) LET h = a-n * i IN ( k = a-k n = h ) ).",
+    "t = VALUE rows( FOR <b> IN u USING KEY s STEP -1 FOR j = 1 THEN j * 2 UNTIL j > <b>-n ( <b> ) ).",
+    "x = REDUCE #( INIT s = 0 q TYPE i FOR c IN t NEXT q = q + 1 s = s + c-n * q ).",
+    "IF x > REDUCE i( INIT m = 0 FOR d = 1 WHILE d < 4 NEXT m = m + d ).", "ENDIF.",
+    "u = VALUE #( FOR GROUPS g OF e IN t GROUP BY e-k ASCENDING",
+    "  ( k = g n = REDUCE #( INIT o = 0 FOR f IN GROUP g NEXT o = o + f-n ) ) ).",
+    "LOOP AT t INTO DATA(w) GROUP BY w-k.", "x = lines( VALUE rows( FOR v IN GROUP w ( v ) ) ).", "ENDLOOP.",
   ].join("\n"), false],
   ["table expressions in the WHERE of MODIFY and DELETE", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.", "DATA x TYPE i.",

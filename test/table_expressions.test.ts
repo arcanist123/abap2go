@@ -878,12 +878,3 @@ DELETE q WHERE d = q[ 1 ]-d.
 s = s && | { lines( q ) }|.
 out->write( s ).`, "bound 1 0\n");
 });
-
-test("what is not compiled yet is refused, also next to a read", () => {
-  for (const [code, finding] of [
-    ["l = VALUE #( FOR y IN l ( y ) ).", /VALUE with FOR is not compiled yet/],
-  ] as [string, RegExp][]) {
-    const result = run("clas", classrun(TYPES + code));
-    assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);
-  }
-});

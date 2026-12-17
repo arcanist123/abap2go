@@ -166,17 +166,19 @@ START-OF-SELECTION.
   assert.deepEqual(result, { stdout: "1 3 35\n2 3 24\n3 3 13\n" });
 });
 
-test("VALUE with FOR is not compiled yet", () => {
+test("VALUE with FOR builds the table in the target", () => {
   const result = run("prog", `REPORT zprobe.
 TYPES ty_i TYPE STANDARD TABLE OF i WITH EMPTY KEY.
 DATA t TYPE ty_i.
 DATA u TYPE ty_i.
 
 START-OF-SELECTION.
-  t = VALUE #( FOR y IN u ( y ) ).`);
-  assert.equal(result.stdout, undefined);
-  const refused = result.refused ?? "";
-  assert.match(refused, /:7:\d+: .*VALUE with FOR is not compiled yet/);
+  u = VALUE #( ( 3 ) ( 5 ) ).
+  t = VALUE #( FOR y IN u INDEX INTO i ( y * i ) ).
+  WRITE / |{ lines( t ) } { t[ 1 ] } { t[ 2 ] }|.
+  t = VALUE #( FOR z IN t ( z ) ).
+  WRITE / |{ lines( t ) }|.`);
+  assert.deepEqual(result, { stdout: "2 3 10\n0\n" });
 });
 
 // COND, SWITCH and LET (docs/spec/constructors.md). The cells of cond_switch.tsv run them for every type and position;
@@ -264,6 +266,102 @@ ENDCLASS.
     ["x = 1 + COND i( WHEN x = 0 THEN zcl_lib=>next( ) ).", /COND .*a method call inside is not compiled in this operand yet/],
   ] as [string, RegExp][]) {
     const result = run("clas", classrun(`DATA x TYPE i.\n${code}`), undefined, lib);
+    assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);
+  }
+});
+
+// FOR and REDUCE (docs/spec/constructors.md). The cells of for_reduce.tsv run them for every kind of table, addition and
+// position; these tests run them in methods, with method calls, and where the compiler refuses them.
+
+const FOR_LIB = { "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_row, k TYPE string, n TYPE i, END OF ty_row.
+    TYPES ty_rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+    TYPES ty_ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+    CLASS-METHODS rows RETURNING VALUE(r) TYPE ty_rows.
+    CLASS-METHODS twice IMPORTING n TYPE i RETURNING VALUE(r) TYPE i.
+    CLASS-METHODS squares IMPORTING up_to TYPE i RETURNING VALUE(r) TYPE ty_ints.
+    CLASS-METHODS fact IMPORTING n TYPE i RETURNING VALUE(r) TYPE i.
+    CLASS-METHODS keys IMPORTING rows TYPE ty_rows RETURNING VALUE(r) TYPE string.
+    CLASS-METHODS sum IMPORTING rows TYPE ty_rows RETURNING VALUE(r) TYPE i.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD rows.
+    r = VALUE #( ( k = \`a\` n = 1 ) ( k = \`b\` n = 2 ) ( k = \`a\` n = 4 ) ( k = \`c\` n = 8 ) ).
+  ENDMETHOD.
+  METHOD twice.
+    r = n * 2.
+  ENDMETHOD.
+  METHOD squares.
+    r = VALUE #( FOR i = 1 UNTIL i > up_to ( i * i ) ).
+  ENDMETHOD.
+  METHOD fact.
+    r = REDUCE #( INIT p = 1 FOR i = 2 WHILE i <= n NEXT p = p * i ).
+  ENDMETHOD.
+  METHOD keys.
+    r = REDUCE #( INIT s = \`\` FOR GROUPS g OF l IN rows GROUP BY l-k
+      NEXT s = |{ s }{ g }{ REDUCE i( INIT n = 0 FOR m IN GROUP g NEXT n = n + m-n ) } | ).
+  ENDMETHOD.
+  METHOD sum.
+    r = REDUCE i( INIT s = 0 FOR l IN rows NEXT s = s + l-n ).
+  ENDMETHOD.
+ENDCLASS.
+` };
+const FOR_DATA = `DATA x TYPE i.
+DATA t TYPE zcl_lib=>ty_rows.
+DATA u TYPE zcl_lib=>ty_ints.
+t = zcl_lib=>rows( ).
+`;
+
+test("FOR and REDUCE in methods, and with method calls as their operands", () => {
+  assert.deepEqual(run("clas", classrun(`${FOR_DATA}u = zcl_lib=>squares( 4 ).
+out->write( |{ lines( u ) } { u[ 4 ] } { zcl_lib=>fact( 5 ) } { zcl_lib=>keys( t ) }| ).
+out->write( |{ zcl_lib=>sum( VALUE #( FOR l IN t WHERE ( k = \`a\` ) ( l ) ) ) }| ).
+out->write( |{ zcl_lib=>twice( REDUCE #( INIT s = 0 FOR l IN t NEXT s = s + l-n ) ) }| ).
+x = REDUCE #( INIT s = 0 FOR j = zcl_lib=>twice( 1 ) THEN zcl_lib=>twice( j ) UNTIL zcl_lib=>twice( j ) > 40 NEXT s = s + j ).
+out->write( |{ x }| ).
+t = VALUE #( FOR l IN zcl_lib=>rows( ) FROM zcl_lib=>twice( 1 ) LET h = zcl_lib=>twice( l-n ) IN ( k = l-k n = h ) ).
+out->write( zcl_lib=>keys( t ) ).`), undefined, FOR_LIB),
+  { stdout: "4 16 120 a5 b2 c8 \n5\n30\n30\nb4 a8 c16 \n" });
+});
+
+test("FOR ... IN GROUP runs over the members of a loop around the statement, also in a condition", () => {
+  assert.deepEqual(run("clas", classrun(`${FOR_DATA}LOOP AT t INTO DATA(w) GROUP BY w-k INTO DATA(g).
+  x = REDUCE i( INIT s = 0 FOR m IN GROUP g NEXT s = s + m-n ).
+  IF lines( VALUE zcl_lib=>ty_rows( FOR m IN GROUP g ( m ) ) ) > 1.
+    out->write( |{ g }: { x }| ).
+  ENDIF.
+  LOOP AT GROUP g INTO DATA(o) WHERE n < REDUCE i( INIT s = 0 FOR m IN GROUP g NEXT s = s + m-n ).
+    out->write( |{ o-k }{ o-n }| ).
+  ENDLOOP.
+ENDLOOP.
+u = VALUE #( FOR GROUPS h OF l IN t GROUP BY ( k = l-k size = GROUP SIZE ) DESCENDING
+  FOR q IN GROUP h ( h-size * 10 + q-n ) ).
+LOOP AT u INTO x.
+  out->write( |{ x }| ).
+ENDLOOP.`), undefined, FOR_LIB), { stdout: "a: 5\na1\na4\n18\n12\n21\n24\n" });
+});
+
+test("an exception in a FOR leaves the rows inserted so far, and a condition is evaluated for every pass of WHILE", () => {
+  assert.deepEqual(run("clas", classrun(`${FOR_DATA}TRY.
+    t = VALUE #( BASE t FOR i = 1 UNTIL i > 3 ( n = 1 / ( i - 2 ) ) ).
+  CATCH cx_sy_zerodivide.
+    out->write( |{ lines( t ) }| ).
+ENDTRY.
+x = 20.
+WHILE x > REDUCE i( INIT s = 0 FOR l IN t WHERE ( n > 0 ) NEXT s = s + l-n ).
+  x = x - 1.
+ENDWHILE.
+out->write( |{ x }| ).`), undefined, FOR_LIB), { stdout: "5\n15\n" });
+});
+
+test("FOR and REDUCE the compiler does not compile", () => {
+  for (const [code, finding] of [
+    ["x = strlen( REDUCE string( INIT s = `` FOR l IN t NEXT s = s && zcl_lib=>twice( l-n ) ) ).",
+      /a method call inside is not compiled in this operand yet/],
+    ["t = VALUE #( FOR GROUPS g OF l IN t GROUP BY l-k ASCENDING AS TEXT ( k = g ) ).", /the order AS TEXT is not compiled yet/],
+  ] as [string, RegExp][]) {
+    const result = run("clas", classrun(FOR_DATA + code), undefined, FOR_LIB);
     assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);
   }
 });

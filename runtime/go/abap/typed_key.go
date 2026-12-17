@@ -31,6 +31,9 @@ type keyIndex[R any] struct {
 	loops   loopList // the LOOPs by the key; their positions count in its order
 }
 
+// KeyOf is the type of a table by a secondary key, as By gives it, for the variables of a program.
+type KeyOf[R any] = keyIndex[R]
+
 // AddSortedKey gives the new table t a sorted secondary key, whose components compare orders.
 func AddSortedKey[R any](t *SlotTableOf[R], compare func(a, b *R) int, unique bool) {
 	t.addKey(&keyIndex[R]{compare: compare, unique: unique})
