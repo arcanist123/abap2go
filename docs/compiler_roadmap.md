@@ -662,13 +662,18 @@ and the ABAP compiler.
    aside, so the type of every assignment, conversion and insertion in it is known at build time. 597 cells run, all
    passing; not run are an ambiguous statement and one that abaplint types wrongly
    ([arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149)). The cells with `VALUE` left by
-   steps 4 to 8 run too, all passing, but for one with `table_line = VALUE …` in `itab_functions.tsv`. Refused: `LET`
-   and `FOR`, and a method call in a `VALUE` that is an operand of a condition or a function.
+   steps 4 to 8 run too, all passing, but for one with `table_line = VALUE …` in `itab_functions.tsv`. Refused: `FOR`,
+   and a method call in a `VALUE` that is an operand of a condition or a function.
    `COND`, `SWITCH` and `LET` specified (2026-12-17, [spec/constructors.md](spec/constructors.md)): 737 cells in
    `cond_switch.tsv` (elementary types, structures, tables and references, the type of `#`, the order of evaluation, what a
    target holds afterwards, `LET` in `VALUE`, `CONV` and `EXACT` too), run on the generic path
    (`runtime/go/abap/cond_switch_test.go`): 589 pass, 145 are syntax errors, 3 wait for other constructor expressions.
-   Next: compiling them; then `FOR` and `REDUCE`, then `CORRESPONDING` and `FILTER`, each specified first.
+   `COND`, `SWITCH` and `LET` compiled (2026-12-17): into `IF` and `CASE` whose branches assign the result to the target, so
+   that only the result chosen is evaluated and nothing is built aside where the target takes it. 543 cells run, all
+   passing; not run are `THROW` (16), which is refused, 27 that abaplint does not parse or types wrongly
+   ([abaplint_roadmap.md](abaplint_roadmap.md)), and 6 that wait for something else. With it the operand of `CASE` is
+   evaluated once: a method call there ran once for every `WHEN`.
+   Next: `FOR` and `REDUCE`, then `CORRESPONDING` and `FILTER`, each specified first.
    Left by step 8 for this step:
    - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was
      refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)

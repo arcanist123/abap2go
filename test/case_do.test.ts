@@ -348,3 +348,42 @@ test("CASE: a text value that is no number is the runtime error CONVT_NO_NUMBER,
 ENDCASE.`);
   assert.match(result.failed ?? "", /CONVT_NO_NUMBER/);
 });
+
+test("the operand of CASE is evaluated once: a method call, a table expression, a string function", () => {
+  const lib = { "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    CLASS-METHODS note IMPORTING n TYPE i CHANGING log TYPE string RETURNING VALUE(r) TYPE i.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD note.
+    log = |{ log }{ n } |.
+    r = n.
+  ENDMETHOD.
+ENDCLASS.
+` };
+  assert.deepEqual(run("clas", classrun(`DATA x TYPE i.
+DATA log TYPE string.
+DATA t TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+CASE zcl_lib=>note( EXPORTING n = 3 CHANGING log = log ).
+  WHEN 1 OR 2.
+    x = 1.
+  WHEN 3.
+    x = 3.
+ENDCASE.
+out->write( |{ log }= { x }| ).
+APPEND 5 TO t.
+CASE t[ 1 ].
+  WHEN 4.
+    x = 4.
+  WHEN 5.
+    CLEAR t.
+    x = 5.
+ENDCASE.
+CASE to_upper( log ).
+  WHEN \`3\`.
+    x = x * 2.
+  WHEN \`3 \`.
+    x = x * 3.
+ENDCASE.
+out->write( |{ x }| ).`), undefined, lib), { stdout: "3 = 3\n15\n" });
+});

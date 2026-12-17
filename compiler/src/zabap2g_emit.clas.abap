@@ -46,6 +46,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES BEGIN OF ty_temporary.
       TYPES source TYPE i.
       TYPES name TYPE string.
+      "! of the row of a target itab[ ... ]: searched by a place, an if or a case in front of the writes, each of
+      "! which still checks its key
+      TYPES unchecked TYPE abap_bool.
     TYPES END OF ty_temporary.
     TYPES ty_temporaries TYPE SORTED TABLE OF ty_temporary WITH UNIQUE KEY source.
 
@@ -1271,13 +1274,14 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(go) TYPE string.
 
     "! The row of a table expression that the target id writes into (the field symbol <%line<n>>): found, and checked to
-    "! be writable, before anything else of the statement (docs/spec/table_expressions.md, "As a target"). Nothing for
-    "! any other target.
+    "! be writable, before anything else of the statement (docs/spec/table_expressions.md, "As a target"). unchecked: found
+    "! only, and checked by each statement that writes into it. Nothing for any other target.
     CLASS-METHODS target_line
-      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
-                id    TYPE i
-      CHANGING  state TYPE ty_state
-                lines TYPE ty_strings.
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                unchecked TYPE abap_bool
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
 
     "! The abap.RefOf that ASSIGNING target, a field symbol, takes of a row of the table source, place as a Go
     "! expression: fn (abap.RefRow or abap.RefFound) of it, at and the lock of its key, as the type of the field symbol.
@@ -1878,17 +1882,27 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA next TYPE i.
     DATA ids TYPE zabap2g_ir=>ty_ids.
+    DATA unchecked TYPE abap_bool.
 
     IF statement-kind = `written`.
       written_line( EXPORTING ir = ir source = statement-variable CHANGING lines = lines ).
       RETURN.
     ENDIF.
-    target_line( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
+    unchecked = abap_false.
+    IF statement-kind = `if` OR statement-kind = `case`
+        OR ( statement-kind = `place` AND statement-options = ` row` ).
+      unchecked = abap_true.
+    ENDIF.
+    target_line( EXPORTING ir = ir id = statement-variable unchecked = unchecked CHANGING state = state lines = lines ).
     " REF #( itab[ ... ] ) points at the row as a target does; ASSIGN searches it with the field symbol
     IF statement-kind = `assign` AND find( val = statement-options sub = ` line` ) < 0.
-      target_line( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
+      target_line( EXPORTING ir = ir id = statement-value unchecked = abap_false
+                   CHANGING state = state lines = lines ).
     ENDIF.
     CASE statement-kind.
+      WHEN `if`.
+        " COND: the subfields of the target once, for all its branches
+        hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
       WHEN `line_value`.
         " the subfields of the target once, for both lists
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
@@ -1984,6 +1998,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist_expr( EXPORTING ir = ir id = statement-expression CHANGING state = state lines = lines ).
       WHEN `case`.
+        hoist( EXPORTING ir = ir id = statement-variable CHANGING state = state lines = lines ).
         hoist( EXPORTING ir = ir id = statement-value CHANGING state = state lines = lines ).
       WHEN `loop`.
         " FROM and STEP, calculated once as the loop starts; TO is calculated before every pass
@@ -2336,7 +2351,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
         APPEND line TO lines.
       WHEN `place`.
-        " a target written through a field symbol or a reference, checked before anything is evaluated
+        " a target written through a field symbol or a reference, checked before anything is evaluated; the row of
+        " itab[ ... ] alone has been searched already
+        IF statement-options = ` row`.
+          RETURN.
+        ENDIF.
         READ TABLE ir-sources INTO source INDEX statement-variable.
         go = go_name( source ).
         IF source-kind = `group`.
@@ -9438,6 +9457,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA lock TYPE string VALUE `nil`.
     DATA symbol_id TYPE i.
     DATA temporary TYPE ty_temporary.
+    DATA known TYPE abap_bool.
     DATA place TYPE string.
     DATA name TYPE string.
     DATA go TYPE string.
@@ -9463,13 +9483,19 @@ CLASS zabap2g_emit IMPLEMENTATION.
       RETURN.
     ENDIF.
     " once for the statement: line_value has it in front of both of its lists
-    READ TABLE state-temporaries WITH TABLE KEY source = symbol_id TRANSPORTING NO FIELDS.
+    known = abap_false.
+    READ TABLE state-temporaries INTO temporary WITH TABLE KEY source = symbol_id.
     IF sy-subrc = 0.
-      RETURN.
+      IF temporary-unchecked = abap_false OR unchecked = abap_true.
+        RETURN.
+      ENDIF.
+      known = abap_true.
+    ELSE.
+      temporary-source = symbol_id.
+      temporary-name = symbol_name( symbol ).
+      temporary-unchecked = unchecked.
+      INSERT temporary INTO TABLE state-temporaries.
     ENDIF.
-    temporary-source = symbol_id.
-    temporary-name = symbol_name( symbol ).
-    INSERT temporary INTO TABLE state-temporaries.
     READ TABLE ir-sources INTO row INDEX symbol-base.
     READ TABLE ir-sources INTO table_source INDEX row-base.
     READ TABLE ir-tables INTO table INDEX table_source-table.
@@ -9486,8 +9512,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF find( val = search-options sub = ` optional` ) >= 0.
       go = found_name( row-name ).
     ENDIF.
-    line = |{ name } := abap.RefFound({ place }, { go }, { lock })|.
-    APPEND line TO lines.
+    IF known = abap_false.
+      line = |{ name } := abap.RefFound({ place }, { go }, { lock })|.
+      APPEND line TO lines.
+    ENDIF.
+    IF unchecked = abap_true.
+      line = |_ = { name }|.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
     " the key of a sorted or hashed table and the initial reference end the program before the source is evaluated
     IF written-name IS NOT INITIAL AND ( lock <> `nil` OR find( val = written-name sub = `->*` ) > 0 ).
       go = go_name( written ).

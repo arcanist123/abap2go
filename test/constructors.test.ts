@@ -59,12 +59,10 @@ DATA st TYPE ty_s.
 
 START-OF-SELECTION.
   IF CONV ty_s( st ) = st.
-  ENDIF.
-  a = CONV i( LET x = 1 IN x ).`);
+  ENDIF.`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
   assert.match(refused, /:9:\d+: CONV ty_s\( st \): only CONV of a data object or an arithmetic expression into an elementary type is compiled yet/);
-  assert.match(refused, /:11:\d+: CONV i\( LET x = 1 IN x \): only CONV of a data object/);
 });
 
 // VALUE for structures and internal tables (docs/spec/constructors.md). The cells of value_constructor.tsv run it for
@@ -168,17 +166,104 @@ START-OF-SELECTION.
   assert.deepEqual(result, { stdout: "1 3 35\n2 3 24\n3 3 13\n" });
 });
 
-test("VALUE with LET and FOR is not compiled yet", () => {
+test("VALUE with FOR is not compiled yet", () => {
   const result = run("prog", `REPORT zprobe.
 TYPES ty_i TYPE STANDARD TABLE OF i WITH EMPTY KEY.
 DATA t TYPE ty_i.
 DATA u TYPE ty_i.
 
 START-OF-SELECTION.
-  t = VALUE #( LET x = 1 IN ( x ) ).
   t = VALUE #( FOR y IN u ( y ) ).`);
   assert.equal(result.stdout, undefined);
   const refused = result.refused ?? "";
-  assert.match(refused, /:7:\d+: .*VALUE with LET is not compiled yet/);
-  assert.match(refused, /:8:\d+: .*VALUE with FOR is not compiled yet/);
+  assert.match(refused, /:7:\d+: .*VALUE with FOR is not compiled yet/);
+});
+
+// COND, SWITCH and LET (docs/spec/constructors.md). The cells of cond_switch.tsv run them for every type and position;
+// these tests run them in methods, with method calls, and where the compiler refuses them.
+
+test("COND, SWITCH and LET with method calls, only the result chosen is evaluated", () => {
+  const lib = { "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    CLASS-METHODS note IMPORTING n TYPE i CHANGING log TYPE string RETURNING VALUE(r) TYPE i.
+    CLASS-METHODS name IMPORTING n TYPE i RETURNING VALUE(r) TYPE string.
+    CLASS-METHODS size IMPORTING s TYPE string RETURNING VALUE(r) TYPE i.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD note.
+    log = |{ log }{ n } |.
+    r = n.
+  ENDMETHOD.
+  METHOD name.
+    r = SWITCH #( n WHEN 1 THEN \`one\` WHEN 2 OR 3 THEN \`few\` ELSE |{ n }| ).
+  ENDMETHOD.
+  METHOD size.
+    r = COND #( LET h = strlen( s ) IN WHEN h > 3 THEN h * 10 ELSE h ).
+  ENDMETHOD.
+ENDCLASS.
+` };
+  assert.deepEqual(run("clas", classrun(`DATA x TYPE i.
+DATA log TYPE string.
+x = COND #( WHEN zcl_lib=>note( EXPORTING n = 1 CHANGING log = log ) = 2 THEN zcl_lib=>note( EXPORTING n = 3 CHANGING log = log )
+            WHEN zcl_lib=>note( EXPORTING n = 4 CHANGING log = log ) = 4 THEN zcl_lib=>note( EXPORTING n = 5 CHANGING log = log )
+            WHEN zcl_lib=>note( EXPORTING n = 6 CHANGING log = log ) = 6 THEN zcl_lib=>note( EXPORTING n = 7 CHANGING log = log )
+            ELSE zcl_lib=>note( EXPORTING n = 8 CHANGING log = log ) ).
+out->write( |{ log }= { x }| ).
+CLEAR log.
+x = SWITCH #( zcl_lib=>note( EXPORTING n = 2 CHANGING log = log )
+  WHEN 1 THEN zcl_lib=>note( EXPORTING n = 3 CHANGING log = log )
+  WHEN 2 THEN zcl_lib=>note( EXPORTING n = 4 CHANGING log = log ) ).
+out->write( |{ log }= { x }| ).
+CLEAR log.
+x = COND #( LET h = zcl_lib=>note( EXPORTING n = 9 CHANGING log = log )
+                k = zcl_lib=>note( EXPORTING n = h CHANGING log = log ) IN WHEN h = k THEN h * k ).
+out->write( |{ log }= { x }| ).
+out->write( zcl_lib=>name( 1 ) && zcl_lib=>name( 3 ) && zcl_lib=>name( 7 ) ).
+out->write( |{ zcl_lib=>size( \`abcd\` ) } { zcl_lib=>size( \`ab\` ) }| ).`), undefined, lib),
+  { stdout: "1 4 5 = 5\n2 4 = 4\n9 9 = 81\nonefew7\n40 2\n" });
+});
+
+test("a helper field of LET has its own type in every method, and is one field in a procedure", () => {
+  const lib = { "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    CLASS-METHODS text RETURNING VALUE(r) TYPE string.
+    CLASS-METHODS number RETURNING VALUE(r) TYPE i.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD text.
+    r = CONV #( LET h = \`abc\` IN h && h ).
+  ENDMETHOD.
+  METHOD number.
+    DATA d TYPE REF TO i.
+    r = CONV i( LET h = 7 IN h * 2 ).
+    d = COND #( LET h = 5 IN WHEN h = 5 THEN REF #( h ) ).
+    r = r + d->*.
+    DATA(u) = CONV i( LET h = 100 IN h ).
+    r = r + d->*.
+  ENDMETHOD.
+ENDCLASS.
+` };
+  assert.deepEqual(run("clas", classrun(`out->write( zcl_lib=>text( ) ).
+out->write( |{ zcl_lib=>number( ) }| ).`), undefined, lib), { stdout: "abcabc\n119\n" });
+});
+
+test("COND, SWITCH and LET the compiler does not compile", () => {
+  const lib = { "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    CLASS-METHODS next RETURNING VALUE(r) TYPE i.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD next.
+    r = 1.
+  ENDMETHOD.
+ENDCLASS.
+` };
+  for (const [code, finding] of [
+    ["x = COND #( WHEN x = 0 THEN 1 ELSE THROW cx_sy_zerodivide( ) ).", /THROW/],
+    ["x = SWITCH #( x WHEN 1 THEN 2 ELSE THROW cx_sy_zerodivide( ) ).", /THROW/],
+    ["x = 1 + COND i( WHEN x = 0 THEN zcl_lib=>next( ) ).", /COND .*a method call inside is not compiled in this operand yet/],
+  ] as [string, RegExp][]) {
+    const result = run("clas", classrun(`DATA x TYPE i.\n${code}`), undefined, lib);
+    assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);
+  }
 });

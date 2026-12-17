@@ -451,6 +451,17 @@ for (const [name, source, refused] of [
     "t = VALUE rows( n = 1 ( k = 'c' ) ( k = 'd' ) ).", "INSERT VALUE #( k = 'e' ) INTO TABLE t.",
     "IF w = VALUE ty_row( k = 'a' ).", "ENDIF.",
   ].join("\n"), false],
+  ["COND, SWITCH and LET", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_row.",
+    "TYPES rows TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY k.", "DATA w TYPE ty_row.", "DATA t TYPE rows.",
+    "DATA x TYPE i.", "DATA s TYPE string.",
+    "x = COND #( WHEN x > 3 THEN x * 2 WHEN x = 1 AND s CS 'a' THEN x ELSE strlen( s ) ).",
+    "s = SWITCH #( w-k WHEN 'ab' OR 'cd' THEN s WHEN 'ef' THEN 'x' ).",
+    "w = COND #( LET h = x + 1 g = w IN WHEN h > 2 THEN VALUE #( k = g-k n = h ) ELSE w ).",
+    "t = VALUE #( LET <h> = t[ 1 ] IN BASE t ( k = 'z' n = <h>-n ) ).",
+    "t[ 1 ]-n = COND #( WHEN x = 0 THEN 1 ELSE x ).", "x = x + COND i( WHEN s = `` THEN 1 ).",
+    "LOOP AT COND rows( WHEN x = 0 THEN t ) INTO w WHERE n > CONV i( LET q = x IN q ).", "ENDLOOP.",
+  ].join("\n"), false],
   ["table expressions in the WHERE of MODIFY and DELETE", [
     "REPORT zprobe.", "TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.", "DATA l TYPE ints.", "DATA x TYPE i.",
     "DELETE l WHERE table_line = l[ 1 ].", "DELETE l FROM x WHERE table_line > l[ 1 ] + 1 AND table_line <> x.",
