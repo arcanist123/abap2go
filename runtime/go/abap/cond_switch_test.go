@@ -67,11 +67,15 @@ func helpers(toks []string) ([]helper, []string) {
 	return hs, toks[in+1:]
 }
 
-// declareHelpers declares the helpers of every LET in the statement toks, in the order of the code: a name has the type
-// of its first declaration.
+// declareHelpers declares the helpers of every LET, and the variables of every FOR and INIT, in the statement toks, in the
+// order of the code: a name has the type of its first declaration.
 func (e *expressionCell) declareHelpers(toks []string) {
 	flat := readTokens.FindAllString(strings.Join(toks, " "), -1)
 	for i, tok := range flat {
+		if tok == "FOR" || tok == "INIT" {
+			e.declareIteration(flat, i)
+			continue
+		}
 		if tok != "LET" {
 			continue
 		}
@@ -485,7 +489,7 @@ func (e *expressionCell) call(toks []string) (v expressionValue, done bool, err 
 		}
 		typ, s := Substring(TypeString, val, args["off"].v.(int32), 0, false)
 		return expressionValue{typ: typ, v: s}, true, nil
-	case "REDUCE", "CORRESPONDING", "NEW", "FILTER":
+	case "CORRESPONDING", "NEW", "FILTER":
 		panic(notRun("the operator " + toks[0] + " is not specified yet"))
 	}
 	return v, false, nil
@@ -494,10 +498,14 @@ func (e *expressionCell) call(toks []string) (v expressionValue, done bool, err 
 // conditionalStatement does the statements only cond_switch.tsv has and reports whether n was one.
 func (e *expressionCell) conditionalStatement(n *loopNode) (bool, flow, error) {
 	toks := n.toks
-	if slices.Contains(readTokens.FindAllString(strings.Join(toks, " "), -1), "LET") {
+	if slices.ContainsFunc(readTokens.FindAllString(strings.Join(toks, " "), -1), declaring) {
 		e.declareHelpers(toks)
 	}
 	switch toks[0] {
+	case "LOOP":
+		if toks[2] == "GROUP" || indexOf(toks, "GROUP") > 0 {
+			return true, flowNext, e.groupLoop(*n)
+		}
 	case "COMPUTE":
 		n.toks = toks[1:]
 	case "IF":

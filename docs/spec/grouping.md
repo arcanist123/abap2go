@@ -8,7 +8,7 @@ documentation (`abapat_itab`, `abapendat`, `abapsum`, `abaploop_at_itab_group_by
 The `LOOP` itself is in [table_statements.md](table_statements.md), "LOOP AT", one by a secondary key in
 [secondary_keys.md](secondary_keys.md).
 
-Not here yet: `FOR GROUPS` (step 9). Outside the milestone: a component named dynamically, `AT NEW (name)`, the obsolete
+`FOR GROUPS` and `FOR … IN GROUP` are in [constructors.md](constructors.md), "FOR". Outside the milestone: a component named dynamically, `AT NEW (name)`, the obsolete
 `AT NEW <fs>`, and groups in an order `AS TEXT` or of references.
 
 ## Test cases

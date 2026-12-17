@@ -541,7 +541,7 @@ func (c *refCell) groupKey(toks []string) (Type, any, error) {
 
 // keyOperand is an operand of a key: a single one, an arithmetic expression, texts joined by && or a string template.
 func (c *refCell) keyOperand(toks []string) (Type, any, error) {
-	if i := indexOf(toks, "&&"); i > 0 {
+	if i := depthIndex(toks, "&&"); i > 0 {
 		lt, l, err := c.keyOperand(toks[:i])
 		if err != nil {
 			return TypeString, nil, err
@@ -583,7 +583,7 @@ func (c *refCell) text(typ Type, v any) string {
 	switch typ.Kind {
 	case KindI:
 		return goText(strconv.Itoa(int(v.(int32))))
-	case KindC:
+	case KindC, KindN, KindD, KindT:
 		s, err := Convert(typ, v, TypeString)
 		if err != nil {
 			c.t.Fatal(err)
@@ -592,8 +592,11 @@ func (c *refCell) text(typ Type, v any) string {
 	case KindString:
 		return v.(string)
 	}
-	c.t.Fatalf("a text of type %v", typ)
-	return ""
+	s, err := Embed(templateSession(), typ, v)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	return s
 }
 
 func goText(s string) string {
@@ -681,10 +684,13 @@ func (c *refCell) keySingle(toks []string) (Type, any, error) {
 	switch tok := toks[0]; {
 	case tok == "sy-index":
 		return TypeI, c.index, nil
-	case tok == "to_upper(":
+	case tok == "to_upper(" || tok == "to_lower(":
 		typ, v, err := c.keySingle(toks[1 : len(toks)-1])
 		if err != nil {
 			return TypeString, nil, err
+		}
+		if tok == "to_lower(" {
+			return TypeString, ToLower(c.text(typ, v)), nil
 		}
 		return TypeString, ToUpper(c.text(typ, v)), nil
 	case strings.HasPrefix(tok, "'"):

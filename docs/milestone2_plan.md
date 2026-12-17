@@ -22,8 +22,8 @@ file has to be read whole to find one statement:
 | `spec/references.md` (new) | field symbols and data references: `ASSIGN`, `ASSIGNING`, `REFERENCE INTO`, `REF #( )`, `->*`, `->comp`, `UNASSIGN`, `CLEAR`, what they point at after the table changes | 5 |
 | `spec/table_expressions.md` (new) | `itab[ … ]` as operand and target, chained, `OPTIONAL`, `DEFAULT`, `CX_SY_ITAB_LINE_NOT_FOUND`; `line_exists( )` and `line_index( )` of a chain | 6 |
 | `spec/secondary_keys.md` (new) | secondary keys: declaration, uniqueness, `USING KEY` in every statement and expression, when the indexes are updated, `sy-tabix` by a secondary key | 7 |
-| `spec/grouping.md` (new) | `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`, `LOOP AT GROUP`, and `FOR GROUPS` / `IN GROUP` | 8, 9 |
-| `spec/constructors.md` (new) | `VALUE`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND` and `SWITCH` on structures and tables | 9 |
+| `spec/grouping.md` (new) | `AT FIRST`, `AT LAST`, `AT NEW`, `AT END OF`, `SUM`, `LOOP AT … GROUP BY`, `LOOP AT GROUP` | 8 |
+| `spec/constructors.md` (new) | `VALUE`, `FOR` (with `FOR GROUPS` and `IN GROUP`), `REDUCE`, `FILTER`, `LET`, `COND` and `SWITCH` on structures and tables | 9 |
 | [spec/comparison.md](spec/comparison.md) "IN", [spec/functions.md](spec/functions.md), [spec/describe.md](spec/describe.md) | ranges tables, the table forms of the string statements, `DESCRIBE FIELD` of structures, tables and references | 10 |
 
 ## Keyword documentation, by subject
@@ -149,7 +149,7 @@ to files by subject:
 | 6 | `itab_expression.tsv` |
 | 7 | `secondary_key.tsv` (the order of the indexes, the statements and expressions by a key, unique keys, the delayed update) |
 | 8 | `control_level.tsv` (the levels, the work area in their blocks, `SUM`, changes of the table in the loop), `group_by.tsv` (group keys, the order of groups and members, both bindings, the members and groups of them, changes of the table in the loop) |
-| 9 | `value_constructor.tsv` (structures, rows, `BASE`, the short form, `LINES OF`, where the value is built), `corresponding.tsv`, `for_reduce.tsv`, `filter.tsv`, `cond_switch.tsv` (`COND`, `SWITCH` and `LET`, elementary types included) |
+| 9 | `value_constructor.tsv` (structures, rows, `BASE`, the short form, `LINES OF`, where the value is built), `corresponding.tsv`, `for_reduce.tsv` (`FOR` over tables, with a condition and over groups, `REDUCE`), `filter.tsv`, `cond_switch.tsv` (`COND`, `SWITCH` and `LET`, elementary types included) |
 | 10 | `comparison_in.tsv` and `comparison_in_random.tsv` (exist), `string_tables.tsv`, `describe_field.tsv` (extended) |
 
 **The notation of the types.** The cells of `itab.tsv` name their types by short names that the Go tests and
