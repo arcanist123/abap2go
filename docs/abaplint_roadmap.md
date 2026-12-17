@@ -12,6 +12,9 @@ copy of their state. The status entries below are as they stood on 2026-11-29.
 
 ## Rules
 
+- **Gaps in abaplint are raised as issues on the fork and not fixed from here** (2026-12-17). This replaces what the rules
+  below say about fixing valid code within the milestone, in the patch and with a PR; they still decide what is raised and
+  in which order it matters. A test case that such a gap affects is not run, with the issue named as the reason
 - ABAP behaviour is the reference, not abaplint's rules. **Classic modern ABAP is the reference**: the current
   on-premise language with its modern syntax (7.40 and later), not ABAP Cloud
 - the expected behaviour is worked out (keyword documentation) and written down as tests before it goes into code
@@ -267,8 +270,10 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
 
 1. [ ] In the milestone: [arcanist123/abaplint#140](https://github.com/arcanist123/abaplint/issues/140) `FOR … IN itab` with a dynamic
    key, `USING KEY (name)`, and with `FROM`, `TO` or `STEP` in front of `USING KEY` or `INDEX INTO`, does not parse
-2. [ ] In the milestone: `COMPUTE x = y = 3.` does not parse (item 5 of the list of 2026-11-29 below, not raised yet)
-3. [ ] `NEW`, started although the compiler does not need it yet:
+2. [ ] In the milestone: [arcanist123/abaplint#150](https://github.com/arcanist123/abaplint/issues/150) `COMPUTE x = y = 3.` does not parse
+3. [ ] In the milestone: [arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149) `t = w = VALUE #( … )`: `#` gets the type of the first
+   target instead of the last
+4. [ ] `NEW`, started although the compiler does not need it yet:
    [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) (`LET`, `FOR`, `BASE`, `LINES OF`,
    default components) is merged as [PR #5161](https://github.com/abaplint/abaplint/pull/5161), not released yet;
    [arcanist123/abaplint#146](https://github.com/arcanist123/abaplint/issues/146) (`LET … IN` without parameters) builds on it
@@ -341,9 +346,9 @@ one change could cover, in case it is picked up:
    in 2.120.127
 4. [x] [arcanist123/abaplint#51](https://github.com/arcanist123/abaplint/issues/51) `CLEAR c WITH NULL.` was reported as
    `"NULL" not found`. [PR #4880](https://github.com/abaplint/abaplint/pull/4880), in 2.120.127
-5. [ ] `COMPUTE` with a multiple assignment, `COMPUTE x = y = 3.`, does not parse (found 2026-12-08, not raised yet):
+5. [ ] `COMPUTE` with a multiple assignment, `COMPUTE x = y = 3.`, does not parse (found 2026-12-08, arcanist123/abaplint#150):
    the keyword documentation ("COMPUTE") allows it without `EXACT`, the statement matching only `Target = Source`.
-   `test/move.test.ts` expects the parser error until the fix is in the patch
+   `test/move.test.ts` expects the parser error until abaplint reads it
 6. [x] [arcanist123/abaplint#110](https://github.com/arcanist123/abaplint/issues/110) `final(len) = 'xy'.` and
    `data(len) = 'xy'.`, where a data object called `final` or `data` and a data object `len` exist, are expected to
    be subfield accesses (keyword documentation, "FINAL, Inline Declaration for Immutable Variables" and "DATA, Inline

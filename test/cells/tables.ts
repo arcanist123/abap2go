@@ -1199,9 +1199,6 @@ export const itabCollect: Table = {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
     }
-    if (statement.startsWith("COLLECT VALUE ")) {
-      return { notRun: "VALUE of a structure, which comes with the constructor expressions (step 9 of milestone 2)" };
-    }
     const types = new CellTypes(ITAB_COLLECT_TYPES, n);
     const t = `t_${n}`;
     const w = `w_${n}`;
@@ -1235,9 +1232,6 @@ export const itabRead: Table = {
   cell([statement, typeT, valueT, typeW, valueW], want, n): Cell {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
-    }
-    if (statement.includes("VALUE ")) {
-      return { notRun: "VALUE, which comes with the constructor expressions (step 9 of milestone 2)" };
     }
     if (/ (COMPARING|TRANSPORTING) .*\+\d/.test(statement)) {
       return { notRun: "a subfield after COMPARING or TRANSPORTING of READ TABLE, which is not compiled yet" };
@@ -1276,9 +1270,6 @@ export const itabChange: Table = {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
     }
-    if (statement.includes("VALUE ")) {
-      return { notRun: "VALUE, which comes with the constructor expressions (step 9 of milestone 2)" };
-    }
     if (/^(DELETE t( FROM \S+)?|MODIFY t FROM w)\.$/.test(statement)) {
       return { notRun: "an ambiguous statement, which abap2go refuses (docs/abaplint_ambiguous_parsing.md)" };
     }
@@ -1316,9 +1307,6 @@ export const itabLoop: Table = {
   cell([code, typeT, valueT, typeW, valueW], want, n): Cell {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
-    }
-    if (code.includes("VALUE ")) {
-      return { notRun: "VALUE, which comes with the constructor expressions (step 9 of milestone 2)" };
     }
     if (/(^|\. )(DELETE t|MODIFY t FROM \S+)\./.test(code)) {
       return { notRun: "an ambiguous statement, which abap2go refuses (docs/abaplint_ambiguous_parsing.md)" };
@@ -1403,8 +1391,8 @@ export const itabFunctions: Table = {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
     }
-    if (expression.includes("VALUE ")) {
-      return { notRun: "VALUE, which comes with the constructor expressions (step 9 of milestone 2)" };
+    if (expression.includes("table_line = VALUE ti(")) {
+      return { notRun: "table_line of a table of tables as a key component, which is not compiled yet" };
     }
     const types = new CellTypes(ITAB_FUNCTIONS_TYPES, n);
     const t = `t_${n}`;
@@ -1541,6 +1529,21 @@ const datasetStatements: Table = {
   },
 };
 
+/** The code with a \u0001 in front of each name that stands in front of = inside parentheses or brackets. */
+const markComponents = (code: string): string => {
+  let depth = 0;
+  return code.replace(/'[^']*'|`[^`]*`|[(\[]|[)\]]|(?<=[ (])\w+(?= = )/g, part => {
+    if (part === "(" || part === "[") {
+      depth++;
+    } else if (part === ")" || part === "]") {
+      depth--;
+    } else if (depth > 0 && /^\w/.test(part)) {
+      return "\u0001" + part;
+    }
+    return part;
+  });
+};
+
 /** The tables, grouped as the test files run them. */
 /**
  * The cells of reference.tsv: the code (t the table, w the work area, x a variable of type i; the code declares its own
@@ -1554,8 +1557,11 @@ const datasetStatements: Table = {
  * In secondary_key.tsv (keyed) the result starts with the passes of the first LOOP of the code, sy-tabix and the row it
  * took, logged as in itab_loop.tsv, and t is followed by its rows in the order of each secondary key, read by LOOP ...
  * USING KEY behind the code, behind a catchable exception too.
+ * In value_constructor.tsv (constructed) the code may declare a variable u, the passes of a LOOP are called trace, and a
+ * name in front of = inside parentheses or brackets is a component, not a data object of the cell.
  */
-const referenceCells = (file: string, contrasts: boolean, expressions = false, keyed = false): Table => {
+const referenceCells = (file: string, contrasts: boolean, expressions = false, secondaryKeys = false,
+  constructed = false): Table => {
   const REFERENCE_TYPES = cellFileTypes(file);
   return {
     columns: 6,
@@ -1564,11 +1570,16 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, k
       if (want === "SYNTAX") {
         return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
       }
+      const keyed = secondaryKeys
+        || constructed && (/\bLOOP AT\b/.test(code) || / \w+=\w+:/.test(REFERENCE_TYPES.get(typeT) ?? ""));
       if (want.startsWith("EXC:") && !expressions) {
         return { notRun: "a field symbol after a catchable exception, which the reads behind the code do not reach" };
       }
       if (keyed && /(^|\. )(DELETE t|MODIFY t FROM \S+)\./.test(code)) {
         return { notRun: "an ambiguous statement, which abap2go refuses (docs/abaplint_ambiguous_parsing.md)" };
+      }
+      if (constructed && /^t = w = VALUE #\( x = /.test(code)) {
+        return { notRun: "abaplint gives # behind two targets the type of the first one, not of the last (arcanist123/abaplint#149)" };
       }
       if (contrasts && !/<\w+>|REF TO|REF #|REFERENCE/.test(code)) {
         return { notRun: "a contrast without field symbols and references, run end to end in itab_loop.tsv" };
@@ -1591,7 +1602,7 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, k
           ...[`pw_${n}`, ...keys.map(k => `k${k}_${n}`)].map(name => `DATA ${name} TYPE STANDARD TABLE OF ${row} WITH EMPTY KEY.`));
       }
       // the names of the cell renamed outside literals, the types it names by their ABAP names
-      const renamed = code.split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
+      const renamed = (constructed ? markComponents(code) : code).split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
         // w2 becomes wb: CellTypes names the rows it fills w2_n; a row component after KEY, WHERE, COMPARING,
       // TRANSPORTING, AND or OR keeps its name
         : part.replace(/(?<=^|[ (])(?<!(?:KEY|WHERE|COMPARING|TRANSPORTING|AND|OR) )(w2|[twxudecyv])(?=[ .)-]|$)|(?<=(?:^|[ (]))[tw](?=\[)/g, (name: string, _: string | undefined, at: number, text: string) =>
@@ -1599,7 +1610,7 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, k
           expressions && /^v = /.test(text.slice(at)) && !/\.\s*$/.test(text.slice(0, at)) ? name : `${name === "w2" ? "wb" : name}_${n}`)
           .replace(/<([fg])>/g, `<$1_${n}>`)
           .replace(/\bTYPE (REF TO )?(\w+)/g, (_, ref, name) => `TYPE ${ref ?? ""}${types.abap(name)}`)
-          .replace(/\bVALUE (\w+)\(/g, (_, name) => `VALUE ${types.abap(name)}(`)).join("");
+          .replace(/\bVALUE (\w+)\(/g, (_, name) => `VALUE ${types.abap(name)}(`)).join("").replace(/\u0001/g, "");
       const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
       const first = keyed ? statements.findIndex(s => s.startsWith("LOOP AT")) : -1;
       let passRows = false;
@@ -1609,12 +1620,12 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, k
         statements.splice(first + 1, 0, `${saved} = sy-tabix.`, `APPEND ${saved} TO pt_${n}.`,
           ...(m !== null ? [`APPEND ${m[1]} TO pw_${n}.`] : []), `sy-tabix = ${saved}.`);
       }
-      // the class of the exception the cell expects, caught so that the keys are read behind it
-      const caught = keyed ? /^EXC:(\w+)/.exec(want)?.[1] : undefined;
+      // the class of the exception the cell expects, caught so that the keys and the field symbols are read behind it
+      const caught = keyed || constructed && code.includes("FIELD-SYMBOL") ? /^EXC:(\w+)/.exec(want)?.[1] : undefined;
       const orders = keys.flatMap(k => [`LOOP AT t_${n} INTO kw_${n} USING KEY ${k}.`, `APPEND kw_${n} TO k${k}_${n}.`, "ENDLOOP."]);
       // the field symbols and data references the code declares, in the order of their first declaration
       const declared: string[] = [];
-      for (const m of code.matchAll(/FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|(?:DATA|FINAL)\(([dev])\)/g)) {
+      for (const m of code.matchAll(/FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|(?:DATA|FINAL)\(([devu])\)/g)) {
         const name = m[1] ?? m[2] ?? m[3] ?? m[4];
         if (!declared.includes(name) && (name !== "v" || expressions)) {
           declared.push(name);
@@ -1631,7 +1642,7 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, k
         if (first >= 0) {
           const rows = splitItems(unwrap(run.value(`pw_${n}`), "<", ">"));
           const passes = splitItems(unwrap(run.value(`pt_${n}`), "<", ">"));
-          parts.push(`passes=<${passes.map((p, i) => passRows ? `${p}:${rows[i]}` : p).join(" ")}>`);
+          parts.push(`${constructed ? "trace" : "passes"}=<${passes.map((p, i) => passRows ? `${p}:${rows[i]}` : p).join(" ")}>`);
         }
         if (typeT !== "") {
           parts.push(`t=${run.value(`t_${n}`)}`);
@@ -1675,6 +1686,9 @@ export const itabExpression = referenceCells("itab_expression.tsv", false, true)
 /** The cells of a table with secondary keys. */
 export const secondaryKey = referenceCells("secondary_key.tsv", false, true, true);
 
+/** The cells of the constructor operator VALUE. */
+export const valueConstructor = referenceCells("value_constructor.tsv", false, true, false, true);
+
 /**
  * The cells of control_level.tsv: the columns and the data objects of the result as in reference.tsv. Where the code has
  * a LOOP, the result starts with the trace: an entry as a pass starts (sy-tabix), as the block of an AT is entered
@@ -1690,8 +1704,8 @@ export const controlLevel: Table = {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
     }
-    if (/\b(VALUE|NEW) (#|\w+)\(/.test(code)) {
-      return { notRun: "VALUE or NEW, which come with the constructor expressions (step 9 of milestone 2)" };
+    if (/\bNEW (#|\w+)\(/.test(code)) {
+      return { notRun: "NEW, which is not compiled yet (step 9 of milestone 2)" };
     }
     if (/(^|\. )(DELETE t|MODIFY t FROM \S+)\./.test(code)) {
       return { notRun: "an ambiguous statement, which abap2go refuses (docs/abaplint_ambiguous_parsing.md)" };
@@ -1707,7 +1721,8 @@ export const controlLevel: Table = {
     const renamed = code.split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
       : part.replace(/(?<=^|[ (])(?<!(?:NEW|OF|WHERE) )([twxudv])(?=[ .)-]|$)/g, `$1_${n}`)
         .replace(/<([fg])>/g, `<$1_${n}>`)
-        .replace(/\bTYPE (\w+)/g, (_, name) => `TYPE ${types.abap(name)}`)).join("");
+        .replace(/\bTYPE (\w+)/g, (_, name) => `TYPE ${types.abap(name)}`)
+        .replace(/\bVALUE (\w+)\(/g, (_, name) => `VALUE ${types.abap(name)}(`)).join("");
     const statements = (renamed.match(/(?:'[^']*'|`[^`]*`|[^.'`])+\./g) ?? []).map(s => s.trim());
     // the target of each LOOP around a statement: the letter of its name, how it is read, "" for NO FIELDS
     const loops: { name: string; read: string; reference: boolean }[] = [];
@@ -1793,8 +1808,8 @@ export const groupBy: Table = {
     if (want === "SYNTAX") {
       return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
     }
-    if (/\b(VALUE|NEW) (#|\w+)\(/.test(code)) {
-      return { notRun: "VALUE or NEW, which come with the constructor expressions (step 9 of milestone 2)" };
+    if (/\bNEW (#|\w+)\(/.test(code)) {
+      return { notRun: "NEW, which is not compiled yet (step 9 of milestone 2)" };
     }
     if (code.includes("TYPE REF TO data")) {
       return { notRun: "a reference variable of the generic type data, which is not compiled yet" };
@@ -2000,6 +2015,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "secondary_key.tsv": secondaryKey,
     "control_level.tsv": controlLevel,
     "group_by.tsv": groupBy,
+    "value_constructor.tsv": valueConstructor,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -2007,9 +2023,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: IN takes an internal table, escape_units.tsv lists the result for one code
- * unit and a format, which the cells of escape_functions.tsv run end to end as texts, and the compiler does not compile
- * VALUE of structures and tables yet (value_constructor.tsv).
+ * The tables that do not run end to end: IN takes an internal table, and escape_units.tsv lists the result for one code
+ * unit and a format, which the cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "value_constructor.tsv"];
+export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv"];
 

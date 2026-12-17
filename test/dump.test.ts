@@ -93,6 +93,41 @@ DATA header TYPE STANDARD TABLE OF ty_row WITH HEADER LINE.
   assert.match(typeOf("sorted").text, /./);
 });
 
+// Types that differ only in their names (docs/dump_format.md, "types.tsv"): a row each, with the first of them in same.
+test("the dump tells types of other names apart and names the first that is equal", () => {
+  const { dir: input } = writePackage("prog", `REPORT zprobe.
+TYPES BEGIN OF ty_a.
+  TYPES n TYPE i.
+TYPES END OF ty_a.
+TYPES BEGIN OF ty_b.
+  TYPES n TYPE i.
+TYPES END OF ty_b.
+TYPES BEGIN OF ty_c.
+  TYPES m TYPE i.
+TYPES END OF ty_c.
+TYPES ty_ta TYPE STANDARD TABLE OF ty_a WITH EMPTY KEY.
+TYPES ty_tb TYPE STANDARD TABLE OF ty_b WITH EMPTY KEY.
+DATA a TYPE ty_a.
+DATA again TYPE ty_a.
+DATA b TYPE ty_b.
+DATA c TYPE ty_c.
+DATA ta TYPE ty_ta.
+DATA tb TYPE ty_tb.
+`, {});
+  const dir = path.join(tmp, "dump-names");
+  dump([input], dir);
+  const types = readTable(dir, "types");
+  const definitions = readTable(dir, "definitions");
+  const typeOf = (name: string) => types[Number(definitions.find(d => d.name === name)!.type) - 1];
+  assert.equal(typeOf("again").id, typeOf("a").id);
+  assert.notEqual(typeOf("b").id, typeOf("a").id);
+  assert.equal(typeOf("a").same, typeOf("a").id);
+  assert.equal(typeOf("b").same, typeOf("a").id);
+  assert.equal(typeOf("c").same, typeOf("c").id);
+  assert.notEqual(typeOf("tb").id, typeOf("ta").id);
+  assert.equal(typeOf("tb").same, typeOf("ta").same);
+});
+
 // Data references (docs/dump_format.md, "types.tsv") and groups (docs/dump_format.md, "components.tsv").
 test("the dump writes data references with their type and groups with the components they span", () => {
   const { dir: input } = writePackage("prog", `REPORT zprobe.

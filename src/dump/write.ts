@@ -26,7 +26,7 @@ export function writeDump(registry: abaplint.IRegistry, dir: string): void {
   writeTable(dir, "nodes", ["id", "parent", "level", "kind", "first", "last"], w.nodes);
   writeTable(dir, "definitions", ["id", "name", "token", "meta", "type"], w.definitions);
   writeTable(dir, "references", ["token", "definition"], w.references);
-  writeTable(dir, "types", ["id", "kind", "length", "decimals", "text", "row", "access", "unique"], w.types);
+  writeTable(dir, "types", ["id", "kind", "length", "decimals", "text", "row", "access", "unique", "same"], w.types);
   writeTable(dir, "components", ["structure", "name", "type", "group"], w.components);
   writeTable(dir, "keys", ["table", "key", "component"], w.keys);
   writeTable(dir, "secondary_keys", ["table", "name", "access", "unique"], w.secondaryKeys);
@@ -49,6 +49,8 @@ class Writer {
   private readonly definitionIds = new Map<string, string>();
   private readonly referenced = new Set<string>();
   private readonly typeIds = new Map<string, string>();
+  /** The first type of each set of types that differ only in their names. */
+  private readonly sameIds = new Map<string, string>();
 
   constructor(private readonly registry: abaplint.IRegistry) {}
 
@@ -191,10 +193,10 @@ class Writer {
       // a data reference to a complete type; REF TO data and the other generic types are other
       const target = this.type(type.getType());
       if (this.types[Number(target) - 1].kind !== "other") {
-        return this.typeId({ kind: "dref", length: "", decimals: "", text: "", row: target }, []);
+        return this.typeId({ kind: "dref", length: "", decimals: "", text: "", row: target });
       }
     }
-    return this.typeId(typeRow(type), []);
+    return this.typeId(typeRow(type));
   }
 
   /**
@@ -231,7 +233,8 @@ class Writer {
     const unique = access !== "standard" && primary.isUnique ? "X" : "";
     const row = this.type(rowType);
     const signature = [...keys, ...secondary.map(k => `${k.name} ${k.access} ${k.unique} ${k.components.join(" ")}`)];
-    return this.typeId({ kind: "table", length: "", decimals: "", text: type.toText(0), row, access, unique }, signature,
+    return this.typeId({ kind: "table", length: "", decimals: "", text: type.toText(0), row, access, unique }, typeName(type),
+      () => signature,
       id => {
         keys.forEach(component => this.keys.push({ table: id, key: "", component }));
         for (const k of secondary) {
@@ -260,30 +263,47 @@ class Writer {
       name: c.name.toLowerCase(), type: this.type(c.type),
       group: c.asInclude === true && c.type instanceof BasicTypes.StructureType ? String(storageCount(c.type)) : "",
       spans: c.asInclude === true && c.type instanceof BasicTypes.StructureType
-        ? c.type.getComponents().filter(i => i.asInclude !== true).map(i => this.type(i.type)) : [],
+        ? c.type.getComponents().filter(i => i.asInclude !== true).map(i => this.same(this.type(i.type))) : [],
     }));
-    const components = groupsAfterSpans(rows, type.getDDICName() !== undefined).map(({ spans: _, ...c }) => c);
-    const key = components.map(c => `${c.name} ${c.type} ${c.group}`);
-    return this.typeId({ kind: "structure", length: "", decimals: "", text: "" }, key,
+    const components = groupsAfterSpans(rows, type.getDDICName() !== undefined, id => this.same(id))
+      .map(({ spans: _, ...c }) => c);
+    return this.typeId({ kind: "structure", length: "", decimals: "", text: "" }, typeName(type),
+      id => components.map(c => `${c.name} ${id(c.type)} ${c.group}`),
       id => components.forEach(c => this.components.push({ structure: id, ...c })));
+  }
+
+  /** The first of the types that differ from the type only in their names. */
+  private same(type: string): string {
+    return this.types[Number(type) - 1].same;
   }
 
   /**
    * The id of a type: a new row for a type not written yet, then its children (the rows of its components or its
-   * key), otherwise the row of the equal type.
+   * key), otherwise the row of the equal type of the same name. key gives what tells the type from others beside its
+   * row, with the types it names as id maps them.
    */
-  private typeId(row: Row, key: string[], children: (id: string) => void = () => {}): string {
-    const k = [row.kind, row.length, row.decimals, row.text, row.row ?? "", row.access ?? "", row.unique ?? "", ...key]
-      .join("|");
+  private typeId(row: Row, name = "", key: (id: (type: string) => string) => string[] = () => [],
+      children: (id: string) => void = () => {}): string {
+    const signature = (id: (type: string) => string) => [row.kind, row.length, row.decimals, row.text,
+      row.row === undefined ? "" : id(row.row), row.access ?? "", row.unique ?? "", ...key(id)].join("|");
+    const k = `${name}|${signature(type => type)}`;
     let id = this.typeIds.get(k);
     if (id === undefined) {
       id = String(this.types.length + 1);
       this.typeIds.set(k, id);
-      this.types.push({ id, ...row });
+      const unnamed = signature(type => this.same(type));
+      const same = this.sameIds.get(unnamed) ?? id;
+      this.sameIds.set(unnamed, same);
+      this.types.push({ id, ...row, same });
       children(id);
     }
     return id;
   }
+}
+
+/** The name a structured type or a table type was declared with, "" for a type without one. */
+function typeName(type: abaplint.AbstractType): string {
+  return (type.getQualifiedName() ?? type.getDDICName() ?? "").toUpperCase();
 }
 
 /** The kinds of table the dump has, by abaplint's access type; INDEX and ANY are generic. */
@@ -296,7 +316,7 @@ const TABLE_ACCESS: Record<string, string | undefined> = { STANDARD: "standard",
  * types of the components against those of the group's type, the side of its origin tried first.
  */
 function groupsAfterSpans<T extends { name: string; type: string; group: string; spans: string[] }>(rows: T[],
-    dictionary: boolean): T[] {
+    dictionary: boolean, same: (type: string) => string): T[] {
   const storage = rows.filter(r => r.group === "");
   const ends = new Map<T, number>();
   let seen = 0;
@@ -307,7 +327,7 @@ function groupsAfterSpans<T extends { name: string; type: string; group: string;
     }
     const n = row.spans.length;
     const fits = (start: number) => start >= 0 && start + n <= storage.length
-      && row.spans.every((type, k) => storage[start + k].type === type);
+      && row.spans.every((type, k) => same(storage[start + k].type) === type);
     const start = (dictionary ? [seen, seen - n] : [seen - n, seen]).find(fits);
     if (start === undefined) {
       throw new Error(`dump: the group ${row.name} spans no components of its type`);

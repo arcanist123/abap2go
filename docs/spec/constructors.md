@@ -17,7 +17,14 @@ tables, and `CORRESPONDING`.
 | [`value_constructor.tsv`](../../runtime/go/abap/testdata/value_constructor.tsv) | 732 | initial values of every kind of type; structures with components of every elementary type, nested ones, tables and references; `BASE` with structures, texts, numbers, table expressions and tables of other types; rows of standard, sorted and hashed tables and of tables with secondary keys, given by components, as data objects and as expressions; the short form; `LINES OF` with `FROM`, `TO`, `STEP` and `USING KEY`; duplicates of unique keys; a right side that reads the target; exceptions in the middle; targets that are variables, components, rows, field symbols and dereferences, also in a loop over the table; `VALUE` as an operand of the statements on tables, of comparisons and of functions; the syntax errors |
 
 The cells run on the generic path (`runtime/go/abap/value_constructor.go`): 133 are syntax errors, and the other 599 pass.
-The compiler does not compile them yet.
+End to end 597 run, all passing. Not run besides the syntax errors: an ambiguous statement, which abap2go refuses
+([abaplint_ambiguous_parsing.md](../abaplint_ambiguous_parsing.md)), and `t = w = VALUE #( x = … )`, where abaplint
+gives `#` the type of `t` ([arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149)).
+
+The compiled form is made of the statements the compiler has already: a value built in its target is a `CLEAR` or a
+move of the start value and an assignment per component or an insertion per row; one built aside is the same on a
+variable of its own, which is then moved. Only the rows of a table have an `INSERT` of their own that raises for a duplicate
+(`runtime/go/abap/typed_construct.go`).
 
 ## The type
 
@@ -33,9 +40,9 @@ The compiler does not compile them yet.
 | `DATA(u) = VALUE #( BASE b … )` | the type of `b` |
 
 Where the position has no type, `#` is a syntax error: `DATA(u) = VALUE #( … )` without `BASE`, an operand of a calculation
-or of a comparison (`IF t = VALUE #( )`), the argument of `strlen( )` or `lines( )`, `APPEND LINES OF VALUE #( … )` and
-`LOOP AT VALUE #( … )`. Named generic types (`VALUE c( )`, `VALUE p( )`) are one too, and `COLLECT` takes no `VALUE`, also with
-a named type.
+or of a comparison (`IF t = VALUE #( )`), the argument of `strlen( )` or `lines( )`, `APPEND LINES OF VALUE #( … )`,
+`LOOP AT VALUE #( … )` and `COLLECT VALUE #( … )`; a named type is taken there. Named generic types (`VALUE c( )`,
+`VALUE p( )`) are a syntax error.
 
 `VALUE type( )` is the initial value of any other type, elementary and reference types included. An elementary type takes
 nothing in the parentheses but a table expression: `VALUE i( 5 )` is a syntax error.

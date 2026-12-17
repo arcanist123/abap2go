@@ -167,7 +167,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   is a move of a data object of another type, whose exceptions end the program. arguments: the line numbers,
     "!   each with its kind: index for INDEX n, from, to and step for LINES OF. The option sorted_by:comp is APPEND
     "!   ... SORTED BY comp, comp the path of an elementary component of the row, or table_line, with the INITIAL SIZE
-    "!   of the table as an argument of kind size, an i literal.
+    "!   of the table as an argument of kind size, an i literal. With the option build insert is a row or LINES OF in
+    "!   a VALUE (docs/spec/constructors.md, "Tables"): it sets no system field, a duplicate of a unique key raises an
+    "!   exception, and unnumbered is LINES OF with FROM or TO by a hashed key, which ends the program.
+    "! - construct: the rows of VALUE put into the table variable by the list body, while the loops over it keep their
+    "!   positions, with the option clear cleared first; place: variable, a target written through a field symbol or a
+    "!   reference, checked before anything is evaluated.
     "! - collect: COLLECT value INTO variable, a table of any kind, value one row as for append, or with value 0 the
     "!   new row target that the list body sets (docs/spec/table_statements.md, "COLLECT").
     "! - move_rows: the move of the table value into the table variable of another kind or key with rows of the same
