@@ -23,7 +23,7 @@ the cases they leave open follow from the neighbouring cases.
 | [`structure.tsv`](../../runtime/go/abap/testdata/structure.tsv) | 72 | `a = b`, `a = a`, `CLEAR` and `FREE` of a structure and of its components, with initial values, the extremes of `i` and blanks in `string`, and the copy independent of its source afterwards; the same for a structure with a standard table of a structure, a standard table of `string` and a sorted table as components, and every table statement above on such a component; the same for nested structures (2026-12-10), flat and with tables in the nested structure: the nested structure and its components as sources and targets, `CLEAR` of each level, and the table statements on a table component of a nested structure; `FREE` of each kind of structure and of a table component (2026-12-11), and the tables filled again afterwards |
 | [`itab.tsv`](../../runtime/go/abap/testdata/itab.tsv) | 413 | every statement and function above on standard tables of a structure and of `string` and on sorted tables with unique and non-unique keys of `string`, of `i` and of both: the first, a middle and the last row, an empty table, positions 0, -1, one beyond the last row and the extremes of `i`, keys that differ only in case or in a blank, duplicates, the work area after a miss, rows appended inside a loop, nested loops, and `SPLIT` and `concat_lines_of( )` with separators of one and two characters, empty, absent, at the start and the end |
 
-| [`itab_types.tsv`](../../runtime/go/abap/testdata/itab_types.tsv) | 87 | the table kinds and keys of step 4 of milestone 2: moves between standard, sorted and hashed tables with empty, default, explicit and `table_line` keys, rows that are converted, duplicates, conversion errors and tables of tables ([conversion.md](conversion.md), "Internal tables"); comparisons of tables ([comparison.md](comparison.md), "Internal tables"); `IS INITIAL`; `DESCRIBE TABLE` (below) |
+| [`itab_types.tsv`](../../runtime/go/abap/testdata/itab_types.tsv) | 100 | the table kinds and keys of step 4 of milestone 2: moves between standard, sorted and hashed tables with empty, default, explicit and `table_line` keys, rows that are converted, duplicates, conversion errors and tables of tables ([conversion.md](conversion.md), "Internal tables"); comparisons of tables ([comparison.md](comparison.md), "Internal tables"); `IS INITIAL`; `DESCRIBE TABLE` and the system fields of `READ TABLE` (below) |
 | [`itab_insert.tsv`](../../runtime/go/abap/testdata/itab_insert.tsv) | 132 | `APPEND` and `INSERT` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
 | [`itab_collect.tsv`](../../runtime/go/abap/testdata/itab_collect.tsv) | 85 | `COLLECT` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
 | [`itab_read.tsv`](../../runtime/go/abap/testdata/itab_read.tsv) | 231 | `READ TABLE` in every form of step 4 of milestone 2: [table_statements.md](table_statements.md) |
@@ -160,10 +160,14 @@ whatever its kind; one row, initial or not, makes it not initial.
 - `KIND`: `T` for a standard, `S` for a sorted and `H` for a hashed table, into a target of type `c` length 1;
 - `LINES`: the number of rows, as `lines( )`;
 - `OCCURS`: the `INITIAL SIZE` of the table type, 0 where it has none;
-- always `sy-tfill`, the number of rows, and `sy-tleng`, the length of a row in bytes: for an elementary row type
-  that of `DESCRIBE FIELD … LENGTH … IN BYTE MODE` (4 for `i`, 6 for `c3`, 8 for `string`, 16 for `decfloat34`).
-  For a structured row type it depends on the alignment of the components and comes with step 10.
-Without an addition only `sy-tfill` and `sy-tleng` are set.
+- always `sy-tfill`, the number of rows, and `sy-tleng`, the length of a row in bytes, that of `DESCRIBE FIELD …
+  LENGTH … IN BYTE MODE` of a row ([describe.md](describe.md)): 4 for `i`, 6 for `c3`, 8 for `string`, 16 for
+  `decfloat34`; for a structured row type the components with their alignment gaps (12 for `{k:c3 n:i}`, 16 for
+  `{k:c3 s:string}`, 6 for `{k:c1 p:p3.0}`, whose trailing gap pads it to its alignment of 2); 8 for a row that is
+  a table or a reference.
+Without an addition only `sy-tfill` and `sy-tleng` are set. `READ TABLE` sets the same two, also where it finds no
+row or the table is empty ([table_statements.md](table_statements.md)).
 
-The cells of this section run on the generic path (`runtime/go/abap/itab_types_test.go`); end to end they wait for the
-compiler to compile these statements (`test/cells/tables.ts`, `itabTypes`).
+The cells of this section run on the generic path (`runtime/go/abap/itab_types_test.go`) and end to end
+(`test/cells/tables.ts`, `itabTypes`). The compiler writes `sy-tleng` of a structured, table or reference row as a
+constant of the build, the structure laid out as for `DESCRIBE FIELD` (`zabap2g_ir=>layout`).

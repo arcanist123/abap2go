@@ -751,8 +751,11 @@ and the ABAP compiler.
     - [x] `DATA BEGIN OF … END OF` compiled (2026-12-18), as `DATA name TYPE` its structured type: components, nested
       `DATA BEGIN OF` and `INCLUDE TYPE | STRUCTURE`; refused yet: start values of components other than `VALUE IS
       INITIAL`, other statements inside, `OCCURS` and `COMMON PART`
-    - [ ] `sy-tleng` of `DESCRIBE TABLE` and `READ TABLE` for a structured row type ([spec/tables.md](spec/tables.md),
-      "Table kinds and keys"): the length of the row in bytes, now that it is specified
+    - [x] `sy-tleng` of `DESCRIBE TABLE` and `READ TABLE` for a structured row type ([spec/tables.md](spec/tables.md),
+      "Table kinds and keys"): the length of the row in bytes (2026-12-18), a constant of the build laid out as for
+      `DESCRIBE FIELD` (`zabap2g_ir=>layout`), 8 for a row that is a table or a reference; `abap.TableRowLength` gives
+      it for every row type on the generic path. The 100 cells of `itab_types.tsv`, 13 of them new, run end to end;
+      the 96 that are no syntax error pass
     - [ ] the fragment view of a structure with an include whose alignment leaves a gap that the components flattened
       would not ([spec/conversion.md](spec/conversion.md), "The fragment view"): checked against the layout
 11. [x] **Sorted tables that grow out of order.** Independent of steps 9 and 10, so it can come before them. A sorted

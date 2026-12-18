@@ -115,6 +115,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_t.Lines()
+				session.Sy.Tleng = 12
 				if row != nil {
 					v_r = abap.RefFound(v_t, row, lockT1)
 				}

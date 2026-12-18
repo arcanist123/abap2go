@@ -127,6 +127,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_u.Lines()
+				session.Sy.Tleng = 12
 				if row != nil {
 					fs_s_ = abap.RefFound(v_u, row, lockT2)
 				}
@@ -137,6 +138,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_u.Lines()
+				session.Sy.Tleng = 12
 				if row != nil {
 					fs_s_ = abap.RefFound(v_u, row, lockT2)
 				} else {
@@ -148,6 +150,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_u.Lines()
+				session.Sy.Tleng = 12
 				if row != nil {
 					v_found = *row
 				}

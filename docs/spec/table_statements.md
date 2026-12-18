@@ -256,7 +256,7 @@ number, 0 in a hashed table; `sy-subrc` is 0. Without a row:
   warns of) `wa` keeps its value.
 
 `READ TABLE` also sets `sy-tfill` to the number of rows of the table and `sy-tleng` to the length of a row, as
-`DESCRIBE TABLE` sets them ([tables.md](tables.md), "Table kinds and keys").
+`DESCRIBE TABLE` sets them, whether it finds a row or not ([tables.md](tables.md), "Table kinds and keys").
 
 ## The WHERE condition
 

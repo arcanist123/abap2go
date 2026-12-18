@@ -172,6 +172,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_t.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -194,6 +195,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_t.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v__found18 := *row
 					abap.StatementConvert(false, func() {
@@ -208,6 +210,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_t.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -219,6 +222,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_u.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -230,6 +234,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_h.Lines()
+				session.Sy.Tleng = 28
 				_ = row
 			}
 			v__key28.F_n = abap.AddI(v_x, int32(1))
@@ -243,6 +248,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_u.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -259,6 +265,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_h.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -275,6 +282,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_t.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -289,6 +297,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_t.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -306,6 +315,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_u.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -323,6 +333,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_h.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -339,6 +350,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_h.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -358,6 +370,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_t.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					v_w = *row
 				}
@@ -382,6 +395,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_t.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					wa := &v_w
 					if abap.Order(row.F_n, wa.F_n) != 0 || abap.CompareP(row.F_m, 2, wa.F_m, 2) != 0 {
@@ -396,6 +410,7 @@ func main() {
 				session.Sy.Subrc = rc
 				session.Sy.Tabix = tabix
 				session.Sy.Tfill = v_t.Lines()
+				session.Sy.Tleng = 28
 				if row != nil {
 					wa := &v_w
 					if abap.Order(row.F_k, wa.F_k) != 0 || abap.Order(row.F_n, wa.F_n) != 0 || abap.CompareP(row.F_m, 2, wa.F_m, 2) != 0 || abap.Order(row.F_s.F_a, wa.F_s.F_a) != 0 || abap.Order(row.F_s.F_b, wa.F_s.F_b) != 0 {

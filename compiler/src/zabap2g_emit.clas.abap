@@ -1439,6 +1439,17 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING source    TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(go) TYPE string.
 
+    "! The Go expression of sy-tleng for a table of the table type, as DESCRIBE TABLE and READ TABLE set it
+    "! (docs/spec/tables.md, "Table kinds and keys"): the length of a row in bytes, that of DESCRIBE FIELD ... LENGTH
+    "! ... IN BYTE MODE. A structure is laid out by the compiler with the alignment gaps of its components
+    "! (zabap2g_ir=>layout), a table and an object reference are 8 bytes, each a constant of the build; any other row
+    "! type, row, is given to abap.MustFieldLength.
+    CLASS-METHODS row_length
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                table     TYPE zabap2g_ir=>ty_table
+                row       TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
     "! The variable holding a text literal as ABAP text, numbered in the order of first use.
     CLASS-METHODS go_text
       IMPORTING text        TYPE string
@@ -2571,23 +2582,19 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `read`.
         read_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `describe_table`.
-        " sy-tfill the number of rows, sy-tleng the length of an elementary row in bytes
+        " sy-tfill the number of rows, sy-tleng the length of a row in bytes
         READ TABLE ir-sources INTO source INDEX statement-variable.
         READ TABLE ir-tables INTO table INDEX source-table.
         go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
         line = |session.Sy.Tfill = { go }.Lines()|.
         APPEND line TO lines.
-        CASE table-row_type.
-          WHEN `structure` OR `table` OR `ref`.
-          WHEN OTHERS.
-            CLEAR integer.
-            integer-type = table-row_type.
-            integer-length = table-row_length.
-            integer-decimals = table-row_decimals.
-            value = go_type_value( integer ).
-            line = |session.Sy.Tleng = abap.MustFieldLength({ value }, false)|.
-            APPEND line TO lines.
-        ENDCASE.
+        CLEAR integer.
+        integer-type = table-row_type.
+        integer-length = table-row_length.
+        integer-decimals = table-row_decimals.
+        value = row_length( ir = ir table = table row = integer ).
+        line = |session.Sy.Tleng = { value }|.
+        APPEND line TO lines.
       WHEN `modify` OR `delete`.
         change_table( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `sort`.
@@ -5265,13 +5272,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO lines.
     line = |\tsession.Sy.Tfill = { go }.Lines()|.
     APPEND line TO lines.
-    CASE table_type-row_type.
-      WHEN `structure` OR `table` OR `ref`.
-      WHEN OTHERS.
-        value = go_type_value( row_type ).
-        line = |\tsession.Sy.Tleng = abap.MustFieldLength({ value }, false)|.
-        APPEND line TO lines.
-    ENDCASE.
+    value = row_length( ir = ir table = table_type row = row_type ).
+    line = |\tsession.Sy.Tleng = { value }|.
+    APPEND line TO lines.
 
     " the result
     IF statement-target = 0.
@@ -10685,6 +10688,21 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |r{ source-table }|.
       WHEN OTHERS.
         internal_error( |type { source-type } has no Go type| ).
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD row_length.
+    DATA size TYPE i.
+    DATA align TYPE i.
+
+    CASE table-row_type.
+      WHEN `structure`.
+        zabap2g_ir=>layout( EXPORTING ir = ir structure = table-row_structure CHANGING size = size align = align ).
+        go = |{ size }|.
+      WHEN `table` OR `ref`.
+        go = `8`.
+      WHEN OTHERS.
+        go = |abap.MustFieldLength({ go_type_value( row ) }, false)|.
     ENDCASE.
   ENDMETHOD.
 
