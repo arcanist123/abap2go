@@ -371,8 +371,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! CONCATENATE dobj1 dobj2 ... INTO result and SPLIT dobj AT sep INTO result1 result2 ... (docs/spec/functions.md,
     "! "Joining and splitting"), in character and in byte mode: the operands, the separator and the results character-like,
     "! c, n, d, t or string, in byte mode x or xstring; each result a variable, a component, a subfield or DATA( ), of
-    "! type string, in byte mode xstring. The operands are lowered in the order written. CONCATENATE LINES OF is not
-    "! compiled yet.
+    "! type string, in byte mode xstring. The operands are lowered in the order written. CONCATENATE LINES OF itab has
+    "! two arguments instead of the operands: the table and the row the emitter binds to each of its rows (text_row).
     CLASS-METHODS joining_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -405,7 +405,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! SPLIT s AT sep INTO TABLE itab, s and sep of type string, itab a standard table of string; SPLIT into fields as
+    "! SPLIT dobj AT sep INTO TABLE itab [IN {CHARACTER|BYTE} MODE] (docs/spec/functions.md, "The table forms"): a
+    "! statement split with the option table, dobj its value and sep its target as with SPLIT into fields, itab its
+    "! variable, a table or DATA( ) or FINAL( ), and the row of itab (text_row) its argument; SPLIT into fields as
     "! joining_statement.
     CLASS-METHODS split_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
@@ -414,9 +416,11 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! target = concat_lines_of( table = itab sep = sep ), the source at node: target a string, itab a standard
-    "! table of string, sep of type string. False where the source is no call of concat_lines_of( ); true where it
-    "! is, also when it is refused with a finding.
+    "! target = concat_lines_of( [table =] itab [sep = sep] ), the source at node (docs/spec/functions.md, "The table
+    "! forms"): a statement concat_lines into target where it is a variable of type string, else into a new variable of
+    "! type string followed by a move of it into target; its arguments itab, the row of itab (text_row) and sep where
+    "! given, a character-like operand. False where the source is no call of concat_lines_of( ); true where it is,
+    "! also when it is refused with a finding.
     CLASS-METHODS concat_lines
       IMPORTING dump          TYPE zabap2g_dump=>ty_dump
                 statement     TYPE i
@@ -565,15 +569,20 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING raw         TYPE string
       RETURNING VALUE(text) TYPE string.
 
-    "! Whether the table a row of the sources holds is a standard table of string; with a finding at the statement
-    "! where it is not.
-    CLASS-METHODS is_string_table
-      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
-                statement   TYPE i
-                table       TYPE i
-                ir          TYPE zabap2g_ir=>ty_ir
-      CHANGING  context     TYPE ty_context
-      RETURNING VALUE(fits) TYPE abap_bool.
+    "! The row of the table of CONCATENATE LINES OF, SPLIT ... INTO TABLE or concat_lines_of( ), table a source of type
+    "! table (docs/spec/functions.md, "The table forms"): a new variable %rows<n> of the row type, which the emitter binds
+    "! to each row, as the operand the statement takes, a flat character-like structure as its character_view. The row
+    "! is c, n, d, t, string or a flat character-like structure, in byte mode x or xstring; SPLIT (split) takes a
+    "! standard table without secondary keys, the others an index table. 0 with a finding at the statement otherwise.
+    CLASS-METHODS text_row
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                table     TYPE i
+                byte      TYPE abap_bool
+                split     TYPE abap_bool
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
 
     "! The table id, a row of the sources, by the key that node names (USING KEY, WITH [TABLE] KEY, KEY): id itself for
     "! primary_key, else a row of its own whose table type is that of the key (zabap2g_ir=>ty_table); 0 with a finding
@@ -2170,8 +2179,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node        TYPE i
       RETURNING VALUE(text) TYPE string.
 
-    "! The table a Target, a Source or a SimpleSource node names: a table variable or a table component; 0 with a
-    "! finding at the statement for any other.
+    "! The parts of a designator without the [] behind its last part (TableBody), which names the table itself.
+    CLASS-METHODS without_body
+      IMPORTING dump          TYPE zabap2g_dump=>ty_dump
+                children      TYPE zabap2g_ir=>ty_ids
+      RETURNING VALUE(result) TYPE zabap2g_ir=>ty_ids.
+
+    "! The table a Target, a Source or a SimpleSource node names: a table variable or a table component, itab[] the
+    "! table itab itself, which has no header line; 0 with a finding at the statement for any other.
     CLASS-METHODS table_operand
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -10897,6 +10912,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA after_into TYPE abap_bool.
     DATA kinds TYPE string.
     DATA views TYPE zabap2g_ir=>ty_ids.
+    DATA lines_of TYPE abap_bool.
+    DATA table TYPE i.
+    DATA row_id TYPE i.
+    DATA byte TYPE abap_bool.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     children = zabap2g_cst=>children( dump = dump node = node ).
@@ -10916,14 +10935,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
           WHEN `BLANKS`.
             statement-options = statement-options && ` respecting `.
           WHEN `LINES`.
-            message = |{ text }: CONCATENATE LINES OF is not compiled yet|.
-            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-            RETURN.
+            lines_of = abap_true.
         ENDCASE.
         previous = word.
         CONTINUE.
       ENDIF.
-      IF keyword = `CONCATENATE` AND after_into = abap_true AND previous = `INTO`.
+      IF lines_of = abap_true AND after_into = abap_false AND previous = `OF`.
+        " the table of CONCATENATE LINES OF
+        table = table_operand( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+        id = table.
+      ELSEIF keyword = `CONCATENATE` AND after_into = abap_true AND previous = `INTO`.
         statement-variable = result_target( EXPORTING dump = dump statement = node node = child list = list
                                             CHANGING ir = ir context = context ).
         id = statement-variable.
@@ -10953,9 +10974,27 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSE.
       statement-kind = `split`.
     ENDIF.
+    IF find( val = statement-options sub = ` byte ` ) <> -1.
+      byte = abap_true.
+    ENDIF.
+    " CONCATENATE LINES OF: the table and its row instead of the operands
+    IF lines_of = abap_true.
+      IF lines( ids ) > 0.
+        message = |{ text }: operands beside LINES OF are not compiled|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      row_id = text_row( EXPORTING dump = dump statement = node table = table byte = byte split = abap_false
+                         CHANGING ir = ir context = context ).
+      IF row_id = 0.
+        RETURN.
+      ENDIF.
+      zabap2g_ir=>append_argument( EXPORTING source = table CHANGING ir = ir first = link ).
+      zabap2g_ir=>append_argument( EXPORTING source = row_id CHANGING ir = ir first = link ).
+    ENDIF.
     " every operand character-like, byte-like in byte mode
     kinds = ` c n d t string `.
-    IF find( val = statement-options sub = ` byte ` ) <> -1.
+    IF byte = abap_true.
       kinds = ` x xstring `.
     ELSE.
       LOOP AT ids INTO id.
@@ -11712,43 +11751,87 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA child TYPE i.
     DATA text TYPE string.
     DATA message TYPE string.
-    DATA value TYPE i.
-    DATA separator TYPE i.
+    DATA form TYPE string.
+    DATA inline_node TYPE i.
+    DATA row_id TYPE i.
+    DATA id TYPE i.
+    DATA ids TYPE zabap2g_ir=>ty_ids.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA kinds TYPE string VALUE ` c n d t string `.
+    DATA byte TYPE abap_bool.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA link TYPE i.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-    IF find( val = shape( dump = dump node = node ) sub = ` INTO TABLE ` ) = -1.
+    form = shape( dump = dump node = node ).
+    IF find( val = form sub = ` INTO TABLE ` ) = -1.
       joining_statement( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
-    IF shape( dump = dump node = node ) <> `SPLIT _ AT _ INTO TABLE _ .`.
-      message = |{ text }: only SPLIT s AT sep INTO TABLE itab of strings is compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-      RETURN.
+    CASE form.
+      WHEN `SPLIT _ AT _ INTO TABLE _ .` OR `SPLIT _ AT _ INTO TABLE _ IN CHARACTER MODE .`.
+      WHEN `SPLIT _ AT _ INTO TABLE _ IN BYTE MODE .`.
+        byte = abap_true.
+        kinds = ` x xstring `.
+      WHEN OTHERS.
+        message = |{ text }: only SPLIT dobj AT sep INTO TABLE itab, in character or in byte mode, is compiled yet|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+    ENDCASE.
+    statement-kind = `split`.
+    statement-options = ` table `.
+    IF byte = abap_true.
+      statement-options = ` table byte `.
     ENDIF.
+    " the text and the separator in the order written, then the table
     children = zabap2g_cst=>children( dump = dump node = node ).
     READ TABLE children INTO child INDEX 2.
-    value = string_operand( EXPORTING dump = dump statement = node node = child CHANGING ir = ir context = context ).
+    id = whole_operand( EXPORTING dump = dump statement = node node = child what = `operand`
+                        CHANGING ir = ir context = context ).
+    statement-value = kept_template( EXPORTING dump = dump node = child id = id CHANGING ir = ir ).
     READ TABLE children INTO child INDEX 4.
-    separator = string_operand( EXPORTING dump = dump statement = node node = child
-                                CHANGING ir = ir context = context ).
+    id = whole_operand( EXPORTING dump = dump statement = node node = child what = `operand`
+                        CHANGING ir = ir context = context ).
+    statement-target = kept_template( EXPORTING dump = dump node = child id = id CHANGING ir = ir ).
     READ TABLE children INTO child INDEX 7.
-    statement-kind = `split_table`.
-    statement-variable = table_operand( EXPORTING dump = dump statement = node node = child
-                                        CHANGING ir = ir context = context ).
-    IF value = 0 OR separator = 0 OR statement-variable = 0.
+    inline_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `InlineData` ).
+    IF inline_node <> 0.
+      statement-variable = inline_variable( EXPORTING dump = dump statement = node node = inline_node list = list
+                                                      builtin = abap_false
+                                            CHANGING ir = ir context = context ).
+      READ TABLE ir-sources INTO operand INDEX statement-variable.
+      IF statement-variable <> 0 AND operand-type <> `table`.
+        statement-variable = 0.
+        message = |{ text }: the inline declaration is not a table|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      ENDIF.
+    ELSE.
+      statement-variable = table_operand( EXPORTING dump = dump statement = node node = child
+                                          CHANGING ir = ir context = context ).
+    ENDIF.
+    IF statement-value = 0 OR statement-target = 0 OR statement-variable = 0.
       RETURN.
     ENDIF.
-    IF is_string_table( EXPORTING dump = dump statement = node table = statement-variable ir = ir
-                        CHANGING context = context ) = abap_false.
+    row_id = text_row( EXPORTING dump = dump statement = node table = statement-variable byte = byte split = abap_true
+                       CHANGING ir = ir context = context ).
+    IF row_id = 0.
       RETURN.
     ENDIF.
-    link = statement-arguments.
-    zabap2g_ir=>append_argument( EXPORTING source = value CHANGING ir = ir first = link ).
-    statement-arguments = link.
-    link = statement-arguments.
-    zabap2g_ir=>append_argument( EXPORTING source = separator CHANGING ir = ir first = link ).
+    IF byte = abap_false.
+      statement-value = character_view( EXPORTING id = statement-value CHANGING ir = ir ).
+      statement-target = character_view( EXPORTING id = statement-target CHANGING ir = ir ).
+    ENDIF.
+    APPEND statement-value TO ids.
+    APPEND statement-target TO ids.
+    LOOP AT ids INTO id.
+      READ TABLE ir-sources INTO operand INDEX id.
+      IF find( val = kinds sub = | { operand-type } | ) = -1.
+        message = |{ text }: an operand of type { operand-type } is not compiled here|.
+        not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    zabap2g_ir=>append_argument( EXPORTING source = row_id CHANGING ir = ir first = link ).
     statement-arguments = link.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
   ENDMETHOD.
@@ -11764,9 +11847,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
     DATA table TYPE i.
+    DATA row_id TYPE i.
     DATA separator TYPE i.
-    DATA target_source TYPE zabap2g_ir=>ty_source.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA joined TYPE zabap2g_ir=>ty_source.
+    DATA declaration TYPE zabap2g_ir=>ty_statement.
     DATA concat TYPE zabap2g_ir=>ty_statement.
+    DATA move TYPE zabap2g_ir=>ty_statement.
     DATA link TYPE i.
 
     called = abap_false.
@@ -11795,41 +11882,70 @@ CLASS zabap2g_lower IMPLEMENTATION.
     called = abap_true.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     param = zabap2g_cst=>first_expression( dump = dump node = call kind = `MethodCallParam` ).
+    " the table by name or as the one argument
     argument = function_argument( dump = dump param = param name = `table` ).
-    IF argument <> 0.
-      table = table_operand( EXPORTING dump = dump statement = statement node = argument
-                             CHANGING ir = ir context = context ).
-    ENDIF.
-    argument = function_argument( dump = dump param = param name = `sep` ).
     IF argument = 0.
-      message = |{ text }: only concat_lines_of( table = itab sep = sep ) is compiled yet|.
+      argument = function_argument( dump = dump param = param name = `val` ).
+    ENDIF.
+    IF argument = 0.
+      message = |{ text }: concat_lines_of( ) without a table|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
-    separator = string_operand( EXPORTING dump = dump statement = statement node = argument
-                                CHANGING ir = ir context = context ).
-    IF table = 0 OR separator = 0 OR target = 0.
+    table = table_operand( EXPORTING dump = dump statement = statement node = argument
+                           CHANGING ir = ir context = context ).
+    argument = function_argument( dump = dump param = param name = `sep` ).
+    IF argument <> 0.
+      separator = source( EXPORTING dump = dump statement = statement node = argument what = `operand`
+                          CHANGING ir = ir context = context ).
+      IF separator = 0.
+        RETURN.
+      ENDIF.
+      separator = character_view( EXPORTING id = separator CHANGING ir = ir ).
+      READ TABLE ir-sources INTO operand INDEX separator.
+      IF find( val = ` c n d t string ` sub = | { operand-type } | ) = -1.
+        message = |{ text }: a separator of type { operand-type } is not compiled here|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+    ENDIF.
+    IF table = 0 OR target = 0.
       RETURN.
     ENDIF.
-    IF is_string_table( EXPORTING dump = dump statement = statement table = table ir = ir
-                        CHANGING context = context ) = abap_false.
+    row_id = text_row( EXPORTING dump = dump statement = statement table = table byte = abap_false split = abap_false
+                       CHANGING ir = ir context = context ).
+    IF row_id = 0.
       RETURN.
     ENDIF.
-    READ TABLE ir-sources INTO target_source INDEX target.
-    IF target_source-type <> `string` OR target_source-kind = `substring`.
-      message = |{ text }: concat_lines_of( ) is compiled only as the source of a move to a string yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-      RETURN.
+    " the rows joined into the target where it is a string, else into a string of its own, which is then moved into
+    " the target: the table and sep are read before either is assigned
+    READ TABLE ir-sources INTO operand INDEX target.
+    IF operand-type = `string`
+        AND ( operand-kind = `variable` OR operand-kind = `component` OR operand-kind = `attribute` ).
+      concat-variable = target.
+    ELSE.
+      joined-kind = `variable`.
+      joined-type = `string`.
+      joined-name = |%joined{ lines( ir-sources ) }|.
+      concat-variable = zabap2g_ir=>add_source( EXPORTING source = joined CHANGING ir = ir ).
+      declaration-kind = `data`.
+      declaration-variable = concat-variable.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
     ENDIF.
     concat-kind = `concat_lines`.
-    concat-variable = target.
-    link = concat-arguments.
     zabap2g_ir=>append_argument( EXPORTING source = table CHANGING ir = ir first = link ).
-    concat-arguments = link.
-    link = concat-arguments.
-    zabap2g_ir=>append_argument( EXPORTING source = separator CHANGING ir = ir first = link ).
+    zabap2g_ir=>append_argument( EXPORTING source = row_id CHANGING ir = ir first = link ).
+    IF separator <> 0.
+      zabap2g_ir=>append_argument( EXPORTING source = separator CHANGING ir = ir first = link ).
+    ENDIF.
     concat-arguments = link.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = concat CHANGING ir = ir ).
+    IF concat-variable <> target.
+      move-kind = `move`.
+      move-variable = target.
+      move-value = concat-variable.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = move CHANGING ir = ir ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD string_operand.
@@ -12536,17 +12652,46 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDWHILE.
   ENDMETHOD.
 
-  METHOD is_string_table.
+  METHOD text_row.
     DATA value TYPE zabap2g_ir=>ty_source.
     DATA table_row TYPE zabap2g_ir=>ty_table.
+    DATA row_source TYPE zabap2g_ir=>ty_source.
+    DATA kinds TYPE string.
+    DATA text TYPE string.
     DATA message TYPE string.
 
-    fits = abap_true.
+    id = 0.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
     READ TABLE ir-sources INTO value INDEX table.
     READ TABLE ir-tables INTO table_row INDEX value-table.
-    IF table_row-sorted = abap_true OR table_row-row_type <> `string` OR table_row-secondary IS NOT INITIAL.
-      fits = abap_false.
-      message = |{ value-name }: only a standard table of string is compiled here yet|.
+    IF split = abap_true AND ( table_row-kind <> `standard` OR table_row-secondary IS NOT INITIAL ).
+      message = |{ text }: SPLIT ... INTO TABLE takes a standard table without secondary keys|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    IF table_row-kind = `hashed`.
+      message = |{ text }: CONCATENATE LINES OF and concat_lines_of( ) take an index table, not a hashed one|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    row_source-kind = `variable`.
+    row_source-type = table_row-row_type.
+    row_source-length = table_row-row_length.
+    row_source-decimals = table_row-row_decimals.
+    row_source-structure = table_row-row_structure.
+    row_source-table = table_row-row_table.
+    row_source-name = |%rows{ lines( ir-sources ) }|.
+    id = zabap2g_ir=>add_source( EXPORTING source = row_source CHANGING ir = ir ).
+    IF byte = abap_true.
+      kinds = ` x xstring `.
+    ELSE.
+      kinds = ` c n d t string `.
+      id = character_view( EXPORTING id = id CHANGING ir = ir ).
+    ENDIF.
+    READ TABLE ir-sources INTO row_source INDEX id.
+    IF find( val = kinds sub = | { row_source-type } | ) = -1.
+      id = 0.
+      message = |{ text }: a row of type { row_source-type } is not compiled here|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
     ENDIF.
   ENDMETHOD.
@@ -16305,6 +16450,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE dump-nodes INTO row INDEX node.
     IF row-kind = `Target`.
       children = zabap2g_cst=>children( dump = dump node = node ).
+      children = without_body( dump = dump children = children ).
       id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `TargetField`
                                  whole = abap_true
                        CHANGING ir = ir context = context ).
@@ -16318,6 +16464,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       IF chain <> 0.
         children = chain_parts( dump = dump chain = chain ).
+        children = without_body( dump = dump children = children ).
         id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
                                    whole = abap_true
                          CHANGING ir = ir context = context ).
@@ -16335,6 +16482,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = 0.
     message = |{ text }: only a table variable or a table component is compiled as the table yet|.
     not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+  ENDMETHOD.
+
+  METHOD without_body.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA last TYPE i.
+    DATA child TYPE i.
+
+    result = children.
+    last = lines( result ).
+    READ TABLE result INTO child INDEX last.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX child.
+    IF row-level = `expression` AND row-kind = `TableBody`.
+      DELETE result INDEX last.
+    ENDIF.
   ENDMETHOD.
 
   METHOD row_operand.

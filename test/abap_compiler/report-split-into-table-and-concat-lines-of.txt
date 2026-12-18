@@ -67,14 +67,20 @@ func main() {
 		v_p := abap.Initial(abap.TypeString).(string)
 		_ = v_p
 		func() {
-			session.Sy.Subrc = abap.SplitIntoRows(v_p, lit1, v_r)
-			sub1T, sub1 := abap.Substring(abap.TypeString, v_p, int32(1), 0, false)
-			_, _ = sub1T, sub1
-			sub2T, sub2 := abap.Substring(abap.TypeString, v_p, 0, int32(1), true)
-			_, _ = sub2T, sub2
-			session.Sy.Subrc = abap.SplitIntoRows(sub1, sub2, v_x.F_l)
-			v_p = abap.ConcatLines(v_r, lit2)
-			v_x.F_k = abap.ConcatLines(v_x.F_l, v_p)
+			{
+				jv := v_p
+				session.Sy.Subrc = abap.SplitRows(jv, lit1, false, false, v_r, func(js string) (string, int32) { return js, 0 })
+			}
+			{
+				sub1T, sub1 := abap.Substring(abap.TypeString, v_p, int32(1), 0, false)
+				_, _ = sub1T, sub1
+				sub2T, sub2 := abap.Substring(abap.TypeString, v_p, 0, int32(1), true)
+				_, _ = sub2T, sub2
+				jv := sub1
+				session.Sy.Subrc = abap.SplitRows(jv, sub2, false, false, v_x.F_l, func(js string) (string, int32) { return js, 0 })
+			}
+			v_p = abap.ConcatRows(v_r, func(p *string) string { v__rows19 := *p; return v__rows19 }, lit2)
+			v_x.F_k = abap.ConcatRows(v_x.F_l, func(p *string) string { v__rows25 := *p; return v__rows25 }, v_p)
 		}()
 		list.End()
 	})

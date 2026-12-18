@@ -227,24 +227,6 @@ func MoveTableOf[R any](dst, src *TableOf[R]) {
 // components of a table key and of compared structures.
 func Order[T ~int16 | ~int32 | ~int64 | ~uint8 | ~string](a, b T) int { return cmp.Compare(a, b) }
 
-// SplitIntoRows is SplitIntoTable for a table of string of compiled code.
-func SplitIntoRows(s, sep string, t *TableOf[string]) int32 {
-	t.Clear()
-	for s != "" {
-		p := -1
-		if sep != "" {
-			p = indexAligned(s, sep, 2)
-		}
-		if p < 0 {
-			t.Append(s)
-			break
-		}
-		t.Append(s[:p])
-		s = s[p+len(sep):]
-	}
-	return 0
-}
-
 // CorrespondingRows is MOVE-CORRESPONDING src TO dst between tables of compiled code whose row types have a component
 // name in common (docs/spec/corresponding.md, "Internal tables"): dst cleared unless keeping, then a row per row of
 // src, in its order, each initial() given the components of its source row by assign, the rows put into dst as a
@@ -383,9 +365,6 @@ func mergeSorted[R any](old, block []R, compare func(a, b *R) int) []R {
 	out = append(out, old[i:]...)
 	return append(out, block[j:]...)
 }
-
-// ConcatLines is ConcatLinesOf for a table of string of compiled code.
-func ConcatLines(t *TableOf[string], sep string) string { return Concatenate(t.rows, sep) }
 
 // RefOf is a data reference or a field symbol of compiled code: a typed pointer to the place it points at, nil for
 // the initial reference and an unassigned field symbol; the row the place lies in, nil outside a table; and what of
