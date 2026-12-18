@@ -45,6 +45,9 @@ const dictionary = {
   ...tabl("ZOUTER", [dd03p("B", char(1)), dd03p(".INCLUDE", include("ZMID"))]),
   // flat and character-like
   ...tabl("ZCHAR", [dd03p("A", element("ZDT")), dd03p("B", element("ZDV")), dd03p(".INCLUDE", include("ZINC"))]),
+  // an include with an integer, laid out as a substructure: 4 bytes of alignment gap behind A, 2 at the end
+  ...tabl("ZIINC", [dd03p("P", char(1)), dd03p("Q", builtIn("INT4", "X", 4, 10))]),
+  ...tabl("ZWITHI", [dd03p("A", char(1)), dd03p(".INCLUDE", include("ZIINC")), dd03p("Z", char(1))]),
   // deep: a string and a table of the empty key
   ...ttyp("ZROWS", "ZINC", "E"),
   // the standard key: the character-like components of the row
@@ -88,6 +91,12 @@ TYPES BEGIN OF zchar.
 TYPES: a TYPE c LENGTH 4, b TYPE n LENGTH 3.
 INCLUDE TYPE zinc.
 TYPES END OF zchar.
+TYPES: BEGIN OF ziinc, p TYPE c LENGTH 1, q TYPE i, END OF ziinc.
+TYPES BEGIN OF zwithi.
+TYPES a TYPE c LENGTH 1.
+INCLUDE TYPE ziinc.
+TYPES z TYPE c LENGTH 1.
+TYPES END OF zwithi.
 TYPES zrows TYPE STANDARD TABLE OF zinc WITH EMPTY KEY.
 TYPES zrowsd TYPE STANDARD TABLE OF zinc WITH DEFAULT KEY.
 TYPES: BEGIN OF zdeep, a TYPE c LENGTH 2, str TYPE string, t TYPE zrows, END OF zdeep.
@@ -121,6 +130,25 @@ IF s2 <> s1. r = r && \` ne\`. ENDIF.
 CLEAR s2.
 IF s2 IS INITIAL. r = r && \` init\`. ENDIF.
 WRITE r.`, "ABCD/345/1.24/xxyyy/ppqqq/kklll eq xxyyy si ne init");
+});
+
+// DESCRIBE FIELD lays an include out as a substructure of the included type (docs/spec/describe.md, "Structures,
+// tables and references"), with a group name or without.
+test("DESCRIBE FIELD of dictionary structures with includes", () => {
+  same(`DATA w TYPE zwithi.
+DATA f TYPE zflat.
+DATA g TYPE zgroups.
+DATA o TYPE zouter.
+DATA t TYPE c LENGTH 1.
+DATA n TYPE i.
+DATA l TYPE i.
+DATA r TYPE string.
+DESCRIBE FIELD w TYPE t COMPONENTS n LENGTH l IN BYTE MODE. r = |{ t } { n } { l }|.
+DESCRIBE FIELD f TYPE t COMPONENTS n LENGTH l IN BYTE MODE. r = |{ r }/{ t } { n } { l }|.
+DESCRIBE FIELD g TYPE t COMPONENTS n LENGTH l IN BYTE MODE. r = |{ r }/{ t } { n } { l }|.
+DESCRIBE FIELD o TYPE t COMPONENTS n LENGTH l IN BYTE MODE. r = |{ r }/{ t } { n } { l }|.
+DESCRIBE FIELD g-h TYPE t COMPONENTS n LENGTH l IN BYTE MODE. r = |{ r }/{ t } { n } { l }|.
+WRITE r.`, "u 4 16/u 8 48/u 5 26/u 4 16/u 2 10");
 });
 
 test("includes with a group name: the components through the group, the group as a structure", () => {

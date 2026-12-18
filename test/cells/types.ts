@@ -123,7 +123,9 @@ export class CellTypes {
     const typeName = `${name}_${this.n}`;
     if (!this.declared.has(name)) {
       this.declared.add(name);
-      if (def.startsWith("{")) {
+      if (def.startsWith("{") && /[{ ]\*\w*:/.test(def)) {
+        this.setup.push(...this.statements(typeName, def));
+      } else if (def.startsWith("{")) {
         const body = this.body(def);
         this.setup.push(`TYPES: BEGIN OF ${typeName},`, ...body, `END OF ${typeName}.`);
       } else if (def.startsWith("<")) {
@@ -193,6 +195,26 @@ export class CellTypes {
         out.push(`${c.name} TYPE ${this.abap(c.def)},`);
       }
     }
+    return out;
+  }
+
+  /**
+   * A structure with an include as statements of their own, as INCLUDE TYPE ends a chain: a component *:type is a
+   * plain INCLUDE TYPE of a type of the file, *g:type one with AS g.
+   */
+  private statements(name: string, def: string): string[] {
+    const out = [`TYPES BEGIN OF ${name}.`];
+    for (const c of components(def)) {
+      const group = /^\*(\w*)$/.exec(c.name);
+      if (group !== null) {
+        out.push(`INCLUDE TYPE ${this.abap(c.def)}${group[1] === "" ? "" : ` AS ${group[1]}`}.`);
+      } else if (c.def.startsWith("{")) {
+        out.push(...this.statements(c.name, c.def));
+      } else {
+        out.push(`TYPES ${this.body(`{${c.name}:${c.def}}`)[0].replace(/,$/, ".")}`);
+      }
+    }
+    out.push(`TYPES END OF ${name}.`);
     return out;
   }
 

@@ -6,7 +6,7 @@ import "abap2go/abap"
 
 var (
 	struct1 = abap.Structure(abap.Component{Name: "a", Type: abap.TypeC(2)}, abap.Component{Name: "b", Type: abap.TypeN(2)})
-	struct2 = abap.Structure(abap.Component{Name: "k", Type: abap.TypeI}, abap.Component{Name: "s", Type: struct1}, abap.Component{Name: "a_g", Type: abap.TypeC(2)}, abap.Component{Name: "b_g", Type: abap.TypeN(2)})
+	struct2 = abap.Type{Kind: abap.KindStruct, Struct: &abap.StructType{Components: []abap.Component{abap.Component{Name: "k", Type: abap.TypeI}, abap.Component{Name: "s", Type: struct1}, abap.Component{Name: "a_g", Type: abap.TypeC(2)}, abap.Component{Name: "b_g", Type: abap.TypeN(2)}}, Groups: []abap.Group{{Name: "g", First: 2, Count: 2}}}}
 	struct3 = abap.Structure(abap.Component{Name: "o", Type: struct2})
 	zeroS1 = s1{
 		F_a: abap.Initial(abap.TypeC(2)).(string),

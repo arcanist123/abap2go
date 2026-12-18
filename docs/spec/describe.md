@@ -23,8 +23,7 @@ target that is too small) follow from its rules for the neighbouring cases and f
 
 The first two run on the generic path (`runtime/go/abap/describe_test.go`) and end to end (`test/cells/`). The cells of
 literals and system fields run end to end only: their type is the compiler's. `describe_structure.tsv` runs on the
-generic path (`runtime/go/abap/describe_structure_test.go`); end to end it waits for the compiler (see "Compiler
-status").
+generic path (`runtime/go/abap/describe_structure_test.go`) and end to end.
 
 ## The data object
 
@@ -244,7 +243,9 @@ length, of the data object or of a target, is checked before any result is store
 type known at run time, `StatementStore` stores one into a target as above. The length of a structure
 (`abap.StructLength`) is worked out from its type, whose includes (`abap.StructType`, `Includes`) and groups are laid
 out as nested structures; no value holds it. With static types the compiler computes each result when
-it builds the program and the statement is a constant move.
+it builds the program and the statement is a constant move. The type values of the compiled program list the groups
+and includes of each structure ([storage.md](storage.md), "The compiled form"), so a structure whose type is known only
+when the statement runs is laid out as the compiler lays it out.
 
 ## Inline declarations
 
@@ -257,10 +258,14 @@ Compiled (step 10 of the milestone): `DESCRIBE FIELD` with `TYPE`, `LENGTH … I
 `DECIMALS`, of a literal, a constant, a variable, a component, a system field of the table above or a subfield, into
 variables, components, subfields and inline declarations, and `LENGTH … IN CHARACTER MODE` alone of a flat
 character-like structure (2026-12-11), which the lowering wraps as a source of kind `structure_text`, a `c` of its
-length, so its length is fixed when the program is built. The rest of "Structures, tables and references" is specified
-and runs on the generic path, and is refused by the compiler until it is compiled (step 10): `TYPE`, `COMPONENTS`,
-`DECIMALS` and `IN BYTE MODE` of a structure, a table or a reference. A plain `INCLUDE TYPE` leaves no trace in the
-type abaplint gives a structure, so the compiler is to find it in the declaration. `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and
+length, so its length is fixed when the program is built. "Structures, tables and references" is compiled too
+(2026-12-18): `TYPE`, `COMPONENTS`, `LENGTH … IN BYTE MODE` or `IN CHARACTER MODE` and `DECIMALS` of a structure, a
+component, a group, a subfield, a table or a data reference, each result a constant of the build (`zabap2g_ir=>layout`
+gives the length in bytes, by the alignment of "The length in bytes"). A plain `INCLUDE TYPE | STRUCTURE` leaves no
+trace in the type abaplint gives a structure, so the dump reads it from the declaration, or from the fields of a
+dictionary structure ([dump_format.md](../dump_format.md), "components.tsv"), and the compiler lays it out as a
+substructure. A field symbol or a parameter of a generic type, whose results are those of the generic path, is not
+compiled yet ([references.md](references.md)). `sy-tabix`, `sy-datum`, `sy-uzeit`, `sy-langu` and
 `sy-mandt` are described by their type only: they are not compiled as operands anywhere else, and `DESCRIBE FIELD`
 never reads their values. Each result is that of the type of the data object (`abap.TypeID`,
 `abap.FieldLength`, `abap.FieldDecimals`), with a static type fixed when the program is built; a subfield with a
@@ -271,4 +276,4 @@ End to end, 766 of the 778 cells of `describe_field.tsv` pass and 534 of the 547
 other 25 are syntax errors that abaplint does not report (arcanist123/abaplint#106): an offset or length on a `string`
 or an `xstring`, and a target of `TYPE` that is not character-like or of `LENGTH` or `DECIMALS` of type `utclong`.
 They are invalid ABAP, whose result is undefined ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"), so
-they are not run end to end.
+they are not run end to end. Of `describe_structure.tsv` the 118 cells that are not syntax errors pass end to end.

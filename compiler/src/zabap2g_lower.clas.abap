@@ -330,11 +330,11 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
-    "! DESCRIBE FIELD dobj with TYPE, LENGTH ... IN BYTE MODE or IN CHARACTER MODE and DECIMALS (docs/spec/describe.md):
-    "! dobj a literal, a constant, a data object or a subfield of an elementary type, or with LENGTH ... IN CHARACTER
-    "! MODE alone a flat character-like structure, as a source of kind structure_text; the targets variables,
-    "! components, subfields or inline declarations of an elementary type. The other additions and DESCRIBE TABLE,
-    "! DISTANCE and LIST are not compiled yet.
+    "! DESCRIBE FIELD dobj with TYPE, COMPONENTS, LENGTH ... IN BYTE MODE or IN CHARACTER MODE and DECIMALS
+    "! (docs/spec/describe.md): dobj a literal, a constant, a data object or a subfield of an elementary type, a
+    "! structure, a group, a table or a data reference, which IN CHARACTER MODE takes only where it is a flat
+    "! character-like structure; the targets variables, components, subfields or inline declarations of an elementary
+    "! type. The other additions and DESCRIBE TABLE, DISTANCE and LIST are not compiled yet.
     CLASS-METHODS describe_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -11548,7 +11548,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA link TYPE i.
     DATA last TYPE i.
     DATA entry TYPE zabap2g_ir=>ty_argument.
-    DATA structure TYPE abap_bool.
+    DATA whole TYPE abap_bool.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     statement-kind = `describe`.
@@ -11572,6 +11572,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
             addition = `field`.
           WHEN `TYPE`.
             addition = `type`.
+          WHEN `COMPONENTS`.
+            addition = `components`.
           WHEN `LENGTH`.
             addition = `length`.
           WHEN `DECIMALS`.
@@ -11581,7 +11583,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           WHEN `CHARACTER`.
             statement-options = ` character `.
           WHEN OTHERS.
-            message = |{ text }: only DESCRIBE FIELD with TYPE, LENGTH and DECIMALS is compiled yet|.
+            message = |{ text }: only DESCRIBE FIELD with TYPE, COMPONENTS, LENGTH and DECIMALS is compiled yet|.
             not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
             RETURN.
         ENDCASE.
@@ -11592,11 +11594,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         IF operand-kind IS NOT INITIAL.
           id = zabap2g_ir=>add_source( EXPORTING source = operand CHANGING ir = ir ).
         ELSE.
-          " a flat character-like structure is a c field of its length for LENGTH ... IN CHARACTER MODE
-          " (docs/spec/describe.md, "Flat character-like structures")
           id = whole_operand( EXPORTING dump = dump statement = node node = child what = `operand`
                               CHANGING ir = ir context = context ).
-          id = character_view( EXPORTING id = id CHANGING ir = ir ).
         ENDIF.
         IF id = 0.
           RETURN.
@@ -11604,14 +11603,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
         statement-value = id.
         READ TABLE ir-sources INTO operand INDEX id.
         CASE operand-kind.
+          WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring` OR `group`.
           WHEN `structure_text`.
-            structure = abap_true.
-          WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `substring`.
+            " a subfield of a structure that is all of its first fragment, a c of its length (docs/spec/describe.md,
+            " "Components and subfields")
           WHEN OTHERS.
             message = |{ text }: an operand that is not a data object is not compiled yet|.
             not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
             RETURN.
         ENDCASE.
+        " a structure, a table and a data reference are described as a whole (docs/spec/describe.md, "Structures,
+        " tables and references"), their results fixed when the program is built
+        IF operand-type = `structure` OR operand-type = `table` OR operand-type = `dref`.
+          whole = abap_true.
+        ENDIF.
       ELSE.
         id = result_target( EXPORTING dump = dump statement = node node = child list = list
                             CHANGING ir = ir context = context ).
@@ -11625,23 +11630,25 @@ CLASS zabap2g_lower IMPLEMENTATION.
         entry-kind = addition.
         MODIFY ir-arguments FROM entry INDEX last.
       ENDIF.
-      " every operand elementary
-      CASE operand-type.
-        WHEN `structure` OR `table` OR `ref` OR ``.
-          message = |{ text }: an operand that is not elementary is not compiled here|.
-          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-          RETURN.
-      ENDCASE.
-      IF structure = abap_true AND addition <> `field` AND addition <> `length`.
-        message = |{ text }: TYPE and DECIMALS of a structure are not compiled yet|.
+      " every target elementary
+      IF addition <> `field` OR whole = abap_false.
+        CASE operand-type.
+          WHEN `structure` OR `table` OR `dref` OR `ref` OR ``.
+            message = |{ text }: an operand that is not elementary is not compiled here|.
+            not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+            RETURN.
+        ENDCASE.
+      ENDIF.
+    ENDLOOP.
+    " only a flat character-like structure has a length in characters (docs/spec/describe.md, "Flat character-like
+    " structures"); of any other structure, a table or a reference IN CHARACTER MODE is a syntax error
+    IF whole = abap_true AND statement-options = ` character `.
+      id = character_view( EXPORTING id = statement-value CHANGING ir = ir ).
+      IF id = statement-value.
+        message = |{ text }: IN CHARACTER MODE of a data object that is not flat and character-like is a syntax error|.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         RETURN.
       ENDIF.
-    ENDLOOP.
-    IF structure = abap_true AND statement-options <> ` character `.
-      message = |{ text }: LENGTH ... IN BYTE MODE of a structure is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
-      RETURN.
     ENDIF.
     statement-arguments = link.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -18776,7 +18783,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-structure = structure-same.
         READ TABLE dump-types INTO component_type INDEX row-type.
         " a group (INCLUDE ... AS name) has no storage: a view of the components right before it, which line up with
-        " those of its type (docs/spec/storage.md, "Structures")
+        " those of its type (docs/spec/storage.md, "Structures"); a plain include is a group without a name, which
+        " counts only for the length in bytes
         IF row-group <> 0.
           CLEAR group.
           group-name = row-name.
