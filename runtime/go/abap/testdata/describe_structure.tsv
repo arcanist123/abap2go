@@ -1,0 +1,220 @@
+# DESCRIBE FIELD of structures, tables and data references, see docs/spec/describe.md, "Structures".
+# Columns: statement, operands, expected, as in describe_field.tsv, with the additions TYPE ... COMPONENTS too.
+# Operands: a is the data object described, a=<type> of a type the #type lines declare or an elementary type, its value
+# initial (the value makes no difference); the targets t, n, l, d and r are name=type[value], set as in conversion.tsv.
+# The statement may describe a component (a-s2), a group (a-g) or a subfield (a+0(2)) of a. In a #type line, *:type
+# among the components is a plain INCLUDE TYPE of the structured type, *g:type an INCLUDE TYPE ... AS g.
+# Expected: the targets the column names afterwards, name=value in the notation of describe_targets.tsv; SYNTAX where
+# the statement is a syntax error with static types.
+#type inc {p:c1 q:i}
+#type incic {a:i b:c1}
+#type incc {k:c1}
+#type sc3x3 {a:c3 b:x3}
+#type sx3c3 {a:x3 b:c3}
+#type sx1i {a:x1 b:i}
+#type six1 {a:i b:x1}
+#type sx1c1 {a:x1 b:c1}
+#type sc1i {a:c1 b:i}
+#type sic1 {a:i b:c1}
+#type sc1x1 {a:c1 b:x1}
+#type sx1i8 {a:x1 b:int8}
+#type sx1f {a:x1 b:f}
+#type sx1d16 {a:x1 b:decfloat16}
+#type sx1d34 {a:x1 b:decfloat34}
+#type sx1u {a:x1 b:utclong}
+#type sx1s {a:x1 b:s}
+#type sx1b {a:x1 b:b}
+#type sx1p8 {a:x1 b:p8.2}
+#type sx1d {a:x1 b:d}
+#type sx1t {a:x1 b:t}
+#type sx1n {a:x1 b:n3}
+#type si8x1 {a:int8 b:x1}
+#type sd34c1 {a:decfloat34 b:c1}
+#type sc3 {a:c3}
+#type sdt {a:d b:t}
+#type spk3c1 {a:p3.1 b:c1}
+#type sx1 {a:x1}
+#type sx3 {a:x3}
+#type spk3 {a:p3.2}
+#type si {a:i}
+#type ss1 {a:s b:x1}
+#type sc1s {a:c1 b:s}
+#type sb3 {a:b b:b c:b}
+#type sc1b {a:c1 b:b}
+#type si3 {a:i b:i c:i}
+#type sfc1 {a:f b:c1}
+#type sc1p1 {a:c1 b:p1.0}
+#type sn1x1 {a:n1 b:x1}
+#type sd1x1 {a:d b:x1}
+#type sx1d34x1 {a:x1 b:decfloat34 c:x1}
+#type scfi {x:c3 y:n2 k:i z:c2}
+#type scs {a:c2 b:n3}
+#type sx1str {a:x1 b:string}
+#type sx1xstr {a:x1 b:xstring}
+#type sstrx1 {a:string b:x1}
+#type sstr {a:string}
+#type sc1str {a:c1 b:string}
+#type sx5str {a:x5 b:string}
+#type sstrstr {a:string b:string}
+#type sx1strx1 {a:x1 b:string c:x1}
+#type si8str {a:int8 b:string}
+#type sc3str {a:c3 b:string}
+#type sx5ref {a:x5 b:&i}
+#type srefx1 {a:&i b:x1}
+#type ti <std empty i>
+#type sx1tab {a:x1 b:ti}
+#type stabx1 {a:ti b:x1}
+#type sx4tab {a:x4 b:ti}
+#type sx5tab {a:x5 b:ti}
+#type sx8tab {a:x8 b:ti}
+#type sx9tab {a:x9 b:ti}
+#type sitab {a:i b:ti}
+#type sx1hash {a:x1 b:<hashed unique:table_line i>}
+#type sx1sort {a:x1 b:<sorted nonunique:table_line string>}
+#type stabtab {a:ti b:ti}
+#type sstrtab {a:string b:ti}
+#type stab {a:ti}
+#type ndoc {a:x1 s2:{b:x1 c:c6} d:i}
+#type nx1si {a:x1 s2:{b:i}}
+#type nsix1 {s2:{b:i c:x1} d:x1}
+#type nx1sx {a:x1 s2:{b:x1}}
+#type ndeep {a:c1 b:string s2:{c:c1 d:i}}
+#type ndeep2 {a:x1 s2:{b:string}}
+#type ntabsub {a:x1 s2:{b:ti}}
+#type nstrsub {a:x1 s2:{b:x1 c:string}}
+#type nd34sub {a:x1 s2:{b:x1} c:decfloat34}
+#type ninc {a:x1 *:inc z:x1}
+#type ngrp {a:x1 *g:inc z:x1}
+#type ni1 {*:incic z:c1}
+#type ni2 {a:x1 *:incc z:x1}
+#type ni3 {h:{a:i b:c1} z:c1}
+#type sdp {a:c2 b:string}
+#type tsc1i <std empty sc1i>
+#type ri &i
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc3x3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=10 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx3c3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=10 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1i t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=six1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1c1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=4 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc1i t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sic1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc1x1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=4 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1i8 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1f t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1d16 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1d34 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=32 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1u t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1s t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=4 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1b t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=2 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1p8 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=9 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1d t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=18 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1t t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=14 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1n t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=si8x1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sd34c1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=32 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=1 l=6 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sdt t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=28 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=spk3c1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=6 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=1 l=1 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=1 l=3 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=spk3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=1 l=3 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=si t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=1 l=4 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ss1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=4 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc1s t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=4 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sb3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=3 l=3 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc1b t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=4 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=si3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=3 l=12 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sfc1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc1p1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=4 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sn1x1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=4 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sd1x1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=18 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1d34x1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=3 l=48 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=scfi t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=4 l=20 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=scs t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=10 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1str t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=12 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1xstr t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=12 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sstrx1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=12 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sstr t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=1 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc1str t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=12 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx5str t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sstrstr t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1strx1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=3 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=si8str t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc3str t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx5ref t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=srefx1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=12 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1tab t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=stabx1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx4tab t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx5tab t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx8tab t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx9tab t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=24 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sitab t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1hash t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1sort t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=stabtab t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sstrtab t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=stab t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=1 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ndoc t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=3 l=20 d=0
+DESCRIBE FIELD a-s2 TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ndoc t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=14 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=nx1si t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=nsix1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=12 d=0
+DESCRIBE FIELD a-s2 TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=nsix1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=nx1sx t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=2 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ndeep t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=3 l=20 d=0
+DESCRIBE FIELD a-s2 TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ndeep t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ndeep2 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=12 d=0
+DESCRIBE FIELD a-s2 TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ndeep2 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=1 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ntabsub t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a-s2 TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ntabsub t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=1 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=nstrsub t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=16 d=0
+DESCRIBE FIELD a-s2 TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=nstrsub t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=12 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=nd34sub t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=3 l=32 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ninc t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=4 l=16 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ngrp t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=4 l=16 d=0
+DESCRIBE FIELD a-g TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ngrp t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ni1 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=3 l=12 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ni2 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=3 l=6 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ni3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=12 d=0
+DESCRIBE FIELD a-a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc3x3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[C] n=0 l=6 d=0
+DESCRIBE FIELD a-k TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=scfi t=c1[x] n=i[77] l=i[77] d=i[77]	t=[I] n=0 l=4 d=0
+DESCRIBE FIELD a-y TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=scfi t=c1[x] n=i[77] l=i[77] d=i[77]	t=[N] n=0 l=4 d=0
+DESCRIBE FIELD a+0(2) TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc3x3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[C] n=0 l=4 d=0
+DESCRIBE FIELD a+1(2) TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc3x3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[C] n=0 l=4 d=0
+DESCRIBE FIELD a+1(3) TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=scfi t=c1[x] n=i[77] l=i[77] d=i[77]	t=[C] n=0 l=6 d=0
+DESCRIBE FIELD a+0(5) TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=scfi t=c1[x] n=i[77] l=i[77] d=i[77]	t=[C] n=0 l=10 d=0
+DESCRIBE FIELD a(*) TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc3x3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=10 d=0
+DESCRIBE FIELD a+0 TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=scfi t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=4 l=20 d=0
+DESCRIBE FIELD a+0 TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sc3x3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=10 d=0
+DESCRIBE FIELD a+0 TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sdp t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=12 d=0
+DESCRIBE FIELD a(*) TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sdp t=c1[x] n=i[77] l=i[77] d=i[77]	t=[v] n=2 l=12 d=0
+DESCRIBE FIELD a+0(*) TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=sx1i t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ti t=c1[x] n=i[77] l=i[77] d=i[77]	t=[h] n=0 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=tsc1i t=c1[x] n=i[77] l=i[77] d=i[77]	t=[h] n=0 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=ri t=c1[x] n=i[77] l=i[77] d=i[77]	t=[l] n=0 l=8 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=c5 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[C] n=0 l=10 d=0
+DESCRIBE FIELD a TYPE t COMPONENTS n LENGTH l IN BYTE MODE DECIMALS d.	a=p4.2 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[P] n=0 l=4 d=2
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=scs l=i[77]	l=5
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=sx1i l=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=sdp l=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=ti l=i[77]	SYNTAX
+DESCRIBE FIELD a LENGTH l IN CHARACTER MODE.	a=ri l=i[77]	SYNTAX
+DESCRIBE FIELD a COMPONENTS n.	a=sx1i n=i[77]	SYNTAX
+DESCRIBE FIELD a COMPONENTS n TYPE t.	a=sx1i t=c1[x] n=i[77]	SYNTAX
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sx1i t=c1[x] n=utclong[]	SYNTAX
+DESCRIBE FIELD a+0(1) TYPE t.	a=sx1i t=c1[x]	SYNTAX
+DESCRIBE FIELD a+0(1) TYPE t.	a=sdp t=c1[x]	SYNTAX
+DESCRIBE FIELD a TYPE t.	a=sc3x3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=77 l=77 d=77
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sc3x3 t=c1[x] n=i[77] l=i[77] d=i[77]	t=[u] n=2 l=77 d=77
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sc3x3 t=c1[x] n=c4[xxxx]	t=[u] n=[  2 ]
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sc3x3 t=c1[x] n=n3[999]	t=[u] n=[002]
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sc3x3 t=c1[x] n=f[77]	t=[u] n=4000000000000000
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sc3x3 t=c1[x] n=string[abc]	t=[u] n=[2 ]
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sc3x3 t=c1[x] n=p2.1[7]	t=[u] n=2.0
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sc3x3 t=c1[x] n=x2[FFFF]	t=[u] n=[0002]
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sc3x3 t=c1[x] n=d[20240229]	t=[u] n=[00010103]
+DESCRIBE FIELD a TYPE t COMPONENTS n.	a=sc3x3 t=c1[x] n=b[77]	t=[u] n=2
+DESCRIBE FIELD a TYPE t COMPONENTS r LENGTH r IN BYTE MODE.	a=sc3x3 t=c1[x] r=i[77]	t=[u] r=10
+DESCRIBE FIELD a TYPE t COMPONENTS r DECIMALS r.	a=sc3x3 t=c1[x] r=i[77]	t=[u] r=0
+DESCRIBE FIELD a TYPE r COMPONENTS r.	a=sc3x3 r=c1[x]	r=[u]
+DESCRIBE FIELD a TYPE t COMPONENTS r LENGTH r IN BYTE MODE.	a=sc3x3 t=c1[x] r=c1[x]	t=[u] r=[*]

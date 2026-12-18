@@ -303,7 +303,7 @@ the moves of tables and references (steps 4 and 5).
 consecutive `c`, `n`, `d` and `t` components a character-like fragment, consecutive `x` components a byte-like one,
 consecutive components of the same numeric kind (`b` and `s` together), or of `utclong`, one fragment, and every `p`
 a fragment of its own, whose length counts and its decimals do not. An alignment gap is a fragment too. Its length in
-bytes follows from the types ([describe.md](describe.md), step 10); abap2go holds no layout, and as ABAP code is
+bytes follows from the types ([describe.md](describe.md), "Structures, tables and references"); abap2go holds no layout, and as ABAP code is
 assumed valid ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"), a move that compiles has gaps at the
 same places on both sides, which hold nothing.
 

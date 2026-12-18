@@ -2349,8 +2349,9 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: escape_units.tsv lists the result for one code unit and a format, which the
- * cells of escape_functions.tsv run end to end as texts.
+ * The tables that do not run end to end: DESCRIBE FIELD of structures, tables and references is not compiled yet,
+ * escape_units.tsv lists the result for one code unit and a format, which the cells of escape_functions.tsv run end to
+ * end as texts.
  */
-export const NOT_RUN = ["escape_units.tsv"];
+export const NOT_RUN = ["describe_structure.tsv", "escape_units.tsv"];
 

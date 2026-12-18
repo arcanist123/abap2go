@@ -17,7 +17,10 @@ import (
 // or <kind key row size:n name=key ...>: kind std, sorted or hashed; key empty, default, unique:c,c,... or nonunique:c,c,... (a
 // component, a-b for one of a nested structure, or table_line); row the name of a type declared before it or an
 // elementary type; n the INITIAL SIZE; name=nonunique:c,c,... and name=unique:c,c,... a sorted secondary key,
-// name=hashed:c,c,... a hashed one, in their order, size:n and they each optional; &definition a data reference to the type of the definition. The end-to-end
+// name=hashed:c,c,... a hashed one, in their order, size:n and they each optional; &definition a data reference to the
+// type of the definition. Among the components of a structure, *:definition is a plain INCLUDE TYPE of the structured
+// type of the definition and *name:definition an INCLUDE TYPE ... AS name: its components are those of the structure,
+// spliced in. The end-to-end
 // runner reads the same lines (test/cells/types.ts) and declares the types with TYPES.
 
 // cellFileTypes reads the types declared in a cell file of testdata.
@@ -40,15 +43,46 @@ func cellFileTypes(t *testing.T, file string) map[string]Type {
 // parseCellType is the type of a definition of a #type line.
 func parseCellType(t *testing.T, types map[string]Type, def string) Type {
 	if strings.HasPrefix(def, "{") {
-		var components []Component
+		st := &StructType{}
 		for _, item := range splitItems(unwrap(def, "{", "}")) {
 			name, typ, ok := strings.Cut(item, ":")
 			if !ok {
 				t.Fatalf("component %q of %s", item, def)
 			}
-			components = append(components, Component{Name: name, Type: parseCellType(t, types, typ)})
+			ct := parseCellType(t, types, typ)
+			group, include := strings.CutPrefix(name, "*")
+			if !include {
+				st.Components = append(st.Components, Component{Name: name, Type: ct})
+				continue
+			}
+			if ct.Kind != KindStruct {
+				t.Fatalf("include %q of %s: not a structure", item, def)
+			}
+			// the components spliced in, with the groups and includes of the included type
+			at := len(st.Components)
+			st.Components = append(st.Components, ct.Struct.Components...)
+			shift := func(spans []Group) []Group {
+				out := make([]Group, len(spans))
+				for i, g := range spans {
+					g.First += at
+					out[i] = g
+				}
+				return out
+			}
+			st.Groups = append(st.Groups, shift(ct.Struct.Groups)...)
+			st.Includes = append(st.Includes, shift(ct.Struct.Includes)...)
+			span := Group{Name: group, First: at, Count: len(ct.Struct.Components)}
+			if group == "" {
+				st.Includes = append(st.Includes, span)
+			} else {
+				st.Groups = append(st.Groups, span)
+			}
 		}
-		return Structure(components...)
+		typ := Type{Kind: KindStruct, Struct: st}
+		if err := CheckType(typ); err != nil {
+			t.Fatalf("structure %s: %v", def, err)
+		}
+		return typ
 	}
 	if strings.HasPrefix(def, "<") {
 		return parseCellTableType(t, types, def)

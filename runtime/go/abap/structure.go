@@ -8,13 +8,15 @@ package abap
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
-// StructType is the components of a structured type, in the order of its definition, and its groups.
+// StructType is the components of a structured type, in the order of its definition, its groups and its includes.
 type StructType struct {
 	Components []Component
 	Groups     []Group
+	Includes   []Group
 }
 
 // Group is a group of components, INCLUDE TYPE | STRUCTURE … AS name: its name, lower case, the position of its first
@@ -28,6 +30,10 @@ type Group struct {
 	Suffix string
 }
 
+// An include is the components of a plain INCLUDE TYPE | STRUCTURE, without AS name: a Group without a name, whose
+// components belong to the structure as any other. It has no view and counts for nothing but the length in bytes: in
+// memory it is a substructure, with its own alignment and trailing gap (docs/spec/describe.md, "Structures").
+
 // component is the position of the component name, -1 where there is none.
 func (st *StructType) component(name string) int {
 	for i, c := range st.Components {
@@ -40,12 +46,25 @@ func (st *StructType) component(name string) int {
 
 // GroupType is the structured type of the group g of the structured type t: the components it spans, without the
 // suffix of their names.
+// The groups and includes within it are those of the group's type, so its length in bytes is that of the included type.
 func GroupType(t Type, g Group) Type {
 	components := make([]Component, g.Count)
 	for i, c := range t.Struct.Components[g.First : g.First+g.Count] {
 		components[i] = Component{Name: strings.TrimSuffix(c.Name, g.Suffix), Type: c.Type}
 	}
-	return Structure(components...)
+	typ := Structure(components...)
+	within := func(spans []Group) []Group {
+		var in []Group
+		for _, s := range spans {
+			if s.First >= g.First && s.First+s.Count <= g.First+g.Count && s != g {
+				s.First -= g.First
+				in = append(in, s)
+			}
+		}
+		return in
+	}
+	typ.Struct.Groups, typ.Struct.Includes = within(t.Struct.Groups), within(t.Struct.Includes)
+	return typ
 }
 
 // Component is a component of a structured type: its name, lower case, and its type.
@@ -181,6 +200,19 @@ func checkStructType(t Type) error {
 		for _, c := range t.Struct.Components[g.First : g.First+g.Count] {
 			if !strings.HasSuffix(c.Name, g.Suffix) || len(c.Name) == len(g.Suffix) {
 				return fmt.Errorf("the group %s: the component %s without the suffix %q", g.Name, c.Name, g.Suffix)
+			}
+		}
+	}
+	for _, g := range t.Struct.Includes {
+		if g.Name != "" || g.First < 0 || g.Count < 1 || g.First+g.Count > len(t.Struct.Components) {
+			return fmt.Errorf("an include with a name or outside the components: %+v", g)
+		}
+	}
+	spans := append(slices.Clone(t.Struct.Groups), t.Struct.Includes...)
+	for _, a := range spans {
+		for _, b := range spans {
+			if a.First < b.First && b.First < a.First+a.Count && a.First+a.Count < b.First+b.Count {
+				return fmt.Errorf("the groups or includes at %d and %d overlap", a.First, b.First)
 			}
 		}
 	}

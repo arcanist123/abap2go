@@ -193,7 +193,9 @@ components have the names without the suffix (`abap.GroupType`), so `s-name-k` i
 Reading it copies them, writing it writes them, and a field symbol or a reference to it points at the span (below).
 `MOVE-CORRESPONDING` does not see the name of a group, only the components it spans, by their names with the suffix
 (keyword documentation, `abapinclude_type`). Groups do not
-count for the components, for compatibility or for the fragment view.
+count for the components, for compatibility or for the fragment view. An include without `AS name` is listed in
+`StructType.Includes`, a group without a name: it counts for nothing but the length in bytes, where an include, with a
+name or without, is laid out as a nested structure (below).
 
 **Compatibility.** A move is allowed between compatible types, the same component types in the same order
 (`abap.Compatible`; the names and the groups do not count). Moves between flat structures by their fragment views, and
@@ -204,7 +206,8 @@ between structures whose components end at other places within a fragment (2026-
 
 **Bytes in ABAP.** A structure has a length in bytes, with the alignment gaps of its components, only as far as
 `DESCRIBE FIELD … LENGTH` and the fragment views need it. Both are worked out from the type: no value is held in it.
-The alignment rules are specified with `DESCRIBE FIELD` of structures ([describe.md](describe.md), step 10).
+The alignment of each kind and the layout of nested structures and includes are those of `DESCRIBE FIELD`
+([describe.md](describe.md), "Structures, tables and references"; `abap.StructLength`).
 
 ## Internal tables
 

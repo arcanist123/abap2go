@@ -727,10 +727,23 @@ and the ABAP compiler.
     any target, `itab[]` as the table. 308 cells of `string_table.tsv` pass end to end; 5 wait for
     [arcanist123/abaplint#175](https://github.com/arcanist123/abaplint/issues/175), the inline table of `SPLIT … INTO
     TABLE`.
+    `DESCRIBE FIELD` of structures, tables and data references specified (2026-12-18, [spec/describe.md](spec/describe.md),
+    "Structures, tables and references"): `TYPE` (`u`, `v`, `h`, `l`), `COMPONENTS`, `LENGTH … IN BYTE MODE` from the
+    alignment of each kind, nested structures and includes laid out as substructures, `DECIMALS`, components and
+    subfields, `IN CHARACTER MODE` as a syntax error or a runtime error, and the order of the stores with `COMPONENTS`
+    first; 127 cells in `describe_structure.tsv`, run on the generic path (`abap.StructLength`, `abap.FieldComponents`,
+    includes in `abap.StructType`): all 118 that run pass, 9 are syntax errors. `{c3 x3}` is 10 bytes, as the documented
+    alignment rules give, not the 9 of the documentation's example.
     Left by step 3 for this step:
     - [x] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
       among their operands included (2026-12-18)
-    - [ ] `DESCRIBE FIELD` of a structure with `TYPE`, `DECIMALS` and `LENGTH … IN BYTE MODE`, refused until then
+    - [ ] `DESCRIBE FIELD` of a structure with `TYPE`, `DECIMALS` and `LENGTH … IN BYTE MODE`, refused until then:
+      specified (2026-12-18), to be compiled with `COMPONENTS` and the tables and references; the compiler finds a plain
+      `INCLUDE TYPE` in the declaration, as abaplint's type of the structure keeps no trace of it
+    - [ ] `sy-tleng` of `DESCRIBE TABLE` and `READ TABLE` for a structured row type ([spec/tables.md](spec/tables.md),
+      "Table kinds and keys"): the length of the row in bytes, now that it is specified
+    - [ ] the fragment view of a structure with an include whose alignment leaves a gap that the components flattened
+      would not ([spec/conversion.md](spec/conversion.md), "The fragment view"): checked against the layout
 11. [x] **Sorted tables that grow out of order.** Independent of steps 9 and 10, so it can come before them. A sorted
     table without secondary keys that no field symbol or reference keeps in slots holds its rows next to each other
     (`abap.TableOf`), so an `INSERT … INTO TABLE` in the middle moves every row behind it, and filling a table in

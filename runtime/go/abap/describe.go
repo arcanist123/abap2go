@@ -1,5 +1,7 @@
 package abap
 
+import "slices"
+
 // DESCRIBE FIELD with TYPE, LENGTH ... IN BYTE MODE or IN CHARACTER MODE and DECIMALS, see docs/spec/describe.md.
 // With static types every result is a constant of the build; these functions are the generic path, for a data object
 // whose type is known only when the statement runs.
@@ -39,8 +41,26 @@ func TypeID(t Type) string {
 		return "e"
 	case KindUtclong:
 		return "p"
+	case KindStruct:
+		if IsFlat(t) {
+			return "u"
+		}
+		return "v"
+	case KindTable:
+		return "h"
+	case KindRef:
+		return "l"
 	}
 	panic("no type ID of " + t.String())
+}
+
+// FieldComponents is DESCRIBE FIELD ... TYPE ... COMPONENTS: the number of the direct components of a structure, those
+// of an include among them, a group not counted; 0 for every other type.
+func FieldComponents(t Type) int32 {
+	if t.Kind == KindStruct {
+		return int32(len(t.Struct.Components))
+	}
+	return 0
 }
 
 var (
@@ -49,9 +69,10 @@ var (
 )
 
 // FieldLength is DESCRIBE FIELD ... LENGTH ... IN BYTE MODE (characters false) or IN CHARACTER MODE for a data object
-// of type t: its length in memory, 2 bytes to a character, 8 for a string or an xstring (the reference). A string, a
-// byte-like or a numeric data object has no length in characters: with static types that is a syntax error; the
-// generic path ends the program, with UC_OBJECTS_NOT_CHAR for an x and OBJECTS_NOT_CHAR for the others.
+// of type t: its length in memory, 2 bytes to a character, 8 for a string, an xstring, a table or a reference, and for
+// a structure that of its components with the alignment gaps (StructLength). A data object that is not flat and
+// character-like has no length in characters: with static types that is a syntax error; the generic path ends the
+// program, with UC_OBJECTS_NOT_CHAR for an x and a flat structure and OBJECTS_NOT_CHAR for the others.
 func FieldLength(t Type, characters bool) (int32, error) {
 	if characters {
 		switch t.Kind {
@@ -63,31 +84,101 @@ func FieldLength(t Type, characters bool) (int32, error) {
 			return 6, nil
 		case KindX:
 			return 0, errNotCharacterBytes
+		case KindStruct:
+			if !IsFlat(t) {
+				return 0, errNotCharacter
+			}
+			if !isCharStruct(t) {
+				return 0, errNotCharacterBytes
+			}
+			return StructLength(t) / 2, nil
 		}
 		return 0, errNotCharacter
 	}
+	if t.Kind == KindStruct {
+		return StructLength(t), nil
+	}
+	return int32(elementLayout(t).size), nil
+}
+
+// layout is the length in bytes of a data object and the alignment of its address, both as a component of a structure.
+type layout struct{ size, align int }
+
+// elementLayout is the layout of a type other than a structure (docs/spec/describe.md, "Structures"): a string, an
+// xstring and a reference are 8 bytes aligned to 4, a table 8 bytes aligned to 8.
+func elementLayout(t Type) layout {
 	switch t.Kind {
 	case KindC, KindN:
-		return int32(2 * t.Length), nil
+		return layout{2 * t.Length, 2}
 	case KindD:
-		return 16, nil
+		return layout{16, 2}
 	case KindT:
-		return 12, nil
+		return layout{12, 2}
 	case KindX, KindP:
-		return int32(t.Length), nil
-	case KindString, KindXString, KindInt8, KindF, KindDecfloat16, KindUtclong:
-		return 8, nil
-	case KindI:
-		return 4, nil
-	case KindS:
-		return 2, nil
+		return layout{t.Length, 1}
 	case KindB:
-		return 1, nil
+		return layout{1, 1}
+	case KindS:
+		return layout{2, 2}
+	case KindI:
+		return layout{4, 4}
+	case KindString, KindXString, KindRef:
+		return layout{8, 4}
+	case KindInt8, KindF, KindDecfloat16, KindUtclong, KindTable:
+		return layout{8, 8}
 	case KindDecfloat34:
-		return 16, nil
+		return layout{16, 16}
+	case KindStruct:
+		return structLayout(t.Struct.Components, slices.Concat(t.Struct.Groups, t.Struct.Includes))
 	}
 	panic("no length of " + t.String())
 }
+
+// StructLength is the length in bytes of a structure of type t: each component at the next offset its alignment allows,
+// a substructure, an include and a group aligned to the strictest of their components, and the whole padded to a
+// multiple of its own alignment, the trailing gap.
+func StructLength(t Type) int32 {
+	return int32(elementLayout(t).size)
+}
+
+// structLayout is the layout of the components, with spans (groups and includes, as positions into components) laid
+// out as substructures.
+func structLayout(components []Component, spans []Group) layout {
+	offset, align := 0, 1
+	for i := 0; i < len(components); {
+		var part layout
+		next := i + 1
+		if outer, ok := outermostSpan(spans, i); ok {
+			var inner []Group
+			for _, s := range spans {
+				if s.First >= outer.First && s.First+s.Count <= outer.First+outer.Count && s != outer {
+					s.First -= outer.First
+					inner = append(inner, s)
+				}
+			}
+			part, next = structLayout(components[i:i+outer.Count], inner), i+outer.Count
+		} else {
+			part = elementLayout(components[i].Type)
+		}
+		offset = roundUp(offset, part.align) + part.size
+		align = max(align, part.align)
+		i = next
+	}
+	return layout{roundUp(offset, align), align}
+}
+
+// outermostSpan is the longest span that starts at the component i.
+func outermostSpan(spans []Group, i int) (Group, bool) {
+	var best Group
+	for _, s := range spans {
+		if s.First == i && s.Count > best.Count {
+			best = s
+		}
+	}
+	return best, best.Count > 0
+}
+
+func roundUp(n, to int) int { return (n + to - 1) / to * to }
 
 // FieldDecimals is DESCRIBE FIELD ... DECIMALS: the decimals of a p, 0 for every other type.
 func FieldDecimals(t Type) int32 {
