@@ -14,9 +14,13 @@ export function writeDump(registry: abaplint.IRegistry, dir: string): void {
   for (const obj of registry.getObjects()) {
     w.object(registry, obj);
   }
+  // the includes of every structured type before any type is written
+  for (const obj of registry.getObjects()) {
+    w.includes(obj);
+  }
   for (const obj of registry.getObjects()) {
     if (obj instanceof abaplint.ABAPObject) {
-      w.names(registry, obj);
+      w.names(obj);
     }
   }
   writeTable(dir, "objects", ["id", "type", "name"], w.objects);
@@ -51,8 +55,186 @@ class Writer {
   private readonly typeIds = new Map<string, string>();
   /** The first type of each set of types that differ only in their names. */
   private readonly sameIds = new Map<string, string>();
+  /** The plain includes of each structured type declared in the world, by the type (see includes). */
+  private readonly declaredIncludes = new Map<abaplint.BasicTypes.StructureType, Include[]>();
+  /** The syntax result of each ABAP object, computed once. */
+  private readonly spaghettis = new Map<abaplint.IObject, abaplint.ISpaghettiScope>();
 
   constructor(private readonly registry: abaplint.IRegistry) {}
+
+  private spaghetti(obj: abaplint.ABAPObject): abaplint.ISpaghettiScope {
+    let spaghetti = this.spaghettis.get(obj);
+    if (spaghetti === undefined) {
+      spaghetti = new abaplint.SyntaxLogic(this.registry, obj).run().spaghetti;
+      this.spaghettis.set(obj, spaghetti);
+    }
+    return spaghetti;
+  }
+
+  /**
+   * The plain includes (INCLUDE TYPE | STRUCTURE without AS name, a dictionary .INCLUDE without a group name) of the
+   * structured types the object declares, which abaplint's type of a structure keeps no trace of: its components are
+   * those of the include in place. They are read from the declaration, TYPES or DATA BEGIN OF and its nested
+   * structures, or a dictionary structure's fields.
+   */
+  includes(obj: abaplint.IObject): void {
+    if (obj instanceof abaplint.Objects.Table) {
+      const type = obj.parseType(this.registry);
+      if (type instanceof BasicTypes.StructureType) {
+        this.declaredIncludes.set(type, this.dictionaryIncludes(obj, type));
+      }
+      return;
+    }
+    if (!(obj instanceof abaplint.ABAPObject)) {
+      return;
+    }
+    // the identifiers of the object by the position of their names, and what the name of a type or a data object
+    // at a token refers to
+    const declared = new Map<string, abaplint.TypedIdentifier>();
+    const referred = new Map<string, abaplint.TypedIdentifier>();
+    const walk = (scope: abaplint.ISpaghettiScopeNode) => {
+      const data = scope.getData();
+      for (const id of [...Object.values(data.types), ...Object.values(data.vars)]) {
+        declared.set(key(id), id);
+      }
+      for (const ref of data.references) {
+        if (ref.resolved instanceof abaplint.TypedIdentifier) {
+          declared.set(key(ref.resolved), ref.resolved);
+          if (ref.referenceType === abaplint.ReferenceType.TypeReference
+              || ref.referenceType === abaplint.ReferenceType.DataReadReference) {
+            referred.set(key(ref.position), ref.resolved);
+          }
+        }
+      }
+      scope.getChildren().forEach(walk);
+    };
+    const spaghetti = this.spaghetti(obj);
+    walk(spaghetti.getTop());
+    for (const file of obj.getABAPFiles()) {
+      const filename = file.getFilename();
+      const included = (statement: abaplint.Nodes.StatementNode): abaplint.BasicTypes.StructureType => {
+        const name = statement.findFirstExpression(abaplint.Expressions.TypeName);
+        const token = name?.getFirstToken();
+        let type: abaplint.AbstractType | undefined = token === undefined ? undefined
+          : referred.get(`${filename}|${token.getRow()}|${token.getCol()}`)?.getType();
+        if (type === undefined && name !== undefined) {
+          const text = name.concatTokens();
+          const scope = spaghetti.lookupPosition(statement.getStart(), filename);
+          const tabl = this.registry.getObject("TABL", text.toUpperCase());
+          type = scope?.findType(text)?.getType()
+            ?? (tabl instanceof abaplint.Objects.Table ? tabl.parseType(this.registry) : undefined);
+        }
+        if (type instanceof BasicTypes.TableType) {
+          type = type.getRowType();
+        }
+        if (!(type instanceof BasicTypes.StructureType)) {
+          throw new Error(`dump: ${filename}: the type of ${statement.concatTokens()} is not found`);
+        }
+        return type;
+      };
+      const visit = (node: abaplint.INode) => {
+        if (node instanceof abaplint.Nodes.StructureNode
+            && (node.get() instanceof abaplint.Structures.Types || node.get() instanceof abaplint.Structures.Data)) {
+          const name = node.findFirstExpression(node.get() instanceof abaplint.Structures.Types
+            ? abaplint.Expressions.NamespaceSimpleName : abaplint.Expressions.DefinitionName)?.getFirstToken();
+          const type = name === undefined ? undefined
+            : declared.get(`${filename}|${name.getRow()}|${name.getCol()}`)?.getType();
+          if (type instanceof BasicTypes.StructureType) {
+            this.declaration(node, type, included, filename);
+          }
+          return;
+        }
+        node.getChildren().forEach(visit);
+      };
+      const root = file.getStructure();
+      if (root !== undefined) {
+        visit(root);
+      }
+    }
+  }
+
+  /**
+   * The plain includes of the structured type a TYPES or DATA BEGIN OF declares, and of its nested structures: the
+   * statements of the declaration in order, each component one, each include as many as its type has.
+   */
+  private declaration(node: abaplint.Nodes.StructureNode, type: abaplint.BasicTypes.StructureType,
+      included: (statement: abaplint.Nodes.StatementNode) => abaplint.BasicTypes.StructureType, filename: string): void {
+    const storage = type.getComponents().filter(c => c.asInclude !== true);
+    const includes: Include[] = [];
+    let at = 0;
+    for (const child of node.getChildren()) {
+      const kind = child.get();
+      if (child instanceof abaplint.Nodes.StructureNode
+          && (kind instanceof abaplint.Structures.Types || kind instanceof abaplint.Structures.Data)) {
+        const nested = storage[at]?.type;
+        if (nested instanceof BasicTypes.StructureType) {
+          this.declaration(child, nested, included, filename);
+        }
+        at++;
+      } else if (child instanceof abaplint.Nodes.StatementNode
+          && (kind instanceof abaplint.Statements.Type || kind instanceof abaplint.Statements.Data)) {
+        at++;
+      } else if (child instanceof abaplint.Nodes.StatementNode && kind instanceof abaplint.Statements.IncludeType) {
+        const inner = included(child);
+        const count = storageCount(inner);
+        if (child.findExpressionAfterToken("AS") === undefined) {
+          includes.push({ first: at, count, type: inner });
+        }
+        at += count;
+      }
+    }
+    if (at !== storage.length) {
+      throw new Error(`dump: ${filename}: the declaration of ${node.concatTokens().slice(0, 60)} has ${at} components, `
+        + `its type ${storage.length}`);
+    }
+    this.declaredIncludes.set(type, includes);
+  }
+
+  /** The plain includes of a dictionary structure: its fields in order, each .INCLUDE as many as its structure has. */
+  private dictionaryIncludes(tabl: abaplint.Objects.Table, type: abaplint.BasicTypes.StructureType): Include[] {
+    const includes: Include[] = [];
+    let at = 0;
+    for (const [, field] of (tabl.getXML() ?? "").matchAll(/<DD03P>([\s\S]*?)<\/DD03P>/g)) {
+      const name = xmlField(field, "FIELDNAME");
+      if (name !== ".INCLUDE" && !name.startsWith(".INCLU-")) {
+        at++;
+        continue;
+      }
+      const inner = this.registry.getObject("TABL", xmlField(field, "PRECFIELD"));
+      const innerType = inner instanceof abaplint.Objects.Table ? inner.parseType(this.registry) : undefined;
+      if (!(innerType instanceof BasicTypes.StructureType)) {
+        continue;
+      }
+      const count = storageCount(innerType);
+      if (xmlField(field, "GROUPNAME") === "") {
+        includes.push({ first: at, count, type: innerType });
+      }
+      at += count;
+    }
+    if (at !== storageCount(type)) {
+      throw new Error(`dump: the dictionary structure ${tabl.getName()} has ${at} components, its type ${storageCount(type)}`);
+    }
+    return includes;
+  }
+
+  /**
+   * The plain includes of a structured type: those of its declaration, or of a type with the same components, as TYPES
+   * t TYPE s copies the type s; none for a type that is not declared, such as one built from a group.
+   */
+  private includesOf(type: abaplint.BasicTypes.StructureType): Include[] {
+    const own = this.declaredIncludes.get(type);
+    if (own !== undefined) {
+      return own;
+    }
+    const components = type.getComponents();
+    for (const [declared, includes] of this.declaredIncludes) {
+      const other = declared.getComponents();
+      if (other.length === components.length && other.every((c, i) => c === components[i])) {
+        return includes;
+      }
+    }
+    return [];
+  }
 
   object(registry: abaplint.IRegistry, obj: abaplint.IObject): void {
     const id = String(this.objects.length + 1);
@@ -122,8 +304,8 @@ class Writer {
   }
 
   /** The definitions and references of the data objects that the syntax check of obj resolves. */
-  names(registry: abaplint.IRegistry, obj: abaplint.ABAPObject): void {
-    const spaghetti = new abaplint.SyntaxLogic(registry, obj).run().spaghetti;
+  names(obj: abaplint.ABAPObject): void {
+    const spaghetti = this.spaghetti(obj);
     const walk = (scope: abaplint.ISpaghettiScopeNode) => {
       const data = scope.getData();
       for (const variable of Object.values(data.vars)) {
@@ -256,7 +438,8 @@ class Writer {
 
   /**
    * A structured type: the types of its components first, then its row and the rows of its components. A group
-   * (INCLUDE ... AS name) follows the components it spans, with their number.
+   * (INCLUDE ... AS name) follows the components it spans, with their number, and so does a plain include, without a
+   * name: it tells the type from one of the same components without it, as an include is laid out as a substructure.
    */
   private structure(type: abaplint.BasicTypes.StructureType): string {
     const rows = type.getComponents().map(c => ({
@@ -265,8 +448,22 @@ class Writer {
       spans: c.asInclude === true && c.type instanceof BasicTypes.StructureType
         ? c.type.getComponents().filter(i => i.asInclude !== true).map(i => this.same(this.type(i.type))) : [],
     }));
-    const components = groupsAfterSpans(rows, type.getDDICName() !== undefined, id => this.same(id))
+    const grouped = groupsAfterSpans(rows, type.getDDICName() !== undefined, id => this.same(id))
       .map(({ spans: _, ...c }) => c);
+    // a plain include follows the components it spans, as a group does, without a name
+    const includes = this.includesOf(type).map(i => ({ end: i.first + i.count, name: "", type: this.type(i.type),
+      group: String(i.count) }));
+    const components: typeof grouped = [];
+    let seen = 0;
+    const includesEndingAt = (end: number) => includes.filter(i => i.end === end).map(({ end: _, ...c }) => c);
+    for (const c of grouped) {
+      if (c.group === "") {
+        components.push(...includesEndingAt(seen));
+        seen++;
+      }
+      components.push(c);
+    }
+    components.push(...includesEndingAt(seen));
     return this.typeId({ kind: "structure", length: "", decimals: "", text: "" }, typeName(type),
       id => components.map(c => `${c.name} ${id(c.type)} ${c.group}`),
       id => components.forEach(c => this.components.push({ structure: id, ...c })));
@@ -304,6 +501,13 @@ class Writer {
 /** The name a structured type or a table type was declared with, "" for a type without one. */
 function typeName(type: abaplint.AbstractType): string {
   return (type.getQualifiedName() ?? type.getDDICName() ?? "").toUpperCase();
+}
+
+/** A plain include of a structured type: the position of its first component, their number and the type included. */
+interface Include {
+  first: number;
+  count: number;
+  type: abaplint.BasicTypes.StructureType;
 }
 
 /** The kinds of table the dump has, by abaplint's access type; INDEX and ANY are generic. */

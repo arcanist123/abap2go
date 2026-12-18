@@ -391,15 +391,27 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The value of a component of a character-like or byte-like fragment that holds nothing, blanks or bytes 00, or
     "! the initial value of any other.
+    "! The groups and includes of a structure for its type value, as abap.Group literals with positions from 0:
+    "! its own and those of the types of its groups and includes, shifted to where they lie, each once; a group with
+    "! its name, an include without. The runtime lays them out as substructures for the length in bytes of a
+    "! structure it knows only when a statement runs (abap.StructLength); the suffix of a group is not carried.
+    CLASS-METHODS span_literals
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                structure TYPE i
+                shift     TYPE i
+      CHANGING  groups    TYPE ty_strings
+                includes  TYPE ty_strings.
+
     CLASS-METHODS blank_leaf
       IMPORTING leaf      TYPE zabap2g_ir=>ty_leaf
       RETURNING VALUE(go) TYPE string.
 
-    "! The stores of DESCRIBE FIELD, one per addition, LENGTH, TYPE, then DECIMALS, whatever the order written
-    "! (docs/spec/describe.md, "Order"): the length in bytes or characters (abap.MustFieldLength), the type ID, a c of
-    "! length 1 (abap.TypeID, as a text of the runtime), and the decimals (abap.FieldDecimals), of the type of the
-    "! data object, a subfield's as it turned out when it was computed; each stored as a statement stores it
-    "! (abap.DescribeMove).
+    "! The stores of DESCRIBE FIELD, one per addition, COMPONENTS, LENGTH, TYPE, then DECIMALS, whatever the order
+    "! written (docs/spec/describe.md, "Order"): the number of components, the length in bytes or characters
+    "! (abap.MustFieldLength), the type ID, a c of length 1 (abap.TypeID, as a text of the runtime), and the decimals
+    "! (abap.FieldDecimals), of the type of the data object, a subfield's as it turned out when it was computed; each
+    "! stored as a statement stores it (abap.DescribeMove). Of a structure, a table and a data reference the results
+    "! are constants of the build (zabap2g_ir=>layout), as COMPONENTS is of an elementary data object.
     CLASS-METHODS describing
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 statement TYPE zabap2g_ir=>ty_statement
@@ -3917,8 +3929,53 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA args TYPE string.
     DATA line TYPE string.
+    DATA described TYPE zabap2g_ir=>ty_source.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA whole TYPE abap_bool.
+    DATA id TYPE string.
+    DATA count TYPE i.
+    DATA size TYPE i.
+    DATA align TYPE i.
+    DATA characters TYPE i.
 
-    type = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    " a structure, a table and a data reference: TYPE u or v, h, l, the components of a structure, its length in bytes
+    " with the alignment gaps, a table and a reference 8 bytes (docs/spec/describe.md, "Structures, tables and
+    " references")
+    READ TABLE ir-sources INTO described INDEX statement-value.
+    CASE described-type.
+      WHEN `structure`.
+        whole = abap_true.
+        id = `v`.
+        IF zabap2g_ir=>is_flat( ir = ir structure = described-structure ) = abap_true.
+          id = `u`.
+        ENDIF.
+        LOOP AT ir-components INTO component.
+          IF component-structure = described-structure.
+            count = count + 1.
+          ENDIF.
+        ENDLOOP.
+        zabap2g_ir=>layout( EXPORTING ir = ir structure = described-structure CHANGING size = size align = align ).
+      WHEN `table`.
+        whole = abap_true.
+        id = `h`.
+        size = 8.
+      WHEN `dref`.
+        whole = abap_true.
+        id = `l`.
+        size = 8.
+      WHEN OTHERS.
+        type = type_value( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    ENDCASE.
+    " a flat character-like structure, the only one the lowering takes IN CHARACTER MODE, has no alignment gaps: 2
+    " bytes to a character
+    IF whole = abap_true AND find( val = statement-options sub = ` character ` ) <> -1.
+      characters = 0.
+      WHILE characters + characters < size.
+        characters = characters + 1.
+      ENDWHILE.
+      size = characters.
+    ENDIF.
+    APPEND `components` TO order.
     APPEND `length` TO order.
     APPEND `type` TO order.
     APPEND `decimals` TO order.
@@ -3931,16 +3988,28 @@ CLASS zabap2g_emit IMPLEMENTATION.
           CONTINUE.
         ENDIF.
         CASE argument-kind.
+          WHEN `components`.
+            args = |abap.TypeI, int32({ count })|.
           WHEN `type`.
-            args = |abap.TypeC(1), abap.FromUTF8(abap.TypeID({ type }))|.
+            IF whole = abap_true.
+              args = |abap.TypeC(1), abap.FromUTF8("{ id }")|.
+            ELSE.
+              args = |abap.TypeC(1), abap.FromUTF8(abap.TypeID({ type }))|.
+            ENDIF.
           WHEN `length`.
-            IF find( val = statement-options sub = ` character ` ) <> -1.
+            IF whole = abap_true.
+              args = |abap.TypeI, int32({ size })|.
+            ELSEIF find( val = statement-options sub = ` character ` ) <> -1.
               args = |abap.TypeI, abap.MustFieldLength({ type }, true)|.
             ELSE.
               args = |abap.TypeI, abap.MustFieldLength({ type }, false)|.
             ENDIF.
           WHEN OTHERS.
-            args = |abap.TypeI, abap.FieldDecimals({ type })|.
+            IF whole = abap_true.
+              args = `abap.TypeI, int32(0)`.
+            ELSE.
+              args = |abap.TypeI, abap.FieldDecimals({ type })|.
+            ENDIF.
         ENDCASE.
         line = store( EXPORTING ir = ir target = argument-source fn = `DescribeMove` args = args CHANGING state = state ).
         APPEND line TO lines.
@@ -10725,6 +10794,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA copy TYPE ty_strings.
     DATA move TYPE ty_strings.
     DATA clear TYPE ty_strings.
+    DATA span_groups TYPE ty_strings.
+    DATA span_includes TYPE ty_strings.
+    DATA span TYPE string.
+    DATA separator TYPE string.
 
     IF ir-structures = 0 AND lines( ir-tables ) = 0 AND lines( ir-references ) = 0.
       RETURN.
@@ -10819,7 +10892,35 @@ CLASS zabap2g_emit IMPLEMENTATION.
           ENDIF.
         ENDIF.
       ENDLOOP.
-      line = |\tstruct{ number } = abap.Structure({ components })|.
+      CLEAR span_groups.
+      CLEAR span_includes.
+      span_literals( EXPORTING ir = ir structure = number shift = 0
+                     CHANGING groups = span_groups includes = span_includes ).
+      IF span_groups IS INITIAL AND span_includes IS INITIAL.
+        line = |\tstruct{ number } = abap.Structure({ components })|.
+      ELSE.
+        line = |\tstruct{ number } = abap.Type\{Kind: abap.KindStruct, Struct: &abap.StructType\{|
+            && |Components: []abap.Component\{{ components }\}|.
+        IF span_groups IS NOT INITIAL.
+          line = |{ line }, Groups: []abap.Group\{|.
+          separator = ``.
+          LOOP AT span_groups INTO span.
+            line = |{ line }{ separator }{ span }|.
+            separator = `, `.
+          ENDLOOP.
+          line = |{ line }\}|.
+        ENDIF.
+        IF span_includes IS NOT INITIAL.
+          line = |{ line }, Includes: []abap.Group\{|.
+          separator = ``.
+          LOOP AT span_includes INTO span.
+            line = |{ line }{ separator }{ span }|.
+            separator = `, `.
+          ENDLOOP.
+          line = |{ line }\}|.
+        ENDIF.
+        line = |{ line }\}\}|.
+      ENDIF.
       APPEND line TO lines.
       line = `}`.
       APPEND line TO types.
@@ -11402,6 +11503,47 @@ CLASS zabap2g_emit IMPLEMENTATION.
         type = go_type( source ).
         go = |abap.Initial({ type_value }).({ type })|.
     ENDCASE.
+  ENDMETHOD.
+
+  METHOD span_literals.
+    DATA group TYPE zabap2g_ir=>ty_group.
+    DATA literal TYPE string.
+    DATA known TYPE string.
+    DATA first TYPE i.
+    DATA seen TYPE abap_bool.
+
+    LOOP AT ir-groups INTO group.
+      IF group-structure <> structure.
+        CONTINUE.
+      ENDIF.
+      first = shift + group-first - 1.
+      IF group-name IS INITIAL.
+        literal = |\{First: { first }, Count: { group-count }\}|.
+      ELSE.
+        literal = go_utf8( group-name ).
+        literal = |\{Name: { literal }, First: { first }, Count: { group-count }\}|.
+      ENDIF.
+      seen = abap_false.
+      LOOP AT groups INTO known.
+        IF known = literal.
+          seen = abap_true.
+        ENDIF.
+      ENDLOOP.
+      LOOP AT includes INTO known.
+        IF known = literal.
+          seen = abap_true.
+        ENDIF.
+      ENDLOOP.
+      IF seen = abap_false.
+        IF group-name IS INITIAL.
+          APPEND literal TO includes.
+        ELSE.
+          APPEND literal TO groups.
+        ENDIF.
+      ENDIF.
+      span_literals( EXPORTING ir = ir structure = group-nested shift = first
+                     CHANGING groups = groups includes = includes ).
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD go_utf8.

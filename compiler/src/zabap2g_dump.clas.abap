@@ -94,7 +94,8 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! A row of components.tsv: a component of the structured type structure, a row of the types; name in lower case.
     "! The components of a structure are rows one after the other, in the order of the structure. group: for a group
-    "! (INCLUDE ... AS name), which has no storage, the number of components before it that it spans; 0 otherwise.
+    "! (INCLUDE ... AS name) and a plain include (INCLUDE without AS name, name empty), which have no storage, the
+    "! number of components before it that it spans; 0 otherwise.
     TYPES BEGIN OF ty_component.
       TYPES structure TYPE i.
       TYPES name TYPE string.

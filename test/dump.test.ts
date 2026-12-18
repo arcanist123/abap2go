@@ -231,3 +231,47 @@ DATA s TYPE zgroups.
   const rows = components.filter(c => c.structure === s.id).map(c => `${c.name}${c.group ? `/${c.group}` : ""}`);
   assert.deepEqual(rows, ["k", "x_a", "y_a", "a/2", "x_b", "y_b", "b/2"]);
 });
+
+// A plain include (docs/dump_format.md, "components.tsv") is a row without a name after the components it spans, read
+// from the declaration: abaplint's type of the structure has the components in place and no trace of it. It tells the
+// type from one of the same components without it, which is laid out otherwise.
+test("the dump writes plain includes after the components they span", () => {
+  const { dir: input } = writePackage("prog", `REPORT zprobe.
+TYPES: BEGIN OF ty_inc, p TYPE c LENGTH 1, q TYPE i, END OF ty_inc.
+TYPES BEGIN OF ty_s.
+  TYPES a TYPE x LENGTH 1.
+  INCLUDE TYPE ty_inc.
+  INCLUDE TYPE ty_inc AS g RENAMING WITH SUFFIX _g.
+  INCLUDE TYPE ty_inc RENAMING WITH SUFFIX _s.
+  TYPES z TYPE x LENGTH 1.
+TYPES END OF ty_s.
+TYPES ty_copy TYPE ty_s.
+TYPES: BEGIN OF ty_flat, a TYPE x LENGTH 1, p TYPE c LENGTH 1, q TYPE i, p_g TYPE c LENGTH 1, q_g TYPE i,
+  p_s TYPE c LENGTH 1, q_s TYPE i, z TYPE x LENGTH 1, END OF ty_flat.
+DATA w TYPE ty_inc.
+DATA: BEGIN OF d, k TYPE c LENGTH 1.
+  INCLUDE STRUCTURE w.
+  DATA: BEGIN OF nested, m TYPE i.
+    INCLUDE TYPE ty_inc.
+  DATA: END OF nested.
+DATA: END OF d.
+DATA s TYPE ty_s.
+DATA c TYPE ty_copy.
+DATA f TYPE ty_flat.
+`, {});
+  const dir = path.join(tmp, "dump-includes");
+  dump([input], dir);
+  const types = readTable(dir, "types");
+  const components = readTable(dir, "components");
+  const definitions = readTable(dir, "definitions");
+  const typeOf = (name: string) => types[Number(definitions.find(d => d.name === name)!.type) - 1];
+  const rows = (type: string) => components.filter(c => c.structure === type)
+    .map(c => `${c.name === "" ? "*" : c.name}${c.group ? `/${c.group}` : ""}`);
+  assert.deepEqual(rows(typeOf("s").id), ["a", "p", "q", "*/2", "p_g", "q_g", "g/2", "p_s", "q_s", "*/2", "z"]);
+  assert.deepEqual(rows(typeOf("c").id), rows(typeOf("s").id));
+  assert.equal(typeOf("c").same, typeOf("s").same);
+  assert.notEqual(typeOf("f").same, typeOf("s").same);
+  assert.deepEqual(rows(typeOf("d").id), ["k", "p", "q", "*/2", "nested"]);
+  const nested = components.find(c => c.structure === typeOf("d").id && c.name === "nested")!;
+  assert.deepEqual(rows(nested.type), ["m", "p", "q", "*/2"]);
+});

@@ -734,12 +734,20 @@ and the ABAP compiler.
     first; 127 cells in `describe_structure.tsv`, run on the generic path (`abap.StructLength`, `abap.FieldComponents`,
     includes in `abap.StructType`): all 118 that run pass, 9 are syntax errors. `{c3 x3}` is 10 bytes, as the documented
     alignment rules give, not the 9 of the documentation's example.
+    `DESCRIBE FIELD` of structures, tables and data references compiled (2026-12-18, [spec/describe.md](spec/describe.md),
+    "Compiler status"): each result a constant of the build, the length in bytes laid out by the compiler
+    (`zabap2g_ir=>layout`); a plain include, which abaplint's type of a structure keeps no trace of, is read from the
+    declaration or the dictionary structure into the dump as a row without a name ([dump_format.md](dump_format.md),
+    "components.tsv") and laid out as a substructure, and the type values of the program carry the groups and includes
+    for the generic path. The 118 cells of `describe_structure.tsv` that are no syntax error pass end to end. A generic
+    field symbol or parameter, whose results are those of the generic path, waits for generic types, which are not part
+    of the milestone.
     Left by step 3 for this step:
     - [x] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
       among their operands included (2026-12-18)
-    - [ ] `DESCRIBE FIELD` of a structure with `TYPE`, `DECIMALS` and `LENGTH … IN BYTE MODE`, refused until then:
-      specified (2026-12-18), to be compiled with `COMPONENTS` and the tables and references; the compiler finds a plain
-      `INCLUDE TYPE` in the declaration, as abaplint's type of the structure keeps no trace of it
+    - [x] `DESCRIBE FIELD` of a structure with `TYPE`, `DECIMALS` and `LENGTH … IN BYTE MODE`, refused until then:
+      specified (2026-12-18), compiled with `COMPONENTS` and the tables and references (2026-12-18); the dump finds a
+      plain `INCLUDE TYPE` in the declaration, as abaplint's type of the structure keeps no trace of it
     - [ ] `sy-tleng` of `DESCRIBE TABLE` and `READ TABLE` for a structured row type ([spec/tables.md](spec/tables.md),
       "Table kinds and keys"): the length of the row in bytes, now that it is specified
     - [ ] the fragment view of a structure with an include whose alignment leaves a gap that the components flattened

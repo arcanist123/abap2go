@@ -287,8 +287,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   target of set_bit data objects of an elementary type, the variable of get_bit elementary. Set sy-subrc
     "!   (docs/spec/functions.md, "Bits").
     "! - describe: DESCRIBE FIELD value with the additions as the chain of arguments in the order written, each a
-    "!   target with its addition as its kind: type, length or decimals; options byte or character for the mode of
-    "!   LENGTH. value is a data object of an elementary type, the targets elementary (docs/spec/describe.md).
+    "!   target with its addition as its kind: type, components, length or decimals; options byte or character for the
+    "!   mode of LENGTH. value is a data object of an elementary type, a structure, a group, a table or a data
+    "!   reference, with character a flat character-like structure; the targets elementary (docs/spec/describe.md).
     "! - shift: SHIFT variable, by options: by for BY value PLACES (value 0 for none, one place), up_to for UP TO value,
     "!   deleting for LEFT DELETING LEADING value or RIGHT DELETING TRAILING value; and right, circular and byte for
     "!   RIGHT, CIRCULAR and IN BYTE MODE. variable as for condense, or of type x or xstring with byte; value of
@@ -416,7 +417,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A group of a structured type (INCLUDE ... AS name): structure its number, name in lower case, first the position
     "! of the first component it spans, from 1, count their number, nested the number of its structured type, whose
     "! components line up with those it spans one by one. A group has no storage (docs/spec/storage.md, "Structures"):
-    "! it is not one of the components.
+    "! it is not one of the components. A plain include (INCLUDE TYPE | STRUCTURE without AS name) is a group without
+    "! a name: it counts for nothing but the length in bytes, where it is laid out as a structure of its type.
     TYPES BEGIN OF ty_group.
       TYPES structure TYPE i.
       TYPES name TYPE string.
@@ -685,6 +687,25 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING ir          TYPE ty_ir
                 structure   TYPE i
       RETURNING VALUE(has)  TYPE abap_bool.
+
+    "! The length in bytes of a structure and the alignment of its address, both as a component of another
+    "! (docs/spec/describe.md, "Structures, tables and references"; abap.StructLength): each part at the next offset
+    "! its alignment allows, a nested structure and the longest group or include that starts at a component laid out as
+    "! the structure of its type, and the whole padded to a multiple of the strictest alignment of its parts.
+    CLASS-METHODS layout
+      IMPORTING ir        TYPE ty_ir
+                structure TYPE i
+      CHANGING  size      TYPE i
+                align     TYPE i.
+
+    "! The length in bytes and the alignment of a data object of an elementary type, a table or a data reference, as
+    "! a component of a structure: a string, an xstring and a reference 8 bytes aligned to 4, a table 8 bytes aligned
+    "! to 8.
+    CLASS-METHODS element_layout
+      IMPORTING type   TYPE string
+                length TYPE i
+      CHANGING  size   TYPE i
+                align  TYPE i.
 
     "! The characters (or bytes) of a fragment of a structure, 0 for one it does not have.
     CLASS-METHODS fragment_size
@@ -986,6 +1007,98 @@ CLASS zabap2g_ir IMPLEMENTATION.
       structure = row-nested.
     ENDLOOP.
     component-name = path.
+  ENDMETHOD.
+
+  METHOD layout.
+    DATA components TYPE ty_components.
+    DATA component TYPE ty_component.
+    DATA group TYPE ty_group.
+    DATA span TYPE ty_group.
+    DATA position TYPE i.
+    DATA offset TYPE i.
+    DATA part_size TYPE i.
+    DATA part_align TYPE i.
+    DATA padded TYPE i.
+
+    LOOP AT ir-components INTO component.
+      IF component-structure = structure.
+        APPEND component TO components.
+      ENDIF.
+    ENDLOOP.
+    offset = 0.
+    align = 1.
+    position = 1.
+    WHILE position <= lines( components ).
+      CLEAR span.
+      LOOP AT ir-groups INTO group.
+        IF group-structure = structure AND group-first = position AND group-count > span-count.
+          span = group.
+        ENDIF.
+      ENDLOOP.
+      part_size = 0.
+      part_align = 1.
+      IF span-count > 0.
+        layout( EXPORTING ir = ir structure = span-nested CHANGING size = part_size align = part_align ).
+        position = position + span-count.
+      ELSE.
+        READ TABLE components INTO component INDEX position.
+        IF component-type = `structure`.
+          layout( EXPORTING ir = ir structure = component-nested CHANGING size = part_size align = part_align ).
+        ELSE.
+          element_layout( EXPORTING type = component-type length = component-length
+                          CHANGING size = part_size align = part_align ).
+        ENDIF.
+        position = position + 1.
+      ENDIF.
+      padded = 0.
+      WHILE padded < offset.
+        padded = padded + part_align.
+      ENDWHILE.
+      offset = padded + part_size.
+      IF part_align > align.
+        align = part_align.
+      ENDIF.
+    ENDWHILE.
+    size = 0.
+    WHILE size < offset.
+      size = size + align.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD element_layout.
+    CASE type.
+      WHEN `c` OR `n`.
+        size = length + length.
+        align = 2.
+      WHEN `d`.
+        size = 16.
+        align = 2.
+      WHEN `t`.
+        size = 12.
+        align = 2.
+      WHEN `x` OR `p`.
+        size = length.
+        align = 1.
+      WHEN `b`.
+        size = 1.
+        align = 1.
+      WHEN `s`.
+        size = 2.
+        align = 2.
+      WHEN `i`.
+        size = 4.
+        align = 4.
+      WHEN `string` OR `xstring` OR `dref` OR `ref`.
+        size = 8.
+        align = 4.
+      WHEN `decfloat34`.
+        size = 16.
+        align = 16.
+      WHEN OTHERS.
+        " int8, f, decfloat16, utclong and a table
+        size = 8.
+        align = 8.
+    ENDCASE.
   ENDMETHOD.
 
   METHOD has_tables.

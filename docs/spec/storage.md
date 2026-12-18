@@ -418,7 +418,9 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   into a work area is moved into it (`abap.MoveTableOf`, `moveSn`), which keeps the work area's tables. A group is no field (2026-12-11): `a-g-k` is the field of
   the component it views, `a-g` read is the value `sm{…}` of the included type m built from the fields it spans, and a
   move into it, `CLEAR`, `FREE` and `MOVE-CORRESPONDING` write that value back into them, field by field. Other
-  statements do not take a group as a target yet, nor a subfield of one.
+  statements do not take a group as a target yet, nor a subfield of one. The type value `structn` of a structured
+  type lists its groups and its includes, those of its groups and includes at any depth with them (2026-12-18),
+  so that the runtime lays them out as the compiler does (`abap.StructLength`); the suffix of a group is not carried.
 - **A table** of table type n is a `*tn` of one of three forms, chosen per table type at build time (decided
   2026-12-11, below; the third 2026-12-18): `abap.TableOf` of the Go type of its row, its rows as Go values next to
   each other, `abap.SlotTableOf`, its rows in slots that never move, or `abap.PagedTableOf`, its rows next to each

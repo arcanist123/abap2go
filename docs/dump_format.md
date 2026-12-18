@@ -176,9 +176,9 @@ writer reads `KEYDEF` from the table type's XML and writes the empty key.
 | Column | Value |
 |---|---|
 | `structure` | a type id, of kind `structure` |
-| `name` | the name of the component, lower case |
+| `name` | the name of the component, lower case; empty for a plain include |
 | `type` | a type id |
-| `group` | for a group, the number of components it spans; empty for a component |
+| `group` | for a group and a plain include, the number of components it spans; empty for a component |
 
 The components of a structured type are rows one after the other, in the order of the type. The type of a component
 comes before the structure in `types.tsv`. `INCLUDE TYPE | STRUCTURE` adds the included components as components of
@@ -187,6 +187,13 @@ included structure's type and spans the components right before it, as many as `
 not counted. A group has no storage: `s-name` is a view of the components it spans. A dictionary include with a group
 name gives a group row too, also after the components (2026-12-11): abaplint lists that group in front of them, and
 the writer moves it, the side it spans checked by the types of the components.
+A plain include, `INCLUDE TYPE | STRUCTURE` without `AS name` or a dictionary `.INCLUDE` without a group name, gives a
+row without a name after the components it spans (added 2026-12-18): its type is the included structure's and `group`
+says how many components it spans. abaplint's type of the structure has the included components in place and keeps no
+trace of the include, so the writer reads it from the declaration, `TYPES` or `DATA BEGIN OF` and the nested structures
+in it, or from the fields of the dictionary structure; a type declared as a copy of another, `TYPES t TYPE s`, has the
+includes of `s`. An include is laid out as a substructure ([spec/describe.md](spec/describe.md), "Structures, tables
+and references"), so its row tells a type from one of the same components without it.
 
 ### `keys.tsv`
 

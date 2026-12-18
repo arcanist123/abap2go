@@ -670,6 +670,24 @@ const describeStatement: Table = {
   },
 };
 
+/**
+ * The cells of describe_structure.tsv: statement, operands, expected, as describe_field.tsv. The first operand, a=type,
+ * is the data object described, initial, of a type the file declares or an elementary one; the targets are as in
+ * describe_field.tsv.
+ */
+const DESCRIBE_STRUCTURE_TYPES = cellFileTypes("describe_structure.tsv");
+const describeStructure: Table = {
+  ...describeShowing,
+  cell([statement, operandColumn], want, n): Cell {
+    const [object, targets = ""] = operandColumn.split(/(?<=^\S+) /);
+    assert.ok(/^DESCRIBE FIELD a\b/.test(statement) && /^a=\S+$/.test(object), `${statement} with ${operandColumn}`);
+    const types = new CellTypes(DESCRIBE_STRUCTURE_TYPES, n);
+    const declaration = `DATA a_${n} TYPE ${types.abap(object.slice("a=".length))}.`;
+    const shown = describeShowing.cell([statement.replace(/^DESCRIBE FIELD a/, `DESCRIBE FIELD a_${n}`), targets], want, n);
+    return "setup" in shown ? { ...shown, setup: [...types.setup, declaration, ...shown.setup] } : shown;
+  },
+};
+
 // statement, operands, the type of r with its start value, expected: r after the statement; the end of the program by a
 // runtime error is DUMP:<name>. The operand - leaves r the data object the statement describes. A target of a type the
 // addition does not take is a syntax error abaplint does not report, so those cells are not run.
@@ -2263,6 +2281,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "bit_expression.tsv": typedFunction,
     "describe_field.tsv": describeStatement,
     "describe_targets.tsv": describeTarget,
+    "describe_structure.tsv": describeStructure,
     "find_statement.tsv": searchStatement,
     "replace_statement.tsv": searchStatement,
   },
@@ -2349,9 +2368,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: DESCRIBE FIELD of structures, tables and references is not compiled yet,
- * escape_units.tsv lists the result for one code unit and a format, which the cells of escape_functions.tsv run end to
- * end as texts.
+ * The tables that do not run end to end: escape_units.tsv lists the result for one code unit and a format, which the
+ * cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["describe_structure.tsv", "escape_units.tsv"];
+export const NOT_RUN = ["escape_units.tsv"];
 
