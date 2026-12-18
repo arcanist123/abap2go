@@ -653,7 +653,7 @@ and the ABAP compiler.
    a key, a subfield without a static length in a key, a field symbol or reference of another type than the key as its
    target, and a statement other than `ASSIGN`, `UNASSIGN`, `CLEAR`, `GET REFERENCE` and `=` that points such a target
    elsewhere in the loop. `FOR GROUPS` is part of step 9.
-9. [ ] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
+9. [x] **Constructor expressions**: `VALUE`, `CORRESPONDING`, `FOR`, `REDUCE`, `FILTER`, `LET`, `COND`, `SWITCH`
    `VALUE` specified (2026-12-17, [spec/constructors.md](spec/constructors.md)): 732 cells in `value_constructor.tsv`
    (structures, tables of every kind, `BASE`, the short form, `LINES OF`, where the value is built and what a target holds
    after an exception), run on the generic path (`runtime/go/abap/value_constructor.go`): all 599 that run pass; 133 are
@@ -694,7 +694,10 @@ and the ABAP compiler.
    each kind of key, every operator and elementary type, `EXCEPT`, results of other table types, the order of evaluation, the
    target as its own operand), run on the generic path (`runtime/go/abap/filter_test.go`): 1131 pass, 493 are syntax
    errors. A subfield of a component in the condition is refused.
-   Next: `FILTER` compiled.
+   `FILTER` compiled (2026-12-17): a search by the key, whose rows go into the target as a block. 1084 cells run, all passing;
+   not run are 39 that abaplint does not parse or types wrongly ([abaplint_roadmap.md](abaplint_roadmap.md)), 5 with a structure
+   as a component of a secondary key and 3 with `CONV` or `EXACT` of a table of another kind, neither of which is compiled yet.
+   With it every constructor expression of this step is compiled.
    Left by step 8 for this step:
    - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was
      refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)

@@ -1,2 +1,0 @@
-refused: the root uses ABAP that abap2go does not compile yet:
-<input>/src/zprobe.prog.abap:8:1: FILTER #( l WHERE table_line > 1 ): only a table variable or a table component is compiled as the table yet

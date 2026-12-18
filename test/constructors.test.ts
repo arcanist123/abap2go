@@ -444,3 +444,74 @@ test("CORRESPONDING the compiler does not compile", () => {
     assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);
   }
 });
+
+// FILTER (docs/spec/constructors.md). The cells of filter.tsv run it for every kind of key, operator and position; these
+// tests run it in methods, with method calls, and where the compiler refuses it.
+
+const FILTER_LIB = { "zcl_lib.clas.abap": `CLASS zcl_lib DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_row, k TYPE string, n TYPE i, END OF ty_row.
+    TYPES ty_rows TYPE SORTED TABLE OF ty_row WITH NON-UNIQUE KEY k n.
+    TYPES ty_keys TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+    CLASS-METHODS rows RETURNING VALUE(r) TYPE ty_rows.
+    CLASS-METHODS key IMPORTING k TYPE string RETURNING VALUE(r) TYPE string.
+    CLASS-METHODS only IMPORTING rows TYPE ty_rows keys TYPE ty_keys RETURNING VALUE(r) TYPE ty_rows.
+    CLASS-METHODS without IMPORTING n TYPE i CHANGING rows TYPE ty_rows.
+    CLASS-METHODS text IMPORTING rows TYPE ty_rows RETURNING VALUE(r) TYPE string.
+ENDCLASS.
+CLASS zcl_lib IMPLEMENTATION.
+  METHOD rows.
+    r = VALUE #( ( k = \`b\` n = 1 ) ( k = \`a\` n = 2 ) ( k = \`b\` n = 4 ) ( k = \`c\` n = 3 ) ).
+  ENDMETHOD.
+  METHOD key.
+    r = k.
+  ENDMETHOD.
+  METHOD only.
+    r = FILTER #( rows IN keys WHERE k = table_line ).
+  ENDMETHOD.
+  METHOD without.
+    rows = FILTER #( rows EXCEPT WHERE k = \`b\` AND n >= n ).
+  ENDMETHOD.
+  METHOD text.
+    LOOP AT rows INTO DATA(o).
+      r = |{ r }{ o-k }{ o-n } |.
+    ENDLOOP.
+  ENDMETHOD.
+ENDCLASS.
+` };
+const FILTER_DATA = `DATA t TYPE zcl_lib=>ty_rows.
+`;
+
+test("FILTER in methods, and with method calls as its operands", () => {
+  assert.deepEqual(run("clas", classrun(`${FILTER_DATA}t = zcl_lib=>rows( ).
+DATA(keys) = VALUE zcl_lib=>ty_keys( ( \`a\` ) ( \`c\` ) ).
+DATA(some) = zcl_lib=>only( rows = t keys = keys ).
+out->write( zcl_lib=>text( some ) ).
+out->write( zcl_lib=>text( FILTER #( t WHERE k > \`a\` ) ) ).
+zcl_lib=>without( EXPORTING n = 2 CHANGING rows = t ).
+out->write( zcl_lib=>text( t ) ).
+t = FILTER zcl_lib=>ty_rows( zcl_lib=>rows( ) WHERE k = zcl_lib=>key( \`b\` ) AND n < 10 / 4 ).
+out->write( zcl_lib=>text( t ) ).`), undefined, FILTER_LIB), { stdout: "a2 c3 \nb1 b4 c3 \na2 b1 c3 \nb1 \n" });
+});
+
+test("a missing row as an operand of FILTER leaves the target", () => {
+  assert.deepEqual(run("clas", classrun(`${FILTER_DATA}t = zcl_lib=>rows( ).
+TRY.
+    t = FILTER #( t WHERE k = t[ k = \`z\` ]-k ).
+  CATCH cx_sy_itab_line_not_found.
+    out->write( zcl_lib=>text( t ) ).
+ENDTRY.`), undefined, FILTER_LIB), { stdout: "a2 b1 b4 c3 \n" });
+});
+
+test("FILTER the compiler does not compile", () => {
+  for (const [code, finding] of [
+    ["t = FILTER #( t WHERE k(1) = `b` ).", /a subfield of a component is not compiled/],
+    ["t = FILTER #( t WHERE k+1(1) = `b` ).", /a subfield of a component is not compiled/],
+    ["t = FILTER #( t WHERE k = `b` OR k = `c` ).", /this condition is not compiled/],
+    ["out->write( zcl_lib=>text( FILTER zcl_lib=>ty_rows( zcl_lib=>rows( ) WHERE k = `b` ) ) ).",
+      /a method call inside is not compiled in this operand yet/],
+  ] as [string, RegExp][]) {
+    const result = run("clas", classrun(FILTER_DATA + code), undefined, FILTER_LIB);
+    assert.match(result.refused ?? "", finding, `${code}: ${JSON.stringify(result)}`);
+  }
+});

@@ -804,6 +804,24 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
 
+    "! Statement filter, the rows FILTER takes (runtime/go/abap/typed_filter.go): the search by the key, and what
+    "! compares a row with the others.
+    CLASS-METHODS filter
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                statement TYPE zabap2g_ir=>ty_statement
+      CHANGING  state     TYPE ty_state
+                lines     TYPE ty_strings.
+
+    "! The elementary parts of source, a component of the row of FILTER at row of the sources or that row itself, and in
+    "! base the Go of what they are parts of. pointer: the row is a parameter, a pointer to it.
+    CLASS-METHODS filter_parts
+      IMPORTING ir      TYPE zabap2g_ir=>ty_ir
+                source  TYPE i
+                row     TYPE i
+                pointer TYPE abap_bool
+      CHANGING  leaves  TYPE zabap2g_ir=>ty_leaves
+                base    TYPE string.
+
     "! The options of a statement corresponding as an abap.CorrespondingMode.
     CLASS-METHODS corresponding_mode
       IMPORTING options   TYPE string
@@ -2558,6 +2576,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         at_level( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `sum`.
         sum( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
+      WHEN `filter`.
+        filter( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `corresponding` OR `move_rows` OR `convert_rows`.
         corresponding( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `split_table` OR `concat_lines`.
@@ -6710,6 +6730,201 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = `}`.
       APPEND line TO lines.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD filter.
+    DATA keyed TYPE zabap2g_ir=>ty_source.
+    DATA other TYPE zabap2g_ir=>ty_source.
+    DATA selected TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
+    DATA left TYPE i.
+    DATA kind TYPE string.
+    DATA operator TYPE string.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA other_leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA other_leaf TYPE zabap2g_ir=>ty_leaf.
+    DATA position TYPE i.
+    DATA count TYPE i.
+    DATA a TYPE string.
+    DATA b TYPE string.
+    DATA x TYPE string.
+    DATA base TYPE string.
+    DATA other_base TYPE string.
+    DATA part TYPE string.
+    DATA meets TYPE string.
+    DATA fill TYPE string.
+    DATA tests TYPE string.
+    DATA found TYPE string.
+    DATA parameters TYPE string.
+    DATA src TYPE string.
+    DATA by TYPE string.
+    DATA except TYPE string VALUE `false`.
+    DATA name TYPE string.
+    DATA type TYPE string.
+    DATA initial TYPE string.
+    DATA line TYPE string.
+    DATA with_table TYPE abap_bool.
+
+    READ TABLE ir-sources INTO keyed INDEX statement-label.
+    READ TABLE ir-sources INTO other INDEX statement-target.
+    READ TABLE ir-sources INTO selected INDEX statement-variable.
+    IF statement-index <> 0.
+      with_table = abap_true.
+    ENDIF.
+    next = statement-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      left = argument-source.
+      kind = argument-kind.
+      next = argument-next.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      next = argument-next.
+      CLEAR leaves.
+      CLEAR other_leaves.
+      filter_parts( EXPORTING ir = ir source = left row = statement-label pointer = abap_true
+                    CHANGING leaves = leaves base = base ).
+      filter_parts( EXPORTING ir = ir source = argument-source row = statement-target pointer = with_table
+                    CHANGING leaves = other_leaves base = other_base ).
+      position = find( val = kind sub = ` ` ) + 1.
+      operator = kind+position.
+      count = lines( leaves ).
+      position = 0.
+      CLEAR tests.
+      LOOP AT leaves INTO leaf.
+        position = position + 1.
+        READ TABLE other_leaves INTO other_leaf INDEX position.
+        a = base.
+        b = other_base.
+        IF leaf-name IS NOT INITIAL.
+          a = key_access( row = base path = leaf-name ).
+          b = key_access( row = other_base path = other_leaf-name ).
+        ENDIF.
+        fill = |{ fill }{ a } = { b }; |.
+        x = order_of( leaf = leaf a = a b = b ).
+        IF find( val = kind sub = `part` ) = 0.
+          CASE operator.
+            WHEN `eq`.
+              part = |{ part }if r := { x }; r != 0 \{ return r \}; |.
+            WHEN `lt` OR `le`.
+              part = |{ part }if r := { x }; r < 0 \{ return 0 \} else if r > 0 \{ return 1 \}; |.
+            WHEN OTHERS.
+              part = |{ part }if r := { x }; r > 0 \{ return 0 \} else if r < 0 \{ return -1 \}; |.
+          ENDCASE.
+          IF position = count.
+            found = `0`.
+            IF operator = `lt`.
+              found = `1`.
+            ELSEIF operator = `gt`.
+              found = `-1`.
+            ENDIF.
+          ENDIF.
+          CONTINUE.
+        ENDIF.
+        " a row that does not meet the comparison leaves the function
+        CASE operator.
+          WHEN `eq`.
+            meets = |{ meets }if { x } != 0 \{ return false \}; |.
+          WHEN `ne`.
+            IF position > 1.
+              tests = tests && ` && `.
+            ENDIF.
+            tests = |{ tests }{ x } == 0|.
+            IF position = count.
+              meets = |{ meets }if { tests } \{ return false \}; |.
+            ENDIF.
+          WHEN OTHERS.
+            tests = |{ tests }if r := { x }; r != 0 \{ return r \}; |.
+            IF position = count.
+              tests = |func() int \{ { tests }return 0 \}()|.
+              IF count = 1.
+                tests = x.
+              ENDIF.
+              CASE operator.
+                WHEN `lt`.
+                  meets = |{ meets }if { tests } >= 0 \{ return false \}; |.
+                WHEN `le`.
+                  meets = |{ meets }if { tests } > 0 \{ return false \}; |.
+                WHEN `gt`.
+                  meets = |{ meets }if { tests } <= 0 \{ return false \}; |.
+                WHEN OTHERS.
+                  meets = |{ meets }if { tests } < 0 \{ return false \}; |.
+              ENDCASE.
+            ENDIF.
+        ENDCASE.
+      ENDLOOP.
+    ENDWHILE.
+
+    src = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    IF find( val = statement-options sub = ` except` ) >= 0.
+      except = `true`.
+    ENDIF.
+    name = go_name( keyed ).
+    type = go_type( keyed ).
+    parameters = |{ name } *{ type }|.
+    IF with_table = abap_true.
+      by = operand_at( EXPORTING ir = ir id = statement-index CHANGING state = state ).
+      by = |, { by }|.
+      name = go_name( other ).
+      type = go_type( other ).
+      parameters = |{ parameters }, { name } *{ type }|.
+    ENDIF.
+    name = go_name( selected ).
+    IF find( val = statement-options sub = ` hashed` ) >= 0.
+      IF with_table = abap_false.
+        a = go_name( other ).
+        line = |{ name } := abap.FilterHashed({ src }, { except }, &{ a })|.
+      ELSE.
+        type = go_type( keyed ).
+        initial = go_initial( keyed ).
+        a = `FilterHashedBy`.
+        IF find( val = statement-options sub = ` by` ) >= 0.
+          a = `FilterByHashed`.
+        ENDIF.
+        line = |{ name } := abap.{ a }({ src }{ by }, { except }, func() { type } \{ return { initial } \}, |
+            && |func({ parameters }) \{ { fill }\})|.
+      ENDIF.
+      APPEND line TO lines.
+      RETURN.
+    ENDIF.
+    IF part IS INITIAL.
+      part = `nil`.
+    ELSE.
+      part = |func({ parameters }) int \{ { part }return { found } \}|.
+    ENDIF.
+    IF meets IS INITIAL.
+      meets = `nil`.
+    ELSE.
+      meets = |func({ parameters }) bool \{ { meets }return true \}|.
+    ENDIF.
+    a = `FilterSorted`.
+    IF find( val = statement-options sub = ` by` ) >= 0.
+      a = `FilterBySorted`.
+    ELSEIF with_table = abap_true.
+      a = `FilterSortedBy`.
+    ENDIF.
+    line = |{ name } := abap.{ a }({ src }{ by }, { except }, { part }, { meets })|.
+    APPEND line TO lines.
+  ENDMETHOD.
+
+  METHOD filter_parts.
+    DATA component TYPE zabap2g_ir=>ty_source.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+
+    READ TABLE ir-sources INTO component INDEX source.
+    base = go_name( component ).
+    IF component-type = `structure`.
+      leaves = zabap2g_ir=>leaves( ir = ir structure = component-structure ).
+      RETURN.
+    ENDIF.
+    IF source = row AND pointer = abap_true.
+      base = |(*{ base })|.
+    ENDIF.
+    leaf-type = component-type.
+    leaf-length = component-length.
+    leaf-decimals = component-decimals.
+    APPEND leaf TO leaves.
   ENDMETHOD.
 
   METHOD corresponding_mode.
