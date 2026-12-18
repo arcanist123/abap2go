@@ -338,7 +338,7 @@ func (r *cellRun) statement(stmt string) {
 		_, s := r.text(m[1])
 		_, sep := r.text(m[2])
 		_, tab := r.table(m[3])
-		r.subrc = SplitIntoTable(s, sep, tab)
+		r.subrc = must(SplitIntoTable(s, sep, false, false, tab))
 		return
 	}
 	if m := moveStatement.FindStringSubmatch(stmt); m != nil {

@@ -1,0 +1,407 @@
+# The table forms of the string statements and functions: CONCATENATE LINES OF, SPLIT ... INTO TABLE and
+# concat_lines_of( ) with rows of every character-like kind, flat character-like structures and, in byte mode, x and
+# xstring; on every table kind, with every addition, and with the table, a row or the target among the operands, see
+# docs/spec/functions.md, "The table forms". Columns: the code; the type of t, its value; the type of w, its value; the
+# expected result. Types, values and the result in the notation of value_constructor.tsv. The code also has a variable x
+# of type i, initial, and declares its own variables; a result u and a table d are shown. It runs with sy-subrc and
+# sy-tabix set to 99.
+#type ch1 c1
+#type ch2 c2
+#type ch3 c3
+#type ch4 c4
+#type ch5 c5
+#type ch20 c20
+#type nm3 n3
+#type nm4 n4
+#type hx1 x1
+#type hx2 x2
+#type hx3 x3
+#type fs {a:c2 b:c2}
+#type fn {a:c1 n:n2 d:d t:t}
+#type fe {a:c2 g:{b:c1 c:c1}}
+#type fst {a:c2 s:string}
+#type fi {a:c2 i:i}
+#type fx {a:x1 b:x1}
+#type tc <std empty ch5>
+#type tcd <std default ch5>
+#type tc2 <std empty ch2>
+#type tc20 <std empty ch20>
+#type ts <std empty string>
+#type tn <std empty nm3>
+#type td <std empty d>
+#type tt <std empty t>
+#type tx <std empty hx2>
+#type txs <std empty xstring>
+#type tf <std empty fs>
+#type tfn <std empty fn>
+#type tfe <std empty fe>
+#type tfst <std empty fst>
+#type tfi <std empty fi>
+#type tfx <std empty fx>
+#type ti <std empty i>
+#type tff <std empty tc>
+#type so <sorted nonunique:table_line ch5>
+#type su <sorted unique:table_line string>
+#type sof <sorted nonunique:b fs>
+#type hc <hashed unique:table_line ch5>
+#type sk <std empty ch5 s=nonunique:table_line>
+#type sh <std empty ch5 h=hashed:table_line>
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab,, c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab         c d ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ',' RESPECTING BLANKS.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab   ,     , c d ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[abx  x   c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w RESPECTING BLANKS.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab   x       x   c d ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u IN CHARACTER MODE.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY space.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab   c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ` `.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab   c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ``.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY 'x  '.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[abx  x   c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ',' RESPECTING BLANKS.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w RESPECTING BLANKS.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tc	<[ab   ]>	ch3	[x  ]	t=<[ab   ]> w=[x  ] u=[ab] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	tc	<[ab   ]>	ch3	[x  ]	t=<[ab   ]> w=[x  ] u=[ab] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tc	<[ab   ]>	ch3	[x  ]	t=<[ab   ]> w=[x  ] u=[ab   ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ',' RESPECTING BLANKS.	tc	<[ab   ]>	ch3	[x  ]	t=<[ab   ]> w=[x  ] u=[ab   ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[ab   ]>	ch3	[x  ]	t=<[ab   ]> w=[x  ] u=[ab] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w RESPECTING BLANKS.	tc	<[ab   ]>	ch3	[x  ]	t=<[ab   ]> w=[x  ] u=[ab   ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tc	<[     ] [     ]>	ch3	[x  ]	t=<[     ] [     ]> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	tc	<[     ] [     ]>	ch3	[x  ]	t=<[     ] [     ]> w=[x  ] u=[,] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tc	<[     ] [     ]>	ch3	[x  ]	t=<[     ] [     ]> w=[x  ] u=[          ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ',' RESPECTING BLANKS.	tc	<[     ] [     ]>	ch3	[x  ]	t=<[     ] [     ]> w=[x  ] u=[     ,     ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[     ] [     ]>	ch3	[x  ]	t=<[     ] [     ]> w=[x  ] u=[x  ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w RESPECTING BLANKS.	tc	<[     ] [     ]>	ch3	[x  ]	t=<[     ] [     ]> w=[x  ] u=[     x       ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[ab   ] [     ] [ c d ]>	string	[; ]	t=<[ab   ] [     ] [ c d ]> w=[; ] u=[ab; ;  c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[ab   ] [     ] [ c d ]>	string	[]	t=<[ab   ] [     ] [ c d ]> w=[] u=[ab c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[ab   ] [     ] [ c d ]>	ch1	[ ]	t=<[ab   ] [     ] [ c d ]> w=[ ] u=[ab   c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[ab   ] [     ] [ c d ]>	nm3	[007]	t=<[ab   ] [     ] [ c d ]> w=[007] u=[ab007007 c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[ab   ] [     ] [ c d ]>	d	[20240229]	t=<[ab   ] [     ] [ c d ]> w=[20240229] u=[ab2024022920240229 c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[ab   ] [     ] [ c d ]>	hx1	[FF]	SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[ab   ] [     ] [ c d ]>	fs	{[- ] [+ ]}	t=<[ab   ] [     ] [ c d ]> w={[- ] [+ ]} u=[ab- + - +  c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tcd	<[ab   ] [     ] [ c d ]>			t=<[ab   ] [     ] [ c d ]> u=[ab c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tc2	<[ab] [cd] [e ]>			t=<[ab] [cd] [e ]> u=[abcde] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tc20	<[a                   ] [b                   ]>			t=<[a                   ] [b                   ]> u=[a                   b                   ] sy-subrc=0 sy-tabix=99
+DATA u TYPE ch4. u = 'zzzz'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c] sy-subrc=4 sy-tabix=99
+DATA u TYPE ch4. u = 'zzzz'. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[1    ] [2    ]>	ch3	[x  ]	t=<[1    ] [2    ]> w=[x  ] u=[1x  ] sy-subrc=4 sy-tabix=99
+DATA u TYPE ch4. u = 'zzzz'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[    ] sy-subrc=0 sy-tabix=99
+DATA u TYPE ch20. u = 'zzzzzzzzzzzzzzzzzzzz'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c d              ] sy-subrc=0 sy-tabix=99
+DATA u TYPE ch20. u = 'zzzzzzzzzzzzzzzzzzzz'. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[1    ] [2    ]>	ch3	[x  ]	t=<[1    ] [2    ]> w=[x  ] u=[1x  2               ] sy-subrc=0 sy-tabix=99
+DATA u TYPE ch20. u = 'zzzzzzzzzzzzzzzzzzzz'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[                    ] sy-subrc=0 sy-tabix=99
+DATA u TYPE nm4. u = '9999'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c] sy-subrc=4 sy-tabix=99
+DATA u TYPE nm4. u = '9999'. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[1    ] [2    ]>	ch3	[x  ]	t=<[1    ] [2    ]> w=[x  ] u=[1x  ] sy-subrc=4 sy-tabix=99
+DATA u TYPE nm4. u = '9999'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[    ] sy-subrc=0 sy-tabix=99
+DATA u TYPE ch1. u = 'z'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[a] sy-subrc=4 sy-tabix=99
+DATA u TYPE ch1. u = 'z'. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[1    ] [2    ]>	ch3	[x  ]	t=<[1    ] [2    ]> w=[x  ] u=[1] sy-subrc=4 sy-tabix=99
+DATA u TYPE ch1. u = 'z'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[ ] sy-subrc=0 sy-tabix=99
+DATA u TYPE d. u = '19991231'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c d  ] sy-subrc=0 sy-tabix=99
+DATA u TYPE d. u = '19991231'. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[1    ] [2    ]>	ch3	[x  ]	t=<[1    ] [2    ]> w=[x  ] u=[1x  2   ] sy-subrc=0 sy-tabix=99
+DATA u TYPE d. u = '19991231'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[        ] sy-subrc=0 sy-tabix=99
+DATA u TYPE t. u = '235959'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE t. u = '235959'. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[1    ] [2    ]>	ch3	[x  ]	t=<[1    ] [2    ]> w=[x  ] u=[1x  2 ] sy-subrc=0 sy-tabix=99
+DATA u TYPE t. u = '235959'. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[      ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. u = `zz`. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c d] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. u = `zz`. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tc	<[1    ] [2    ]>	ch3	[x  ]	t=<[1    ] [2    ]> w=[x  ] u=[1x  2] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. u = `zz`. sy-subrc = 7. CONCATENATE LINES OF t INTO u.	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+CONCATENATE LINES OF t INTO DATA(u).	tc	<[ab   ] [     ] [ c d ]>			t=<[ab   ] [     ] [ c d ]> u=[ab c d] sy-subrc=0 sy-tabix=99
+CONCATENATE LINES OF t INTO DATA(u) RESPECTING BLANKS.	tc	<[ab   ] [     ] [ c d ]>			t=<[ab   ] [     ] [ c d ]> u=[ab         c d ] sy-subrc=0 sy-tabix=99
+CONCATENATE LINES OF t INTO FINAL(u) SEPARATED BY w.	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[abx  x   c d] sy-subrc=0 sy-tabix=99
+CONCATENATE LINES OF t INTO w.	tc	<[ab   ] [cd   ]>	ch3	[zzz]	t=<[ab   ] [cd   ]> w=[abc] sy-subrc=4 sy-tabix=99
+CONCATENATE LINES OF t INTO w SEPARATED BY w.	tc	<[ab   ] [cd   ]>	string	[-]	t=<[ab   ] [cd   ]> w=[ab-cd] sy-subrc=0 sy-tabix=99
+CONCATENATE LINES OF t INTO w SEPARATED BY w.	tc	<[ab   ] [cd   ]>	ch3	[-  ]	t=<[ab   ] [cd   ]> w=[ab-] sy-subrc=4 sy-tabix=99
+CONCATENATE LINES OF t INTO w-a SEPARATED BY w-b.	tc	<[ab   ] [cd   ]>	fs	{[zz] [- ]}	t=<[ab   ] [cd   ]> w={[ab] [- ]} sy-subrc=4 sy-tabix=99
+CONCATENATE LINES OF t INTO w.	tc	<[ab   ] [cd   ]>	fs	{[zz] [- ]}	t=<[ab   ] [cd   ]> w={[ab] [cd]} sy-subrc=0 sy-tabix=99
+CONCATENATE LINES OF t INTO w.	tc	<[ab   ] [cd   ]>	i	5	SYNTAX
+CONCATENATE LINES OF t INTO w.	tc	<[ab   ] [cd   ]>	hx2	[FFFF]	SYNTAX
+CONCATENATE LINES OF t INTO w+1(3).	tc	<[ab   ] [cd   ]>	ch5	[zzzzz]	t=<[ab   ] [cd   ]> w=[zabcz] sy-subrc=4 sy-tabix=99
+CONCATENATE LINES OF t INTO w(x).	tc	<[ab   ] [cd   ]>	ch5	[zzzzz]	EXC:CX_SY_RANGE_OUT_OF_BOUNDS,t=<[ab   ] [cd   ]> w=[zzzzz] x=0
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w+1(2).	tc	<[ab   ] [cd   ]>	ch5	[x-= y]	t=<[ab   ] [cd   ]> w=[x-= y] u=[ab-=cd] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	ts	<[ab] [] [ c ]>	ch3	[x  ]	t=<[ab] [] [ c ]> w=[x  ] u=[ab c ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	ts	<[ab] [] [ c ]>	ch3	[x  ]	t=<[ab] [] [ c ]> w=[x  ] u=[ab,, c ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	ts	<[ab] [] [ c ]>	ch3	[x  ]	t=<[ab] [] [ c ]> w=[x  ] u=[ab c ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ',' RESPECTING BLANKS.	ts	<[ab] [] [ c ]>	ch3	[x  ]	t=<[ab] [] [ c ]> w=[x  ] u=[ab,, c ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	ts	<[ab] [] [ c ]>	ch3	[x  ]	t=<[ab] [] [ c ]> w=[x  ] u=[abx  x   c ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w RESPECTING BLANKS.	ts	<[ab] [] [ c ]>	ch3	[x  ]	t=<[ab] [] [ c ]> w=[x  ] u=[abx  x   c ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	ts	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	ts	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=0 sy-tabix=99
+DATA u TYPE ch4. CONCATENATE LINES OF t INTO u.	ts	<[ab] [] [ c ]>			t=<[ab] [] [ c ]> u=[ab c] sy-subrc=4 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tn	<[001] [023] [000]>	ch3	[x  ]	t=<[001] [023] [000]> w=[x  ] u=[001023000] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	tn	<[001] [023] [000]>	ch3	[x  ]	t=<[001] [023] [000]> w=[x  ] u=[001,023,000] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tn	<[001] [023] [000]>	ch3	[x  ]	t=<[001] [023] [000]> w=[x  ] u=[001023000] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tn	<[001] [023] [000]>	ch3	[x  ]	t=<[001] [023] [000]> w=[x  ] u=[001x  023x  000] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	td	<[20240101] [00000000] [        ]>	ch3	[x  ]	t=<[20240101] [00000000] [        ]> w=[x  ] u=[2024010100000000] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	td	<[20240101] [00000000] [        ]>	ch3	[x  ]	t=<[20240101] [00000000] [        ]> w=[x  ] u=[2024010100000000        ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	td	<[20240101] [00000000] [        ]>	ch3	[x  ]	t=<[20240101] [00000000] [        ]> w=[x  ] u=[20240101x  00000000x  ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tt	<[120000] [      ]>	ch3	[x  ]	t=<[120000] [      ]> w=[x  ] u=[120000] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tt	<[120000] [      ]>	ch3	[x  ]	t=<[120000] [      ]> w=[x  ] u=[120000      ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tt	<[120000] [      ]>	ch3	[x  ]	t=<[120000] [      ]> w=[x  ] u=[120000x  ] sy-subrc=0 sy-tabix=99
+DATA u TYPE nm4. CONCATENATE LINES OF t INTO u.	tn	<[001] [023]>			t=<[001] [023]> u=[0010] sy-subrc=4 sy-tabix=99
+DATA u TYPE d. CONCATENATE LINES OF t INTO u.	tn	<[001] [023] [456]>			t=<[001] [023] [456]> u=[00102345] sy-subrc=4 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>	ch3	[x  ]	t=<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}> w=[x  ] u=[a bc de] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>	ch3	[x  ]	t=<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}> w=[x  ] u=[a b,c,, de] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>	ch3	[x  ]	t=<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}> w=[x  ] u=[a b c        de ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ',' RESPECTING BLANKS.	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>	ch3	[x  ]	t=<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}> w=[x  ] u=[a b ,c   ,    , de ] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>	ch3	[x  ]	t=<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}> w=[x  ] u=[a bx  cx  x   de] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w RESPECTING BLANKS.	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>	ch3	[x  ]	t=<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}> w=[x  ] u=[a b x  c   x      x   de ] sy-subrc=0 sy-tabix=99
+DATA u TYPE ch5. CONCATENATE LINES OF t INTO u.	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>			t=<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}> u=[a bc ] sy-subrc=4 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tfn	<{[a] [12] [20240101] [120000]} {[ ] [00] [00000000] [000000]}>	ch3	[x  ]	t=<{[a] [12] [20240101] [120000]} {[ ] [00] [00000000] [000000]}> w=[x  ] u=[a1220240101120000 0000000000000000] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tfn	<{[a] [12] [20240101] [120000]} {[ ] [00] [00000000] [000000]}>	ch3	[x  ]	t=<{[a] [12] [20240101] [120000]} {[ ] [00] [00000000] [000000]}> w=[x  ] u=[a1220240101120000 0000000000000000] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w.	tfn	<{[a] [12] [20240101] [120000]} {[ ] [00] [00000000] [000000]}>	ch3	[x  ]	t=<{[a] [12] [20240101] [120000]} {[ ] [00] [00000000] [000000]}> w=[x  ] u=[a1220240101120000x   0000000000000000] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tfe	<{[a ] {[b] [ ]}} {[  ] {[ ] [c]}}>	ch3	[x  ]	t=<{[a ] {[b] [ ]}} {[  ] {[ ] [c]}}> w=[x  ] u=[a b   c] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u RESPECTING BLANKS.	tfe	<{[a ] {[b] [ ]}} {[  ] {[ ] [c]}}>	ch3	[x  ]	t=<{[a ] {[b] [ ]}} {[  ] {[ ] [c]}}> w=[x  ] u=[a b    c] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tfst	<>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tfi	<>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tff	<>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	ti	<1 2>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tx	<[4142]>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	txs	<[41]>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	tfx	<>			SYNTAX
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE.	tx	<[4142] [0000] [2000]>	hx1	[FF]	t=<4142 0000 2000> w=FF u=414200002000 sy-subrc=0 sy-tabix=99
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	tx	<[4142] [0000] [2000]>	hx1	[FF]	t=<4142 0000 2000> w=FF u=4142FF0000FF2000 sy-subrc=0 sy-tabix=99
+DATA u TYPE hx3. u = 'EEEEEE'. CONCATENATE LINES OF t INTO u IN BYTE MODE.	tx	<[4142] [0000] [2000]>	hx1	[FF]	t=<4142 0000 2000> w=FF u=414200 sy-subrc=4 sy-tabix=99
+DATA u TYPE hx3. u = 'EEEEEE'. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	tx	<[4142] [0000] [2000]>	hx1	[FF]	t=<4142 0000 2000> w=FF u=4142FF sy-subrc=4 sy-tabix=99
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE RESPECTING BLANKS.	tx	<[4142] [0000] [2000]>	hx1	[FF]	SYNTAX
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE.	tx	<>	hx1	[FF]	t=<> w=FF u= sy-subrc=0 sy-tabix=99
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	tx	<>	hx1	[FF]	t=<> w=FF u= sy-subrc=0 sy-tabix=99
+DATA u TYPE hx3. u = 'EEEEEE'. CONCATENATE LINES OF t INTO u IN BYTE MODE.	tx	<>	hx1	[FF]	t=<> w=FF u=000000 sy-subrc=0 sy-tabix=99
+DATA u TYPE hx3. u = 'EEEEEE'. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	tx	<>	hx1	[FF]	t=<> w=FF u=000000 sy-subrc=0 sy-tabix=99
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE.	tx	<[4142]>	hx1	[FF]	t=<4142> w=FF u=4142 sy-subrc=0 sy-tabix=99
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	tx	<[4142]>	hx1	[FF]	t=<4142> w=FF u=4142 sy-subrc=0 sy-tabix=99
+DATA u TYPE hx3. u = 'EEEEEE'. CONCATENATE LINES OF t INTO u IN BYTE MODE.	tx	<[4142]>	hx1	[FF]	t=<4142> w=FF u=414200 sy-subrc=0 sy-tabix=99
+DATA u TYPE hx3. u = 'EEEEEE'. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	tx	<[4142]>	hx1	[FF]	t=<4142> w=FF u=414200 sy-subrc=0 sy-tabix=99
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE.	txs	<[41] [00] [2020]>	xstring	[FF00]	t=<41 00 2020> w=FF00 u=41002020 sy-subrc=0 sy-tabix=99
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	txs	<[41] [00] [2020]>	xstring	[FF00]	t=<41 00 2020> w=FF00 u=41FF0000FF002020 sy-subrc=0 sy-tabix=99
+DATA u TYPE hx3. u = 'EEEEEE'. CONCATENATE LINES OF t INTO u IN BYTE MODE.	txs	<[41] [00] [2020]>	xstring	[FF00]	t=<41 00 2020> w=FF00 u=410020 sy-subrc=4 sy-tabix=99
+DATA u TYPE hx3. u = 'EEEEEE'. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	txs	<[41] [00] [2020]>	xstring	[FF00]	t=<41 00 2020> w=FF00 u=41FF00 sy-subrc=4 sy-tabix=99
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	tx	<[4142] [4344]>	xstring	[]	t=<4142 4344> w= u=41424344 sy-subrc=0 sy-tabix=99
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE SEPARATED BY w.	tx	<[4142] [4344]>	ch1	[,]	SYNTAX
+CONCATENATE LINES OF t INTO DATA(u) IN BYTE MODE.	tx	<[4142] [0000]>			t=<4142 0000> u=41420000 sy-subrc=0 sy-tabix=99
+CONCATENATE LINES OF t INTO w IN BYTE MODE.	tx	<[4142]>	string	[zz]	SYNTAX
+CONCATENATE LINES OF t INTO w IN BYTE MODE.	tc	<[ab   ]>	xstring	[FF]	SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u IN BYTE MODE.	tc	<[ab   ]>			SYNTAX
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE.	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>			SYNTAX
+DATA u TYPE xstring. CONCATENATE LINES OF t INTO u IN BYTE MODE.	tfx	<{[01] [02]}>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	so	<[a    ] [b    ] [c    ]>	ch3	[x  ]	t=<[a    ] [b    ] [c    ]> w=[x  ] u=[abc] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	so	<[a    ] [b    ] [c    ]>	ch3	[x  ]	t=<[a    ] [b    ] [c    ]> w=[x  ] u=[a,b,c] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	su	<[a] [b]>	ch3	[x  ]	t=<[a] [b]> w=[x  ] u=[a,b] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	sof	<{[b ] [1 ]} {[a ] [2 ]}>	ch3	[x  ]	t=<{[b ] [1 ]} {[a ] [2 ]}> w=[x  ] u=[b 1,a 2] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u.	hc	<[b    ] [a    ]>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	sk	<[b    ] [a    ]>	ch3	[x  ]	t=<[b    ] [a    ]> s=<[a    ] [b    ]> w=[x  ] u=[b,a] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY ','.	sh	<[b    ] [a    ]>	ch3	[x  ]	t=<[b    ] [a    ]> h=<[b    ] [a    ]> w=[x  ] u=[b,a] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF VALUE tc( ( 'a' ) ( 'b' ) ) INTO u.	tc	<>			t=<> u=[ab] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF VALUE #( ( 'a' ) ( 'b' ) ) INTO u.	tc	<>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t[] INTO u.	tc	<[a    ] [b    ]>			t=<[a    ] [b    ]> u=[ab] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. FIELD-SYMBOLS <f> TYPE tc. ASSIGN t TO <f>. CONCATENATE LINES OF <f> INTO u SEPARATED BY w.	tc	<[a    ] [b    ]>	ch3	[x  ]	t=<[a    ] [b    ]> w=[x  ] u=[ax  b] <f>=<[a    ] [b    ]> sy-subrc=0 sy-tabix=99
+DATA u TYPE string. DATA d TYPE REF TO tc. d = REF #( t ). CONCATENATE LINES OF d->* INTO u SEPARATED BY w.	tc	<[a    ] [b    ]>	ch3	[x  ]	t=<[a    ] [b    ]> w=[x  ] u=[ax  b] d=-><[a    ] [b    ]> sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w. CONCATENATE LINES OF t INTO u SEPARATED BY u.	ts	<[a] [b]>	ch3	[x  ]	t=<[a] [b]> w=[x  ] u=[aax  bb] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. CONCATENATE 'x' LINES OF t INTO u.	tc	<[a    ]>			SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY w && w.	tc	<[a    ] [b    ]>	ch3	[x  ]	SYNTAX
+DATA u TYPE string. CONCATENATE LINES OF t INTO u SEPARATED BY |{ w }|.	tc	<[a    ] [b    ]>	ch3	[x  ]	SYNTAX
+DATA u TYPE string. u = concat_lines_of( t ).	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab c d] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = w ).	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[abxx c d] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = ',' ).	tc	<[ab   ] [     ] [ c d ]>	ch3	[x  ]	t=<[ab   ] [     ] [ c d ]> w=[x  ] u=[ab,, c d] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( t ).	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = w ).	tc	<>	ch3	[x  ]	t=<> w=[x  ] u=[] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = w ).	tc	<[ab   ] [     ] [ c d ]>	string	[x ]	t=<[ab   ] [     ] [ c d ]> w=[x ] u=[abx x  c d] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = w ).	tc	<[ab   ] [     ] [ c d ]>	ch1	[ ]	t=<[ab   ] [     ] [ c d ]> w=[ ] u=[ab c d] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = w ).	ts	<[ab] [] [ c ]>	ch3	[x  ]	t=<[ab] [] [ c ]> w=[x  ] u=[abxx c ] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( t ).	tn	<[001] [023]>	ch3	[x  ]	t=<[001] [023]> w=[x  ] u=[001023] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = w ).	tn	<[001] [023]>	ch3	[x  ]	t=<[001] [023]> w=[x  ] u=[001x023] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( t ).	td	<[20240101] [        ]>	ch3	[x  ]	t=<[20240101] [        ]> w=[x  ] u=[20240101] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = w ).	td	<[20240101] [        ]>	ch3	[x  ]	t=<[20240101] [        ]> w=[x  ] u=[20240101x] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( t ).	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>	ch3	[x  ]	t=<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}> w=[x  ] u=[a bc de] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = w ).	tf	<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}>	ch3	[x  ]	t=<{[a ] [b ]} {[c ] [  ]} {[  ] [  ]} {[ d] [e ]}> w=[x  ] u=[a bxcxx de] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( t ).	tfn	<{[a] [12] [20240101] [120000]}>			t=<{[a] [12] [20240101] [120000]}> u=[a1220240101120000] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( t ).	tfi	<>			SYNTAX
+DATA u TYPE string. u = concat_lines_of( t ).	ti	<1>			SYNTAX
+DATA u TYPE string. u = concat_lines_of( t ).	tx	<[4142]>			SYNTAX
+DATA u TYPE string. u = concat_lines_of( t ).	txs	<[41]>			SYNTAX
+DATA u TYPE string. u = concat_lines_of( t ).	so	<[a    ] [b    ]>			t=<[a    ] [b    ]> u=[ab] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( t ).	hc	<[b    ] [a    ]>			SYNTAX
+DATA u TYPE string. u = concat_lines_of( table = t sep = w ).	sk	<[b    ] [a    ]>	ch3	[x  ]	t=<[b    ] [a    ]> s=<[a    ] [b    ]> w=[x  ] u=[bxa] sy-subrc=99 sy-tabix=99
+DATA u TYPE ch3. u = concat_lines_of( t ).	tc	<[ab   ] [     ] [ c d ]>			t=<[ab   ] [     ] [ c d ]> u=[ab ] sy-subrc=99 sy-tabix=99
+w = concat_lines_of( table = t sep = w ).	tc	<[a    ] [b    ]>	ch3	[-  ]	t=<[a    ] [b    ]> w=[a-b] sy-subrc=99 sy-tabix=99
+w = concat_lines_of( table = t sep = w ).	tc	<[a    ] [b    ]>	string	[- ]	t=<[a    ] [b    ]> w=[a- b] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( table = t sep = w+1(2) ).	tc	<[a    ] [b    ]>	ch5	[x-= y]	t=<[a    ] [b    ]> w=[x-= y] u=[a-=b] sy-subrc=99 sy-tabix=99
+DATA u TYPE string. u = concat_lines_of( VALUE tc( ( 'a' ) ( 'b' ) ) ).	tc	<>			t=<> u=[ab] sy-subrc=99 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	ch20	[ab,cdefgh,,         ]	t=<[ab   ] [cdefg] [     ]> w=[ab,cdefgh,,         ] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	ch20	[ab, ,c ,            ]	t=<[ab   ] [     ] [c    ]> w=[ab, ,c ,            ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	ch20	[,a                  ]	t=<[     ] [a    ]> w=[,a                  ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	ch20	[                    ]	t=<> w=[                    ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	ch20	[abc                 ]	t=<[abc  ]> w=[abc                 ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	ch20	[a,b,c,d,e,f         ]	t=<[a    ] [b    ] [c    ] [d    ] [e    ] [f    ]> w=[a,b,c,d,e,f         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	string	[ab,cdefgh,,]	t=<[ab   ] [cdefg] [     ]> w=[ab,cdefgh,,] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	string	[ab, ,c , ]	t=<[ab   ] [     ] [c    ] [     ]> w=[ab, ,c , ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	string	[,]	t=<[     ]> w=[,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	string	[]	t=<> w=[] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	string	[   ]	t=<[     ]> w=[   ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc	<[zz   ]>	string	[ ,]	t=<[     ]> w=[ ,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	ch20	[ab,cdefgh,,         ]	t=<[ab] [cd] [  ]> w=[ab,cdefgh,,         ] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	ch20	[ab, ,c ,            ]	t=<[ab] [  ] [c ]> w=[ab, ,c ,            ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	ch20	[,a                  ]	t=<[  ] [a ]> w=[,a                  ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	ch20	[                    ]	t=<> w=[                    ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	ch20	[abc                 ]	t=<[ab]> w=[abc                 ] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	ch20	[a,b,c,d,e,f         ]	t=<[a ] [b ] [c ] [d ] [e ] [f ]> w=[a,b,c,d,e,f         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	string	[ab,cdefgh,,]	t=<[ab] [cd] [  ]> w=[ab,cdefgh,,] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	string	[ab, ,c , ]	t=<[ab] [  ] [c ] [  ]> w=[ab, ,c , ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	string	[,]	t=<[  ]> w=[,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	string	[]	t=<> w=[] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	string	[   ]	t=<[  ]> w=[   ] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc2	<[zz]>	string	[ ,]	t=<[  ]> w=[ ,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	ch20	[ab,cdefgh,,         ]	t=<[ab] [cdefgh] []> w=[ab,cdefgh,,         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	ch20	[ab, ,c ,            ]	t=<[ab] [] [c]> w=[ab, ,c ,            ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	ch20	[,a                  ]	t=<[] [a]> w=[,a                  ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	ch20	[                    ]	t=<> w=[                    ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	ch20	[abc                 ]	t=<[abc]> w=[abc                 ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	ch20	[a,b,c,d,e,f         ]	t=<[a] [b] [c] [d] [e] [f]> w=[a,b,c,d,e,f         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	string	[ab,cdefgh,,]	t=<[ab] [cdefgh] []> w=[ab,cdefgh,,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	string	[ab, ,c , ]	t=<[ab] [ ] [c ] [ ]> w=[ab, ,c , ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	string	[,]	t=<[]> w=[,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	string	[]	t=<> w=[] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	string	[   ]	t=<[   ]> w=[   ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<[zz]>	string	[ ,]	t=<[ ]> w=[ ,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	ch20	[ab,cdefgh,,         ]	t=<[ab ] [cde] [   ]> w=[ab,cdefgh,,         ] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	ch20	[ab, ,c ,            ]	t=<[ab ] [   ] [c  ]> w=[ab, ,c ,            ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	ch20	[,a                  ]	t=<[   ] [a  ]> w=[,a                  ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	ch20	[                    ]	t=<> w=[                    ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	ch20	[abc                 ]	t=<[abc]> w=[abc                 ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	ch20	[a,b,c,d,e,f         ]	t=<[a  ] [b  ] [c  ] [d  ] [e  ] [f  ]> w=[a,b,c,d,e,f         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	string	[ab,cdefgh,,]	t=<[ab ] [cde] [   ]> w=[ab,cdefgh,,] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	string	[ab, ,c , ]	t=<[ab ] [   ] [c  ] [   ]> w=[ab, ,c , ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	string	[,]	t=<[   ]> w=[,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	string	[]	t=<> w=[] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	string	[   ]	t=<[   ]> w=[   ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tn	<[999]>	string	[ ,]	t=<[   ]> w=[ ,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	ch20	[ab,cdefgh,,         ]	t=<[ab      ] [cdefgh  ] [        ]> w=[ab,cdefgh,,         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	ch20	[ab, ,c ,            ]	t=<[ab      ] [        ] [c       ]> w=[ab, ,c ,            ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	ch20	[,a                  ]	t=<[        ] [a       ]> w=[,a                  ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	ch20	[                    ]	t=<> w=[                    ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	ch20	[abc                 ]	t=<[abc     ]> w=[abc                 ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	ch20	[a,b,c,d,e,f         ]	t=<[a       ] [b       ] [c       ] [d       ] [e       ] [f       ]> w=[a,b,c,d,e,f         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	string	[ab,cdefgh,,]	t=<[ab      ] [cdefgh  ] [        ]> w=[ab,cdefgh,,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	string	[ab, ,c , ]	t=<[ab      ] [        ] [c       ] [        ]> w=[ab, ,c , ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	string	[,]	t=<[        ]> w=[,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	string	[]	t=<> w=[] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	string	[   ]	t=<[        ]> w=[   ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	td	<[19991231]>	string	[ ,]	t=<[        ]> w=[ ,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	ch20	[ab,cdefgh,,         ]	t=<[ab    ] [cdefgh] [      ]> w=[ab,cdefgh,,         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	ch20	[ab, ,c ,            ]	t=<[ab    ] [      ] [c     ]> w=[ab, ,c ,            ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	ch20	[,a                  ]	t=<[      ] [a     ]> w=[,a                  ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	ch20	[                    ]	t=<> w=[                    ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	ch20	[abc                 ]	t=<[abc   ]> w=[abc                 ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	ch20	[a,b,c,d,e,f         ]	t=<[a     ] [b     ] [c     ] [d     ] [e     ] [f     ]> w=[a,b,c,d,e,f         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	string	[ab,cdefgh,,]	t=<[ab    ] [cdefgh] [      ]> w=[ab,cdefgh,,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	string	[ab, ,c , ]	t=<[ab    ] [      ] [c     ] [      ]> w=[ab, ,c , ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	string	[,]	t=<[      ]> w=[,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	string	[]	t=<> w=[] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	string	[   ]	t=<[      ]> w=[   ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tt	<[235959]>	string	[ ,]	t=<[      ]> w=[ ,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	ch20	[ab,cdefgh,,         ]	t=<{[ab] [  ]} {[cd] [ef]} {[  ] [  ]}> w=[ab,cdefgh,,         ] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	ch20	[ab, ,c ,            ]	t=<{[ab] [  ]} {[  ] [  ]} {[c ] [  ]}> w=[ab, ,c ,            ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	ch20	[,a                  ]	t=<{[  ] [  ]} {[a ] [  ]}> w=[,a                  ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	ch20	[                    ]	t=<> w=[                    ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	ch20	[abc                 ]	t=<{[ab] [c ]}> w=[abc                 ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	ch20	[a,b,c,d,e,f         ]	t=<{[a ] [  ]} {[b ] [  ]} {[c ] [  ]} {[d ] [  ]} {[e ] [  ]} {[f ] [  ]}> w=[a,b,c,d,e,f         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	string	[ab,cdefgh,,]	t=<{[ab] [  ]} {[cd] [ef]} {[  ] [  ]}> w=[ab,cdefgh,,] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	string	[ab, ,c , ]	t=<{[ab] [  ]} {[  ] [  ]} {[c ] [  ]} {[  ] [  ]}> w=[ab, ,c , ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	string	[,]	t=<{[  ] [  ]}> w=[,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	string	[]	t=<> w=[] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	string	[   ]	t=<{[  ] [  ]}> w=[   ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tf	<{[zz] [zz]}>	string	[ ,]	t=<{[  ] [  ]}> w=[ ,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	ch20	[ab,cdefgh,,         ]	t=<[ab   ] [cdefg] [     ]> w=[ab,cdefgh,,         ] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	ch20	[ab, ,c ,            ]	t=<[ab   ] [     ] [c    ]> w=[ab, ,c ,            ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	ch20	[,a                  ]	t=<[     ] [a    ]> w=[,a                  ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	ch20	[                    ]	t=<> w=[                    ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	ch20	[abc                 ]	t=<[abc  ]> w=[abc                 ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	ch20	[a,b,c,d,e,f         ]	t=<[a    ] [b    ] [c    ] [d    ] [e    ] [f    ]> w=[a,b,c,d,e,f         ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	string	[ab,cdefgh,,]	t=<[ab   ] [cdefg] [     ]> w=[ab,cdefgh,,] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	string	[ab, ,c , ]	t=<[ab   ] [     ] [c    ] [     ]> w=[ab, ,c , ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	string	[,]	t=<[     ]> w=[,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	string	[]	t=<> w=[] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	string	[   ]	t=<[     ]> w=[   ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tcd	<[zz   ]>	string	[ ,]	t=<[     ]> w=[ ,] sy-subrc=0 sy-tabix=99
+SPLIT w AT ' ' INTO TABLE t.	ts	<>	string	[a b  c ]	t=<[a] [b] [] [c]> w=[a b  c ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ' ' INTO TABLE t.	tc	<>	ch20	[a b  c              ]	t=<[a    ] [b    ] [     ] [c    ]> w=[a b  c              ] sy-subrc=0 sy-tabix=99
+SPLIT w AT space INTO TABLE t.	ts	<>	string	[a b  c ]	t=<[a] [b] [] [c]> w=[a b  c ] sy-subrc=0 sy-tabix=99
+SPLIT w AT space INTO TABLE t.	tc	<>	ch20	[a b  c              ]	t=<[a    ] [b    ] [     ] [c    ]> w=[a b  c              ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ` ` INTO TABLE t.	ts	<>	string	[a b  c ]	t=<[a] [b] [] [c]> w=[a b  c ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ` ` INTO TABLE t.	tc	<>	ch20	[a b  c              ]	t=<[a    ] [b    ] [     ] [c    ]> w=[a b  c              ] sy-subrc=0 sy-tabix=99
+SPLIT w AT '  ' INTO TABLE t.	ts	<>	string	[a  b c ]	t=<[a] [b c ]> w=[a  b c ] sy-subrc=0 sy-tabix=99
+SPLIT w AT '  ' INTO TABLE t.	tc	<>	ch20	[a  b c              ]	t=<[a    ] [b c  ]> w=[a  b c              ] sy-subrc=0 sy-tabix=99
+SPLIT w AT `` INTO TABLE t.	ts	<>	string	[a,b]	t=<[a,b]> w=[a,b] sy-subrc=0 sy-tabix=99
+SPLIT w AT `` INTO TABLE t.	tc	<>	ch20	[a,b                 ]	t=<[a,b  ]> w=[a,b                 ] sy-subrc=0 sy-tabix=99
+SPLIT w AT 'aa' INTO TABLE t.	ts	<>	string	[aaaaa]	t=<[] [] [a]> w=[aaaaa] sy-subrc=0 sy-tabix=99
+SPLIT w AT 'aa' INTO TABLE t.	tc	<>	ch20	[aaaaa               ]	t=<[     ] [     ] [a    ]> w=[aaaaa               ] sy-subrc=0 sy-tabix=99
+SPLIT w AT 'B' INTO TABLE t.	ts	<>	string	[abBA]	t=<[ab] [A]> w=[abBA] sy-subrc=0 sy-tabix=99
+SPLIT w AT 'B' INTO TABLE t.	tc	<>	ch20	[abBA                ]	t=<[ab   ] [A    ]> w=[abBA                ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ', ' INTO TABLE t.	ts	<>	string	[a, b,c, ]	t=<[a] [b,c]> w=[a, b,c, ] sy-subrc=0 sy-tabix=99
+SPLIT w AT ', ' INTO TABLE t.	tc	<>	ch20	[a, b,c,             ]	t=<[a    ] [b,c, ]> w=[a, b,c,             ] sy-subrc=0 sy-tabix=99
+SPLIT w AT w INTO TABLE t.	ts	<>	string	[a,b]	t=<[]> w=[a,b] sy-subrc=0 sy-tabix=99
+SPLIT w AT 'b' INTO TABLE t.	ts	<>	nm3	[012]	t=<[012]> w=[012] sy-subrc=0 sy-tabix=99
+SPLIT w AT '1' INTO TABLE t.	tn	<>	nm4	[0123]	t=<[0  ] [23 ]> w=[0123] sy-subrc=0 sy-tabix=99
+SPLIT w-a AT w-b INTO TABLE t.	ts	<>	fs	{[a,] [, ]}	t=<[a,]> w={[a,] [, ]} sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<>	fs	{[a,] [b ]}	t=<[a] [b]> w={[a,] [b ]} sy-subrc=0 sy-tabix=99
+SPLIT w+1(3) AT ',' INTO TABLE t.	ts	<>	ch5	[a,b,c]	t=<[] [b]> w=[a,b,c] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	ts	<>	i	5	SYNTAX
+SPLIT w && ',x' AT ',' INTO TABLE t.	ts	<>	ch3	[a  ]	t=<[a] [x]> w=[a  ] sy-subrc=0 sy-tabix=99
+SPLIT |{ w },x| AT ',' INTO TABLE t.	ts	<>	ch3	[a  ]	t=<[a] [x]> w=[a  ] x=0 sy-subrc=0 sy-tabix=99
+SPLIT to_upper( w ) AT ',' INTO TABLE t.	ts	<>	string	[a,b]	t=<[A] [B]> w=[a,b] sy-subrc=0 sy-tabix=99
+SPLIT 'a,b ,' AT ',' INTO TABLE t.	ts	<>			t=<[a] [b]> sy-subrc=0 sy-tabix=99
+SPLIT `a,b ,` AT ',' INTO TABLE t.	ts	<>			t=<[a] [b ]> sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tc20	<>	string	[ab ,c]	t=<[ab                  ] [c                   ]> w=[ab ,c] sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	tx	<[EEEE]>	xstring	[41FF4200FF]	t=<4100 4200> w=41FF4200FF sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	tx	<[EEEE]>	xstring	[FF]	t=<0000> w=FF sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	tx	<[EEEE]>	xstring	[]	t=<> w= sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	tx	<[EEEE]>	xstring	[414243FF41]	t=<4142 4100> w=414243FF41 sy-subrc=4 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	tx	<[EEEE]>	hx3	[41FF00]	t=<4100 0000> w=41FF00 sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	tx	<[EEEE]>	hx3	[000000]	t=<0000> w=000000 sy-subrc=4 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	txs	<[EE]>	xstring	[41FF4200FF]	t=<41 4200> w=41FF4200FF sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	txs	<[EE]>	xstring	[FF]	t=<> w=FF sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	txs	<[EE]>	xstring	[]	t=<> w= sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	txs	<[EE]>	xstring	[414243FF41]	t=<414243 41> w=414243FF41 sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	txs	<[EE]>	hx3	[41FF00]	t=<41 00> w=41FF00 sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	txs	<[EE]>	hx3	[000000]	t=<000000> w=000000 sy-subrc=0 sy-tabix=99
+DATA s TYPE xstring. SPLIT w AT s INTO TABLE t IN BYTE MODE.	txs	<>	xstring	[41FF]	t=<41FF> w=41FF sy-subrc=0 sy-tabix=99
+DATA s TYPE xstring. s = 'FF00'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	txs	<>	xstring	[41FF00FF42FF00]	t=<41 FF42> w=41FF00FF42FF00 sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t IN BYTE MODE.	txs	<>	xstring	[41]	SYNTAX
+DATA s TYPE hx1. SPLIT w AT s INTO TABLE t IN BYTE MODE.	ts	<>	xstring	[41]	SYNTAX
+DATA s TYPE hx1. SPLIT w AT s INTO TABLE t.	txs	<>	xstring	[41]	SYNTAX
+DATA s TYPE hx1. s = '42'. SPLIT w AT s INTO TABLE t IN BYTE MODE.	tfx	<>	xstring	[41424344]	SYNTAX
+SPLIT w AT ',' INTO TABLE t IN CHARACTER MODE.	ts	<>	string	[a,b]	t=<[a] [b]> w=[a,b] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	so	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	su	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	hc	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	sk	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	sh	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	ti	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	tfi	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	tfst	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	tfe	<>	string	[a,b]	t=<{[a ] {[ ] [ ]}} {[b ] {[ ] [ ]}}> w=[a,b] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tfn	<>	string	[a,b]	t=<{[a] [  ] [        ] [      ]} {[b] [  ] [        ] [      ]}> w=[a,b] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t.	tff	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	tx	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t.	sof	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE DATA(d).	tc	<>	string	[b,a,b, ]	t=<> w=[b,a,b, ] d=<[b] [a] [b] [ ]> sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE DATA(d). INSERT `a` INTO TABLE d.	tc	<>	string	[b,a]	t=<> w=[b,a] d=<[b] [a] [a]> sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE FINAL(d).	tc	<>	ch20	[b,a,b, ]	t=<> w=[b,a,b,              ] d=<[b] [a] [b]> sy-subrc=0 sy-tabix=99
+DATA s TYPE hx1. s = 'FF'. SPLIT w AT s INTO TABLE DATA(d) IN BYTE MODE.	tc	<>	xstring	[41FF42FF]	t=<> w=41FF42FF d=<41 42> sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE DATA(d). DATA u TYPE ch1. DESCRIBE TABLE d KIND u.	tc	<>	string	[a]	t=<> w=[a] d=<[a]> u=[T] sy-subrc=0 sy-tabix=99
+sy-subrc = 7. SPLIT w AT ',' INTO TABLE t.	tc	<[x    ] [y    ] [z    ]>	string	[]	t=<> w=[] sy-subrc=0 sy-tabix=99
+sy-subrc = 7. SPLIT w AT ',' INTO TABLE t.	tc	<[x    ] [y    ] [z    ]>	string	[abcdefg,h]	t=<[abcde] [h    ]> w=[abcdefg,h] sy-subrc=4 sy-tabix=99
+SPLIT w AT ',' INTO TABLE t. DATA u TYPE i. u = sy-subrc. SPLIT w AT ',' INTO TABLE t.	tc2	<>	string	[abc,d]	t=<[ab] [d ]> w=[abc,d] u=4 sy-subrc=4 sy-tabix=99
+SPLIT t[ 1 ] AT ',' INTO TABLE t.	ts	<[a,b,c]>			t=<[a] [b] [c]> sy-subrc=0 sy-tabix=99
+SPLIT w AT t[ 1 ] INTO TABLE t.	ts	<[,]>	string	[a,b]	t=<[a] [b]> w=[a,b] sy-subrc=0 sy-tabix=99
+READ TABLE t INTO w INDEX 1. SPLIT w AT ',' INTO TABLE t.	ts	<[a,b]>	string	[]	t=<[a] [b]> w=[a,b] sy-subrc=0 sy-tabix=1
+FIELD-SYMBOLS <f> TYPE tc. ASSIGN t TO <f>. SPLIT w AT ',' INTO TABLE <f>.	tc	<>	string	[a,b]	t=<[a    ] [b    ]> w=[a,b] <f>=<[a    ] [b    ]> sy-subrc=0 sy-tabix=99
+DATA d TYPE REF TO tc. d = REF #( t ). SPLIT w AT ',' INTO TABLE d->*.	tc	<>	string	[a,b]	t=<[a    ] [b    ]> w=[a,b] d=-><[a    ] [b    ]> sy-subrc=0 sy-tabix=99
+LOOP AT t ASSIGNING FIELD-SYMBOL(<r>). SPLIT <r> AT ',' INTO TABLE t. ENDLOOP.	ts	<[a,b] [c]>			DUMP:TABLE_FREE_IN_LOOP
+SPLIT w AT ',' INTO TABLE t[].	ts	<>	string	[a,b]	t=<[a] [b]> w=[a,b] sy-subrc=0 sy-tabix=99
+SPLIT w AT ',' INTO TABLE w.	ts	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t t.	ts	<>	string	[a,b]	SYNTAX
+DATA u TYPE string. SPLIT w AT ',' INTO u TABLE t.	ts	<>	string	[a,b]	SYNTAX
+SPLIT w AT ',' INTO TABLE t. APPEND `z` TO t.	ts	<>	string	[a,b]	t=<[a] [b] [z]> w=[a,b] sy-subrc=0 sy-tabix=3
+LOOP AT t INTO w. SPLIT w AT ',' INTO TABLE t. ENDLOOP.	ts	<[a,b] [c]>	string	[]	trace=<1:[a,b] 2:[b]> t=<[b]> w=[b] sy-subrc=0 sy-tabix=99
+DATA u TYPE string. LOOP AT t INTO w. CONCATENATE LINES OF t INTO u SEPARATED BY w. ENDLOOP.	ts	<[a] [b]>	string	[]	trace=<1:[a] 2:[b]> t=<[a] [b]> w=[b] u=[abb] sy-subrc=0 sy-tabix=99

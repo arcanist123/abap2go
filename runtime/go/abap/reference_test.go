@@ -16,7 +16,7 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv", "value_constructor.tsv", "cond_switch.tsv", "for_reduce.tsv", "corresponding.tsv", "filter.tsv", "ranges.tsv"} {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv", "value_constructor.tsv", "cond_switch.tsv", "for_reduce.tsv", "corresponding.tsv", "filter.tsv", "ranges.tsv", "string_table.tsv"} {
 		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
 	}
 }
@@ -51,7 +51,8 @@ func referenceTable(t *testing.T, file string) {
 		keyed := file == "secondary_key.tsv"
 		c.groups = file == "group_by.tsv"
 		c.ranges = file == "ranges.tsv"
-		c.conditionals = file == "cond_switch.tsv" || file == "for_reduce.tsv" || file == "corresponding.tsv" || file == "filter.tsv" || file == "ranges.tsv"
+		c.strings = file == "string_table.tsv"
+		c.conditionals = file == "cond_switch.tsv" || file == "for_reduce.tsv" || file == "corresponding.tsv" || file == "filter.tsv" || file == "ranges.tsv" || c.strings
 		c.constructors = file == "value_constructor.tsv" || c.conditionals
 		c.levels = file == "control_level.tsv" || c.groups || c.constructors
 		if file == "itab_expression.tsv" || keyed || c.levels {
@@ -176,8 +177,9 @@ type refCell struct {
 	// conditionals is set for cond_switch.tsv (cond_switch_test.go), for_reduce.tsv, corresponding.tsv and filter.tsv; sy holds sy-fdpos, index is sy-index
 	conditionals bool
 	sy           Sy
-	// ranges is set for ranges.tsv (ranges_test.go)
-	ranges bool
+	// ranges is set for ranges.tsv (ranges_test.go), strings for string_table.tsv (string_table_test.go)
+	ranges  bool
+	strings bool
 	index  int32
 }
 
@@ -188,7 +190,7 @@ func (c *refCell) declare(name string, typ Type, v any, constant bool) *refVar {
 	x := &refVar{typ: typ, place: new(any), constant: constant}
 	*x.place = v
 	c.vars[name] = x
-	if typ.Kind == KindRef || c.expressions != nil && !c.levels && name == "v" || c.constructors && name == "u" || c.ranges && name == "d" {
+	if typ.Kind == KindRef || c.expressions != nil && !c.levels && name == "v" || c.constructors && name == "u" || (c.ranges || c.strings) && name == "d" {
 		c.order = append(c.order, name)
 	}
 	return x
@@ -263,6 +265,11 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 	toks := n.toks
 	if c.ranges && c.rangesStatement(toks) {
 		return flowNext, nil
+	}
+	if c.strings {
+		if done, err := c.stringTableStatement(toks); done {
+			return flowNext, err
+		}
 	}
 	if c.ranges && toks[0] == "ASSERT" {
 		ok, err := c.holds(toks[1:])

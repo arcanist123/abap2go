@@ -716,6 +716,11 @@ and the ABAP compiler.
     - [x] `table_line` of a structured row in `WHERE` (2026-12-18): the row the variable points at, which depends on
       the row as its components do; the last cell of `ranges.tsv` that is no syntax error runs, 183 of 194 pass end
       to end
+    The table forms of the string statements specified (2026-12-18, [spec/functions.md](spec/functions.md), "The table
+    forms"): `CONCATENATE LINES OF`, `SPLIT … INTO TABLE` and `concat_lines_of( )` with rows of every character-like kind,
+    flat character-like structures and, in byte mode, `x` and `xstring`, the tables each takes, the order of the rows,
+    the target among the operands and `SPLIT` inside a `LOOP` over its table; 359 cells in `string_table.tsv`, run on the
+    generic path (`runtime/go/abap/string_table_test.go`): all 313 that run pass, 46 are syntax errors. Not compiled yet.
     Left by step 3 for this step:
     - [ ] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
       among their operands included

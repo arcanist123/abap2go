@@ -513,10 +513,10 @@ number of places is converted after the subfields (`abap.MustStatementInteger`).
 ## Joining and splitting
 
 The statements `CONCATENATE` and `SPLIT` and the function `segment` (`abapconcatenate`, `abapsplit`,
-`abensegment_functions`), in character mode and, for the statements, in byte mode. `concat_lines_of( )` and
-`SPLIT ... INTO TABLE` with tables of `string`, as far as the bootstrap subset uses them, are in [tables.md](tables.md);
-`CONCATENATE LINES OF` and the other forms with an internal table wait for the internal tables. An inline declaration
-of a result (`INTO DATA(r)`) declares a `string`, in byte mode an `xstring`.
+`abensegment_functions`), in character mode and, for the statements, in byte mode. The forms with an internal table,
+`CONCATENATE LINES OF`, `SPLIT ... INTO TABLE` and `concat_lines_of( )` (`abenconcatenation_functions`), are specified
+with step 10 of milestone 2, [below](#the-table-forms). An inline declaration of a result (`INTO DATA(r)`) declares a
+`string`, in byte mode an `xstring`.
 
 ### Test cases
 
@@ -525,8 +525,11 @@ of a result (`INTO DATA(r)`) declares a `string`, in byte mode an `xstring`.
 | [`concatenate_statement.tsv`](../../runtime/go/abap/testdata/concatenate_statement.tsv) | 3,126 | `CONCATENATE` of two and three operands of every character kind and in byte mode, with and without `SEPARATED BY` and `RESPECTING BLANKS`, into targets of every kind and length, with the target among the operands |
 | [`split_statement.tsv`](../../runtime/go/abap/testdata/split_statement.tsv) | 2,066 | `SPLIT` of every character kind and in byte mode at separators of one and more characters, with the separator absent, empty, at the start and the end, in two to four targets of every kind and length, with a target among the operands |
 | [`segment_function.tsv`](../../runtime/go/abap/testdata/segment_function.tsv) | 4,952 | `segment` with `sep`, with `space` and with neither, `index` from -6 to 6 and of every kind that converts |
+| [`string_table.tsv`](../../runtime/go/abap/testdata/string_table.tsv) | 359 | `CONCATENATE LINES OF`, `SPLIT ... INTO TABLE` and `concat_lines_of( )` with rows of `c`, `n`, `d`, `t`, `string`, flat character-like structures (nested ones included) and, in byte mode, `x` and `xstring`; standard, sorted and hashed tables, with and without secondary keys; every addition, separators of every kind, an empty table and empty rows, targets of every kind and length, inline declarations, the table, a row or the target among the operands, and the statements inside a `LOOP` over the table; 46 are syntax errors |
 
-All run on the generic path (`runtime/go/abap/strjoin_test.go`) and end to end (`test/cells/`). The expected column of
+The first three run on the generic path (`runtime/go/abap/strjoin_test.go`) and end to end (`test/cells/`); the cells of
+`string_table.tsv` are in the notation of `value_constructor.tsv` and run on the generic path
+(`runtime/go/abap/string_table_test.go`), not yet end to end. The expected column of
 `CONCATENATE` is the data object `a` (a byte string without brackets, as in the other statement tables) and ` sy-subrc=<n>`;
 that of `SPLIT` the fields `t1`, `t2`, ... in this order, each in `[]`, and ` sy-subrc=<n>`. A field of kind `n`, `d` or
 `t` takes the characters of a segment as they are, as the documentation says: the cells list what it then holds. A cell
@@ -599,6 +602,67 @@ whose result holds half a surrogate pair is not listed: the format has no notati
   beyond the number of segments and an empty `delim` raise `CX_SY_STRG_PAR_VAL`. The conversion of `index` comes first.
 - Two of the arguments `sep` and `space` at once are a syntax error.
 
+### The table forms
+
+`CONCATENATE LINES OF itab INTO result [IN {CHARACTER|BYTE} MODE] [SEPARATED BY sep] [RESPECTING BLANKS]`,
+`SPLIT dobj AT sep INTO TABLE result_tab [IN {CHARACTER|BYTE} MODE]` and `concat_lines_of( [table =] itab [sep = sep] )`.
+
+The rows:
+- In character mode a row is of type `c`, `n`, `d`, `t` or `string`, or a flat character-like structure, nested ones
+  included, which is taken as the field of type `c` of its length ([Structures as character-like
+  operands](#structures-as-character-like-operands)); in byte mode of type `x` or `xstring`. Any other row is a syntax
+  error: `i`, a structure with a `string` or a numeric component, a table, a byte-like row in character mode, and a
+  character-like row or a structure in byte mode. So is `RESPECTING BLANKS` in byte mode.
+- `CONCATENATE LINES OF` and `concat_lines_of( )` take an index table, standard or sorted, with or without secondary
+  keys; a hashed table is a syntax error. They take the rows in the order of the primary index, so a sorted table in the
+  order of its key. `itab` is a functional operand position: a variable, a field symbol, a dereference, `itab[]` or a
+  constructor expression with a type (`VALUE #( … )` there is a syntax error, as it has none).
+- `SPLIT ... INTO TABLE` takes a standard table without secondary keys, of any primary key; a sorted or hashed table, one
+  with a secondary key, and a data object that is not a table are syntax errors.
+
+`CONCATENATE LINES OF` is `CONCATENATE` with the rows as its operands, in the order of the table:
+- In character mode a row of fixed length, and a structure, is taken without its trailing blanks, a `string` as it is; so
+  an empty `c` row contributes nothing but the separators around it (`ab`, ` `, ` c d` of `c5` give `ab c d`, `SEPARATED
+  BY ','` gives `ab,, c d`). With `RESPECTING BLANKS` and in byte mode every row is taken as it is, the byte 0 and blanks
+  included.
+- The separator is taken as it is, as with `CONCATENATE`: a `c3` holding `x` is `x` and two blanks, `space` one blank, a
+  structure its `c` field with its blanks. It is a data object: an expression (`w && w`, a template) is a syntax error,
+  and so are operands beside `LINES OF`.
+- An empty table gives an empty result. The result goes into `result` as with `CONCATENATE`: a target of fixed length
+  padded with blanks (the byte 0 in byte mode) or truncated with `sy-subrc` 4, so an empty table clears it; `n`, `d` and
+  `t` take the characters as they are; a flat character-like structure takes them as its `c` field; a `string` and an
+  `xstring` take the result as it is. `sy-subrc` is 0 where the whole result was passed.
+- The table and the separator are read before `result` is assigned, so `result` may be the separator. A subfield of `result` is checked before anything changes: one beyond its field raises
+  `CX_SY_RANGE_OUT_OF_BOUNDS`.
+- An inline declaration declares a `string`, in byte mode an `xstring`. `IN CHARACTER MODE` changes nothing.
+
+`concat_lines_of( )` returns a `string`: the rows as `CONCATENATE LINES OF` takes them without `RESPECTING BLANKS`, `sep`
+between two of them. Unlike the separator of the statement, `sep` is a character-like expression position whose trailing
+blanks are ignored where it has a fixed length: a `c3` holding `x` is `x`, a `c1` holding a blank is no separator at all. A
+`string` `sep` keeps its blanks. The function leaves `sy-subrc` as it is. The table and `sep` are read before the result is
+assigned, so the target may be `sep`.
+
+`SPLIT ... INTO TABLE` is `SPLIT` with as many targets as there are segments, each a new row:
+- The rows the table held are deleted; then each segment is appended as a row, in the order of the segments. The segments
+  are those of `SPLIT` into fields: before the first copy of `sep`, between the copies and behind the last one; a copy at the
+  start or two in direct succession give an empty segment, a copy at the end none behind it (`a,b,` gives two rows). A
+  `sep` that is empty or not found gives `dobj` as the one row.
+- A `dobj` of fixed length is taken without its trailing blanks, and so is each of its segments; a `string` and its
+  segments keep theirs. So an empty `dobj`, and one of fixed length that holds only blanks, give no row, while the
+  `string` of three blanks gives one row of three blanks. In byte mode nothing is cut.
+- Each row takes its segment as a target of `SPLIT` does: a row of fixed length padded with blanks (the byte 0 in byte
+  mode) or truncated, `n`, `d` and `t` without a conversion (`2345` in an `n3` row is `234`, `x` is `x` and two blanks), a
+  flat character-like structure as its `c` field. `sy-subrc` is 4 where a segment was truncated, also one of blanks only,
+  otherwise 0, also where no row arises.
+- `dobj` and `sep` are character-like expression positions (byte-like in byte mode): a literal, a data object, a
+  subfield, a table expression, a template, a call, a concatenation with `&&`; a flat character-like structure is its
+  `c` field. They are read before the table changes, so either may be a row of the table itself.
+- An inline declaration (`INTO TABLE DATA(d)`, `FINAL(d)`) declares a standard table of `string`, in byte mode of
+  `xstring`, with the table line as its non-unique primary key and without secondary keys.
+- Inside a `LOOP` over the table that holds its current row (`ASSIGNING`, `REFERENCE INTO`) the statement ends the
+  program with `TABLE_FREE_IN_LOOP`, as a move of the whole table does ([table_statements.md](table_statements.md)); a
+  `LOOP … INTO` goes on from the position of its current row in the new rows.
+
 ### Open points
 
 - Truncation that cuts a surrogate pair is not listed (see above).
@@ -616,7 +680,8 @@ then the separator, then the operands in the order written; `SPLIT` takes its te
 [`FIND` and `REPLACE`](#the-order-of-the-operands-of-find-and-replace), its results that are subfields bound after every
 call. The operands are then read one by one and the results assigned in the order written, so that a result named twice
 keeps its last segment (`abap.ConcatenateInto`, `abap.SplitInto`, which set `sy-subrc`). A result can be declared
-inline, with `DATA( )`, as a `string` or, in byte mode, an `xstring`. `CONCATENATE LINES OF` is not compiled yet. Every
+inline, with `DATA( )`, as a `string` or, in byte mode, an `xstring`. Of the table forms only `SPLIT ... INTO TABLE` and
+`concat_lines_of( )` with a table of `string` are compiled yet (`abap.SplitIntoRows`, `abap.ConcatLines`). Every
 cell of the three tables passes end to end;
 `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions.
 
@@ -1247,8 +1312,8 @@ sets it; for a comparison, written without a period and evaluated as the conditi
   trailing blanks of the last components, blanks inside it included (`{[a  ] [b  ]}` of two `c3` gives 4), and both
   give the same result. An `n`, `d` or `t` component counts all its characters (an initial `d` and `t` give 14), a
   blank one at the end not. A structure with a component of another type is a syntax error here too.
-- Not specified here: `SEARCH`, which is not compiled, and the table forms (`CONCATENATE LINES OF`, `SPLIT … INTO
-  TABLE`), which come with the table forms of the string statements (step 10).
+- Not specified here: `SEARCH`, which is not compiled. A flat character-like structure as a row of `CONCATENATE LINES
+  OF`, `SPLIT … INTO TABLE` and `concat_lines_of( )` is in [The table forms](#the-table-forms).
 
 ### Compiler status
 
