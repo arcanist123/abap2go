@@ -19,6 +19,34 @@ const text = (run: CellRun, name: string) => unbracket(run.value(name));
 /** r is 'T' when the condition holds and 'F' when it does not. */
 const holds = (condition: string, r: string) => [`IF ${condition}.`, `  ${r} = 'T'.`, "ELSE.", `  ${r} = 'F'.`, "ENDIF."];
 
+/**
+ * The declaration of the ranges table variable, its low and high of the type low, and the statements that append its
+ * rows, written as comparison_in.tsv writes them: sign|option|low|high, separated by ";", [] for none; an empty low or
+ * high is the initial value, the others are set as operands are.
+ */
+function rangesTable(variable: string, low: string, rows: string): string[] {
+  const row = `${variable}_w`;
+  const setup = [`TYPES ${variable}_l TYPE ${abapType(low)}.`, `DATA ${variable} TYPE RANGE OF ${variable}_l.`,
+    `DATA ${row} LIKE LINE OF ${variable}.`];
+  const text = rows.replace(/^\[/, "").replace(/\]$/, "");
+  if (text === "") {
+    return setup;
+  }
+  text.split(";").forEach((part, k) => {
+    const [sign, option, lowValue, highValue] = part.split("|");
+    assert.ok(highValue !== undefined, `row ${part}`);
+    setup.push(`CLEAR ${row}.`, `${row}-sign = \`${sign}\`.`, `${row}-option = \`${option}\`.`);
+    for (const [component, value] of [["low", lowValue], ["high", highValue]]) {
+      if (value !== "") {
+        const v = `${variable}_${component[0]}${k}`;
+        setup.push(...operand(v, low, value), `${row}-${component} = ${v}.`);
+      }
+    }
+    setup.push(`APPEND ${row} TO ${variable}.`);
+  });
+  return setup;
+}
+
 // source type, source value, target type[start value], expected
 const conversion: Table = {
   columns: 4,
@@ -233,8 +261,8 @@ const expressions: Table = {
   expected: 1,
   cell([expression, operandColumn], want, n): Cell {
     const words = expression.split(/\s+/);
-    if (words.includes("IN")) {
-      return { notRun: "IN, outside the milestone" };
+    if (want === "SYNTAX" && words.includes("IN")) {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
     }
     if (want === "SYNTAX" && words.some(w => STRING_OPERATORS.has(w))) {
       return { notRun: INVALID_OPERANDS };
@@ -242,14 +270,17 @@ const expressions: Table = {
     const setup: string[] = [];
     const names: string[] = [];
     if (operandColumn !== "-") {
-      const operands = [...operandColumn.matchAll(/(\w+)=([\w.]+)\[([^\]]*)\]/g)];
+      // a ranges table is range(low)[rows], its rows as in comparison_in.tsv
+      const operands = [...operandColumn.matchAll(/(\w+)=(range\([\w.]+\)|[\w.]+)\[([^\]]*)\]/g)];
       assert.equal(operands.map(m => m[0]).join(" "), operandColumn, `operands ${operandColumn}`);
       for (const [, name, type, value] of operands) {
-        setup.push(...operand(`${name}_${n}`, type, value));
+        const low = /^range\(([\w.]+)\)$/.exec(type)?.[1];
+        setup.push(...low !== undefined ? rangesTable(`${name}_${n}`, low, value) : operand(`${name}_${n}`, type, value));
         names.push(name);
       }
     }
-    const r = `r_${n}`;
+    // the result, named apart from an operand r
+    const r = names.includes("r") ? `res_${n}` : `r_${n}`;
     const source = (s: string) => {
       const constructed = constructorTypes(s, n);
       setup.push(...constructed.types);
@@ -318,6 +349,28 @@ const predicates: Table = {
       setup,
       tested: [...holds(condition, r), ...fdpos === "-" ? [] : [`${p} = sy-fdpos.`]],
       outcome: run => run.end || `${text(run, r)}\t${fdpos === "-" ? "-" : run.value(p)}`,
+    };
+  },
+};
+
+// type of a, value of a, type of low and high, the rows of the ranges table, expected result of a IN table, expected
+// sy-fdpos (comparison_in.tsv)
+const inTable: Table = {
+  columns: 6,
+  expected: 2,
+  cell([typeA, valueA, typeLow, rows, , fdpos], want, n): Cell {
+    // with static types, a pair that = does not compare is a syntax error
+    if (want.startsWith("DUMP:COMPARE_NOT_SUPPORTED")) {
+      return { notRun: "a syntax error with static types, which abap2go assumes valid ABAP does not have" };
+    }
+    const r = `r_${n}`;
+    const p = `p_${n}`;
+    const setup = [...operand(`a_${n}`, typeA, unbracket(valueA)), ...rangesTable(`t_${n}`, typeLow, rows),
+      declare(r, "c1"), declare(p, "i")];
+    return {
+      setup,
+      tested: [...holds(`a_${n} IN t_${n}`, r), ...fdpos === "-" ? [] : [`${p} = sy-fdpos.`]],
+      outcome: run => run.end !== "" ? `${run.end}\t-` : `${text(run, r)}\t${fdpos === "-" ? "-" : run.value(p)}`,
     };
   },
 };
@@ -1560,6 +1613,8 @@ interface CellScope {
   mode: "" | "helpers" | "condition" | "mapping" | "default";
   /** The parentheses of FILTER, with in behind IN: its WHERE has no parentheses, and compares with components there. */
   filter?: "table" | "in";
+  /** Behind WITH KEY or WITH TABLE KEY: a name in front of = is a component, up to the end of the statement. */
+  key?: boolean;
 }
 
 /**
@@ -1628,6 +1683,9 @@ const renameCell = (code: string, n: number, typeOf: (name: string) => string): 
       scopes.pop();
     } else if (part === "." && scopes.length === 1) {
       scope.where = false;
+      scope.key = false;
+    } else if (part === "KEY" && /^(WITH|TABLE)$/.test(previous)) {
+      scope.key = true;
     } else if (scope.filter !== undefined && /^(EXCEPT|IN|WHERE)$/.test(part)) {
       scope.filter = part === "IN" ? "in" : scope.filter;
       scope.where = part === "WHERE";
@@ -1653,9 +1711,11 @@ const renameCell = (code: string, n: number, typeOf: (name: string) => string): 
         renamed = part;
       } else if (behind.startsWith("(")) {
         renamed = CONSTRUCTORS.test(previous) ? typeOf(part) : part;
-      } else if (previous === "TYPE" || before === "REF" && previous === "TO") {
+      } else if (previous === "TYPE" || before === "REF" && previous === "TO"
+        || before === "RANGE" && previous === "OF" && /\bTYPE RANGE OF \w+$/.test(code.slice(0, at))) {
         renamed = typeOf(part);
-      } else if (previous === "KEY" || scope.mode === "mapping" || previous === "BY" && code.startsWith("SORT ")
+      } else if (previous === "KEY" || previous === "TRANSPORTING" || scope.key && behind.startsWith(" = ")
+        || scope.mode === "mapping" || previous === "BY" && code.startsWith("SORT ")
         || scope.row && scope.mode === "" && previous !== "FOR" && behind.startsWith(" = ")
         || scope.where && /^(WHERE|AND|OR|NOT|\()$/.test(previous) && /^ ([<>=]|[A-Z]{2})/.test(behind)) {
         renamed = part;
@@ -1764,9 +1824,11 @@ function conditionalNotRun(code: string): string | undefined {
  * name in front of = inside parentheses or brackets is a component, not a data object of the cell.
  * In cond_switch.tsv, for_reduce.tsv, corresponding.tsv and filter.tsv (conditional) every variable is renamed (renameCell), also those of LET, FOR
  * and INIT. A LOOP over groups has the trace of group_by.tsv.
+ * In ranges.tsv (ranges) the code declares the ranges table d, shown with u and the field symbols but no other variable it
+ * declares, and may declare types of its own with TYPES, which are renamed as its variables are.
  */
 const referenceCells = (file: string, contrasts: boolean, expressions = false, secondaryKeys = false,
-  constructed = false, conditional = false): Table => {
+  constructed = false, conditional = false, ranges = false): Table => {
   const REFERENCE_TYPES = cellFileTypes(file);
   return {
     columns: 6,
@@ -1778,6 +1840,10 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, s
       const reason = conditional ? conditionalNotRun(code) : undefined;
       if (reason !== undefined) {
         return { notRun: reason };
+      }
+      // in ranges.tsv the rows of every table with table_line in WHERE are structures
+      if (ranges && /\bWHERE table_line\b/.test(code)) {
+        return { notRun: "table_line of a structured row in WHERE, which is not compiled yet" };
       }
       if (conditional && /=(nonunique|unique|hashed):s>/.test(REFERENCE_TYPES.get(typeT) ?? "")) {
         return { notRun: "a secondary key with a structure as its component, which is not compiled yet" };
@@ -1808,13 +1874,18 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, s
       }
       const saved = `saved_${n}`;
       const keys = keyed ? types.secondary(typeT) : [];
+      // in ranges.tsv the first LOOP may run over a table the code declares: the rows it takes go into a table like that one
+      const looped = ranges && keyed ? /(?:^|\. )LOOP AT (\w+)/.exec(code)?.[1] : undefined;
+      const other = looped !== undefined && looped !== "t";
       if (keyed) {
         const row = types.row(typeT);
         data.push(declare(saved, "i"), `DATA pt_${n} TYPE STANDARD TABLE OF i WITH EMPTY KEY.`, `DATA kw_${n} TYPE ${row}.`,
-          ...[`pw_${n}`, ...keys.map(k => `k${k}_${n}`)].map(name => `DATA ${name} TYPE STANDARD TABLE OF ${row} WITH EMPTY KEY.`));
+          ...[...other ? [] : [`pw_${n}`], ...keys.map(k => `k${k}_${n}`)]
+            .map(name => `DATA ${name} TYPE STANDARD TABLE OF ${row} WITH EMPTY KEY.`));
       }
       const variables = /(?<=^|[ (])(?<!(?:KEY|WHERE|COMPARING|TRANSPORTING|AND|OR) )(w2|[twxudecyv])(?=[ .)-]|$)|(?<=(?:^|[ (]))[tw](?=\[)/g;
-      const typeOf = (name: string) => REFERENCE_TYPES.has(name) ? types.abap(name) : name;
+      const own = new Set(ranges ? [...code.matchAll(/\bTYPES (\w+)/g)].map(m => m[1]) : []);
+      const typeOf = (name: string) => own.has(name) ? `${name}_${n}` : REFERENCE_TYPES.has(name) ? types.abap(name) : name;
       // the names of the cell renamed outside literals, the types it names by their ABAP names
       const renamed = conditional ? renameCell(code, n, typeOf) : (constructed ? markComponents(code) : code).split(/('[^']*'|`[^`]*`)/).map((part, i) => i % 2 === 1 ? part
         // w2 becomes wb: CellTypes names the rows it fills w2_n; a row component after KEY, WHERE, COMPARING,
@@ -1844,7 +1915,8 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, s
           passRows = passReference = true;
         }
         const row = reference !== null ? [`APPEND ${reference[1]}->* TO pw_${n}.`] : m === null ? [] : [`APPEND ${m[1]} TO pw_${n}.`];
-        statements.splice(first + 1, 0, `${saved} = sy-tabix.`, `APPEND ${saved} TO pt_${n}.`,
+        statements.splice(first + 1, 0, ...other ? [`DATA pw_${n} LIKE ${looped}_${n}.`] : [], `${saved} = sy-tabix.`,
+          `APPEND ${saved} TO pt_${n}.`,
           ...(groupTarget && m![1].startsWith("<") ? [`IF ${m![1]} IS ASSIGNED.`, ...row, "ENDIF."] : row),
           ...(groupTarget ? [`DATA(kv_${n}) = ${bound}.`, `DATA kt_${n} LIKE STANDARD TABLE OF kv_${n} WITH EMPTY KEY.`,
             `APPEND kv_${n} TO kt_${n}.`] : []), `sy-tabix = ${saved}.`);
@@ -1854,7 +1926,9 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, s
       const orders = keys.flatMap(k => [`LOOP AT t_${n} INTO kw_${n} USING KEY ${k}.`, `APPEND kw_${n} TO k${k}_${n}.`, "ENDLOOP."]);
       // the field symbols and data references the code declares, in the order of their first declaration
       const declared: string[] = [];
-      for (const m of code.matchAll(/FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|(?:DATA|FINAL)\(([devu])\)|DATA (u) TYPE/g)) {
+      const shown = ranges ? /FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA (d) (?:TYPE|LIKE) |DATA\((u)\)|DATA (u) TYPE/g
+        : /FIELD-SYMBOLS (<\w+>)|FIELD-SYMBOL\((<\w+>)\)|DATA ([de]) TYPE REF TO|(?:DATA|FINAL)\(([devu])\)|DATA (u) TYPE/g;
+      for (const m of code.matchAll(shown)) {
         const name = m[1] ?? m[2] ?? m[3] ?? m[4] ?? (conditional ? m[5] : undefined);
         if (name !== undefined && !declared.includes(name) && (name !== "v" || expressions)) {
           declared.push(name);
@@ -1928,6 +2002,8 @@ export const forReduce = referenceCells("for_reduce.tsv", false, true, false, tr
 export const corresponding = referenceCells("corresponding.tsv", false, true, false, true, true);
 /** The cells of the constructor operator FILTER. */
 export const filter = referenceCells("filter.tsv", false, true, false, true, true);
+/** The cells of ranges tables and IN. */
+export const ranges = referenceCells("ranges.tsv", false, true, false, true, true, true);
 
 /**
  * The cells of control_level.tsv: the columns and the data objects of the result as in reference.tsv. Where the code has
@@ -2220,6 +2296,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "special_comparison_expr.tsv": expressions,
     "comparison_predicate.tsv": predicates,
     "comparison_predicate_random.tsv": predicates,
+    "comparison_in.tsv": inTable,
+    "comparison_in_random.tsv": inTable,
     "case_upper.tsv": caseMapping,
     "template.tsv": template,
     "template_options.tsv": template,
@@ -2260,6 +2338,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "for_reduce.tsv": forReduce,
     "corresponding.tsv": corresponding,
     "filter.tsv": filter,
+    "ranges.tsv": ranges,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -2267,8 +2346,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: IN is not compiled yet, escape_units.tsv lists the result for one code unit
- * and a format, which the cells of escape_functions.tsv run end to end as texts.
+ * The tables that do not run end to end: escape_units.tsv lists the result for one code unit and a format, which the
+ * cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["comparison_in.tsv", "comparison_in_random.tsv", "escape_units.tsv", "ranges.tsv"];
+export const NOT_RUN = ["escape_units.tsv"];
 

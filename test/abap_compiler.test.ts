@@ -742,6 +742,10 @@ for (const [name, source, refused] of [
     "WRITE b.",
   ].join("\n"), false],
   ["predicates", "REPORT zprobe.\nDATA a TYPE i.\nIF a IS INITIAL.\nENDIF.\nIF a IN a.\nENDIF.", true],
+  ["IN a ranges table", [
+    "REPORT zprobe.", "DATA a TYPE i.", "DATA r TYPE RANGE OF i.", "DATA t TYPE STANDARD TABLE OF i WITH EMPTY KEY.",
+    "IF a IN r.", "ENDIF.", "IF a + 1 NOT IN r.", "ENDIF.", "LOOP AT t INTO a WHERE table_line IN r.", "ENDLOOP.",
+  ].join("\n"), false],
   ["the string operators and sy-fdpos",
     "REPORT zprobe.\nDATA s TYPE string.\nDATA k TYPE i.\nIF s CO 'ab' OR s CS 'a'.\nk = sy-fdpos.\nENDIF.", false],
   ["a constant in a condition", "REPORT zprobe.\nDATA a TYPE i.\nIF a = abap_true.\nENDIF.", false],

@@ -1597,8 +1597,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! A relational expression, perhaps with any number of NOT before it: a comparison with = <> < > <= >= or [NOT]
-    "! BETWEEN. The other predicates (IS, IN, CO, CS, ...) are not compiled yet.
+    "! A relational expression, perhaps with any number of NOT before it: a comparison with = <> < > <= >=, [NOT]
+    "! BETWEEN, a string, byte or bit operator, [NOT] IN a ranges table, IS [NOT] INITIAL, ASSIGNED or BOUND, or a
+    "! predicate function.
     CLASS-METHODS compare_expression
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -1606,6 +1607,41 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
+
+    "! left IN right, right a ranges table (docs/spec/comparison.md, "IN"): a condition of kind in. The operand is
+    "! taken as the operand of CASE, an arithmetic expression calculated on its own; a variable of the row type of the
+    "! table stands for the row its comparisons are made with, its four components taken by their position. 0 with a
+    "! finding at the statement when it is not compiled.
+    CLASS-METHODS in_condition
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                left      TYPE i
+                right     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! a op b for a row of a ranges table, a the operand of IN and b its low or high, both rows of the sources: a
+    "! comparison as with =, or a condition of kind in_fail where a structure and an elementary data object do not
+    "! compare (UC_OBJECTS_NOT_COMPARABLE). 0 with a finding at the statement when it is not compiled.
+    CLASS-METHODS in_comparison
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                op        TYPE string
+                a         TYPE i
+                b         TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! Whether the sources a and b compare as an operand of IN and a low or high: not where one is a structure and the
+    "! other an elementary data object, unless the structure is flat and character-like, or its first fragment is
+    "! character-like and the other a c field no longer than it (abap.In, runtime/go/abap/ranges.go).
+    CLASS-METHODS in_comparable
+      IMPORTING ir                TYPE zabap2g_ir=>ty_ir
+                a                 TYPE zabap2g_ir=>ty_source
+                b                 TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(comparable) TYPE abap_bool.
 
     "! left op right: two data objects or functions of data objects, or with an arithmetic expression on either side,
     "! a calculation (lowerComparison in src/lower_cond.ts).
@@ -4434,6 +4470,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA op TYPE string.
     DATA message TYPE string.
     DATA between TYPE abap_bool.
+    DATA ranges TYPE abap_bool.
     DATA negated TYPE abap_bool.
     DATA initial TYPE abap_bool.
     DATA operates TYPE abap_bool.
@@ -4465,6 +4502,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         word = upper_text( dump = dump node = child ).
         IF word = `BETWEEN`.
           between = abap_true.
+        ELSEIF word = `IN`.
+          ranges = abap_true.
         ELSEIF word = `INITIAL`.
           initial = abap_true.
         ELSEIF word = `ASSIGNED`.
@@ -4549,6 +4588,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF negated = abap_true.
         id = negate( EXPORTING condition = id nots = 1 CHANGING ir = ir ).
       ENDIF.
+    ELSEIF lines( sources ) = 2 AND ranges = abap_true.
+      READ TABLE sources INTO left INDEX 1.
+      READ TABLE sources INTO right INDEX 2.
+      id = in_condition( EXPORTING dump = dump statement = statement left = left right = right
+                         CHANGING ir = ir context = context ).
+      IF id = 0.
+        RETURN.
+      ENDIF.
+      IF negated = abap_true.
+        id = negate( EXPORTING condition = id nots = 1 CHANGING ir = ir ).
+      ENDIF.
     ELSEIF lines( sources ) = 1 AND initial = abap_true.
       READ TABLE sources INTO left INDEX 1.
       condition-kind = `initial`.
@@ -4620,7 +4670,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
     ELSE.
-      message = |{ text }: only comparisons with = <> < > <= >= and BETWEEN, and IS INITIAL, are compiled yet, not IN or other predicates|.
+      message = |{ text }: this predicate is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -4659,6 +4709,212 @@ CLASS zabap2g_lower IMPLEMENTATION.
     condition-left = a.
     condition-right = b.
     id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD in_condition.
+    DATA a TYPE i.
+    DATA r TYPE i.
+    DATA row TYPE i.
+    DATA sign TYPE i.
+    DATA option TYPE i.
+    DATA low TYPE i.
+    DATA high TYPE i.
+    DATA part TYPE i.
+    DATA last TYPE i.
+    DATA first TYPE i.
+    DATA index TYPE i.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA names TYPE ty_strings.
+    DATA name TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA table_source TYPE zabap2g_ir=>ty_source.
+    DATA row_source TYPE zabap2g_ir=>ty_source.
+    DATA view TYPE zabap2g_ir=>ty_source.
+    DATA table_row TYPE zabap2g_ir=>ty_table.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA previous TYPE zabap2g_ir=>ty_condition.
+    DATA fails TYPE abap_bool.
+
+    id = 0.
+    " the operand is evaluated once, also for a table without rows
+    IF is_calculation( dump = dump node = left ) = abap_true.
+      a = case_operand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
+    ELSE.
+      a = whole_comparand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
+    ENDIF.
+    r = whole_comparand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
+    IF a = 0 OR r = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO table_source INDEX r.
+    IF table_source-type = `table`.
+      READ TABLE ir-tables INTO table_row INDEX table_source-table.
+      LOOP AT ir-components INTO component WHERE structure = table_row-row_structure.
+        APPEND component-name TO names.
+      ENDLOOP.
+    ENDIF.
+    IF table_source-type <> `table` OR table_row-row_type <> `structure` OR lines( names ) <> 4.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = right ).
+      message = |IN { text }: a ranges table is a table of rows of four components|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    " the variable that stands for the row compared, as the row of WHERE does
+    row_source-kind = `variable`.
+    row_source-type = `structure`.
+    row_source-structure = table_row-row_structure.
+    row_source-name = |%range{ lines( ir-sources ) }|.
+    row = zabap2g_ir=>add_source( EXPORTING source = row_source CHANGING ir = ir ).
+    LOOP AT names INTO name.
+      part = path_source( EXPORTING base = row path = name offset = `` length = `` CHANGING ir = ir ).
+      APPEND part TO parts.
+    ENDLOOP.
+    READ TABLE parts INTO sign INDEX 1.
+    READ TABLE parts INTO option INDEX 2.
+    READ TABLE parts INTO low INDEX 3.
+    READ TABLE parts INTO high INDEX 4.
+    " the sign and the option, then the comparisons by EQ, GT, LT, BT and CP (abap.InTable)
+    condition-kind = `in_parts`.
+    condition-left = sign.
+    condition-right = option.
+    first = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+    CLEAR parts.
+    APPEND first TO parts.
+    part = in_comparison( EXPORTING dump = dump statement = statement op = `=` a = a b = low
+                          CHANGING ir = ir context = context ).
+    APPEND part TO parts.
+    part = in_comparison( EXPORTING dump = dump statement = statement op = `>` a = a b = low
+                          CHANGING ir = ir context = context ).
+    APPEND part TO parts.
+    part = in_comparison( EXPORTING dump = dump statement = statement op = `<` a = a b = low
+                          CHANGING ir = ir context = context ).
+    APPEND part TO parts.
+    " a BETWEEN low AND high: high is not compared where a is below low
+    last = in_comparison( EXPORTING dump = dump statement = statement op = `>=` a = a b = low
+                          CHANGING ir = ir context = context ).
+    part = in_comparison( EXPORTING dump = dump statement = statement op = `<=` a = a b = high
+                          CHANGING ir = ir context = context ).
+    IF last <> 0 AND part <> 0.
+      part = join( EXPORTING kind = `and` left = last right = part CHANGING ir = ir ).
+    ELSE.
+      part = 0.
+    ENDIF.
+    APPEND part TO parts.
+    " CP: a flat character-like structure as a c field of its length, any other structure not character-like
+    CLEAR condition.
+    condition-kind = `in_pattern`.
+    condition-left = character_view( EXPORTING id = a CHANGING ir = ir ).
+    condition-right = character_view( EXPORTING id = low CHANGING ir = ir ).
+    condition-high = character_view( EXPORTING id = high CHANGING ir = ir ).
+    fails = abap_false.
+    READ TABLE ir-sources INTO view INDEX condition-left.
+    IF view-type = `structure` OR view-type = `table` OR view-type = `dref` OR view-type = `ref`.
+      fails = abap_true.
+    ENDIF.
+    READ TABLE ir-sources INTO view INDEX condition-right.
+    IF view-type = `structure` OR view-type = `table` OR view-type = `dref` OR view-type = `ref`.
+      fails = abap_true.
+    ENDIF.
+    IF fails = abap_true.
+      CLEAR condition.
+      condition-kind = `in_fail`.
+      condition-op = `UC_OBJECTS_NOT_CHARLIKE`.
+    ENDIF.
+    part = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+    APPEND part TO parts.
+    LOOP AT parts INTO part.
+      IF part = 0.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    " the six chained by next
+    LOOP AT parts INTO part.
+      index = sy-tabix.
+      IF index > 1.
+        READ TABLE ir-conditions INTO previous INDEX last.
+        previous-next = part.
+        MODIFY ir-conditions FROM previous INDEX last.
+      ENDIF.
+      last = part.
+    ENDLOOP.
+    CLEAR condition.
+    condition-kind = `in`.
+    condition-left = a.
+    condition-right = r.
+    condition-high = row.
+    condition-next = first.
+    id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD in_comparison.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA sa TYPE zabap2g_ir=>ty_source.
+    DATA sb TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    READ TABLE ir-sources INTO sa INDEX a.
+    READ TABLE ir-sources INTO sb INDEX b.
+    IF in_comparable( ir = ir a = sa b = sb ) = abap_false.
+      " the syntax check lets it pass; the program ends where such a row is compared
+      condition-kind = `in_fail`.
+      condition-op = `UC_OBJECTS_NOT_COMPARABLE`.
+      id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    condition-kind = `compare`.
+    IF sa-type = `structure` OR sa-type = `table` OR sa-type = `dref`
+        OR sb-type = `structure` OR sb-type = `table` OR sb-type = `dref`.
+      condition-kind = structure_comparison( EXPORTING dump = dump statement = statement ir = ir a = a b = b
+                                             CHANGING context = context ).
+      IF condition-kind IS INITIAL.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    condition-op = op.
+    condition-left = a.
+    condition-right = b.
+    id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD in_comparable.
+    DATA structure TYPE zabap2g_ir=>ty_source.
+    DATA field TYPE zabap2g_ir=>ty_source.
+    DATA leaves TYPE zabap2g_ir=>ty_leaves.
+    DATA leaf TYPE zabap2g_ir=>ty_leaf.
+
+    comparable = abap_true.
+    IF a-type = `structure` AND b-type = `structure` OR a-type <> `structure` AND b-type <> `structure`.
+      RETURN.
+    ENDIF.
+    IF a-type = `structure`.
+      structure = a.
+      field = b.
+    ELSE.
+      structure = b.
+      field = a.
+    ENDIF.
+    comparable = abap_false.
+    IF field-type = `table` OR field-type = `dref` OR field-type = `ref`
+        OR zabap2g_ir=>is_flat( ir = ir structure = structure-structure ) = abap_false.
+      RETURN.
+    ENDIF.
+    leaves = zabap2g_ir=>leaves( ir = ir structure = structure-structure ).
+    comparable = abap_true.
+    LOOP AT leaves INTO leaf.
+      IF leaf-class <> `char`.
+        comparable = abap_false.
+      ENDIF.
+    ENDLOOP.
+    IF comparable = abap_true.
+      RETURN.
+    ENDIF.
+    READ TABLE leaves INTO leaf INDEX 1.
+    IF leaf-class = `char` AND field-type = `c`
+        AND field-length <= zabap2g_ir=>fragment_size( leaves = leaves fragment = 1 ).
+      comparable = abap_true.
+    ENDIF.
   ENDMETHOD.
 
   METHOD whole_comparand.
@@ -13520,6 +13776,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         freeze_operands( EXPORTING dump = dump statement = statement id = condition_row-right row = row list = list
                                    pass = pass
                          CHANGING ir = ir moves = moves ).
+      WHEN `in`.
+        " the ranges table is read as it is when a row is checked (docs/spec/comparison.md, "IN"), and the operand of
+        " IN in WHERE is a component of the row
+        RETURN.
       WHEN `compare_calc` OR `between_calc`.
         freeze_expression( EXPORTING dump = dump statement = statement id = condition_row-left condition = id
                                      row = row list = list pass = pass
