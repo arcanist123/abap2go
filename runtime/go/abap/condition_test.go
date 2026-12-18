@@ -26,9 +26,11 @@ func TestSpecialComparisonExprTable(t *testing.T) {
 }
 
 var (
-	cellOperand   = regexp.MustCompile(`(\w+)=([\w.]+)\[([^\]]*)\]`)
-	doStatement   = regexp.MustCompile(`^DO (.*) TIMES\.$`)
-	caseStatement = regexp.MustCompile(`^CASE (.*)\. WHEN (.*)\.$`)
+	cellOperand = regexp.MustCompile(`(\w+)=([\w.]+)\[([^\]]*)\]`)
+	// a ranges table with low and high of a type and its rows, as in comparison_in.tsv
+	cellRangesOperand = regexp.MustCompile(`(\w+)=range\(([\w.]+)\)\[([^\]]*)\]`)
+	doStatement       = regexp.MustCompile(`^DO (.*) TIMES\.$`)
+	caseStatement     = regexp.MustCompile(`^CASE (.*)\. WHEN (.*)\.$`)
 	// the offset or length of a subfield of a c of length 5
 	subfieldMove = regexp.MustCompile(`^r = (\S+)\. \(c TYPE c LENGTH 5 VALUE 'abcde'\)$`)
 )
@@ -41,24 +43,23 @@ func conditionCell(t *testing.T, cols []string, want string) string {
 	if want == "SCOPE" {
 		panic(notRun("refused at build time as out of scope"))
 	}
-	if slices.Contains(strings.Fields(text), "IN") {
-		panic(notRun("IN, outside the milestone"))
-	}
-	ops := map[string]*calcCellOperand{}
+	ops, ranges := map[string]*calcCellOperand{}, map[string]*cellRanges{}
 	if cols[1] != "-" {
-		var read []string
+		for _, m := range cellRangesOperand.FindAllStringSubmatch(cols[1], -1) {
+			tr, r := cellRangesTable(t, parseTypeName(t, m[2]), "["+m[3]+"]")
+			ranges[m[1]] = &cellRanges{t: tr, v: r}
+		}
 		for _, m := range cellOperand.FindAllStringSubmatch(cols[1], -1) {
 			typ := parseTypeName(t, m[2])
 			v := comparisonCellValue(t, typ, m[3])
 			checkValue(t, typ, v)
 			ops[m[1]] = &calcCellOperand{t: typ, v: v}
-			read = append(read, m[0])
 		}
-		if strings.Join(read, " ") != cols[1] {
+		if !coversOperands(cols[1], cellRangesOperand, cellOperand) {
 			t.Fatalf("operands %q", cols[1])
 		}
 	}
-	p := &exprParser{t: t, ops: ops}
+	p := &exprParser{t: t, ops: ops, ranges: ranges}
 
 	if m := doStatement.FindStringSubmatch(text); m != nil {
 		var r any
@@ -101,4 +102,18 @@ func conditionCell(t *testing.T, cols []string, want string) string {
 		return "T"
 	}
 	return "F"
+}
+
+// coversOperands reports whether the operands that the patterns find, in the order they stand, make up the column.
+func coversOperands(col string, patterns ...*regexp.Regexp) bool {
+	var spans [][]int
+	for _, re := range patterns {
+		spans = append(spans, re.FindAllStringIndex(col, -1)...)
+	}
+	slices.SortFunc(spans, func(a, b []int) int { return a[0] - b[0] })
+	var read []string
+	for _, s := range spans {
+		read = append(read, col[s[0]:s[1]])
+	}
+	return strings.Join(read, " ") == col
 }

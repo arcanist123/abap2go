@@ -367,6 +367,9 @@ func (e *expressionCell) logical(toks []string) (bool, error) {
 		}
 		return strings.Contains(args["val"].v.(string), args["sub"].v.(string)), nil
 	}
+	if at := depthIndex(toks, "IN"); at >= 0 {
+		return e.in(toks, at)
+	}
 	if at := depthIndex(toks, "IS"); at >= 0 {
 		if at == 1 && !strings.Contains(toks[0], "[ ") {
 			return e.holds(toks)
@@ -456,11 +459,14 @@ func (e *expressionCell) arguments(toks []string) (map[string]expressionValue, e
 // call is a call of one of the functions of these cells; done is false for any other operand.
 func (e *expressionCell) call(toks []string) (v expressionValue, done bool, err error) {
 	switch toks[0] {
-	case "xsdbool(":
+	case "xsdbool(", "boolc(":
 		ok, err := e.logical(toks[1 : len(toks)-1])
 		s := goText(" ")
 		if ok {
 			s = goText("X")
+		}
+		if toks[0] == "boolc(" {
+			return expressionValue{typ: TypeString, v: s}, true, err
 		}
 		return expressionValue{typ: TypeC(1), v: s}, true, err
 	case "abs(":

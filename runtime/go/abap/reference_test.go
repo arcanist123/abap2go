@@ -16,7 +16,7 @@ import (
 // of itab_change.tsv.
 
 func TestReferenceTable(t *testing.T) {
-	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv", "value_constructor.tsv", "cond_switch.tsv", "for_reduce.tsv", "corresponding.tsv", "filter.tsv"} {
+	for _, file := range []string{"reference.tsv", "reference_component.tsv", "itab_expression.tsv", "secondary_key.tsv", "control_level.tsv", "group_by.tsv", "value_constructor.tsv", "cond_switch.tsv", "for_reduce.tsv", "corresponding.tsv", "filter.tsv", "ranges.tsv"} {
 		t.Run(file, func(t *testing.T) { referenceTable(t, file) })
 	}
 }
@@ -50,7 +50,8 @@ func referenceTable(t *testing.T, file string) {
 		stmts := loopStatements(cols[0])
 		keyed := file == "secondary_key.tsv"
 		c.groups = file == "group_by.tsv"
-		c.conditionals = file == "cond_switch.tsv" || file == "for_reduce.tsv" || file == "corresponding.tsv" || file == "filter.tsv"
+		c.ranges = file == "ranges.tsv"
+		c.conditionals = file == "cond_switch.tsv" || file == "for_reduce.tsv" || file == "corresponding.tsv" || file == "filter.tsv" || file == "ranges.tsv"
 		c.constructors = file == "value_constructor.tsv" || c.conditionals
 		c.levels = file == "control_level.tsv" || c.groups || c.constructors
 		if file == "itab_expression.tsv" || keyed || c.levels {
@@ -175,7 +176,9 @@ type refCell struct {
 	// conditionals is set for cond_switch.tsv (cond_switch_test.go), for_reduce.tsv, corresponding.tsv and filter.tsv; sy holds sy-fdpos, index is sy-index
 	conditionals bool
 	sy           Sy
-	index        int32
+	// ranges is set for ranges.tsv (ranges_test.go)
+	ranges bool
+	index  int32
 }
 
 func (c *refCell) declare(name string, typ Type, v any, constant bool) *refVar {
@@ -185,7 +188,7 @@ func (c *refCell) declare(name string, typ Type, v any, constant bool) *refVar {
 	x := &refVar{typ: typ, place: new(any), constant: constant}
 	*x.place = v
 	c.vars[name] = x
-	if typ.Kind == KindRef || c.expressions != nil && !c.levels && name == "v" || c.constructors && name == "u" {
+	if typ.Kind == KindRef || c.expressions != nil && !c.levels && name == "v" || c.constructors && name == "u" || c.ranges && name == "d" {
 		c.order = append(c.order, name)
 	}
 	return x
@@ -258,6 +261,16 @@ func (c *refCell) statement(n loopNode) (flow, error) {
 		}
 	}
 	toks := n.toks
+	if c.ranges && c.rangesStatement(toks) {
+		return flowNext, nil
+	}
+	if c.ranges && toks[0] == "ASSERT" {
+		ok, err := c.holds(toks[1:])
+		if err == nil && !ok {
+			err = &RuntimeError{Name: "ASSERTION_FAILED"}
+		}
+		return flowNext, err
+	}
 	if c.expressions != nil {
 		if done, f, err := c.expressions.statement(n); done {
 			return f, err
@@ -722,6 +735,9 @@ func (c *refCell) assign(toks []string) error {
 
 // holds is the condition of an IF.
 func (c *refCell) holds(toks []string) (bool, error) {
+	if c.ranges && indexOf(toks, "IN") >= 0 {
+		return c.expressions.logical(toks)
+	}
 	switch {
 	case toks[1] == "IS":
 		not := toks[2] == "NOT"
@@ -810,7 +826,7 @@ func (c *refCell) loop(n loopNode) error {
 			kind = toks[at]
 			at += 3
 		case "WHERE":
-			ch := &changeCell{t: c.t, tab: tab, row: row, toks: toks[at+1:], vars: c.hiddenVars()}
+			ch := &changeCell{t: c.t, tab: tab, row: row, toks: toks[at+1:], vars: c.hiddenVars(), all: c.vars}
 			if wa := c.vars["w"]; wa != nil {
 				// w-comp as an operand, evaluated once as the loop starts
 				ch.wt, ch.wv = wa.typ, copyValue(*wa.place)
@@ -829,6 +845,10 @@ func (c *refCell) loop(n loopNode) error {
 	}
 	defer l.End()
 	l.HoldsRow = kind == "ASSIGNING" || kind == "REFERENCE"
+	if c.ranges && kind == "ASSIGNING" {
+		// declared also where the loop has no pass
+		c.fsTarget(target, row)
+	}
 	c.loops = append(c.loops, l)
 	defer func() { c.loops = c.loops[:len(c.loops)-1] }()
 	c.targets = append(c.targets, loopTarget{})
@@ -989,7 +1009,7 @@ func (c *refCell) change(toks []string) error {
 	}
 	toks = slices.Clone(toks)
 	toks[at] = "t"
-	ch := &changeCell{t: c.t, tab: tab, row: tab.typ.Row, loop: c.current(tab), vars: c.hiddenVars()}
+	ch := &changeCell{t: c.t, tab: tab, row: tab.typ.Row, loop: c.current(tab), vars: c.hiddenVars(), all: c.vars}
 	if w := c.vars["w"]; w != nil {
 		ch.wt, ch.wv = w.typ, *w.place
 	}

@@ -14,15 +14,17 @@ compared with an integer, which conversion errors end the program, length adjust
 
 **Predicates and operators (2026-11-27): specified; `IS INITIAL` and the string, byte and bit operators are
 implemented in the runtime** (2026-11-29, `abap.IsInitial` and `abap.Operate`, `runtime/go/abap/predicate.go`), which
-passes every cell of the generic path; the compiler compiles them (2026-12-07), and `IN` is not implemented (the section
-*Predicate expressions and comparison operators*). Their test cases are
+passes every cell of the generic path; the compiler compiles them (2026-12-07). `IN` is implemented in the runtime since
+2026-12-18 (`abap.In`, `runtime/go/abap/ranges.go`), which passes every cell of the generic path (the section *Predicate
+expressions and comparison operators*, "IN"). Their test cases are
 [`testdata/comparison_predicate.tsv`](../../runtime/go/abap/testdata/comparison_predicate.tsv) (1,703 cells),
 [`testdata/comparison_in.tsv`](../../runtime/go/abap/testdata/comparison_in.tsv) (596 cells), 3,841 and 938 random
 cells held out while the rules were worked out
 ([`comparison_predicate_random.tsv`](../../runtime/go/abap/testdata/comparison_predicate_random.tsv),
 [`comparison_in_random.tsv`](../../runtime/go/abap/testdata/comparison_in_random.tsv)), 114 logical expressions with
-static types ([`comparison_predicate_expr.tsv`](../../runtime/go/abap/testdata/comparison_predicate_expr.tsv)) and
-the case mapping ([`case_upper.tsv`](../../runtime/go/abap/testdata/case_upper.tsv)).
+static types ([`comparison_predicate_expr.tsv`](../../runtime/go/abap/testdata/comparison_predicate_expr.tsv)),
+the case mapping ([`case_upper.tsv`](../../runtime/go/abap/testdata/case_upper.tsv)) and 194 cells of ranges tables
+and `IN` with static types, in conditions and in `WHERE` ([`ranges.tsv`](../../runtime/go/abap/testdata/ranges.tsv)).
 
 **Comparisons (2026-11-26): specified; the comparison of two data objects is implemented in the runtime**
 (`abap.Compare`, `runtime/go/abap/compare.go`), which passes every cell. The test cases are
@@ -497,14 +499,16 @@ operands, a left operand that is not byte-like is the runtime error `OBJECTS_NOT
 `a IN r`, and `a NOT IN r` as its negation, check `a` against the rows of a ranges table.
 
 **The table** is an internal table of any kind whose line has four components, with any names: a `c LENGTH 1` (the
-sign), a `c LENGTH 2` (the option) and two of one type (low and high). Anything else is a syntax error. A table with
-a header line stands for its body.
+sign), a `c LENGTH 2` (the option) and two of one type (low and high). Anything else is a syntax error: a sign of
+`c LENGTH 2`, a high of another type than low, a table of another line type, a structure, a table in parentheses
+(`a IN ( r )`). The components are taken by their position, not their names, and a sorted or hashed table is read in
+its own order. A table with a header line stands for its body. The table is usually declared with `RANGE OF` (below).
 
 **The operand** is a general expression position, treated like the operand of `CASE`: an arithmetic expression is
 calculated in the calculation type of its own operands, without low and high, so with `i = 7`, `i / 2 IN r` is true
 for a row `I EQ 4` and false for `I EQ 3.5`, whatever their type. With a ranges table of a character-like low, an
 arithmetic operand is a syntax error. The operand is evaluated once, also when the table is empty (`1 / z IN r`
-raises `CX_SY_ZERODIVIDE` for `z = 0`).
+raises `CX_SY_ZERODIVIDE` for `z = 0`, `t[ 9 ]-n IN r` `CX_SY_ITAB_LINE_NOT_FOUND`).
 
 **An empty table** gives true for an operand of any type.
 
@@ -534,7 +538,36 @@ high is not used. (The keyword documentation describes `low && high`.) The opera
 otherwise the program ends with `UC_OBJECTS_NOT_CHARLIKE`.
 
 A comparison that is not possible ends the program as it does between two generic operands (`COMPARE_NOT_SUPPORTED`,
-`CONVT_NO_NUMBER`, …).
+`CONVT_NO_NUMBER`, …), also with static types: the syntax check lets `a IN r` pass where `a` and low are of kinds that
+`=` takes, so a `c2` operand against an `i` low ends the program with `CONVT_NO_NUMBER` only for a row whose comparison is
+made, and an empty table gives true without one.
+
+**Structures and tables as operand or low.** Low and high may be of a structured or a table type, and are then compared
+with the operand by the rules of [Structures](#structures) and [Internal tables](#internal-tables): `w IN r` with `r` of
+`RANGE OF` the type of `w` is true for a row `I EQ w`. A structure compared with an elementary low that `=` would refuse,
+such as a structure with an `i` component against an `i` low, is a warning of the syntax check only, and ends the program
+with the runtime error `UC_OBJECTS_NOT_COMPARABLE` when a row with an option other than `CP` and `NP` is compared. For `CP`
+and `NP`, a flat character-like structure, as the operand or as low and high, is taken as a `c` of its length; any other
+structure ends the program with `UC_OBJECTS_NOT_CHARLIKE`.
+
+**Ranges tables.** `TYPES dtype TYPE RANGE OF type [INITIAL SIZE n]`, `TYPES dtype LIKE RANGE OF dobj` and the same with
+`DATA` declare a standard table whose line has the components `sign` (`c LENGTH 1`), `option` (`c LENGTH 2`), `low` and
+`high`, both of `type` or of the type of `dobj` (keyword documentation, *TYPES - RANGE OF*). Its primary key is the
+standard key, non-unique: `sign` and `option`, and `low` and `high` where they are character-like (`RANGE OF i` has the
+key `sign option`, `RANGE OF c3` the key `sign option low high`), so `SORT r` orders by them, stably, and `DELETE ADJACENT
+DUPLICATES FROM r` compares them. The generic `c` and `p` take their standard lengths, `c LENGTH 1` and `p LENGTH 8`
+without decimals. `type` may be any complete type, a structured and a table type included; `RANGE OF REF TO type` is a
+syntax error. Nothing checks the values of a row when it is put into the table: a sign or an option that is not one, also
+as a literal in `VALUE` (a warning of the syntax check), is stored, and ends the program only when `IN` evaluates the row.
+
+**`IN` in `WHERE`.** `comp [NOT] IN r` is a relational expression of the `WHERE` condition of `LOOP AT`, `MODIFY`,
+`DELETE` and `FOR … IN` ([table_statements.md](table_statements.md), "The WHERE condition"), with the component of the
+row as the operand. Unlike the other operands of the condition, **the ranges table is read as it is when a row is
+checked**, not once before the first row: rows appended to it, changed or deleted in the body of a `LOOP` decide for the
+rows behind, `CLEAR r` in the body selects every row behind, and `DELETE r WHERE low IN r` checks each row against the
+rows of `r` that are left. A table without rows, or an interval without one, never evaluates the condition, so an invalid
+sign or option ends the program only where a row is checked. `FILTER` takes no `IN` in its condition, and in a `LOOP …
+USING KEY` of a sorted secondary key a condition the key cannot optimize is a syntax error, `IN` among them.
 
 ### A numeric function as the right operand
 
@@ -581,6 +614,7 @@ section.
 | `OBJECTS_NOT_BYTELIKE` (runtime error) | an operand of a byte operator, or the left operand of `O`, `Z` or `M`, that is not byte-like, known at run time only |
 | `BITS_WRONG_TYPE` (runtime error) | a bit pattern of `O`, `Z` or `M` that is not byte-like, known at run time only |
 | `CHECK_SELOPT_ILLEGAL_SIGN`, `CHECK_SELOPT_ILLEGAL_OPTION` (runtime errors) | a row of a ranges table with an invalid sign or option |
+| `UC_OBJECTS_NOT_COMPARABLE` (runtime error) | a structure and an elementary low of `IN` that `=` cannot compare |
 | `CX_SY_CONVERSION_NO_NUMBER` | a text operand of an arithmetic expression that is not a number for its calculation type |
 | `CX_SY_ARITHMETIC_OVERFLOW`, `CX_SY_ZERODIVIDE`, … | an arithmetic expression, as in [calculation.md](calculation.md) |
 

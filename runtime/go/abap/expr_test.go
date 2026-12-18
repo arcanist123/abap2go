@@ -144,6 +144,7 @@ func specialValue(typ Type, name string) any {
 type exprParser struct {
 	t      *testing.T
 	ops    map[string]*calcCellOperand
+	ranges map[string]*cellRanges
 	tokens []string
 	pos    int
 }
@@ -505,9 +506,27 @@ func (p *exprParser) relation() func() bool {
 			return MustOperate(&Sy{}, op, ta, a, tb, b)
 		}
 	}
-	not := tok == "NOT" && p.peek() == "BETWEEN"
+	not := tok == "NOT" && (p.peek() == "BETWEEN" || p.peek() == "IN")
 	if not {
 		tok = p.next()
+	}
+	if tok == "IN" {
+		name := p.next()
+		r, ok := p.ranges[name]
+		if !ok {
+			p.t.Fatalf("no ranges table %q", name)
+		}
+		return func() bool {
+			// the operand is evaluated once, as that of CASE, also for an empty table
+			var ta Type
+			var a any
+			if left.isArithmetic() {
+				ta, a = MustCaseValue(left.expr())
+			} else {
+				ta, a = left.data()
+			}
+			return MustIn(&Sy{}, ta, a, r.t, r.v) != not
+		}
 	}
 	if tok != "BETWEEN" {
 		panic(unsupported("the operator " + tok))
@@ -559,6 +578,12 @@ func (p *exprParser) compare(op string, left, right *cellNode) bool {
 		return c <= 0
 	}
 	return c >= 0
+}
+
+// cellRanges is a ranges table of a cell.
+type cellRanges struct {
+	t Type
+	v *Table
 }
 
 func staticFloat(n *cellNode, t Type) bool { return n.op == "" && n.static && t.Kind == KindF }
