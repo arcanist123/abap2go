@@ -12,8 +12,8 @@
 #   DUMP:<runtime error> where the program ends; SYNTAX for a statement that is a syntax error.
 # - a ? b: the comparison of a with b, < = or > (the operators < <= = <> >= > all agree with it); DUMP or SYNTAX.
 # - a IS INITIAL: T or F (a IS NOT INITIAL is its negation).
-# - DESCRIBE TABLE a [KIND k] [LINES l] [OCCURS o].: name=value of each target given, then sy-tfill and, for a table
-#   of an elementary row type, sy-tleng.
+# - DESCRIBE TABLE a [KIND k] [LINES l] [OCCURS o].: name=value of each target given, then sy-tfill and sy-tleng.
+# - READ TABLE a INDEX 1 TRANSPORTING NO FIELDS.: sy-subrc, sy-tfill and sy-tleng.
 #type r {k:c3 n:i}
 #type ab {a:c3 b:c3}
 #type ti <std empty i>
@@ -45,6 +45,15 @@
 #type st2 {k:c1 t:tis}
 #type ti10 <std empty i size:10>
 #type tih10 <hashed unique:table_line i size:10>
+#type cs {k:c3 s:string}
+#type cp {k:c1 p:p3.0}
+#type tst <std empty st>
+#type tcs <std empty cs>
+#type tcp <sorted nonunique:k cp>
+#type rn {a:c1 r:r z:x1}
+#type rpk {a:x1 p:p5.2 d:decfloat16}
+#type trn <std empty rn>
+#type tpk <std empty rpk>
 b = a.	ti	<3 1 2>	tis	<>	<1 2 3>
 b = a.	ti	<2 1 2>	tis	<9>	<1 2 2>
 b = a.	ti	<2 1 2>	tiu	<>	DUMP:ITAB_DUPLICATE_KEY
@@ -126,9 +135,22 @@ DESCRIBE TABLE a KIND k LINES l OCCURS o.	tih	<5>			k=H l=1 o=0 sy-tfill=1 sy-tl
 DESCRIBE TABLE a KIND k LINES l OCCURS o.	tc3	<[a  ]>			k=T l=1 o=0 sy-tfill=1 sy-tleng=6
 DESCRIBE TABLE a KIND k LINES l OCCURS o.	ts	<[a] [b] [c]>			k=T l=3 o=0 sy-tfill=3 sy-tleng=8
 DESCRIBE TABLE a KIND k LINES l OCCURS o.	tdf	<[1]>			k=T l=1 o=0 sy-tfill=1 sy-tleng=16
-DESCRIBE TABLE a KIND k LINES l OCCURS o.	trs	<{[a  ] 1} {[b  ] 2}>			k=S l=2 o=0 sy-tfill=2
+DESCRIBE TABLE a KIND k LINES l OCCURS o.	trs	<{[a  ] 1} {[b  ] 2}>			k=S l=2 o=0 sy-tfill=2 sy-tleng=12
 DESCRIBE TABLE a KIND k LINES l OCCURS o.	ti10	<1>			k=T l=1 o=10 sy-tfill=1 sy-tleng=4
 DESCRIBE TABLE a KIND k LINES l OCCURS o.	tih10	<>			k=H l=0 o=10 sy-tfill=0 sy-tleng=4
-DESCRIBE TABLE a LINES l.	tt	<<1> <2 3>>			l=2 sy-tfill=2
+DESCRIBE TABLE a LINES l.	tt	<<1> <2 3>>			l=2 sy-tfill=2 sy-tleng=8
 DESCRIBE TABLE a.	ti	<4 5 6>			sy-tfill=3 sy-tleng=4
-DESCRIBE TABLE a KIND k.	tr	<>			k=T sy-tfill=0
+DESCRIBE TABLE a KIND k.	tr	<>			k=T sy-tfill=0 sy-tleng=12
+DESCRIBE TABLE a.	tab	<{[a  ] [b  ]}>			sy-tfill=1 sy-tleng=12
+DESCRIBE TABLE a.	tst	<>			sy-tfill=0 sy-tleng=16
+DESCRIBE TABLE a.	tcs	<>			sy-tfill=0 sy-tleng=16
+DESCRIBE TABLE a KIND k.	tcp	<>			k=S sy-tfill=0 sy-tleng=6
+DESCRIBE TABLE a.	trn	<>			sy-tfill=0 sy-tleng=20
+DESCRIBE TABLE a.	tpk	<>			sy-tfill=0 sy-tleng=16
+READ TABLE a INDEX 1 TRANSPORTING NO FIELDS.	ti	<1 2>			sy-subrc=0 sy-tfill=2 sy-tleng=4
+READ TABLE a INDEX 1 TRANSPORTING NO FIELDS.	tr	<{[a  ] 1}>			sy-subrc=0 sy-tfill=1 sy-tleng=12
+READ TABLE a INDEX 1 TRANSPORTING NO FIELDS.	trs	<{[a  ] 1} {[b  ] 2}>			sy-subrc=0 sy-tfill=2 sy-tleng=12
+READ TABLE a INDEX 1 TRANSPORTING NO FIELDS.	tt	<<1>>			sy-subrc=0 sy-tfill=1 sy-tleng=8
+READ TABLE a INDEX 1 TRANSPORTING NO FIELDS.	tcs	<{[a  ] [x]}>			sy-subrc=0 sy-tfill=1 sy-tleng=16
+READ TABLE a INDEX 1 TRANSPORTING NO FIELDS.	tab	<>			sy-subrc=4 sy-tfill=0 sy-tleng=12
+READ TABLE a INDEX 1 TRANSPORTING NO FIELDS.	tt	<>			sy-subrc=4 sy-tfill=0 sy-tleng=8

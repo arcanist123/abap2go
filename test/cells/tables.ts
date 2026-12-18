@@ -1163,8 +1163,8 @@ const moveCorresponding: Table = {
 /**
  * The cells of itab_types.tsv: the statement, the type of a and its value, the type of b and its value (empty where
  * the statement has none), the expected result. A move (b = a.) gives b, a comparison (a ? b) < = or >, IS INITIAL T or
- * F, DESCRIBE TABLE its targets, sy-tfill and, for an elementary row type, sy-tleng. The types are those the file
- * declares or elementary ones.
+ * F, DESCRIBE TABLE its targets, sy-tfill and sy-tleng, READ TABLE sy-subrc, sy-tfill and sy-tleng. The types are those
+ * the file declares or elementary ones.
  */
 const ITAB_TYPES = cellFileTypes("itab_types.tsv");
 export const itabTypes: Table = {
@@ -1204,16 +1204,21 @@ export const itabTypes: Table = {
     }
     if (statement.startsWith("DESCRIBE TABLE")) {
       const targets = [...statement.matchAll(/ (?:KIND|LINES|OCCURS) ([klo])\b/g)].map(m => m[1]);
-      const row = table(ITAB_TYPES.get(typeA) ?? "").row;
-      const rowDef = ITAB_TYPES.get(row);
-      const elementary = rowDef === undefined || !/^[{<]/.test(rowDef);
       const [tfill, tleng] = [`tfill_${n}`, `tleng_${n}`];
       return {
         setup: [...types.setup, ...data, declare(`k_${n}`, "c1"), declare(`l_${n}`, "i"), declare(`o_${n}`, "i"),
           declare(tfill, "i"), declare(tleng, "i")],
         tested: [statement.replace(/(?<= )([aklo])(?=[ .])/g, `$1_${n}`), `${tfill} = sy-tfill.`, `${tleng} = sy-tleng.`],
         outcome: run => run.end || [...targets.map(t => `${t}=${text(run, `${t}_${n}`)}`),
-          `sy-tfill=${text(run, tfill)}`, ...elementary ? [`sy-tleng=${text(run, tleng)}`] : []].join(" "),
+          `sy-tfill=${text(run, tfill)}`, `sy-tleng=${text(run, tleng)}`].join(" "),
+      };
+    }
+    if (statement.startsWith("READ TABLE")) {
+      const fields = ["subrc", "tfill", "tleng"].map(f => [f, `${f}_${n}`]);
+      return {
+        setup: [...types.setup, ...data, ...fields.map(([, v]) => declare(v, "i"))],
+        tested: [statement.replace(/(?<= )a(?= )/, a), ...fields.map(([f, v]) => `${v} = sy-${f}.`)],
+        outcome: run => run.end || fields.map(([f, v]) => `sy-${f}=${text(run, v)}`).join(" "),
       };
     }
     return {

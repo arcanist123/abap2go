@@ -8,7 +8,8 @@ import (
 )
 
 // The cells of tables as a whole, from testdata/itab_types.tsv (its header explains the format): moves between kinds
-// and keys, comparisons of tables, IS INITIAL and DESCRIBE TABLE, run on the generic path.
+// and keys, comparisons of tables, IS INITIAL, DESCRIBE TABLE and the system fields of READ TABLE, run on the generic
+// path.
 
 var (
 	itabMoveStatement     = regexp.MustCompile(`^b = ([ab])\.$`)
@@ -76,10 +77,16 @@ func TestItabTypesTable(t *testing.T) {
 				}
 			}
 			out = append(out, fmt.Sprintf("sy-tfill=%d", lines))
-			if n, ok := TableRowLength(a.t); ok {
-				out = append(out, fmt.Sprintf("sy-tleng=%d", n))
-			}
+			out = append(out, fmt.Sprintf("sy-tleng=%d", TableRowLength(a.t)))
 			return strings.Join(out, " ")
+		case stmt == "READ TABLE a INDEX 1 TRANSPORTING NO FIELDS.":
+			// READ TABLE sets sy-tfill and sy-tleng as DESCRIBE TABLE does (docs/spec/table_statements.md)
+			_, lines, _ := DescribeTable(a.t, a.v.(*Table))
+			subrc := 4
+			if lines >= 1 {
+				subrc = 0
+			}
+			return fmt.Sprintf("sy-subrc=%d sy-tfill=%d sy-tleng=%d", subrc, lines, TableRowLength(a.t))
 		}
 		t.Fatalf("statement %q", cols[0])
 		return ""
