@@ -13942,6 +13942,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD row_dependent.
     DATA value TYPE zabap2g_ir=>ty_source.
+    DATA row_source TYPE zabap2g_ir=>ty_source.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA next TYPE i.
 
@@ -13954,6 +13955,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO value INDEX id.
+    " table_line of a structured row in WHERE: the row named through its pointer (where_component)
+    IF value-kind = `variable` AND value-reference = abap_true AND row <> 0.
+      READ TABLE ir-sources INTO row_source INDEX row.
+      IF row_source-name = value-name.
+        dependent = abap_true.
+        RETURN.
+      ENDIF.
+    ENDIF.
     IF row_dependent( ir = ir id = value-base row = row ) = abap_true
         OR expression_dependent( ir = ir id = value-expression row = row ) = abap_true
         OR condition_dependent( ir = ir id = value-condition row = row ) = abap_true.
@@ -15681,10 +15690,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     split_component( EXPORTING text = text CHANGING path = path offset = offset length = length ).
     READ TABLE ir-sources INTO row_source INDEX context-where_row.
     id = 0.
-    " the variable stands for the row through a pointer where the row is a structure
-    IF path = `table_line` AND row_source-type = `structure`.
-      message = |{ text }: table_line of a structured row in WHERE is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    " the variable stands for a structured row through a pointer, so the whole row is what it points at, named as a
+    " parameter passed by reference is: its components are fields of the pointer either way
+    IF path = `table_line` AND row_source-type = `structure` AND offset IS INITIAL AND length IS INITIAL.
+      row_source-reference = abap_true.
+      id = zabap2g_ir=>add_source( EXPORTING source = row_source CHANGING ir = ir ).
       RETURN.
     ENDIF.
     id = path_source( EXPORTING base = context-where_row path = path offset = offset length = length

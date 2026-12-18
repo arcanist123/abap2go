@@ -79,3 +79,29 @@ test("an exception out of a LOOP that a TRY around the call catches leaves the t
   ENDMETHOD.`);
   assert.deepEqual(result, { stdout: "9 1 2 3 \n" });
 });
+
+// table_line of a structured row in WHERE is the whole row, compared as a structure (docs/spec/table_statements.md).
+test("table_line of a structured row in WHERE of LOOP AT, MODIFY and DELETE", () => {
+  assert.deepEqual(run("clas", classrun(`TYPES: BEGIN OF ty_row, k TYPE c LENGTH 2, n TYPE i, END OF ty_row.
+DATA t TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+DATA w TYPE ty_row.
+DATA o TYPE ty_row.
+DATA s TYPE string.
+t = VALUE #( ( k = 'a' n = 1 ) ( k = 'b' n = 2 ) ( ) ( k = 'b' n = 2 ) ( k = 'c' n = 3 ) ).
+w = VALUE #( k = 'b' n = 2 ).
+LOOP AT t INTO o WHERE table_line = w.
+  s = |{ s }{ sy-tabix }|.
+ENDLOOP.
+LOOP AT t INTO o WHERE table_line IS INITIAL.
+  s = |{ s } { sy-tabix }|.
+ENDLOOP.
+LOOP AT t INTO o WHERE table_line > w.
+  s = |{ s } { o-k }|.
+ENDLOOP.
+MODIFY t FROM VALUE #( k = 'z' n = 9 ) TRANSPORTING k WHERE table_line = w.
+DELETE t WHERE table_line IS INITIAL OR table_line < w.
+LOOP AT t INTO o.
+  s = |{ s } { o-k }{ o-n }|.
+ENDLOOP.
+out->write( s ).`)), { stdout: "24 3 c z2 z2 c3\n" });
+});
