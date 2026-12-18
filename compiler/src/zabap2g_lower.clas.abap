@@ -2867,6 +2867,13 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS pointer_slots
       CHANGING ir TYPE zabap2g_ir=>ty_ir.
 
+    "! Gives rows in pages to the sorted table types without slots that the root, or a method it calls, inserts single
+    "! rows into by the key, into a table of a compatible type: INSERT … INTO TABLE, a row of VALUE and COLLECT. Rows
+    "! next to each other in one slice move every row behind each such insert (docs/spec/storage.md, "The compiled
+    "! form"); in pages an insert moves the rows of its page only.
+    CLASS-METHODS paged_rows
+      CHANGING ir TYPE zabap2g_ir=>ty_ir.
+
     "! Whether the table types a and b, rows of the tables of the IR, are compatible: the same kind of table with the
     "! same key, and compatible row types.
     CLASS-METHODS compatible_tables
@@ -3259,6 +3266,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     nodes( EXPORTING dump = dump nodes = part list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     pointer_slots( CHANGING ir = ir ).
+    paged_rows( CHANGING ir = ir ).
     refuse( context ).
   ENDMETHOD.
 
@@ -3365,6 +3373,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     nodes( EXPORTING dump = dump nodes = body list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     pointer_slots( CHANGING ir = ir ).
+    paged_rows( CHANGING ir = ir ).
     refuse( context ).
   ENDMETHOD.
 
@@ -18607,6 +18616,46 @@ CLASS zabap2g_lower IMPLEMENTATION.
         table-slots = abap_true.
         MODIFY ir-tables FROM table INDEX index.
       ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD paged_rows.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA inserted TYPE zabap2g_ir=>ty_ids.
+    DATA other TYPE i.
+    DATA index TYPE i.
+
+    LOOP AT ir-statements INTO statement.
+      IF statement-variable = 0.
+        CONTINUE.
+      ENDIF.
+      " a single row by the key: not at an index, not LINES OF
+      IF statement-kind = `insert` AND find( val = statement-options sub = ` index` ) < 0
+            AND find( val = statement-options sub = ` lines` ) < 0
+          OR statement-kind = `collect`.
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        IF source-type = `table` AND source-table <> 0.
+          APPEND source-table TO inserted.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+    IF inserted IS INITIAL.
+      RETURN.
+    ENDIF.
+    LOOP AT ir-tables INTO table.
+      index = index + 1.
+      IF table-kind <> `sorted` OR table-slots = abap_true OR table-base <> 0.
+        CONTINUE.
+      ENDIF.
+      LOOP AT inserted INTO other.
+        IF compatible_tables( ir = ir a = index b = other ) = abap_true.
+          table-paged = abap_true.
+          MODIFY ir-tables FROM table INDEX index.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
     ENDLOOP.
   ENDMETHOD.
 

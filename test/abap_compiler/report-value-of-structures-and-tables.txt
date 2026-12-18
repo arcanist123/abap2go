@@ -26,7 +26,7 @@ type s1 struct {
 	F_n int32
 }
 
-type t1 = abap.TableOf[s1]
+type t1 = abap.PagedTableOf[s1]
 
 func initS1() s1 {
 	v := zeroS1
@@ -38,11 +38,11 @@ func copyS1(v s1) s1 {
 }
 
 func newT1() *t1 {
-	return abap.NewTableOf[s1](nil)
+	return abap.NewPagedTableOf[s1](nil)
 }
 
 func copyT1(t *t1) *t1 {
-	return abap.CopyTableOf(t)
+	return abap.CopyPagedTableOf(t)
 }
 
 func keyT1(a, b *s1) int {

@@ -1420,7 +1420,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  lines TYPE ty_strings.
 
     "! The Go of the table type at row number of the tables: its abap.Type, the variable table and its number, in
-    "! variables; the Go type t and its number, abap.TableOf or, for a table of slots, abap.SlotTableOf of the Go type
+    "! variables; the Go type t and its number, abap.TableOf, for a table of slots abap.SlotTableOf, for one of rows in
+    "! pages abap.PagedTableOf, of the Go type
     "! of its row, in types; and in functions newT, a new table of the type, copyT, a copy that shares nothing with
     "! it, for a sorted table keyT, the order of its key, and for a hashed table hashT, the Go value of the key of a
     "! row, of the Go type hT where the key has more than one component (docs/spec/storage.md, "The compiled form").
@@ -1506,7 +1507,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING VALUE(go) TYPE string.
 
     "! The function of the runtime for a table of the table type at row table of the tables: abap. and name, then
-    "! TableOf or, for a table of slots, SlotTableOf (Copy and Move).
+    "! TableOf, for a table of slots SlotTableOf, for one of rows in pages PagedTableOf (Copy and Move).
     CLASS-METHODS table_function
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 table     TYPE i
@@ -10753,6 +10754,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     form = `TableOf`.
     IF table-slots = abap_true.
       form = `SlotTableOf`.
+    ELSEIF table-paged = abap_true.
+      form = `PagedTableOf`.
     ENDIF.
     line = ``.
     APPEND line TO types.
@@ -11180,6 +11183,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-tables INTO table_row INDEX table.
     IF table_row-slots = abap_true.
       go = |abap.{ name }SlotTableOf|.
+    ELSEIF table_row-paged = abap_true.
+      go = |abap.{ name }PagedTableOf|.
     ELSE.
       go = |abap.{ name }TableOf|.
     ENDIF.

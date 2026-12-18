@@ -707,7 +707,7 @@ and the ABAP compiler.
     - [ ] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
       among their operands included
     - [ ] `DESCRIBE FIELD` of a structure with `TYPE`, `DECIMALS` and `LENGTH … IN BYTE MODE`, refused until then
-11. [ ] **Sorted tables that grow out of order.** Independent of steps 9 and 10, so it can come before them. A sorted
+11. [x] **Sorted tables that grow out of order.** Independent of steps 9 and 10, so it can come before them. A sorted
     table without secondary keys that no field symbol or reference keeps in slots holds its rows next to each other
     (`abap.TableOf`), so an `INSERT … INTO TABLE` in the middle moves every row behind it, and filling a table in
     random order costs time quadratic in its rows, times their size. Measured 2026-12-17 (20,000 rows of `i`, `c(20)`,
@@ -719,16 +719,35 @@ and the ABAP compiler.
     | slots with the paged order (`abap.SlotTableOf`), the generated Go changed by hand | 18 ms |
     | Go written by hand, a sorted slice of pointers | 16 ms |
 
-    - [ ] the rule of [spec/storage.md](spec/storage.md), "The compiled form", gets a case for it: a sorted table type
-      gets slots where the root inserts single rows by the key into a table of a compatible type
-    - [ ] measured before it is taken over for every such type: small tables and the compiler's own sorted tables
-      (slots cost the compiler 15–20% when every table had them), rows inserted in the order of the key (the order
-      stays the identity), `LOOP AT` and `READ TABLE` by the key on a table filled out of order, at 100, 20,000 and
-      1,000,000 rows. If small tables lose, the rule is narrowed or the form changes at run time with the size
-    - [ ] `INSERT LINES OF` into a sorted table, which inserts row by row too (`TableOf.insertBlock`): merged in one
-      pass where the block is large
-    - [ ] the cells of sorted tables pass on the form the rule gives them, and the seed is written again
-12. [ ] **Close**: an inventory of the refusals, as milestone 1 made one, every fixture within the milestone run, every
+    Measured again 2026-12-18 ([compiler_performance.md](compiler_performance.md), "Sorted tables that grow out of
+    order"): most of the 130 ms was a search by the key that copied every row it compared to the heap, and slots lost
+    to rows next to each other everywhere but in filling out of order, by up to eight times in `LOOP AT`. So such a type
+    gets a third form instead of slots: its rows next to each other in pages (`abap.PagedTableOf`), which fills 20,000
+    rows out of order in 4.7 ms and reads within 5–30% of one slice.
+    - [x] the rule of [spec/storage.md](spec/storage.md), "The compiled form", gets a case for it (2026-12-18, "Rows in
+      pages"): a sorted table type without slots gets rows in pages where the root inserts single rows by the key into
+      a table of a compatible type, by `INSERT … INTO TABLE`, a row of `VALUE` or `COLLECT`
+    - [x] measured before it is taken over for every such type (2026-12-18): small tables, rows inserted in the order of
+      the key, `LOOP AT` and `READ TABLE` by the key on a table filled out of order, at 100, 20,000 and 1,000,000 rows,
+      pages ahead or within 30% everywhere; the compiler, 11 of whose table types get pages, as fast as before
+    - [x] `INSERT LINES OF` into a sorted table, which inserts row by row too (`TableOf.insertBlock`): merged in one
+      pass where the block holds more than 16 rows and no `LOOP` runs over the table, in one slice and in pages
+    - [x] the cells of sorted tables pass on the form the rule gives them, and the seed is written again
+12. [ ] **Field symbols into tables that change, by position.** A table type that a `LOOP AT … ASSIGNING` or
+    `READ TABLE … ASSIGNING` points into gets slots wherever the root changes a table of a compatible type at all, or
+    calls a method ([spec/storage.md](spec/storage.md), "The rule"): the analysis does not look at where the change
+    stands relative to the field symbol. So a sorted table filled out of order and then looped over with `ASSIGNING`,
+    the usual way, gets slots instead of rows in pages (step 11): filling about twice as slow, `LOOP AT` two to eight
+    times ([compiler_performance.md](compiler_performance.md), "Sorted tables that grow out of order"), and a standard
+    table filled by `APPEND` and looped over the same way loses rows next to each other.
+    - [ ] first the loop on its own: a field symbol of `LOOP AT … ASSIGNING` used only in the body of its loop, where the
+      body changes no table of a compatible type and calls no method that may, needs no slots, wherever else the
+      root changes such tables
+    - [ ] then by position in the procedure: a field symbol or a reference of `READ TABLE … ASSIGNING`, `ASSIGN` or
+      `REFERENCE INTO` not used after the next change of a table of a compatible type
+    - [ ] the cells of field symbols and references pass on the forms the analysis gives (a wrong proof fails a cell by
+      the check of the pointers), the compiler and the benchmark of step 11 timed again, and the seed is written again
+13. [ ] **Close**: an inventory of the refusals, as milestone 1 made one, every fixture within the milestone run, every
     exit criterion checked off
 
 ## Decisions that stay

@@ -416,11 +416,12 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   the component it views, `a-g` read is the value `sm{…}` of the included type m built from the fields it spans, and a
   move into it, `CLEAR`, `FREE` and `MOVE-CORRESPONDING` write that value back into them, field by field. Other
   statements do not take a group as a target yet, nor a subfield of one.
-- **A table** of table type n is a `*tn` of one of two forms, chosen per table type at build time (decided
-  2026-12-11, below): `abap.TableOf` of the Go type of its row, its rows as Go values next to each other, or
-  `abap.SlotTableOf`, its rows in slots that never move. Both have the same methods, and compiled code calls only them,
-  never reaching the rows itself. A move into a table is `abap.MoveTableOf(dst, src)` and `CLEAR` is `Clear()`, both
-  keeping the table, so a reference to the table stays on it; a move between compatible table types of the two forms
+- **A table** of table type n is a `*tn` of one of three forms, chosen per table type at build time (decided
+  2026-12-11, below; the third 2026-12-18): `abap.TableOf` of the Go type of its row, its rows as Go values next to
+  each other, `abap.SlotTableOf`, its rows in slots that never move, or `abap.PagedTableOf`, its rows next to each
+  other in pages (*Rows in pages*). All have the same methods, and compiled code calls only them, never reaching the
+  rows itself. A move into a table is `abap.MoveTableOf(dst, src)` and `CLEAR` is `Clear()`, both
+  keeping the table, so a reference to the table stays on it; a move between compatible table types of two forms
   copies the rows.
 - **Why two forms** (decided 2026-12-11; it replaces "row cells only where a row is pointed at" of 2026-12-10). The
   rows of a table stay where they are (*Rows stay where they are*): a field symbol or a reference to a row is expected
@@ -465,6 +466,19 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   gets slots where the root changes a table of a compatible type anywhere (any statement on a table but `READ TABLE`,
   `LOOP AT`, `MODIFY` and `DESCRIBE TABLE`, also through a field symbol), writes a structure holding a table as a
   whole, or calls a method; it does not yet look at where the change stands relative to the field symbol.
+- **Rows in pages** (`abap.PagedTableOf`, 2026-12-18). A sorted table type without slots gets rows in pages where
+  the root, or a method it calls, inserts single rows by the key into a table of a compatible type: `INSERT … INTO
+  TABLE`, a row of `VALUE` (`FOR` included) or `COLLECT`. In one slice each such insert moves every row behind it, so
+  a table filled out of the order of its key takes time quadratic in its rows. In pages the rows lie next to each
+  other in slices of up to 8 KB (16 to 1024 rows): an insert moves the rows of its page only, a full page splits into
+  two halves, and a row inserted behind the last one opens a new page, so a table filled in the order of its key has
+  full pages. The first line of each page is kept beside it and worked out again, from the first page that changed,
+  only where a row is read by its position; reading by the key searches the last rows of the pages, then one page; a
+  loop reads on in the page of the row it read last. Rows still move, as in one slice: a pointer into them is a plain
+  Go pointer under the same proof, and a type whose pointers would outlive a change gets slots instead, which come
+  first. `INSERT LINES OF` and the other blocks into a sorted table of rows next to each other, in one slice or in
+  pages, are merged with its rows in one pass where they hold more than 16 rows and no `LOOP` runs over the table.
+  The timings are in [compiler_performance.md](../compiler_performance.md), "Sorted tables that grow out of order".
 - **Slots** (`abap.SlotTableOf`). The rows lie in blocks of 8, 16, … 512 and then 1024 rows each, which never move,
   with a generation per slot that a delete raises. A deleted slot goes to a free list for the next row; the blocks are
   never compacted, as no reference into them can be ruled out. `CLEAR` keeps the blocks for the next rows, `FREE` drops

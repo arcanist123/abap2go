@@ -424,7 +424,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! component in lower case, a-b for a component of a nested structure or table_line for the row; empty for the
     "! empty key. The row type is as in the sources: an elementary type, a structure (row_structure) or a table
     "! (row_table, its row of the tables). slots: the table is held in slots that never move (abap.SlotTableOf), not
-    "! as rows next to each other (abap.TableOf; docs/spec/storage.md, "The compiled form"). size: its INITIAL SIZE,
+    "! as rows next to each other (abap.TableOf; docs/spec/storage.md, "The compiled form"). paged: a sorted table
+    "! without slots that single rows go into by the key, held as rows next to each other in pages (abap.PagedTableOf).
+    "! size: its INITIAL SIZE,
     "! 0 for none. pointed: a field symbol points into its rows (ASSIGNING), which a write through it must not change
     "! where they are a key of a sorted or hashed table. written: a table expression writes into its rows, under the same
     "! check; pointed is set with it only where a method may change the table in the meantime.
@@ -445,6 +447,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES unique TYPE abap_bool.
       TYPES keys TYPE string.
       TYPES slots TYPE abap_bool.
+      TYPES paged TYPE abap_bool.
       TYPES size TYPE i.
       TYPES pointed TYPE abap_bool.
       TYPES written TYPE abap_bool.

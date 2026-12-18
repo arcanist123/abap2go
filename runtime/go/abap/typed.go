@@ -180,8 +180,18 @@ func (t *TableOf[R]) collecting() *collectIndex[R] { return &t.collect }
 // lowerBound is the position of the first row of t whose key is not smaller than that of key, Lines() where there
 // is none.
 func (t *TableOf[R]) lowerBound(key *R, compare func(a, b *R) int) int {
-	at, _ := slices.BinarySearchFunc(t.rows, key, func(r R, k *R) int { return compare(&r, k) })
-	return at
+	// compare is given the row where it lies: a row passed by value and then by its address would be copied to the
+	// heap at every comparison
+	lo, hi := 0, len(t.rows)
+	for lo < hi {
+		m := int(uint(lo+hi) >> 1)
+		if compare(&t.rows[m], key) < 0 {
+			lo = m + 1
+		} else {
+			hi = m
+		}
+	}
+	return lo
 }
 
 // CopyTableOf is a copy of a table that shares nothing with it, for a new table.
@@ -304,8 +314,7 @@ func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique boo
 		t.rows = append(t.rows, rows...)
 		return nil
 	}
-	sorted := slices.Clone(rows)
-	slices.SortStableFunc(sorted, func(a, b R) int { return compare(&a, &b) })
+	sorted, _ := sortedBlock(rows, compare)
 	if unique {
 		for k := range sorted {
 			if k > 0 && compare(&sorted[k-1], &sorted[k]) == 0 {
@@ -316,6 +325,13 @@ func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique boo
 			}
 		}
 	}
+	if t.loops.inner == nil && len(sorted) > mergeBlock {
+		// no LOOP to tell where each row went: the block merged with the rows in one pass, each row of the block in
+		// front of the rows of t with an equal key, as one by one from the last
+		t.moved()
+		t.rows = mergeSorted(t.rows, sorted, compare)
+		return nil
+	}
 	// from the last: each goes in front of every row of an equal key, those of the block inserted before it included
 	for k := len(sorted) - 1; k >= 0; k-- {
 		at := t.lowerBound(&sorted[k], compare)
@@ -324,6 +340,48 @@ func (t *TableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique boo
 		t.rows = slices.Insert(t.rows, at, sorted[k])
 	}
 	return nil
+}
+
+// mergeBlock is the number of rows from which a block inserted into a sorted table of rows next to each other is merged
+// in one pass rather than inserted row by row.
+const mergeBlock = 16
+
+// sortedBlock is rows in the order of compare, rows of an equal key in their order, and for each of them its place in
+// rows. The rows are compared where they lie, not copied for each comparison.
+func sortedBlock[R any](rows []R, compare func(a, b *R) int) ([]R, []int32) {
+	places := make([]int32, len(rows))
+	for k := range places {
+		places[k] = int32(k)
+	}
+	slices.SortFunc(places, func(a, b int32) int {
+		if c := compare(&rows[a], &rows[b]); c != 0 {
+			return c
+		}
+		return int(a) - int(b)
+	})
+	sorted := make([]R, len(rows))
+	for k, p := range places {
+		sorted[k] = rows[p]
+	}
+	return sorted, places
+}
+
+// mergeSorted is the rows of old and of block, both in the order of compare, in one order: a row of block in front of
+// the rows of old with an equal key.
+func mergeSorted[R any](old, block []R, compare func(a, b *R) int) []R {
+	out := make([]R, 0, len(old)+len(block))
+	i, j := 0, 0
+	for i < len(old) && j < len(block) {
+		if compare(&block[j], &old[i]) <= 0 {
+			out = append(out, block[j])
+			j++
+		} else {
+			out = append(out, old[i])
+			i++
+		}
+	}
+	out = append(out, old[i:]...)
+	return append(out, block[j:]...)
 }
 
 // ConcatLines is ConcatLinesOf for a table of string of compiled code.
