@@ -15,8 +15,8 @@ compared with an integer, which conversion errors end the program, length adjust
 **Predicates and operators (2026-11-27): specified; `IS INITIAL` and the string, byte and bit operators are
 implemented in the runtime** (2026-11-29, `abap.IsInitial` and `abap.Operate`, `runtime/go/abap/predicate.go`), which
 passes every cell of the generic path; the compiler compiles them (2026-12-07). `IN` is implemented in the runtime since
-2026-12-18 (`abap.In`, `runtime/go/abap/ranges.go`), which passes every cell of the generic path (the section *Predicate
-expressions and comparison operators*, "IN"). Their test cases are
+2026-12-18 (`abap.In`, `runtime/go/abap/ranges.go`), which passes every cell of the generic path, and the compiler
+compiles it (2026-12-18, the section *Predicate expressions and comparison operators*, "IN"). Their test cases are
 [`testdata/comparison_predicate.tsv`](../../runtime/go/abap/testdata/comparison_predicate.tsv) (1,703 cells),
 [`testdata/comparison_in.tsv`](../../runtime/go/abap/testdata/comparison_in.tsv) (596 cells), 3,841 and 938 random
 cells held out while the rules were worked out
@@ -568,6 +568,17 @@ rows behind, `CLEAR r` in the body selects every row behind, and `DELETE r WHERE
 rows of `r` that are left. A table without rows, or an interval without one, never evaluates the condition, so an invalid
 sign or option ends the program only where a row is checked. `FILTER` takes no `IN` in its condition, and in a `LOOP …
 USING KEY` of a sorted secondary key a condition the key cannot optimize is a syntax error, `IN` among them.
+
+**The compiled form.** `a IN r` calls `abap.InTable` (`runtime/go/abap/ranges.go`), which runs through the rows of `r`
+in their order by the rules above and reads the sign and the option of each through a function of the row. The
+comparisons of the operand with low and high are compiled as the comparisons of two data objects of their static types
+are, `a = low`, `a > low`, `a < low` and `a BETWEEN low AND high`, into one Go function of the row that `abap.InTable`
+calls with the option; `NE`, `LE`, `GE`, `NB` and `NP` are the negations of `EQ`, `GT`, `LT`, `BT` and `CP`. `CP` calls
+`abap.InPattern`, which forms the pattern of low and high. A structure and a low that do not compare, and a structure that
+is not character-like under `CP`, are known from the types: their function ends the program when it is called. The
+operand is computed once, before the first row: an arithmetic expression as the operand of `CASE` is, and a method call,
+a built-in function or a table expression into a Go variable. In `WHERE` the table is the Go variable of `r` itself, so
+the condition reads it as it is for every row.
 
 ### A numeric function as the right operand
 

@@ -100,12 +100,14 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! outside a loop leaves: its number, whether it is the last and whether a jump names its label. entry: what loop_at
     "! gives loop for the row of the loops it adds. grouping: while the statement that reads the rows of a group_loop is
     "! emitted, that loop's row of the groupings. group_targets: the procedure being emitted has a loop over groups with a
-    "! target of the group.
+    "! target of the group. held: the operands of IN that a Go variable holds, computed once ahead of the rows, by their
+    "! id in the sources.
     TYPES BEGIN OF ty_state.
       TYPES literals TYPE ty_literals.
       TYPES order TYPE ty_strings.
       TYPES temporaries TYPE ty_temporaries.
       TYPES taken TYPE ty_temporaries.
+      TYPES held TYPE ty_temporaries.
       TYPES count TYPE i.
       TYPES loops TYPE ty_loops.
       TYPES labels TYPE i.
@@ -913,6 +915,15 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS condition
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The condition row, of kind in, as a call of abap.InTable over the rows of its ranges table: the operand
+    "! computed once before, the sign and the option of a row, and its comparisons by EQ, GT, LT, BT and CP in a
+    "! function of the row, a pointer named as the variable that stands for it.
+    CLASS-METHODS in_table
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                row       TYPE zabap2g_ir=>ty_condition
       CHANGING  state     TYPE ty_state
       RETURNING VALUE(go) TYPE string.
 
@@ -7801,6 +7812,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `predicate`.
         " a predicate function, a Go bool
         go = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+      WHEN `in`.
+        go = in_table( EXPORTING ir = ir row = row CHANGING state = state ).
+      WHEN `in_pattern`.
+        ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+        tb = type_value( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
+        op = type_value( EXPORTING ir = ir id = row-high CHANGING state = state ).
+        go = operand_at( EXPORTING ir = ir id = row-high CHANGING state = state ).
+        go = |abap.MustInPattern(&session.Sy, { ta }, { a }, { tb }, { b }, { op }, { go })|.
+      WHEN `in_fail`.
+        go = |abap.InFails("{ row-op }")|.
       WHEN `not`.
         a = condition( EXPORTING ir = ir id = row-left CHANGING state = state ).
         go = |!{ a }|.
@@ -7819,6 +7842,61 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN OTHERS.
         internal_error( |condition { row-kind } is not emitted| ).
     ENDCASE.
+  ENDMETHOD.
+
+  METHOD in_table.
+    DATA hoisted TYPE ty_strings.
+    DATA held TYPE ty_temporary.
+    DATA variable TYPE zabap2g_ir=>ty_source.
+    DATA part TYPE zabap2g_ir=>ty_condition.
+    DATA labels TYPE ty_strings.
+    DATA label TYPE string.
+    DATA name TYPE string.
+    DATA type TYPE string.
+    DATA table TYPE string.
+    DATA sign TYPE string.
+    DATA option TYPE string.
+    DATA value TYPE string.
+    DATA cases TYPE string.
+    DATA next TYPE i.
+
+    " the operand once, ahead of the rows: a call, a function or the row of a table expression in a variable
+    hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+    READ TABLE ir-sources INTO variable INDEX row-left.
+    IF variable-kind = `call` OR variable-kind = `string_function` OR variable-kind = `template`
+        OR variable-kind = `embedded` OR variable-kind = `table_function` OR variable-kind = `truth`
+        OR find( val = variable-name sub = `%line` ) = 0 OR find( val = variable-name sub = `%value` ) = 0.
+      value = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
+      state-count = state-count + 1.
+      held-source = row-left.
+      held-name = |in{ state-count }|.
+      INSERT held INTO TABLE state-held.
+      value = |{ held-name } := { value }|.
+      APPEND value TO hoisted.
+    ENDIF.
+    table = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
+    READ TABLE ir-sources INTO variable INDEX row-high.
+    name = go_name( variable ).
+    type = go_type( variable ).
+    READ TABLE ir-conditions INTO part INDEX row-next.
+    sign = operand_at( EXPORTING ir = ir id = part-left CHANGING state = state ).
+    option = operand_at( EXPORTING ir = ir id = part-right CHANGING state = state ).
+    next = part-next.
+    APPEND `InEQ` TO labels.
+    APPEND `InGT` TO labels.
+    APPEND `InLT` TO labels.
+    APPEND `InBT` TO labels.
+    LOOP AT labels INTO label.
+      READ TABLE ir-conditions INTO part INDEX next.
+      value = condition( EXPORTING ir = ir id = next CHANGING state = state ).
+      cases = |{ cases } case abap.{ label }: return { value };|.
+      next = part-next.
+    ENDLOOP.
+    " CP
+    value = condition( EXPORTING ir = ir id = next CHANGING state = state ).
+    go = |abap.InTable({ table }, func({ name } *{ type }) (string, string) \{ return { sign }, { option } \}, |
+      && |func({ name } *{ type }, o int) bool \{ switch o \{{ cases } \}; return { value } \})|.
+    go = relational( hoisted = hoisted go = go ).
   ENDMETHOD.
 
   METHOD go_compare.
@@ -8013,6 +8091,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA entry TYPE ty_temporary.
     DATA table TYPE zabap2g_ir=>ty_table.
 
+    READ TABLE state-held INTO entry WITH TABLE KEY source = id.
+    IF sy-subrc = 0.
+      go = entry-name.
+      RETURN.
+    ENDIF.
     READ TABLE ir-sources INTO source INDEX id.
     IF source-kind = `call` OR source-kind = `string_function` OR source-kind = `calculation`.
       " computed ahead of an arithmetic expression it is an operand of, or a calculation computed ahead

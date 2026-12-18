@@ -103,19 +103,11 @@ func rangeRow(sy *Sy, option string, ta Type, a any, tl Type, low any, th Type, 
 		}
 		return between == (option == "BT"), nil
 	case "CP", "NP":
-		op := OpCP
-		if option == "NP" {
-			op = OpNP
-		}
 		ta, a = charLike(ta, a)
 		tl, low = charLike(tl, low)
-		if !isText(tl.Kind) || tl.Kind == KindString {
-			// a string is the pattern alone; another type fails as an operand of CP
-			return Operate(sy, op, ta, a, tl, low)
-		}
-		// low and high in their full length, a pattern of their kind
 		th, high = charLike(th, high)
-		return Operate(sy, op, ta, a, Type{Kind: tl.Kind, Length: tl.Length + th.Length}, low.(string)+high.(string))
+		holds, err := InPattern(sy, ta, a, tl, low, th, high)
+		return holds == (option == "CP"), err
 	}
 	if !inComparable(ta, tl) {
 		return false, notComparable()
@@ -137,6 +129,103 @@ func rangeRow(sy *Sy, option string, ta Type, a any, tl Type, low any, th Type, 
 		return c < 0, nil
 	}
 	return c <= 0, nil
+}
+
+// InPattern is the option CP of a row: a CP low, where low of a fixed length takes high behind it, both in their full
+// length. A flat character-like structure is taken as a c of its length before (charLike, or a structure_text in compiled
+// code). It sets sy-fdpos; an operand that is not character-like is the error UC_OBJECTS_NOT_CHARLIKE.
+func InPattern(sy *Sy, ta Type, a any, tl Type, low any, th Type, high any) (bool, error) {
+	if !isText(tl.Kind) || tl.Kind == KindString || !isText(th.Kind) {
+		// a string is the pattern alone; another type fails as an operand of CP
+		return Operate(sy, OpCP, ta, a, tl, low)
+	}
+	// low and high in their full length, a pattern of their kind
+	return Operate(sy, OpCP, ta, a, Type{Kind: tl.Kind, Length: tl.Length + th.Length}, low.(string)+high.(string))
+}
+
+// MustInPattern is InPattern for generated code: a runtime error panics, and ends the program.
+func MustInPattern(sy *Sy, ta Type, a any, tl Type, low any, th Type, high any) bool {
+	holds, err := InPattern(sy, ta, a, tl, low, th, high)
+	if err != nil {
+		panic(err)
+	}
+	return holds
+}
+
+// The options a row of a ranges table of compiled code is compared by (InTable): NE, LE, GE, NB and NP are the
+// negations of EQ, GT, LT, BT and CP.
+const (
+	InEQ = iota
+	InGT
+	InLT
+	InBT
+	InCP
+)
+
+// inOptions is each option by its two characters: what InTable compares by, and whether it negates the result.
+var inOptions = map[string]struct {
+	by     int
+	negate bool
+}{}
+
+func init() {
+	for o, by := range map[string]int{"EQ": InEQ, "GT": InGT, "LT": InLT, "BT": InBT, "CP": InCP} {
+		inOptions[FromUTF8(o)] = struct {
+			by     int
+			negate bool
+		}{by, false}
+	}
+	for o, by := range map[string]int{"NE": InEQ, "LE": InGT, "GE": InLT, "NB": InBT, "NP": InCP} {
+		inOptions[FromUTF8(o)] = struct {
+			by     int
+			negate bool
+		}{by, true}
+	}
+}
+
+// InTable is a IN r of compiled code, r a ranges table of any kind (docs/spec/comparison.md, "IN"): the rules of In
+// over the rows of r in its order. parts gives the sign and the option of a row; holds compares the operand, evaluated
+// once before, with low, or low and high, of a row by InEQ … InCP, and ends the program where that comparison is not
+// possible. A sign or an option that is not one ends the program where its row is reached.
+func InTable[R any](r Tab[R], parts func(*R) (string, string), holds func(*R, int) bool) bool {
+	included, anyI := false, false
+	for i := range r.Lines() {
+		p := r.row(i)
+		sign, option := parts(p)
+		isI := sign == signI
+		if !isI && sign != signE {
+			panic(&RuntimeError{Name: "CHECK_SELOPT_ILLEGAL_SIGN",
+				Text: fmt.Sprintf("the sign %q of a row of a ranges table is not I or E", ToUTF8(sign))})
+		}
+		if isI {
+			anyI = true
+			if included {
+				continue
+			}
+		}
+		o, ok := inOptions[option]
+		if !ok {
+			panic(&RuntimeError{Name: "CHECK_SELOPT_ILLEGAL_OPTION",
+				Text: fmt.Sprintf("the option %q of a row of a ranges table is not one", ToUTF8(option))})
+		}
+		if holds(p, o.by) == o.negate {
+			continue
+		}
+		if !isI {
+			return false
+		}
+		included = true
+	}
+	return included || !anyI
+}
+
+// InFails ends the program with the runtime error name, for a row of a ranges table whose comparison with the operand
+// the static types already rule out: UC_OBJECTS_NOT_COMPARABLE or UC_OBJECTS_NOT_CHARLIKE.
+func InFails(name string) bool {
+	if name == "UC_OBJECTS_NOT_COMPARABLE" {
+		panic(notComparable())
+	}
+	panic(&RuntimeError{Name: name, Text: "Only character-like data objects are supported at the argument position."})
 }
 
 // charLike is a flat character-like structure as a c of its length, any other operand as it is.

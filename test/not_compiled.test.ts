@@ -56,9 +56,9 @@ test("not compiled yet: the conditions and blocks of IF", () => {
     "  WAIT UP TO i SECONDS.",
     "ENDIF.",
   ), [
-    [3, /not IN or other predicates/],
+    [3, /a ranges table is a table of rows of four components/],
     [4, /statement Wait/],
-    [5, /not IN or other predicates/],
+    [5, /a ranges table is a table of rows of four components/],
     [6, /statement Wait/],
     [8, /statement Wait/],
   ]);
@@ -98,7 +98,7 @@ test("not compiled yet: DO and WHILE", () => {
     [5, /dbmaxlen\( `i` \)/],
     [6, /statement Wait/],
     [8, /VARY is not compiled yet/],
-    [8, /not IN or other predicates/],
+    [8, /a ranges table is a table of rows of four components/],
     [9, /statement Wait/],
   ]);
 });
@@ -186,7 +186,7 @@ test("not compiled yet: both sides of a logical expression and of a comparison",
     "ASSERT i IN i AND ( sy-dbcnt = 1 OR dbmaxlen( `1` ) = dbmaxlen( `2` ) ).",
     "ASSERT dbmaxlen( `3` ) BETWEEN dbmaxlen( `4` ) AND 5.",
   ), [
-    [3, /not IN or other predicates/],
+    [3, /a ranges table is a table of rows of four components/],
     [3, /comparison of sy-dbcnt/],
     [3, /dbmaxlen\( `1` \)/],
     [3, /dbmaxlen\( `2` \)/],

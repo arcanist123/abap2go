@@ -352,6 +352,13 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - compare_table: left op right, both rows of the sources, tables whose rows compare (docs/spec/comparison.md,
     "!   "Internal tables").
     "! - predicate: the predicate function left, a row of the sources of kind string_function and type bool.
+    "! - in: left IN right (docs/spec/comparison.md, "IN"): left a row of the sources, the operand, evaluated once,
+    "!   of kind result for an arithmetic expression; right a ranges table, a row of the sources; high the variable,
+    "!   a row of the sources of its row type, that stands for the row of it being compared. next: the first of six
+    "!   conditions chained by their next: in_parts, left the sign and right the option of that row, then the
+    "!   comparisons of the operand with the row by EQ, GT, LT, BT (an and) and CP. in_pattern: left CP the pattern of
+    "!   right, its low, and high (abap.InPattern), each a data object or a structure_text. in_fail: a comparison that
+    "!   ends the program where it is made, op the name of the runtime error.
     "! - not: NOT left, a condition.
     "! - and, or, equiv: left and right, both conditions.
     "! next: the next comparison of the values of one WHEN, 0 for the last.

@@ -707,7 +707,14 @@ and the ABAP compiler.
     of a ranges table, tables of other kinds as ranges tables, structures and tables as low and high, and `IN` in `WHERE`,
     which reads the ranges table for each row; 194 cells in `ranges.tsv`, run on the generic path with the 1,534 cells of
     `comparison_in.tsv` and `comparison_in_random.tsv` and those of `comparison_predicate_expr.tsv` (`abap.In`,
-    `runtime/go/abap/ranges.go`): all 183 that run pass, 11 are syntax errors. The compiler does not compile `IN` yet.
+    `runtime/go/abap/ranges.go`): all 183 that run pass, 11 are syntax errors.
+    `IN` compiled (2026-12-18, [spec/comparison.md](spec/comparison.md), "The compiled form"): `abap.InTable` over the rows
+    of the table, the comparisons of the operand with low and high compiled as those of two data objects of their static
+    types, the operand computed once. 182 cells of `ranges.tsv` run end to end, all passing, with the 1,531 of
+    `comparison_in.tsv` and `comparison_in_random.tsv` that are no syntax error and the 23 `IN` cells of
+    `comparison_predicate_expr.tsv`.
+    - [ ] `table_line` of a structured row in `WHERE`, refused: the variable that stands for the row there is a pointer
+      (one cell of `ranges.tsv` waits for it)
     Left by step 3 for this step:
     - [ ] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
       among their operands included

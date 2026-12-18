@@ -75,7 +75,7 @@ WRITE 'done'.`;
 });
 
 const refusals: [string, string, RegExp][] = [
-  ["IN", "DATA a TYPE i.\nASSERT a IN a.", /not IN or other predicates/],
+  ["IN", "DATA a TYPE i.\nASSERT a IN a.", /a ranges table is a table of rows of four components/],
   ["a function that is not compiled", "ASSERT dbmaxlen( 'a' ) = 1.", /only a literal, a variable, a component or a subfield/],
   ["FIELDS", "DATA a TYPE i.\nASSERT FIELDS a CONDITION a = 0.", /no additions/],
 ];
