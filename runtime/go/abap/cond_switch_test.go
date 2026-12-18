@@ -502,6 +502,9 @@ func (e *expressionCell) call(toks []string) (v expressionValue, done bool, err 
 		}
 		typ, s := Substring(TypeString, val, args["off"].v.(int32), 0, false)
 		return expressionValue{typ: typ, v: s}, true, nil
+	case "concat_lines_of(":
+		v, err := e.concatLinesOf(toks)
+		return v, true, err
 	case "NEW":
 		panic(notRun("the operator " + toks[0] + " is not specified yet"))
 	}

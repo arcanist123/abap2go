@@ -128,6 +128,9 @@ behind the other with `sep` between two of them, as a `string`: an empty table g
 itself, and empty rows contribute nothing but their separators. The blanks of the rows and of `sep` count. The
 arguments are read before the result is assigned, so the target may be one of them.
 
+Both, and `CONCATENATE LINES OF`, with rows of the other character-like and byte-like kinds, other tables and every
+addition are specified with step 10 of milestone 2: [functions.md](functions.md), "The table forms".
+
 ## Table kinds and keys
 
 Step 4 of milestone 2 (2026-12-11), after the keyword documentation pages *itab - Primary Table Key*, *itab - Standard

@@ -586,23 +586,44 @@ func TableRow(t *Table, i int) any {
 	return copyValue(t.rows[i-1].Value)
 }
 
-// SplitIntoTable is SPLIT s AT sep INTO TABLE t, for a standard table of string: t cleared, then a row for each
-// segment of s, the one behind a sep at the end of s left out. An empty or absent sep gives s as the one row, an empty
-// s no row. It returns sy-subrc 0.
-func SplitIntoTable(s, sep string, t *Table) int32 {
-	t.removeAll()
-	for _, segment := range splitSegments(s, sep, nil) {
-		t.insertRow(len(t.rows), segment)
+// The table forms of the string statements and functions (docs/spec/functions.md, "The table forms"): SPLIT ... INTO
+// TABLE, CONCATENATE LINES OF and concat_lines_of( ). A row is an elementary character-like or byte-like field, or a
+// flat character-like structure, which is taken as the field of type c of its length (CharStructText).
+
+// SplitIntoTable is SPLIT s AT sep INTO TABLE t, t a standard table without secondary keys: its rows replaced by one
+// for each segment of s, the one behind a sep at the end of s left out; an sep that is empty or not found gives s as the
+// one row, an empty s no row. s is given by CharArgument in character mode, sep as it is; byteMode counts bytes. With
+// trim, the trailing blanks of each segment are ignored: s is a flat field, in character mode. A row of fixed length
+// takes its segment as StoreText gives it, without a conversion. It returns sy-subrc, 4 where a segment was truncated,
+// and the runtime error of replacing t inside a LOOP that holds its current row (MoveTable).
+func SplitIntoTable(s, sep string, byteMode, trim bool, t *Table) (int32, error) {
+	w := 2
+	if byteMode {
+		w = 1
 	}
-	return 0
+	rows := &Table{typ: t.typ}
+	rows.reset()
+	subrc := int32(0)
+	for _, segment := range splitSegments(s, sep, w, nil) {
+		if trim {
+			segment = textTrimRight(segment, " ")
+		}
+		row, rc := StoreRowText(t.typ.Row, segment)
+		if rc != 0 {
+			subrc = rc
+		}
+		rows.insertRow(len(rows.rows), row)
+	}
+	return subrc, MoveTable(t, rows)
 }
 
-// splitSegments appends to segments the segments of s that SPLIT s AT sep INTO TABLE gives as rows.
-func splitSegments(s, sep string, segments []string) []string {
+// splitSegments appends to segments the segments of s that SPLIT s AT sep INTO TABLE gives as rows, w the width of a
+// unit: 2 for text, 1 for bytes.
+func splitSegments(s, sep string, w int, segments []string) []string {
 	for s != "" {
 		p := -1
 		if sep != "" {
-			p = indexAligned(s, sep, 2)
+			p = indexAligned(s, sep, w)
 		}
 		if p < 0 {
 			return append(segments, s)
@@ -613,14 +634,46 @@ func splitSegments(s, sep string, segments []string) []string {
 	return segments
 }
 
-// ConcatLinesOf is concat_lines_of( table = t sep = sep ), for a standard table of string: the rows one behind the
-// other, sep between two of them.
-func ConcatLinesOf(t *Table, sep string) string {
+// StoreRowText is s moved into a data object of type t by SPLIT or CONCATENATE: StoreText, and for a flat
+// character-like structure StoreText into the field of type c of its length, cut at its components. The second result
+// is sy-subrc, 4 where s was truncated.
+func StoreRowText(t Type, s string) (any, int32) {
+	if t.Kind == KindStruct {
+		r, rc := StoreText(TypeC(charFragment(t).length), s)
+		return CharStructFrom(t, r), rc
+	}
+	return StoreText(t, s)
+}
+
+// LineText is a row of type t as CONCATENATE LINES OF and concat_lines_of( ) take it: a flat character-like structure
+// as the field of type c of its length; with keep, as it is (byte mode and RESPECTING BLANKS), otherwise as
+// CharArgument gives it, a field of fixed length without its trailing blanks.
+func LineText(t Type, v any, keep bool) string {
+	if t.Kind == KindStruct {
+		t, v = CharStructText(t, v.(Struct))
+	}
+	if keep {
+		return v.(string)
+	}
+	return CharArgument(t, v.(string))
+}
+
+// ConcatenateLines is CONCATENATE LINES OF t INTO result [SEPARATED BY sep] [RESPECTING BLANKS], t an index table:
+// the rows in the order of the table, each as LineText gives it, sep between two of them. keep is set in byte mode and
+// with RESPECTING BLANKS; sep is given as it is.
+func ConcatenateLines(t *Table, sep string, keep bool) string {
 	parts := make([]string, len(t.rows))
 	for i, r := range t.rows {
-		parts[i] = r.Value.(string)
+		parts[i] = LineText(t.typ.Row, r.Value, keep)
 	}
 	return Concatenate(parts, sep)
+}
+
+// ConcatLinesOf is concat_lines_of( table = t sep = sep ), t an index table of character-like rows: the rows in the
+// order of the table, each without the trailing blanks of a field of fixed length, sep between two of them. sep is
+// given by CharArgument.
+func ConcatLinesOf(t *Table, sep string) string {
+	return ConcatenateLines(t, sep, false)
 }
 
 // lowerBound is the position of the first row of t whose primary key is not smaller than that of row, len where
