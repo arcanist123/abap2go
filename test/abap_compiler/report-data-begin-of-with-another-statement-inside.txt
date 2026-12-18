@@ -1,0 +1,2 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:3:1: CONSTANTS k TYPE i VALUE 1.: only components and INCLUDE TYPE | STRUCTURE are compiled in DATA BEGIN OF yet

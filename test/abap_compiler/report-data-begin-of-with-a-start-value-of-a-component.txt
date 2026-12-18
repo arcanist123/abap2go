@@ -1,0 +1,3 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:2:1: DATA a TYPE i VALUE 1,: a start value of a component of DATA BEGIN OF is not compiled yet
+<input>/src/zprobe.prog.abap:2:1: DATA b TYPE c LENGTH 1 VALUE 'x',: a start value of a component of DATA BEGIN OF is not compiled yet

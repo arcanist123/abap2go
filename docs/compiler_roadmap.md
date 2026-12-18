@@ -748,6 +748,9 @@ and the ABAP compiler.
     - [x] `DESCRIBE FIELD` of a structure with `TYPE`, `DECIMALS` and `LENGTH … IN BYTE MODE`, refused until then:
       specified (2026-12-18), compiled with `COMPONENTS` and the tables and references (2026-12-18); the dump finds a
       plain `INCLUDE TYPE` in the declaration, as abaplint's type of the structure keeps no trace of it
+    - [x] `DATA BEGIN OF … END OF` compiled (2026-12-18), as `DATA name TYPE` its structured type: components, nested
+      `DATA BEGIN OF` and `INCLUDE TYPE | STRUCTURE`; refused yet: start values of components other than `VALUE IS
+      INITIAL`, other statements inside, `OCCURS` and `COMMON PART`
     - [x] `sy-tleng` of `DESCRIBE TABLE` and `READ TABLE` for a structured row type ([spec/tables.md](spec/tables.md),
       "Table kinds and keys"): the length of the row in bytes (2026-12-18), a constant of the build laid out as for
       `DESCRIBE FIELD` (`zabap2g_ir=>layout`), 8 for a row that is a table or a reference; `abap.TableRowLength` gives
