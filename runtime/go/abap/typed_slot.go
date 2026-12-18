@@ -461,8 +461,7 @@ func (t *SlotTableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique
 		}
 		return nil
 	}
-	sorted := slices.Clone(rows)
-	slices.SortStableFunc(sorted, func(a, b R) int { return compare(&a, &b) })
+	sorted, places := sortedBlock(rows, compare)
 	if unique {
 		for k := range sorted {
 			if k > 0 && compare(&sorted[k-1], &sorted[k]) == 0 {
@@ -473,23 +472,15 @@ func (t *SlotTableOf[R]) insertBlock(rows []R, compare func(a, b *R) int, unique
 			}
 		}
 	}
+	// the secondary keys number the rows by their places in the block
 	first := t.next
-	var numbers []int64
-	if t.keys != nil {
-		// the places of the sorted rows in the block, sorted the same way
-		numbers = make([]int64, len(rows))
-		for k := range numbers {
-			numbers[k] = int64(k)
-		}
-		slices.SortStableFunc(numbers, func(a, b int64) int { return compare(&rows[a], &rows[b]) })
-	}
 	for k := len(sorted) - 1; k >= 0; k-- {
-		if numbers != nil {
-			t.next = first + numbers[k]
+		if t.keys != nil {
+			t.next = first + int64(places[k])
 		}
 		t.insertAt(t.lowerBound(&sorted[k], compare), sorted[k])
 	}
-	if numbers != nil {
+	if t.keys != nil {
 		t.next = first + int64(len(rows))
 	}
 	return nil

@@ -383,6 +383,49 @@ each on its own copy of one dump of `compiler/`, in turns, ten rounds with the f
 working set from the process, the profile from `pprof`, three runs each. The benchmarks: `go test -bench`, three
 counts of 2 s each, the forms written out on their own with the operations as the runtime would do them.
 
+## Sorted tables that grow out of order (2026-12-18)
+
+Milestone 2, step 11. A sorted table of rows next to each other moves every row behind an `INSERT … INTO TABLE`, so
+filling one in random order is quadratic. The step proposed slots for such types; measured first, slots lost
+everywhere else, so a third form came instead: rows next to each other in pages (`abap.PagedTableOf`,
+[spec/storage.md](spec/storage.md), "Rows in pages").
+
+**A search that allocated.** `TableOf.lowerBound` handed `slices.BinarySearchFunc` a function that took each row by
+value and passed its address on, so every comparison copied a row to the heap: reading 1,000,000 rows by the key
+allocated 1.3 GB in 21 million objects. Comparing the rows where they lie, the same reads allocate nothing and take
+0.41–0.57 s instead of 1.3 s; at 20,000 rows 2.3 ms instead of 18 ms. Every `READ TABLE … WITH TABLE KEY` and
+`INSERT … INTO TABLE` of a sorted table gains from it. `insertBlock` sorted the block the same way, in both forms; it
+sorts the positions of the rows now.
+
+**The three forms** (Go benchmarks, `sorted_form_bench_test.go`; a sorted table with a unique key of `i`, rows of
+`i`, `c(20)`, `string` and `p`, 64 bytes; filled by single inserts, then read in key order by `LOOP AT … INTO` and in
+random order by `READ TABLE … WITH TABLE KEY`, the table filled out of order; medians of three counts):
+
+| Rows | Operation | Rows next to each other | Slots | Rows in pages |
+|---|---|---|---|---|
+| 100 | filled in key order | 0.016 ms | 0.026 ms | 0.012 ms |
+| 100 | filled in random order | 0.019 ms | 0.032 ms | 0.015 ms |
+| 20,000 | filled in key order | 4.1 ms | 4.7 ms | 2.1 ms |
+| 20,000 | filled in random order | 91 ms | 8.6 ms | 4.7 ms |
+| 20,000 | `LOOP AT` | 0.21 ms | 0.52 ms | 0.22 ms |
+| 20,000 | `READ TABLE` by the key, every row | 2.3 ms | 5.4 ms | 2.5 ms |
+| 1,000,000 | filled in key order | 138 ms, 398 MB allocated | 198 ms, 260 MB | 77 ms, 139 MB |
+| 1,000,000 | filled in random order | quadratic, minutes | 2.3 s | 0.77 s |
+| 1,000,000 | `LOOP AT` | 10.7 ms | 84 ms | 14.1 ms |
+| 1,000,000 | `READ TABLE` by the key, every row | 0.41 s | 1.12 s | 0.52 s |
+
+A table of `string` keyed by the row gives the same order (filled in random order at 20,000 rows: 24 ms, 8.9 ms,
+5.2 ms; `LOOP AT` at a million rows: 2.8 ms, 57 ms, 4.6 ms).
+
+- **Slots lose everywhere but filling out of order**, and on small tables there too: a table of slots filled at random
+  has its rows in the order they came, so reading in the order of the key jumps through memory (`LOOP AT` 8 times
+  slower at a million rows).
+- **Rows in pages win both fills**, also in key order, where no growing slice is copied again and again, and stay
+  within 5–30% of one slice when reading. A loop reads on in the page of its last row without a search.
+- **On the compiler**, whose own sorted tables take single inserts by the key (11 table types get pages): the seed
+  built with pages compiles the compiler's source in 3.34 s, without them in 3.39 s (medians of 20 runs in turns, the
+  same runtime otherwise). No difference beyond the noise.
+
 ## Next
 
 - [x] a CPU profile of the seed (`pprof`) on the dump of one large report, to find what the ABAP compiler spends its
