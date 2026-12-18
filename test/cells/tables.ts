@@ -1709,7 +1709,8 @@ const renameCell = (code: string, n: number, typeOf: (name: string) => string): 
       }
       if (scope.filter !== undefined && scope.where && (scope.filter === "in" || /^(WHERE|AND)$/.test(previous))) {
         renamed = part;
-      } else if (behind.startsWith("(")) {
+      } else if (behind.startsWith("(") && !/^\(\w+\)/.test(behind)) {
+        // a call or a constructor; w(x), with no blank, is a subfield
         renamed = CONSTRUCTORS.test(previous) ? typeOf(part) : part;
       } else if (previous === "TYPE" || before === "REF" && previous === "TO"
         || before === "RANGE" && previous === "OF" && /\bTYPE RANGE OF \w+$/.test(code.slice(0, at))) {
@@ -1741,7 +1742,7 @@ const OTHER_FIRST_TYPE = new Map([
     "in the operand of SWITCH"],
 ]);
 
-/** Why a cell of cond_switch.tsv, for_reduce.tsv, corresponding.tsv or filter.tsv is not run, undefined for one that is. */
+/** Why a cell of cond_switch.tsv, for_reduce.tsv, corresponding.tsv, filter.tsv, ranges.tsv or string_table.tsv is not run, undefined for one that is. */
 function conditionalNotRun(code: string): string | undefined {
   if (/\bTHROW\b/.test(code)) {
     return "THROW, which is not part of the milestone and which the compiler refuses";
@@ -1796,6 +1797,9 @@ function conditionalNotRun(code: string): string | undefined {
   }
   if (/\bFILTER [^ ]+\( .* USING KEY \w+ EXCEPT\b/.test(code)) {
     return "abaplint does not parse EXCEPT behind USING KEY in FILTER (arcanist123/abaplint#170)";
+  }
+  if (/\bSPLIT .* INTO TABLE (DATA|FINAL)\(/.test(code)) {
+    return "abaplint gives the inline table of SPLIT ... INTO TABLE no table kind and no primary key (arcanist123/abaplint#175)";
   }
   if (/= (CONV|EXACT) \w+\( FILTER\b/.test(code)) {
     return "CONV and EXACT of a table of another kind, which are not compiled yet";
@@ -2000,6 +2004,8 @@ export const corresponding = referenceCells("corresponding.tsv", false, true, fa
 export const filter = referenceCells("filter.tsv", false, true, false, true, true);
 /** The cells of ranges tables and IN. */
 export const ranges = referenceCells("ranges.tsv", false, true, false, true, true, true);
+/** The cells of CONCATENATE LINES OF, SPLIT ... INTO TABLE and concat_lines_of( ). */
+export const stringTable = referenceCells("string_table.tsv", false, true, false, true, true);
 
 /**
  * The cells of control_level.tsv: the columns and the data objects of the result as in reference.tsv. Where the code has
@@ -2335,6 +2341,7 @@ export const GROUPS: Record<string, Record<string, Table>> = {
     "corresponding.tsv": corresponding,
     "filter.tsv": filter,
     "ranges.tsv": ranges,
+    "string_table.tsv": stringTable,
   },
   datasets: {
     "datasets.tsv": datasetStatements,
@@ -2342,9 +2349,8 @@ export const GROUPS: Record<string, Record<string, Table>> = {
 };
 
 /**
- * The tables that do not run end to end: the table forms of the string statements are not compiled yet,
- * escape_units.tsv lists the result for one code unit and a format, which the cells of escape_functions.tsv run end to
- * end as texts.
+ * The tables that do not run end to end: escape_units.tsv lists the result for one code unit and a format, which the
+ * cells of escape_functions.tsv run end to end as texts.
  */
-export const NOT_RUN = ["escape_units.tsv", "string_table.tsv"];
+export const NOT_RUN = ["escape_units.tsv"];
 

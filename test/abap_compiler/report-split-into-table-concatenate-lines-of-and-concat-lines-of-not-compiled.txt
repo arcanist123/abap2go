@@ -1,0 +1,4 @@
+refused: the root uses ABAP that abap2go does not compile yet:
+<input>/src/zprobe.prog.abap:5:1: CONCATENATE LINES OF h INTO p.: CONCATENATE LINES OF and concat_lines_of( ) take an index table, not a hashed one
+<input>/src/zprobe.prog.abap:6:1: SPLIT p AT `,` INTO TABLE s.: SPLIT ... INTO TABLE takes a standard table without secondary keys
+<input>/src/zprobe.prog.abap:7:1: p = concat_lines_of( h ).: CONCATENATE LINES OF and concat_lines_of( ) take an index table, not a hashed one

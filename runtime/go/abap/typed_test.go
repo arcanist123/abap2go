@@ -103,15 +103,27 @@ func TestTableOfIndexOperations(t *testing.T) {
 	}
 }
 
-func TestSplitIntoRowsAndConcatLines(t *testing.T) {
+func TestSplitRowsAndConcatRows(t *testing.T) {
 	tab := &TableOf[string]{}
 	tab.Append("old")
-	SplitIntoRows(FromUTF8("a,b,"), FromUTF8(","), tab)
+	asIs := func(s string) (string, int32) { return s, 0 }
+	if rc := SplitRows(FromUTF8("a,b,"), FromUTF8(","), false, false, Tab[string](tab), asIs); rc != 0 {
+		t.Fatalf("sy-subrc %d", rc)
+	}
 	if got := rowValues(tab); !reflect.DeepEqual(got, []string{FromUTF8("a"), FromUTF8("b")}) {
 		t.Fatalf("rows %q", got)
 	}
-	if s := ConcatLines(tab, FromUTF8("-")); s != FromUTF8("a-b") {
-		t.Fatalf("ConcatLines = %q", s)
+	text := func(r *string) string { return *r }
+	if s := ConcatRows(Tab[string](tab), text, FromUTF8("-")); s != FromUTF8("a-b") {
+		t.Fatalf("ConcatRows = %q", s)
+	}
+	// rows of type c2: a segment cut to the row, without the blanks behind it where the text has a fixed length
+	c2 := func(s string) (string, int32) { return StoreText(TypeC(2), s) }
+	if rc := SplitRows(FromUTF8("abc ,d  "), FromUTF8(","), false, true, Tab[string](tab), c2); rc != 4 {
+		t.Fatalf("sy-subrc %d", rc)
+	}
+	if got := rowValues(tab); !reflect.DeepEqual(got, []string{FromUTF8("ab"), FromUTF8("d ")}) {
+		t.Fatalf("rows %q", got)
 	}
 }
 

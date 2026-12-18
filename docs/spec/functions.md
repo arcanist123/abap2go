@@ -529,7 +529,7 @@ with step 10 of milestone 2, [below](#the-table-forms). An inline declaration of
 
 The first three run on the generic path (`runtime/go/abap/strjoin_test.go`) and end to end (`test/cells/`); the cells of
 `string_table.tsv` are in the notation of `value_constructor.tsv` and run on the generic path
-(`runtime/go/abap/string_table_test.go`), not yet end to end. The expected column of
+(`runtime/go/abap/string_table_test.go`) and end to end. The expected column of
 `CONCATENATE` is the data object `a` (a byte string without brackets, as in the other statement tables) and ` sy-subrc=<n>`;
 that of `SPLIT` the fields `t1`, `t2`, ... in this order, each in `[]`, and ` sy-subrc=<n>`. A field of kind `n`, `d` or
 `t` takes the characters of a segment as they are, as the documentation says: the cells list what it then holds. A cell
@@ -680,10 +680,26 @@ then the separator, then the operands in the order written; `SPLIT` takes its te
 [`FIND` and `REPLACE`](#the-order-of-the-operands-of-find-and-replace), its results that are subfields bound after every
 call. The operands are then read one by one and the results assigned in the order written, so that a result named twice
 keeps its last segment (`abap.ConcatenateInto`, `abap.SplitInto`, which set `sy-subrc`). A result can be declared
-inline, with `DATA( )`, as a `string` or, in byte mode, an `xstring`. Of the table forms only `SPLIT ... INTO TABLE` and
-`concat_lines_of( )` with a table of `string` are compiled yet (`abap.SplitIntoRows`, `abap.ConcatLines`). Every
-cell of the three tables passes end to end;
+inline, with `DATA( )`, as a `string` or, in byte mode, an `xstring`. Every cell of the three tables passes end to end;
 `test/string_functions.test.ts` runs the other kinds of operand, the order of evaluation and the exceptions.
+
+The table forms are compiled with step 10 of the milestone, over a table of either form, by a function of the row type
+that the compiler writes for the statement: the row is a variable of its own, which a flat character-like structure
+views as its `c` field, so that a row is read and written as an operand and a result of the statements on fields are.
+- `CONCATENATE LINES OF` is `CONCATENATE` with the texts of the rows as its operands (`abap.RowTexts`, each row in the
+  form the mode asks for), its target and its separator as with `CONCATENATE` (`abap.ConcatenateInto`).
+- `SPLIT ... INTO TABLE` reads its text and its separator as `SPLIT` into fields does, then replaces the rows of the
+  table (`abap.SplitRows`): the segments are turned into rows first, each as a result of `SPLIT` takes its segment
+  (`abap.StoreText`, a structure cut at its components), and the table then takes them as a block, a `LOOP` over it held
+  at its position. The table is a variable, a component, a field symbol, a dereference or `itab[]`.
+- `concat_lines_of( )` joins the rows (`abap.ConcatRows`), `sep` without its trailing blanks where it has a fixed length,
+  into its target where that is a variable of type `string`, otherwise into a `string` of its own, which is then moved
+  into the target as any `string` is. The table and `sep` are read before the target changes either way. The function
+  is compiled as the source of a move.
+
+Of the 313 cells of `string_table.tsv` that are no syntax error, 308 pass end to end. The other five declare the table of
+`SPLIT ... INTO TABLE` inline, which abaplint types without a table kind and a primary key
+([arcanist123/abaplint#175](https://github.com/arcanist123/abaplint/issues/175)); they are not run.
 
 ## Search and replace
 

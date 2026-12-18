@@ -1107,7 +1107,9 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The statement concatenate or split, as a block: the operands and the separator read in the order written, in
     "! the form the mode asks for (abap.CharArgument in character mode, a flat field without its trailing blanks, unless
     "! RESPECTING BLANKS; the separator as it is), then abap.ConcatenateInto or abap.SplitInto, which set sy-subrc,
-    "! then the results assigned in the order written.
+    "! then the results assigned in the order written. CONCATENATE LINES OF takes the rows of its table as the operands
+    "! (abap.RowTexts); SPLIT ... INTO TABLE, the option table, replaces the rows of its table by those of the segments
+    "! (abap.SplitRows).
     CLASS-METHODS joining
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 statement TYPE zabap2g_ir=>ty_statement
@@ -1182,6 +1184,23 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 trim      TYPE abap_bool
                 name      TYPE string
       CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The function of the row id of CONCATENATE LINES OF or concat_lines_of( ), the variable %rows<n> or its view as a
+    "! c field, that gives the text of a row: func(*R) string, the row in the form joining_operand gives it with trim.
+    CLASS-METHODS row_text
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
+                trim      TYPE abap_bool
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The function of the row id of SPLIT ... INTO TABLE, the variable %rows<n> or its view as a c field, that makes
+    "! the row of a segment as a result of SPLIT takes it (abap.StoreText, a structure cut at its components): func(string)
+    "! (R, int32), the second result 4 where the segment was truncated.
+    CLASS-METHODS row_from
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                id        TYPE i
       RETURNING VALUE(go) TYPE string.
 
     "! The Go call of a static method, a source of kind call: a variable is passed by reference, as a pointer,
@@ -2045,7 +2064,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           hoist( EXPORTING ir = ir id = argument-source CHANGING state = state lines = lines ).
           next = argument-next.
         ENDWHILE.
-      WHEN `split_table` OR `concat_lines`.
+      WHEN `concat_lines`.
         next = statement-arguments.
         WHILE next <> 0.
           READ TABLE ir-arguments INTO argument INDEX next.
@@ -2592,20 +2611,22 @@ CLASS zabap2g_emit IMPLEMENTATION.
         filter( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
       WHEN `corresponding` OR `move_rows` OR `convert_rows`.
         corresponding( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
-      WHEN `split_table` OR `concat_lines`.
-        " two arguments: the text and the separator of SPLIT, the table and the separator of concat_lines_of( )
+      WHEN `concat_lines`.
+        " the table, its row and the separator where there is one, without its trailing blanks where it has a fixed
+        " length; the rows as joining_operand gives them with trim
         READ TABLE ir-arguments INTO argument INDEX statement-arguments.
         from = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
         READ TABLE ir-arguments INTO argument INDEX argument-next.
-        value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-        IF statement-kind = `split_table`.
-          go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
-          line = |session.Sy.Subrc = abap.SplitIntoRows({ from }, { value }, { go })|.
-        ELSE.
-          READ TABLE ir-sources INTO source INDEX statement-variable.
-          go = go_name( source ).
-          line = |{ go } = abap.ConcatLines({ from }, { value })|.
+        go = row_text( EXPORTING ir = ir id = argument-source trim = abap_true CHANGING state = state ).
+        value = `""`.
+        IF argument-next <> 0.
+          READ TABLE ir-arguments INTO argument INDEX argument-next.
+          value = joining_operand( EXPORTING ir = ir id = argument-source trim = abap_true name = ``
+                                   CHANGING state = state ).
         ENDIF.
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        name = go_name( source ).
+        line = |{ name } = abap.ConcatRows({ from }, { go }, { value })|.
         APPEND line TO lines.
       WHEN `set_country`.
         go = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
@@ -8461,8 +8482,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
       IF find( val = statement-options sub = ` respecting ` ) <> -1.
         trim = abap_false.
       ENDIF.
-      " the operands one by one, in the order written, then the separator as it is
+      " the operands one by one, in the order written, then the separator as it is; LINES OF: the rows of the table
+      READ TABLE ir-arguments INTO argument INDEX statement-arguments.
+      READ TABLE ir-sources INTO source INDEX argument-source.
       next = statement-arguments.
+      IF source-type = `table`.
+        value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+        READ TABLE ir-arguments INTO argument INDEX argument-next.
+        name = row_text( EXPORTING ir = ir id = argument-source trim = trim CHANGING state = state ).
+        line = |\tjl := abap.RowTexts({ value }, { name })|.
+        APPEND line TO lines.
+        next = 0.
+      ENDIF.
       WHILE next <> 0.
         READ TABLE ir-arguments INTO argument INDEX next.
         count = count + 1.
@@ -8482,7 +8513,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
                                    CHANGING state = state ).
       ENDIF.
       type_value = type_value( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
-      value = |abap.ConcatenateInto(&session.Sy, { type_value }, []string\{{ parts }\}, { separator })|.
+      IF source-type = `table`.
+        value = |abap.ConcatenateInto(&session.Sy, { type_value }, jl, { separator })|.
+      ELSE.
+        value = |abap.ConcatenateInto(&session.Sy, { type_value }, []string\{{ parts }\}, { separator })|.
+      ENDIF.
       line = assign( EXPORTING ir = ir target = statement-variable value = value CHANGING state = state ).
       line = |\t{ line }|.
       APPEND line TO lines.
@@ -8513,6 +8548,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
       READ TABLE names INTO name INDEX 2.
       separator = joining_operand( EXPORTING ir = ir id = statement-target trim = abap_false name = name
                                    CHANGING state = state ).
+      IF find( val = statement-options sub = ` table ` ) <> -1.
+        " INTO TABLE: the rows of the segments, which replace those of the table
+        value = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
+        READ TABLE ir-arguments INTO argument INDEX statement-arguments.
+        name = row_from( ir = ir id = argument-source ).
+        line = |\tsession.Sy.Subrc = abap.SplitRows(jv, { separator }, { byte }, { fixed }, { value }, { name })|.
+        APPEND line TO lines.
+        APPEND `}` TO lines.
+        RETURN.
+      ENDIF.
       next = statement-arguments.
       WHILE next <> 0.
         READ TABLE ir-arguments INTO argument INDEX next.
@@ -8900,6 +8945,57 @@ CLASS zabap2g_emit IMPLEMENTATION.
     IF trim = abap_true AND source-type <> `string`.
       type_value = type_value( EXPORTING ir = ir id = id CHANGING state = state ).
       go = |abap.CharArgument({ type_value }, { go })|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD row_text.
+    DATA view TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_source.
+    DATA name TYPE string.
+    DATA type TYPE string.
+    DATA text TYPE string.
+
+    READ TABLE ir-sources INTO view INDEX id.
+    row = view.
+    IF view-kind = `structure_text`.
+      READ TABLE ir-sources INTO row INDEX view-base.
+    ENDIF.
+    name = go_name( row ).
+    type = go_type( row ).
+    text = joining_operand( EXPORTING ir = ir id = id trim = trim name = `` CHANGING state = state ).
+    IF row-type = `structure`.
+      " the components through the pointer, without a copy of the row
+      go = |func({ name } *{ type }) string \{ return { text } \}|.
+    ELSE.
+      go = |func(p *{ type }) string \{ { name } := *p; return { text } \}|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD row_from.
+    DATA view TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_source.
+    DATA name TYPE string.
+    DATA type TYPE string.
+    DATA type_value TYPE string.
+    DATA line TYPE string.
+
+    READ TABLE ir-sources INTO view INDEX id.
+    row = view.
+    IF view-kind = `structure_text`.
+      READ TABLE ir-sources INTO row INDEX view-base.
+    ENDIF.
+    type = go_type( row ).
+    IF row-type = `string` OR row-type = `xstring`.
+      go = |func(js string) ({ type }, int32) \{ return js, 0 \}|.
+    ELSEIF row-type = `structure`.
+      name = go_name( row ).
+      type_value = go_type_value( view ).
+      line = text_into_structure( ir = ir structure = row text = `jr` ).
+      go = |func(js string) ({ type }, int32) \{ var { name } { type }; jr, rc := abap.StoreText({ type_value }, js); |
+        && |{ line }; return { name }, rc \}|.
+    ELSE.
+      type_value = go_type_value( row ).
+      go = |func(js string) ({ type }, int32) \{ return abap.StoreText({ type_value }, js) \}|.
     ENDIF.
   ENDMETHOD.
 

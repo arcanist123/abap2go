@@ -720,10 +720,16 @@ and the ABAP compiler.
     forms"): `CONCATENATE LINES OF`, `SPLIT … INTO TABLE` and `concat_lines_of( )` with rows of every character-like kind,
     flat character-like structures and, in byte mode, `x` and `xstring`, the tables each takes, the order of the rows,
     the target among the operands and `SPLIT` inside a `LOOP` over its table; 359 cells in `string_table.tsv`, run on the
-    generic path (`runtime/go/abap/string_table_test.go`): all 313 that run pass, 46 are syntax errors. Not compiled yet.
+    generic path (`runtime/go/abap/string_table_test.go`): all 313 that run pass, 46 are syntax errors.
+    The table forms of the string statements compiled (2026-12-18, [spec/functions.md](spec/functions.md), "Compiler
+    status"): over a table of either form, with a function of the row type for the text of a row (`abap.RowTexts`,
+    `abap.ConcatRows`) and for the row of a segment (`abap.SplitRows`); `concat_lines_of( )` as the source of a move into
+    any target, `itab[]` as the table. 308 cells of `string_table.tsv` pass end to end; 5 wait for
+    [arcanist123/abaplint#175](https://github.com/arcanist123/abaplint/issues/175), the inline table of `SPLIT … INTO
+    TABLE`.
     Left by step 3 for this step:
-    - [ ] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
-      among their operands included
+    - [x] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
+      among their operands included (2026-12-18)
     - [ ] `DESCRIBE FIELD` of a structure with `TYPE`, `DECIMALS` and `LENGTH … IN BYTE MODE`, refused until then
 11. [x] **Sorted tables that grow out of order.** Independent of steps 9 and 10, so it can come before them. A sorted
     table without secondary keys that no field symbol or reference keeps in slots holds its rows next to each other

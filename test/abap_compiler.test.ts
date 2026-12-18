@@ -318,13 +318,20 @@ for (const [name, source, refused] of [
     "DATA p TYPE string.", "SPLIT p AT `,` INTO TABLE r.", "SPLIT p+1 AT p(1) INTO TABLE x-l.",
     "p = concat_lines_of( table = r sep = `;` ).", "x-k = concat_lines_of( table = x-l sep = p ).",
   ].join("\n"), false],
-  ["SPLIT INTO TABLE, CONCATENATE LINES OF and concat_lines_of( ) not compiled yet", [
-    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE string.", "TYPES END OF ty_row.",
+  ["SPLIT INTO TABLE, CONCATENATE LINES OF and concat_lines_of( ) of every kind of row", [
+    "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES a TYPE c LENGTH 2.", "TYPES b TYPE n LENGTH 3.", "TYPES END OF ty_row.",
     "DATA t TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.", "DATA r TYPE STANDARD TABLE OF string WITH EMPTY KEY.",
-    "DATA c TYPE c LENGTH 4.", "DATA p TYPE string.", "DATA a TYPE string.", "DATA b TYPE string.",
-    "SPLIT c AT `,` INTO TABLE r.", "CONCATENATE LINES OF r INTO p.",
-    "c = concat_lines_of( table = r sep = p ).",
-    "p = concat_lines_of( r ).",
+    "DATA s TYPE SORTED TABLE OF d WITH NON-UNIQUE KEY table_line.", "DATA x TYPE STANDARD TABLE OF xstring WITH EMPTY KEY.",
+    "DATA c TYPE c LENGTH 4.", "DATA w TYPE ty_row.", "DATA p TYPE string.", "DATA y TYPE xstring.",
+    "SPLIT c AT `,` INTO TABLE r.", "SPLIT w AT c+1(1) INTO TABLE t[].", "SPLIT y AT y INTO TABLE x IN BYTE MODE.",
+    "CONCATENATE LINES OF r INTO p.", "CONCATENATE LINES OF t INTO w SEPARATED BY c RESPECTING BLANKS.",
+    "CONCATENATE LINES OF s INTO DATA(e) SEPARATED BY space.", "CONCATENATE LINES OF x INTO y IN BYTE MODE.",
+    "c = concat_lines_of( table = r sep = p ).", "p = concat_lines_of( t ).", "w = concat_lines_of( table = s sep = c ).",
+  ].join("\n"), false],
+  ["SPLIT INTO TABLE, CONCATENATE LINES OF and concat_lines_of( ) not compiled", [
+    "REPORT zprobe.", "DATA h TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.",
+    "DATA s TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.", "DATA p TYPE string.",
+    "CONCATENATE LINES OF h INTO p.", "SPLIT p AT `,` INTO TABLE s.", "p = concat_lines_of( h ).",
   ].join("\n"), true],
   ["LOOP AT in every form", [
     "REPORT zprobe.", "TYPES BEGIN OF ty_row.", "TYPES k TYPE c LENGTH 3.", "TYPES n TYPE i.", "TYPES END OF ty_row.",

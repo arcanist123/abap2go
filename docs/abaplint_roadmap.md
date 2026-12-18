@@ -290,9 +290,12 @@ describes. PRs and fork issues reviewed again on 2026-11-27.
 6. [ ] In the milestone, found with `FILTER` on 2026-12-17: [arcanist123/abaplint#170](https://github.com/arcanist123/abaplint/issues/170)
    `EXCEPT` behind `USING KEY` does not parse; 38 cells of `filter.tsv` wait for it, and 1 with `APPEND LINES OF` for
    [arcanist123/abaplint#154](https://github.com/arcanist123/abaplint/issues/154)
-7. [ ] In the milestone: [arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149) `t = w = VALUE #( … )`: `#` gets the type of the first
+7. [ ] In the milestone, found with the table forms of the string statements on 2026-12-18:
+   [arcanist123/abaplint#175](https://github.com/arcanist123/abaplint/issues/175) the inline table of `SPLIT … INTO TABLE`
+   gets no table kind and no primary key; 5 cells of `string_table.tsv` wait for it
+8. [ ] In the milestone: [arcanist123/abaplint#149](https://github.com/arcanist123/abaplint/issues/149) `t = w = VALUE #( … )`: `#` gets the type of the first
    target instead of the last
-8. [ ] `NEW`, started although the compiler does not need it yet:
+9. [ ] `NEW`, started although the compiler does not need it yet:
    [arcanist123/abaplint#78](https://github.com/arcanist123/abaplint/issues/78) (`LET`, `FOR`, `BASE`, `LINES OF`,
    default components) is merged as [PR #5161](https://github.com/abaplint/abaplint/pull/5161), not released yet;
    [arcanist123/abaplint#146](https://github.com/arcanist123/abaplint/issues/146) (`LET … IN` without parameters) builds on it
