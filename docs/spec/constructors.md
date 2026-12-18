@@ -1,17 +1,17 @@
 # Constructor expressions
 
-`VALUE` for structures and internal tables, and the initial value of any type; `COND` and `SWITCH`; `LET`; `FOR` and `REDUCE`. Specified with
+`VALUE` for structures and internal tables, and the initial value of any type; `COND` and `SWITCH`; `LET`; `FOR` and `REDUCE`; `FILTER`. Specified with
 step 9 of milestone 2 ([compiler_roadmap.md](../compiler_roadmap.md), [milestone2_plan.md](../milestone2_plan.md)), from the keyword
 documentation (`abenconstructor_expression_value`, `abenvalue_constructor_params_init`,
 `abenvalue_constructor_params_struc`, `abenvalue_constructor_params_itab`, `abenvalue_constructor_params_lspc`,
 `abenconditional_expression_cond`, `abenconditional_expression_switch`, `abenconditional_expression_result`,
 `abaplet`, `abenfor`, `abenfor_itab`, `abenfor_in_itab`, `abenfor_cond`, `abenfor_groups_of`, `abenfor_in_group`,
-`abenconstructor_expression_reduce`).
+`abenconstructor_expression_reduce`, `abenconstructor_expression_filter`, `abenconstructor_expr_filter_basic`,
+`abenconstructor_expr_filter_table`).
 `VALUE` with one table expression in the parentheses, also with `OPTIONAL` or `DEFAULT`, is in
 [table_expressions.md](table_expressions.md).
 
-`CORRESPONDING` is in [corresponding.md](corresponding.md), "The component operator CORRESPONDING". Not here yet, a part of step 9
-of its own: `FILTER`.
+`CORRESPONDING` is in [corresponding.md](corresponding.md), "The component operator CORRESPONDING".
 
 ## Test cases
 
@@ -20,6 +20,7 @@ of its own: `FILTER`.
 | [`value_constructor.tsv`](../../runtime/go/abap/testdata/value_constructor.tsv) | 732 | initial values of every kind of type; structures with components of every elementary type, nested ones, tables and references; `BASE` with structures, texts, numbers, table expressions and tables of other types; rows of standard, sorted and hashed tables and of tables with secondary keys, given by components, as data objects and as expressions; the short form; `LINES OF` with `FROM`, `TO`, `STEP` and `USING KEY`; duplicates of unique keys; a right side that reads the target; exceptions in the middle; targets that are variables, components, rows, field symbols and dereferences, also in a loop over the table; `VALUE` as an operand of the statements on tables, of comparisons and of functions; the syntax errors |
 | [`cond_switch.tsv`](../../runtime/go/abap/testdata/cond_switch.tsv) | 737 | `COND` and `SWITCH` with elementary types, structures, tables and references; the type of `#` in every operand position; the order of evaluation; which target is written and what it holds after an exception; constants of `SWITCH`; nested ones, and in and around `VALUE`; as operands of statements, conditions, functions and string templates; rows with protected keys, loops over the target; `LET` in `COND`, `SWITCH`, `VALUE`, `CONV` and `EXACT`, its types, scope and field symbols; `THROW`; the syntax errors |
 | [`for_reduce.tsv`](../../runtime/go/abap/testdata/for_reduce.tsv) | 976 | `FOR` over tables of every kind, with each addition and each kind of operand, with `UNTIL` and `WHILE` for every elementary type, nested ones, with `LET`, `BASE`, several rows, `LINES OF` and the short form; the target read in its own `FOR`, also while rows go into it; exceptions in the middle; `FOR GROUPS` and `IN GROUP` with every kind of key and binding, nested and inside a `LOOP … GROUP BY`; `REDUCE` with elementary types, structures, tables and field symbols, the type of `#` in every operand position, the conversion of the result and what the target holds after an exception; names, scope and references; the system fields; the syntax errors |
+| [`filter.tsv`](../../runtime/go/abap/testdata/filter.tsv) | 1624 | `FILTER` by sorted and hashed keys, primary and secondary, of one and of several components, with each operator, `EXCEPT` and `IS INITIAL`, for components of every elementary type and as a structure; with `IN`, by the key of either table, with no, one and several fitting rows; results of every kind of table and of another row type, duplicates of unique keys and conversion errors; operands of every kind and the order in which they are evaluated; the target as its own operand, inside a loop over it and in a `VALUE`; field symbols and references to replaced rows; the type of `#` in every operand position; the syntax errors |
 
 The cells of `value_constructor.tsv` run on the generic path (`runtime/go/abap/value_constructor.go`): 133 are syntax errors, and the other 599 pass.
 End to end 597 run, all passing. Not run besides the syntax errors: an ambiguous statement, which abap2go refuses
@@ -35,6 +36,9 @@ The cells of `for_reduce.tsv` run on the generic path (`runtime/go/abap/for_redu
 pass, and 2 are not run, with `NEW` in them. End to end 726 run, all passing. Not run besides the
 syntax errors and 2 with `NEW`: 25 that abaplint does not parse or types wrongly ([abaplint_roadmap.md](../abaplint_roadmap.md)),
 and 1 with the order `AS TEXT`, which is not compiled yet.
+
+The cells of `filter.tsv` run on the generic path (`runtime/go/abap/filter.go`): 493 are syntax errors, and the other 1131
+pass. The compiler does not compile `FILTER` yet.
 
 The compiled form of `VALUE` is made of the statements the compiler has already: a value built in its target is a `CLEAR` or a
 move of the start value and an assignment per component or an insertion per row; one built aside is the same on a
@@ -486,3 +490,66 @@ t = REDUCE #( INIT s = VALUE #( ) FOR l IN t WHERE ( n > 1 ) NEXT s = VALUE #( B
 - As a component of a `VALUE` built in the target, `REDUCE` reads what that target holds by then: `t = VALUE #( ( n = REDUCE #( INIT s = 0
   FOR l IN t NEXT s = s + 1 ) ) )` counts the rows of the cleared `t`.
 - A table given by `REDUCE` as the operand of a statement exists only for that statement, as with `VALUE`.
+
+## FILTER
+
+```abap
+FILTER type( itab [USING KEY k] [EXCEPT] WHERE c1 op f1 [AND c2 op f2 …] )
+FILTER type( itab [USING KEY k] [EXCEPT] IN ftab [USING KEY kf] WHERE c1 op g1 [AND c2 op g2 …] )
+```
+
+The result is a new table with rows of `itab`: those that meet the condition, or with `EXCEPT` those that do not. Every component of
+`itab` in the condition is called `c` here, and `table_line` is one too.
+
+### The key and the condition
+
+- The basic form needs a sorted or a hashed key of `itab`: its primary key, or the one behind `USING KEY`. The form with `IN` needs
+  one of `itab` (behind `USING KEY` in front of `IN`) or of `ftab` (its primary key, or the one behind `USING KEY` behind it).
+- **Only components of that key are compared**, each once, in any order, joined by `AND`; a `LET` is not possible. With a hashed key all of them are, with `=`
+  only; with a sorted key an initial part of them, with `=`, `<>`, `<`, `<=`, `>`, `>=` or their names `EQ` to `GE`. The basic form also has
+  `IS INITIAL`, and with a sorted key `IS NOT INITIAL`.
+- There is no `OR`, `NOT`, `BETWEEN`, `IN`, `CP` or any other operator of texts, no parenthesis, and no dynamic condition. The component
+  of a structure in the key is written `s-a`.
+- A data object or a literal on the right has to be compatible with the component: the same type, length and decimals, so `'ab '` fits a
+  `c` of length 3 and `'ab'` does not, and a number literal fits an `i`. A constructor expression or a calculation has no such limit.
+  Its value is converted to the type of the component, and a calculation is done in that type: with `n` an `i`, `n = 7 / 3`
+  compares with 2.
+- With `IN` the right side is a component of `ftab`, or `table_line`. It is compatible with the component on the left.
+- `USING KEY k` and `EXCEPT` behind `itab` can change places in the basic form; with `IN`, `USING KEY k` comes first.
+- A **subfield** of a component on the left side, `c(1) = 'a'`, is refused, as is a condition of any other form than these.
+
+### The result
+
+- A row meets the condition of the basic form if **every** comparison holds. With `IN`, it does if **at least one row** of `ftab` meets
+  every comparison with it, so a row is in the result once, however many rows of `ftab` fit. With an empty `ftab` the result is empty,
+  and with `EXCEPT` it has every row.
+- `EXCEPT` gives exactly the other rows, for every operator and every kind of key.
+- The rows come **in the order of `LOOP AT itab`** with the key of `itab` that is used: the one behind `USING KEY`, otherwise the primary
+  key. A key of `ftab` has no effect on the order.
+- They are inserted into the result as by `INSERT LINES OF … INTO TABLE`, each converted to the row type of the result: a sorted result puts them in its
+  order, with rows of an equal key in the order in which they came. A duplicate of a unique key, primary or secondary, ends
+  the program with `ITAB_DUPLICATE_KEY`, and a component that cannot be converted ends it with the runtime error of that conversion,
+  such as `CONVT_NO_NUMBER`.
+
+### The type
+
+`FILTER type( … )` has the type named, a table type that is not generic. `#` is the type of the position where that is a table type. Where the position
+has none, as behind `DATA(u) =`, `LOOP AT`, `LINES OF` and `IN`, in `lines( )` and in a comparison, it is the type of `itab`, which is
+then a data object and not a constructor expression with `#`. The row type of `itab` has to be convertible to that of the result.
+
+`FILTER` stands where a table is read: on the right side of `=`, in a `VALUE`, behind `BASE`, `LOOP AT`, `LINES OF` and `IN`, as an argument. It is
+no operand of `MOVE … TO`, and neither a component nor a row can be read behind the parenthesis (`FILTER t( … )[ 1 ]`).
+
+### Evaluation and the target
+
+- `itab` is evaluated first, then `ftab`, then the operands of the condition in the order written. **Every one is evaluated once**,
+  also if `itab` is empty or an earlier comparison decides.
+- The result is always **built aside** and then moved to the target, for `#` too. So `t = FILTER #( t WHERE … )` filters the old rows, and an
+  exception leaves the target as it was. This is the difference to `VALUE` and `CORRESPONDING`.
+- In a component or behind `LINES OF` in a `VALUE` built in the target, `FILTER` reads what that target holds by then: `t = VALUE #( ( LINES OF
+  FILTER #( t WHERE … ) ) )` filters the cleared `t`. Behind `BASE` it reads the old rows, as `BASE` is evaluated before the target is cleared.
+- A table target gets new rows: field symbols into it are unassigned, references to its rows are no longer bound, and a
+  `LOOP AT t ASSIGNING` around it ends the program with `TABLE_FREE_IN_LOOP`.
+- An `itab` or `ftab` given by a field symbol that is not assigned ends the program with `GETWA_NOT_ASSIGNED`, one given by an initial
+  reference with `DATREF_NOT_ASSIGNED`.
+- `sy-subrc` and `sy-tabix` keep their values.

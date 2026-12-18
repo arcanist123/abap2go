@@ -470,13 +470,20 @@ func (e *expressionCell) call(toks []string) (v expressionValue, done bool, err 
 		}
 		typ, r, err := CalculateInline(Abs(operandExpr(v.typ, v.v, x)))
 		return expressionValue{typ: typ, v: r}, true, err
-	case "nmax(":
+	case "nmax(", "nmin(", "ipow(":
 		args, err := e.arguments(toks)
 		if err != nil {
 			return v, true, err
 		}
-		a, b := args["val1"], args["val2"]
-		typ, r, err := CalculateInline(Nmax(Operand(a.typ, a.v), Operand(b.typ, b.v)))
+		f, first, second := Nmax, args["val1"], args["val2"]
+		switch toks[0] {
+		case "nmin(":
+			f = Nmin
+		case "ipow(":
+			f = func(args ...Expr) Expr { return Ipow(args[0], args[1]) }
+			first, second = args["base"], args["exp"]
+		}
+		typ, r, err := CalculateInline(f(Operand(first.typ, first.v), Operand(second.typ, second.v)))
 		return expressionValue{typ: typ, v: r}, true, err
 	case "substring(", "repeat(":
 		args, err := e.arguments(toks)
@@ -489,7 +496,7 @@ func (e *expressionCell) call(toks []string) (v expressionValue, done bool, err 
 		}
 		typ, s := Substring(TypeString, val, args["off"].v.(int32), 0, false)
 		return expressionValue{typ: typ, v: s}, true, nil
-	case "NEW", "FILTER":
+	case "NEW":
 		panic(notRun("the operator " + toks[0] + " is not specified yet"))
 	}
 	return v, false, nil

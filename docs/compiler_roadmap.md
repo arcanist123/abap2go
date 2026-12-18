@@ -690,7 +690,11 @@ and the ABAP compiler.
    where `VALUE` is. 880 cells run, all passing, and one more each of `cond_switch.tsv` and `for_reduce.tsv`; not run are
    9 that abaplint does not parse ([abaplint_roadmap.md](abaplint_roadmap.md)). With it `MOVE-CORRESPONDING` moves nested tables
    of another row type without `EXPANDING NESTED TABLES` too, and searches a table expression once.
-   Next: `FILTER`, specified first.
+   `FILTER` specified (2026-12-17, [spec/constructors.md](spec/constructors.md), "FILTER"): 1624 cells in `filter.tsv` (both forms by
+   each kind of key, every operator and elementary type, `EXCEPT`, results of other table types, the order of evaluation, the
+   target as its own operand), run on the generic path (`runtime/go/abap/filter_test.go`): 1131 pass, 493 are syntax
+   errors. A subfield of a component in the condition is refused.
+   Next: `FILTER` compiled.
    Left by step 8 for this step:
    - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was
      refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)

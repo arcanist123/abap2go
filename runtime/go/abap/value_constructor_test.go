@@ -307,9 +307,9 @@ func (e *expressionCell) linesOf(tab *Table, toks []string) error {
 var constructorOperands = []string{"APPEND", "INSERT", "MODIFY", "READ", "DELETE", "LOOP", "MOVE-CORRESPONDING"}
 
 // constructorWord reports whether tok is the operator of an operand that operands evaluates.
-func constructorWord(tok string) bool { return tok == "VALUE" || tok == "COND" || tok == "SWITCH" || tok == "REDUCE" || tok == "CORRESPONDING" }
+func constructorWord(tok string) bool { return tok == "VALUE" || tok == "COND" || tok == "SWITCH" || tok == "REDUCE" || tok == "CORRESPONDING" || tok == "FILTER" }
 
-// operands puts every VALUE, COND, SWITCH, REDUCE and CORRESPONDING of a statement on tables into a hidden variable and gives the statement with their names.
+// operands puts every VALUE, COND, SWITCH, REDUCE, CORRESPONDING and FILTER of a statement on tables into a hidden variable and gives the statement with their names.
 // # is the row type of the table of the statement, behind a component of WITH KEY the type of the component.
 func (e *expressionCell) operands(toks []string) ([]string, []*Table, error) {
 	var out []string
@@ -359,7 +359,7 @@ func (c *refCell) hiddenVars() map[string]*refVar {
 // operandType is the type that # takes in the operand position i of a statement on tables, nil where an explicit type
 // stands there.
 func (e *expressionCell) operandType(toks []string, i int) (*Type, error) {
-	if toks[i+1] != "#(" || toks[i-1] == "AT" || toks[i-1] == "OF" {
+	if toks[i+1] != "#(" || toks[i-1] == "AT" || toks[i-1] == "OF" || toks[i-1] == "TABLE" || toks[i-1] == "lines(" || toks[i-1] == "MOVE-CORRESPONDING" {
 		return nil, nil
 	}
 	if toks[i-1] == "INDEX" {

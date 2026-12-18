@@ -117,7 +117,7 @@ func parseCellTableType(t *testing.T, types map[string]Type, def string) Type {
 
 // cellFileValue is a value of a cell in the notation of Notation: an elementary value as the conversion table writes a
 // source (text in brackets, a c, n, d or t holding exactly the characters given), a structure as {value value ...}, a
-// table as <row row ...> in the order the table holds its rows.
+// table as <row row ...> in the order the table holds its rows, one with secondary keys in the order they are inserted.
 func cellFileValue(t *testing.T, typ Type, text string) any {
 	if typ.Kind == KindTable {
 		tab := NewTable(typ)
@@ -132,7 +132,9 @@ func cellFileValue(t *testing.T, typ Type, text string) any {
 					t.Fatalf("table %q: sy-subrc %d, %v", text, subrc, err)
 				}
 			}
-		} else if err := insertBlock(tab, rows); err != nil {
+			return tab
+		}
+		if err := insertBlock(tab, rows); err != nil {
 			// as a block: a sorted table puts rows of an equal key in their order
 			t.Fatalf("table %q: %v", text, err)
 		}
