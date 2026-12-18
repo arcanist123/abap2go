@@ -713,8 +713,9 @@ and the ABAP compiler.
     types, the operand computed once. 182 cells of `ranges.tsv` run end to end, all passing, with the 1,531 of
     `comparison_in.tsv` and `comparison_in_random.tsv` that are no syntax error and the 23 `IN` cells of
     `comparison_predicate_expr.tsv`.
-    - [ ] `table_line` of a structured row in `WHERE`, refused: the variable that stands for the row there is a pointer
-      (one cell of `ranges.tsv` waits for it)
+    - [x] `table_line` of a structured row in `WHERE` (2026-12-18): the row the variable points at, which depends on
+      the row as its components do; the last cell of `ranges.tsv` that is no syntax error runs, 183 of 194 pass end
+      to end
     Left by step 3 for this step:
     - [ ] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
       among their operands included

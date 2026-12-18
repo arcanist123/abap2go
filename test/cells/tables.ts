@@ -1841,10 +1841,6 @@ const referenceCells = (file: string, contrasts: boolean, expressions = false, s
       if (reason !== undefined) {
         return { notRun: reason };
       }
-      // in ranges.tsv the rows of every table with table_line in WHERE are structures
-      if (ranges && /\bWHERE table_line\b/.test(code)) {
-        return { notRun: "table_line of a structured row in WHERE, which is not compiled yet" };
-      }
       if (conditional && /=(nonunique|unique|hashed):s>/.test(REFERENCE_TYPES.get(typeT) ?? "")) {
         return { notRun: "a secondary key with a structure as its component, which is not compiled yet" };
       }
