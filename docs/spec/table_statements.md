@@ -265,7 +265,8 @@ change or delete every row a logical expression selects, in the order of the tab
 relational expressions joined by `AND`, `OR`, `NOT` and parentheses, with the precedence of any logical expression
 ([comparison.md](comparison.md)); in each, the first operand is a component of the row (`table_line` the whole row,
 `s-a` a component of a nested structure), and an operand in front of it that is not one (`2 = n`) is a syntax error.
-The relational expressions are the comparisons, `BETWEEN` and the string operators such as `CP`, and `IS [NOT] INITIAL`.
+The relational expressions are the comparisons, `BETWEEN` and the string operators such as `CP`, `IS [NOT] INITIAL` and
+`[NOT] IN` a ranges table, which is read for each row ([comparison.md](comparison.md), "IN").
 
 - **The comparison rules apply**, not a conversion to the component's type as in `WITH TABLE KEY`
   ([comparison.md](comparison.md)): `k = 'abcd'` does not select the `c3` row `abc`, which `WITH TABLE KEY k = 'abcd'`
@@ -291,8 +292,8 @@ The relational expressions are the comparisons, `BETWEEN` and the string operato
   could change or raise an exception. An arithmetic expression is calculated into a Go variable in the calculation type
   of the whole comparison, the row's component included, and a subfield is cut out into one.
 
-Not here: `IS BOUND` and `IS INSTANCE OF` (step 5), `IN` a ranges table (step 10), and a condition given dynamically,
-`WHERE (cond_syntax)`, which milestone 2 leaves out.
+Not here: `IS BOUND` and `IS INSTANCE OF` (step 5), and a condition given dynamically, `WHERE (cond_syntax)`, which
+milestone 2 leaves out.
 
 ## MODIFY
 

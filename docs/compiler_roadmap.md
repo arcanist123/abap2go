@@ -703,6 +703,11 @@ and the ABAP compiler.
      refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)
 10. [ ] **Ranges tables and `IN`**, then **the table forms of the string statements** and **`DESCRIBE FIELD`** of
     structures, tables and references.
+    Ranges tables and `IN` specified (2026-12-18, [spec/comparison.md](spec/comparison.md), "IN"): `RANGE OF` and the key
+    of a ranges table, tables of other kinds as ranges tables, structures and tables as low and high, and `IN` in `WHERE`,
+    which reads the ranges table for each row; 194 cells in `ranges.tsv`, run on the generic path with the 1,534 cells of
+    `comparison_in.tsv` and `comparison_in_random.tsv` and those of `comparison_predicate_expr.tsv` (`abap.In`,
+    `runtime/go/abap/ranges.go`): all 183 that run pass, 11 are syntax errors. The compiler does not compile `IN` yet.
     Left by step 3 for this step:
     - [ ] `CONCATENATE LINES OF` and `SPLIT … INTO TABLE` of other than strings, a flat character-like structure
       among their operands included

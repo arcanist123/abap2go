@@ -237,6 +237,10 @@ func logicalExtent(toks []string) int {
 			case op == "BETWEEN":
 				end += 1 + operandExtent(toks[end+1:])
 				end += 1 + operandExtent(toks[end+1:])
+			case op == "IN":
+				end += 1 + operandExtent(toks[end+1:])
+			case op == "NOT" && toks[end+1] == "IN":
+				end += 2 + operandExtent(toks[end+2:])
 			case comparisonOperator(op):
 				end += 1 + operandExtent(toks[end+1:])
 			}
@@ -397,7 +401,7 @@ func (e *expressionCell) rowsOf(it iteration) (rows RowSource, next func() (bool
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		ch := &changeCell{t: e.t, tab: tab, row: it.row, toks: toks, vars: e.hiddenVars()}
+		ch := &changeCell{t: e.t, tab: tab, row: it.row, toks: toks, vars: e.hiddenVars(), all: e.vars}
 		if spec.Where, err = ch.condition(); err != nil {
 			return nil, nil, nil, err
 		}

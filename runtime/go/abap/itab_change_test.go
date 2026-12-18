@@ -55,6 +55,7 @@ type changeCell struct {
 	key  int                // the number of the key behind USING KEY
 	loop *Loop              // the innermost LOOP over t, for the short forms and loop_key
 	vars map[string]*refVar // the hidden variables of the operands (value_constructor_test.go)
+	all  map[string]*refVar // the variables of the cell, for a ranges table behind IN, read for each row
 }
 
 // keyNumber is the number of the key of tab called name, loop_key the key of the LOOP loop.
@@ -320,6 +321,9 @@ func (c *changeCell) single() (Type, any) {
 	case intLiteral.MatchString(tok):
 		n, _ := strconv.Atoi(tok)
 		return TypeI, int32(n)
+	case c.all[tok] != nil:
+		// a variable of the cell, evaluated once, here
+		return c.all[tok].typ, copyValue(*c.all[tok].place)
 	}
 	panic(notRun("an expression as an operand"))
 }
@@ -420,6 +424,19 @@ func (c *changeCell) not() (Where, error) {
 	c.at++
 	part := func(r any) (Type, any) { return freePart(c.row, r, comp) }
 	switch {
+	case c.peek("IN"), c.peek("NOT", "IN"):
+		// the ranges table as it is when the row is checked
+		negate := c.peek("NOT")
+		if negate {
+			c.at++
+		}
+		r := c.all[c.toks[c.at+1]]
+		c.at += 2
+		return func(row any) (bool, error) {
+			pt, x := part(row)
+			ok, err := In(&Sy{}, pt, x, r.typ, (*r.place).(*Table))
+			return ok != negate, err
+		}, nil
 	case c.peek("IS", "INITIAL"), c.peek("IS", "NOT", "INITIAL"):
 		negate := c.peek("IS", "NOT")
 		c.at += 2
