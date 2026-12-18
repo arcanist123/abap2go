@@ -57,7 +57,7 @@ test("describe: sy-tabix, sy-datum, sy-uzeit, sy-langu and sy-mandt by their typ
 
 // An include is laid out as a substructure of the included type (docs/spec/describe.md, "Structures, tables and
 // references"): {x1 INCLUDE {c1 i} x1} is 16 bytes, its components flattened 12. The cells declare includes with
-// INCLUDE TYPE in TYPES; these are the other forms of the declaration (DATA BEGIN OF is not compiled yet).
+// INCLUDE TYPE in TYPES; these are the other forms of the declaration, DATA BEGIN OF among them.
 test("describe: includes in every form of the declaration", () => {
   const types = `TYPES: BEGIN OF inc, p TYPE c LENGTH 1, q TYPE i, END OF inc.
 DATA w TYPE inc.
@@ -77,26 +77,26 @@ TYPES k TYPE x LENGTH 1.
 INCLUDE TYPE s.
 TYPES END OF outer.
 TYPES: BEGIN OF flat, a TYPE x LENGTH 1, p TYPE c LENGTH 1, q TYPE i, z TYPE x LENGTH 1, END OF flat.
-TYPES BEGIN OF structured.
-TYPES a TYPE x LENGTH 1.
+DATA BEGIN OF ds.
+DATA a TYPE x LENGTH 1.
 INCLUDE STRUCTURE w.
-TYPES BEGIN OF nested.
-TYPES k TYPE x LENGTH 1.
+DATA BEGIN OF nested.
+DATA k TYPE x LENGTH 1.
 INCLUDE TYPE inc.
-TYPES END OF nested.
-TYPES END OF structured.
-DATA ds TYPE structured.
+DATA END OF nested.
+DATA END OF ds.
+DATA: BEGIN OF d1, a TYPE x LENGTH 1. INCLUDE TYPE inc. DATA: z TYPE x LENGTH 1, END OF d1.
 DATA v1 TYPE s.
 DATA v2 TYPE copy.
 DATA v3 TYPE suffixed.
 DATA v4 TYPE outer.
 DATA v5 TYPE flat.
 `;
-  const body = ["v1", "v2", "v3", "v4", "v5", "ds", "ds-nested"]
+  const body = ["v1", "v2", "v3", "v4", "v5", "ds", "ds-nested", "d1"]
     .map(v => `DESCRIBE FIELD ${v} COMPONENTS DATA(n_${v.replace("-", "_")}) TYPE t LENGTH l IN BYTE MODE.`
       + ` out->write( |${v} { n_${v.replace("-", "_")} } { l }| ).`).join("\n");
   assert.deepEqual(run("clas", classrun(DECLARATIONS + types + body)),
-    { stdout: "v1 4 16\nv2 4 16\nv3 4 16\nv4 5 20\nv5 4 12\nds 4 24\nds-nested 3 12\n" });
+    { stdout: "v1 4 16\nv2 4 16\nv3 4 16\nv4 5 20\nv5 4 12\nds 4 24\nds-nested 3 12\nd1 4 16\n" });
 });
 
 test("describe: the value of sy-datum is still not compiled", () => {

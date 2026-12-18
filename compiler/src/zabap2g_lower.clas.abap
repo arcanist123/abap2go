@@ -2055,6 +2055,24 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir
                 context TYPE ty_context.
 
+    "! DATA BEGIN OF name ... END OF name, as DATA name TYPE its structured type: components declared with DATA,
+    "! without a start value or with VALUE IS INITIAL, nested DATA BEGIN OF and INCLUDE TYPE | STRUCTURE. OCCURS,
+    "! COMMON PART, start values of components and other statements inside are not compiled yet.
+    CLASS-METHODS data_structure
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                node    TYPE i
+                list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! Whether the statements of the DATA BEGIN OF structure node, and of the structures nested in it, are compiled;
+    "! a finding at each that is not.
+    CLASS-METHODS data_components
+      IMPORTING dump            TYPE zabap2g_dump=>ty_dump
+                node            TYPE i
+      CHANGING  context         TYPE ty_context
+      RETURNING VALUE(compiled) TYPE abap_bool.
+
     "! DATA name TYPE type [VALUE literal | VALUE IS INITIAL], type elementary or a structure of elementary
     "! components.
     CLASS-METHODS data
@@ -3649,6 +3667,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       WHEN `Types`.
         " TYPES BEGIN OF ... END OF, as TYPES
         RETURN.
+      WHEN `Data`.
+        data_structure( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN OTHERS.
         " a structure that is not compiled is reported, and then what the blocks inside it lack
         message = |{ row-kind } is not compiled yet|.
@@ -9465,6 +9485,82 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD data_structure.
+    DATA begin TYPE i.
+    DATA name_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    begin = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = `DataBegin` ).
+    text = zabap2g_cst=>concat_tokens( dump = dump node = begin ).
+    text = to_upper( text ).
+    name_node = zabap2g_cst=>first_expression( dump = dump node = begin kind = `DefinitionName` ).
+    IF name_node = 0 OR find( val = text sub = ` COMMON PART` ) <> -1 OR find( val = text sub = ` OCCURS ` ) <> -1.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = begin ).
+      message = |{ text }: only DATA BEGIN OF name without OCCURS is compiled yet|.
+      not_compiled( EXPORTING dump = dump node = begin message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    IF data_components( EXPORTING dump = dump node = node CHANGING context = context ) = abap_false.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX name_node.
+    statement-kind = `data`.
+    statement-variable = variable_of( EXPORTING dump = dump statement = begin token = row-first whole = abap_true
+                                      CHANGING ir = ir context = context ).
+    IF statement-variable = 0.
+      RETURN.
+    ENDIF.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD data_components.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA value_node TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    compiled = abap_true.
+    children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `structure` AND row-kind = `Data`.
+        IF data_components( EXPORTING dump = dump node = child CHANGING context = context ) = abap_false.
+          compiled = abap_false.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      IF row-level <> `statement`.
+        CONTINUE.
+      ENDIF.
+      CASE row-kind.
+        WHEN `DataBegin` OR `DataEnd` OR `IncludeType` OR `Comment` OR `Empty`.
+          CONTINUE.
+        WHEN `Data`.
+          value_node = zabap2g_cst=>first_expression( dump = dump node = child kind = `Value` ).
+          IF value_node = 0.
+            CONTINUE.
+          ENDIF.
+          text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+          text = to_upper( text ).
+          IF text = `VALUE IS INITIAL`.
+            CONTINUE.
+          ENDIF.
+          text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          message = |{ text }: a start value of a component of DATA BEGIN OF is not compiled yet|.
+        WHEN OTHERS.
+          text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
+          message = |{ text }: only components and INCLUDE TYPE \| STRUCTURE are compiled in DATA BEGIN OF yet|.
+      ENDCASE.
+      not_compiled( EXPORTING dump = dump node = child message = message CHANGING context = context ).
+      compiled = abap_false.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD move.
