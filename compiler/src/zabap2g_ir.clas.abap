@@ -437,8 +437,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! without slots that single rows go into by the key, held as rows next to each other in pages (abap.PagedTableOf).
     "! size: its INITIAL SIZE,
     "! 0 for none. pointed: a field symbol points into its rows (ASSIGNING), which a write through it must not change
-    "! where they are a key of a sorted or hashed table. written: a table expression writes into its rows, under the same
-    "! check; pointed is set with it only where a method may change the table in the meantime.
+    "! where they are a key of a sorted or hashed table. written: a table expression writes into its rows, or a field
+    "! symbol or a data reference points into them whose slots pointer_slots decides by its uses, under the same check;
+    "! pointed is set with it only where the pointer may be used after a change of the table.
     "!
     "! A table type with secondary keys (docs/spec/secondary_keys.md) has them in secondary, one behind the other, each
     "! its access, unique or not and its components, for the comparison of two types; it is held in slots. Behind it

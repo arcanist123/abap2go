@@ -801,8 +801,15 @@ and the ABAP compiler.
       root changes such tables (2026-12-19, [spec/storage.md](spec/storage.md), "The rule"). Any method call in the
       loop counts, as elsewhere in the analysis; the compiler's own table types keep their forms
       (`test/abap_compiler.test.ts`, "field symbols of LOOP AT … ASSIGNING used only in their loop")
-    - [ ] then by position in the procedure: a field symbol or a reference of `READ TABLE … ASSIGNING`, `ASSIGN` or
-      `REFERENCE INTO` not used after the next change of a table of a compatible type
+    - [x] then by position in the procedure: a field symbol or a reference of `READ TABLE … ASSIGNING`, `ASSIGN` or
+      `REFERENCE INTO` not used after the next change of a table of a compatible type (2026-12-19,
+      [spec/storage.md](spec/storage.md), "The rule"): the lowering records the units of the flow, one per statement,
+      the loops and the uses of field symbols and data reference variables; a pointer of `READ TABLE … ASSIGNING |
+      REFERENCE INTO` or `ASSIGN itab[ … ]` gets slots for its table type only where a change may follow it and a use
+      may follow the change, a loop making each of its statements follow every other. `LOOP AT … REFERENCE INTO`, `REF
+      #( itab[ … ] )` and the pointers of `FOR` keep the earlier rule. The field symbols of `LOOP AT … ASSIGNING` in
+      methods, which the first part left out, are analysed too, and a write through a pointer that needs no slots is
+      still checked against the keys (`test/abap_compiler.test.ts`, "pointers of READ TABLE and ASSIGN by position")
     - [ ] the cells of field symbols and references pass on the forms the analysis gives (a wrong proof fails a cell by
       the check of the pointers), the compiler and the benchmark of step 11 timed again, and the seed is written again
 13. [ ] **Close**: an inventory of the refusals, as milestone 1 made one, every fixture within the milestone run, every
