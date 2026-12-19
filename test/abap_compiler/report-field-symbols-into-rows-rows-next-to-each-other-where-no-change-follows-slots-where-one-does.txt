@@ -170,6 +170,7 @@ func main() {
 			}
 			v_l.Append(int32(1))
 			session.Sy.Tabix = v_l.Lines()
+			v_x = (*fs_i_.R())
 		}()
 		list.End()
 	})
