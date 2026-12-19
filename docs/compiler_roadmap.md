@@ -701,7 +701,7 @@ and the ABAP compiler.
    Left by step 8 for this step:
    - [x] a bug of the compiler: an assignment to a variable named `move` or `compute` (`move = 1`, `move-kind = 1`) was
      refused as a form of `MOVE` or `COMPUTE` that is not compiled (2026-12-17, `test/move.test.ts`)
-10. [ ] **Ranges tables and `IN`**, then **the table forms of the string statements** and **`DESCRIBE FIELD`** of
+10. [x] **Ranges tables and `IN`**, then **the table forms of the string statements** and **`DESCRIBE FIELD`** of
     structures, tables and references.
     Ranges tables and `IN` specified (2026-12-18, [spec/comparison.md](spec/comparison.md), "IN"): `RANGE OF` and the key
     of a ranges table, tables of other kinds as ranges tables, structures and tables as low and high, and `IN` in `WHERE`,
