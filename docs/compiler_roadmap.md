@@ -837,6 +837,11 @@ and the ABAP compiler.
   (field symbols and references, step 5), and the run-time errors of the cells that raise are then tested through
   field symbols. Milestone 2 builds the static path without it and runs every cell end to end, those that raise
   included
+- [ ] **parallel loops** ([aot_for_abap.md](aot_for_abap.md), "Parallel loops", proposed 2026-12-19): a `LOOP` whose
+  rows are independent runs in chunks on several goroutines with exactly the sequential result, `APPEND`s joined in
+  chunk order, `i`, `int8` and `p` totals summed per chunk, an exception rerun sequentially from its chunk. Needs the
+  analysis of data flow of execution safety, so with or after it; and a runtime that is safe to read from several
+  workers (stale secondary indexes rebuilt before the loop, every lazily built structure under the race detector)
 
 ## Critical path: the specification of ABAP's rule tables
 

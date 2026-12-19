@@ -256,6 +256,40 @@ error has its own error class, so that it reads as a bug in abap2go, not as a li
     - *Where it stands (2026-12-12):* nothing is refused for a certain run-time error and nothing is folded yet:
       `i = 'abc'.`, `t = d.` (`MOVE_NOT_SUPPORTED`, which cannot be caught) and `i = 2147483647 + 1.` compile into
       calls that raise every time they run, and a literal is converted on every run.
+- **Parallel loops (proposed 2026-12-19, open).** A `LOOP` whose rows are independent (apply rules to each row and
+  change it, or write results into another table) runs in chunks on several cores, one goroutine per chunk, with
+  exactly the result and the state of the sequential loop. The program is not changed; the compiler decides.
+  - *Why in the compiler:* ABAP's own parallelism is aRFC (and `cl_abap_parallel` on top of it): every worker is a
+    session of its own that loads the program again, gets its input and returns its results serialised, and has a
+    database connection and LUW of its own, and the program has to be restructured around it. So it pays only for large
+    batch packages. Goroutines share the loaded program and every table that is only read; nothing is loaded or
+    serialised again. Parallelism pays from a few thousand rows of an ordinary loop, without a line of code changed.
+  - *Not SIMD:* the rules branch, the values are `p`, `c` and `d` in rows stored one after another, and Go does not
+    vectorise loops. Each worker runs the same scalar code as the sequential loop.
+  - *What the body may do:* change the current row (`ASSIGNING`, `REFERENCE INTO`, `MODIFY` of the current line, no
+    component of a sorted or hashed table's key); read tables and variables the loop does not write; write variables
+    that each iteration writes before it reads them; read `sy-tabix`, known per row in advance; `APPEND` and `INSERT`
+    into a standard table the loop does not read, each chunk into a buffer of its own, joined in chunk order, so the
+    order of the lines is the sequential one; add into a total of type `i`, `int8` or `p`, by partial sums per chunk
+    (exact: `p` addition does not round, integer addition only differs on overflow, which is handled as every
+    exception is). Not `f` and the decimal floating point types, whose sums change with their order.
+  - *What keeps a loop sequential:* calls of procedures whose effects are not known, database access, `MESSAGE`,
+    `WRITE`, `EXIT`, `CHECK` outside an iteration's own condition, a change of the table that is looped over other than
+    of the current row, a variable carried from one iteration to the next other than a total as above, a `WHERE` or a
+    `GROUP BY`, until each is specified. Such a loop is compiled as today, without a finding.
+  - *Exceptions and the state they leave:* chunks take effect in order. When chunk k raises, the chunks before it
+    take effect, chunk k runs again sequentially from its first row, and the exception is raised at the same row
+    and with the same state as in the sequential loop. A chunk's changes of rows are kept apart until it takes effect.
+  - *Reading must not write:* the runtime has to be safe to read from several workers at once. A non-unique
+    secondary key marked stale ([spec/storage.md](spec/storage.md)) is rebuilt by the next read; the loop rebuilds
+    every stale index its body reads before it starts, or the runtime locks the rebuild. Every structure the runtime
+    builds lazily (indexes, caches, shared values) gets this rule in the specification and a test under the race
+    detector.
+  - *What it needs:* the analysis of data flow of "Execution safety by a smaller language", knowing every write,
+    those through field symbols and references included, and calls whose effects are known. So it comes with or
+    after that analysis, not in milestone 2.
+  - *What it costs:* starting the workers and joining the results costs microseconds; the compiler (or the runtime,
+    from the number of rows) keeps short loops sequential. It gains nothing where the time goes into the database.
 - Writing the Open SQL translation to real SQL is out of scope: it is I/O-bound and existing shims can be ported.
   Its semantics are not: whatever ABAP gives for a statement (order of text, trailing blanks, initial values,
   aggregates), the ported translation must give too (see "Data-dependent differences" in Decisions).
