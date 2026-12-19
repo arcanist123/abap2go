@@ -16,6 +16,7 @@ var (
 	table5 = abap.StandardTable(abap.TypeC(5))
 	table6 = abap.StandardTable(abap.TypeC(6))
 	table7 = abap.SortedTable(abap.TypeI, false, "table_line")
+	lockT7 = &abap.Lock{Keys: []string{""}}
 )
 
 type t1 = abap.TableOf[int32]

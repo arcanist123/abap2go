@@ -476,7 +476,19 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   structure holding a table as a whole, calls no method, raises no exception and takes no pointer from the field
   symbol (`ASSIGN`, `GET REFERENCE` or `REF #( )` of it or a part of it), whatever the root does to such tables
   elsewhere. A use anywhere else, before the loop or after it, and a loop inside the body that assigns the same field
-  symbol count as uses outside. A loop over groups or over the members of a group keeps the rule above.
+  symbol count as uses outside. A loop over groups or over the members of a group keeps the rule above. By position
+  (2026-12-19): a field symbol or a data reference variable of the procedure that `READ TABLE … ASSIGNING | REFERENCE
+  INTO` or `ASSIGN itab[ … ]` points into the rows needs slots only where a change of a table of a compatible type (as
+  above, or a call, `RAISE` or a write of a structure holding a table) may follow the statement and a use of the field
+  symbol or variable may follow the change. The procedure is read as a sequence of statements: a statement may be
+  followed by every statement behind it and, inside a loop (`LOOP AT`, `DO`, `WHILE`, a `TRY` with `RETRY`), by every
+  statement of the outermost loop around it; a use in the statement of the change counts as following it. The target
+  of such a statement is no use, and no statement points the field symbol elsewhere for the analysis, as one that finds
+  no row leaves it as it was. The rule above stays where the target is a parameter, an attribute, a component or a
+  field symbol or variable used in another procedure, where `ASSIGN`, `GET REFERENCE` or `REF #( )` takes a pointer
+  from it, from a part of it or from what a reference points at, and where a data reference variable is used otherwise
+  than declared, written, dereferenced, compared or asked whether it is bound or initial. A write through such a
+  pointer is checked against the keys either way.
 - **Rows in pages** (`abap.PagedTableOf`, 2026-12-18). A sorted table type without slots gets rows in pages where
   the root, or a method it calls, inserts single rows by the key into a table of a compatible type: `INSERT … INTO
   TABLE`, a row of `VALUE` (`FOR` included) or `COLLECT`. In one slice each such insert moves every row behind it, so

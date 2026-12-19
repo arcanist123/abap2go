@@ -125,6 +125,43 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_loop_pointer.
     TYPES ty_loop_pointers TYPE STANDARD TABLE OF ty_loop_pointer WITH EMPTY KEY.
 
+    "! A unit of the flow that pointer_slots reads positions in: what the lowering added for one statement, or up to the
+    "! start or the end of a loop. statements and sources: the rows of the statements and of the sources of the IR
+    "! when the unit ended; procedure: the procedure it belongs to, 0 for the root, a method its row of the methods.
+    TYPES BEGIN OF ty_unit.
+      TYPES statements TYPE i.
+      TYPES sources TYPE i.
+      TYPES procedure TYPE i.
+    TYPES END OF ty_unit.
+    TYPES ty_units TYPE STANDARD TABLE OF ty_unit WITH EMPTY KEY.
+
+    "! A loop of the flow, the units from first to last: LOOP AT, DO, WHILE, and a TRY that RETRY runs again.
+    TYPES BEGIN OF ty_flow_loop.
+      TYPES first TYPE i.
+      TYPES last TYPE i.
+    TYPES END OF ty_flow_loop.
+    TYPES ty_flow_loops TYPE STANDARD TABLE OF ty_flow_loop WITH EMPTY KEY.
+
+    "! A use of a field symbol or a data reference variable: symbol, its definition, a row of definitions.tsv; unit,
+    "! the unit it is in.
+    TYPES BEGIN OF ty_flow_use.
+      TYPES symbol TYPE i.
+      TYPES unit TYPE i.
+    TYPES END OF ty_flow_use.
+    TYPES ty_flow_uses TYPE STANDARD TABLE OF ty_flow_use WITH EMPTY KEY.
+
+    "! A pointer into the rows of a table that READ TABLE … ASSIGNING | REFERENCE INTO or ASSIGN itab[ … ] gives a field
+    "! symbol or a data reference variable (pointer_slots): symbol, its definition; name, its name; table, the table
+    "! type, a row of the tables of the IR; unit, the unit of the statement; reference, whether it is a data reference.
+    TYPES BEGIN OF ty_flow_pointer.
+      TYPES symbol TYPE i.
+      TYPES name TYPE string.
+      TYPES table TYPE i.
+      TYPES unit TYPE i.
+      TYPES reference TYPE abap_bool.
+    TYPES END OF ty_flow_pointer.
+    TYPES ty_flow_pointers TYPE STANDARD TABLE OF ty_flow_pointer WITH EMPTY KEY.
+
     "! What the lowering of one root keeps. file: the source file being lowered, its row in files.tsv. builtin: the
     "! variables declared with a built-in type, lower case (Variables.declare in src/lower_common.ts). findings: what
     "! is not compiled, each once, in the order found. loops: the number of loops around the statement being lowered.
@@ -140,7 +177,9 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! for the key name loop_key, each the name of its table and that table by the key it runs by. assigning: the
     "! field symbols, rows of definitions.tsv, of the LOOP AT … ASSIGNING around the statement being lowered whose
     "! body it is in, or whose target it is; escaped: the field symbols used anywhere else, where a pointer of such a
-    "! loop could be read after the loop; loop_pointers: those loops (pointer_slots).
+    "! loop could be read after the loop; loop_pointers: those loops (pointer_slots). procedure: the procedure being
+    "! lowered, as in ty_unit; units, flow_loops, flow_uses and flow_pointers: the flow of the root and its methods so
+    "! far, for pointer_slots; flow_last: the definition of the field symbol or data reference variable named last.
     TYPES BEGIN OF ty_context.
       TYPES file TYPE i.
       TYPES class TYPE string.
@@ -171,6 +210,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES assigning TYPE zabap2g_ir=>ty_ids.
       TYPES escaped TYPE zabap2g_ir=>ty_ids.
       TYPES loop_pointers TYPE ty_loop_pointers.
+      TYPES procedure TYPE i.
+      TYPES units TYPE ty_units.
+      TYPES flow_loops TYPE ty_flow_loops.
+      TYPES flow_uses TYPE ty_flow_uses.
+      TYPES flow_pointers TYPE ty_flow_pointers.
+      TYPES flow_last TYPE i.
     TYPES END OF ty_context.
 
     "! A global class of the world and its superclass, upper case; super is "" for none.
@@ -2975,6 +3020,45 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node      TYPE i
       RETURNING VALUE(id) TYPE i.
 
+    "! What statement may do to the rows of tables: 0 nothing, -1 what the analysis cannot tell (a call, RAISE, a write
+    "! of a structure that holds a table as a whole), otherwise the table type, a row of the tables of the IR, that it
+    "! changes by a statement that may move its rows (any statement on a table but READ TABLE, LOOP AT, MODIFY and
+    "! DESCRIBE TABLE).
+    CLASS-METHODS row_move
+      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
+                statement    TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(table) TYPE i.
+
+    "! Ends the unit of the flow being lowered (ty_unit).
+    CLASS-METHODS flow_close
+      IMPORTING ir      TYPE zabap2g_ir=>ty_ir
+      CHANGING  context TYPE ty_context.
+
+    "! The pointer into the rows of table, a row of the tables of the IR, that the statement being lowered gives target,
+    "! a row of the sources: where target is a field symbol or a data reference variable of the procedure, named last,
+    "! pointer_slots decides by the positions of its uses (context-flow_pointers); otherwise the table type is pointed.
+    CLASS-METHODS flow_pointer
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+                target  TYPE i
+                table   TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! Marks as pointed the table types of the pointers of context-flow_pointers that may be used after a change of a
+    "! table of a compatible type: a change at a unit the pointer's statement may reach, followed by a use the change
+    "! may reach, where a unit reaches every unit behind it and, in a loop, every unit of the outermost loop around it;
+    "! or that may be used elsewhere: in another procedure, or through a field symbol or a reference taken from it.
+    CLASS-METHODS flow_pointed
+      IMPORTING context TYPE ty_context
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
+
+    "! The table type, a row of the tables of the IR, of the table expression value, a field symbol <%line<n>> of a row
+    "! or a part of it, that a pointer to value points into; 0 for another source.
+    CLASS-METHODS line_table
+      IMPORTING ir           TYPE zabap2g_ir=>ty_ir
+                value        TYPE i
+      RETURNING VALUE(table) TYPE i.
+
     "! Gives rows in pages to the sorted table types without slots that the root, or a method it calls, inserts single
     "! rows into by the key, into a table of a compatible type: INSERT … INTO TABLE, a row of VALUE and COLLECT. Rows
     "! next to each other in one slice move every row behind each such insert (docs/spec/storage.md, "The compiled
@@ -3373,6 +3457,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     nodes( EXPORTING dump = dump nodes = part list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
+    flow_close( EXPORTING ir = ir CHANGING context = context ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
     refuse( context ).
@@ -3480,6 +3565,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     nodes( EXPORTING dump = dump nodes = body list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
+    flow_close( EXPORTING ir = ir CHANGING context = context ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
     refuse( context ).
@@ -3674,6 +3760,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         cleared-variable = id.
         zabap2g_ir=>append_statement( EXPORTING list = list statement = cleared CHANGING ir = ir ).
       ENDLOOP.
+      flow_close( EXPORTING ir = ir CHANGING context = context ).
     ENDLOOP.
     context-declare = saved.
     context-built = built.
@@ -3683,8 +3770,18 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA message TYPE string.
+    DATA flow_loop TYPE ty_flow_loop.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA before TYPE i.
+    DATA repeated TYPE abap_bool.
 
     READ TABLE dump-nodes INTO row INDEX node.
+    " a loop of the flow: from its operands to its end, for the positions of pointer_slots
+    IF row-kind = `Do` OR row-kind = `Loop` OR row-kind = `While` OR row-kind = `Try`.
+      flow_close( EXPORTING ir = ir CHANGING context = context ).
+      flow_loop-first = lines( context-units ) + 1.
+      before = lines( ir-statements ) + 1.
+    ENDIF.
     CASE row-kind.
       WHEN `Any` OR `Normal` OR `Body`.
         children = zabap2g_cst=>children( dump = dump node = node ).
@@ -3714,6 +3811,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
         blocks_inside( EXPORTING dump = dump node = node CHANGING ir = ir context = context ).
     ENDCASE.
+    IF flow_loop-first <> 0.
+      flow_close( EXPORTING ir = ir CHANGING context = context ).
+      flow_loop-last = lines( context-units ).
+      " a TRY runs again only by RETRY
+      repeated = abap_true.
+      IF row-kind = `Try`.
+        repeated = abap_false.
+        LOOP AT ir-statements INTO statement FROM before.
+          IF statement-kind = `retry`.
+            repeated = abap_true.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+      IF repeated = abap_true.
+        APPEND flow_loop TO context-flow_loops.
+      ENDIF.
+    ENDIF.
   ENDMETHOD.
 
   METHOD blocks_inside.
@@ -13152,12 +13266,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
       statement-options = ` assigning`.
-      " a loop over groups, or over the members of a group, keeps the field symbol in the rows as before
+      " a loop over groups, or over the members of a group, keeps the field symbol in the rows as before; otherwise
+      " pointer_slots decides, and a write through the field symbol is checked against the keys either way
       IF of_group = abap_true OR group_node <> 0.
         table-pointed = abap_true.
-        MODIFY ir-tables FROM table INDEX table_source-table.
         pointer-symbol = 0.
+      ELSE.
+        table-written = abap_true.
       ENDIF.
+      MODIFY ir-tables FROM table INDEX table_source-table.
     ENDIF.
     " REFERENCE INTO dref: the reference points at the current row, as a field symbol
     IF reference_node <> 0.
@@ -14610,9 +14727,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF else_unassign = abap_true.
         statement-options = statement-options && ` unassign`.
       ENDIF.
-      READ TABLE ir-tables INTO table INDEX table_source-table.
-      table-pointed = abap_true.
-      MODIFY ir-tables FROM table INDEX table_source-table.
+      flow_pointer( EXPORTING dump = dump target = statement-target table = table_source-table
+                    CHANGING ir = ir context = context ).
       zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
       RETURN.
     ENDIF.
@@ -14999,10 +15115,23 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD line_pointed.
-    DATA source TYPE zabap2g_ir=>ty_source.
     DATA table TYPE zabap2g_ir=>ty_table.
+    DATA id TYPE i.
+
+    id = line_table( ir = ir value = value ).
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-tables INTO table INDEX id.
+    table-pointed = abap_true.
+    MODIFY ir-tables FROM table INDEX id.
+  ENDMETHOD.
+
+  METHOD line_table.
+    DATA source TYPE zabap2g_ir=>ty_source.
     DATA next TYPE i.
 
+    table = 0.
     READ TABLE ir-sources INTO source INDEX value.
     IF find( val = source-name sub = `<%line` ) <> 0 OR find( val = source-name sub = `->*` ) > 0.
       RETURN.
@@ -15016,9 +15145,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-sources INTO source INDEX next.
     next = source-base.
     READ TABLE ir-sources INTO source INDEX next.
-    READ TABLE ir-tables INTO table INDEX source-table.
-    table-pointed = abap_true.
-    MODIFY ir-tables FROM table INDEX source-table.
+    table = source-table.
   ENDMETHOD.
 
   METHOD line_target_slots.
@@ -16050,6 +16177,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
     DATA statement TYPE zabap2g_ir=>ty_statement.
     DATA value TYPE zabap2g_ir=>ty_source.
+    DATA pointed TYPE i.
 
     READ TABLE dump-nodes INTO row INDEX node.
     children = zabap2g_cst=>children( dump = dump node = node ).
@@ -16103,7 +16231,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF find( val = value-name sub = `<%line` ) = 0.
         " itab[ ... ]: sy-subrc and sy-tabix tell whether the row exists (docs/spec/table_expressions.md, "ASSIGN")
         statement-options = |{ statement-options } line|.
-        line_pointed( EXPORTING value = statement-value CHANGING ir = ir ).
+        pointed = line_table( ir = ir value = statement-value ).
       ELSEIF strlen( value-name ) > 3 AND find( val = value-name sub = `->*` ) = strlen( value-name ) - 3.
         statement-options = |{ statement-options } dynamic|.
       ELSEIF statement-options IS NOT INITIAL.
@@ -16117,6 +16245,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                               CHANGING ir = ir context = context ).
     IF statement-value = 0 OR statement-variable = 0.
       RETURN.
+    ENDIF.
+    IF pointed <> 0.
+      flow_pointer( EXPORTING dump = dump target = statement-variable table = pointed
+                    CHANGING ir = ir context = context ).
     ENDIF.
     IF statement-options IS NOT INITIAL
         AND bound_to_group( ir = ir source = statement-variable context = context ) = abap_true.
@@ -18793,6 +18925,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA lower TYPE string.
     DATA helper TYPE ty_helper.
+    DATA flow_type TYPE zabap2g_dump=>ty_type.
+    DATA flow_use TYPE ty_flow_use.
 
     id = 0.
     READ TABLE dump-tokens INTO row INDEX token.
@@ -18812,6 +18946,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
           APPEND row-definition TO context-escaped.
         ENDIF.
       ENDIF.
+    ENDIF.
+    " a field symbol or a data reference variable: where it is used tells pointer_slots whether a pointer into rows
+    " is read after the rows moved; its declaration is no use
+    IF is_field_symbol( row-text ) = abap_false.
+      CLEAR flow_type.
+      READ TABLE dump-types INTO flow_type INDEX definition-type.
+    ENDIF.
+    IF is_field_symbol( row-text ) = abap_true OR flow_type-kind = `dref`.
+      context-flow_last = row-definition.
+      IF definition-token <> token.
+        flow_use-symbol = row-definition.
+        flow_use-unit = lines( context-units ) + 1.
+        APPEND flow_use TO context-flow_uses.
+      ENDIF.
+    ELSE.
+      context-flow_last = 0.
     ENDIF.
     SPLIT definition-meta AT `,` INTO TABLE metas.
     read_only = abap_false.
@@ -19197,6 +19347,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
         MODIFY ir-tables FROM table INDEX pointer-table.
       ENDIF.
     ENDLOOP.
+    " READ TABLE … ASSIGNING | REFERENCE INTO and ASSIGN itab[ … ]: by the positions of the uses of the pointer
+    flow_pointed( EXPORTING context = context CHANGING ir = ir ).
     pointed = abap_false.
     LOOP AT ir-tables INTO table.
       IF table-pointed = abap_true AND table-slots = abap_false.
@@ -19213,22 +19365,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     LOOP AT ir-statements INTO statement.
-      CASE statement-kind.
-        WHEN `call` OR `raise`.
-          unknown = abap_true.
-        WHEN `read` OR `loop` OR `members` OR `modify` OR `describe_table` OR `assign` OR `data` OR `line_function`
-            OR `line_check` OR `written`.
-        WHEN OTHERS.
-          IF statement-variable <> 0.
-            READ TABLE ir-sources INTO source INDEX statement-variable.
-            IF source-type = `table`.
-              APPEND source-table TO changed.
-            ELSEIF source-type = `structure` AND source-kind <> `substring`
-                AND zabap2g_ir=>has_tables( ir = ir structure = source-structure ) = abap_true.
-              unknown = abap_true.
-            ENDIF.
-          ENDIF.
-      ENDCASE.
+      other = row_move( ir = ir statement = statement ).
+      IF other = -1.
+        unknown = abap_true.
+      ELSEIF other <> 0.
+        APPEND other TO changed.
+      ENDIF.
     ENDLOOP.
     LOOP AT ir-tables INTO table.
       index = index + 1.
@@ -19280,22 +19422,307 @@ CLASS zabap2g_lower IMPLEMENTATION.
             ENDIF.
             next = source-base.
           ENDWHILE.
-        WHEN `read` OR `loop` OR `members` OR `modify` OR `describe_table` OR `data` OR `line_function`
-            OR `line_check` OR `written`.
         WHEN OTHERS.
-          IF statement-variable <> 0.
-            READ TABLE ir-sources INTO source INDEX statement-variable.
-            IF source-type = `table`
-                AND compatible_tables( ir = ir a = pointer-table b = source-table ) = abap_true.
-              RETURN.
-            ELSEIF source-type = `structure` AND source-kind <> `substring`
-                AND zabap2g_ir=>has_tables( ir = ir structure = source-structure ) = abap_true.
-              RETURN.
-            ENDIF.
+          next = row_move( ir = ir statement = statement ).
+          IF next = -1.
+            RETURN.
+          ELSEIF next <> 0 AND compatible_tables( ir = ir a = pointer-table b = next ) = abap_true.
+            RETURN.
           ENDIF.
       ENDCASE.
     ENDWHILE.
     moves = abap_false.
+  ENDMETHOD.
+
+  METHOD row_move.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    table = 0.
+    CASE statement-kind.
+      WHEN `call` OR `raise`.
+        table = -1.
+      WHEN `read` OR `loop` OR `members` OR `modify` OR `describe_table` OR `assign` OR `data` OR `line_function`
+          OR `line_check` OR `written`.
+      WHEN OTHERS.
+        IF statement-variable <> 0.
+          READ TABLE ir-sources INTO source INDEX statement-variable.
+          IF source-type = `table`.
+            table = source-table.
+          ELSEIF source-type = `structure` AND source-kind <> `substring`
+              AND zabap2g_ir=>has_tables( ir = ir structure = source-structure ) = abap_true.
+            table = -1.
+          ENDIF.
+        ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD flow_close.
+    DATA unit TYPE ty_unit.
+
+    unit-statements = lines( ir-statements ).
+    unit-sources = lines( ir-sources ).
+    unit-procedure = context-procedure.
+    APPEND unit TO context-units.
+  ENDMETHOD.
+
+  METHOD flow_pointer.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA table_row TYPE zabap2g_ir=>ty_table.
+    DATA pointer TYPE ty_flow_pointer.
+    DATA use TYPE ty_flow_use.
+    DATA metas TYPE ty_strings.
+    DATA meta TYPE string.
+    DATA tracked TYPE abap_bool.
+    DATA count TYPE i.
+
+    " a field symbol or a data reference variable of the procedure, not a parameter, an attribute or a component
+    tracked = abap_false.
+    READ TABLE ir-sources INTO source INDEX target.
+    IF source-kind = `variable` AND source-reference = abap_false AND context-flow_last <> 0.
+      READ TABLE dump-definitions INTO definition INDEX context-flow_last.
+      IF to_lower( definition-name ) = source-name.
+        tracked = abap_true.
+      ENDIF.
+      SPLIT definition-meta AT `,` INTO TABLE metas.
+      LOOP AT metas INTO meta.
+        IF meta = `importing` OR meta = `exporting` OR meta = `changing` OR meta = `returning` OR meta = `static`.
+          tracked = abap_false.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+    " a write through the pointer is checked against the keys, whatever pointer_slots decides about slots
+    READ TABLE ir-tables INTO table_row INDEX table.
+    table_row-written = abap_true.
+    IF tracked = abap_false.
+      table_row-pointed = abap_true.
+    ENDIF.
+    MODIFY ir-tables FROM table_row INDEX table.
+    IF tracked = abap_false.
+      RETURN.
+    ENDIF.
+    pointer-symbol = context-flow_last.
+    pointer-name = source-name.
+    pointer-table = table.
+    pointer-unit = lines( context-units ) + 1.
+    IF source-type = `dref`.
+      pointer-reference = abap_true.
+    ENDIF.
+    " the target is pointed elsewhere: no read of what it pointed at before
+    count = lines( context-flow_uses ).
+    READ TABLE context-flow_uses INTO use INDEX count.
+    IF sy-subrc = 0 AND use-symbol = pointer-symbol AND use-unit = pointer-unit.
+      DELETE context-flow_uses INDEX count.
+    ENDIF.
+    APPEND pointer TO context-flow_pointers.
+  ENDMETHOD.
+
+  METHOD flow_pointed.
+    DATA unit TYPE ty_unit.
+    DATA flow_loop TYPE ty_flow_loop.
+    DATA use TYPE ty_flow_use.
+    DATA move TYPE ty_flow_use.
+    DATA pointer TYPE ty_flow_pointer.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA starts TYPE zabap2g_ir=>ty_ids.
+    DATA statement_units TYPE zabap2g_ir=>ty_ids.
+    DATA source_units TYPE zabap2g_ir=>ty_ids.
+    DATA assigns TYPE zabap2g_ir=>ty_ids.
+    DATA named TYPE zabap2g_ir=>ty_ids.
+    DATA moves TYPE ty_flow_uses.
+    DATA allowed TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+    DATA names TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
+    DATA count TYPE i.
+    DATA index TYPE i.
+    DATA position TYPE i.
+    DATA start TYPE i.
+    DATA reach TYPE i.
+    DATA procedure TYPE i.
+    DATA moved TYPE i.
+    DATA next TYPE i.
+    DATA escaped TYPE abap_bool.
+    DATA prefix TYPE string.
+
+    IF context-flow_pointers IS INITIAL.
+      RETURN.
+    ENDIF.
+    count = lines( context-units ).
+    " the first unit of the outermost loop around each unit, the unit itself outside loops: a unit reaches every unit
+    " from there on
+    index = 1.
+    WHILE index <= count.
+      APPEND index TO starts.
+      index = index + 1.
+    ENDWHILE.
+    LOOP AT context-flow_loops INTO flow_loop.
+      index = flow_loop-first.
+      WHILE index <= flow_loop-last.
+        READ TABLE starts INTO start INDEX index.
+        IF flow_loop-first < start.
+          start = flow_loop-first.
+          MODIFY starts FROM start INDEX index.
+        ENDIF.
+        index = index + 1.
+      ENDWHILE.
+    ENDLOOP.
+    " the unit of each statement, and the changes of tables
+    position = 1.
+    index = 0.
+    LOOP AT ir-statements INTO statement.
+      index = index + 1.
+      WHILE position < count.
+        READ TABLE context-units INTO unit INDEX position.
+        IF unit-statements >= index.
+          EXIT.
+        ENDIF.
+        position = position + 1.
+      ENDWHILE.
+      APPEND position TO statement_units.
+      moved = row_move( ir = ir statement = statement ).
+      IF moved <> 0.
+        move-symbol = moved.
+        move-unit = position.
+        APPEND move TO moves.
+      ENDIF.
+      IF statement-kind = `assign`.
+        APPEND index TO assigns.
+      ENDIF.
+    ENDLOOP.
+    " the unit of each source, the calls, and the sources that name a data reference variable with a pointer
+    LOOP AT context-flow_pointers INTO pointer.
+      IF pointer-reference = abap_true.
+        INSERT pointer-name INTO TABLE names.
+      ENDIF.
+    ENDLOOP.
+    position = 1.
+    index = 0.
+    LOOP AT ir-sources INTO source.
+      index = index + 1.
+      WHILE position < count.
+        READ TABLE context-units INTO unit INDEX position.
+        IF unit-sources >= index.
+          EXIT.
+        ENDIF.
+        position = position + 1.
+      ENDWHILE.
+      APPEND position TO source_units.
+      IF source-kind = `call`.
+        move-symbol = -1.
+        move-unit = position.
+        APPEND move TO moves.
+      ELSEIF source-kind = `variable` AND names IS NOT INITIAL.
+        READ TABLE names WITH TABLE KEY table_line = source-name TRANSPORTING NO FIELDS.
+        IF sy-subrc = 0.
+          APPEND index TO named.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+    " what a data reference variable is used for without copying it: declared, written, pointed elsewhere,
+    " dereferenced, compared and asked whether it is bound or initial
+    IF names IS NOT INITIAL.
+      LOOP AT ir-statements INTO statement.
+        CASE statement-kind.
+          WHEN `data` OR `move` OR `clear` OR `assign`.
+            INSERT statement-variable INTO TABLE allowed.
+          WHEN `read` OR `loop`.
+            INSERT statement-target INTO TABLE allowed.
+        ENDCASE.
+      ENDLOOP.
+      LOOP AT ir-sources INTO source.
+        IF source-base <> 0 AND find( val = source-name sub = `->` ) > 0.
+          INSERT source-base INTO TABLE allowed.
+        ENDIF.
+      ENDLOOP.
+      LOOP AT ir-conditions INTO condition.
+        IF condition-kind = `bound` OR condition-kind = `initial` OR condition-kind = `compare_ref`.
+          INSERT condition-left INTO TABLE allowed.
+          INSERT condition-right INTO TABLE allowed.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    LOOP AT context-flow_pointers INTO pointer.
+      READ TABLE context-units INTO unit INDEX pointer-unit.
+      procedure = unit-procedure.
+      escaped = abap_false.
+      " used in another procedure: a global field symbol or data reference variable
+      LOOP AT context-flow_uses INTO use WHERE symbol = pointer-symbol.
+        READ TABLE context-units INTO unit INDEX use-unit.
+        IF unit-procedure <> procedure.
+          escaped = abap_true.
+        ENDIF.
+      ENDLOOP.
+      " a field symbol or a reference taken from it: ASSIGN, GET REFERENCE and REF of it, of a part of it or of what
+      " it points at
+      prefix = |{ pointer-name }->|.
+      LOOP AT assigns INTO index.
+        READ TABLE statement_units INTO position INDEX index.
+        READ TABLE context-units INTO unit INDEX position.
+        IF unit-procedure <> procedure.
+          CONTINUE.
+        ENDIF.
+        READ TABLE ir-statements INTO statement INDEX index.
+        next = statement-value.
+        WHILE next <> 0.
+          READ TABLE ir-sources INTO source INDEX next.
+          IF source-name = pointer-name OR find( val = source-name sub = prefix ) = 0.
+            escaped = abap_true.
+          ENDIF.
+          next = source-base.
+        ENDWHILE.
+      ENDLOOP.
+      " a data reference variable copied, passed or compared otherwise
+      IF pointer-reference = abap_true.
+        LOOP AT named INTO index.
+          READ TABLE ir-sources INTO source INDEX index.
+          READ TABLE source_units INTO position INDEX index.
+          READ TABLE context-units INTO unit INDEX position.
+          IF source-name <> pointer-name OR unit-procedure <> procedure.
+            CONTINUE.
+          ENDIF.
+          READ TABLE allowed WITH TABLE KEY table_line = index TRANSPORTING NO FIELDS.
+          IF sy-subrc <> 0.
+            escaped = abap_true.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+      " a change the statement reaches, and a use that change reaches
+      IF escaped = abap_false.
+        READ TABLE starts INTO start INDEX pointer-unit.
+        reach = 0.
+        LOOP AT moves INTO move.
+          IF move-unit < start.
+            CONTINUE.
+          ENDIF.
+          READ TABLE context-units INTO unit INDEX move-unit.
+          IF unit-procedure <> procedure.
+            CONTINUE.
+          ENDIF.
+          IF move-symbol <> -1 AND compatible_tables( ir = ir a = pointer-table b = move-symbol ) = abap_false.
+            CONTINUE.
+          ENDIF.
+          READ TABLE starts INTO position INDEX move-unit.
+          IF reach = 0 OR position < reach.
+            reach = position.
+          ENDIF.
+        ENDLOOP.
+        IF reach <> 0.
+          LOOP AT context-flow_uses INTO use WHERE symbol = pointer-symbol.
+            IF use-unit >= reach.
+              escaped = abap_true.
+            ENDIF.
+          ENDLOOP.
+        ENDIF.
+      ENDIF.
+      IF escaped = abap_true.
+        READ TABLE ir-tables INTO table INDEX pointer-table.
+        table-pointed = abap_true.
+        MODIFY ir-tables FROM table INDEX pointer-table.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD symbol_definition.
@@ -20364,6 +20791,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
       inner-structures = context-structures.
       inner-tables = context-tables.
       inner-findings = context-findings.
+      " the flow goes on in the method, a procedure of its own (pointer_slots)
+      flow_close( EXPORTING ir = ir CHANGING context = context ).
+      inner-procedure = index.
+      inner-units = context-units.
+      inner-flow_loops = context-flow_loops.
+      inner-flow_uses = context-flow_uses.
+      inner-flow_pointers = context-flow_pointers.
+      inner-escaped = context-escaped.
+      inner-loop_pointers = context-loop_pointers.
       LOOP AT dump-attributes INTO attribute.
         IF attribute-object = object AND attribute-key = `METHOD`.
           method-name = to_lower( attribute-value ).
@@ -20384,9 +20820,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
         ENDIF.
       ENDLOOP.
       nodes( EXPORTING dump = dump nodes = body list = entry-body CHANGING ir = ir context = inner ).
+      flow_close( EXPORTING ir = ir CHANGING context = inner ).
       context-structures = inner-structures.
       context-tables = inner-tables.
       context-findings = inner-findings.
+      context-units = inner-units.
+      context-flow_loops = inner-flow_loops.
+      context-flow_uses = inner-flow_uses.
+      context-flow_pointers = inner-flow_pointers.
+      context-escaped = inner-escaped.
+      context-loop_pointers = inner-loop_pointers.
       index = index + 1.
     ENDWHILE.
   ENDMETHOD.
