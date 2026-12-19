@@ -796,9 +796,11 @@ and the ABAP compiler.
     the usual way, gets slots instead of rows in pages (step 11): filling about twice as slow, `LOOP AT` two to eight
     times ([compiler_performance.md](compiler_performance.md), "Sorted tables that grow out of order"), and a standard
     table filled by `APPEND` and looped over the same way loses rows next to each other.
-    - [ ] first the loop on its own: a field symbol of `LOOP AT … ASSIGNING` used only in the body of its loop, where the
+    - [x] first the loop on its own: a field symbol of `LOOP AT … ASSIGNING` used only in the body of its loop, where the
       body changes no table of a compatible type and calls no method that may, needs no slots, wherever else the
-      root changes such tables
+      root changes such tables (2026-12-19, [spec/storage.md](spec/storage.md), "The rule"). Any method call in the
+      loop counts, as elsewhere in the analysis; the compiler's own table types keep their forms
+      (`test/abap_compiler.test.ts`, "field symbols of LOOP AT … ASSIGNING used only in their loop")
     - [ ] then by position in the procedure: a field symbol or a reference of `READ TABLE … ASSIGNING`, `ASSIGN` or
       `REFERENCE INTO` not used after the next change of a table of a compatible type
     - [ ] the cells of field symbols and references pass on the forms the analysis gives (a wrong proof fails a cell by

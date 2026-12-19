@@ -470,7 +470,13 @@ Compiled code holds the model of the sections above typed, without boxing a comp
   symbols as compiled (2026-12-13): a table type that a `LOOP AT … ASSIGNING` or `READ TABLE … ASSIGNING` points into
   gets slots where the root changes a table of a compatible type anywhere (any statement on a table but `READ TABLE`,
   `LOOP AT`, `MODIFY` and `DESCRIBE TABLE`, also through a field symbol), writes a structure holding a table as a
-  whole, or calls a method; it does not yet look at where the change stands relative to the field symbol.
+  whole, or calls a method; it does not yet look at where the change stands relative to the field symbol. The loop
+  on its own (2026-12-19): a field symbol of `LOOP AT … ASSIGNING` used nowhere but in the body of its loop needs no
+  slots where the loop, its operands and its body at any depth, changes no table of a compatible type, writes no
+  structure holding a table as a whole, calls no method, raises no exception and takes no pointer from the field
+  symbol (`ASSIGN`, `GET REFERENCE` or `REF #( )` of it or a part of it), whatever the root does to such tables
+  elsewhere. A use anywhere else, before the loop or after it, and a loop inside the body that assigns the same field
+  symbol count as uses outside. A loop over groups or over the members of a group keeps the rule above.
 - **Rows in pages** (`abap.PagedTableOf`, 2026-12-18). A sorted table type without slots gets rows in pages where
   the root, or a method it calls, inserts single rows by the key into a table of a compatible type: `INSERT … INTO
   TABLE`, a row of `VALUE` (`FOR` included) or `COLLECT`. In one slice each such insert moves every row behind it, so
