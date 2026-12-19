@@ -235,7 +235,7 @@ export class CellTypes {
       }
       return assign(target, def, value.replace(/^\[/, "").replace(/\]$/, ""));
     }
-    const comps = components(def);
+    const comps = this.spliced(def);
     const items = splitItems(value.slice(1, -1));
     assert.ok(value.startsWith("{") && items.length === comps.length, `value ${value} of ${def}`);
     return comps.flatMap((c, i) => this.assignDef(`${target}-${c.name}`, c.def, items[i]));
@@ -267,10 +267,15 @@ export class CellTypes {
       return this.fill(target, def, value);
     }
     if (def.startsWith("{")) {
-      const comps = components(def);
+      const comps = this.spliced(def);
       const items = splitItems(value.slice(1, -1));
       return comps.flatMap((c, i) => this.assignDef(`${target}-${c.name}`, c.def, items[i]));
     }
     return this.assign(target, def, value);
+  }
+
+  /** The components of a structure as a value lists them: those of an include, *:type or *g:type, spliced in. */
+  private spliced(def: string): { name: string, def: string }[] {
+    return components(def).flatMap(c => c.name.startsWith("*") ? this.spliced(this.types.get(c.def) ?? c.def) : [c]);
   }
 }

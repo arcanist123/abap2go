@@ -302,10 +302,22 @@ the moves of tables and references (steps 4 and 5).
 **The fragment view.** The elementary components of a flat structure, nested structures flattened, form fragments:
 consecutive `c`, `n`, `d` and `t` components a character-like fragment, consecutive `x` components a byte-like one,
 consecutive components of the same numeric kind (`b` and `s` together), or of `utclong`, one fragment, and every `p`
-a fragment of its own, whose length counts and its decimals do not. An alignment gap is a fragment too. Its length in
-bytes follows from the types ([describe.md](describe.md), "Structures, tables and references"); abap2go holds no layout, and as ABAP code is
-assumed valid ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"), a move that compiles has gaps at the
-same places on both sides, which hold nothing.
+a fragment of its own, whose length counts and its decimals do not. An alignment gap is a fragment too, and it ends a
+fragment: components are consecutive only where no gap lies between them. The gaps follow from the layout of
+[describe.md](describe.md), "The length in bytes": a nested structure, and an `INCLUDE TYPE | STRUCTURE` as well, is
+aligned as the strictest of its components, so it can leave a gap that the components flattened would not. `c1`
+followed by a substructure or an include `{c1 i}` is `c1`, a gap, `c1`, a gap and `i`, while `c1 c1 i` is one
+character-like fragment `c2` and `i`: a move between the two is a syntax error either way, and so is one between the
+first and `c1 c1`, or a `c2` field; `i` followed by `{i int8}` and `i i int8` do not match either, nor `x1` with an
+include `{c1 i}` and `x1` against `x1 c1 i x1`. A structure with a substructure and one with an include of the same type
+match, and so do `c1` followed by `{c2 i}` and `c1` followed by `{c1 c1 i}`.
+
+abap2go moves by the fragments of the components flattened, without the gaps (`runtime/go/abap/fragment.go`, and the
+compiled form below), and gives every valid move its result: two structures whose views match with the gaps still
+match without them, as dropping the gaps and joining what they separated makes the same of both sides, and the
+characters, bytes and values go to the same components, as the cells with substructures and includes show. A move
+valid only without the gaps is a syntax error; as ABAP code is assumed valid ([aot_for_abap.md](../aot_for_abap.md),
+"Valid input is assumed"), it is not checked.
 
 **Between flat structures.** Over the length of the shorter structure the fragment views must be the same, except
 that the last fragment of the structure with fewer fragments may be the start of the other's at the same place: a
@@ -352,10 +364,12 @@ ABAP is assumed ([aot_for_abap.md](../aot_for_abap.md), "Valid input is assumed"
 is not checked, and its result is undefined; abaplint does not report most of them yet (arcanist123/abaplint#52 and
 #32). Nested structures are flattened in compiled code as on the generic path (2026-12-10).
 
-The cells are in [`testdata/structure_move.tsv`](../../runtime/go/abap/testdata/structure_move.tsv) (93: 77 run, 16
-syntax errors); it declares its types in `#type` lines, the notation of `runtime/go/abap/celltypes_test.go`. Two of
-them, an `x` and an `xstring` field moved into a character-like structure, are not run end to end: abaplint reports a
-type error for them, to be fixed upstream.
+The cells are in [`testdata/structure_move.tsv`](../../runtime/go/abap/testdata/structure_move.tsv) (111: 85 run, 26
+syntax errors); it declares its types in `#type` lines, the notation of `runtime/go/abap/celltypes_test.go`. Four of
+them are not run end to end, as abaplint reports a type error for them: an `x` and an `xstring` field moved into a
+character-like structure, to be fixed upstream, and the moves between a structure with a substructure and one with an
+include of the same type, as abaplint lays out a plain include as its components flattened
+([arcanist123/abaplint#176](https://github.com/arcanist123/abaplint/issues/176)).
 
 ## Internal tables
 
