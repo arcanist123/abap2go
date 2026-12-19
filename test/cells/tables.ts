@@ -1016,6 +1016,9 @@ const structureMove: Table = {
     if ((source === "x2" || source === "xstring") && STRUCTURE_MOVE_TYPES.has(target)) {
       return { notRun: "abaplint refuses a byte-like field into a character-like structure, which ABAP takes as a c" };
     }
+    if ((source === "ci1i" && target === "cs1i") || (source === "cs1i" && target === "ci1i")) {
+      return { notRun: "abaplint lays out a plain INCLUDE TYPE as its components flattened, not as a substructure" };
+    }
     const types = new CellTypes(STRUCTURE_MOVE_TYPES, n);
     const a = `a_${n}`;
     const r = `r_${n}`;

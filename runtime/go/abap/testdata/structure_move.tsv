@@ -64,6 +64,18 @@
 #type p8s {a:p8.0}
 #type p4s {a:p4.0}
 #type c11i {a:c1 b:c1 i:i}
+#type inc1 {b:c1 i:i}
+#type cs1i {a:c1 s:inc1}
+#type ci1i {a:c1 *:inc1}
+#type inc2 {b:c2 i:i}
+#type cs2 {a:c1 s:inc2}
+#type inc11 {b:c1 c:c1 i:i}
+#type cs11 {a:c1 s:inc11}
+#type ii8s {b:i c:int8}
+#type isi8 {a:i s:ii8s}
+#type iii8 {a:i b:i c:int8}
+#type xix {a:x1 *:inc1 z:x1}
+#type xcix {a:x1 b:c1 i:i z:x1}
 cn3	{[abc] [123]}	nc3	{[999] [xyz]}	{[abc] [123]}
 nc3	{[007] [a b]}	cn3	{[zzz] [000]}	{[007] [a b]}
 p0	{999}	p3	{0.5}	{0.999}
@@ -157,3 +169,23 @@ i	[1]	c4i	{[zzzz] 9}	SYNTAX
 c4i	{[1   ] 9}	i	[0]	SYNTAX
 c4i	{[ab  ] 9}	c6	[x]	SYNTAX
 c4i	{[ab  ] 9}	string	[x]	SYNTAX
+# A substructure or an INCLUDE is aligned as the strictest of its components, so it can leave an alignment gap that
+# the components flattened would not: c1 followed by {c1 i} has a gap behind each c1, c1 c1 i none.
+cs1i	{[a] {[b] 5}}	c11i	{[z] [z] 3}	SYNTAX
+c11i	{[a] [b] 5}	cs1i	{[z] {[z] 3}}	SYNTAX
+ci1i	{[a] [b] 5}	c11i	{[z] [z] 3}	SYNTAX
+cs1i	{[a] {[b] 5}}	c1c1	{[z] [z]}	SYNTAX
+c1c1	{[a] [b]}	cs1i	{[z] {[z] 3}}	SYNTAX
+isi8	{1 {2 3}}	iii8	{0 0 0}	SYNTAX
+iii8	{1 2 3}	isi8	{0 {0 0}}	SYNTAX
+xix	{AB [b] 5 CD}	xcix	{00 [z] 0 00}	SYNTAX
+cs2	{[a] {[bc] 7}}	cs11	{[z] {[z] [z] 1}}	{[a] {[b] [c] 7}}
+cs11	{[m] {[n] [o] 8}}	cs2	{[z] {[zz] 1}}	{[m] {[no] 8}}
+cs1i	{[a] {[b] 5}}	c1s	{[z]}	{[a]}
+c1s	{[k]}	cs1i	{[a] {[b] 5}}	{[k] {[ ] 0}}
+c1	[q]	cs1i	{[a] {[b] 5}}	{[q] {[ ] 0}}
+c2	[qr]	cs1i	{[a] {[b] 5}}	SYNTAX
+cs1i	{[a] {[b] 5}}	c1	[z]	[a]
+cs1i	{[a] {[b] 5}}	c2	[zz]	SYNTAX
+ci1i	{[p] [r] 3}	cs1i	{[z] {[z] 0}}	{[p] {[r] 3}}
+cs1i	{[g] {[h] 4}}	ci1i	{[z] [z] 0}	{[g] [h] 4}
