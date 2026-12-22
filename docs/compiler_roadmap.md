@@ -16,8 +16,8 @@ open-abap-core and work on abaplint are lines of work of their own, each with it
 [open-abap-roadmap.md](open-abap-roadmap.md) and [abaplint_roadmap.md](abaplint_roadmap.md).
 
 Priority, when choosing what to pick up next (revised 2026-12-22):
-1. **the next milestone**, to be defined: milestone 2 is reached (2026-12-22, "Where things stand"). As in the
-   milestones before, the runtime first, then the compiler
+1. **milestone 3**, procedures and objects (defined 2026-12-23, "Milestone 3" below). As in the milestones before, the
+   runtime first, then the compiler
 2. **open-abap-core**: its pure-ABAP classes (RTTI, XML, JSON, HTTP, conversions, ...) are compiled into AOT
    binaries as they are; its kernel and JS parts do not carry over
 
@@ -59,6 +59,46 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
 - **Tests:** the tests of this repository are taken from the tests of abaplint/transpiler and open-steamgate, as far as
   they are within the scope above ([NOTICE](../NOTICE)).
 
+## Milestone 3: procedures and objects
+
+Defined 2026-12-23. **Every procedure and class that a report's `START-OF-SELECTION` reaches compiles, with completely
+typed parameters and calls by static names.** Everything milestones 1 and 2 compile keeps compiling, and takes the new
+operands (attributes, parameters, method calls) wherever ABAP does. What does not affect the milestone is out of scope.
+
+In scope:
+- **procedures**: `FORM` and `PERFORM` within the program, and methods, with every kind of parameter, passed by
+  reference and by value, optional ones and defaults included; functional calls and chains of calls as operands
+- **classes and interfaces**, local and global: instance and static components, constructors, visibility, friends,
+  inheritance, abstract and final classes and methods, interfaces with aliases
+- **object references**: creating objects, casts, type checks and comparisons
+- **exceptions**: the hierarchy of exception classes, raising, handling, cleaning up, retrying and resuming; the
+  classic exceptions of methods
+- **events** of classes and interfaces with their handlers
+- **state**: static attributes, `STATICS` and class constructors belong to the session, never to a Go global
+  ([aot_for_abap.md](aot_for_abap.md), "Data-dependent differences")
+
+Out of scope: generic types, `CREATE DATA` and `NEW` of data objects, dynamic names and calls, `CASTING`, RTTI (these
+are planned as milestone 4); function modules, `PERFORM` into other programs, macros, regular expressions, Open SQL,
+ABAP Unit, weak references, shared objects and execution safety.
+
+Steps, each with the runtime before the compiler:
+- [ ] 1. the inventory and the plan
+- [ ] 2. parameter passing and `FORM`
+- [ ] 3. static methods, static attributes and the state of the session
+- [ ] 4. instances and object references
+- [ ] 5. inheritance and interfaces
+- [ ] 6. exceptions
+- [ ] 7. events
+- [ ] 8. close: an inventory of the refusals, and every criterion below checked
+
+Reached when:
+- [ ] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one
+- [ ] the upstream tests within the milestone are imported and run end to end
+- [ ] no state of a session is held in a Go global
+- [ ] the cost of a call is measured, and the build time of the compiler has not become worse
+- [ ] the compiler is self-hosted and its seed current
+- [ ] CI passes
+
 ## Decisions that stay
 
 - **The static path** (out of scope from 2026-12-04, taken up again 2026-12-09 and built as step 2 of milestone 2,
@@ -84,9 +124,9 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
 - [ ] two valid forms of the lookup form of `CORRESPONDING` wait for abaplint
   ([arcanist123/abaplint#256](https://github.com/arcanist123/abaplint/issues/256),
   [arcanist123/abaplint#257](https://github.com/arcanist123/abaplint/issues/257))
-- [ ] `CATCH … INTO DATA( )`: the reference has to be declared before; it comes with exception objects, in the milestone
-  that compiles objects
-- [ ] table expressions with methods, refused until the milestone that compiles methods (milestone 2, "The root"): one as
+- [ ] `CATCH … INTO DATA( )`: the reference has to be declared before; it comes with exception objects (milestone 3,
+  step 6)
+- [ ] table expressions with methods, refused until methods are compiled (milestone 3): one as
   an actual parameter that a method writes, and a method call inside the brackets
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
   `field: value, field: value` line, a table as a header row and tab-separated rows)
@@ -96,7 +136,7 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
   of its own
 - [ ] **execution safety** ([aot_for_abap.md](aot_for_abap.md), "Execution safety by a smaller language"): the
   refusal of failures certain within a procedure and the folding of known values, by an analysis of the procedure's
-  data flow. A milestone after the one that compiles procedures, or part of it, not milestone 2: its roots have no
+  data flow. After milestone 3, not part of it (2026-12-23); not milestone 2 either: its roots have no
   procedures, `RAISE EXCEPTION`, `RETURN` and calls come with procedures, the analysis must know every write
   (field symbols and references, step 5)
 - [ ] **parallel loops** ([aot_for_abap.md](aot_for_abap.md), "Parallel loops", proposed 2026-12-19): a `LOOP` whose
