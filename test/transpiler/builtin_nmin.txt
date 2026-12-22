@@ -1,0 +1,40 @@
+* The ABAP snippets of test/builtin/nmin.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Builtin numerical: nmin 1
+DATA zout TYPE string.
+DATA int1 TYPE i VALUE 1.
+DATA int2 TYPE i VALUE 2.
+DATA min TYPE i.
+min = nmin( val1 = int1
+            val2 = int2 ).
+zout = |{ zout }\n{ min }|.
+ASSERT zout = |\n1|.
+
+*** Builtin numerical: nmin 2
+DATA zout TYPE string.
+DATA int1 TYPE i VALUE 42.
+DATA int2 TYPE i VALUE 37.
+DATA min TYPE i.
+min = nmin( val1 = int1
+            val2 = 99
+            val3 = 156
+            val4 = 234
+            val5 = 777
+            val6 = int2
+            val7 = 200000 ).
+zout = |{ zout }\n{ min }|.
+ASSERT zout = |\n37|.
+
+*** integer arguments give an integer, DO counts with it
+DATA zout TYPE string.
+DATA a TYPE i VALUE 3.
+DATA b TYPE i VALUE 5.
+DATA count TYPE i.
+DO nmin( val1 = a val2 = b ) TIMES.
+  count = count + 1.
+ENDDO.
+zout = |{ zout }\n{ count }|.
+ASSERT zout = |\n3|.

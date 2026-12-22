@@ -1,0 +1,86 @@
+* The ABAP snippets of test/statements/translate.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** TRANSLATE to upper case
+DATA zout TYPE string.
+DATA foo TYPE string.
+foo = 'abc'.
+TRANSLATE foo TO UPPER CASE.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `ABC`.
+
+*** TRANSLATE to lower case
+DATA zout TYPE string.
+DATA foo TYPE string.
+foo = 'ABC'.
+TRANSLATE foo TO LOWER CASE.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `abc`.
+
+*** TRANSLATE USING
+DATA zout TYPE string.
+DATA str TYPE string.
+str = 'apps/create-from-manifest'.
+TRANSLATE str USING '/_-_'.
+zout = |{ zout }{ str }|.
+ASSERT zout = `apps_create_from_manifest`.
+
+*** TRANSLATE USING, str
+DATA zout TYPE string.
+DATA str TYPE string.
+DATA using TYPE string.
+using = '/_-_'.
+str = 'apps/create-from-manifest'.
+TRANSLATE str USING using.
+zout = |{ zout }{ str }|.
+ASSERT zout = `apps_create_from_manifest`.
+
+*** TRANSLATE first character
+DATA zout TYPE string.
+TYPES ty_token TYPE c LENGTH 255.
+DATA lt_tokens TYPE STANDARD TABLE OF ty_token.
+DATA rv_result TYPE string.
+FIELD-SYMBOLS <token> LIKE LINE OF lt_tokens.
+SPLIT 'hello_world' AT '_' INTO TABLE lt_tokens.
+LOOP AT lt_tokens ASSIGNING <token>.
+  TRANSLATE <token>(1) TO UPPER CASE.
+ENDLOOP.
+CONCATENATE LINES OF lt_tokens INTO rv_result.
+zout = |{ zout }{ rv_result }|.
+ASSERT zout = `HelloWorld`.
+
+*** TRANSLATE USING special characters
+DATA lv_special_chars(50) TYPE c VALUE '. _ ! " & / = + : , - ( ) # @ % ^ $ | ~ '.
+DATA plain_text_lc TYPE string.
+plain_text_lc = 'foo'.
+TRANSLATE plain_text_lc USING lv_special_chars.
+ASSERT plain_text_lc = 'foo'.
+
+*** more special characters
+DATA zout TYPE string.
+CONSTANTS c_symbols TYPE string VALUE ` _/_\_:_;_~_._,_-_+_=_>_<_|_(_)_[_]_{_}_@_+_*_?_!_&_$_#_%_^_'_§_`.
+DATA name TYPE string.
+name = 's d~f'.
+TRANSLATE name USING c_symbols.
+zout = |{ zout }{ name }|.
+ASSERT zout = `s_d_f`.
+
+*** empty character
+DATA zout TYPE string.
+DATA str TYPE string.
+str = translate(
+  val  = '13:30:00'
+  from = ':'
+  to   = ' ' ).
+zout = |{ zout }{ str }|.
+ASSERT zout = `133000`.
+
+*** only replace once
+DATA zout TYPE string.
+DATA s TYPE string.
+s = 'A'.
+TRANSLATE s USING 'ABBC'.
+zout = |{ zout }{ s }|.
+ASSERT zout = `B`.

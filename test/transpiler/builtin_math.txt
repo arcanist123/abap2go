@@ -1,0 +1,29 @@
+* The ABAP snippets of test/builtin/math.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** inverse trigonometric functions
+ASSERT acos( 1 ) = 0.
+ASSERT acos( 0 ) > 1.
+ASSERT asin( 0 ) = 0.
+ASSERT asin( 1 ) > 1.
+ASSERT atan( 0 ) = 0.
+ASSERT atan( 1 ) > 0.
+
+*** hyperbolic functions
+ASSERT cosh( 0 ) = 1.
+ASSERT cosh( 1 ) > 1.
+ASSERT sinh( 0 ) = 0.
+ASSERT sinh( 1 ) > 1.
+ASSERT tanh( 0 ) = 0.
+ASSERT tanh( 1 ) > 0.
+ASSERT tanh( 1 ) < 1.
+
+*** exponential and logarithmic functions
+ASSERT exp( 0 ) = 1.
+ASSERT exp( 1 ) > 2.
+ASSERT log( 1 ) = 0.
+ASSERT log( 3 ) > 1.
+ASSERT log10( 1 ) = 0.
+ASSERT log10( 100 ) = 2.

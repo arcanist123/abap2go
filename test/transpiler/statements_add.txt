@@ -1,0 +1,27 @@
+* The ABAP snippets of test/statements/add.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** simple
+DATA zout TYPE string.
+data foo type i.
+add 2 to foo.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `2`.
+
+*** empty strings
+DATA val1 TYPE string.
+DATA val2 TYPE string.
+DATA float TYPE f.
+val1 = '0'.
+float = val1 + val2.
+ASSERT float = 0.
+
+*** empty chars
+DATA val1 TYPE c LENGTH 10.
+DATA val2 TYPE c LENGTH 10.
+DATA float TYPE f.
+val1 = '0'.
+float = val1 + val2.
+ASSERT float = 0.

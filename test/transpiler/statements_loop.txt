@@ -1,0 +1,653 @@
+* The ABAP snippets of test/statements/loop.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** LOOP AT pass by value
+DATA zout TYPE string.
+data tab type table of i.
+data val type i.
+append 2 to tab.
+loop at tab into val.
+  zout = |{ zout }\n{ val }|.
+  val = 1.
+endloop.
+loop at tab into val.
+  zout = |{ zout }\n{ val }|.
+endloop.
+ASSERT zout = |\n2\n2|.
+
+*** LOOP at assigning
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+FIELD-SYMBOLS <row> TYPE i.
+APPEND 1 TO tab.
+LOOP AT tab ASSIGNING <row>.
+  <row> = 2.
+ENDLOOP.
+LOOP AT tab ASSIGNING <row>.
+  zout = |{ zout }{ <row> }|.
+ENDLOOP.
+ASSERT zout = `2`.
+
+*** LOOP, should set sy-tabix
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DO 3 TIMES.
+  APPEND 1 TO tab.
+ENDDO.
+DATA sdf TYPE i.
+LOOP AT tab INTO sdf.
+  zout = |{ zout }\n{ sy-tabix }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2\n3|.
+
+*** LOOP AT WHERE
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA line LIKE LINE OF tab.
+DO 5 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+LOOP AT tab INTO line WHERE table_line <> 3.
+  zout = |{ zout }\n{ line }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2\n4\n5|.
+
+*** LOOPing and DELETE in same table
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+DO 4 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+ASSERT lines( tab ) = 4.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ sy-tabix }|.
+  zout = |{ zout }\n{ row }|.
+  DELETE tab INDEX 2.
+ENDLOOP.
+ASSERT lines( tab ) = 1.
+ASSERT zout = |\n1\n1\n2\n3\n2\n4|.
+
+*** LOOPing FROM and TO with var and fs
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i.
+DATA line TYPE i.
+DATA from TYPE i.
+FIELD-SYMBOLS <to> TYPE i.
+DO 10 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+from = 4.
+ASSIGN 7 TO <to>.
+LOOP AT tab FROM from TO <to> INTO line.
+  zout = |{ zout }{ line }|.
+ENDLOOP.
+ASSERT zout = `4567`.
+
+*** LOOPing FROM and TO and WHERE
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_struct,
+    foo TYPE i,
+    bar TYPE i,
+  END OF ty_struct.
+DATA tab TYPE STANDARD TABLE OF ty_struct.
+DATA line TYPE ty_struct.
+DO 10 TIMES.
+  line-foo = sy-index.
+  line-bar = sy-index MOD 3.
+  APPEND line TO tab.
+  line-foo = sy-index * 3.
+  line-bar = line-foo MOD 7 + 1.
+  APPEND line TO tab.
+ENDDO.
+SORT tab BY foo bar.
+LOOP AT tab FROM 7 TO 13 INTO line WHERE foo < 8.
+  zout = |{ zout }{ line-foo }-{ line-bar }.|.
+ENDLOOP.
+ASSERT zout = `6-0.6-7.7-1.`.
+
+*** LOOPing FROM and TO, out of bounds
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i.
+DATA line TYPE i.
+DO 5 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+LOOP AT tab FROM -3 TO 17 INTO line.
+  zout = |{ zout }{ line }|.
+ENDLOOP.
+ASSERT zout = `12345`.
+
+*** LOOP should set sy-subrc
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+APPEND 2 TO tab.
+LOOP AT tab TRANSPORTING NO FIELDS WHERE table_line = 1.
+ENDLOOP.
+zout = |{ zout }\n{ sy-subrc }|.
+LOOP AT tab TRANSPORTING NO FIELDS WHERE table_line = 2.
+ENDLOOP.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n4\n0|.
+
+*** LOOP, sy-subrc empty table
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+LOOP AT tab INTO row.
+  zout = |{ zout }hello|.
+ENDLOOP.
+IF sy-subrc <> 0.
+  zout = |{ zout }bye|.
+ENDIF.
+ASSERT zout = `bye`.
+
+*** LOOP, sy-subrc and EXIT first row
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+APPEND 1 TO tab.
+sy-subrc = 4.
+LOOP AT tab INTO row.
+  EXIT.
+ENDLOOP.
+IF sy-subrc = 0.
+  zout = |{ zout }entered|.
+ENDIF.
+ASSERT zout = `entered`.
+
+*** LOOP, REFERENCE INTO
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_node,
+         value TYPE i,
+       END OF ty_node.
+DATA tab TYPE STANDARD TABLE OF ty_node WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+DATA ref TYPE REF TO ty_node.
+APPEND row TO tab.
+LOOP AT tab REFERENCE INTO ref.
+  ref->value = 4.
+ENDLOOP.
+LOOP AT tab REFERENCE INTO ref.
+  zout = |{ zout }{ ref->value }|.
+ENDLOOP.
+ASSERT zout = `4`.
+
+*** LOOP and APPEND INITIl ASSIGNING
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+FIELD-SYMBOLS <row> LIKE LINE OF tab.
+APPEND INITIAL LINE TO tab ASSIGNING <row>.
+<row> = 1.
+APPEND INITIAL LINE TO tab ASSIGNING <row>.
+<row> = 2.
+LOOP AT tab ASSIGNING <row>.
+  zout = |{ zout }\n{ <row> }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2|.
+
+*** LOOP refs
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_data,
+         field TYPE i,
+       END OF ty_data.
+DATA data TYPE ty_data.
+DATA ref TYPE REF TO ty_data.
+DATA tab TYPE STANDARD TABLE OF REF TO ty_data.
+GET REFERENCE OF data INTO ref.
+INSERT ref INTO tab INDEX 1.
+ref->field = 2.
+LOOP AT tab INTO ref.
+  zout = |{ zout }{ ref->field }|.
+ENDLOOP.
+ASSERT zout = `2`.
+
+*** LOOP refs (2)
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_data,
+         field TYPE i,
+       END OF ty_data.
+DATA data TYPE ty_data.
+DATA ref TYPE REF TO ty_data.
+DATA tab TYPE STANDARD TABLE OF REF TO ty_data.
+GET REFERENCE OF data INTO ref.
+INSERT ref INTO tab INDEX 1.
+ref->field = 2.
+LOOP AT tab INTO ref.
+  ref->field = 3.
+ENDLOOP.
+LOOP AT tab INTO ref.
+  zout = |{ zout }{ ref->field }|.
+ENDLOOP.
+ASSERT zout = `3`.
+
+*** LOOP fs
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+FIELD-SYMBOLS <tab> LIKE tab.
+APPEND 'hello' TO tab.
+ASSIGN tab TO <tab>.
+LOOP AT <tab> INTO row.
+  zout = |{ zout }\n{ row }|.
+ENDLOOP.
+ASSERT zout = |\nhello|.
+
+*** LOOP USING secondary KEY, non-unique
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_node,
+         name  TYPE string,
+         index TYPE i,
+       END OF ty_node.
+DATA nodes TYPE SORTED TABLE OF ty_node
+  WITH UNIQUE KEY name
+  WITH NON-UNIQUE SORTED KEY array_index COMPONENTS index.
+DATA row LIKE LINE OF nodes.
+row-name = 'a'.
+row-index = 2.
+INSERT row INTO TABLE nodes.
+row-name = 'b'.
+row-index = 1.
+INSERT row INTO TABLE nodes.
+LOOP AT nodes INTO row USING KEY array_index.
+  zout = |{ zout }\n{ row-name }|.
+ENDLOOP.
+LOOP AT nodes INTO row.
+  zout = |{ zout }\n{ row-name }|.
+ENDLOOP.
+ASSERT zout = |\nb\na\na\nb|.
+
+*** AT FIRST, AT LAST
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+APPEND 2 TO tab.
+LOOP AT tab INTO row.
+  AT FIRST.
+    zout = |{ zout }{ 1 }|.
+  ENDAT.
+  zout = |{ zout }{ row }|.
+  AT LAST.
+    zout = |{ zout }{ 3 }|.
+  ENDAT.
+ENDLOOP.
+ASSERT zout = `123`.
+
+*** AT FIRST, AT LAST, empty
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+LOOP AT tab INTO row.
+  AT FIRST.
+    zout = |{ zout }{ 1 }|.
+  ENDAT.
+  zout = |{ zout }{ row }|.
+  AT LAST.
+    zout = |{ zout }{ 3 }|.
+  ENDAT.
+ENDLOOP.
+ASSERT zout = ``.
+
+*** AT LAST with inline DATA and EXIT
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo TYPE c LENGTH 10,
+       END OF ty.
+DATA itab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+INSERT VALUE #( ) INTO TABLE itab.
+LOOP AT itab INTO DATA(sdfsd).
+  AT LAST.
+    zout = |{ zout }\nlast|.
+    EXIT.
+  ENDAT.
+  zout = |{ zout }\nbar|.
+ENDLOOP.
+ASSERT zout = |\nlast|.
+
+*** AT NEW
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         obj_name TYPE string,
+       END OF ty.
+DATA lt_status TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row LIKE LINE OF lt_status.
+FIELD-SYMBOLS <ls_status> LIKE LINE OF lt_status.
+row-obj_name = 'foo'.
+APPEND row TO lt_status.
+APPEND row TO lt_status.
+row-obj_name = 'bar'.
+APPEND row TO lt_status.
+LOOP AT lt_status ASSIGNING <ls_status>.
+  AT NEW obj_name.
+    zout = |{ zout }\nnew|.
+  ENDAT.
+  zout = |{ zout }\nmiddle { <ls_status>-obj_name }|.
+ENDLOOP.
+ASSERT zout = |\nnew\nmiddle foo\nmiddle foo\nnew\nmiddle bar|.
+
+*** AT END
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         obj_name TYPE string,
+       END OF ty.
+DATA lt_status TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row LIKE LINE OF lt_status.
+FIELD-SYMBOLS <ls_status> LIKE LINE OF lt_status.
+row-obj_name = 'foo'.
+APPEND row TO lt_status.
+APPEND row TO lt_status.
+row-obj_name = 'bar'.
+APPEND row TO lt_status.
+LOOP AT lt_status ASSIGNING <ls_status>.
+  zout = |{ zout }\nmiddle { <ls_status>-obj_name }|.
+  AT END OF obj_name.
+    zout = |{ zout }\nend|.
+  ENDAT.
+ENDLOOP.
+ASSERT zout = |\nmiddle foo\nmiddle foo\nend\nmiddle bar\nend|.
+
+*** AT NEW, AT END
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         obj_name TYPE string,
+       END OF ty.
+DATA lt_status TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row LIKE LINE OF lt_status.
+FIELD-SYMBOLS <ls_status> LIKE LINE OF lt_status.
+row-obj_name = 'foo'.
+APPEND row TO lt_status.
+APPEND row TO lt_status.
+row-obj_name = 'bar'.
+APPEND row TO lt_status.
+LOOP AT lt_status ASSIGNING <ls_status>.
+  AT NEW obj_name.
+    zout = |{ zout }\nnew|.
+  ENDAT.
+  zout = |{ zout }\nmiddle { <ls_status>-obj_name }|.
+  AT END OF obj_name.
+    zout = |{ zout }\nend|.
+  ENDAT.
+ENDLOOP.
+ASSERT zout = |\nnew\nmiddle foo\nmiddle foo\nend\nnew\nmiddle bar\nend|.
+
+*** insert into standard table during loop
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+DATA lv_str TYPE string.
+lv_str = |foo|.
+INSERT lv_str INTO TABLE tab.
+LOOP AT tab INTO row.
+  IF lines( tab ) = 1.
+    lv_str = |bar|.
+    INSERT lv_str INTO TABLE tab.
+  ENDIF.
+  zout = |{ zout }\n{ row }|.
+ENDLOOP.
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\nfoo\nbar\n2|.
+
+*** insert into hashed table during loop
+DATA zout TYPE string.
+DATA tab TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA row LIKE LINE OF tab.
+DATA lv_str TYPE string.
+lv_str = |foo|.
+INSERT lv_str INTO TABLE tab.
+LOOP AT tab INTO row.
+  IF lines( tab ) = 1.
+    lv_str = |bar|.
+    INSERT lv_str INTO TABLE tab.
+  ENDIF.
+  zout = |{ zout }\n{ row }|.
+ENDLOOP.
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\nfoo\nbar\n2|.
+
+*** LOOP GROUP BY, structured key with GROUP SIZE, LOOP AT GROUP, and a simple key
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, k1 TYPE c LENGTH 3, k2 TYPE i, v TYPE i, END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+tab = VALUE #( ( k1 = 'A' k2 = 1 v = 10 ) ( k1 = 'A' k2 = 1 v = 11 ) ( k1 = 'B' k2 = 2 v = 20 ) ).
+LOOP AT tab INTO DATA(row) GROUP BY ( k1 = row-k1 k2 = row-k2 size = GROUP SIZE ) INTO DATA(grp).
+  zout = |{ zout }\n{ grp-k1 } { grp-k2 } size { grp-size }|.
+  LOOP AT GROUP grp INTO DATA(member).
+    zout = |{ zout }\n  { member-v }|.
+  ENDLOOP.
+ENDLOOP.
+LOOP AT tab INTO DATA(row2) GROUP BY row2-k2 INTO DATA(grp2).
+  zout = |{ zout }\nsimple { grp2 }|.
+ENDLOOP.
+ASSERT zout = |\nA 1 size 2\n  10\n  11\nB 2 size 1\n  20\nsimple 1\nsimple 2|.
+
+*** LOOP GROUP BY, ASCENDING, GROUP SIZE and GROUP INDEX, ASSIGNING the group
+TYPES: BEGIN OF ty, k TYPE c LENGTH 1, v TYPE i, END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA keys TYPE string.
+DATA sizes TYPE string.
+DATA idx TYPE string.
+DATA tabix TYPE string.
+tab = VALUE #( ( k = 'B' v = 1 ) ( k = 'A' v = 2 ) ( k = 'B' v = 3 ) ( k = 'C' v = 4 ) ).
+LOOP AT tab ASSIGNING FIELD-SYMBOL(<r>) GROUP BY ( k = <r>-k s = GROUP SIZE i = GROUP INDEX ) ASCENDING ASSIGNING FIELD-SYMBOL(<g>).
+  keys = keys && <g>-k.
+  sizes = sizes && <g>-s.
+  idx = idx && <g>-i.
+  tabix = tabix && sy-tabix.
+ENDLOOP.
+ASSERT keys = 'ABC'.
+ASSERT sizes = '121'.
+ASSERT idx = '213'.
+ASSERT tabix = '123'.
+
+*** LOOP GROUP BY without group target, the representative and LOOP AT GROUP of it
+TYPES: BEGIN OF ty, k TYPE c LENGTH 1, v TYPE i, END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA out TYPE string.
+tab = VALUE #( ( k = 'B' v = 1 ) ( k = 'A' v = 2 ) ( k = 'B' v = 3 ) ).
+LOOP AT tab INTO DATA(rep) GROUP BY rep-k.
+  out = out && |{ rep-k }{ rep-v }@{ sy-tabix }:|.
+  LOOP AT GROUP rep INTO DATA(m).
+    out = out && |{ m-v }@{ sy-tabix }|.
+  ENDLOOP.
+  out = out && ` `.
+ENDLOOP.
+ASSERT out = `B1@1:1@13@3 A2@2:2@2 `.
+
+*** LOOP GROUP BY REFERENCE INTO, LOOP AT GROUP ASSIGNING WHERE changes the rows
+TYPES: BEGIN OF ty, k TYPE c LENGTH 1, v TYPE i, END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA out TYPE string.
+tab = VALUE #( ( k = 'B' v = 1 ) ( k = 'A' v = 2 ) ( k = 'B' v = 3 ) ).
+LOOP AT tab REFERENCE INTO DATA(rr) GROUP BY rr->k REFERENCE INTO DATA(gref).
+  LOOP AT GROUP gref ASSIGNING FIELD-SYMBOL(<m>) WHERE v > 1.
+    <m>-v = <m>-v * 10.
+  ENDLOOP.
+  out = out && gref->*.
+ENDLOOP.
+ASSERT out = `BA`.
+ASSERT tab[ 1 ]-v = 1.
+ASSERT tab[ 2 ]-v = 20.
+ASSERT tab[ 3 ]-v = 30.
+
+*** LOOP GROUP BY WITHOUT MEMBERS, and LOOP AT GROUP with its own GROUP BY
+TYPES: BEGIN OF ty, a TYPE c LENGTH 1, b TYPE i, END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA out TYPE string.
+DATA cnt TYPE i.
+tab = VALUE #( ( a = 'X' b = 1 ) ( a = 'X' b = 2 ) ( a = 'Y' b = 1 ) ( a = 'X' b = 1 ) ).
+LOOP AT tab INTO DATA(row) GROUP BY row-a WITHOUT MEMBERS INTO DATA(ga).
+  cnt = cnt + 1.
+ENDLOOP.
+ASSERT cnt = 2.
+LOOP AT tab INTO row GROUP BY row-a INTO ga.
+  LOOP AT GROUP ga INTO DATA(inner) GROUP BY inner-b ASCENDING INTO DATA(gb).
+    out = out && |{ ga }{ gb }|.
+  ENDLOOP.
+  out = out && ` `.
+ENDLOOP.
+ASSERT out = `X1X2 Y1 `.
+
+*** LOOP USING KEY WHERE, key over a component of a substructure
+DATA zout TYPE string.
+TYPES: BEGIN OF ts, x TYPE i, END OF ts.
+TYPES: BEGIN OF ty, s TYPE ts, b TYPE i, END OF ty.
+DATA t TYPE STANDARD TABLE OF ty WITH EMPTY KEY
+       WITH NON-UNIQUE SORTED KEY k COMPONENTS s-x.
+DATA r TYPE ty.
+t = VALUE #( ( s = VALUE #( x = 1 ) b = 0 ) ( s = VALUE #( x = 2 ) b = 2 ) ( s = VALUE #( x = 1 ) b = 2 ) ).
+LOOP AT t INTO r USING KEY k WHERE s-x = 1 AND b = 2.
+  zout = |{ zout }\n{ r-s-x }/{ r-b }|.
+ENDLOOP.
+ASSERT zout = |\n1/2|.
+
+*** LOOP USING KEY primary_key, DELETE in the body
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, a TYPE i, b TYPE i, END OF ty.
+DATA s TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY a.
+DATA r TYPE ty.
+s = VALUE #( ( a = 1 b = 1 ) ( a = 1 b = 2 ) ( a = 2 b = 3 ) ).
+LOOP AT s INTO r USING KEY primary_key.
+  zout = |{ zout }\n{ r-a }/{ r-b }|.
+  IF lines( s ) = 3.
+    DELETE s INDEX 3.
+  ENDIF.
+ENDLOOP.
+ASSERT zout = |\n1/2\n1/1|.
+
+*** LOOP USING KEY, non-unique sorted secondary key, the later duplicate comes first
+DATA zout TYPE string.
+TYPES: BEGIN OF ts, x TYPE i, END OF ts.
+TYPES: BEGIN OF ty, s TYPE ts, b TYPE i, END OF ty.
+DATA t TYPE STANDARD TABLE OF ty WITH EMPTY KEY
+       WITH NON-UNIQUE SORTED KEY k COMPONENTS s-x.
+DATA r TYPE ty.
+t = VALUE #( ( s = VALUE #( x = 1 ) b = 0 ) ( s = VALUE #( x = 2 ) b = 2 ) ( s = VALUE #( x = 1 ) b = 2 ) ).
+LOOP AT t INTO r USING KEY k.
+  zout = |{ zout }\n{ r-s-x }/{ r-b }|.
+ENDLOOP.
+ASSERT zout = |\n1/2\n1/0\n2/2|.
+
+*** LOOP USING KEY, non-unique sorted secondary key, three duplicates, reversed
+DATA zout TYPE string.
+TYPES: BEGIN OF ts, x TYPE i, END OF ts.
+TYPES: BEGIN OF ty, s TYPE ts, b TYPE i, END OF ty.
+DATA t TYPE STANDARD TABLE OF ty WITH EMPTY KEY
+       WITH NON-UNIQUE SORTED KEY k COMPONENTS s-x.
+DATA r TYPE ty.
+t = VALUE #( ( s = VALUE #( x = 1 ) b = 1 ) ( s = VALUE #( x = 1 ) b = 2 ) ( s = VALUE #( x = 1 ) b = 3 ) ).
+LOOP AT t INTO r USING KEY k.
+  zout = |{ zout }\n{ r-s-x }/{ r-b }|.
+ENDLOOP.
+ASSERT zout = |\n1/3\n1/2\n1/1|.
+
+*** LOOP WHERE on the first field of a sorted primary key: the block, sy-tabix, and the rows around it
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, path TYPE string, name TYPE string, n TYPE i, END OF ty.
+DATA t TYPE SORTED TABLE OF ty WITH UNIQUE KEY path name.
+DATA r TYPE ty.
+t = VALUE #( ( path = 'a' name = '1' ) ( path = 'a' name = '2' ) ( path = 'b' name = '1' n = 1 )
+             ( path = 'b' name = '2' n = 2 ) ( path = 'b' name = '3' n = 3 ) ( path = 'c' name = '1' ) ).
+LOOP AT t INTO r WHERE path = 'b'.
+  zout = |{ zout }\n{ r-path }{ r-name } { sy-tabix }|.
+ENDLOOP.
+LOOP AT t INTO r WHERE path = 'bb'.
+  zout = |{ zout }\nnever|.
+ENDLOOP.
+zout = |{ zout }\n{ sy-subrc }|.
+LOOP AT t INTO r WHERE path = 'b' AND n > 1.
+  zout = |{ zout }\n{ r-path }{ r-name }|.
+ENDLOOP.
+LOOP AT t INTO r WHERE path = 'b' OR name = '1'.
+  zout = |{ zout }\n{ r-path }{ r-name }|.
+ENDLOOP.
+ASSERT zout = |\nb1 3\nb2 4\nb3 5\n4\nb2\nb3\na1\nb1\nb2\nb3\nc1|.
+
+*** LOOP WHERE on a sorted primary key: a row the body inserts into the block is visited
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, path TYPE string, name TYPE string, END OF ty.
+DATA t TYPE SORTED TABLE OF ty WITH UNIQUE KEY path name.
+DATA r TYPE ty.
+t = VALUE #( ( path = 'a' name = '1' ) ( path = 'b' name = '1' ) ( path = 'b' name = '2' ) ( path = 'c' name = '1' ) ).
+LOOP AT t INTO r WHERE path = 'b'.
+  zout = |{ zout }\n{ r-path }{ r-name }|.
+  IF r-name = '1'.
+    INSERT VALUE #( path = 'b' name = '4' ) INTO TABLE t.
+    INSERT VALUE #( path = 'b' name = '0' ) INTO TABLE t.
+  ENDIF.
+ENDLOOP.
+ASSERT zout = |\nb1\nb2\nb4|.
+
+*** LOOP USING KEY primary_key visits a row the body appends, as a LOOP without USING KEY does
+DATA zout TYPE string.
+DATA t TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA v TYPE i.
+APPEND 1 TO t.
+LOOP AT t INTO v USING KEY primary_key.
+  zout = |{ zout }\n{ v }|.
+  IF v < 3.
+    DATA(n) = v + 1.
+    APPEND n TO t.
+  ENDIF.
+ENDLOOP.
+ASSERT zout = |\n1\n2\n3|.
+
+*** LOOP ... TO reads TO again in every pass
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row TYPE i.
+DATA last TYPE i VALUE 2.
+DO 5 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+LOOP AT tab INTO row TO last.
+  zout = |{ zout }{ row }|.
+  IF row = 2.
+    last = 4.
+  ENDIF.
+ENDLOOP.
+ASSERT zout = `1234`.
+
+*** LOOP GROUP BY ASCENDING and DESCENDING AS TEXT
+DATA tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+DATA out TYPE string.
+tab = VALUE #( ( |b| ) ( |B| ) ( |a| ) ( |ä| ) ( |Z| ) ( |a| ) ( |ä| ) ).
+LOOP AT tab INTO DATA(row) GROUP BY row ASCENDING AS TEXT INTO DATA(grp).
+  out = out && |[{ grp }]|.
+ENDLOOP.
+out = out && |/|.
+LOOP AT tab INTO row GROUP BY row DESCENDING AS TEXT INTO grp.
+  out = out && |[{ grp }]|.
+ENDLOOP.
+out = out && |/|.
+LOOP AT tab INTO row GROUP BY row ASCENDING INTO grp.
+  out = out && |[{ grp }]|.
+ENDLOOP.
+out = out && |/|.
+LOOP AT tab INTO row GROUP BY row DESCENDING AS TEXT.
+  out = out && |[{ row }{ sy-tabix }]|.
+ENDLOOP.
+ASSERT out = |[a][ä][b][B][Z]/[Z][B][b][ä][a]/[B][Z][a][b][ä]/[Z5][B2][b1][ä4][a3]|.
+
+*** LOOP GROUP BY structured key AS TEXT, GROUP SIZE is not compared
+TYPES: BEGIN OF ty,
+         k TYPE c LENGTH 3,
+         n TYPE i,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA out TYPE string.
+tab = VALUE #( ( k = 'b' n = 1 ) ( k = 'Ä' n = 1 ) ( k = 'b' n = 1 ) ( k = 'a' n = 2 ) ( k = 'a' n = 1 ) ).
+LOOP AT tab INTO DATA(row) GROUP BY ( k = row-k n = row-n size = GROUP SIZE ) DESCENDING AS TEXT INTO DATA(grp).
+  out = out && |{ grp-k }{ grp-n }{ grp-size },|.
+ENDLOOP.
+out = out && |/|.
+LOOP AT tab INTO row GROUP BY ( k = row-k n = row-n size = GROUP SIZE ) ASCENDING AS TEXT INTO grp.
+  out = out && |{ grp-k }{ grp-n }{ grp-size },|.
+ENDLOOP.
+out = out && |/|.
+LOOP AT tab INTO row GROUP BY ( k = row-k n = row-n size = GROUP SIZE ) DESCENDING INTO grp.
+  out = out && |{ grp-k }{ grp-n }{ grp-size },|.
+ENDLOOP.
+ASSERT out = |b12,Ä11,a21,a11,/a11,a21,Ä11,b12,/Ä11,b12,a21,a11,|.

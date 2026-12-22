@@ -1,0 +1,77 @@
+* The ABAP snippets of test/builtin/round.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** test, half down
+DATA zout TYPE string.
+CONSTANTS half_down TYPE i VALUE 4.
+DATA lv_f TYPE f.
+DATA lv_num TYPE i.
+lv_f = '2.1'.
+lv_num = round( val = lv_f dec = 0 mode = half_down ).
+zout = |{ zout }\n{ lv_num }|.
+lv_f = '2.5'.
+lv_num = round( val = lv_f dec = 0 mode = half_down ).
+zout = |{ zout }\n{ lv_num }|.
+lv_f = '2.7'.
+lv_num = round( val = lv_f dec = 0 mode = half_down ).
+zout = |{ zout }\n{ lv_num }|.
+ASSERT zout = |\n2\n2\n3|.
+
+*** test, floor
+DATA zout TYPE string.
+CONSTANTS floor TYPE i VALUE 6.
+DATA lv_f TYPE f.
+DATA lv_num TYPE i.
+lv_f = '2.1'.
+lv_num = round( val = lv_f dec = 0 mode = floor ).
+zout = |{ zout }\n{ lv_num }|.
+lv_f = '2.5'.
+lv_num = round( val = lv_f dec = 0 mode = floor ).
+zout = |{ zout }\n{ lv_num }|.
+lv_f = '2.7'.
+lv_num = round( val = lv_f dec = 0 mode = floor ).
+zout = |{ zout }\n{ lv_num }|.
+ASSERT zout = |\n2\n2\n2|.
+
+*** half should round up
+ASSERT round( val = 1 / 2 dec = 0 mode = 1 ) = 1.
+
+*** 2 div 5
+ASSERT round( val = 2 / 5 dec = 0 mode = 1 ) = 1.
+
+*** dec, rounds as a decimal number
+DATA zout TYPE string.
+CONSTANTS half_even TYPE i VALUE 3.
+DATA p TYPE p LENGTH 10 DECIMALS 3 VALUE '2.675'.
+zout = |{ zout }\n{ round( val = p dec = 2 ) }|.
+p = '-2.675'.
+zout = |{ zout }\n{ round( val = p dec = 2 ) }|.
+zout = |{ zout }\n{ round( val = '1.005' dec = 2 ) }|.
+zout = |{ zout }\n{ round( val = '0.125' dec = 2 mode = half_even ) }|.
+ASSERT zout = |\n2.68\n-2.68\n1.01\n0.12|.
+
+*** dec, a binary float keeps its binary expansion
+DATA zout TYPE string.
+DATA f TYPE f VALUE '2.675'.
+zout = |{ zout }\n{ round( val = f dec = 2 ) }|.
+ASSERT zout = |\n2.67|.
+
+*** dec, negative rounds before the decimal point
+DATA zout TYPE string.
+CONSTANTS half_down TYPE i VALUE 4.
+DATA i TYPE i.
+i = round( val = 1234 dec = -2 ).
+zout = |{ zout }\n{ i }|.
+i = round( val = 1250 dec = -2 ).
+zout = |{ zout }\n{ i }|.
+i = round( val = -1250 dec = -2 mode = half_down ).
+zout = |{ zout }\n{ i }|.
+ASSERT zout = |\n1200\n1300\n-1200|.
+
+*** prec, significant digits
+DATA zout TYPE string.
+zout = |{ zout }\n{ round( val = '1234.5678' prec = 6 ) }|.
+zout = |{ zout }\n{ round( val = '0.00012345' prec = 3 ) }|.
+ASSERT zout = |\n1234.57\n0.000123|.

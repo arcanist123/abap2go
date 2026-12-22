@@ -1,0 +1,19 @@
+* The ABAP snippets of test/statements/condense.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** CONDENSE
+DATA str TYPE string.
+str = |   fo  o b   ar |.
+ASSERT str = |   fo  o b   ar |.
+CONDENSE str.
+ASSERT str = |fo o b ar|.
+CONDENSE str NO-GAPS.
+ASSERT str = |foobar|.
+
+*** CONDENSE, another test
+DATA lv_bar TYPE string.
+lv_bar = | foo\n bar\n|.
+CONDENSE lv_bar.
+ASSERT lv_bar = |foo\n bar\n|.

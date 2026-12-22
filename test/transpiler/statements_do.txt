@@ -1,0 +1,30 @@
+* The ABAP snippets of test/statements/do.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** DO should set sy-index
+DATA zout TYPE string.
+DO 3 TIMES.
+  zout = |{ zout }\n{ sy-index }|.
+ENDDO.
+ASSERT zout = |\n1\n2\n3|.
+
+*** DO forever should set sy-index
+DATA zout TYPE string.
+DO.
+  zout = |{ zout }\n{ sy-index }|.
+  IF sy-index >= 3.
+    EXIT.
+  ENDIF.
+ENDDO.
+ASSERT zout = |\n1\n2\n3|.
+
+*** DO, with CONV
+DATA times TYPE string.
+times = '2'.
+DATA iterations TYPE i.
+DO CONV i( times ) TIMES.
+  iterations += 1.
+ENDDO.
+ASSERT iterations = 2.

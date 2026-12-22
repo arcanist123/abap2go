@@ -1,0 +1,259 @@
+* The ABAP snippets of test/statements/insert.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** INSERT INTO TABLE
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+INSERT 5 INTO TABLE tab.
+ASSERT lines( tab ) = 1.
+
+*** INSERT INDEX, one time before loop pointer
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+DO 3 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row }|.
+  IF row MOD 2 = 0.
+    ASSERT lines( tab ) < 10.
+    INSERT 5 INTO tab INDEX sy-tabix.
+  ENDIF.
+ENDLOOP.
+ASSERT lines( tab ) = 4.
+ASSERT zout = |\n1\n2\n3|.
+
+*** INSERT INDEX, with SORT
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+DO 4 TIMES.
+  row = 5 - sy-index.
+  APPEND row TO tab.
+ENDDO.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row }|.
+  SORT tab.
+ENDLOOP.
+ASSERT zout = |\n4\n2\n3\n4|.
+
+*** INSERT INTO TABLE 2
+DATA zout TYPE string.
+DATA bar TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA data LIKE LINE OF bar.
+INSERT 1 INTO TABLE bar.
+INSERT 2 INTO TABLE bar.
+LOOP AT bar INTO data.
+  zout = |{ zout }\n{ data }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2|.
+
+*** INSERT ASSIGNING
+DATA tab TYPE TABLE OF i.
+FIELD-SYMBOLS <i> TYPE i.
+INSERT 7 INTO TABLE tab ASSIGNING <i>.
+ASSERT <i> = 7.
+
+*** INSERT LINES OF
+DATA zout TYPE string.
+DATA tab1 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA tab2 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA val LIKE LINE OF tab1.
+APPEND 1 TO tab1.
+APPEND 2 TO tab2.
+INSERT LINES OF tab2 INTO TABLE tab1.
+LOOP AT tab1 INTO val.
+  zout = |{ zout }\n{ val }|.
+ENDLOOP.
+ASSERT lines( tab1 ) = 2.
+ASSERT zout = |\n1\n2|.
+
+*** INSERT INDEX
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA int TYPE i.
+INSERT 1 INTO tab INDEX 1.
+INSERT 2 INTO tab INDEX 1.
+LOOP AT tab INTO int.
+  zout = |{ zout }\n{ int }|.
+ENDLOOP.
+ASSERT zout = |\n2\n1|.
+
+*** INSERT REFERENCE INTO
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i.
+DATA ref TYPE REF TO i.
+DATA ref2 TYPE REF TO i.
+DATA int TYPE i.
+int = 2.
+INSERT int INTO TABLE tab REFERENCE INTO ref.
+zout = |{ zout }\n{ ref->* }|.
+READ TABLE tab INDEX 1 REFERENCE INTO ref2.
+zout = |{ zout }\n{ ref2->* }|.
+ASSERT zout = |\n2\n2|.
+
+*** INSERT string
+DATA result TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA str TYPE string.
+INSERT str INTO TABLE result.
+ASSERT lines( result ) = 1.
+
+*** INSERT, unique dashed key
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_file,
+         path     TYPE string,
+         filename TYPE string,
+       END OF ty_file.
+TYPES: BEGIN OF ty_stage,
+         file TYPE ty_file,
+       END OF ty_stage .
+DATA tab TYPE SORTED TABLE OF ty_stage WITH UNIQUE KEY file-path file-filename.
+DATA row LIKE LINE OF tab.
+row-file-path = '1'.
+row-file-filename = '1'.
+INSERT row INTO TABLE tab.
+row-file-path = '1'.
+row-file-filename = '2'.
+INSERT row INTO TABLE tab.
+zout = |{ zout }{ lines( tab ) }|.
+ASSERT zout = `2`.
+
+*** INSERT, unique key
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_config,
+    type TYPE string,
+    name TYPE string,
+  END OF ty_config .
+TYPES ty_config_tt TYPE SORTED TABLE OF ty_config WITH UNIQUE KEY type name.
+DATA tab TYPE ty_config_tt.
+DATA row LIKE LINE OF tab.
+INSERT row INTO TABLE tab.
+INSERT row INTO TABLE tab.
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\n1|.
+
+*** INSERT, with FS in sorted table
+TYPES:
+  BEGIN OF ty_css_var,
+    name  TYPE string,
+    value TYPE string,
+  END OF ty_css_var,
+  ty_css_vars TYPE SORTED TABLE OF ty_css_var WITH UNIQUE KEY name.
+DATA tab TYPE ty_css_vars.
+DATA row LIKE LINE OF tab.
+FIELD-SYMBOLS <fs> LIKE row.
+ASSIGN row TO <fs>.
+row-name = 'foo1'.
+row-value = 1.
+INSERT <fs> INTO TABLE tab.
+row-name = 'foo2'.
+row-value = 2.
+INSERT <fs> INTO TABLE tab.
+row-name = 'foo1'.
+row-value = 3.
+INSERT <fs> INTO TABLE tab.
+ASSERT sy-subrc = 4.
+
+*** INSERT, LINES OF into HASHED from standard
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         field1 TYPE c LENGTH 2,
+       END OF ty.
+DATA normal TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA hashed TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1.
+DATA row TYPE ty.
+row-field1 = 'AA'.
+INSERT row INTO TABLE normal.
+row-field1 = 'BB'.
+INSERT row INTO TABLE normal.
+INSERT LINES OF normal INTO TABLE hashed.
+zout = |{ zout }{ lines( hashed ) }|.
+ASSERT zout = `2`.
+
+*** INSERT, LINES OF into HASHED from HASHED
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         field1 TYPE c LENGTH 2,
+       END OF ty.
+DATA src TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1.
+DATA hashed TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1.
+DATA row TYPE ty.
+row-field1 = 'AA'.
+INSERT row INTO TABLE src.
+row-field1 = 'BB'.
+INSERT row INTO TABLE src.
+INSERT LINES OF src INTO TABLE hashed.
+zout = |{ zout }{ lines( hashed ) }|.
+ASSERT zout = `2`.
+
+*** INSERT, basic sorted
+TYPES ty TYPE c LENGTH 20.
+DATA lt_visited TYPE SORTED TABLE OF ty WITH UNIQUE DEFAULT KEY.
+INSERT '00000000000003353284' INTO TABLE lt_visited.
+ASSERT sy-subrc = 0.
+INSERT '00000000000003353299' INTO TABLE lt_visited.
+ASSERT sy-subrc = 0.
+
+*** INSERT, basic sorted, duplicate
+TYPES ty TYPE c LENGTH 20.
+DATA lt_visited TYPE SORTED TABLE OF ty WITH UNIQUE DEFAULT KEY.
+INSERT '00000000000003353284' INTO TABLE lt_visited.
+ASSERT sy-subrc = 0.
+INSERT '00000000000003353284' INTO TABLE lt_visited.
+ASSERT sy-subrc = 4.
+
+*** INSERT, inline VALUE
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo TYPE i,
+       END OF ty.
+DATA lt_messages TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+INSERT VALUE #( foo = 2 ) INTO TABLE lt_messages.
+READ TABLE lt_messages INDEX 1 TRANSPORTING NO FIELDS.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n0|.
+
+*** INSERT INITIAL LINE INTO hashed table
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         field1 TYPE c LENGTH 10,
+         field2 TYPE c LENGTH 10,
+       END OF ty.
+TYPES ty2 TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1.
+DATA tab2 TYPE ty2.
+INSERT INITIAL LINE INTO TABLE tab2.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lines( tab2 ) }|.
+INSERT INITIAL LINE INTO TABLE tab2.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lines( tab2 ) }|.
+ASSERT zout = |\n0\n1\n4\n1|.
+
+*** INSERT INTO TABLE, sorted table, non-unique key, a duplicate goes in front
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, a TYPE i, b TYPE i, END OF ty.
+DATA s TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY a.
+DATA r TYPE ty.
+r-a = 1. r-b = 1. INSERT r INTO TABLE s.
+r-a = 1. r-b = 2. INSERT r INTO TABLE s.
+r-a = 2. r-b = 3. INSERT r INTO TABLE s.
+LOOP AT s INTO r.
+  zout = |{ zout }\n{ r-a }/{ r-b }|.
+ENDLOOP.
+ASSERT zout = |\n1/2\n1/1\n2/3|.
+
+*** INSERT LINES OF INTO TABLE, sorted table, non-unique key, the order is kept
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, a TYPE i, b TYPE i, END OF ty.
+DATA s TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY a.
+DATA r TYPE ty.
+DATA std TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+std = VALUE #( ( a = 1 b = 1 ) ( a = 1 b = 2 ) ( a = 2 b = 3 ) ).
+INSERT LINES OF std INTO TABLE s.
+LOOP AT s INTO r.
+  zout = |{ zout }\n{ r-a }/{ r-b }|.
+ENDLOOP.
+ASSERT zout = |\n1/1\n1/2\n2/3|.

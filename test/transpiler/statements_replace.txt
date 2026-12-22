@@ -1,0 +1,95 @@
+* The ABAP snippets of test/statements/replace.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** REPLACE ALL
+DATA str TYPE string.
+str = 'aabbccbb'.
+REPLACE ALL OCCURRENCES OF |bb| IN str WITH |dd|.
+ASSERT str = 'aaddccdd'.
+
+*** REPLACE identical contents
+DATA lv_string TYPE string.
+lv_string = 'ab'.
+REPLACE ALL OCCURRENCES OF 'ab' IN lv_string WITH `ab`.
+ASSERT lv_string = 'ab'.
+
+*** REPLACE FIRST
+DATA lv_host TYPE string.
+lv_host = 'abc'.
+REPLACE FIRST OCCURRENCE OF '' IN lv_host WITH ''.
+ASSERT lv_host = 'abc'.
+
+*** REPLACE, not found, should set subrc
+DATA foo TYPE string.
+foo = 'abc'.
+REPLACE FIRST OCCURRENCE OF '1' IN foo WITH ` `.
+ASSERT sy-subrc = 4.
+
+*** REPLACE, found, should set subrc
+DATA foo TYPE string.
+foo = 'abc'.
+REPLACE FIRST OCCURRENCE OF 'a' IN foo WITH ` `.
+ASSERT sy-subrc = 0.
+
+*** REPLACE, plus
+DATA foo TYPE string.
+foo = 'a+c'.
+REPLACE ALL OCCURRENCES OF '+' IN foo WITH '_'.
+ASSERT foo = 'a_c'.
+
+*** REPLACE, service
+CONSTANTS lc_content_type TYPE string VALUE 'application/x-git-<service>-pack-advertisement'.
+DATA lv_expected_content_type TYPE string.
+lv_expected_content_type = lc_content_type.
+REPLACE '<service>' IN lv_expected_content_type WITH 'moo'.
+ASSERT lv_expected_content_type = 'application/x-git-moo-pack-advertisement'.
+
+*** REPLACE, ignoring case
+  DATA str TYPE string VALUE '%2Fsrc%2f'.
+REPLACE ALL OCCURRENCES OF '%2F' IN str WITH '/' IGNORING CASE.
+ASSERT str = '/src/'.
+
+*** REPLACE, all occur, no infinite loop
+DATA zout TYPE string.
+DATA lv_pattern TYPE string.
+lv_pattern = '#foo#'.
+REPLACE ALL OCCURRENCES OF '#' IN lv_pattern WITH '##'.
+zout = |{ zout }{ lv_pattern }|.
+ASSERT zout = `##foo##`.
+
+*** REPLACE, SECTION OFFSET LENGTH
+DATA zout TYPE string.
+DATA val TYPE string.
+val = 'bbbb'.
+REPLACE SECTION OFFSET 1 LENGTH 2 OF val WITH 'aa'.
+zout = |{ zout }{ val }|.
+ASSERT zout = `baab`.
+
+*** REPLACE, SECTION OFFSET, long
+DATA zout TYPE string.
+DATA lv_input TYPE string.
+lv_input = '0123456789'.
+REPLACE SECTION OFFSET 2 LENGTH 4 OF lv_input WITH 'a'.
+zout = |{ zout }{ lv_input }|.
+ASSERT zout = `01a6789`.
+
+*** REPLACE, SECTION OFFSET, long, space
+DATA zout TYPE string.
+DATA lv_input TYPE string.
+lv_input = '0123456789'.
+REPLACE SECTION OFFSET 2 LENGTH 4 OF lv_input WITH 'a '.
+zout = |{ zout }{ lv_input }|.
+ASSERT zout = `01a6789`.
+
+*** REPLACE, OF char with spaces
+DATA zout TYPE string.
+DATA foo TYPE c LENGTH 10.
+DATA str TYPE string.
+foo = 'abc'.
+str = 'abcde'.
+REPLACE FIRST OCCURRENCE OF foo IN str WITH |hello|.
+ASSERT sy-subrc = 0.
+zout = |{ zout }{ str }|.
+ASSERT zout = `hellode`.

@@ -1,0 +1,191 @@
+* The ABAP snippets of test/expressions/reduce.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basic, nothing found
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         type TYPE c LENGTH 1,
+         val  TYPE string,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA lv_count TYPE i.
+lv_count = REDUCE i( INIT x = 0 FOR wa IN tab WHERE ( type = 'E' ) NEXT x = x + 1 ).
+zout = |{ zout }\n{ lv_count }|.
+ASSERT zout = |\n0|.
+
+*** basic, one row matched
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         type TYPE c LENGTH 1,
+         val  TYPE string,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA lv_count TYPE i.
+INSERT VALUE #( type = 'E' ) INTO TABLE tab.
+lv_count = REDUCE i( INIT x = 0 FOR wa IN tab WHERE ( type = 'E' ) NEXT x = x + 1 ).
+zout = |{ zout }\n{ lv_count }|.
+ASSERT zout = |\n1|.
+
+*** basic, two rows matched
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         type TYPE c LENGTH 1,
+         val  TYPE string,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA lv_count TYPE i.
+INSERT VALUE #( type = 'E' val = 'Test' ) INTO TABLE tab.
+INSERT VALUE #( type = 'E' val = 'Test2' ) INTO TABLE tab.
+lv_count = REDUCE i( INIT x = 0 FOR wa IN tab WHERE ( type = 'E' ) NEXT x = x + 1 ).
+zout = |{ zout }\n{ lv_count }|.
+ASSERT zout = |\n2|.
+
+*** basic, mix
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         type TYPE c LENGTH 1,
+         val  TYPE string,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA lv_count TYPE i.
+INSERT VALUE #( type = 'E' val = 'Test' ) INTO TABLE tab.
+INSERT VALUE #( type = 'I' val = 'Test2' ) INTO TABLE tab.
+lv_count = REDUCE i( INIT x = 0 FOR wa IN tab WHERE ( type = 'E' ) NEXT x = x + 1 ).
+zout = |{ zout }\n{ lv_count }|.
+ASSERT zout = |\n1|.
+
+*** index based FOR with WHILE
+DATA zout TYPE string.
+DATA rv TYPE string.
+DATA iv_times TYPE i.
+iv_times = 3.
+rv = REDUCE string( INIT text = ``
+                    FOR i = 1 WHILE i <= iv_times
+                    NEXT text = COND #( WHEN i = 1 THEN `x` ELSE |{ text }-x| ) ).
+zout = |{ zout }\n{ rv }|.
+ASSERT zout = |\nx-x-x|.
+
+*** index based FOR with UNTIL
+DATA zout TYPE string.
+DATA sum TYPE i.
+sum = REDUCE i( INIT s = 0 FOR j = 1 UNTIL j > 5 NEXT s = s + j ).
+zout = |{ zout }\n{ sum }|.
+ASSERT zout = |\n15|.
+
+*** index based FOR with THEN step
+DATA zout TYPE string.
+DATA sum TYPE i.
+sum = REDUCE i( INIT s = 0 FOR k = 0 THEN k + 2 WHILE k <= 6 NEXT s = s + k ).
+zout = |{ zout }\n{ sum }|.
+ASSERT zout = |\n12|.
+
+*** assigns INIT and returns the first INIT field
+DATA zout TYPE string.
+TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA input TYPE ints.
+DATA result TYPE i.
+input = VALUE ints( ( 2 ) ( 3 ) ).
+result = REDUCE i( INIT sum = 10 count = 40
+                         FOR value IN input
+                         NEXT sum = sum + value count = count + 1 ).
+zout = |{ zout }\n{ result }|.
+ASSERT zout = |\n15|.
+
+*** outer LET
+DATA zout TYPE string.
+TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA input TYPE ints.
+DATA result TYPE i.
+input = VALUE ints( ( 2 ) ).
+result = REDUCE i( LET base = 5 IN
+                         INIT sum = base
+                         FOR value IN input
+                         NEXT sum = sum + value ).
+zout = |{ zout }\n{ result }|.
+ASSERT zout = |\n7|.
+
+*** multiple nested FOR clauses
+DATA zout TYPE string.
+TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA input TYPE ints.
+DATA result TYPE i.
+input = VALUE ints( ( 1 ) ( 2 ) ).
+result = REDUCE i( INIT sum = 0
+                         FOR left IN input
+                         FOR right IN input
+                         NEXT sum += left * right ).
+zout = |{ zout }\n{ result }|.
+ASSERT zout = |\n9|.
+
+*** table iteration FROM and TO
+DATA zout TYPE string.
+TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA input TYPE ints.
+DATA result TYPE i.
+input = VALUE ints( ( 1 ) ( 2 ) ( 3 ) ( 4 ) ).
+result = REDUCE i( INIT sum = 0
+                         FOR value IN input FROM 2 TO 3
+                         NEXT sum = sum + value ).
+zout = |{ zout }\n{ result }|.
+ASSERT zout = |\n5|.
+
+*** FOR LET and INDEX INTO
+DATA zout TYPE string.
+TYPES ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA input TYPE ints.
+DATA result TYPE i.
+input = VALUE ints( ( 2 ) ( 3 ) ).
+result = REDUCE i( INIT sum = 0
+                         FOR value IN input INDEX INTO index
+                           LET weighted = value * index IN
+                         NEXT sum = sum + weighted ).
+zout = |{ zout }\n{ result }|.
+ASSERT zout = |\n8|.
+
+*** GROUPS iteration
+DATA zout TYPE string.
+TYPES: BEGIN OF row_type,
+         id TYPE i,
+       END OF row_type.
+DATA input TYPE STANDARD TABLE OF row_type WITH EMPTY KEY.
+DATA result TYPE i.
+input = VALUE #( ( id = 1 ) ( id = 1 ) ( id = 2 ) ).
+result = REDUCE i( INIT sum = 0
+                   FOR GROUPS group OF row IN input GROUP BY row-id
+                   NEXT sum = sum + group ).
+zout = |{ zout }\n{ result }|.
+ASSERT zout = |\n3|.
+
+*** GROUPS iteration, field symbol member, WITHOUT MEMBERS
+DATA zout TYPE string.
+TYPES: BEGIN OF row_type,
+         id TYPE i,
+       END OF row_type.
+DATA input TYPE STANDARD TABLE OF row_type WITH EMPTY KEY.
+DATA result TYPE i.
+input = VALUE #( ( id = 5 ) ( id = 1 ) ( id = 5 ) ( id = 2 ) ).
+result = REDUCE i( INIT sum = 0
+                   FOR GROUPS group OF <row> IN input GROUP BY <row>-id WITHOUT MEMBERS
+                   NEXT sum = sum + group ).
+zout = |{ zout }\n{ result }|.
+ASSERT zout = |\n8|.
+
+*** GROUPS iteration, ASCENDING AS TEXT and DESCENDING AS TEXT
+TYPES: BEGIN OF row_type,
+         k TYPE c LENGTH 3,
+         s TYPE string,
+       END OF row_type.
+DATA input TYPE STANDARD TABLE OF row_type WITH EMPTY KEY.
+DATA result TYPE string.
+input = VALUE #( ( k = 'b' s = |x| ) ( k = 'B' s = |y| ) ( k = 'a' s = |Y| )
+  ( k = 'ä' s = |x| ) ( k = 'A' s = |x| ) ( k = 'a' s = |y| ) ).
+result = REDUCE string( INIT x = ||
+                        FOR GROUPS g OF w IN input GROUP BY w-k ASCENDING AS TEXT
+                        NEXT x = x && g && |,| ).
+ASSERT result = |a,A,ä,b,B,|.
+result = REDUCE string( INIT x = ||
+                        FOR GROUPS h OF v IN input GROUP BY v-s DESCENDING AS TEXT
+                        NEXT x = x && h && |,| ).
+ASSERT result = |Y,y,x,|.

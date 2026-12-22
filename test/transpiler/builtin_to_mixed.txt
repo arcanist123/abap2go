@@ -1,0 +1,32 @@
+* The ABAP snippets of test/builtin/to_mixed.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** test1
+DATA m TYPE string.
+m = to_mixed( val = |Hello World| ).
+ASSERT m = 'Hello world'.
+
+*** test2
+DATA m TYPE string.
+m = to_mixed( val = |Hello_World| ).
+ASSERT m = 'HelloWorld'.
+
+*** test3
+DATA m TYPE string.
+m = to_mixed( val = |Hello World| sep  = | | ).
+ASSERT m = 'HelloWorld'.
+
+*** test4
+DATA m TYPE string.
+m = to_mixed( val = |Hello World| sep  = | | case = 'a' ).
+ASSERT m = 'helloWorld'.
+
+*** test5
+DATA m TYPE string.
+m = to_mixed( val = |Hello World| sep  = | | case = 'A' ).
+ASSERT m = 'HelloWorld'.
+
+*** test7
+ASSERT |HelloToWorld| = to_mixed( val = |Hello to world| sep  = | | case = 'A' ).

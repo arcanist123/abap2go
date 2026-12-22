@@ -1,0 +1,23 @@
+* The ABAP snippets of test/builtin/contains_any_of.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** true and false
+DATA lv_bool TYPE abap_bool.
+lv_bool = boolc( contains_any_of( val = 'hello' sub = 'xyzo' ) ).
+ASSERT lv_bool = abap_true.
+lv_bool = boolc( contains_any_of( val = 'hello' sub = 'xyz' ) ).
+ASSERT lv_bool = abap_false.
+
+*** empty val is false
+DATA lv_bool TYPE abap_bool.
+lv_bool = boolc( contains_any_of( val = `` sub = 'abc' ) ).
+ASSERT lv_bool = abap_false.
+
+*** off and len
+DATA lv_bool TYPE abap_bool.
+lv_bool = boolc( contains_any_of( val = 'ab12cd' sub = '0123456789' off = 4 ) ).
+ASSERT lv_bool = abap_false.
+lv_bool = boolc( contains_any_of( val = 'ab12cd' sub = '0123456789' off = 2 len = 2 ) ).
+ASSERT lv_bool = abap_true.

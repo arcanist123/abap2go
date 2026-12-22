@@ -1,0 +1,44 @@
+* The ABAP snippets of test/operators/ne.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** char vs string
+ASSERT 'FOO' <> |FOO |.
+ASSERT |FOO | <> 'FOO'.
+
+*** dates
+DATA zout TYPE string.
+DATA lv_date1 TYPE d.
+DATA lv_date2 TYPE d.
+lv_date1 = sy-datum.
+lv_date2 = sy-datum.
+IF lv_date1 <> lv_date2.
+  zout = |{ zout }error|.
+ENDIF.
+ASSERT zout = ``.
+
+*** sub
+TYPES: BEGIN OF ty,
+         BEGIN OF sub,
+           foo TYPE c LENGTH 1,
+         END OF sub,
+       END OF ty.
+DATA data1 TYPE ty.
+DATA data2 TYPE ty.
+data1-sub-foo = 'A'.
+data2-sub-foo = 'B'.
+ASSERT data1 <> data2.
+
+*** sub2
+TYPES: BEGIN OF ty,
+         bar TYPE c LENGTH 1,
+         BEGIN OF sub,
+           foo TYPE c LENGTH 1,
+         END OF sub,
+       END OF ty.
+DATA data1 TYPE ty.
+DATA data2 TYPE ty.
+data1-sub-foo = 'A'.
+data2-sub-foo = 'B'.
+ASSERT data1 <> data2.

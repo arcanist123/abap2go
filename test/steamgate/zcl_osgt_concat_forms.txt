@@ -1,0 +1,10 @@
+* The test methods of tools/gogen/testdata/osgo-cases/zcl_osgt_concat_forms.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. The class they test, zcl_osgt_concat_forms.clas.abap, is taken without its comments. Format: test/snippets.ts.
+
+*** check
+ASSERT zcl_osgt_concat_forms=>byte_words_in_literal( ) = `AIN BYTE MODE RESPECTING BLANKS`.
+ASSERT zcl_osgt_concat_forms=>char_words_in_literal( ) = `AIN CHARACTER MODE`.
+ASSERT zcl_osgt_concat_forms=>separator_words_in_literal( ) = `A SEPARATED BY`.
+ASSERT zcl_osgt_concat_forms=>real_respecting( ) = `A  B`.

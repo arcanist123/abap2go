@@ -1,0 +1,121 @@
+* The ABAP snippets of test/builtin/escape.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** escape() for xml text
+DATA zout TYPE string.
+CONSTANTS e_xml_text TYPE i VALUE 0.
+DATA lv_result TYPE string.
+lv_result = escape( val = |abc123&<>"'| format = e_xml_text ).
+zout = |{ zout }{ lv_result }|.
+ASSERT zout = `abc123&amp;&lt;>"'`.
+
+*** escape() for xml text, control characters stay
+CONSTANTS e_xml_text TYPE i VALUE 0.
+DATA lv_result TYPE string.
+lv_result = escape( val = |a\tb\nc\rd&| format = e_xml_text ).
+ASSERT lv_result = |a\tb\nc\rd&amp;|.
+
+*** escape() for html attribute
+DATA zout TYPE string.
+CONSTANTS e_html_attr TYPE i VALUE 5.
+DATA lv_result TYPE string.
+lv_result = escape( val = |abc123&<>"'| format = e_html_attr ).
+zout = |{ zout }{ lv_result }|.
+ASSERT zout = `abc123&amp;&lt;&gt;&quot;&#39;`.
+
+*** escape() for html text
+DATA zout TYPE string.
+CONSTANTS e_html_text TYPE i VALUE 4.
+DATA lv_result TYPE string.
+lv_result = escape( val = |abc123&<>"'| format = e_html_text ).
+zout = |{ zout }{ lv_result }|.
+ASSERT zout = `abc123&amp;&lt;&gt;"'`.
+
+*** escape() for url
+DATA zout TYPE string.
+CONSTANTS e_url TYPE i VALUE 12.
+DATA lv_result TYPE string.
+lv_result = escape( val = |abc123&<>"'| format = e_url ).
+zout = |{ zout }{ lv_result }|.
+ASSERT zout = `abc123&%3C%3E%22'`.
+
+*** escape(), json1
+DATA zout TYPE string.
+CONSTANTS e_json_string TYPE i VALUE 24.
+DATA lv_result TYPE string.
+lv_result = escape(
+  val    = |abc123&<>"'|
+  format = e_json_string ).
+zout = |{ zout }{ lv_result }|.
+ASSERT zout = `abc123&<>\"'`.
+
+*** escape(), json2
+DATA zout TYPE string.
+CONSTANTS e_json_string TYPE i VALUE 24.
+DATA lv_result TYPE string.
+lv_result = escape(
+  val    = '{"foo": 0}'
+  format = e_json_string ).
+zout = |{ zout }{ lv_result }|.
+ASSERT zout = `{\"foo\": 0}`.
+
+*** escape(), json3
+CONSTANTS e_json_string TYPE i VALUE 24.
+DATA lv_result TYPE string.
+lv_result = escape(
+  val    = |\n|
+  format = e_json_string ).
+ASSERT lv_result = |\\n|.
+
+*** escape(), json backslash
+DATA zout TYPE string.
+CONSTANTS e_json_string TYPE i VALUE 24.
+DATA lv_result TYPE string.
+lv_result = escape(
+  val    = 'a\b'
+  format = e_json_string ).
+zout = |{ zout }{ lv_result }|.
+ASSERT zout = `a\\b`.
+
+*** escape(), json, tab and carriage return
+DATA zout TYPE string.
+CONSTANTS e_json_string TYPE i VALUE 24.
+DATA lv_result TYPE string.
+lv_result = escape(
+  val    = |a\tb\rc\nd/e'f|
+  format = e_json_string ).
+zout = |{ zout }{ lv_result }|.
+ASSERT zout = `a\tb\rc\nd/e'f`.
+
+*** escape(), xml attr
+DATA zout TYPE string.
+CONSTANTS e_xml_attr TYPE i VALUE 1.
+DATA lv_result TYPE string.
+lv_result = escape(
+  val    = |abc123&<>"'|
+  format = e_xml_attr ).
+zout = |{ zout }{ lv_result }|.
+ASSERT zout = `abc123&amp;&lt;>&quot;&apos;`.
+
+*** escape(), js, quote
+DATA escaped TYPE string.
+escaped = escape( val = |"| format = 8 ).
+ASSERT escaped = '\"'.
+
+*** escape(), js, ping
+DATA escaped TYPE string.
+escaped = escape( val = |'| format = 8 ).
+ASSERT escaped = |\\'|.
+
+*** escape() for url, full formats
+DATA zout TYPE string.
+CONSTANTS e_url_full TYPE i VALUE 14.
+CONSTANTS e_uri_full TYPE i VALUE 18.
+DATA lv_result TYPE string.
+lv_result = escape( val = 'a b&c=d~' format = e_url_full ).
+zout = |{ zout }\n{ lv_result }|.
+lv_result = escape( val = 'a b&c=d~' format = e_uri_full ).
+zout = |{ zout }\n{ lv_result }|.
+ASSERT zout = |\na%20b%26c%3Dd%7E\na%20b%26c%3Dd~|.

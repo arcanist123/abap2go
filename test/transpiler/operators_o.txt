@@ -1,0 +1,173 @@
+* The ABAP snippets of test/operators/o.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** test
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'FF01'.
+hex2 = '11'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** O: both FF - all bits match
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'FF'.
+hex2 = 'FF'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** O: operand1 00 operand2 FF - no bits match
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = '00'.
+hex2 = 'FF'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `no`.
+
+*** O: partial match F0 vs FF
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'F0'.
+hex2 = 'FF'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `no`.
+
+*** O: mask all zeros
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'FF'.
+hex2 = '00'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** O: operand1 shorter than operand2
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'FF'.
+hex2 = 'FFFF'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `no`.
+
+*** O: operand1 longer, extra bits ignored
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'FF00'.
+hex2 = 'FF'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** O: operand1 shorter, but extra mask bits are zeros
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'FF'.
+hex2 = 'FF00'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** O: with hex type
+DATA zout TYPE string.
+DATA hex1 TYPE x LENGTH 2.
+DATA hex2 TYPE x LENGTH 2.
+hex1 = 'FF11'.
+hex2 = '0011'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** O: no overlap at all
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'F0'.
+hex2 = '0F'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `no`.
+
+*** NOT O: negation
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'FF'.
+hex2 = 'FF'.
+IF NOT hex1 O hex2.
+  zout = |{ zout }not-o|.
+ELSE.
+  zout = |{ zout }o|.
+ENDIF.
+ASSERT zout = `o`.
+
+*** NOT O: negation false case
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = '00'.
+hex2 = 'FF'.
+IF NOT hex1 O hex2.
+  zout = |{ zout }not-o|.
+ELSE.
+  zout = |{ zout }o|.
+ENDIF.
+ASSERT zout = `not-o`.
+
+*** O: single bit set
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = '80'.
+hex2 = '80'.
+IF hex1 O hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.

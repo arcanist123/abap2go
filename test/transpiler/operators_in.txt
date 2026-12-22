@@ -1,0 +1,99 @@
+* The ABAP snippets of test/operators/in.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** IN empty
+DATA bar TYPE RANGE OF i.
+ASSERT 5 IN bar.
+
+*** NOT IN
+DATA bar TYPE RANGE OF i.
+FIELD-SYMBOLS <moo> LIKE LINE OF bar.
+APPEND INITIAL LINE TO bar ASSIGNING <moo>.
+<moo>-sign = 'I'.
+<moo>-option = 'EQ'.
+<moo>-low = 2.
+ASSERT 5 NOT IN bar.
+ASSERT NOT 5 IN bar.
+
+*** 2 IN 2
+DATA bar TYPE RANGE OF i.
+FIELD-SYMBOLS <moo> LIKE LINE OF bar.
+APPEND INITIAL LINE TO bar ASSIGNING <moo>.
+<moo>-sign = 'I'.
+<moo>-option = 'EQ'.
+<moo>-low = 2.
+ASSERT 2 IN bar.
+
+*** IN with I CP
+DATA bar TYPE RANGE OF string.
+FIELD-SYMBOLS <moo> LIKE LINE OF bar.
+APPEND INITIAL LINE TO bar ASSIGNING <moo>.
+<moo>-sign = 'I'.
+<moo>-option = 'CP'.
+<moo>-low = '*hello*'.
+ASSERT 'hello world' IN bar.
+
+*** E EQ
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+DATA range TYPE RANGE OF i.
+DATA rr LIKE LINE OF range.
+DO 3 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+rr-sign = 'E'.
+rr-option = 'EQ'.
+rr-low = 2.
+APPEND rr TO range.
+LOOP AT tab INTO row WHERE table_line IN range.
+  zout = |{ zout }\n{ row }|.
+ENDLOOP.
+ASSERT zout = |\n1\n3|.
+
+*** NP
+DATA range TYPE RANGE OF string.
+DATA rr LIKE LINE OF range.
+rr-sign = 'I'. rr-option = 'NP'. rr-low = 'a*'.
+APPEND rr TO range.
+ASSERT 'banana' IN range.
+ASSERT NOT 'apple' IN range.
+
+*** I BT with an E EQ hole
+DATA zout TYPE string.
+DATA range TYPE RANGE OF i.
+DATA rr LIKE LINE OF range.
+rr-sign = 'I'. rr-option = 'BT'. rr-low = 3. rr-high = 5.
+APPEND rr TO range.
+CLEAR rr.
+rr-sign = 'E'. rr-option = 'EQ'. rr-low = 4.
+APPEND rr TO range.
+DO 7 TIMES.
+  IF sy-index IN range.
+    zout = |{ zout }\n{ sy-index }|.
+  ENDIF.
+ENDDO.
+ASSERT zout = |\n3\n5|.
+
+*** an E row does not admit a value no I row admits
+DATA range TYPE RANGE OF i.
+DATA rr LIKE LINE OF range.
+rr-sign = 'I'. rr-option = 'EQ'. rr-low = 7.
+APPEND rr TO range.
+rr-sign = 'E'. rr-option = 'EQ'. rr-low = 4.
+APPEND rr TO range.
+ASSERT 7 IN range.
+ASSERT NOT 1 IN range.
+ASSERT NOT 4 IN range.
+
+*** E rows only admit what they do not exclude
+DATA range TYPE RANGE OF i.
+DATA rr LIKE LINE OF range.
+rr-sign = 'E'. rr-option = 'BT'. rr-low = 2. rr-high = 3.
+APPEND rr TO range.
+ASSERT 1 IN range.
+ASSERT NOT 2 IN range.
+ASSERT NOT 3 IN range.
+ASSERT 4 IN range.

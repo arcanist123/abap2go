@@ -1,0 +1,49 @@
+* The ABAP snippets of test/builtin/rescale.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** dec, rounds half up
+DATA zout TYPE string.
+DATA lv TYPE decfloat34.
+lv = rescale( val = CONV decfloat34( '1.235' ) dec = 2 ).
+ASSERT lv = CONV decfloat34( '1.24' ).
+lv = rescale( val = CONV decfloat34( '-1.235' ) dec = 2 ).
+ASSERT lv = CONV decfloat34( '-1.24' ).
+zout = |{ zout }OK|.
+ASSERT zout = `OK`.
+
+*** dec negative
+DATA zout TYPE string.
+DATA lv TYPE decfloat34.
+lv = rescale( val = CONV decfloat34( '125' ) dec = -1 ).
+ASSERT lv = CONV decfloat34( '130' ).
+zout = |{ zout }OK|.
+ASSERT zout = `OK`.
+
+*** prec
+DATA zout TYPE string.
+DATA lv TYPE decfloat34.
+lv = rescale( val = CONV decfloat34( '1.235' ) prec = 2 ).
+ASSERT lv = CONV decfloat34( '1.2' ).
+zout = |{ zout }OK|.
+ASSERT zout = `OK`.
+
+*** mode, half even
+DATA zout TYPE string.
+CONSTANTS half_even TYPE i VALUE 3.
+DATA lv TYPE decfloat34.
+lv = rescale( val = CONV decfloat34( '2.665' ) dec = 2 mode = half_even ).
+ASSERT lv = CONV decfloat34( '2.66' ).
+lv = rescale( val = CONV decfloat34( '2.675' ) dec = 2 mode = half_even ).
+ASSERT lv = CONV decfloat34( '2.68' ).
+zout = |{ zout }OK|.
+ASSERT zout = `OK`.
+
+*** a scale increase keeps the value
+DATA zout TYPE string.
+DATA lv TYPE decfloat34.
+lv = rescale( val = CONV decfloat34( '1.2' ) dec = 3 ).
+ASSERT lv = CONV decfloat34( '1.2' ).
+zout = |{ zout }OK|.
+ASSERT zout = `OK`.

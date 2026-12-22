@@ -1,0 +1,351 @@
+* The ABAP snippets of test/operators/comparison.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** String compare
+ASSERT 'a' < 'b'.
+ASSERT 'A' < 'b'.
+ASSERT 'A' < 'B'.
+ASSERT 'b' >= 'B'.
+ASSERT 'a' < 'ba'.
+ASSERT 1 < '2'.
+ASSERT 1 <= '1'.
+
+*** IS INITIAL, yes
+DATA zout TYPE string.
+DATA raw TYPE xstring.
+IF raw IS INITIAL.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** IS INITIAL, no
+DATA zout TYPE string.
+CONSTANTS lc_raw TYPE xstring VALUE 'AA'.
+IF lc_raw IS INITIAL.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `no`.
+
+*** NOT INITIAL
+DATA str TYPE string.
+str = 'abc'.
+ASSERT NOT str IS INITIAL.
+str = ''.
+ASSERT str IS INITIAL.
+
+*** ASSERT strlen gt
+DATA lv_len TYPE i.
+lv_len = 4.
+ASSERT strlen( '/dir/subdir' ) > lv_len.
+
+*** NS comparator
+ASSERT 'foo' NS 'bar'.
+
+*** BETWEEN comparator
+ASSERT 2 BETWEEN 1 AND 5.
+ASSERT 1 BETWEEN 1 AND 5.
+ASSERT 5 BETWEEN 1 AND 5.
+
+*** NOT BETWEEN comparator
+ASSERT 8 NOT BETWEEN 1 AND 5.
+ASSERT NOT 3 NOT BETWEEN 2 AND 5.
+ASSERT NOT 8 BETWEEN 1 AND 5.
+
+*** check structure is initial
+TYPES: BEGIN OF bar,
+        field TYPE i,
+      END OF bar.
+DATA bar TYPE bar.
+ASSERT bar IS INITIAL.
+
+*** check internal table is initial
+DATA bar TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+ASSERT bar IS INITIAL.
+
+*** EQ, initial string and integer
+DATA low TYPE string.
+DATA int TYPE i.
+ASSERT int EQ low.
+
+*** LT, string and integer
+DATA low TYPE string.
+DATA int TYPE i.
+low = |1|.
+ASSERT int LT low.
+
+*** BETWEEN 1
+DATA low TYPE string.
+DATA high TYPE string.
+DATA int TYPE i.
+ASSERT int BETWEEN low AND high.
+
+*** BETWEEN 2
+DATA low TYPE string.
+DATA high TYPE string.
+DATA int TYPE i.
+low = |1|.
+high = |1|.
+int = 1.
+ASSERT int BETWEEN low AND high.
+
+*** BETWEEN 3
+DATA low TYPE string.
+DATA high TYPE string.
+DATA int TYPE i.
+low = |1|.
+high = |1|.
+int = 2.
+ASSERT NOT int BETWEEN low AND high.
+
+*** BETWEEN 4
+DATA low TYPE string.
+DATA high TYPE string.
+DATA int TYPE i.
+low = |10|.
+high = |20|.
+int = 2.
+ASSERT NOT int BETWEEN low AND high.
+
+*** compare using CO operator
+DATA lv_val TYPE abap_bool.
+lv_val = boolc( 'hello' CO 'ab' ).
+ASSERT lv_val = abap_false.
+lv_val = boolc( 'aabbaa' CO 'ab' ).
+ASSERT lv_val = abap_true.
+
+*** IS ASSIGNED
+FIELD-SYMBOLS <bar> TYPE i.
+ASSERT <bar> IS NOT ASSIGNED.
+ASSERT NOT <bar> IS ASSIGNED.
+ASSIGN 2 TO <bar>.
+ASSERT <bar> IS ASSIGNED.
+
+*** Structure equals
+TYPES: BEGIN OF ty_type,
+        field TYPE i,
+      END OF ty_type.
+DATA data1 TYPE ty_type.
+DATA data2 TYPE ty_type.
+ASSERT data1 = data2.
+
+*** internal table equals
+DATA data1 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA data2 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+ASSERT data1 = data2.
+
+*** field symbol eq
+DATA tab1 TYPE STANDARD TABLE OF c.
+DATA tab2 TYPE STANDARD TABLE OF c.
+FIELD-SYMBOLS <tab1> LIKE LINE OF tab1.
+FIELD-SYMBOLS <tab2> LIKE LINE OF tab2.
+APPEND 'a' TO tab1.
+APPEND 'a' TO tab2.
+READ TABLE tab1 INDEX 1 ASSIGNING <tab1>.
+READ TABLE tab2 INDEX 1 ASSIGNING <tab2>.
+ASSERT <tab1> = <tab2>.
+ASSERT <tab1> = 'a'.
+ASSERT 'a' = <tab2>.
+
+*** field symbol eq, structure
+TYPES: BEGIN OF ty_stru,
+        foo TYPE string,
+      END OF ty_stru.
+DATA tab1 TYPE STANDARD TABLE OF ty_stru.
+DATA tab2 TYPE STANDARD TABLE OF ty_stru.
+DATA stru TYPE ty_stru.
+FIELD-SYMBOLS <tab1> LIKE LINE OF tab1.
+FIELD-SYMBOLS <tab2> LIKE LINE OF tab2.
+stru-foo = 'abc'.
+APPEND stru TO tab1.
+APPEND stru TO tab2.
+READ TABLE tab1 INDEX 1 ASSIGNING <tab1>.
+READ TABLE tab2 INDEX 1 ASSIGNING <tab2>.
+ASSERT <tab1> = <tab2>.
+
+*** two x strings
+DATA zout TYPE string.
+DATA lv_x_len_2  TYPE x LENGTH 2 value '0106'.
+DATA lv_x_len_1 TYPE x LENGTH 1 value '07'.
+IF lv_x_len_1 > lv_x_len_2.
+  zout = |{ zout }07 > 0106|.
+ELSE.
+  zout = |{ zout }0106 > 07|.
+ENDIF.
+ASSERT zout = `07 > 0106`.
+
+*** xstring and int - part 1
+DATA zout TYPE string.
+DATA lv_int TYPE i VALUE 8.
+DATA lv_x_len_1 TYPE x LENGTH 1 VALUE '07'.
+IF lv_int > lv_x_len_1.
+  zout = |{ zout }8i > 07|.
+ELSE.
+  zout = |{ zout }07 > 8i|.
+ENDIF.
+ASSERT zout = `8i > 07`.
+
+*** xstring and int - part 2
+DATA zout TYPE string.
+DATA lv_int TYPE i VALUE 8.
+DATA lv_x_len_2  TYPE x LENGTH 2 value '1D06'.
+IF lv_int > lv_x_len_2.
+  zout = |{ zout }8i > 1D06|.
+ELSE.
+  zout = |{ zout }1D06 > 8i|.
+ENDIF.
+ASSERT zout = `1D06 > 8i`.
+
+*** xstring and int - part 3
+DATA zout TYPE string.
+DATA lv_hex TYPE x.
+lv_hex = '1B'.
+DATA lv_int TYPE i VALUE 4.
+IF lv_hex > lv_int.
+  zout = |{ zout }1B > 4i|.
+ELSE.
+  zout = |{ zout }4i > 1B|.
+ENDIF.
+ASSERT zout = `1B > 4i`.
+
+*** Compare string with integer, gt
+DATA zout TYPE string.
+DATA lv_data TYPE string.
+lv_data = 190.
+IF lv_data > 76.
+  zout = |{ zout }\nexpected1|.
+ENDIF.
+ASSERT zout = |\nexpected1|.
+
+*** Compare string with integer, lt
+DATA zout TYPE string.
+DATA lv_data TYPE string.
+lv_data = 190.
+IF lv_data < 200.
+  zout = |{ zout }\nexpected2|.
+ENDIF.
+ASSERT zout = |\nexpected2|.
+
+*** CN
+ASSERT 'foboar' CN 'moo'.
+ASSERT 'foboar' CN 'a'.
+
+*** NA
+ASSERT 'foboar' NA 'c'.
+
+*** NP
+ASSERT 'sdf' NP '*a'.
+ASSERT 'sdf' NP '*b*'.
+ASSERT 'sdf' NP 'c*'.
+
+*** Character compare and spaces
+ASSERT '' = ' '.
+ASSERT ' ' = ''.
+ASSERT '  ' = ''.
+ASSERT 'A' = 'A '.
+ASSERT 'A ' = 'A'.
+
+*** equals, floats
+DATA radius TYPE f.
+DATA y TYPE f.
+radius = 10.
+y = 10.
+ASSERT y = radius.
+
+*** lt, floats
+DATA radius TYPE f.
+DATA y TYPE f.
+radius = 10.
+y = 9.
+ASSERT y < radius.
+
+*** CO, structure
+DATA zout TYPE string.
+CONSTANTS:
+  BEGIN OF texts,
+    chara  TYPE c LENGTH 1 VALUE 'a',
+    numc   TYPE c LENGTH 1 VALUE 'b',
+    string TYPE c LENGTH 1 VALUE 'g',
+  END OF texts.
+IF 'g' CO texts.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** char1 is initial
+DATA foo TYPE c LENGTH 1.
+foo = boolc( 1 = 2 ).
+ASSERT foo IS INITIAL.
+
+*** char1 is initial, def
+DATA foo TYPE c LENGTH 1.
+ASSERT foo IS INITIAL.
+
+*** space substring compared with char1
+DATA text      TYPE string VALUE `a b`.
+DATA character TYPE c LENGTH 1.
+character = text+1(1).
+ASSERT character <> text+1(1).
+ASSERT character IS INITIAL.
+
+*** NP example
+ASSERT 'aa 01.01.0001 foo' NP |++.++.++++ *|.
+
+*** NE integer and numc
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA num TYPE n LENGTH 6.
+int = 3.
+num = 3.
+IF num <> int.
+  zout = |{ zout }ne|.
+ELSE.
+  zout = |{ zout }eq|.
+ENDIF.
+ASSERT zout = `eq`.
+
+*** xstr longer
+DATA zout TYPE string.
+DATA foo TYPE xstring.
+DATA bar TYPE x LENGTH 1.
+foo = '0101'.
+bar = '01'.
+IF foo > bar.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** xstr eq
+DATA zout TYPE string.
+DATA foo TYPE xstring.
+DATA bar TYPE x LENGTH 1.
+foo = '01'.
+bar = '01'.
+IF foo = bar.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** xstr gt, yes
+DATA zout TYPE string.
+DATA foo TYPE xstring.
+DATA bar TYPE x LENGTH 1.
+foo = '02'.
+bar = '01'.
+IF foo > bar.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.

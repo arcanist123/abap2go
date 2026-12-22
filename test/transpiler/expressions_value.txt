@@ -1,0 +1,388 @@
+* The ABAP snippets of test/expressions/value.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basic, single field
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         bar TYPE i,
+       END OF ty.
+DATA val TYPE ty.
+val = VALUE #( bar = 2 ).
+zout = |{ zout }{ val-bar }|.
+ASSERT zout = `2`.
+
+*** basic, two fields
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         bar TYPE i,
+         baz TYPE i,
+       END OF ty.
+DATA val TYPE ty.
+val = VALUE #( bar = 2 baz = 3 ).
+zout = |{ zout }{ val-bar }|.
+zout = |{ zout }{ val-baz }|.
+ASSERT zout = `23`.
+
+*** basic, table rows
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo TYPE i,
+       END OF ty.
+TYPES tty TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA tab TYPE tty.
+tab = VALUE #( ( foo = 1 ) ( foo = 2) ).
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\n2|.
+
+*** table rows, sorted
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo TYPE i,
+       END OF ty.
+TYPES tty TYPE SORTED TABLE OF ty WITH UNIQUE KEY foo.
+DATA tab TYPE tty.
+DATA row LIKE LINE OF tab.
+tab = VALUE #( ( foo = 2 ) ( foo = 1 ) ).
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row-foo }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2|.
+
+*** table rows, hashed
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo TYPE i,
+       END OF ty.
+TYPES tty TYPE HASHED TABLE OF ty WITH UNIQUE KEY foo.
+DATA tab TYPE tty.
+DATA row LIKE LINE OF tab.
+tab = VALUE #( ( foo = 2 ) ( foo = 1 ) ).
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\n2|.
+
+*** table rows, hashed, no named type
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo TYPE i,
+       END OF ty.
+DATA tab TYPE HASHED TABLE OF ty WITH UNIQUE KEY foo.
+DATA row LIKE LINE OF tab.
+tab = VALUE #( ( foo = 2 ) ( foo = 1 ) ).
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\n2|.
+
+*** row defaults kind of thing
+DATA zout TYPE string.
+DATA tab TYPE RANGE OF i.
+tab = VALUE #( sign   = 'I'
+               option = 'EQ'
+               ( low = 1 )
+               ( low = 2 )
+               ( low = 3 ) ).
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\n3|.
+
+*** VALUE empty
+DATA zout TYPE string.
+DATA val TYPE i.
+val = VALUE #( ).
+zout = |{ zout }\n{ val }|.
+ASSERT zout = |\n0|.
+
+*** VALUE BASE structure
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo TYPE i,
+         bar TYPE i,
+       END OF ty.
+DATA val1 TYPE ty.
+DATA val2 TYPE ty.
+val2-foo = 1.
+val1 = VALUE #( BASE val2 bar = 2 ).
+zout = |{ zout }\n{ val1-foo }|.
+zout = |{ zout }\n{ val1-bar }|.
+ASSERT zout = |\n1\n2|.
+
+*** VALUE BASE table with FOR keeps base rows
+DATA zout TYPE string.
+DATA base TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA extra TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA result TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+INSERT 1 INTO TABLE base.
+INSERT 2 INTO TABLE base.
+INSERT 3 INTO TABLE extra.
+result = VALUE #( BASE base FOR x IN extra ( x ) ).
+zout = |{ zout }\n{ lines( result ) }|.
+ASSERT zout = |\n3|.
+
+*** VALUE BASE table with empty FOR keeps base rows
+DATA zout TYPE string.
+DATA base TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA extra TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA result TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+INSERT 1 INTO TABLE base.
+INSERT 2 INTO TABLE base.
+result = VALUE #( BASE base FOR x IN extra ( x ) ).
+zout = |{ zout }\n{ lines( result ) }|.
+ASSERT zout = |\n2|.
+
+*** VALUE nested structure
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         BEGIN OF body,
+           foo TYPE i,
+           bar TYPE i,
+         END OF body,
+       END OF ty.
+DATA foo TYPE ty.
+foo = VALUE #( body-foo = 1 body-bar = 2 ).
+zout = |{ zout }\n{ foo-body-foo }|.
+zout = |{ zout }\n{ foo-body-bar }|.
+ASSERT zout = |\n1\n2|.
+
+*** VALUE FOR IN, field symbol
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         val TYPE string,
+       END OF ty.
+DATA input TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA vals TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+INSERT VALUE #( val = 'hello' ) INTO TABLE input.
+vals = VALUE #( FOR <input> IN input ( <input>-val ) ).
+zout = |{ zout }\n{ lines( vals ) }|.
+ASSERT zout = |\n1|.
+
+*** VALUE FOR IN, variable
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         val TYPE string,
+       END OF ty.
+DATA input TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA vals TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+INSERT VALUE #( val = 'hello' ) INTO TABLE input.
+vals = VALUE #( FOR row IN input ( row-val ) ).
+zout = |{ zout }\n{ lines( vals ) }|.
+ASSERT zout = |\n1|.
+
+*** VALUE DEFAULT
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA row LIKE LINE OF tab.
+row = VALUE #( tab[ 1 ] DEFAULT 2 ).
+zout = |{ zout }\n{ row }|.
+ASSERT zout = |\n2|.
+
+*** VALUE DEFAULT, existing row wins over default
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         k TYPE i,
+         v TYPE i,
+       END OF ty_row.
+DATA lt TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+DATA rv TYPE i.
+lt = VALUE #( ( k = 1 v = 42 ) ).
+rv = VALUE #( lt[ k = 1 ]-v DEFAULT 99 ).
+zout = |{ zout }\n{ rv }|.
+rv = VALUE #( lt[ k = 2 ]-v DEFAULT 99 ).
+zout = |{ zout }\n{ rv }|.
+ASSERT zout = |\n42\n99|.
+
+*** FOR UNTIL
+TYPES tytab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA new_data TYPE tytab.
+new_data = VALUE tytab( FOR i = 0 UNTIL i = 10 ( i ) ).
+ASSERT lines( new_data ) = 10.
+
+*** FOR THEN UNTIL
+TYPES tytab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA new_data TYPE tytab.
+new_data = VALUE tytab( FOR i = 0 THEN i + 2 UNTIL i = 10 ( i ) ).
+ASSERT lines( new_data ) = 5.
+
+*** VALUE LET FOR UNTIL with table expressions
+TYPES integer_table TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA lt_matrix TYPE integer_table.
+DATA result TYPE integer_table.
+DATA index TYPE i VALUE 2.
+DATA lv_columns TYPE i VALUE 3.
+lt_matrix = VALUE #( ( 1 ) ( 2 ) ( 3 ) ( 4 ) ( 5 ) ( 6 ) ).
+result = VALUE #( LET lv_start = ( index - 1 ) * lv_columns + 1 IN
+                      FOR i = lv_start UNTIL i > lv_start + lv_columns - 1 ( lt_matrix[ i ] ) ).
+ASSERT lines( result ) = 3.
+ASSERT result[ 1 ] = 4.
+ASSERT result[ 2 ] = 5.
+ASSERT result[ 3 ] = 6.
+
+*** VALUE #( ) of a sorted table, non-unique key, a duplicate goes in front
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, a TYPE i, b TYPE i, END OF ty.
+DATA s TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY a.
+DATA r TYPE ty.
+s = VALUE #( ( a = 1 b = 1 ) ( a = 1 b = 2 ) ( a = 2 b = 3 ) ).
+LOOP AT s INTO r.
+  zout = |{ zout }\n{ r-a }/{ r-b }|.
+ENDLOOP.
+ASSERT zout = |\n1/2\n1/1\n2/3|.
+
+*** VALUE #( ) of a sorted table, non-unique key, three duplicates, each goes in front
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, a TYPE i, b TYPE i, END OF ty.
+DATA s TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY a.
+DATA r TYPE ty.
+s = VALUE #( ( a = 1 b = 1 ) ( a = 1 b = 2 ) ( a = 1 b = 3 ) ).
+LOOP AT s INTO r.
+  zout = |{ zout }\n{ r-a }/{ r-b }|.
+ENDLOOP.
+ASSERT zout = |\n1/3\n1/2\n1/1|.
+
+*** VALUE, LET without FOR, rows
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         qty  TYPE i,
+       END OF ty_row.
+TYPES ty_t_row TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+DATA lt TYPE ty_t_row.
+DATA ls TYPE ty_row.
+lt = VALUE #( LET s = `x` IN ( name = s qty = 1 ) ( name = `y` qty = 2 ) ( name = s qty = 3 ) ).
+LOOP AT lt INTO ls.
+  zout = |{ zout }\n{ ls-name }{ ls-qty }|.
+ENDLOOP.
+ASSERT zout = |\nx1\ny2\nx3|.
+
+*** VALUE, LET without FOR, structure
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         qty  TYPE i,
+       END OF ty_row.
+DATA ls TYPE ty_row.
+ls = VALUE #( LET s = `x` n = 2 IN name = s qty = n ).
+zout = |{ zout }\n{ ls-name }{ ls-qty }|.
+ASSERT zout = |\nx2|.
+
+*** VALUE, LET without FOR, shared prefix
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         qty  TYPE i,
+       END OF ty_row.
+TYPES ty_t_row TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+DATA lt TYPE ty_t_row.
+DATA ls TYPE ty_row.
+lt = VALUE #( LET s = `x` IN name = s ( qty = 1 ) ( qty = 2 ) ).
+LOOP AT lt INTO ls.
+  zout = |{ zout }\n{ ls-name }{ ls-qty }|.
+ENDLOOP.
+ASSERT zout = |\nx1\nx2|.
+
+*** VALUE, LET without FOR, the binding does not leak into the next statement
+DATA zout TYPE string.
+TYPES ty_t TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA lt TYPE ty_t.
+DATA lv TYPE i.
+lt = VALUE #( LET s = 1 IN ( s ) ).
+lt = VALUE #( LET s = 2 IN BASE lt ( s ) ).
+LOOP AT lt INTO lv.
+  zout = |{ zout }\n{ lv }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2|.
+
+*** VALUE, FOR GROUPS, field symbol member, WITHOUT MEMBERS, range rows
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_upload,
+         category TYPE c LENGTH 4,
+         amount   TYPE i,
+       END OF ty_upload.
+TYPES ty_uploads TYPE STANDARD TABLE OF ty_upload WITH EMPTY KEY.
+TYPES ty_range TYPE RANGE OF ty_upload-category.
+DATA lt_upload TYPE ty_uploads.
+DATA lt_unique TYPE ty_range.
+DATA ls_unique LIKE LINE OF lt_unique.
+lt_upload = VALUE #(
+  ( category = 'AAAA' amount = 1 )
+  ( category = 'BBBB' amount = 2 )
+  ( category = 'AAAA' amount = 3 )
+  ( category = 'CCCC' amount = 4 )
+  ( category = 'BBBB' amount = 5 ) ).
+lt_unique = VALUE #(
+  FOR GROUPS category OF <ls_line> IN lt_upload
+  GROUP BY <ls_line>-category WITHOUT MEMBERS ( sign = 'I' option = 'EQ' low = category ) ).
+zout = |{ zout }\n{ lines( lt_unique ) }|.
+LOOP AT lt_unique INTO ls_unique.
+  zout = |{ zout }\n{ ls_unique-sign }{ ls_unique-option }{ ls_unique-low }|.
+ENDLOOP.
+ASSERT zout = |\n3\nIEQAAAA\nIEQBBBB\nIEQCCCC|.
+
+*** VALUE, FOR GROUPS, field member, with members
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         id TYPE i,
+       END OF ty_row.
+DATA lt_rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+DATA lt_ids TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA lv_id TYPE i.
+lt_rows = VALUE #( ( id = 3 ) ( id = 1 ) ( id = 3 ) ( id = 2 ) ( id = 1 ) ).
+lt_ids = VALUE #( FOR GROUPS grp OF row IN lt_rows GROUP BY row-id ( grp ) ).
+LOOP AT lt_ids INTO lv_id.
+  zout = |{ zout }\n{ lv_id }|.
+ENDLOOP.
+ASSERT zout = |\n3\n1\n2|.
+
+*** VALUE, FOR GROUPS, ASCENDING and DESCENDING
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         id TYPE i,
+       END OF ty_row.
+DATA lt_rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+DATA lt_ids TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA lv_id TYPE i.
+lt_rows = VALUE #( ( id = 3 ) ( id = 1 ) ( id = 3 ) ( id = 2 ) ( id = 1 ) ).
+lt_ids = VALUE #( FOR GROUPS grp OF <row> IN lt_rows GROUP BY <row>-id ASCENDING WITHOUT MEMBERS ( grp ) ).
+LOOP AT lt_ids INTO lv_id.
+  zout = |{ zout }\n{ lv_id }|.
+ENDLOOP.
+lt_ids = VALUE #( FOR GROUPS grp OF <row> IN lt_rows GROUP BY <row>-id DESCENDING ( grp ) ).
+LOOP AT lt_ids INTO lv_id.
+  zout = |{ zout }\n{ lv_id }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2\n3\n3\n2\n1|.
+
+*** VALUE, FOR GROUPS, group key used in a structure row
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name  TYPE string,
+         value TYPE i,
+       END OF ty_row.
+TYPES: BEGIN OF ty_out,
+         name TYPE string,
+         flag TYPE c LENGTH 1,
+       END OF ty_out.
+DATA lt_rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+DATA lt_out TYPE STANDARD TABLE OF ty_out WITH EMPTY KEY.
+DATA ls_out TYPE ty_out.
+lt_rows = VALUE #( ( name = `foo` value = 1 ) ( name = `bar` value = 2 ) ( name = `foo` value = 3 ) ).
+lt_out = VALUE #( FOR GROUPS g OF <r> IN lt_rows GROUP BY <r>-name WITHOUT MEMBERS ( name = g flag = 'X' ) ).
+LOOP AT lt_out INTO ls_out.
+  zout = |{ zout }\n{ ls_out-name }{ ls_out-flag }|.
+ENDLOOP.
+ASSERT zout = |\nfooX\nbarX|.
+
+*** VALUE, nested VALUE # for structure component in table row
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_inner,
+         value TYPE i,
+       END OF ty_inner.
+TYPES: BEGIN OF ty_row,
+         c1 TYPE ty_inner,
+       END OF ty_row.
+TYPES ty_rows TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA lt_rows TYPE ty_rows.
+DATA ls_row TYPE ty_row.
+lt_rows = VALUE #( ( c1 = VALUE #( value = 1 ) ) ).
+LOOP AT lt_rows INTO ls_row.
+  zout = |{ zout }\n{ ls_row-c1-value }|.
+ENDLOOP.
+ASSERT zout = |\n1|.

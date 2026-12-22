@@ -1,0 +1,34 @@
+* The ABAP snippets of test/operators/cs.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** CS should set sy-fdpos, negative
+IF |abcd| CS |werrwewerwerwer|.
+ENDIF.
+assert sy-fdpos = 4.
+
+*** CS, basic
+ASSERT 'test' CS 't'.
+
+*** CS, case insensitive
+ASSERT 'test' CS 'T'.
+
+*** CS should set sy-fdpos
+IF |ffffabc| CS |abc|.
+ELSE.
+  ASSERT 'nah' = 1.
+ENDIF.
+ASSERT sy-fdpos = 4.
+
+*** CS whitespace, character type
+DATA zout TYPE string.
+DATA bool    TYPE abap_bool.
+DATA absolute_name type c length 200.
+absolute_name = `TYPE-POOL=ABAPTYPE=ABAP_BOOL  `.
+IF `TYPE-POOL=ABAPTYPE=ABAP_BOOLTYPE=BOOLEANTYPE=BOOLE_DTYPE=XFELD` CS absolute_name.
+  zout = |{ zout }yes|.
+else.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.

@@ -1,0 +1,25 @@
+* The ABAP snippets of test/builtin/to_upper.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** to_upper()
+DATA bar TYPE string VALUE 'BAR'.
+ASSERT to_upper( |bar| ) = |BAR|.
+ASSERT to_upper( |bar| ) = bar.
+ASSERT to_upper( bar ) = bar.
+
+*** test
+DATA foo TYPE c LENGTH 40.
+foo = 'SDF'.
+ASSERT foo = to_upper( foo ).
+
+*** strings and fs
+TYPES tabname TYPE c LENGTH 30.
+DATA lv_tabname TYPE tabname VALUE 'tadir'.
+DATA lv_result  TYPE string.
+FIELD-SYMBOLS <lv_tabname> TYPE tabname.
+ASSIGN lv_tabname TO <lv_tabname>.
+lv_result = to_upper( <lv_tabname> ).
+ASSERT lv_result = 'TADIR'.
+ASSERT strlen( lv_result ) = 5.

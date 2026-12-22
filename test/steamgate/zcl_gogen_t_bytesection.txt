@@ -1,0 +1,156 @@
+* The test methods of tools/gogen/testdata/zcl_gogen_t_bytesection.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. Format: test/snippets.ts.
+
+*** r1
+DATA xs TYPE xstring.
+DATA w TYPE xstring.
+xs = 'AABBCCDD'.
+w = '1122'.
+REPLACE SECTION OFFSET 1 LENGTH 2 OF xs WITH w IN BYTE MODE.
+ASSERT xs = 'AA1122DD'.
+ASSERT sy-subrc = 0.
+
+*** r2
+DATA xs TYPE xstring.
+DATA w TYPE xstring.
+xs = 'AABBCCDD'.
+w = '11'.
+REPLACE SECTION OFFSET 1 LENGTH 2 OF xs WITH w IN BYTE MODE.
+ASSERT xs = 'AA11DD'.
+ASSERT sy-subrc = 0.
+
+*** r3
+DATA xs TYPE xstring.
+DATA w TYPE xstring.
+xs = 'AABBCCDD'.
+w = '112233'.
+REPLACE SECTION OFFSET 1 LENGTH 1 OF xs WITH w IN BYTE MODE.
+ASSERT xs = 'AA112233CCDD'.
+ASSERT sy-subrc = 0.
+
+*** r4
+DATA xs TYPE xstring.
+DATA w TYPE xstring.
+xs = 'AABBCCDD'.
+w = '11'.
+REPLACE SECTION OFFSET 0 LENGTH 1 OF xs WITH w IN BYTE MODE.
+ASSERT xs = '11BBCCDD'.
+ASSERT sy-subrc = 0.
+
+*** r5
+DATA xs TYPE xstring.
+DATA w TYPE xstring.
+xs = 'AABBCCDD'.
+w = '11'.
+REPLACE SECTION OFFSET 4 LENGTH 0 OF xs WITH w IN BYTE MODE.
+ASSERT xs = 'AABBCCDD11'.
+ASSERT sy-subrc = 0.
+
+*** r6
+DATA xs TYPE xstring.
+DATA w TYPE xstring.
+DATA caught TYPE i.
+xs = 'AABBCCDD'.
+w = '11'.
+TRY.
+    REPLACE SECTION OFFSET 3 LENGTH 2 OF xs WITH w IN BYTE MODE.
+  CATCH cx_sy_range_out_of_bounds.
+    caught = 1.
+ENDTRY.
+ASSERT caught = 1.
+ASSERT xs = 'AABBCCDD'.
+
+*** f1
+DATA xs TYPE xstring.
+DATA p TYPE xstring.
+DATA m TYPE i VALUE 77.
+DATA ml TYPE i VALUE 88.
+xs = 'AABBCCAABBCC'.
+p = 'AABB'.
+FIND p IN SECTION OFFSET 0 LENGTH 6 OF xs IN BYTE MODE MATCH OFFSET m MATCH LENGTH ml.
+ASSERT sy-subrc = 0.
+ASSERT m = 0.
+ASSERT ml = 2.
+
+*** f2
+DATA xs TYPE xstring.
+DATA p TYPE xstring.
+DATA m TYPE i VALUE 77.
+DATA ml TYPE i VALUE 88.
+xs = 'AABBCCAABBCC'.
+p = 'AABB'.
+FIND p IN SECTION OFFSET 1 LENGTH 5 OF xs IN BYTE MODE MATCH OFFSET m MATCH LENGTH ml.
+ASSERT sy-subrc = 0.
+ASSERT m = 3.
+ASSERT ml = 2.
+
+*** f3
+DATA xs TYPE xstring.
+DATA p TYPE xstring.
+DATA m TYPE i VALUE 77.
+DATA ml TYPE i VALUE 88.
+xs = 'AABBCCAABBCC'.
+p = 'AABB'.
+FIND p IN SECTION OFFSET 1 LENGTH 3 OF xs IN BYTE MODE MATCH OFFSET m MATCH LENGTH ml.
+ASSERT sy-subrc = 4.
+ASSERT m = 77.
+ASSERT ml = 88.
+
+*** f4
+DATA xs TYPE xstring.
+DATA p TYPE xstring.
+DATA m TYPE i VALUE 77.
+DATA ml TYPE i VALUE 88.
+xs = 'AABBCCAABBCC'.
+p = 'ABBC'.
+FIND p IN SECTION OFFSET 0 LENGTH 6 OF xs IN BYTE MODE MATCH OFFSET m MATCH LENGTH ml.
+ASSERT sy-subrc = 4.
+ASSERT m = 77.
+ASSERT ml = 88.
+
+*** f5
+DATA xs TYPE xstring.
+DATA p TYPE x LENGTH 1 VALUE 'AA'.
+DATA caught TYPE i.
+xs = 'AABBCC'.
+TRY.
+    FIND p IN SECTION OFFSET 2 LENGTH 2 OF xs IN BYTE MODE.
+  CATCH cx_sy_range_out_of_bounds.
+    caught = 1.
+ENDTRY.
+ASSERT caught = 1.
+
+*** defaults
+DATA xs TYPE xstring.
+DATA w TYPE xstring.
+xs = 'AABBCCDD'.
+w = '11'.
+REPLACE SECTION LENGTH 4 OF xs WITH w IN BYTE MODE.
+ASSERT xs = '11'.
+ASSERT sy-subrc = 0.
+
+*** length_only
+DATA xs TYPE xstring.
+DATA w TYPE xstring.
+xs = 'AABBCCDD'.
+w = '11'.
+REPLACE SECTION LENGTH 2 OF xs WITH w IN BYTE MODE.
+ASSERT xs = '11CCDD'.
+ASSERT sy-subrc = 0.
+
+*** offset_only
+DATA xs TYPE xstring.
+DATA w TYPE xstring.
+xs = 'AABBCCDD'.
+w = '11'.
+REPLACE SECTION OFFSET 2 OF xs WITH w IN BYTE MODE.
+ASSERT xs = 'AABB11'.
+ASSERT sy-subrc = 0.
+
+*** fixed_x
+DATA xs TYPE x LENGTH 4 VALUE 'AABBCCDD'.
+DATA w TYPE x LENGTH 1 VALUE '11'.
+REPLACE SECTION OFFSET 1 LENGTH 2 OF xs WITH w IN BYTE MODE.
+ASSERT xs = 'AA11DD00'.

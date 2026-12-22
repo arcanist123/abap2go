@@ -1,0 +1,6 @@
+CLASS cx_sy_itab_duplicate_key DEFINITION PUBLIC INHERITING FROM cx_sy_itab_error CREATE PUBLIC.
+  PUBLIC SECTION.
+ENDCLASS.
+
+CLASS cx_sy_itab_duplicate_key IMPLEMENTATION.
+ENDCLASS.

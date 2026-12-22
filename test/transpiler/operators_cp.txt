@@ -1,0 +1,137 @@
+* The ABAP snippets of test/operators/cp.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** structured CP compare
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         line TYPE c LENGTH 200,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA lv_line LIKE LINE OF tab.
+APPEND '* regenerated at 06.06.2022 10:47:40' TO tab.
+LOOP AT tab INTO lv_line.
+  IF lv_line CP '#**regenerated at *'.
+    zout = |{ zout }yes|.
+  ELSE.
+    zout = |{ zout }no|.
+  ENDIF.
+ENDLOOP.
+ASSERT zout = `yes`.
+
+*** structured CP compare, via field symbol
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         line TYPE c LENGTH 200,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+FIELD-SYMBOLS <line> LIKE LINE OF tab.
+APPEND '* regenerated at 06.06.2022 10:47:40' TO tab.
+LOOP AT tab ASSIGNING <line>.
+  IF <line> CP '#**regenerated at *'.
+    zout = |{ zout }yes|.
+  ELSE.
+    zout = |{ zout }no|.
+  ENDIF.
+ENDLOOP.
+ASSERT zout = `yes`.
+
+*** CP
+DATA bar TYPE string.
+bar = 'abc'.
+ASSERT bar CP 'a*'.
+ASSERT bar CP 'A*'.
+ASSERT bar CP '*b*'.
+ASSERT bar CP '*c'.
+ASSERT bar CP 'abc'.
+ASSERT bar CP '*abc*'.
+
+*** CP 2
+ASSERT |comment\n| CP 'comment+'.
+
+*** CP, whitespace
+ASSERT |hello\nfoobar\nmoo| CP '*oo*'.
+
+*** more CP
+ASSERT '<?xml' CP '<?xml'.
+ASSERT '<?xml sdf' CP '<?xml *'.
+ASSERT '()' CP '()'.
+ASSERT '[]' CP '[]'.
+ASSERT '.' CP '.'.
+ASSERT '|' CP '|'.
+
+*** CP with slash
+DATA absolute_name TYPE string.
+absolute_name = '\TYPE=FOO'.
+ASSERT absolute_name CP '\TYPE=*'.
+
+*** CP stuff
+DATA zout TYPE string.
+DATA lt_text TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+APPEND '01.01.0001 foo' TO lt_text.
+APPEND '213  123 456456' TO lt_text.
+APPEND 'aa 01.01.0001 foo' TO lt_text.
+DELETE lt_text WHERE table_line CP |++.++.++++ *|.
+zout = |{ zout }{ lines( lt_text ) }|.
+ASSERT zout = `2`.
+
+*** CP, escaping
+DATA zout TYPE string.
+DATA lv_text TYPE string.
+lv_text = '* regen'.
+IF lv_text CP '#**regen'.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** CP, bracket
+DATA zout TYPE string.
+DATA lv_text TYPE string.
+lv_text = 'foo{'.
+IF lv_text CP '*{'.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** CP, dollar
+DATA zout TYPE string.
+DATA lv_val1 TYPE string.
+DATA lv_val2 TYPE string.
+lv_val1 = |Package $MAIN_SUB already exists but is not a sub-package of $MAIN. Check|.
+lv_val2 = |Package $MAIN_SUB already exists but is not a sub-package of $MAIN*|.
+IF lv_val1 CP lv_val2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yes`.
+
+*** CP, spaces
+DATA foo1 TYPE c LENGTH 5.
+DATA foo2 TYPE c LENGTH 5.
+foo1 = 'ABC'.
+foo2 = '*'.
+ASSERT foo1 CP foo2.
+
+*** CP, more spaces
+DATA foo1 TYPE c LENGTH 5.
+DATA foo2 TYPE c LENGTH 5.
+foo1 = 'ABC'.
+foo2 = 'AB*'.
+ASSERT foo1 CP foo2.
+
+*** CP, more spaces 2
+DATA foo TYPE c LENGTH 200.
+foo = 'CLASS=LIF_TEST_TYPESTYPE=FOO'.
+ASSERT foo CP '*TYPE=FOO'.
+
+*** CP, octothorpe logic
+ASSERT '#name#' CP '##name##'.
+
+*** CP, octothorpe logic 2
+ASSERT '/src/#namespace#cl_test.clas.abap' CP '/src/##namespace##*'.

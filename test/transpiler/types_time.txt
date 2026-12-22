@@ -1,0 +1,169 @@
+* The ABAP snippets of test/types/time.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Time initial value
+DATA zout TYPE string.
+DATA time TYPE t.
+zout = |{ zout }{ time }|.
+ASSERT zout = `000000`.
+
+*** Time initial value (2)
+DATA time TYPE t.
+ASSERT time IS INITIAL.
+
+*** Time, assignment from character type
+DATA zout TYPE string.
+DATA time TYPE t.
+time = '123456'.
+zout = |{ zout }{ time }|.
+ASSERT zout = `123456`.
+
+*** Time, assignment from numeric type
+DATA zout TYPE string.
+DATA time TYPE t.
+time = 123456.
+zout = |{ zout }{ time }|.
+ASSERT zout = `101736`.
+
+*** Time, adding 1
+DATA zout TYPE string.
+DATA time TYPE t.
+time = '000241'.
+time = time + 1.
+zout = |{ zout }{ time }|.
+ASSERT zout = `000242`.
+
+*** time, offset set
+DATA zout TYPE string.
+DATA clock TYPE t.
+clock(2) = 8.
+zout = |{ zout }\n{ clock }|.
+zout = |{ zout }\n{ clock(2) }|.
+ASSERT zout = |\n080000\n08|.
+
+*** time, empty from string
+DATA zout TYPE string.
+DATA iv_value TYPE string.
+DATA rv_result TYPE t.
+rv_result = '112233'.
+rv_result = iv_value.
+zout = |{ zout }\n{ rv_result }|.
+ASSERT zout = |\n000000|.
+
+*** time, from string, A
+DATA zout TYPE string.
+DATA iv_value TYPE string.
+DATA rv_result TYPE t.
+rv_result = '112233'.
+iv_value = |A|.
+rv_result = iv_value.
+zout = |{ zout }\n{ rv_result }|.
+ASSERT zout = |\nA00000|.
+
+*** time, from string, ABC
+DATA zout TYPE string.
+DATA iv_value TYPE string.
+DATA rv_result TYPE t.
+rv_result = '112233'.
+iv_value = |ABCABCABC|.
+rv_result = iv_value.
+zout = |{ zout }\n{ rv_result }|.
+ASSERT zout = |\nABCABC|.
+
+*** Time, to integer is seconds since midnight
+DATA zout TYPE string.
+DATA lv_time TYPE t.
+DATA lv_secs TYPE i.
+lv_time = '235930'.
+lv_secs = lv_time.
+zout = |{ zout }\n{ lv_secs }|.
+lv_time = '000000'.
+lv_secs = lv_time.
+zout = |{ zout }\n{ lv_secs }|.
+lv_time = '000101'.
+lv_secs = lv_time.
+zout = |{ zout }\n{ lv_secs }|.
+ASSERT zout = |\n86370\n0\n61|.
+
+*** Time, to int8 is seconds since midnight
+DATA zout TYPE string.
+DATA lv_time TYPE t VALUE '235930'.
+DATA lv_secs TYPE int8.
+lv_secs = lv_time.
+zout = |{ zout }\n{ lv_secs }|.
+ASSERT zout = |\n86370|.
+
+*** Time, to packed is seconds since midnight
+DATA zout TYPE string.
+DATA lv_time TYPE t VALUE '235930'.
+DATA lv_secs TYPE p LENGTH 10 DECIMALS 0.
+lv_secs = lv_time.
+zout = |{ zout }\n{ lv_secs }|.
+ASSERT zout = |\n86370|.
+
+*** Time, to float is seconds since midnight
+DATA zout TYPE string.
+DATA lv_time TYPE t VALUE '000101'.
+DATA lv_secs TYPE f.
+DATA lv_int TYPE i.
+lv_secs = lv_time.
+lv_int = lv_secs.
+zout = |{ zout }\n{ lv_int }|.
+ASSERT zout = |\n61|.
+
+*** Time, seconds between across midnight
+DATA zout TYPE string.
+DATA lv_from TYPE t VALUE '235930'.
+DATA lv_to TYPE t VALUE '000040'.
+DATA lv_secs_from TYPE i.
+DATA lv_secs_to TYPE i.
+DATA lv_diff TYPE i.
+lv_secs_from = lv_from.
+lv_secs_to = lv_to.
+lv_diff = 1 * 86400 + lv_secs_to - lv_secs_from.
+zout = |{ zout }\n{ lv_diff }|.
+ASSERT zout = |\n70|.
+
+*** Time, from integer is seconds MOD 86400
+DATA zout TYPE string.
+DATA lv_time TYPE t.
+DATA lv_secs TYPE i.
+lv_secs = 86370.
+lv_time = lv_secs.
+zout = |{ zout }\n{ lv_time }|.
+lv_secs = 61.
+lv_time = lv_secs.
+zout = |{ zout }\n{ lv_time }|.
+lv_secs = 86400.
+lv_time = lv_secs.
+zout = |{ zout }\n{ lv_time }|.
+lv_secs = 86461.
+lv_time = lv_secs.
+zout = |{ zout }\n{ lv_time }|.
+lv_secs = -1.
+lv_time = lv_secs.
+zout = |{ zout }\n{ lv_time }|.
+ASSERT zout = |\n235930\n000101\n000000\n000101\n235959|.
+
+*** Time, roundtrip via integer
+DATA zout TYPE string.
+DATA lv_time TYPE t VALUE '123456'.
+DATA lv_secs TYPE i.
+lv_secs = lv_time.
+lv_time = lv_secs.
+zout = |{ zout }\n{ lv_time }|.
+ASSERT zout = |\n123456|.
+
+*** Time, to integer via field symbol and CONV
+DATA zout TYPE string.
+DATA lv_time TYPE t VALUE '235930'.
+DATA lv_secs TYPE i.
+FIELD-SYMBOLS <lv_time> TYPE t.
+ASSIGN lv_time TO <lv_time>.
+lv_secs = <lv_time>.
+zout = |{ zout }\n{ lv_secs }|.
+lv_secs = CONV i( lv_time ).
+zout = |{ zout }\n{ lv_secs }|.
+ASSERT zout = |\n86370\n86370|.

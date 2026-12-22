@@ -1,0 +1,25 @@
+* The ABAP snippets of test/builtin/floor.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Builtin numerical: floor
+DATA zout TYPE string.
+DATA chars TYPE c LENGTH 10.
+DATA int TYPE i.
+DATA packed TYPE p.
+chars = '12.34'.
+zout = |{ zout }\n{ floor( chars ) }|.
+packed = chars.
+zout = |{ zout }\n{ floor( packed ) }|.
+int = 12.
+zout = |{ zout }\n{ floor( int ) }|.
+zout = |{ zout }\n{ floor( '43.21' ) }|.
+ASSERT zout = |\n12\n12\n12\n43|.
+
+*** float
+DATA float TYPE f.
+DATA int TYPE i.
+float = '43.21'.
+int = floor( float ).
+ASSERT int = 43.

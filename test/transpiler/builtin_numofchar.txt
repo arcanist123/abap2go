@@ -1,0 +1,12 @@
+* The ABAP snippets of test/builtin/numofchar.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Builtin numerical: numofchar
+DATA foo1 TYPE string.
+DATA foo2 TYPE c LENGTH 5.
+foo1 = 'ab'.
+foo2 = 'ab'.
+ASSERT numofchar( foo1 ) = 2.
+ASSERT numofchar( foo2 ) = 2.

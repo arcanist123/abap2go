@@ -1,0 +1,56 @@
+* The ABAP snippets of test/types/numeric.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Numeric, initial
+DATA num TYPE n LENGTH 3.
+ASSERT num IS INITIAL.
+
+*** Numeric, not initial
+DATA num TYPE n LENGTH 3.
+num = 1.
+ASSERT num IS NOT INITIAL.
+
+*** numeric, offset
+DATA zout TYPE string.
+DATA: lv_str TYPE string,
+      lv_tmp TYPE n LENGTH 10.
+lv_tmp = '0123456789'.
+CONCATENATE lv_tmp+1 lv_str INTO lv_str.
+zout = |{ zout }{ lv_str }|.
+ASSERT zout = `123456789`.
+
+*** numeric, offset and length
+DATA zout TYPE string.
+DATA: lv_str TYPE string,
+      lv_tmp TYPE n LENGTH 10.
+lv_tmp = '0123456789'.
+CONCATENATE lv_tmp+1(2) lv_str INTO lv_str.
+zout = |{ zout }{ lv_str }|.
+ASSERT zout = `12`.
+
+*** numeric, from float
+DATA zout TYPE string.
+DATA lv_offset TYPE n LENGTH 5.
+DATA lv_float TYPE f.
+lv_float = 100.
+lv_offset = lv_float.
+zout = |{ zout }{ lv_offset }|.
+ASSERT zout = `00100`.
+
+*** numeric, set from empty string
+DATA foo TYPE string.
+DATA numc TYPE n LENGTH 10.
+numc = foo.
+ASSERT numc = '0000000000'.
+
+*** numeric, set from N
+DATA foo TYPE n LENGTH 1.
+foo = 'N'.
+ASSERT foo = '0'.
+
+*** numeric, set from N1
+DATA foo TYPE n LENGTH 2.
+foo = 'N1'.
+ASSERT foo = '01'.

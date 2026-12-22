@@ -1,0 +1,10 @@
+* The ABAP snippets of test/builtin/repeat.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basic repeat()
+ASSERT repeat( val = 'a' occ = 2 ) = 'aa'.
+
+*** occ from nmin, two digits
+ASSERT strlen( repeat( val = 'a' occ = nmin( val1 = 12 val2 = 30 ) ) ) = 12.

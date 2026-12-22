@@ -1,0 +1,15 @@
+* The ABAP snippets of test/builtin/concat_lines_of.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** concat_lines_of 1
+DATA zout TYPE string.
+DATA rv_text TYPE string.
+DATA lt_rows TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+APPEND 'a' TO lt_rows.
+APPEND 'c' TO lt_rows.
+rv_text = concat_lines_of( table = lt_rows
+                           sep   = |b| ).
+zout = |{ zout }{ rv_text }|.
+ASSERT zout = `abc`.

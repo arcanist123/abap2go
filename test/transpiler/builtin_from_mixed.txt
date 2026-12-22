@@ -1,0 +1,19 @@
+* The ABAP snippets of test/builtin/from_mixed.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** test1
+DATA zout TYPE string.
+zout = |{ zout }\n{ from_mixed( 'putData' ) }|.
+ASSERT zout = |\nPUT_DATA|.
+
+*** more testing
+DATA zout TYPE string.
+zout = |{ zout }\n{ from_mixed( 'PutData' ) }|.
+zout = |{ zout }\n{ from_mixed( 'PUTDATA' ) }|.
+zout = |{ zout }\n{ from_mixed( 'putdata' ) }|.
+zout = |{ zout }\n{ from_mixed( 'put data' ) }|.
+zout = |{ zout }\n{ from_mixed( 'put Data' ) }|.
+zout = |{ zout }\n{ from_mixed( '_PutData' ) }|.
+ASSERT zout = |\nPUT_DATA\nP_U_T_D_A_T_A\nPUTDATA\nPUT DATA\nPUT _DATA\n__PUT_DATA|.

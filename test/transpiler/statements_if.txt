@@ -1,0 +1,36 @@
+* The ABAP snippets of test/statements/if.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** lower case not
+DATA zout TYPE string.
+DATA: lv_equal_offset     TYPE i,
+      lv_semicolon_offset TYPE i.
+lv_equal_offset = 2.
+lv_semicolon_offset = 0.
+IF lv_equal_offset NE 0 AND not ( lv_semicolon_offset NE 0 AND lv_semicolon_offset LT lv_equal_offset ).
+  zout = |{ zout }yup|.
+ENDIF.
+ASSERT zout = `yup`.
+
+*** comparing internal tables, more rows first, then the first different row
+DATA zout TYPE string.
+DATA a TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA b TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+APPEND 9 TO a.
+APPEND 9 TO a.
+APPEND 1 TO b.
+APPEND 1 TO b.
+APPEND 1 TO b.
+IF a < b.
+  zout = |{ zout }\nfewer rows is smaller|.
+ENDIF.
+DELETE b INDEX 3.
+IF a > b.
+  zout = |{ zout }\nfirst different row decides|.
+ENDIF.
+IF a >= a.
+  zout = |{ zout }\nsame|.
+ENDIF.
+ASSERT zout = |\nfewer rows is smaller\nfirst different row decides\nsame|.

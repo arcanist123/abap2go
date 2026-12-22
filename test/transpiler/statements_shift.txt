@@ -1,0 +1,251 @@
+* The ABAP snippets of test/statements/shift.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** shift 1 places left
+DATA zout TYPE string.
+DATA lv_temp TYPE string.
+lv_temp = 'abc'.
+SHIFT lv_temp BY 1 PLACES LEFT.
+zout = |{ zout }{ lv_temp }|.
+ASSERT zout = `bc`.
+
+*** shift in byte mode
+DATA zout TYPE string.
+DATA lv_xstring TYPE xstring.
+lv_xstring = '0061736D' .
+SHIFT lv_xstring IN BYTE MODE BY 1 PLACES CIRCULAR.
+zout = |{ zout }{ lv_xstring+0(1) }|.
+ASSERT zout = `61`.
+
+*** shift up to left, found
+DATA zout TYPE string.
+DATA lv_temp TYPE string.
+lv_temp = 'abc/bar'.
+SHIFT lv_temp UP TO '/' LEFT.
+zout = |{ zout }{ lv_temp }|.
+ASSERT zout = `/bar`.
+
+*** shift up to left, not found
+DATA zout TYPE string.
+DATA lv_temp TYPE string.
+lv_temp = 'abcbar'.
+SHIFT lv_temp UP TO '/' LEFT.
+zout = |{ zout }{ lv_temp }|.
+ASSERT zout = `abcbar`.
+
+*** SHIFT LEFT CIRCULAR
+DATA zout TYPE string.
+DATA lv_c TYPE c LENGTH 4.
+lv_c = 'ABCD'.
+SHIFT lv_c LEFT BY 2 PLACES CIRCULAR.
+zout = |{ zout }\n{ lv_c }|.
+SHIFT lv_c LEFT BY 1 PLACES CIRCULAR.
+zout = |{ zout }\n{ lv_c }|.
+ASSERT zout = |\nCDAB\nDABC|.
+
+*** shift left
+DATA zout TYPE string.
+DATA lv_temp TYPE string.
+lv_temp = 'abc'.
+SHIFT lv_temp LEFT.
+zout = |{ zout }{ lv_temp }|.
+ASSERT zout = `bc`.
+
+*** SHIFT LEFT IN BYTE MODE
+DATA zout TYPE string.
+DATA foo TYPE x LENGTH 10.
+foo = '1122'.
+SHIFT foo LEFT IN BYTE MODE.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `22000000000000000000`.
+
+*** SHIFT LEFT CIRCULAR IN BYTE MODE
+DATA zout TYPE string.
+DATA foo TYPE x LENGTH 10.
+foo = '1122'.
+SHIFT foo LEFT CIRCULAR IN BYTE MODE.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `22000000000000000011`.
+
+*** SHIFT RIGHT DELETING TRAILING
+DATA text TYPE string.
+text = |foo |.
+SHIFT text RIGHT DELETING TRAILING | |.
+ASSERT text = | foo|.
+
+*** SHIFT RIGHT/LEFT DELETING TRAILING
+DATA string_to_work_on TYPE string.
+string_to_work_on = `Title  `.
+SHIFT string_to_work_on RIGHT DELETING TRAILING space.
+ASSERT string_to_work_on = `  Title`.
+SHIFT string_to_work_on LEFT DELETING LEADING space.
+ASSERT string_to_work_on = `Title`.
+ASSERT strlen( string_to_work_on ) = 5.
+
+*** SHIFT DELETING TRAILING space space
+DATA string_to_work_on TYPE string.
+string_to_work_on = ` `.
+SHIFT string_to_work_on RIGHT DELETING TRAILING space.
+ASSERT string_to_work_on = ` `.
+
+*** SHIFT DELETING TRAILING one one
+DATA string_to_work_on TYPE string.
+string_to_work_on = `1`.
+SHIFT string_to_work_on RIGHT DELETING TRAILING '1'.
+ASSERT string_to_work_on = ` `.
+
+*** SHIFT DELETING TRAILING spaced up
+DATA zout TYPE string.
+DATA string_to_work_on TYPE string.
+string_to_work_on = `  `.
+SHIFT string_to_work_on RIGHT DELETING TRAILING space.
+zout = |{ zout }{ strlen( string_to_work_on ) }|.
+ASSERT zout = `2`.
+
+*** SHIFT LEFT DELETING LEADING space space
+DATA string_to_work_on TYPE string.
+string_to_work_on = `  `.
+SHIFT string_to_work_on LEFT DELETING LEADING space.
+ASSERT string_to_work_on = ``.
+
+*** SHIFT right circular
+DATA zout TYPE string.
+DATA str TYPE string.
+str = '2343.342454332245-'.
+SHIFT str RIGHT CIRCULAR.
+zout = |{ zout }{ str }|.
+ASSERT zout = `-2343.342454332245`.
+
+*** SHIFT numc
+DATA zout TYPE string.
+DATA numc TYPE n LENGTH 3.
+DATA foo TYPE string.
+numc = 1.
+SHIFT numc LEFT DELETING LEADING '0'.
+foo = 'hello#world'.
+REPLACE ALL OCCURRENCES OF '#' IN foo WITH numc.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `hello1world`.
+
+*** SHIFT RIGHT
+DATA zout TYPE string.
+DATA my_variable TYPE c LENGTH 5.
+my_variable = 'hello'.
+SHIFT my_variable RIGHT BY 3 PLACES.
+zout = |{ zout }\n{ my_variable }|.
+ASSERT zout = |\n   he|.
+
+*** SHIFT RIGHT BYTE CIRCULAR
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 4.
+lv_hex = '80000000'.
+SHIFT lv_hex RIGHT BY 3 PLACES IN BYTE MODE CIRCULAR.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\n00000080|.
+
+*** SHIFT RIGHT BYTE CIRCULAR, another
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 4.
+lv_hex = '80000011'.
+SHIFT lv_hex RIGHT BY 3 PLACES IN BYTE MODE CIRCULAR.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\n00001180|.
+
+*** SHIFT LEFT BYTE CIRCULAR
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 4.
+lv_hex = '80000000'.
+SHIFT lv_hex LEFT BY 3 PLACES IN BYTE MODE CIRCULAR.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\n00800000|.
+
+*** SHIFT LEFT BYTE CIRCULAR, another
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 4.
+lv_hex = '80000011'.
+SHIFT lv_hex LEFT BY 3 PLACES IN BYTE MODE CIRCULAR.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\n11800000|.
+
+*** SHIFT BYTE CIRCULAR, another
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 4.
+lv_hex = '80000011'.
+SHIFT lv_hex BY 3 PLACES IN BYTE MODE CIRCULAR.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\n11800000|.
+
+*** SHIFT RIGHT 7 bytes
+DATA zout TYPE string.
+DATA lv_hex8 TYPE x LENGTH 8.
+lv_hex8 = '0000000000000001'.
+zout = |{ zout }\n{ lv_hex8 }|.
+SHIFT lv_hex8 RIGHT BY 7 PLACES IN BYTE MODE.
+zout = |{ zout }\n{ lv_hex8 }|.
+ASSERT zout = |\n0000000000000001\n0000000000000000|.
+
+*** SHIFT RIGHT BY 2 PLACES, fixed length keeps the left part
+DATA zout TYPE string.
+DATA text TYPE c LENGTH 6.
+text = 'abcdef'.
+SHIFT text RIGHT BY 2 PLACES.
+zout = |{ zout }\n{ text }|.
+ASSERT zout = |\n  abcd|.
+
+*** SHIFT RIGHT BY 2 PLACES, string is extended
+DATA zout TYPE string.
+DATA text TYPE string.
+text = 'abcdef'.
+SHIFT text RIGHT BY 2 PLACES.
+zout = |{ zout }\n{ text }|.
+ASSERT zout = |\n  abcdef|.
+
+*** SHIFT RIGHT BY 2 PLACES CIRCULAR
+DATA zout TYPE string.
+DATA text TYPE c LENGTH 6.
+text = 'abcdef'.
+SHIFT text RIGHT BY 2 PLACES CIRCULAR.
+zout = |{ zout }\n{ text }|.
+ASSERT zout = |\nefabcd|.
+
+*** SHIFT RIGHT, one place
+DATA zout TYPE string.
+DATA text TYPE c LENGTH 6.
+text = 'abcdef'.
+SHIFT text RIGHT.
+zout = |{ zout }\n{ text }|.
+ASSERT zout = |\n abcde|.
+
+*** SHIFT RIGHT BY 1 PLACES IN BYTE MODE, fixed length keeps the left part
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 4.
+lv_hex = 'AABBCCDD'.
+SHIFT lv_hex RIGHT BY 1 PLACES IN BYTE MODE.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\n00AABBCC|.
+
+*** SHIFT RIGHT BY 1 PLACES IN BYTE MODE, xstring is extended
+DATA zout TYPE string.
+DATA lv_xstr TYPE xstring.
+lv_xstr = 'AABBCCDD'.
+SHIFT lv_xstr RIGHT BY 1 PLACES IN BYTE MODE.
+zout = |{ zout }\n{ lv_xstr }|.
+ASSERT zout = |\n00AABBCCDD|.
+
+*** SHIFT RIGHT IN BYTE MODE, one place
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 4.
+lv_hex = 'AABBCCDD'.
+SHIFT lv_hex RIGHT IN BYTE MODE.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\n00AABBCC|.
+
+*** SHIFT RIGHT IN BYTE MODE CIRCULAR, one place
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 4.
+lv_hex = 'AABBCCDD'.
+SHIFT lv_hex RIGHT IN BYTE MODE CIRCULAR.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\nDDAABBCC|.

@@ -1,0 +1,24 @@
+* The ABAP snippets of test/builtin/substring_before.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** substring_before 02
+DATA res TYPE string.
+DATA input TYPE string.
+input = 'foo=bar'.
+res = substring_before( val = input sub = '=' ).
+ASSERT res = 'foo'.
+
+*** substring_before, escape regex
+DATA zout TYPE string.
+DATA val TYPE string.
+val = substring_before( val = 'foo?bar' sub = '?' ).
+zout = |{ zout }{ val }|.
+ASSERT zout = `foo`.
+
+*** substring_before, newline
+data lv_text type string.
+lv_text = |a\nb;c|.
+ASSERT substring_before( val = lv_text
+                         sub = ';' ) = |a\nb|.

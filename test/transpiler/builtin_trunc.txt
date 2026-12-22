@@ -1,0 +1,23 @@
+* The ABAP snippets of test/builtin/trunc.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Builtin numerical: trunc
+DATA zout TYPE string.
+DATA chars TYPE c LENGTH 10.
+DATA int TYPE i.
+DATA packed TYPE p.
+chars = '12.34'.
+zout = |{ zout }\n{ trunc( chars ) }|.
+packed = chars.
+zout = |{ zout }\n{ trunc( packed ) }|.
+int = 12.
+zout = |{ zout }\n{ trunc( int ) }|.
+zout = |{ zout }\n{ trunc( '-43.21' ) }|.
+ASSERT zout = |\n12\n12\n12\n-43|.
+
+*** integer division, calculation type is integer
+DATA lv_eleven TYPE i VALUE 11.
+ASSERT trunc( lv_eleven / 16 ) = 1.
+ASSERT trunc( 3 / 2 ) = 2.

@@ -1,0 +1,74 @@
+* The ABAP snippets of test/statements/set_bit.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** SET BIT simple
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 1.
+SET BIT 1 OF hex.
+zout = |{ zout }\n{ hex }|.
+ASSERT zout = |\n80|.
+
+*** SET BIT
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 1.
+DO 8 TIMES.
+  IF sy-index > 4.
+    CLEAR hex.
+  ENDIF.
+  SET BIT sy-index OF hex.
+  zout = |{ zout }\n{ hex }|.
+ENDDO.
+ASSERT zout = |\n80\nC0\nE0\nF0\n08\n04\n02\n01|.
+
+*** SET BIT 2
+DATA zout TYPE string.
+DATA xstr TYPE xstring.
+xstr = 'F2420FA000'.
+SET BIT 30 OF xstr.
+SET BIT 25 OF xstr TO 0.
+SET BIT 35 OF xstr TO 1.
+zout = |{ zout }\n{ xstr }|.
+ASSERT zout = |\nF2420F2420|.
+
+*** SET BIT 3
+DATA zout TYPE string.
+DATA xstr TYPE xstring.
+xstr = '03FF'.
+SET BIT 9 OF xstr TO 0.
+zout = |{ zout }\n{ xstr }|.
+ASSERT zout = |\n037F|.
+
+*** SET BIT, from offset, char
+DATA zout TYPE string.
+DATA rv_byte8 TYPE x LENGTH 8.
+DATA lv_offset TYPE i.
+DATA lv_output TYPE string.
+lv_output = '0000000'.
+lv_offset = 2.
+SET BIT 2 OF rv_byte8 TO lv_output+lv_offset(1).
+zout = |{ zout }{ rv_byte8 }|.
+ASSERT zout = `0000000000000000`.
+
+*** SET BIT, source offset
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 16.
+hex = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'.
+SET BIT 1 OF hex+8(1) TO 0.
+zout = |{ zout }\n{ hex }|.
+ASSERT zout = |\nAAAAAAAAAAAAAAAA2AAAAAAAAAAAAAAA|.
+
+*** SET BIT, short
+DATA zout TYPE string.
+DATA xstr TYPE xstring.
+SET BIT 1 OF xstr.
+zout = |{ zout }{ xstr }|.
+ASSERT zout = ``.
+
+*** SET BIT, after
+DATA zout TYPE string.
+DATA val TYPE x LENGTH 1.
+SET BIT 100 OF val.
+zout = |{ zout }{ val }|.
+ASSERT zout = `00`.

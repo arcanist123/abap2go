@@ -1,0 +1,339 @@
+* The ABAP snippets of test/types/hex.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Hex, from character, takes the leading hexadecimal digits only
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 4.
+DATA lv_c6 TYPE c LENGTH 6.
+DATA lv_str TYPE string.
+lv_str = 'ABG1'.
+lv_hex = lv_str.
+zout = |{ zout }\n{ lv_hex }|.
+lv_str = 'AB CD'.
+lv_hex = lv_str.
+zout = |{ zout }\n{ lv_hex }|.
+lv_str = '0a1B'.
+lv_hex = lv_str.
+zout = |{ zout }\n{ lv_hex }|.
+lv_str = '12ab'.
+lv_hex = lv_str.
+zout = |{ zout }\n{ lv_hex }|.
+lv_str = 'A'.
+lv_hex = lv_str.
+zout = |{ zout }\n{ lv_hex }|.
+lv_c6 = 'AB'.
+lv_hex = lv_c6.
+zout = |{ zout }\n{ lv_hex }|.
+lv_str = '1234567890AB'.
+lv_hex = lv_str.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\nAB000000\nAB000000\n00000000\n12000000\nA0000000\nAB000000\n12345678|.
+
+*** Hex, initial value
+DATA zout TYPE string.
+DATA lv_hex TYPE x LENGTH 1.
+zout = |{ zout }{ lv_hex }|.
+ASSERT zout = `00`.
+
+*** Hex, constant
+DATA zout TYPE string.
+CONSTANTS lc_mask TYPE x VALUE 112.
+zout = |{ zout }{ lc_mask }|.
+ASSERT zout = `70`.
+
+*** Hex, compare with integers
+DATA zout TYPE string.
+DATA hex TYPE x VALUE '30'.
+ASSERT hex = 48.
+CASE hex.
+  WHEN 48.
+    zout = |{ zout }ok|.
+  WHEN OTHERS.
+    zout = |{ zout }fail|.
+ENDCASE.
+ASSERT zout = `ok`.
+
+*** Hex, compare with string
+DATA hex TYPE x VALUE '30'.
+ASSERT hex = |30|.
+
+*** float into hex
+DATA zout TYPE string.
+DATA float TYPE f.
+DATA hex TYPE x LENGTH 4.
+float = '2.1'.
+hex = float.
+zout = |{ zout }\n{ hex }|.
+float = '2.5'.
+hex = float.
+zout = |{ zout }\n{ hex }|.
+float = '2.9'.
+hex = float.
+zout = |{ zout }\n{ hex }|.
+ASSERT zout = |\n00000002\n00000003\n00000003|.
+
+*** Hex, offset
+DATA zout TYPE string.
+DATA lv_pass TYPE xstring.
+DATA lv_rd2  TYPE x LENGTH 7.
+lv_pass = '5345435245543031'.
+lv_rd2 = lv_pass+7.
+zout = |{ zout }{ lv_rd2 }|.
+ASSERT zout = `31000000000000`.
+
+*** Hex, bad values
+DATA foo TYPE x LENGTH 2.
+foo = 'QWER'.
+ASSERT foo = '0000'.
+
+*** Hex, assert initial
+DATA foo TYPE x LENGTH 16.
+ASSERT foo IS INITIAL.
+
+*** Hex, assert not initial
+DATA foo TYPE x LENGTH 16.
+foo = 1.
+ASSERT foo IS NOT INITIAL.
+
+*** Hex, to integer, two complement
+DATA zout TYPE string.
+DATA crc TYPE x LENGTH 4.
+DATA int TYPE i.
+crc = '8F001100'.
+int = crc.
+zout = |{ zout }{ int }|.
+ASSERT zout = `-1895821056`.
+
+*** Hex and xstring to integer, the last four bytes
+DATA zout TYPE string.
+DATA lv_xs TYPE xstring.
+DATA lv_x5 TYPE x LENGTH 5.
+DATA lv_x1 TYPE x LENGTH 1.
+DATA lv_int TYPE i.
+lv_int = 7.
+lv_int = lv_xs.
+zout = |{ zout }\n{ lv_int }|.
+lv_xs = '0100000002'.
+lv_int = lv_xs.
+zout = |{ zout }\n{ lv_int }|.
+lv_x5 = '0100000002'.
+lv_int = lv_x5.
+zout = |{ zout }\n{ lv_int }|.
+lv_xs = '0102'.
+lv_int = lv_xs.
+zout = |{ zout }\n{ lv_int }|.
+lv_xs = 'FFFFFFFF'.
+lv_int = lv_xs.
+zout = |{ zout }\n{ lv_int }|.
+lv_xs = '80000000'.
+lv_int = lv_xs.
+zout = |{ zout }\n{ lv_int }|.
+lv_xs = 'FF'.
+lv_int = lv_xs.
+zout = |{ zout }\n{ lv_int }|.
+lv_x1 = 'FF'.
+lv_int = lv_x1.
+zout = |{ zout }\n{ lv_int }|.
+ASSERT zout = |\n0\n2\n2\n258\n-1\n-2147483648\n255\n255|.
+
+*** Hex, to integer, two complement, negative value, 1
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 4.
+hex = -1.
+zout = |{ zout }{ hex }|.
+ASSERT zout = `FFFFFFFF`.
+
+*** Hex, to integer, two complement, negative value, 2
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 4.
+hex = -2.
+zout = |{ zout }{ hex }|.
+ASSERT zout = `FFFFFFFE`.
+
+*** Hex, DIV1
+DATA crc TYPE x LENGTH 4.
+crc = 'FFFFFFFF'.
+crc = crc DIV 256.
+ASSERT crc = 'FFFFFFFF'.
+
+*** Hex, DIV3
+DATA crc TYPE x LENGTH 4.
+crc = 'EFFFFFFF'.
+crc = crc DIV 256.
+ASSERT crc = 'FFEFFFFF'.
+
+*** Hex, DIV4
+DATA crc TYPE x LENGTH 4.
+crc = 'FF001100'.
+crc = crc DIV 256.
+ASSERT crc = 'FFFF0011'.
+
+*** Hex, DIV5
+DATA zout TYPE string.
+DATA crc TYPE x LENGTH 4.
+crc = '8F001100'.
+crc = crc DIV 256.
+zout = |{ zout }{ crc }|.
+ASSERT zout = `FF8F0011`.
+
+*** Hex, DIV6
+DATA crc TYPE x LENGTH 4.
+crc = '7F001100'.
+crc = crc DIV 256.
+ASSERT crc = '007F0011'.
+
+*** Hex, minus one, length 1
+DATA zout TYPE string.
+DATA crc TYPE x LENGTH 1.
+crc = -1.
+zout = |{ zout }{ crc }|.
+ASSERT zout = `FF`.
+
+*** Hex, compare with empty char
+DATA hex TYPE x LENGTH 1.
+DATA char TYPE c LENGTH 1.
+ASSERT hex > char.
+
+*** Hex, move overflow
+DATA zout TYPE string.
+DATA val1 TYPE x LENGTH 1.
+val1 = 257.
+zout = |{ zout }{ val1 }|.
+ASSERT zout = `01`.
+
+*** Hex, overflow, add
+DATA zout TYPE string.
+DATA val1 TYPE x LENGTH 1.
+DATA val2 TYPE x LENGTH 1.
+DATA val3 TYPE x LENGTH 1.
+val1 = 'FF'.
+val2 = '01'.
+val3 = val1 + val2.
+zout = |{ zout }{ val3 }|.
+ASSERT zout = `00`.
+
+*** Hex, conversion
+DATA lv_hex TYPE x LENGTH 2.
+lv_hex = 65535.
+ASSERT lv_hex = 'FFFF'.
+CONCATENATE lv_hex+1(1) lv_hex(1) INTO lv_hex IN BYTE MODE.
+ASSERT lv_hex = 'FFFF'.
+
+*** offset write with fs
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 10.
+FIELD-SYMBOLS <foo> TYPE x.
+ASSIGN hex TO <foo>.
+<foo>+2(1) = 'AA'.
+zout = |{ zout }\n{ <foo> }|.
+ASSERT zout = |\n0000AA00000000000000|.
+
+*** test, lower case input
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 2.
+hex = 'aAAA'.
+zout = |{ zout }\n{ hex }|.
+ASSERT zout = |\n0000|.
+
+*** test, long hex
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 1000.
+DATA str TYPE string.
+str = hex.
+zout = |{ zout }\n{ strlen( str ) }|.
+ASSERT zout = |\n2000|.
+
+*** comparing, different lengths, initial
+DATA zout TYPE string.
+DATA hex1 TYPE x LENGTH 1.
+DATA hex2 TYPE x LENGTH 2.
+IF hex1 = hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+IF hex2 = hex1.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `yesyes`.
+
+*** comparing, different lengths, no
+DATA zout TYPE string.
+DATA hex1 TYPE x LENGTH 1.
+DATA hex2 TYPE x LENGTH 2.
+hex1 = '11'.
+hex2 = '1111'.
+IF hex1 = hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+IF hex2 = hex1.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `nono`.
+
+*** comparing, different lengths, the shorter is padded with 00
+DATA zout TYPE string.
+DATA lv_x1 TYPE x LENGTH 1.
+DATA lv_x2 TYPE x LENGTH 2.
+DATA lv_xs TYPE xstring.
+lv_x1 = 'AB'.
+lv_x2 = 'AB00'.
+zout = |{ zout }\n{ boolc( lv_x1 = lv_x2 ) }|.
+zout = |{ zout }\n{ boolc( lv_x2 = lv_x1 ) }|.
+zout = |{ zout }\n{ boolc( lv_x1 < lv_x2 ) }|.
+zout = |{ zout }\n{ boolc( lv_x2 > lv_x1 ) }|.
+lv_x2 = 'ABCD'.
+zout = |{ zout }\n{ boolc( lv_x1 < lv_x2 ) }|.
+lv_x1 = 'AC'.
+zout = |{ zout }\n{ boolc( lv_x1 > lv_x2 ) }|.
+lv_x2 = 'AB00'.
+lv_xs = 'AB'.
+zout = |{ zout }\n{ boolc( lv_x2 = lv_xs ) }|.
+zout = |{ zout }\n{ boolc( lv_xs < lv_x2 ) }|.
+ASSERT zout = |\nX\nX\n \n \nX\nX\n \nX|.
+
+*** test, loop
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_global,
+    type TYPE x LENGTH 1,
+    mut  TYPE x LENGTH 1,
+  END OF ty_global.
+TYPES: ty_globals TYPE STANDARD TABLE OF ty_global WITH DEFAULT KEY.
+DATA mt_globals TYPE ty_globals.
+DATA ls_global LIKE LINE OF mt_globals.
+ls_global-type = 'AB'.
+INSERT ls_global INTO TABLE mt_globals.
+CLEAR ls_global.
+LOOP AT mt_globals INTO ls_global.
+  zout = |{ zout }{ ls_global-type }|.
+ENDLOOP.
+ASSERT zout = `AB`.
+
+*** test, copy internal table with hex
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_global,
+    type TYPE x LENGTH 1,
+    mut  TYPE x LENGTH 1,
+  END OF ty_global.
+TYPES: ty_globals TYPE STANDARD TABLE OF ty_global WITH DEFAULT KEY.
+DATA mt_globals TYPE ty_globals.
+DATA bar TYPE ty_globals.
+DATA ls_global LIKE LINE OF mt_globals.
+ls_global-type = 'AB'.
+INSERT ls_global INTO TABLE mt_globals.
+bar = mt_globals.
+CLEAR ls_global.
+LOOP AT bar INTO ls_global.
+  zout = |{ zout }{ ls_global-type }|.
+ENDLOOP.
+ASSERT zout = `AB`.

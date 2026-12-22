@@ -1,0 +1,23 @@
+* The ABAP snippets of test/builtin/ceil.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Builtin numerical: ceil
+DATA zout TYPE string.
+DATA chars TYPE c LENGTH 10.
+DATA int TYPE i.
+DATA packed TYPE p.
+chars = '12.34'.
+zout = |{ zout }\n{ ceil( chars ) }|.
+packed = chars.
+zout = |{ zout }\n{ ceil( packed ) }|.
+int = 12.
+zout = |{ zout }\n{ ceil( int ) }|.
+zout = |{ zout }\n{ ceil( '43.21' ) }|.
+ASSERT zout = |\n13\n12\n12\n44|.
+
+*** calculation and ceil
+DATA lv_number_of_blocks TYPE i.
+lv_number_of_blocks = ceil( '1.0' * 18 / 16 ).
+ASSERT lv_number_of_blocks = 2.

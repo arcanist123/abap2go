@@ -1,0 +1,205 @@
+* The ABAP snippets of test/expressions/table_expression.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basic index
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+INSERT 2 INTO TABLE tab.
+zout = |{ zout }\n{ tab[ 1 ] }|.
+ASSERT zout = |\n2|.
+
+*** basic index, second
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+INSERT 2 INTO TABLE tab.
+INSERT 3 INTO TABLE tab.
+zout = |{ zout }\n{ tab[ 2 ] }|.
+ASSERT zout = |\n3|.
+
+*** basic field condition
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo TYPE i,
+         bar TYPE i,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+INSERT VALUE #( foo = 2 bar = 3 ) INTO TABLE tab.
+zout = |{ zout }\n{ tab[ foo = 2 ]-bar }|.
+ASSERT zout = |\n3|.
+
+*** calculated index
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+INSERT 2 INTO TABLE tab.
+zout = |{ zout }\n{ tab[ 0 + 1 ] }|.
+ASSERT zout = |\n2|.
+
+*** table line
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+INSERT 2 INTO TABLE tab.
+zout = |{ zout }\n{ tab[ table_line = 2 ] }|.
+ASSERT zout = |\n2|.
+
+*** multiple conditions
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         name TYPE string,
+         bar  TYPE i,
+       END OF ty.
+DATA int TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+INSERT VALUE #( name = 'hello' bar = 2 ) INTO TABLE int.
+zout = |{ zout }\n{ int[ name = 'hello' bar = 2 ]-bar }|.
+ASSERT zout = |\n2|.
+
+*** target
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+INSERT 2 INTO TABLE tab.
+tab[ 1 ] = 3.
+zout = |{ zout }\n{ tab[ 1 ] }|.
+ASSERT zout = |\n3|.
+
+*** target, calculated index
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+INSERT 2 INTO TABLE tab.
+tab[ 0 + 1 ] = 3.
+zout = |{ zout }\n{ tab[ 1 ] }|.
+ASSERT zout = |\n3|.
+
+*** target, structured
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         bar TYPE i,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+INSERT VALUE #( bar = 2 ) INTO TABLE tab.
+tab[ 1 ]-bar = 3.
+zout = |{ zout }\n{ tab[ 1 ]-bar }|.
+ASSERT zout = |\n3|.
+
+*** with VALUE
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         msgno TYPE i,
+       END OF ty.
+DATA message_table TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA msgno TYPE i.
+DATA row LIKE LINE OF message_table.
+INSERT VALUE #( msgno = msgno ) INTO TABLE message_table.
+row = VALUE #( message_table[ msgno = msgno ] ).
+zout = |{ zout }\n{ row-msgno }|.
+ASSERT zout = |\n0|.
+
+*** int8 index
+DATA zout TYPE string.
+DATA foo TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+INSERT 1 INTO TABLE foo.
+DATA index TYPE int8 VALUE 1.
+zout = |{ zout }\n{ foo[ index ] }|.
+ASSERT zout = |\n1|.
+
+*** KEY primary_key COMPONENTS
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         key TYPE i,
+         val TYPE i,
+       END OF ty.
+DATA itab TYPE SORTED TABLE OF ty WITH UNIQUE KEY key.
+INSERT VALUE #( key = 2 val = 20 ) INTO TABLE itab.
+INSERT VALUE #( key = 1 val = 10 ) INTO TABLE itab.
+zout = |{ zout }\n{ itab[ KEY primary_key COMPONENTS key = 2 ]-val }|.
+ASSERT zout = |\n20|.
+
+*** KEY primary_key INDEX
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         key TYPE i,
+         val TYPE i,
+       END OF ty.
+DATA itab TYPE SORTED TABLE OF ty WITH UNIQUE KEY key.
+INSERT VALUE #( key = 2 val = 20 ) INTO TABLE itab.
+INSERT VALUE #( key = 1 val = 10 ) INTO TABLE itab.
+zout = |{ zout }\n{ itab[ KEY primary_key INDEX 2 ]-val }|.
+ASSERT zout = |\n20|.
+
+*** KEY primary_key COMPONENTS, hashed
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         key TYPE i,
+         val TYPE i,
+       END OF ty.
+DATA itab TYPE HASHED TABLE OF ty WITH UNIQUE KEY key.
+INSERT VALUE #( key = 1 val = 20 ) INTO TABLE itab.
+INSERT VALUE #( key = 2 val = 10 ) INTO TABLE itab.
+zout = |{ zout }\n{ itab[ KEY primary_key COMPONENTS key = 2 ]-val }|.
+ASSERT zout = |\n10|.
+
+*** KEY secondary, INDEX and COMPONENTS
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         key TYPE i,
+         val TYPE i,
+       END OF ty.
+DATA itab TYPE STANDARD TABLE OF ty WITH EMPTY KEY WITH NON-UNIQUE SORTED KEY sk COMPONENTS val.
+APPEND VALUE #( key = 1 val = 20 ) TO itab.
+APPEND VALUE #( key = 2 val = 10 ) TO itab.
+APPEND VALUE #( key = 3 val = 30 ) TO itab.
+zout = |{ zout }\n{ itab[ KEY sk INDEX 1 ]-key }|.
+zout = |{ zout }\n{ itab[ KEY sk COMPONENTS val = 20 ]-key }|.
+zout = |{ zout }\n{ itab[ KEY sk val = 10 ]-key }|.
+zout = |{ zout }\n{ itab[ 1 ]-key }|.
+ASSERT zout = |\n2\n1\n2\n1|.
+
+*** KEY secondary INDEX, hashed
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         key TYPE i,
+         val TYPE i,
+       END OF ty.
+DATA itab TYPE HASHED TABLE OF ty WITH UNIQUE KEY key WITH NON-UNIQUE SORTED KEY sk COMPONENTS val.
+INSERT VALUE #( key = 1 val = 20 ) INTO TABLE itab.
+INSERT VALUE #( key = 2 val = 10 ) INTO TABLE itab.
+zout = |{ zout }\n{ itab[ KEY sk INDEX 1 ]-key }|.
+ASSERT zout = |\n2|.
+
+*** KEY secondary, line_index is the line in the secondary key
+TYPES: BEGIN OF ty,
+         key TYPE i,
+         val TYPE i,
+       END OF ty.
+DATA itab TYPE STANDARD TABLE OF ty WITH EMPTY KEY WITH NON-UNIQUE SORTED KEY sk COMPONENTS val.
+APPEND VALUE #( key = 1 val = 20 ) TO itab.
+APPEND VALUE #( key = 2 val = 10 ) TO itab.
+APPEND VALUE #( key = 3 val = 30 ) TO itab.
+DATA idx TYPE i.
+idx = line_index( itab[ KEY sk val = 20 ] ).
+ASSERT idx = 2.
+idx = line_index( itab[ KEY sk val = 99 ] ).
+ASSERT idx = 0.
+
+*** KEY name COMPONENTS and KEY name INDEX
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         id   TYPE i,
+         name TYPE c LENGTH 1,
+       END OF ty_row.
+DATA tab TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY WITH UNIQUE SORTED KEY by_name COMPONENTS name.
+tab = VALUE #( ( id = 1 name = 'b' ) ( id = 2 name = 'a' ) ( id = 3 name = 'c' ) ).
+zout = |{ zout }\n{ tab[ KEY by_name COMPONENTS name = 'b' ]-id }|.
+zout = |{ zout }\n{ tab[ KEY by_name name = 'c' ]-id }|.
+zout = |{ zout }\n{ tab[ KEY by_name INDEX 1 ]-id }|.
+zout = |{ zout }\n{ tab[ KEY primary_key INDEX 1 ]-id }|.
+ASSERT zout = |\n1\n3\n2\n1|.
+
+*** line_index through a hashed secondary key
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH EMPTY KEY WITH UNIQUE HASHED KEY h COMPONENTS table_line.
+DATA lv_line TYPE string.
+tab = VALUE #( ( 7 ) ( 8 ) ( 9 ) ).
+lv_line = |{ line_index( tab[ KEY h table_line = 8 ] ) } { line_index( tab[ KEY h table_line = 5 ] ) }|.
+zout = |{ zout }{ lv_line }|.
+ASSERT zout = `-1 0`.

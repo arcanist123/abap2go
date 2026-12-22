@@ -1,0 +1,19 @@
+* The ABAP snippets of test/builtin/xsdbool.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** xsdbool true
+ASSERT xsdbool( 1 = 1 ) = abap_true.
+
+*** xsdbool false
+ASSERT xsdbool( 1 = 2 ) = abap_false.
+
+*** xsdbool with less than, in IF
+DATA lv_one TYPE i VALUE 1.
+DATA lv_two TYPE i VALUE 2.
+DATA lv_hit TYPE abap_bool.
+IF xsdbool( lv_one < lv_two ) = abap_true.
+  lv_hit = abap_true.
+ENDIF.
+ASSERT lv_hit = abap_true.

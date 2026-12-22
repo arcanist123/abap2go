@@ -1,0 +1,56 @@
+* The ABAP snippets of test/statements/assign.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** ASSIGN fs TO fs
+DATA zout TYPE string.
+FIELD-SYMBOLS <fs1> TYPE i.
+FIELD-SYMBOLS <fs2> TYPE i.
+DATA data TYPE i.
+data = 42.
+ASSIGN data TO <fs1>.
+ASSIGN <fs1> TO <fs2>.
+ASSERT <fs2> IS ASSIGNED.
+zout = |{ zout }{ <fs2> }|.
+ASSERT zout = `42`.
+
+*** ASSIGN fs TO fs, 2
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+FIELD-SYMBOLS <fs1> TYPE i.
+FIELD-SYMBOLS <fs2> TYPE i.
+DO 3 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+LOOP AT tab ASSIGNING <fs1>.
+  IF <fs2> IS NOT ASSIGNED.
+    ASSIGN <fs1> TO <fs2>.
+  ENDIF.
+ENDLOOP.
+ASSERT <fs1> = 3.
+ASSERT <fs2> = 1.
+
+*** more ASSIGNing
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_structure,
+        field1 TYPE i,
+        field2 TYPE i,
+      END OF ty_structure.
+DATA tab TYPE STANDARD TABLE OF ty_structure WITH DEFAULT KEY.
+FIELD-SYMBOLS <fs1> TYPE ty_structure.
+FIELD-SYMBOLS <fs2> TYPE ty_structure.
+DO 2 TIMES.
+  APPEND INITIAL LINE TO tab ASSIGNING <fs1>.
+  <fs1>-field1 = sy-tabix.
+ENDDO.
+LOOP AT tab ASSIGNING <fs1>.
+  IF <fs2> IS ASSIGNED.
+    <fs2>-field2 = sy-tabix.
+  ENDIF.
+  ASSIGN <fs1> TO <fs2>.
+ENDLOOP.
+LOOP AT tab ASSIGNING <fs1>.
+  zout = |{ zout }\n{ <fs1>-field1 }|.
+  zout = |{ zout }\n{ <fs1>-field2 }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2\n2\n0|.

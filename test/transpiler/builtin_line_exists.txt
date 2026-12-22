@@ -1,0 +1,35 @@
+* The ABAP snippets of test/builtin/line_exists.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** positive
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+INSERT VALUE #( ) INTO TABLE tab.
+IF line_exists( tab[ 1 ] ).
+  zout = |{ zout }\nyes|.
+ELSE.
+  zout = |{ zout }\nno|.
+ENDIF.
+ASSERT zout = |\nyes|.
+
+*** negative
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+IF line_exists( tab[ 1 ] ).
+  zout = |{ zout }\nyes|.
+ELSE.
+  zout = |{ zout }\nno|.
+ENDIF.
+ASSERT zout = |\nno|.
+
+*** negated negative
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+IF NOT line_exists( tab[ 1 ] ).
+  zout = |{ zout }\nyes|.
+ELSE.
+  zout = |{ zout }\nno|.
+ENDIF.
+ASSERT zout = |\nyes|.

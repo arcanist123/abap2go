@@ -1,0 +1,103 @@
+* The ABAP snippets of test/statements/collect.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** simple
+DATA zout TYPE string.
+DATA lt_namespace TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lv_namespace LIKE LINE OF lt_namespace.
+lv_namespace = 'foo'.
+COLLECT lv_namespace INTO lt_namespace.
+lv_namespace = 'bar'.
+COLLECT lv_namespace INTO lt_namespace.
+lv_namespace = 'foo'.
+COLLECT lv_namespace INTO lt_namespace.
+LOOP AT lt_namespace INTO lv_namespace.
+  zout = |{ zout }\n{ lv_namespace }|.
+ENDLOOP.
+ASSERT zout = |\nfoo\nbar|.
+
+*** sums numeric components using the standard default key
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_line,
+         id TYPE c LENGTH 4,
+         amount TYPE i,
+       END OF ty_line.
+DATA lt_lines TYPE STANDARD TABLE OF ty_line WITH DEFAULT KEY.
+DATA ls_line TYPE ty_line.
+ls_line-id = 'P001'.
+ls_line-amount = 1.
+COLLECT ls_line INTO lt_lines.
+COLLECT ls_line INTO lt_lines.
+ls_line-amount = 2.
+COLLECT ls_line INTO lt_lines.
+zout = |{ zout }\n{ lines( lt_lines ) }|.
+LOOP AT lt_lines INTO ls_line.
+  zout = |{ zout }\n{ ls_line-amount }|.
+ENDLOOP.
+ASSERT zout = |\n1\n4|.
+
+*** uses the numeric table line as its default key
+DATA zout TYPE string.
+DATA lt_values TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA lv_value TYPE i VALUE 1.
+COLLECT lv_value INTO lt_values.
+COLLECT lv_value INTO lt_values.
+zout = |{ zout }\n{ lines( lt_values ) }|.
+LOOP AT lt_values INTO lv_value.
+  zout = |{ zout }\n{ lv_value }|.
+ENDLOOP.
+ASSERT zout = |\n1\n1|.
+
+*** sets sy-tabix for inserted and found standard table rows
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_line,
+         id TYPE c LENGTH 1,
+         amount TYPE i,
+       END OF ty_line.
+DATA lt_lines TYPE STANDARD TABLE OF ty_line WITH DEFAULT KEY.
+DATA ls_line TYPE ty_line.
+ls_line-id = 'A'.
+COLLECT ls_line INTO lt_lines.
+zout = |{ zout }\n{ sy-tabix }|.
+ls_line-id = 'B'.
+COLLECT ls_line INTO lt_lines.
+zout = |{ zout }\n{ sy-tabix }|.
+sy-tabix = 99.
+COLLECT ls_line INTO lt_lines.
+zout = |{ zout }\n{ sy-tabix }|.
+ASSERT zout = |\n1\n2\n2|.
+
+*** sets sy-tabix to the insertion position in a sorted table
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_line,
+         id TYPE c LENGTH 1,
+         amount TYPE i,
+       END OF ty_line.
+DATA lt_lines TYPE SORTED TABLE OF ty_line WITH UNIQUE KEY id.
+DATA ls_line TYPE ty_line.
+ls_line-id = 'B'.
+COLLECT ls_line INTO lt_lines.
+ls_line-id = 'A'.
+sy-tabix = 99.
+COLLECT ls_line INTO lt_lines.
+zout = |{ zout }\n{ sy-tabix }|.
+ASSERT zout = |\n1|.
+
+*** sets sy-tabix to zero for a hashed table
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_line,
+         id TYPE c LENGTH 1,
+         amount TYPE i,
+       END OF ty_line.
+DATA lt_lines TYPE HASHED TABLE OF ty_line WITH UNIQUE KEY id.
+DATA ls_line TYPE ty_line.
+ls_line-id = 'A'.
+sy-tabix = 99.
+COLLECT ls_line INTO lt_lines.
+zout = |{ zout }\n{ sy-tabix }|.
+sy-tabix = 99.
+COLLECT ls_line INTO lt_lines.
+zout = |{ zout }\n{ sy-tabix }|.
+ASSERT zout = |\n0\n0|.

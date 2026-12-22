@@ -1,0 +1,28 @@
+* The test methods of tools/gogen/testdata/osgo-cases/z_hir_scalar_value.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. Format: test/snippets.ts.
+
+*** check
+DATA(integer) = VALUE i( ).
+DATA(int8) = VALUE int8( ).
+DATA(float) = VALUE f( ).
+DATA(packed) = VALUE p( ).
+DATA(string) = VALUE string( ).
+DATA(xstring) = VALUE xstring( ).
+DATA(character) = VALUE c( ).
+DATA(numeric) = VALUE n( ).
+DATA(date) = VALUE d( ).
+DATA(time) = VALUE t( ).
+DATA(flag) = VALUE abap_bool( ).
+ASSERT integer = 0.
+ASSERT int8 = 0.
+ASSERT float = 0.
+ASSERT packed = 0.
+ASSERT string = ``.
+ASSERT xstring = ``.
+ASSERT character = ``.
+ASSERT numeric = `0`.
+ASSERT date = `00000000`.
+ASSERT time = `000000`.
+ASSERT flag = abap_false.

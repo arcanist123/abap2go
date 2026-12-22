@@ -1,0 +1,135 @@
+* The ABAP snippets of test/types/decfloat34.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** multiply
+DATA zout TYPE string.
+DATA dec TYPE decfloat34.
+dec = 1 / 2.
+dec = dec * 10.
+zout = |{ zout }\n{ dec }|.
+ASSERT zout = |\n5|.
+
+*** compare, LT
+DATA val1 TYPE decfloat34.
+DATA val2 TYPE decfloat34.
+val1 = 20.
+val2 = 100.
+ASSERT val1 LT val2.
+
+*** compare, LT, field symbols
+DATA val1 TYPE decfloat34.
+DATA val2 TYPE decfloat34.
+FIELD-SYMBOLS <fs1> TYPE decfloat34.
+FIELD-SYMBOLS <fs2> TYPE decfloat34.
+val1 = 20.
+val2 = 100.
+ASSIGN val1 TO <fs1>.
+ASSIGN val2 TO <fs2>.
+ASSERT <fs1> LT <fs2>.
+
+*** compare, EQ
+DATA val1 TYPE decfloat34.
+DATA val2 TYPE decfloat34.
+val1 = 100.
+val2 = 100.
+ASSERT val1 EQ val2.
+
+*** compare packed and decfloat34, EQ
+DATA lv_packed TYPE p LENGTH 8 DECIMALS 3.
+DATA lv_decfloat TYPE decfloat34.
+lv_packed = '11.500'.
+lv_decfloat = '11.5'.
+ASSERT lv_packed = lv_decfloat.
+
+*** thousand
+DATA zout TYPE string.
+DATA foo TYPE decfloat34.
+DATA out TYPE string.
+foo = 1000.
+out = |{ foo }|.
+zout = |{ zout }\n{ out }|.
+ASSERT zout = |\n1000|.
+
+*** initial
+DATA value TYPE decfloat34.
+ASSERT value IS INITIAL.
+
+*** decfloat34 from int8
+DATA zout TYPE string.
+DATA i8 TYPE int8.
+DATA dec TYPE decfloat34.
+DATA int TYPE i.
+i8 = 1730617950.
+dec = i8.
+int = dec - 1730617900.
+zout = |{ zout }{ int }|.
+ASSERT zout = `50`.
+
+*** decfloat34, 34 significant digits
+DATA zout TYPE string.
+DATA dec TYPE decfloat34.
+DATA text TYPE string.
+dec = '1234567890123456789012345678901234'.
+dec = dec + 1.
+text = |{ dec }|.
+zout = |{ zout }{ text }|.
+ASSERT zout = `1234567890123456789012345678901235`.
+
+*** decfloat34, division rounded to 34 digits
+DATA zout TYPE string.
+DATA dec TYPE decfloat34.
+DATA text TYPE string.
+dec = 2.
+dec = dec / 3.
+text = |{ dec }|.
+zout = |{ zout }{ text }|.
+ASSERT zout = `0.6666666666666666666666666666666667`.
+
+*** decfloat34, frac( ) and floor( ) keep all digits
+DATA zout TYPE string.
+DATA stamp TYPE p LENGTH 11 DECIMALS 7.
+DATA dec TYPE decfloat34.
+DATA text TYPE string.
+stamp = '20260915100000.1234567'.
+dec = frac( stamp ).
+text = |{ dec }|.
+zout = |{ zout }\n{ text }|.
+dec = stamp.
+dec = floor( dec ).
+text = |{ dec }|.
+zout = |{ zout }\n{ text }|.
+ASSERT zout = |\n0.1234567\n20260915100000|.
+
+*** decfloat34, compared exactly
+DATA zout TYPE string.
+DATA big TYPE decfloat34.
+DATA next TYPE decfloat34.
+big = '10000000000000000'.
+next = '10000000000000001'.
+IF next > big.
+  zout = |{ zout }\ngreater|.
+ENDIF.
+IF next <> big.
+  zout = |{ zout }\ndifferent|.
+ENDIF.
+ASSERT zout = |\ngreater\ndifferent|.
+
+*** decfloat34, to int8 exactly
+DATA zout TYPE string.
+DATA dec TYPE decfloat34.
+DATA i8 TYPE int8.
+dec = '9007199254740993.4'.
+i8 = dec.
+zout = |{ zout }{ i8 }|.
+ASSERT zout = `9007199254740993`.
+
+*** decfloat34, string template without exponent
+DATA zout TYPE string.
+DATA dec TYPE decfloat34.
+DATA text TYPE string.
+dec = '0.0000001'.
+text = |{ dec }|.
+zout = |{ zout }{ text }|.
+ASSERT zout = `0.0000001`.

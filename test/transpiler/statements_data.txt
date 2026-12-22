@@ -1,0 +1,102 @@
+* The ABAP snippets of test/statements/data.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** DATA, component name starting with percent
+DATA zout TYPE string.
+TYPES: BEGIN OF bar,
+         %field TYPE i,
+       END OF bar.
+DATA moo TYPE bar.
+moo-%field = 2.
+zout = |{ zout }{ moo-%field }|.
+ASSERT zout = `2`.
+
+*** DATA, VALUE
+DATA zout TYPE string.
+DATA foo TYPE i VALUE 10.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `10`.
+
+*** DATA, VALUE, structured
+DATA zout TYPE string.
+DATA: BEGIN OF ls_struc,
+        c TYPE i VALUE 10,
+      END OF ls_struc.
+zout = |{ zout }{ ls_struc-c }|.
+ASSERT zout = `10`.
+
+*** DATA: GROUPNAME / INCLUDE TYPE AS
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo TYPE i,
+       END OF ty.
+TYPES: BEGIN OF groupname.
+         INCLUDE TYPE ty AS gg.
+       TYPES END OF groupname.
+DATA data TYPE groupname.
+data-foo = 1.
+zout = |{ zout }\n{ data-foo }|.
+zout = |{ zout }\n{ data-gg-foo }|.
+data-gg-foo = 2.
+zout = |{ zout }\n{ data-foo }|.
+zout = |{ zout }\n{ data-gg-foo }|.
+ASSERT zout = |\n1\n1\n2\n2|.
+
+*** DATA: GROUPNAME / INCLUDE TYPE AS with suffix
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_struc,
+         a TYPE c LENGTH 2,
+       END OF ty_struc.
+TYPES BEGIN OF ty_named_include.
+INCLUDE TYPE ty_struc AS named_with_suffix RENAMING WITH SUFFIX _suf.
+TYPES el TYPE string.
+TYPES END OF ty_named_include.
+DATA ls_data   TYPE ty_named_include.
+ls_data-named_with_suffix-a = 'hi'.
+zout = |{ zout }\n{ ls_data-named_with_suffix-a }|.
+zout = |{ zout }\n{ ls_data-a_suf }|.
+ASSERT zout = |\nhi\nhi|.
+
+*** EMPTY KEY
+DATA zout TYPE string.
+DATA foo TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+zout = |{ zout }\n{ lines( foo ) }|.
+ASSERT zout = |\n0|.
+
+*** DATA inside IF on program level, value from a constant declared before
+DATA zout TYPE string.
+CONSTANTS lc_start TYPE i VALUE 3.
+DATA lv_flag TYPE abap_bool.
+IF lv_flag = abap_true.
+  DATA lv_value TYPE i VALUE lc_start.
+ENDIF.
+zout = |{ zout }{ lv_value }|.
+ASSERT zout = `3`.
+
+*** inline DATA and FIELD-SYMBOL on program level, nested in IF, used after
+DATA itab TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+APPEND 7 TO itab.
+APPEND 8 TO itab.
+DATA(first) = 1.
+IF lines( itab ) > 0.
+  DATA(cnt) = lines( itab ).
+ENDIF.
+READ TABLE itab INDEX first INTO DATA(row).
+READ TABLE itab INDEX cnt ASSIGNING FIELD-SYMBOL(<fs>).
+ASSERT cnt = 2.
+ASSERT row = 7.
+ASSERT <fs> = 8.
+
+*** inline DATA on program level, LOOP nested in IF, used after
+DATA itab TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+APPEND 7 TO itab.
+APPEND 8 TO itab.
+IF lines( itab ) > 0.
+  LOOP AT itab INTO DATA(last).
+    DATA(dbl) = last * 2.
+  ENDLOOP.
+ENDIF.
+ASSERT last = 8.
+ASSERT dbl = 16.

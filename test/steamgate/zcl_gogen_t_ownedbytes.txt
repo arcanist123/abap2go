@@ -1,0 +1,12 @@
+* The test methods of tools/gogen/testdata/zcl_gogen_t_ownedbytes.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. Format: test/snippets.ts.
+
+*** self_append
+DATA mem TYPE xstring.
+DATA saved TYPE xstring.
+mem = '01AB'.
+CONCATENATE mem mem INTO mem IN BYTE MODE.
+saved = mem.
+ASSERT saved = '01AB01AB'.

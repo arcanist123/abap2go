@@ -1,0 +1,139 @@
+* The ABAP snippets of test/types/integer.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** int
+DATA zout TYPE string.
+DATA int TYPE i.
+int = 2.
+zout = |{ zout }{ int }|.
+ASSERT zout = `2`.
+
+*** int, negative
+DATA zout TYPE string.
+DATA int TYPE i.
+int = -2.
+zout = |{ zout }{ int }|.
+ASSERT zout = `-2`.
+
+*** int, positive
+DATA zout TYPE string.
+DATA int TYPE i.
+int = +4.
+zout = |{ zout }{ int }|.
+ASSERT zout = `4`.
+
+*** no thousand separator, design choice?
+DATA zout TYPE string.
+DATA int TYPE i.
+int = 2000.
+zout = |{ zout }{ int }|.
+ASSERT zout = `2000`.
+
+*** convert plus 1
+DATA zout TYPE string.
+DATA int TYPE i.
+int = '+1.0'.
+zout = |{ zout }{ int }|.
+ASSERT zout = `1`.
+
+*** output negative via string
+DATA zout TYPE string.
+DATA foo TYPE i.
+DATA str TYPE string.
+foo = -68.
+str = foo.
+zout = |{ zout }{ str }|.
+ASSERT zout = `68-`.
+
+*** negative, sign right
+DATA int TYPE i.
+int = '100-'.
+ASSERT int = -100.
+
+*** negative to hex1
+DATA int TYPE i VALUE -4242.
+DATA hex TYPE x LENGTH 1.
+hex = int.
+ASSERT hex = '6E'.
+
+*** negative to hex2
+DATA int TYPE i VALUE -4242.
+DATA hex TYPE x LENGTH 2.
+hex = int.
+ASSERT hex = 'EF6E'.
+
+*** negative to hex3
+DATA zout TYPE string.
+DATA int TYPE i VALUE -4242.
+DATA hex TYPE x LENGTH 3.
+hex = int.
+zout = |{ zout }\n{ hex }|.
+ASSERT zout = |\nFFEF6E|.
+
+*** rounding from char, up
+DATA zout TYPE string.
+DATA lv_date_int TYPE i.
+lv_date_int = '45141.58832'.
+zout = |{ zout }\n{ lv_date_int }|.
+ASSERT zout = |\n45142|.
+
+*** rounding from char, down
+DATA zout TYPE string.
+DATA lv_date_int TYPE i.
+lv_date_int = '45141.48832'.
+zout = |{ zout }\n{ lv_date_int }|.
+ASSERT zout = |\n45141|.
+
+*** hex to int, first bit is the sign
+DATA lv_hex TYPE x LENGTH 4 VALUE 'FFFFFFFF'.
+DATA lv_int TYPE i.
+lv_int = lv_hex.
+ASSERT lv_int = -1.
+
+*** hex offset to int, first bit is the sign
+DATA lv_hex TYPE x LENGTH 5 VALUE '00FFFFFFFF'.
+DATA lv_int TYPE i.
+lv_int = lv_hex+1.
+ASSERT lv_int = -1.
+
+*** hex offset length to int, positive
+DATA lv_hex TYPE x LENGTH 5 VALUE '00FFFFFFFF'.
+DATA lv_int TYPE i.
+lv_int = lv_hex+1(2).
+ASSERT lv_int = 65535.
+
+*** preceding zeros
+DATA zout TYPE string.
+DATA int TYPE i.
+int = 0001.
+zout = |{ zout }\n{ int }|.
+ASSERT zout = |\n1|.
+
+*** to c too short, the right end is kept with *
+DATA zout TYPE string.
+DATA lv_a TYPE i VALUE 12345.
+DATA lv_c1 TYPE c LENGTH 1.
+DATA lv_c2 TYPE c LENGTH 2.
+DATA lv_c4 TYPE c LENGTH 4.
+DATA lv_c5 TYPE c LENGTH 5.
+DATA lv_c6 TYPE c LENGTH 6.
+lv_c2 = lv_a.
+zout = |{ zout }\n[{ lv_c2 }]|.
+lv_c4 = lv_a.
+zout = |{ zout }\n[{ lv_c4 }]|.
+lv_c5 = lv_a.
+zout = |{ zout }\n[{ lv_c5 }]|.
+lv_a = -1234.
+lv_c4 = lv_a.
+zout = |{ zout }\n[{ lv_c4 }]|.
+lv_c5 = lv_a.
+zout = |{ zout }\n[{ lv_c5 }]|.
+lv_a = -15.
+lv_c6 = lv_a.
+zout = |{ zout }\n[{ lv_c6 }]|.
+lv_a = 5.
+lv_c1 = lv_a.
+zout = |{ zout }\n[{ lv_c1 }]|.
+ASSERT zout = |\n[*5]\n[*345]\n[12345]\n[*34-]\n[1234-]\n[   15-]\n[5]|.

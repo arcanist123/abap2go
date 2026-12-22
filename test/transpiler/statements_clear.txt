@@ -1,0 +1,27 @@
+* The ABAP snippets of test/statements/clear.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Clear structure
+TYPES: BEGIN OF ty_bar,
+    moo TYPE i,
+  END OF ty_bar.
+DATA: data1 TYPE ty_bar.
+data1-moo = 2.
+CLEAR data1.
+ASSERT data1-moo = 0.
+
+*** basic CLEAR
+DATA da TYPE i.
+da = 2.
+CLEAR da.
+ASSERT da = 0.
+
+*** clear hex
+DATA zout TYPE string.
+DATA lane TYPE x LENGTH 8.
+CLEAR lane.
+lane+4 = '11223344'.
+zout = |{ zout }{ lane }|.
+ASSERT zout = `0000000011223344`.

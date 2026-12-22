@@ -1,0 +1,16 @@
+* The ABAP snippets of test/statements/constants.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** simple
+DATA zout TYPE string.
+CONSTANTS cval TYPE string VALUE 'ab'.
+zout = |{ zout }{ cval }|.
+ASSERT zout = `ab`.
+
+*** concat
+DATA zout TYPE string.
+CONSTANTS cval TYPE string VALUE 'a' & 'b'.
+zout = |{ zout }{ cval }|.
+ASSERT zout = `ab`.

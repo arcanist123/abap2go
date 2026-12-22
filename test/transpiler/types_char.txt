@@ -1,0 +1,39 @@
+* The ABAP snippets of test/types/char.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** compare with new line
+DATA foo TYPE string.
+DATA char TYPE c LENGTH 1.
+foo = |\n|.
+char = foo(1).
+ASSERT char = |\n|.
+
+*** compare with new line (2)
+DATA zout TYPE string.
+DATA: BEGIN OF stru,
+        field1 TYPE c LENGTH 2,
+        field2 TYPE c LENGTH 2,
+      END OF stru.
+DATA target TYPE c LENGTH 3.
+stru-field1 = '12'.
+stru-field2 = '34'.
+target = stru.
+zout = |{ zout }{ target }|.
+ASSERT zout = `123`.
+
+*** value from int
+DATA zout TYPE string.
+DATA char3 TYPE c LENGTH 3.
+DATA str TYPE string.
+char3 = 1.
+ASSERT char3 = ' 1 '.
+CONCATENATE 'hello' char3 INTO str.
+zout = |{ zout }{ str }|.
+ASSERT zout = `hello 1`.
+
+*** value from int, 10
+DATA char10 TYPE c LENGTH 10.
+char10 = 1.
+ASSERT char10 = '        1 '.

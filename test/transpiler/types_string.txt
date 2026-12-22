@@ -1,0 +1,35 @@
+* The ABAP snippets of test/types/string.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** set from field symbol
+DATA zout TYPE string.
+DATA char3 TYPE c LENGTH 3.
+DATA str TYPE string.
+FIELD-SYMBOLS <fs> LIKE char3.
+ASSIGN char3 TO <fs>.
+str = <fs>.
+str = '"' && str && '"'.
+zout = |{ zout }{ str }|.
+ASSERT zout = `""`.
+
+*** set from integer field symbol
+DATA zout TYPE string.
+DATA foo TYPE i VALUE 2.
+DATA str TYPE string.
+FIELD-SYMBOLS <fs> LIKE foo.
+ASSIGN foo TO <fs>.
+str = <fs>.
+str = '"' && str && '"'.
+zout = |{ zout }{ str }|.
+ASSERT zout = `"2 "`.
+
+*** set from integer field symbol (2)
+DATA zout TYPE string.
+DATA foo TYPE i.
+DATA str TYPE string.
+foo = -10.
+str = foo.
+zout = |{ zout }{ str }|.
+ASSERT zout = `10-`.

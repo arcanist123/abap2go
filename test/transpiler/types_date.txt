@@ -1,0 +1,162 @@
+* The ABAP snippets of test/types/date.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Date initial value
+DATA zout TYPE string.
+DATA date TYPE d.
+zout = |{ zout }{ date }|.
+ASSERT zout = `00000000`.
+
+*** date initial value
+DATA date TYPE d.
+ASSERT date IS INITIAL.
+
+*** Date, assignment from character type
+DATA zout TYPE string.
+DATA date TYPE d.
+date = '20010203'.
+zout = |{ zout }{ date }|.
+ASSERT zout = `20010203`.
+
+*** Date, assignment from numeric type
+DATA zout TYPE string.
+DATA date TYPE d.
+DO 24 TIMES.
+  date = ( sy-index - 1 ) * 65432 + 1234.
+  zout = |{ zout }\n{ date }|.
+ENDDO.
+ASSERT zout = |\n00040519\n01830711\n03620901\n05411023\n07201214\n09000205\n10790329\n12580520\n14370711\n16160911\n17951104\n19741228\n21540219\n23330414\n25120606\n26910730\n28700921\n30491114\n32290106\n34080301\n35870424\n37660616\n39450809\n41241001|.
+
+*** Date, assignment from numeric special cases
+DATA zout TYPE string.
+DATA date TYPE d.
+date = 577736.
+zout = |{ zout }{ date }|.
+date = 577737.
+zout = |{ zout }\n{ date }|.
+date = 0.
+zout = |{ zout }\n{ date }|.
+date = 3652060.
+zout = |{ zout }\n{ date }|.
+date = 3652061.
+zout = |{ zout }\n{ date }|.
+ASSERT zout = |15821004\n15821015\n00000000\n99991231\n00000000|.
+
+*** Date, adding 1
+DATA zout TYPE string.
+DATA date TYPE d.
+date = '00020401'.
+date = date + 1.
+zout = |{ zout }{ date }|.
+ASSERT zout = `00020402`.
+
+*** Date, adding 397
+DATA zout TYPE string.
+DATA date TYPE d.
+date = '20090807'.
+date = date + 397.
+zout = |{ zout }{ date }|.
+ASSERT zout = `20100908`.
+
+*** compare empty
+DATA var1 TYPE d.
+var1 = ''.
+ASSERT var1 = ''.
+ASSERT var1 = ' '.
+ASSERT var1 = '   '.
+
+*** Date, to integer is days since 01.01.0001
+DATA zout TYPE string.
+DATA lv_date TYPE d.
+DATA lv_days TYPE i.
+lv_date = '00010101'.
+lv_days = lv_date.
+zout = |{ zout }\n{ lv_days }|.
+lv_date = '00010102'.
+lv_days = lv_date.
+zout = |{ zout }\n{ lv_days }|.
+lv_date = '20240229'.
+lv_days = lv_date.
+zout = |{ zout }\n{ lv_days }|.
+CLEAR lv_date.
+lv_days = lv_date.
+zout = |{ zout }\n{ lv_days }|.
+ASSERT zout = |\n0\n1\n738946\n0|.
+
+*** Date, blank date to integer is 0
+DATA zout TYPE string.
+DATA lv_date TYPE d.
+DATA lv_days TYPE i.
+lv_date = '        '.
+lv_days = lv_date.
+zout = |{ zout }\n{ lv_days }|.
+ASSERT zout = |\n0|.
+
+*** Date, to int8 is days since 01.01.0001
+DATA zout TYPE string.
+DATA lv_date TYPE d VALUE '20240229'.
+DATA lv_days TYPE int8.
+lv_days = lv_date.
+zout = |{ zout }\n{ lv_days }|.
+ASSERT zout = |\n738946|.
+
+*** Date, to packed is days since 01.01.0001
+DATA zout TYPE string.
+DATA lv_date TYPE d VALUE '20240229'.
+DATA lv_days TYPE p LENGTH 10 DECIMALS 0.
+lv_days = lv_date.
+zout = |{ zout }\n{ lv_days }|.
+ASSERT zout = |\n738946|.
+
+*** Date, to float is days since 01.01.0001
+DATA zout TYPE string.
+DATA lv_date TYPE d VALUE '00010102'.
+DATA lv_days TYPE f.
+DATA lv_int TYPE i.
+lv_days = lv_date.
+lv_int = lv_days.
+zout = |{ zout }\n{ lv_int }|.
+ASSERT zout = |\n1|.
+
+*** Date, to decfloat34 is days since 01.01.0001
+DATA zout TYPE string.
+DATA lv_date TYPE d VALUE '20240229'.
+DATA lv_days TYPE decfloat34.
+DATA lv_int TYPE i.
+lv_days = lv_date.
+lv_int = lv_days.
+zout = |{ zout }\n{ lv_int }|.
+ASSERT zout = |\n738946|.
+
+*** Date, days between two dates
+DATA zout TYPE string.
+DATA lv_from TYPE d VALUE '20231231'.
+DATA lv_to TYPE d VALUE '20240301'.
+DATA lv_days TYPE i.
+lv_days = lv_to - lv_from.
+zout = |{ zout }\n{ lv_days }|.
+lv_days = lv_from - lv_to.
+zout = |{ zout }\n{ lv_days }|.
+ASSERT zout = |\n61\n-61|.
+
+*** Date, roundtrip via integer
+DATA zout TYPE string.
+DATA lv_date TYPE d VALUE '20240229'.
+DATA lv_days TYPE i.
+lv_days = lv_date.
+lv_date = lv_days.
+zout = |{ zout }\n{ lv_date }|.
+lv_days = lv_days + 1.
+lv_date = lv_days.
+zout = |{ zout }\n{ lv_date }|.
+ASSERT zout = |\n20240229\n20240301|.
+
+*** Date, to integer via CONV
+DATA zout TYPE string.
+DATA lv_date TYPE d VALUE '00010102'.
+DATA lv_days TYPE i.
+lv_days = CONV i( lv_date ).
+zout = |{ zout }\n{ lv_days }|.
+ASSERT zout = |\n1|.

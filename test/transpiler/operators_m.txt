@@ -1,0 +1,17 @@
+* The ABAP snippets of test/operators/m.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** test
+DATA zout TYPE string.
+DATA hex1 TYPE xstring.
+DATA hex2 TYPE xstring.
+hex1 = 'FF01'.
+hex2 = '11'.
+IF hex1 M hex2.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+ENDIF.
+ASSERT zout = `no`.

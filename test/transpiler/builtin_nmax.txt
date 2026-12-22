@@ -1,0 +1,66 @@
+* The ABAP snippets of test/builtin/nmax.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Builtin numerical: nmax 1
+DATA zout TYPE string.
+DATA int1 TYPE i VALUE 1.
+DATA int2 TYPE i VALUE 2.
+DATA max TYPE i.
+max = nmax( val1 = int1
+            val2 = int2 ).
+zout = |{ zout }\n{ max }|.
+ASSERT zout = |\n2|.
+
+*** Builtin numerical: nmax 2
+DATA zout TYPE string.
+DATA int1 TYPE i VALUE 42.
+DATA int2 TYPE i VALUE 37.
+DATA max TYPE i.
+max = nmax( val1 = int1
+            val2 = 234
+            val3 = 156
+            val4 = 200000
+            val5 = 777
+            val6 = int2
+            val7 = 3233 ).
+zout = |{ zout }\n{ max }|.
+ASSERT zout = |\n200000|.
+
+*** packed arguments give a packed result
+DATA zout TYPE string.
+DATA total1 TYPE p LENGTH 3 DECIMALS 2 VALUE '15.3'.
+DATA total2 TYPE p LENGTH 3 DECIMALS 2 VALUE '15.2'.
+zout = |{ zout }\n{ nmax( val1 = total1 val2 = total2 ) }|.
+ASSERT zout = |\n15.30|.
+
+*** a decfloat34 argument gives a decfloat34
+DATA zout TYPE string.
+DATA d TYPE decfloat34 VALUE '1.25'.
+DATA i TYPE i VALUE 1.
+zout = |{ zout }\n{ nmax( val1 = i val2 = d ) }|.
+ASSERT zout = |\n1.25|.
+
+*** int8 arguments above 2^53, exact
+DATA zout TYPE string.
+DATA a TYPE int8.
+DATA b TYPE int8.
+DATA r TYPE int8.
+DATA p TYPE p LENGTH 16 DECIMALS 1 VALUE '1.5'.
+DATA rp TYPE p LENGTH 16 DECIMALS 1.
+a = 9223372036854775806.
+b = 9223372036854775807.
+r = nmax( val1 = a val2 = b ).
+zout = |{ zout }\n{ r }|.
+r = nmin( val1 = a val2 = b ).
+zout = |{ zout }\n{ r }|.
+r = nmax( val1 = b val2 = 1 ).
+zout = |{ zout }\n{ r }|.
+a = -9223372036854775807.
+a = a - 1.
+r = nmin( val1 = a val2 = 1 ).
+zout = |{ zout }\n{ r }|.
+rp = nmax( val1 = b val2 = p ).
+zout = |{ zout }\n{ rp }|.
+ASSERT zout = |\n9223372036854775807\n9223372036854775806\n9223372036854775807\n-9223372036854775808\n9223372036854775807.0|.

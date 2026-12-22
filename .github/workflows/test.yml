@@ -1,0 +1,54 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a new push to a pull request cancels its running test; every run on main finishes
+concurrency:
+  group: test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  suite:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: programs
+            run: npm run build && node --test "build/test/*.test.js"
+          # the fixed point: the compiler's source compiles into the seed it is built from
+          - name: seed
+            run: npm run seed && git diff --exit-code -- compiler/seed
+          - name: runtime
+            run: npm run test:go
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: runtime/go/go.mod
+          # the runtime has no dependencies and so no go.sum
+          cache-dependency-path: runtime/go/go.mod
+      - run: npm ci
+      - run: ${{ matrix.run }}
+
+  # one result for all suites
+  test:
+    needs: suite
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.suite.result }}" = success

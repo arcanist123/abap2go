@@ -1,0 +1,9 @@
+* The test methods of tools/gogen/testdata/osgo-cases/zcl_osgt_bytemode.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. The class they test, zcl_osgt_bytemode.clas.abap, is taken without its comments. Format: test/snippets.ts.
+
+*** check
+ASSERT zcl_osgt_bytemode=>byte_in_literal( ) = `a IN BYTE MODE b!`.
+ASSERT zcl_osgt_bytemode=>char_in_literal( ) = `a IN CHARACTER MODE b!`.
+ASSERT zcl_osgt_bytemode=>real_byte( ) = 'AB21'.

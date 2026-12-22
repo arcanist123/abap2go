@@ -1,0 +1,141 @@
+* The ABAP snippets of test/builtin/find.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** find 01
+DATA zout TYPE string.
+DATA str TYPE string.
+DATA off TYPE i.
+str = 'foobar'.
+off = find( val = str sub = 'oo' off = 0 ).
+zout = |{ zout }{ off }|.
+ASSERT zout = `1`.
+
+*** find 02
+DATA zout TYPE string.
+DATA str TYPE string.
+DATA off TYPE i.
+str = 'foobar'.
+off = find( val = str sub = 'oo' off = 3 ).
+zout = |{ zout }{ off }|.
+ASSERT zout = `-1`.
+
+*** not found
+DATA zout TYPE string.
+DATA path TYPE string.
+DATA res TYPE i.
+path = 'foobarmoo'.
+res = find( val = path sub = '/' ).
+zout = |{ zout }{ res }|.
+ASSERT zout = `-1`.
+
+*** find wich occ positive
+DATA zout TYPE string.
+DATA path TYPE string.
+DATA res TYPE i.
+path = 'foo/barr/moo'.
+res = find( val = path sub = '/' occ = 2 ).
+zout = |{ zout }{ res }|.
+ASSERT zout = `8`.
+
+*** find wich occ positive, 3
+DATA zout TYPE string.
+DATA path TYPE string.
+DATA res TYPE i.
+path = 'foo/barr/moosdfsdf/'.
+res = find( val = path sub = '/' occ = 3 ).
+zout = |{ zout }{ res }|.
+ASSERT zout = `18`.
+
+*** find wich occ negative, two
+DATA zout TYPE string.
+DATA path TYPE string.
+DATA res TYPE i.
+path = 'foo/barr/sdfddmoo'.
+res = find( val = path sub = '/' occ = -2 ).
+zout = |{ zout }{ res }|.
+ASSERT zout = `3`.
+
+*** find wich occ negative, one
+DATA zout TYPE string.
+DATA path TYPE string.
+DATA res TYPE i.
+path = 'foo/barr/moo'.
+res = find( val = path sub = '/' occ = -1 ).
+zout = |{ zout }{ res }|.
+ASSERT zout = `8`.
+
+*** find wich occ negative, many
+DATA zout TYPE string.
+DATA path TYPE string.
+DATA res TYPE i.
+path = 'foo/barr/moo'.
+res = find( val = path sub = '/' occ = -10 ).
+zout = |{ zout }{ res }|.
+ASSERT zout = `-1`.
+
+*** find wich occ negative, first
+DATA zout TYPE string.
+DATA res TYPE i.
+res = find(
+  val = '/test/path/file.xml'
+  sub = '/'
+  occ = -3 ).
+zout = |{ zout }{ res }|.
+ASSERT zout = `0`.
+
+*** find wich occ negative, first (2)
+DATA zout TYPE string.
+DATA res TYPE i.
+res = find(
+  val = '/test/path/file.xml'
+  sub = '/'
+  occ = 2 ).
+zout = |{ zout }{ res }|.
+ASSERT zout = `5`.
+
+*** find, case = abap_false with sub
+DATA lv TYPE i.
+lv = find( val = 'Hello World' sub = 'WORLD' case = abap_false ).
+ASSERT lv = 6.
+lv = find( val = '{"startDate":"2018"}' sub = '"startdate":"' case = abap_false ).
+ASSERT lv = 1.
+
+*** find, case = abap_true with sub stays case sensitive
+DATA lv TYPE i.
+lv = find( val = 'Hello World' sub = 'WORLD' case = abap_true ).
+ASSERT lv = -1.
+lv = find( val = 'Hello World' sub = 'WORLD' ).
+ASSERT lv = -1.
+
+*** find, case = abap_false with sub and occ
+DATA lv TYPE i.
+lv = find( val = 'aXbxcX' sub = 'x' occ = 2 case = abap_false ).
+ASSERT lv = 3.
+lv = find( val = 'aXbxcX' sub = 'x' occ = -1 case = abap_false ).
+ASSERT lv = 5.
+
+*** find with occ negative, sub longer than one character
+DATA lv TYPE i.
+lv = find( val = 'abcab' sub = 'ab' occ = -1 ).
+ASSERT lv = 3.
+lv = find( val = 'abcab' sub = 'ab' occ = -2 ).
+ASSERT lv = 0.
+lv = find( val = 'abcab' sub = 'ab' occ = -3 ).
+ASSERT lv = -1.
+lv = find( val = 'foo/barr/moo' sub = 'rr/' occ = -1 ).
+ASSERT lv = 6.
+
+*** FIND FIRST OCCURRENCE treats anchors as literals
+DATA offset TYPE i.
+FIND FIRST OCCURRENCE OF '$' IN 'abc' MATCH OFFSET offset.
+ASSERT sy-subrc = 4.
+FIND FIRST OCCURRENCE OF '^' IN 'a^b' MATCH OFFSET offset.
+ASSERT sy-subrc = 0.
+ASSERT offset = 1.
+
+*** off from nmin, two digits
+DATA lv TYPE i.
+lv = find( val = 'zaaaaaaaaaaaaaaz' sub = 'z' off = nmin( val1 = 12 val2 = 30 ) ).
+ASSERT lv = 15.

@@ -1,0 +1,55 @@
+* The ABAP snippets of test/builtin/count.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basic count()
+DATA zout TYPE string.
+DATA lv_count TYPE i.
+lv_count = count( val = 'password' sub = 's' ).
+zout = |{ zout }{ lv_count }|.
+ASSERT zout = `2`.
+
+*** count(), escape regex
+DATA zout TYPE string.
+DATA lv TYPE i.
+lv = count( val = 'ab*foo*cd' sub = '*' ).
+zout = |{ zout }{ lv }|.
+ASSERT zout = `2`.
+
+*** offset and length
+ASSERT count( val = 'hello' sub = 'l' off = 2 len = 1 ) = 1.
+ASSERT count( val = 'hello' sub = 'l' off = 2 len = 2 ) = 2.
+
+*** offset
+DATA zout TYPE string.
+DATA c TYPE i.
+c = count( val = 'hello' sub = 'l' off = 2 ).
+zout = |{ zout }\n{ c }|.
+ASSERT zout = |\n2|.
+
+*** length
+DATA zout TYPE string.
+DATA c TYPE i.
+c = count( val = 'hello' sub = 'l' len = 2 ).
+zout = |{ zout }\n{ c }|.
+ASSERT zout = |\n0|.
+
+*** sub with dot
+DATA zout TYPE string.
+DATA int TYPE i.
+int = count(
+      val = 'foo.bar'
+      sub = '.' ).
+zout = |{ zout }\n{ int }|.
+ASSERT zout = |\n1|.
+
+*** off from nmin, two digits
+DATA val TYPE i.
+val = count( val = 'aaaaaaaaaaaaaaaa' sub = 'a' off = nmin( val1 = 12 val2 = 30 ) ).
+ASSERT val = 4.
+
+*** len from nmin, two digits
+DATA val TYPE i.
+val = count( val = 'aaaaaaaaaaaaaaaa' sub = 'a' len = nmin( val1 = 12 val2 = 30 ) ).
+ASSERT val = 12.

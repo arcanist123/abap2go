@@ -1,0 +1,33 @@
+* The ABAP snippets of test/builtin/substring.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** substring 01
+DATA path TYPE string VALUE '/'.
+DATA result TYPE string.
+result = substring( val = path off = strlen( path ) - 1 ).
+ASSERT result = '/'.
+
+*** basic substring
+ASSERT substring( val = |abc| off = 1 len = 1 ) = |b|.
+
+*** substring, only val and len supplied
+ASSERT substring( val = |abc| len = 1 ) = |a|.
+
+*** substring, len from nmin, two digits
+ASSERT substring( val = |abcdefghijklmnop| len = nmin( val1 = 12 val2 = 30 ) ) = |abcdefghijkl|.
+
+*** substring, off from nmin, two digits
+ASSERT substring( val = |abcdefghijklmnop| off = nmin( val1 = 12 val2 = 30 ) ) = |mnop|.
+
+*** substring, off and len from nmin
+ASSERT substring( val = |abcdefghijklmnop| off = nmin( val1 = 10 val2 = 30 ) len = nmin( val1 = 4 val2 = 30 ) ) = |klmn|.
+
+*** substring, len from nmax, two digits
+ASSERT substring( val = |abcdefghijklmnop| len = nmax( val1 = 12 val2 = 3 ) ) = |abcdefghijkl|.
+
+*** substring, len from nmin, three digits
+DATA lv TYPE string.
+lv = repeat( val = 'a' occ = 150 ).
+ASSERT strlen( substring( val = lv len = nmin( val1 = 100 val2 = 140 ) ) ) = 100.

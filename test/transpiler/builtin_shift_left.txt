@@ -1,0 +1,33 @@
+* The ABAP snippets of test/builtin/shift_left.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basic shift_left()
+ASSERT shift_left( val = 'aabbcc' sub = `a` ) = 'bbcc'.
+
+*** places
+DATA zout TYPE string.
+DATA phrase TYPE string.
+phrase = |abc|.
+phrase = shift_left( val = phrase places = 1 ).
+zout = |{ zout }{ phrase }|.
+ASSERT zout = `bc`.
+
+*** circular
+DATA zout TYPE string.
+DATA phrase TYPE string.
+phrase = |abc|.
+phrase = shift_left( val = phrase circular = 1 ).
+zout = |{ zout }{ phrase }|.
+ASSERT zout = `bca`.
+
+*** remote whitespace
+DATA lv_str TYPE string.
+lv_str = | sdf|.
+ASSERT strlen( shift_left( lv_str ) ) = 3.
+
+*** places from nmin, two digits
+DATA lv_str TYPE string.
+lv_str = 'abcdefghijklmnop'.
+ASSERT shift_left( val = lv_str places = nmin( val1 = 12 val2 = 30 ) ) = 'mnop'.

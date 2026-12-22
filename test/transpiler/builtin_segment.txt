@@ -1,0 +1,32 @@
+* The ABAP snippets of test/builtin/segment.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** segment 1
+DATA zout TYPE string.
+DATA val TYPE string.
+val = segment( val = 'hello world' index = 1 sep = | | ).
+zout = |{ zout }{ val }|.
+ASSERT zout = `hello`.
+
+*** segment 2
+DATA zout TYPE string.
+DATA val TYPE string.
+val = segment( val = 'hello world' index = 2 sep = | | ).
+zout = |{ zout }{ val }|.
+ASSERT zout = `world`.
+
+*** segment, negative index
+DATA zout TYPE string.
+DATA val TYPE string.
+val = segment( val = 'hello world' index = -1 sep = | | ).
+zout = |{ zout }{ val }|.
+ASSERT zout = `world`.
+
+*** segment, index from nmin, two digits
+DATA zout TYPE string.
+DATA val TYPE string.
+val = segment( val = 'a,b,c,d,e,f,g,h,i,j,k,l' index = nmin( val1 = 12 val2 = 30 ) sep = ',' ).
+zout = |{ zout }{ val }|.
+ASSERT zout = `l`.

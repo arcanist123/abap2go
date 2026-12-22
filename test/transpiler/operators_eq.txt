@@ -1,0 +1,52 @@
+* The ABAP snippets of test/operators/eq.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** EQ char vs structure
+CONSTANTS:
+  BEGIN OF c_package_file,
+    obj_name  TYPE c LENGTH 7 VALUE 'package',
+    sep1      TYPE c LENGTH 1 VALUE '.',
+    obj_type  TYPE c LENGTH 4 VALUE 'devc',
+    sep2      TYPE c LENGTH 1 VALUE '.',
+    extension TYPE c LENGTH 3 VALUE 'xml',
+  END OF c_package_file.
+DATA str TYPE string.
+str = |package.devc.xml|.
+ASSERT 'package.devc.xml' = c_package_file.
+ASSERT c_package_file = 'package.devc.xml'.
+ASSERT str = c_package_file.
+ASSERT c_package_file = str.
+
+*** dates
+DATA lv_date1 TYPE d.
+DATA lv_date2 TYPE d.
+lv_date1 = sy-datum.
+lv_date2 = sy-datum.
+ASSERT lv_date1 = lv_date2.
+
+*** string and char
+ASSERT |hello| = 'hello '.
+
+*** char and char, different lengths
+ASSERT 'a' = 'a '.
+
+*** yea, empty char is zero, yea
+DATA lv_val TYPE c LENGTH 10.
+ASSERT lv_val = 0.
+ASSERT 0 = lv_val.
+
+*** yea, one
+DATA lv_val TYPE c LENGTH 10.
+lv_val = 1.
+ASSERT lv_val = 1.
+ASSERT 1 = lv_val.
+
+*** integer = string = integer
+DATA num TYPE i.
+DATA txt TYPE string.
+num = 123.
+txt = num.
+ASSERT num = txt.
+ASSERT txt = num.

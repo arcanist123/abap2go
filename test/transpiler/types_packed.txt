@@ -1,0 +1,101 @@
+* The ABAP snippets of test/types/packed.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** initial value
+DATA zout TYPE string.
+DATA foo TYPE p.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `0`.
+
+*** compare value
+DATA foo TYPE p LENGTH 5.
+foo = 12345.
+ASSERT foo = '12345'.
+
+*** compare value, different lengths
+DATA foo TYPE p LENGTH 2.
+DATA bar TYPE p LENGTH 4.
+ASSERT foo = bar.
+
+*** long value
+DATA pack TYPE p LENGTH 15.
+pack = '19710201012320'.
+ASSERT pack = '19710201012320'.
+
+*** testing length
+DATA lv_timestamp TYPE p LENGTH 8.
+lv_timestamp = '19500505185024'.
+ASSERT lv_timestamp = '19500505185024'.
+
+*** parse from char
+DATA foo TYPE p.
+foo = '2.00'.
+ASSERT foo = 2.
+
+*** compare, 2 decimals
+TYPES total TYPE p LENGTH 3 DECIMALS 2.
+DATA val TYPE total.
+val = '15.2'.
+ASSERT val = '15.2'.
+
+*** packed calculation type
+DATA lv_factor TYPE p DECIMALS 5.
+DATA lv_weight TYPE p DECIMALS 3.
+lv_factor = 80 / 60.
+lv_weight = 30 * lv_factor.
+ASSERT lv_weight = 40.
+
+*** output via string
+DATA zout TYPE string.
+DATA foo TYPE p LENGTH 6 DECIMALS 2.
+DATA str TYPE string.
+foo = 1.
+str = foo.
+zout = |{ zout }{ str }|.
+ASSERT zout = `1.00 `.
+
+*** output via string, negative
+DATA zout TYPE string.
+DATA foo TYPE p LENGTH 6 DECIMALS 2.
+DATA str TYPE string.
+foo = -1.
+str = foo.
+zout = |{ zout }{ str }|.
+ASSERT zout = `1.00-`.
+
+*** output via template
+DATA zout TYPE string.
+DATA rv_result TYPE string.
+DATA lv_sec    TYPE p LENGTH 10 DECIMALS 2.
+lv_sec = 1.
+rv_result = |{ lv_sec } seconds|.
+zout = |{ zout }{ rv_result }|.
+ASSERT zout = `1.00 seconds`.
+
+*** initial
+DATA foo TYPE p LENGTH 5.
+ASSERT foo IS INITIAL.
+
+*** set empty
+DATA tdecimal TYPE p LENGTH 13 DECIMALS 2.
+tdecimal = ||.
+tdecimal = |  |.
+ASSERT tdecimal = 0.
+
+*** timestampl, high precision, no floating point rounding
+DATA zout TYPE string.
+DATA lv_timestampl TYPE p LENGTH 11 DECIMALS 7.
+DATA lv_str TYPE string.
+lv_timestampl = '20210505120000.123456'.
+lv_str = |{ lv_timestampl }|.
+zout = |{ zout }{ lv_str }|.
+ASSERT zout = `20210505120000.1234560`.
+
+*** packed, the largest number that fits
+DATA zout TYPE string.
+DATA small TYPE p LENGTH 2.
+small = 999.
+zout = |{ zout }{ small }|.
+ASSERT zout = `999`.

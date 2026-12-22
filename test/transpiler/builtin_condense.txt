@@ -1,0 +1,37 @@
+* The ABAP snippets of test/builtin/condense.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** condense
+DATA zout TYPE string.
+DATA foo TYPE string.
+foo = '12  3 '.
+foo = condense( foo ).
+zout = |{ zout }{ foo }|.
+ASSERT zout = `12 3`.
+
+*** condense integer
+DATA zout TYPE string.
+DATA foo TYPE string.
+data bar type i.
+bar = 2.
+foo = bar.
+foo = condense( foo ).
+zout = |{ zout }{ foo }|.
+ASSERT zout = `2`.
+
+*** condense() test
+DATA lv_bar TYPE string.
+lv_bar = condense( | foo\n bar\n| ).
+ASSERT lv_bar = |foo\n bar\n|.
+
+*** condense(), from to
+DATA res TYPE string.
+res = condense( val = |vcvix rhn| from = |  ,.:;|  to = || ).
+ASSERT res = |vcvixrhn|.
+
+*** condense(), abc
+DATA str TYPE string.
+str = condense( val = |abccaab| del = |ab| ).
+ASSERT str = 'cc'.

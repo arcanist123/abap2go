@@ -1,0 +1,36 @@
+* The ABAP snippets of test/types/data_reference.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** set data reference from data reference
+DATA zout TYPE string.
+TYPES: BEGIN OF node,
+         bar TYPE i,
+       END OF node.
+DATA node TYPE node.
+DATA item1 TYPE REF TO node.
+DATA item2 TYPE REF TO node.
+GET REFERENCE OF node INTO item1.
+node-bar = 2.
+item2 = item1.
+zout = |{ zout }\n{ item2->bar }|.
+item2->bar = 3.
+zout = |{ zout }\n{ item1->bar }|.
+ASSERT zout = |\n2\n3|.
+
+*** clear
+DATA zout TYPE string.
+TYPES: BEGIN OF node,
+  bar TYPE i,
+END OF node.
+DATA node TYPE node.
+DATA ref TYPE REF TO node.
+DATA tab TYPE STANDARD TABLE OF REF TO node.
+node-bar = 2.
+GET REFERENCE OF node INTO ref.
+APPEND ref TO tab.
+CLEAR ref.
+READ TABLE tab INDEX 1 INTO ref.
+zout = |{ zout }{ ref->bar }|.
+ASSERT zout = `2`.

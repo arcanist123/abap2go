@@ -1,0 +1,221 @@
+* The ABAP snippets of test/statements/describe.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** DESCRIBE, direct character string
+DATA lv_type TYPE c LENGTH 1.
+DESCRIBE FIELD 'moo' TYPE lv_type.
+ASSERT lv_type = 'C'.
+
+*** DESCRIBE FIELD table
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA type TYPE c LENGTH 1.
+DESCRIBE FIELD tab TYPE type.
+zout = |{ zout }{ type }|.
+ASSERT zout = `h`.
+
+*** DESCRIBE FIELD hashed table
+DATA zout TYPE string.
+DATA tab TYPE HASHED TABLE OF i WITH UNIQUE KEY table_line.
+DATA type TYPE c LENGTH 1.
+DESCRIBE FIELD tab TYPE type.
+zout = |{ zout }{ type }|.
+ASSERT zout = `h`.
+
+*** DESCRIBE FIELD 1
+DATA zout TYPE string.
+DATA f TYPE c LENGTH 4.
+DATA l TYPE i.
+DESCRIBE FIELD f LENGTH l IN CHARACTER MODE.
+zout = |{ zout }{ l }|.
+ASSERT zout = `4`.
+
+*** DESCRIBE FIELD 2
+DATA tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA bar TYPE string.
+DATA type TYPE c LENGTH 1.
+APPEND 'foo' TO tab.
+READ TABLE tab INDEX 1 INTO bar.
+DESCRIBE FIELD bar TYPE type.
+ASSERT type = 'g'.
+
+*** DESCRIBE FIELD, integer
+DATA zout TYPE string.
+DATA lv_type TYPE c.
+DATA bar TYPE i.
+DESCRIBE FIELD bar TYPE lv_type.
+zout = |{ zout }{ lv_type }|.
+ASSERT zout = `I`.
+
+*** DESCRIBE FIELD, float
+DATA zout TYPE string.
+DATA lv_type TYPE c.
+DATA bar TYPE f.
+DESCRIBE FIELD bar TYPE lv_type.
+zout = |{ zout }{ lv_type }|.
+ASSERT zout = `F`.
+
+*** DESCRIBE FIELD, numeric
+DATA zout TYPE string.
+DATA lv_type TYPE c.
+DATA bar TYPE n.
+DESCRIBE FIELD bar TYPE lv_type.
+zout = |{ zout }{ lv_type }|.
+ASSERT zout = `N`.
+
+*** DESCRIBE FIELD, hex
+DATA zout TYPE string.
+DATA lv_type TYPE c.
+DATA bar TYPE x.
+DESCRIBE FIELD bar TYPE lv_type.
+zout = |{ zout }{ lv_type }|.
+ASSERT zout = `X`.
+
+*** DESCRIBE FIELD, xstring
+DATA zout TYPE string.
+DATA lv_type TYPE c.
+DATA bar TYPE xstring.
+DESCRIBE FIELD bar TYPE lv_type.
+zout = |{ zout }{ lv_type }|.
+ASSERT zout = `y`.
+
+*** DESCRIBE FIELD, packed
+DATA zout TYPE string.
+DATA lv_type TYPE c.
+DATA bar TYPE p.
+DESCRIBE FIELD bar TYPE lv_type.
+zout = |{ zout }{ lv_type }|.
+ASSERT zout = `P`.
+
+*** DESCRIBE FIELD, date
+DATA zout TYPE string.
+DATA lv_type TYPE c.
+DATA bar TYPE d.
+DESCRIBE FIELD bar TYPE lv_type.
+zout = |{ zout }{ lv_type }|.
+ASSERT zout = `D`.
+
+*** DESCRIBE FIELD, time
+DATA zout TYPE string.
+DATA lv_type TYPE c.
+DATA bar TYPE T.
+DESCRIBE FIELD bar TYPE lv_type.
+zout = |{ zout }{ lv_type }|.
+ASSERT zout = `T`.
+
+*** DESCRIBE FIELD, decfloat34
+DATA zout TYPE string.
+DATA foo TYPE decfloat34.
+DATA lv_bar TYPE c LENGTH 1.
+DESCRIBE FIELD foo TYPE lv_bar.
+zout = |{ zout }{ lv_bar }|.
+ASSERT zout = `e`.
+
+*** DESCRIBE TABLE, LINES
+DATA tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA l TYPE i.
+APPEND 'sdf' TO tab.
+DESCRIBE TABLE tab LINES l.
+ASSERT l = 1.
+
+*** DESCRIBE TABLE, set tfill
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i.
+APPEND INITIAL LINE TO tab.
+DESCRIBE TABLE tab.
+zout = |{ zout }{ sy-tfill }|.
+ASSERT zout = `1`.
+
+*** DESCRIBE TABLE, IN BYTE MODE
+DATA zout TYPE string.
+DATA binary TYPE x LENGTH 10.
+DATA len TYPE i.
+DESCRIBE FIELD binary LENGTH len IN BYTE MODE.
+zout = |{ zout }{ len }|.
+ASSERT zout = `10`.
+
+*** DESCRIBE, packed IN BYTE MODE
+DATA zout TYPE string.
+DATA foo         TYPE p LENGTH 3 DECIMALS 1.
+DATA lv_length   TYPE i.
+DATA lv_decimals TYPE i.
+DESCRIBE FIELD foo LENGTH lv_length IN BYTE MODE DECIMALS lv_decimals.
+zout = |{ zout }\n{ lv_length }|.
+zout = |{ zout }\n{ lv_decimals }|.
+ASSERT zout = |\n3\n1|.
+
+*** DESCRIBE FIELD, int8
+DATA zout TYPE string.
+DATA lv_type TYPE c.
+DATA bar TYPE int8.
+DESCRIBE FIELD bar TYPE lv_type.
+zout = |{ zout }{ lv_type }|.
+ASSERT zout = `8`.
+
+*** DESCRIBE LENGTH, numc
+DATA zout TYPE string.
+DATA foo TYPE n LENGTH 10.
+DATA len TYPE i.
+DESCRIBE FIELD foo LENGTH len IN CHARACTER MODE.
+zout = |{ zout }{ len }|.
+ASSERT zout = `10`.
+
+*** DESCRIBE FIELD LENGTH in byte and character mode, structures with alignment
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         c TYPE c LENGTH 1,
+         i TYPE i,
+       END OF ty.
+DATA text TYPE c LENGTH 5.
+DATA date TYPE d.
+DATA int TYPE i.
+DATA struc TYPE ty.
+DATA len TYPE i.
+DESCRIBE FIELD text LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+DESCRIBE FIELD text LENGTH len IN CHARACTER MODE.
+zout = |{ zout }\n{ len }|.
+DESCRIBE FIELD date LENGTH len IN CHARACTER MODE.
+zout = |{ zout }\n{ len }|.
+DESCRIBE FIELD int LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+DESCRIBE FIELD struc LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+ASSERT zout = |\n10\n5\n8\n4\n8|.
+
+*** DESCRIBE FIELD LENGTH IN BYTE MODE, structures with deep components and decfloat34
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_str,
+         c TYPE c LENGTH 1,
+         s TYPE string,
+       END OF ty_str.
+TYPES: BEGIN OF ty_ref,
+         c TYPE c LENGTH 1,
+         r TYPE REF TO i,
+         d TYPE c LENGTH 1,
+       END OF ty_ref.
+TYPES: BEGIN OF ty_tab,
+         c TYPE c LENGTH 1,
+         t TYPE STANDARD TABLE OF i WITH DEFAULT KEY,
+         d TYPE c LENGTH 1,
+       END OF ty_tab.
+TYPES: BEGIN OF ty_dec,
+         x TYPE x LENGTH 1,
+         d TYPE decfloat34,
+       END OF ty_dec.
+DATA str TYPE ty_str.
+DATA ref TYPE ty_ref.
+DATA tab TYPE ty_tab.
+DATA dec TYPE ty_dec.
+DATA len TYPE i.
+DESCRIBE FIELD str LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+DESCRIBE FIELD ref LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+DESCRIBE FIELD tab LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+DESCRIBE FIELD dec LENGTH len IN BYTE MODE.
+zout = |{ zout }\n{ len }|.
+ASSERT zout = |\n12\n16\n24\n32|.

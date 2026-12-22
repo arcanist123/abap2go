@@ -1,0 +1,40 @@
+* The ABAP snippets of test/builtin/strlen.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basic strlen
+DATA zout TYPE string.
+DATA foo TYPE string.
+foo = '123'.
+zout = |{ zout }{ strlen( foo ) }|.
+ASSERT zout = `3`.
+
+*** basic strlen, character
+DATA zout TYPE string.
+DATA foo TYPE c LENGTH 10.
+foo = '123'.
+zout = |{ zout }{ strlen( foo ) }|.
+ASSERT zout = `3`.
+
+*** sdf
+DATA zout TYPE string.
+DATA foo TYPE c LENGTH 40.
+DATA str TYPE string.
+foo = 'sdf'.
+str = foo.
+zout = |{ zout }{ strlen( str ) }|.
+ASSERT zout = `3`.
+
+*** field symbol to character
+DATA zout TYPE string.
+TYPES tabname TYPE c LENGTH 30.
+DATA lv_tabname TYPE tabname VALUE 'tadir'.
+FIELD-SYMBOLS <lv_tabname> TYPE tabname.
+ASSIGN lv_tabname TO <lv_tabname>.
+zout = |{ zout }{ strlen( <lv_tabname> ) }|.
+ASSERT zout = `5`.
+
+*** trailing blanks in text field literal are not significant
+DATA lv_error_separator TYPE string VALUE ': '.
+ASSERT strlen( lv_error_separator ) = 1.

@@ -1,0 +1,61 @@
+* The ABAP snippets of test/types/xstring.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** set from float, 1
+DATA zout TYPE string.
+DATA xstr TYPE xstring.
+DATA float TYPE f.
+float = 1.
+xstr = float.
+zout = |{ zout }{ xstr }|.
+ASSERT zout = `01`.
+
+*** set from float, 12345
+DATA zout TYPE string.
+DATA xstr TYPE xstring.
+DATA float TYPE f.
+float = 12345.
+xstr = float.
+zout = |{ zout }{ xstr }|.
+ASSERT zout = `3039`.
+
+*** set empty from char
+DATA zout TYPE string.
+DATA xstr TYPE xstring.
+xstr = ''.
+zout = |{ zout }{ xstrlen( xstr ) }|.
+ASSERT zout = `0`.
+
+*** ok, offset
+DATA zout TYPE string.
+DATA xstr TYPE xstring.
+xstr = '00001111'.
+zout = |{ zout }{ xstr+2(2) }|.
+ASSERT zout = `1111`.
+
+*** from integer
+DATA zout TYPE string.
+DATA xstr type xstring.
+xstr = '00'.
+xstr = 10.
+zout = |{ zout }\n{ xstr }|.
+ASSERT zout = |\n0A|.
+
+*** from integer added
+DATA zout TYPE string.
+DATA xstr type xstring.
+xstr = '00'.
+xstr = 10 + 2.
+zout = |{ zout }\n{ xstr }|.
+ASSERT zout = |\n0C|.
+
+*** from floating point
+DATA zout TYPE string.
+DATA flo TYPE f.
+DATA xstr type xstring.
+flo = 10.
+xstr = flo.
+zout = |{ zout }\n{ xstr }|.
+ASSERT zout = |\n0A|.

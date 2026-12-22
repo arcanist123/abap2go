@@ -1,0 +1,332 @@
+* The ABAP snippets of test/expressions/string_template.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Output TIMESTAMP = ISO
+DATA zout TYPE string.
+CONSTANTS lc_epoch TYPE p VALUE '19700101000000'.
+zout = |{ zout }{ lc_epoch TIMESTAMP = ISO }|.
+ASSERT zout = `1970-01-01T00:00:00`.
+
+*** Output DATE = ISO
+DATA zout TYPE string.
+CONSTANTS date TYPE d VALUE '20210321'.
+zout = |{ zout }{ date DATE = ISO }|.
+ASSERT zout = `2021-03-21`.
+
+*** Output TIME = ISO
+DATA zout TYPE string.
+CONSTANTS time TYPE t VALUE '112233'.
+zout = |{ zout }{ time TIME = ISO }|.
+ASSERT zout = `11:22:33`.
+
+*** Output WIDTH, add spaces
+DATA zout TYPE string.
+DATA row TYPE c LENGTH 1.
+DATA result TYPE string.
+result = |{ row WIDTH = 10 }|.
+zout = |{ zout }{ strlen( result ) }|.
+ASSERT zout = `10`.
+
+*** Output WIDTH, nothing to add
+DATA zout TYPE string.
+DATA row TYPE string.
+DATA result TYPE string.
+row = 'abcde'.
+result = |{ row WIDTH = 2 }|.
+zout = |{ zout }{ result }|.
+ASSERT zout = `abcde`.
+
+*** More output WIDTH
+DATA zout TYPE string.
+DATA row TYPE c LENGTH 255.
+DATA width TYPE i.
+width = 2.
+row(1) = 'a'.
+DATA result TYPE string.
+result = |{ row WIDTH = width }|.
+zout = |{ zout }{ strlen( result ) }|.
+ASSERT zout = `2`.
+
+*** WIDTH, keep trailing newline and spaces
+DATA ch TYPE c LENGTH 1.
+ch = |\n|.
+ASSERT |{ ch WIDTH = 1 }| = |\n|.
+ASSERT |{ `a ` WIDTH = 1 }| = `a `.
+
+*** integer DECIMALS
+DATA zout TYPE string.
+DATA out TYPE string.
+DATA n TYPE i.
+n = 5.
+out = |n = { n DECIMALS = 2 }|.
+zout = |{ zout }\n{ out }|.
+ASSERT zout = |\nn = 5.00|.
+
+*** float DECIMALS
+DATA zout TYPE string.
+DATA f TYPE f.
+DATA out TYPE string.
+f = '10.239'.
+out = |f = { f DECIMALS = 2 }|.
+zout = |{ zout }\n{ out }|.
+ASSERT zout = |\nf = 10.24|.
+
+*** basic float
+DATA zout TYPE string.
+DATA f TYPE f.
+DATA out TYPE string.
+f = '10.239'.
+out = |f = { f }|.
+zout = |{ zout }\n{ out }|.
+ASSERT zout = |\nf = 10.239000000000001|.
+
+*** basic float, integer
+DATA zout TYPE string.
+DATA f TYPE f.
+DATA out TYPE string.
+f = '10'.
+out = |f = { f }|.
+zout = |{ zout }\n{ out }|.
+ASSERT zout = |\nf = 10|.
+
+*** float DECIMALS, zeros
+DATA zout TYPE string.
+DATA f TYPE f.
+DATA out TYPE string.
+f = '10.200'.
+out = |f = { f DECIMALS = 2 }|.
+zout = |{ zout }\n{ out }|.
+ASSERT zout = |\nf = 10.20|.
+
+*** DECIMALS = 0
+DATA zout TYPE string.
+DATA f TYPE f VALUE '922.9649'.
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '922.96'.
+DATA n TYPE i VALUE 5.
+DATA dec TYPE i VALUE 0.
+zout = |{ zout }\n{ f DECIMALS = 0 }|.
+zout = |{ zout }\n{ p DECIMALS = dec }|.
+zout = |{ zout }\n{ n DECIMALS = 0 }|.
+ASSERT zout = |\n923\n923\n5|.
+
+*** decfloat34 DECIMALS
+DATA zout TYPE string.
+DATA d TYPE decfloat34 VALUE '0.829029134'.
+zout = |{ zout }\n{ d DECIMALS = 3 }|.
+d = '2.675'.
+zout = |{ zout }\n{ d DECIMALS = 2 }|.
+d = '-2.675'.
+zout = |{ zout }\n{ d DECIMALS = 2 }|.
+d = '5'.
+zout = |{ zout }\n{ d DECIMALS = 2 }|.
+d = '922.5'.
+zout = |{ zout }\n{ d DECIMALS = 0 }|.
+ASSERT zout = |\n0.829\n2.68\n-2.68\n5.00\n923|.
+
+*** WIDTH and PAD
+DATA zout TYPE string.
+data h type i value 2.
+data m type i value 5.
+zout = |{ zout }\n{ h WIDTH = 2 }:{ m PAD = '0' }|.
+zout = |{ zout }\n{ h WIDTH = 2 PAD = '0' }:{ m }|.
+ASSERT zout = |\n2 :5\n20:5|.
+
+*** WIDTH and PAD and Align
+DATA zout TYPE string.
+data result type string.
+data hours type i.
+result = |{ hours PAD = '0' WIDTH = 2 ALIGN = RIGHT }|.
+zout = |{ zout }{ result }|.
+ASSERT zout = `00`.
+
+*** more WIDTH and PAD and Align
+DATA zout TYPE string.
+DATA result TYPE string.
+DATA hours TYPE i.
+DATA minutes TYPE i.
+hours = 2.
+minutes = 2.
+result = |{ hours PAD = '0' WIDTH = 2 ALIGN = RIGHT }:{ minutes PAD = '0' WIDTH = 2 ALIGN = RIGHT }|.
+zout = |{ zout }{ result }|.
+ASSERT zout = `02:02`.
+
+*** char out
+DATA zout TYPE string.
+DATA lv_str TYPE string.
+lv_str = |{ 'sdf   ' }ABC|.
+zout = |{ zout }{ lv_str }|.
+ASSERT zout = `sdfABC`.
+
+*** char out, spaces
+DATA zout TYPE string.
+DATA lv_key TYPE c LENGTH 120.
+DATA lv_str TYPE string.
+lv_key = 'ESHORT               001'.
+lv_str = |{ lv_key(10) }ABC|.
+zout = |{ zout }{ lv_str }|.
+ASSERT zout = `ESHORTABC`.
+
+*** Output long TIMESTAMP = ISO
+DATA zout TYPE string.
+DATA ts TYPE p LENGTH 11 DECIMALS 7.
+ts = '19700101000000'.
+zout = |{ zout }{ ts TIMESTAMP = ISO }|.
+ASSERT zout = `1970-01-01T00:00:00,0000000`.
+
+*** Output STYLE = SCIENTIFIC
+DATA zout TYPE string.
+DATA lv_value TYPE f.
+lv_value = 1.
+DO 25 TIMES.
+  lv_value = lv_value / 10.
+ENDDO.
+zout = |{ zout }{ lv_value STYLE = SCIENTIFIC }|.
+ASSERT zout = `1.0000000000000002E-25`.
+
+*** Output STYLE = SCIENTIFIC, negative
+DATA zout TYPE string.
+DATA lv_value TYPE f.
+lv_value = -1.
+DO 25 TIMES.
+  lv_value = lv_value / 10.
+ENDDO.
+zout = |{ zout }{ lv_value STYLE = SCIENTIFIC }|.
+ASSERT zout = `-1.0000000000000002E-25`.
+
+*** Output STYLE = SCIENTIFIC, fifty
+DATA zout TYPE string.
+DATA lv_value TYPE f.
+lv_value = 50.
+zout = |{ zout }{ lv_value STYLE = SCIENTIFIC }|.
+ASSERT zout = `5E+01`.
+
+*** Output STYLE = SCIENTIFIC, five
+DATA zout TYPE string.
+DATA lv_value TYPE f.
+lv_value = 5.
+zout = |{ zout }{ lv_value STYLE = SCIENTIFIC }|.
+ASSERT zout = `5E+00`.
+
+*** ALPHA OUT formatting
+DATA zout TYPE string.
+DATA lv_value TYPE n LENGTH 5.
+lv_value = 5.
+zout = |{ zout }[{ lv_value ALPHA = OUT }]|.
+ASSERT zout = `[5    ]`.
+
+*** ALPHA IN formatting
+DATA zout TYPE string.
+DATA val TYPE c LENGTH 10.
+DATA input TYPE c VALUE 5.
+val = |{ input ALPHA = IN }|.
+zout = |{ zout }\n{ val }|.
+ASSERT zout = |\n0000000005|.
+
+*** ALPHA IN formatting, string input
+DATA zout TYPE string.
+DATA val TYPE c LENGTH 10.
+DATA input TYPE string VALUE '5'.
+val = |{ input ALPHA = IN }|.
+zout = |{ zout }\n{ val }|.
+ASSERT zout = |\n0000000005|.
+
+*** ALPHA IN formatting, string output
+DATA zout TYPE string.
+DATA val TYPE string.
+DATA input TYPE c LENGTH 5 VALUE '5'.
+val = |{ input ALPHA = IN }|.
+zout = |{ zout }\n{ val }|.
+ASSERT zout = |\n00005|.
+
+*** ALPHA IN formatting, string input and output
+DATA zout TYPE string.
+DATA val TYPE string.
+DATA input TYPE string VALUE '5'.
+val = |{ input ALPHA = IN }|.
+zout = |{ zout }\n{ val }|.
+ASSERT zout = |\n5|.
+
+*** ALPHA IN in APPEND inferred
+DATA zout TYPE string.
+TYPES: BEGIN OF row,
+         orderid TYPE c LENGTH 10,
+       END OF row.
+DATA val TYPE c LENGTH 5 VALUE '23'.
+DATA lt_items TYPE STANDARD TABLE OF row WITH DEFAULT KEY.
+APPEND VALUE #( orderid = |{ val ALPHA = IN }| ) TO lt_items.
+zout = |{ zout }\n{ lt_items[ 1 ]-orderid }|.
+ASSERT zout = |\n0000000023|.
+
+*** ALPHA IN, initial
+DATA lv_upper_sscc TYPE c LENGTH 20.
+lv_upper_sscc = |{ lv_upper_sscc ALPHA = IN }|.
+ASSERT lv_upper_sscc IS INITIAL.
+
+*** ALPHA IN, WIDTH, string literal
+DATA zout TYPE string.
+DATA(lv_text) = |{ `12345` ALPHA = IN WIDTH = 10 }|.
+zout = |{ zout }{ lv_text }|.
+ASSERT zout = `0000012345`.
+
+*** SIGN, p and i
+DATA zout TYPE string.
+DATA lv_p TYPE p LENGTH 8 DECIMALS 2 VALUE '1.5'.
+DATA lv_i TYPE i VALUE 15.
+zout = |{ zout }\n{ lv_p SIGN = LEFTPLUS } { lv_i SIGN = LEFTPLUS }|.
+zout = |{ zout }\n{ lv_p SIGN = RIGHTPLUS } { lv_i SIGN = RIGHTPLUS }|.
+zout = |{ zout }\n{ lv_p SIGN = RIGHT } { lv_i SIGN = RIGHT }|.
+lv_p = '-1.5'.
+lv_i = -15.
+zout = |{ zout }\n{ lv_p SIGN = LEFTPLUS } { lv_i SIGN = LEFTPLUS }|.
+zout = |{ zout }\n{ lv_p SIGN = RIGHTPLUS } { lv_i SIGN = RIGHTPLUS }|.
+zout = |{ zout }\n{ lv_p SIGN = RIGHT } { lv_i SIGN = RIGHT }|.
+zout = |{ zout }\n{ lv_p SIGN = LEFT } { lv_i SIGN = LEFT }|.
+ASSERT zout = |\n+1.50 +15\n1.50+ 15+\n1.50 15\n-1.50 -15\n1.50- 15-\n1.50- 15-\n-1.50 -15|.
+
+*** SIGN = RIGHT, int8
+DATA zout TYPE string.
+DATA lv_a TYPE int8 VALUE -1234.
+zout = |{ zout }\n{ lv_a SIGN = RIGHT }|.
+ASSERT zout = |\n1234-|.
+
+*** ALIGN with WIDTH, p, i, int8 and n
+DATA zout TYPE string.
+DATA lv_p TYPE p LENGTH 8 DECIMALS 2 VALUE '-1.5'.
+DATA lv_i TYPE i VALUE -15.
+DATA lv_a TYPE int8 VALUE -1234.
+DATA lv_n TYPE n LENGTH 5 VALUE '00123'.
+DATA lv_n3 TYPE n LENGTH 3 VALUE '012'.
+zout = |{ zout }\n[{ lv_p WIDTH = 8 ALIGN = RIGHT }] [{ lv_i WIDTH = 8 ALIGN = RIGHT }]|.
+zout = |{ zout }\n[{ lv_p WIDTH = 8 ALIGN = CENTER }]|.
+zout = |{ zout }\n[{ lv_a WIDTH = 8 ALIGN = RIGHT }]|.
+zout = |{ zout }\n[{ lv_n ALIGN = RIGHT WIDTH = 8 }]|.
+zout = |{ zout }\n[{ lv_n3 ALIGN = CENTER WIDTH = 7 }]|.
+zout = |{ zout }\n[{ lv_i WIDTH = 8 ALIGN = LEFT }] [{ lv_i WIDTH = 8 }]|.
+ASSERT zout = |\n[   -1.50] [     -15]\n[ -1.50  ]\n[   -1234]\n[   00123]\n[  012  ]\n[-15     ] [-15     ]|.
+
+*** ALIGN = CENTER with PAD
+DATA zout TYPE string.
+DATA lv_i TYPE i VALUE 7.
+zout = |{ zout }\n{ lv_i WIDTH = 4 ALIGN = CENTER PAD = '*' }|.
+ASSERT zout = |\n*7**|.
+
+*** SIGN and DECIMALS with WIDTH and ALIGN, i
+DATA zout TYPE string.
+DATA lv_i TYPE i VALUE -15.
+zout = |{ zout }\n[{ lv_i SIGN = RIGHT WIDTH = 6 ALIGN = RIGHT }]|.
+zout = |{ zout }\n[{ lv_i DECIMALS = 2 WIDTH = 8 ALIGN = RIGHT }]|.
+ASSERT zout = |\n[   15-]\n[  -15.00]|.
+
+*** STYLE = SCIENTIFIC, p, i and int8
+DATA zout TYPE string.
+DATA lv_p TYPE p LENGTH 8 DECIMALS 2 VALUE '1234567.89'.
+DATA lv_i TYPE i VALUE 1234567.
+DATA lv_a TYPE int8 VALUE -1234.
+DATA lv_small TYPE p LENGTH 8 DECIMALS 3 VALUE '0.05'.
+DATA lv_zero TYPE i.
+zout = |{ zout }\n{ lv_p STYLE = SCIENTIFIC } { lv_i STYLE = SCIENTIFIC }|.
+zout = |{ zout }\n{ lv_a STYLE = SCIENTIFIC }|.
+zout = |{ zout }\n{ lv_small STYLE = SCIENTIFIC } { lv_zero STYLE = SCIENTIFIC }|.
+ASSERT zout = |\n1.23456789E+06 1.234567E+06\n-1.234E+03\n5E-02 0E+00|.

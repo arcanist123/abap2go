@@ -1,0 +1,37 @@
+* The test methods of tools/gogen/testdata/abapiti/zcl_abapiti_repro_mem.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. The class they test, zcl_abapiti_repro_mem.clas.abap, is taken without its comments. Format: test/snippets.ts.
+
+*** i32_roundtrip
+DATA lv_mem TYPE xstring.
+lv_mem = '0000000000000000'.
+zcl_abapiti_repro_mem=>st_i32( EXPORTING iv_addr = 2 iv_val = 16909060
+                               CHANGING cv_mem = lv_mem ).
+ASSERT lv_mem = '0000040302010000'.
+ASSERT zcl_abapiti_repro_mem=>ld_i32( iv_mem = lv_mem iv_addr = 2 ) = 16909060.
+
+*** i32_negative
+DATA lv_mem TYPE xstring.
+lv_mem = '0000000000000000'.
+zcl_abapiti_repro_mem=>st_i32( EXPORTING iv_addr = 4 iv_val = -2
+                               CHANGING cv_mem = lv_mem ).
+ASSERT lv_mem = '00000000FEFFFFFF'.
+ASSERT zcl_abapiti_repro_mem=>ld_i32( iv_mem = lv_mem iv_addr = 4 ) = -2.
+
+*** store8_wraps_load8_sign
+DATA lv_mem TYPE xstring.
+lv_mem = '00000000'.
+zcl_abapiti_repro_mem=>st_8( EXPORTING iv_addr = 3 iv_val = 511
+                             CHANGING cv_mem = lv_mem ).
+ASSERT lv_mem = '000000FF'.
+ASSERT zcl_abapiti_repro_mem=>ld_8u( iv_mem = lv_mem iv_addr = 3 ) = 255.
+ASSERT zcl_abapiti_repro_mem=>ld_8s( iv_mem = lv_mem iv_addr = 3 ) = -1.
+
+*** store16_wraps_load16u
+DATA lv_mem TYPE xstring.
+lv_mem = '00000000'.
+zcl_abapiti_repro_mem=>st_16( EXPORTING iv_addr = 1 iv_val = 74565
+                              CHANGING cv_mem = lv_mem ).
+ASSERT lv_mem = '00452300'.
+ASSERT zcl_abapiti_repro_mem=>ld_16u( iv_mem = lv_mem iv_addr = 1 ) = 9029.

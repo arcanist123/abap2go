@@ -1,0 +1,40 @@
+* The ABAP snippets of test/builtin/substring_after.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** substring_after 01
+DATA result TYPE string.
+result = substring_after( val = 'foo=bar' sub = '=' ).
+ASSERT result = 'bar'.
+result = substring_after( val = 'abc' sub = '=' ).
+ASSERT result = ''.
+
+*** substring_after 02
+DATA lv_classname TYPE c LENGTH 100.
+DATA result TYPE string.
+lv_classname = 'CLASS=FOO'.
+result = substring_after( val = lv_classname sub = 'CLASS=' ).
+ASSERT result = |FOO|.
+
+*** substring_after, field symbol to character
+DATA lv_classname TYPE c LENGTH 100.
+FIELD-SYMBOLS <lv_classname> TYPE c.
+DATA result TYPE string.
+lv_classname = 'CLASS=FOO'.
+ASSIGN lv_classname TO <lv_classname>.
+result = substring_after( val = <lv_classname> sub = 'CLASS=' ).
+ASSERT result = |FOO|.
+
+*** substring_after, escape regex
+DATA zout TYPE string.
+DATA val TYPE string.
+val = substring_after( val = 'foo?bar' sub = '?' ).
+zout = |{ zout }{ val }|.
+ASSERT zout = `bar`.
+
+*** substring_after, newline
+data lv_text type string.
+lv_text = |a;b\nc|.
+ASSERT substring_after( val = lv_text
+                        sub = ';' ) = |b\nc|.

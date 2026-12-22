@@ -1,0 +1,162 @@
+* The ABAP snippets of test/statements/move.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** MOVE - integer to integer
+DATA zout TYPE string.
+data lv_int1 type i value 1.
+data lv_int2 type i value 2.
+move lv_int1 to lv_int2.
+zout = |{ zout }{ lv_int2 }|.
+ASSERT zout = `1`.
+
+*** MOVE - integer to string
+DATA zout TYPE string.
+data lv_int1 type i value 1.
+data lv_string type string value ''.
+move lv_int1 to lv_string.
+zout = |{ zout }{ lv_string }|.
+ASSERT zout = `1 `.
+
+*** Chained assignment
+DATA zout TYPE string.
+DATA foo TYPE i.
+DATA bar TYPE i.
+foo = bar = 2.
+zout = |{ zout }{ foo }|.
+zout = |{ zout }{ bar }|.
+ASSERT zout = `22`.
+
+*** namespaced field
+DATA zout TYPE string.
+DATA: BEGIN OF foo,
+        /bar/moo TYPE i,
+      END OF foo.
+foo-/bar/moo = 2.
+zout = |{ zout }{ foo-/bar/moo }|.
+ASSERT zout = `2`.
+
+*** move structured into basic
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         field1 TYPE c LENGTH 2,
+         field2 TYPE c LENGTH 2,
+       END OF ty.
+DATA foo TYPE ty.
+DATA char TYPE c LENGTH 1.
+foo-field1 = 'HE'.
+char = foo.
+zout = |{ zout }{ char }|.
+ASSERT zout = `H`.
+
+*** move +=
+DATA zout TYPE string.
+data foo type i.
+foo = 1.
+foo += 2.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `3`.
+
+*** move -=
+DATA zout TYPE string.
+data foo type i.
+foo = 5.
+foo -= 1.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `4`.
+
+*** move /=
+DATA zout TYPE string.
+data foo type i.
+foo = 4.
+foo /= 2.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `2`.
+
+*** move *=
+DATA zout TYPE string.
+data foo type i.
+foo = 4.
+foo *= 2.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `8`.
+
+*** move &&=
+DATA zout TYPE string.
+data foo type string.
+foo = 'hello'.
+foo &&= 'world'.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `helloworld`.
+
+*** partial match
+DATA zout TYPE string.
+TYPES: BEGIN OF ty1,
+         field1 TYPE i,
+         field2 TYPE i,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         field1 TYPE i,
+         extra  TYPE i,
+         field2 TYPE i,
+       END OF ty2.
+DATA out TYPE ty1.
+DATA row TYPE ty2.
+row-field1 = 2.
+row-field2 = 5.
+out = row.
+zout = |{ zout }\n{ out-field1 }|.
+zout = |{ zout }\n{ out-field2 }|.
+ASSERT zout = |\n2\n0|.
+
+*** partial match 2
+DATA zout TYPE string.
+TYPES: BEGIN OF ty1,
+         foo    TYPE i,
+         field2 TYPE i,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         bar    TYPE i,
+         extra  TYPE i,
+         field2 TYPE i,
+       END OF ty2.
+DATA out TYPE ty1.
+DATA row TYPE ty2.
+row-bar = 1.
+row-extra = 2.
+row-field2 = 3.
+out = row.
+zout = |{ zout }\n{ out-foo }|.
+zout = |{ zout }\n{ out-field2 }|.
+ASSERT zout = |\n1\n2|.
+
+*** opposite names
+DATA zout TYPE string.
+TYPES: BEGIN OF ty1,
+         foo TYPE i,
+         bar TYPE i,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         bar TYPE i,
+         foo TYPE i,
+       END OF ty2.
+DATA out TYPE ty1.
+DATA row TYPE ty2.
+row-bar = 1.
+row-foo = 2.
+out = row.
+zout = |{ zout }\n{ out-foo }|.
+zout = |{ zout }\n{ out-bar }|.
+ASSERT zout = |\n1\n2|.
+
+*** text into a time field, trailing blanks are kept and the rest is filled with 0
+DATA zout TYPE string.
+DATA text TYPE c LENGTH 3.
+DATA time TYPE t.
+text = '12'.
+time = text.
+zout = |{ zout }\n{ time }|.
+time = '1234'.
+zout = |{ zout }\n{ time }|.
+ASSERT zout = |\n12 000\n123400|.

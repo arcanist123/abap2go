@@ -1,0 +1,20 @@
+* The test methods of src/demo_data/zcl_osd_demo_random.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. The class they test, zcl_osd_demo_random.clas.abap, is taken without its comments. Format: test/snippets.ts.
+
+*** park_miller
+    DATA lv_x TYPE i.
+    DATA lv_n TYPE i.
+    lv_x = 1.
+    DO 10000 TIMES.
+      lv_x = zcl_osd_demo_random=>step( lv_x ).
+    ENDDO.
+    ASSERT lv_x = 1043618065.
+    lv_x = zcl_osd_demo_random=>step( 2147483646 ).
+    ASSERT lv_x = 2147466840.
+    lv_n = 0.
+    IF lv_x > 0.
+      lv_n = 1.
+    ENDIF.
+    ASSERT lv_n = 1.

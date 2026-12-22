@@ -1,0 +1,164 @@
+# abap2go compiler roadmap
+
+Issue numbers: `abaplint#` = abaplint/abaplint; a bare number belongs to abap2go.
+
+This file is the source of the compiler's status: what it is to do next and what holds while it does.
+
+## Purpose
+
+**The goal is an AOT compiler for ABAP:** ABAP compiled ahead of time into standalone executables that run at a
+speed comparable to Go, with no ABAP application server and no JS runtime (a database, embedded or external, is
+allowed), **compiled by a compiler written in ABAP** (2026-11-29), which compiles itself since 2026-12-06 and is
+built from its seed ([bootstrap_subset.md](bootstrap_subset.md)). What lasts is the Go runtime, the tests
+and the dump format ([dump_format.md](dump_format.md)). The source is assumed valid ABAP (see "Valid input
+is assumed" in [aot_for_abap.md](aot_for_abap.md)). The design is [aot_for_abap.md](aot_for_abap.md). Work on
+open-abap-core and work on abaplint are lines of work of their own, each with its rules, priorities and status:
+[open-abap-roadmap.md](open-abap-roadmap.md) and [abaplint_roadmap.md](abaplint_roadmap.md).
+
+Priority, when choosing what to pick up next (revised 2026-12-22):
+1. **the next milestone**, to be defined: milestone 2 is reached (2026-12-22, "Where things stand"). As in the
+   milestones before, the runtime first, then the compiler
+2. **open-abap-core**: its pure-ABAP classes (RTTI, XML, JSON, HTTP, conversions, ...) are compiled into AOT
+   binaries as they are; its kernel and JS parts do not carry over
+
+- ABAP behaviour is the reference. **Classic modern ABAP is the reference**: the current on-premise language with
+  its modern syntax (7.40 and later), not ABAP Cloud
+- **the target release is abaplint's `v816`** (2026-12-22, `v758` before): the input is read as ABAP of that release, so
+  a statement or an addition it brings is valid input, and one that only a later release has is not
+- the expected behaviour is worked out from the keyword documentation before it goes into code or a PR
+- nothing that would stop ABAP from compiling ahead of time: nothing that needs a JS host or a compiler at run time
+- every feature is compiled by the ABAP compiler only (`compiler/src`); the frontend (abaplint, the checks of
+  `src/check/` and the dump writer) stays TypeScript ([aot_for_abap.md](aot_for_abap.md), "The frontend and the
+  dump"). The scope pass is part of the ABAP compiler (2026-12-12); `src/scope/` runs in the frontend until it is
+  ported. The compiler's own source may use a feature once the compiler compiles it, where that
+  helps; a change of the compiler is followed by `npm run seed`
+- out of scope: the transpiler's JS runtime. Its tests matter as snippets with
+  ABAP's expected behaviour; JS fixes are tracked with the transpiler, not here
+- of the list processor's statements only `WRITE` is in scope (2026-11-26): `ULINE`, `SKIP`, `NEW-LINE`,
+  `NEW-PAGE`, `FORMAT`, `POSITION`, `BACK`, `RESERVE`, `TOP-OF-PAGE`, `END-OF-PAGE` and the interactive list events
+  are not compiled, and their abaplint issues are not picked up
+- **`WRITE` takes strings only (2026-11-27):** `WRITE [/] <operand>` with a text literal, a string template or a
+  variable of the built-in type `string`, and since 2026-12-22 any data object (a variable, a component, a field
+  symbol, a dereferenced reference, a row, an attribute) that is a string without a conversion exit; nothing else is
+  compiled. abap2go's list is stdout, not a report on a
+  screen, so the classic list formatting buys nothing. Out of scope: `WRITE` of any other type (numbers, `c`, `d`,
+  dictionary types, structures), positions and lengths, `AT`, `NO-GAP`, justification, the formatting additions,
+  `WRITE … TO` and `DESCRIBE … OUTPUT-LENGTH`. Formatting is written out in a string template
+  (`WRITE |{ amount NUMBER = USER }|`, `|{ matnr ALPHA = OUT }|`), so no statement in scope calls a conversion
+  exit implicitly (see [aot_for_abap.md](aot_for_abap.md), "Conversion exits: only explicit calls"). The list
+  layout already ported stays: one blank between outputs, `/` starts a line, trailing blanks removed
+
+## Where things stand (2026-12-22)
+
+- **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
+  `START-OF-SELECTION` compiles.
+- **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
+  compiles.
+- **The compiler is self-hosted** (2026-12-06): written in ABAP, built from its seed (`compiler/seed`). CI checks the
+  fixed point: the seed compiles the compiler's source into the seed. The TypeScript compiler is gone.
+- **Tests:** the tests of this repository are taken from the tests of abaplint/transpiler and open-steamgate, as far as
+  they are within the scope above ([NOTICE](../NOTICE)).
+
+## Decisions that stay
+
+- **The static path** (out of scope from 2026-12-04, taken up again 2026-12-09 and built as step 2 of milestone 2,
+  [aot_for_abap.md](aot_for_abap.md), "Static operands"): the compiler written in ABAP no longer waits for it, and the
+  build time of large programs needs it. Benchmarks against hand-written Go stay out of scope; the measure is the
+  build time of [compiler_performance.md](performance/compiler_performance.md).
+- **p arithmetic optimisation** (proposed 2026-12-07, built 2026-12-09 with step 2.1, [p_arithmetic.md](performance/p_arithmetic.md)):
+  interim results of a `p` calculation as 128-bit decimals without allocation, the `big.Int` arithmetic kept for 63
+  digits and for what does not fit, and, with the static path, no restart where the types prove that none can
+  happen. Same results. Every real program depends on `p`, so its speed counts beyond the
+  build time of the compiler.
+- **Integer operands** (2026-12-10, [aot_for_abap.md](aot_for_abap.md), "Integer operands"): an operand of type `f`,
+  `decfloat16` or `decfloat34` at build time where ABAP expects an integer is refused by the scope pass
+  (`src/scope/float_integer_argument.ts`); the program writes `CONV i( … )`.
+- **Macros** wait: no milestone program has a `DEFINE` (2026-11-28). Mapping each expanded token back to its
+  position, and refusing an object that defines the same macro twice, come with the milestone that takes them.
+
+## Open, outside the milestones
+
+- [ ] **the key search of `WHERE` in the forms that lack it**: `FOR … WHERE` and `LOOP AT GROUP … WHERE` still check every
+  row, where `READ TABLE`, `LOOP AT`, `MODIFY` and `DELETE` with `WHERE` search by the key (milestone 2, step 14). Only
+  the speed is affected, not the result, so it did not hold up the milestone
+- [ ] two valid forms of the lookup form of `CORRESPONDING` wait for abaplint
+  ([arcanist123/abaplint#256](https://github.com/arcanist123/abaplint/issues/256),
+  [arcanist123/abaplint#257](https://github.com/arcanist123/abaplint/issues/257))
+- [ ] `CATCH … INTO DATA( )`: the reference has to be declared before; it comes with exception objects, in the milestone
+  that compiles objects
+- [ ] table expressions with methods, refused until the milestone that compiles methods (milestone 2, "The root"): one as
+  an actual parameter that a method writes, and a method call inside the brackets
+- [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
+  `field: value, field: value` line, a table as a header row and tab-separated rows)
+- [ ] the scope pass ([aot_for_abap.md](aot_for_abap.md), "Four kinds of refusal"): the restrictions of AOT
+  compilation the lowering refuses today (code named dynamically, `CASTING`, ...), moved there as they come up; part
+  of the ABAP compiler since 2026-12-12, so `src/scope/` is ported to it when its rules are next touched or as a step
+  of its own
+- [ ] **execution safety** ([aot_for_abap.md](aot_for_abap.md), "Execution safety by a smaller language"): the
+  refusal of failures certain within a procedure and the folding of known values, by an analysis of the procedure's
+  data flow. A milestone after the one that compiles procedures, or part of it, not milestone 2: its roots have no
+  procedures, `RAISE EXCEPTION`, `RETURN` and calls come with procedures, the analysis must know every write
+  (field symbols and references, step 5)
+- [ ] **parallel loops** ([aot_for_abap.md](aot_for_abap.md), "Parallel loops", proposed 2026-12-19): a `LOOP` whose
+  rows are independent runs in chunks on several goroutines with exactly the sequential result, `APPEND`s joined in
+  chunk order, `i`, `int8` and `p` totals summed per chunk, an exception rerun sequentially from its chunk. Needs the
+  analysis of data flow of execution safety, so with or after it; and a runtime that is safe to read from several
+  workers (stale secondary indexes rebuilt before the loop, every lazily built structure under the race detector)
+- [ ] **pointers into rows by data flow** ([loops_and_tables_optimisation.md](performance/loops_and_tables_optimisation.md),
+  "Pointers into rows: a flow analysis", proposed 2026-12-19): the checks of milestone 2, step 12, replaced by an
+  analysis of what each field symbol and data reference may hold, which follows `UNASSIGN`, `ELSE UNASSIGN`, `IS
+  ASSIGNED` and a test of `sy-subrc` directly behind the `READ`, so that a `READ` guarded that way, or a field symbol
+  unassigned at the end of each pass, keeps rows next to each other or in pages; with `LOOP AT … REFERENCE INTO` and
+  `FOR`
+
+## The generic run-time rules
+
+[aot_for_abap.md](aot_for_abap.md) decided that the generic run-time rules must be **complete from the start**:
+an operand of `TYPE any` can hold any DDIC type at run time (dynamic SQL, `CREATE DATA … TYPE (n)`), and a missing
+rule cannot be refused at run time, so any gap is a wrong assignment. The generic path, and with it dynamic SQL and
+RTTI, cannot ship before the rules are complete. They cover conversions, comparisons, calculations and string templates
+over the elementary kinds, structures and internal tables, and are implemented once, in `runtime/go/abap`.
+
+Left, with the milestones that need them: `IS SUPPLIED`, `IS INSTANCE OF` and arithmetic expressions as actual
+parameters come with procedures and objects.
+
+## Data-dependent differences
+
+Found in the review of 2026-11-25 ([aot_for_abap.md](aot_for_abap.md), "Data-dependent differences"): behaviour
+that depends on data or the run-time environment, so the build cannot refuse it. Each is a bug under the guiding
+principle until fixed, made a static input or listed as an exception. Open:
+
+- [ ] list columns by display width: East Asian full-width characters take two columns in the list processor,
+  with test cases
+- [ ] regular expressions: a pattern must be a literal or a finite set, checked at build time against what the
+  engine supports; a computed pattern is a build error; the supported subset written down with test cases
+- [ ] Open SQL semantics settled before the translation is ported: text order (binary order of code units),
+  trailing blanks, null values against initial values, `LIKE`, types and rounding of SQL arithmetic and aggregates
+- [ ] LUW semantics settled before the LUW code is ported: implicit database commits, `PERFORM ON COMMIT`, the
+  update task, `ROLLBACK WORK`
+- [ ] time zones from ABAP's own rules (the `TTZ*` tables, or the user setup without a database); Go's time zone
+  database never used for ABAP time
+- [ ] character properties: regular expression character classes, and `SET LOCALE`, a build error until then
+- [ ] per-session state decided in code before the first service root: statics, class constructors,
+  `LOAD-OF-PROGRAM`, ABAP and SAP memory, `sy` fields, `SET COUNTRY`; no Go globals for any of them
+
+## Reuse from open-steamgate
+
+Decided 2026-11-25 ([aot_for_abap.md](aot_for_abap.md), "Reuse open-steamgate as far as the guiding principle
+allows"): before building a part, look at how open-steamgate does it and take what fits. The generic rules stay
+abap2go's own, and every part taken has to agree with them. Snapshot: `main`
+`918a099` (2026-11-25).
+
+- [ ] inventory: list open-steamgate's parts in the groups of the decision (taken as it is, taken then specified,
+  ported, kept as abap2go's own), with the source files, their size and what each depends on, so the order below is set from it
+- [ ] the seam between compiled code and the environment (database, LUW, locks, jobs, HTTP), defined before the
+  first environment part is taken (see the "A seam first" point of the decision)
+- [ ] runtime pieces that do not depend on the value model, as the compiler needs them: compression and
+  checksums as they are; regular expressions, code pages, JSON parsing and HTTP utilities with their rules
+  written down and tested first (revised 2026-11-25)
+- [ ] the lowering of statements, construct by construct as the compiler grows, each with its test classes from
+  `tools/gogen/testdata*`
+- [ ] `ANORMALIES.md`: each entry checked against abap2go. The 43 entries on elementary fields are checked (2026-11-28,
+  [open-steamgate-notes.md](open-steamgate-notes.md)). Left: the entries on tables, the database and the environment,
+  as those parts come
+- [ ] attribution kept current: `NOTICE` names every file taken or ported, with the pinned commit

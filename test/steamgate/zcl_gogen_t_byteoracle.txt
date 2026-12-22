@@ -1,0 +1,346 @@
+* The test methods of tools/gogen/testdata/zcl_gogen_t_byteoracle.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. Format: test/snippets.ts.
+
+*** p1_01
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = 'AABB'.
+    TRY.
+        REPLACE SECTION OFFSET 2 LENGTH 2 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = '0011AABB445566 rc0'.
+
+*** p1_02
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = 'AA'.
+    TRY.
+        REPLACE SECTION OFFSET 2 LENGTH 3 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = '0011AA5566 rc0'.
+
+*** p1_03
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = 'AABBCC'.
+    TRY.
+        REPLACE SECTION OFFSET 2 LENGTH 1 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = '0011AABBCC33445566 rc0'.
+
+*** p1_04
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = 'FF'.
+    TRY.
+        REPLACE SECTION OFFSET 0 LENGTH 2 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'FF2233445566 rc0'.
+
+*** p1_05
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = 'EE'.
+    TRY.
+        REPLACE SECTION OFFSET 5 LENGTH 2 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = '0011223344EE rc0'.
+
+*** p1_06
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = 'EE'.
+    TRY.
+        REPLACE SECTION OFFSET 7 LENGTH 0 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = '00112233445566EE rc0'.
+
+*** p1_07
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = 'EE'.
+    TRY.
+        REPLACE SECTION OFFSET 6 LENGTH 2 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ASSERT xs = '00112233445566'.
+
+*** p1_08
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = 'EE'.
+    TRY.
+        REPLACE SECTION OFFSET 8 LENGTH 0 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ASSERT xs = '00112233445566'.
+
+*** p1_09
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = ''.
+    TRY.
+        REPLACE SECTION OFFSET 2 LENGTH 2 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = '0011445566 rc0'.
+
+*** p1_10
+    DATA xs TYPE xstring.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233445566'.
+    w = 'AB'.
+    TRY.
+        REPLACE SECTION OFFSET 0 LENGTH 7 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'AB rc0'.
+
+*** p1_11
+    DATA xs TYPE x LENGTH 4.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233'.
+    w = 'AABB'.
+    TRY.
+        REPLACE SECTION OFFSET 1 LENGTH 1 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = '00AABB22 rc2'.
+
+*** p1_12
+    DATA xs TYPE x LENGTH 4.
+    DATA w TYPE xstring.
+    DATA actual TYPE string.
+    xs = '00112233'.
+    w = 'AA'.
+    TRY.
+        REPLACE SECTION OFFSET 1 LENGTH 2 OF xs WITH w IN BYTE MODE.
+        actual = |{ xs } rc{ sy-subrc }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = '00AA3300 rc0'.
+
+*** p2_01
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = '3C'.
+    TRY.
+        FIND p IN xs IN BYTE MODE MATCH OFFSET m.
+        actual = |rc{ sy-subrc } o{ m }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'rc4 o0'.
+
+*** p2_02
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = 'C3'.
+    TRY.
+        FIND p IN SECTION OFFSET 1 LENGTH 1 OF xs IN BYTE MODE MATCH OFFSET m.
+        actual = |rc{ sy-subrc } o{ m }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'rc4 o0'.
+
+*** p2_03
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = 'C3'.
+    TRY.
+        FIND p IN SECTION OFFSET 1 LENGTH 2 OF xs IN BYTE MODE MATCH OFFSET m MATCH LENGTH ml.
+        actual = |rc{ sy-subrc } o{ m } l{ ml }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'rc0 o2 l1'.
+
+*** p2_04
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = 'C3'.
+    TRY.
+        FIND FIRST OCCURRENCE OF p IN xs IN BYTE MODE MATCH OFFSET m.
+        actual = |rc{ sy-subrc } o{ m }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'rc0 o0'.
+
+*** p2_06
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = 'C3'.
+    TRY.
+        FIND p IN SECTION OFFSET 2 LENGTH 5 OF xs IN BYTE MODE MATCH OFFSET m.
+        actual = |rc{ sy-subrc } o{ m }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+
+*** p2_07
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = 'C3'.
+    TRY.
+        FIND p IN SECTION OFFSET 4 OF xs IN BYTE MODE MATCH OFFSET m.
+        actual = |rc{ sy-subrc } o{ m }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+
+*** p2_08
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = 'C3'.
+    TRY.
+        FIND p IN SECTION OFFSET 3 OF xs IN BYTE MODE MATCH OFFSET m.
+        actual = |rc{ sy-subrc } o{ m }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'rc4 o0'.
+
+*** p2_09
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = ''.
+    TRY.
+        FIND p IN xs IN BYTE MODE MATCH OFFSET m.
+        actual = |rc{ sy-subrc } o{ m }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'rc0 o0'.
+
+*** p2_10
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = 'A3C3'.
+    TRY.
+        FIND p IN SECTION OFFSET 0 LENGTH 2 OF xs IN BYTE MODE MATCH OFFSET m.
+        actual = |rc{ sy-subrc } o{ m }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'rc4 o0'.
+
+*** p2_11
+    DATA xs TYPE xstring.
+    DATA p TYPE xstring.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    DATA actual TYPE string.
+    xs = 'C3A3C3'.
+    p = 'A3C3'.
+    TRY.
+        FIND p IN SECTION OFFSET 0 LENGTH 3 OF xs IN BYTE MODE MATCH OFFSET m.
+        actual = |rc{ sy-subrc } o{ m }|.
+      CATCH cx_sy_range_out_of_bounds.
+        actual = 'CX_SY_RANGE_OUT_OF_BOUNDS'.
+    ENDTRY.
+    ASSERT actual = 'rc0 o1'.
+
+*** p2_fixed_needle
+    DATA xs TYPE xstring.
+    DATA p TYPE x LENGTH 2.
+    DATA m TYPE i.
+    DATA ml TYPE i.
+    xs = 'C3A3C3'.
+    p = 'A3C3'.
+    FIND p IN SECTION OFFSET 0 LENGTH 3 OF xs IN BYTE MODE MATCH OFFSET m MATCH LENGTH ml.
+    ASSERT sy-subrc = 0.
+    ASSERT m = 1.
+    ASSERT ml = 2.

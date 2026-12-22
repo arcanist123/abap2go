@@ -1,0 +1,62 @@
+* The ABAP snippets of test/builtin/translate.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** translate() 1
+DATA foo TYPE string.
+foo = translate( val = |foo| from = |o| to = |u| ).
+ASSERT foo = 'fuu'.
+
+*** translate() 2
+DATA foo TYPE string.
+foo = translate( val = |foo| from = |o| to = || ).
+ASSERT foo = 'f'.
+
+*** translate() 3
+DATA foo TYPE string.
+foo = translate( val = |foo| from = |fo| to = |ba| ).
+ASSERT foo = 'baa'.
+
+*** translate(), empty
+DATA foo TYPE string.
+foo = translate( val = |foo| from = || to = || ).
+ASSERT foo = 'foo'.
+
+*** translate(), should single step
+DATA foo TYPE string.
+foo = translate( val = |a| from = |ab| to = |bc| ).
+ASSERT foo = 'b'.
+
+*** translate(), should single step, 2
+DATA foo TYPE string.
+foo = translate( val = |aa| from = |ab| to = |bc| ).
+ASSERT foo = 'bb'.
+
+*** translate(), field symbol to character
+DATA foo TYPE string.
+DATA lv_to TYPE c LENGTH 4.
+FIELD-SYMBOLS <lv_to> TYPE c.
+lv_to = |u|.
+ASSIGN lv_to TO <lv_to>.
+foo = translate( val = |foo| from = |o| to = <lv_to> ).
+ASSERT foo = 'fuu'.
+
+*** translate(), FROM is characters, not a regex class
+DATA foo TYPE string.
+foo = translate( val = 'a]b[c' from = ']' to = 'x' ).
+ASSERT foo = 'axb[c'.
+foo = translate( val = 'a]b[c' from = '[' to = 'x' ).
+ASSERT foo = 'a]bxc'.
+foo = translate( val = 'a-b' from = '-' to = 'x' ).
+ASSERT foo = 'axb'.
+foo = translate( val = 'a\b' from = '\' to = 'x' ).
+ASSERT foo = 'axb'.
+foo = translate( val = 'a^b' from = '^' to = 'x' ).
+ASSERT foo = 'axb'.
+foo = translate( val = 'a]b[c-d\e^' from = '][-\^' to = '12345' ).
+ASSERT foo = 'a1b2c3d4e5'.
+foo = translate( val = 'a-z' from = 'a-z' to = '' ).
+ASSERT foo = ''.
+foo = translate( val = 'x[]"y' from = '[]"' to = '' ).
+ASSERT foo = 'xy'.

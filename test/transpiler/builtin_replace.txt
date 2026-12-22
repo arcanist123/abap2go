@@ -1,0 +1,211 @@
+* The ABAP snippets of test/builtin/replace.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** replace 01
+DATA zout TYPE string.
+DATA result TYPE string.
+result = replace( val = 'hello' sub = 'l' with = 'o' ).
+zout = |{ zout }{ result }|.
+ASSERT zout = `heolo`.
+
+*** replace 02
+DATA zout TYPE string.
+DATA result TYPE string.
+result = replace( val = 'hello' sub = 'l' with = 'o' occ = 0).
+zout = |{ zout }{ result }|.
+ASSERT zout = `heooo`.
+
+*** replace 04
+DATA zout TYPE string.
+DATA rv_escaped TYPE string VALUE 'foo\bar'.
+    rv_escaped = replace( val = rv_escaped sub = '\' with = '\\' occ = 0 ).
+    zout = |{ zout }{ rv_escaped }|.
+ASSERT zout = `foo\\bar`.
+
+*** replace with offset, 1
+DATA zout TYPE string.
+DATA str TYPE string.
+    str = 'abcdefg'.
+    str = replace(
+      val = str
+      off = 2
+      len = 1
+      with = `` ).
+    zout = |{ zout }{ str }|.
+ASSERT zout = `abdefg`.
+
+*** replace with offset, 2
+DATA zout TYPE string.
+DATA str TYPE string.
+    str = 'abcdefg'.
+    str = replace(
+      val = str
+      off = 2
+      len = 1
+      with = `qqqq` ).
+    zout = |{ zout }{ str }|.
+ASSERT zout = `abqqqqdefg`.
+
+*** newlines
+DATA zout TYPE string.
+DATA foo TYPE string.
+DATA newl TYPE c LENGTH 2.
+newl = |\n|.
+foo = 'abc\ndef\nbar'.
+zout = |{ zout }\n{ strlen( foo ) }|.
+foo = replace(
+  val = foo
+  sub = '\n'
+  with = newl
+  occ = 0 ).
+zout = |{ zout }\n{ strlen( foo ) }|.
+ASSERT zout = |\n13\n11|.
+
+*** replace quotes
+DATA rv_escaped TYPE string.
+rv_escaped = '"'.
+rv_escaped = replace(
+  val = rv_escaped
+  sub = '"'
+  with = '\"'
+  occ = 0 ).
+ASSERT rv_escaped = '\"'.
+
+*** replace newline
+DATA rv_escaped TYPE string.
+rv_escaped = |\n|.
+rv_escaped = replace(
+  val = rv_escaped
+  sub = |\n|
+  with = '\n'
+  occ = 0 ).
+ASSERT rv_escaped = '\n'.
+
+*** replace slash
+DATA rv_escaped TYPE string.
+rv_escaped = '\'.
+rv_escaped = replace(
+  val = rv_escaped
+  sub = '\'
+  with = '\\'
+  occ = 0 ).
+ASSERT rv_escaped = '\\'.
+
+*** replace CR
+DATA rv_escaped TYPE string.
+rv_escaped = |\r|.
+rv_escaped = replace(
+  val = rv_escaped
+  sub = |\r|
+  with = '\r'
+  occ = 0 ).
+ASSERT rv_escaped = '\r'.
+
+*** replace slash in CR
+DATA rv_escaped TYPE string.
+rv_escaped = |\r|.
+rv_escaped = replace(
+  val = rv_escaped
+  sub = |\\|
+  with = '\'
+  occ = 0 ).
+ASSERT rv_escaped = |\r|.
+
+*** sub = star
+DATA val TYPE string.
+DATA result TYPE string.
+val = 'h*e*l*l*o'.
+result = replace( val = val    sub = '*' with = '_' occ = 0 ).
+ASSERT result = 'h_e_l_l_o'.
+
+*** replace newline with space
+DATA out TYPE string.
+out = replace(
+  val = |foo\nbar|
+  sub = |\n|
+  with = ` ` ).
+ASSERT out = |foo bar|.
+
+*** replace newline with space char
+DATA out TYPE string.
+out = replace(
+  val = |foo\nbar|
+  sub = |\n|
+  with = ' ' ).
+ASSERT out = |foobar|.
+
+*** char overflow
+DATA lv_string TYPE string.
+DATA lv_char TYPE c LENGTH 5.
+lv_char = 'aaaaa'.
+lv_char = replace( val  = lv_char
+                   sub  = |a|
+                   with = |bb|
+                   occ  = 0 ).
+ASSERT lv_char = 'bbbbb'.
+
+*** char overflow, into str
+DATA lv_string TYPE string.
+DATA lv_char TYPE c LENGTH 5.
+lv_char = 'aaaaa'.
+lv_string = replace( val  = lv_char
+                     sub  = |a|
+                     with = |bb|
+                     occ  = 0 ).
+ASSERT lv_string = 'bbbbbbbbbb'.
+
+*** char overflow, sub as char
+DATA lv_string TYPE string.
+DATA lv_char TYPE c LENGTH 5.
+DATA lv_sub TYPE c LENGTH 2.
+lv_char = 'aaaaa'.
+lv_sub = |a|.
+lv_string = replace( val  = lv_char
+                     sub  = lv_sub
+                     with = |bb|
+                     occ  = 0 ).
+ASSERT lv_string = 'bbbbbbbbbb'.
+
+*** replace, string vs char
+DATA lv_string TYPE string.
+DATA lv_char TYPE c LENGTH 20.
+lv_char = 'lars'.
+lv_string = |'{ replace( val  = lv_char
+                         sub  = |a|
+                         with = |bb|
+                         occ  = 0 ) }'|.
+ASSERT lv_string = |'lbbrs'|.
+
+*** replace, field symbols to character
+DATA lv_string TYPE string.
+DATA lv_char TYPE c LENGTH 20.
+DATA lv_sub TYPE c LENGTH 2.
+DATA lv_with TYPE c LENGTH 3.
+FIELD-SYMBOLS <lv_char> TYPE c.
+FIELD-SYMBOLS <lv_sub> TYPE c.
+FIELD-SYMBOLS <lv_with> TYPE c.
+lv_char = 'lars'.
+lv_sub = |a|.
+lv_with = |bb|.
+ASSIGN lv_char TO <lv_char>.
+ASSIGN lv_sub TO <lv_sub>.
+ASSIGN lv_with TO <lv_with>.
+lv_string = |'{ replace( val  = <lv_char>
+                         sub  = <lv_sub>
+                         with = <lv_with>
+                         occ  = 0 ) }'|.
+ASSERT lv_string = |'lbbrs'|.
+
+*** replace, slash dash
+DATA res TYPE string.
+DATA input TYPE string.
+input = 'foo-bar-moo'.
+res = replace( val = input sub = '-' with = '/' ).
+ASSERT res = 'foo/bar-moo'.
+
+*** off and len from nmin, two digits
+DATA res TYPE string.
+res = replace( val = 'abcdefghijklmnop' off = nmin( val1 = 12 val2 = 30 ) len = nmin( val1 = 2 val2 = 30 ) with = 'XX' ).
+ASSERT res = 'abcdefghijklXXop'.

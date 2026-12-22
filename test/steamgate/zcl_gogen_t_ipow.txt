@@ -1,0 +1,108 @@
+* The test methods of tools/gogen/testdata/zcl_gogen_t_ipow.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. Format: test/snippets.ts.
+
+*** character_base
+DATA lv_c TYPE c LENGTH 1 VALUE '3'.
+DATA v TYPE i.
+v = 1 + ipow( base = lv_c exp = 2 ).
+ASSERT v = 10.
+
+*** numc_base
+DATA lv_n TYPE n LENGTH 1 VALUE '3'.
+DATA v TYPE i.
+v = 1 + ipow( base = lv_n exp = 2 ).
+ASSERT v = 10.
+
+*** negative
+DATA actual TYPE i.
+DATA wide TYPE int8.
+DATA packed TYPE p LENGTH 16 DECIMALS 0.
+DATA fraction TYPE f.
+actual = ipow( base = -2 exp = -1 ).
+ASSERT actual = -1.
+wide = ipow( base = 2 exp = -1 ).
+ASSERT wide = 1.
+packed = ipow( base = 2 exp = -1 ).
+ASSERT packed = 1.
+fraction = ipow( base = 2 exp = -1 ).
+ASSERT fraction = '0.5'.
+actual = ipow( base = 0 exp = 0 ).
+ASSERT actual = 1.
+TRY.
+ actual = ipow( base = 0 exp = -1 ).
+ ASSERT 1 = 2.
+CATCH cx_sy_arithmetic_overflow.
+ENDTRY.
+TRY.
+ packed = ipow( base = 10 exp = 31 ).
+ ASSERT 1 = 2.
+CATCH cx_sy_arithmetic_overflow.
+ENDTRY.
+
+*** powers
+DATA e TYPE i.
+DATA expected TYPE i VALUE 1.
+DATA actual TYPE i.
+DO 31 TIMES.
+ e = sy-index - 1.
+ actual = ipow( base = 2 exp = e ).
+ ASSERT actual = expected.
+ IF e < 30.
+  expected = expected * 2.
+ ENDIF.
+ENDDO.
+
+*** overflow
+DATA actual TYPE i.
+TRY.
+ actual = ipow( base = 2 exp = 31 ).
+ ASSERT 1 = 2.
+CATCH cx_sy_arithmetic_overflow.
+ENDTRY.
+
+*** int8
+DATA base TYPE int8 VALUE 2.
+DATA actual TYPE int8.
+actual = ipow( base = base exp = 62 ).
+ASSERT actual = CONV int8( 4611686018427387904 ).
+TRY.
+ actual = ipow( base = base exp = 63 ).
+ ASSERT 1 = 2.
+CATCH cx_sy_arithmetic_overflow.
+ENDTRY.
+base = -2.
+actual = ipow( base = base exp = 63 ).
+ASSERT actual = CONV int8( -9223372036854775808 ).
+
+*** packed
+DATA base TYPE p LENGTH 8 DECIMALS 2 VALUE '1.5'.
+DATA actual TYPE p LENGTH 8 DECIMALS 2.
+DATA rounded TYPE i.
+actual = ipow( base = base exp = 3 ).
+ASSERT actual = '3.38'.
+rounded = ipow( base = base exp = 3 ).
+ASSERT rounded = 3.
+
+*** logical
+DATA actual TYPE xstring.
+actual = boolx( bool = 1 = 1 bit = 9 ).
+ASSERT actual = CONV xstring( '0080' ).
+ASSERT xstrlen( actual ) = 2.
+actual = boolx( bool = 1 = 1 bit = -9 ).
+ASSERT actual = CONV xstring( 'FF80' ).
+actual = boolx( bool = 1 = 2 bit = 9 ).
+ASSERT actual IS INITIAL.
+
+*** numeric
+DATA p TYPE p LENGTH 8 DECIMALS 2 VALUE '-1.75'.
+ASSERT nmin( val1 = 4 val2 = -2 ) = -2.
+ASSERT nmax( val1 = 4 val2 = -2 ) = 4.
+ASSERT sign( p ) = -1.
+ASSERT frac( p ) = '-0.75'.
+ASSERT trunc( p ) = -1.
+ASSERT ceil( p ) = -1.
+ASSERT floor( p ) = -2.
+ASSERT boolc( 1 = 1 ) = 'X'.
+ASSERT boolc( 1 = 2 ) = ` `.

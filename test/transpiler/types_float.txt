@@ -1,0 +1,71 @@
+* The ABAP snippets of test/types/float.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** convert float to string
+DATA zout TYPE string.
+DATA float TYPE f.
+DATA str TYPE string.
+float = 2.
+str = float.
+zout = |{ zout }{ str }|.
+ASSERT zout = `2.0000000000000000E+00`.
+
+*** negative float to hex
+DATA zout TYPE string.
+DATA lv_f TYPE f.
+DATA lv_hex TYPE x LENGTH 4.
+lv_f = -1000.
+lv_hex = lv_f.
+zout = |{ zout }{ lv_hex }|.
+ASSERT zout = `FFFFFC18`.
+
+*** Float, compare integer
+DATA zout TYPE string.
+DATA lv_int TYPE i.
+lv_int = 2147483647.
+DATA lv_f TYPE f.
+lv_f = 4.
+IF lv_f > lv_int.
+  zout = |{ zout }true|.
+ELSE.
+  zout = |{ zout }false|.
+ENDIF.
+ASSERT zout = `false`.
+
+*** Float, compare 100 and 1000
+DATA lv_f1 TYPE f.
+DATA lv_f2 TYPE f.
+lv_f1 = 100.
+lv_f2 = 1000.
+ASSERT lv_f1 < lv_f2.
+
+*** Float, add integer to float
+DATA lv_f TYPE f.
+DATA lv_int TYPE i.
+DATA lv_a TYPE f.
+lv_f = -2147483648.
+lv_int = 2147483647.
+lv_a = lv_f + lv_int + 1.
+ASSERT lv_a = 0.
+
+*** Float, compare with string
+DATA float TYPE f VALUE 5.
+ASSERT float = '5.0'.
+
+*** Float, initial
+DATA float TYPE f.
+ASSERT float IS INITIAL.
+
+*** Float, a point is still a point
+DATA float TYPE f.
+float = CONV f( '0.25' ).
+ASSERT float = '0.25'.
+
+*** Float to String
+DATA float TYPE f.
+DATA str TYPE string.
+float = '100'.
+str = float.
+ASSERT str = '1.0000000000000000E+02'.

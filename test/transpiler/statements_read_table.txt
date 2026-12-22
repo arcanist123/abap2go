@@ -1,0 +1,768 @@
+* The ABAP snippets of test/statements/read_table.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** read index 1 of structured table
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_bar,
+        field TYPE i,
+      END OF ty_bar.
+TYPES ty_tab TYPE STANDARD TABLE OF ty_bar WITH DEFAULT KEY.
+DATA bar TYPE ty_bar.
+DATA tab TYPE ty_tab.
+READ TABLE tab INDEX 1 INTO bar.
+zout = |{ zout }{ sy-subrc }|.
+ASSERT zout = `4`.
+
+*** READ TABLE TRANSPORTING NO FIELDS
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+READ TABLE tab INDEX 1 TRANSPORTING NO FIELDS.
+zout = |{ zout }{ sy-subrc }|.
+ASSERT zout = `4`.
+
+*** READ TABLE WITH KEY
+TYPES: BEGIN OF ty_structure,
+        field TYPE i,
+      END OF ty_structure.
+DATA tab TYPE STANDARD TABLE OF ty_structure WITH DEFAULT KEY.
+DATA line LIKE LINE OF tab.
+line-field = 2.
+APPEND line TO tab.
+line-field = 5.
+APPEND line TO tab.
+ASSERT lines( tab ) = 2.
+CLEAR line.
+READ TABLE tab INTO line WITH KEY field = 2.
+ASSERT sy-subrc = 0.
+ASSERT line-field = 2.
+READ TABLE tab INTO line WITH KEY field = 123.
+ASSERT sy-subrc = 4.
+
+*** READ TABLE percent component, empty table
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         %field TYPE i,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+READ TABLE tab WITH KEY %field = 2 TRANSPORTING NO FIELDS.
+zout = |{ zout }{ sy-subrc }|.
+ASSERT zout = `4`.
+
+*** READ TABLE percent component, nested structure
+TYPES: BEGIN OF ty,
+         BEGIN OF %group,
+           %field TYPE i,
+         END OF %group,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row TYPE ty.
+row-%group-%field = 2.
+APPEND row TO tab.
+READ TABLE tab WITH KEY %group-%field = 2 TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 0.
+READ TABLE tab WITH KEY %group-%field = 3 TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 4.
+
+*** READ TABLE table_line
+DATA tab TYPE STANDARD TABLE OF i.
+APPEND 2 TO tab.
+READ TABLE tab WITH KEY table_line = 2 TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 0.
+READ TABLE tab WITH KEY table_line = 123 TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 4.
+
+*** READ TABLE INDEX not found
+DATA lt_segments TYPE STANDARD TABLE OF string.
+DATA lv_segment TYPE string.
+lv_segment = 'abc'.
+READ TABLE lt_segments INTO lv_segment INDEX 2.
+ASSERT sy-subrc = 4.
+ASSERT lv_segment = 'abc'.
+
+*** READ TABLE, with table key, found
+TYPES: BEGIN OF ty_css_var,
+         name  TYPE string,
+         value TYPE string,
+       END OF ty_css_var.
+TYPES ty_css_vars TYPE SORTED TABLE OF ty_css_var WITH UNIQUE KEY name.
+DATA lt_tab TYPE ty_css_vars.
+DATA row LIKE LINE OF lt_tab.
+row-name = 'foo'.
+row-value = 'bar'.
+INSERT row INTO TABLE lt_tab.
+READ TABLE lt_tab FROM row TRANSPORTING NO FIELDS.
+ASSERT sy-tabix = 1.
+ASSERT sy-subrc = 0.
+
+*** READ TABLE, with table key, not found
+TYPES: BEGIN OF ty_css_var,
+         name  TYPE string,
+         value TYPE string,
+       END OF ty_css_var.
+TYPES ty_css_vars TYPE SORTED TABLE OF ty_css_var WITH UNIQUE KEY name.
+DATA lt_tab TYPE ty_css_vars.
+DATA row LIKE LINE OF lt_tab.
+row-name = 'foo'.
+row-value = 'bar'.
+INSERT row INTO TABLE lt_tab.
+row-name = 'sdfsd'.
+READ TABLE lt_tab FROM row TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 8.
+
+*** nested structure
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         BEGIN OF sub,
+           foo TYPE i,
+         END OF sub,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+APPEND INITIAL LINE TO tab.
+READ TABLE tab WITH KEY sub-foo = 2 TRANSPORTING NO FIELDS.
+zout = |{ zout }{ sy-subrc }|.
+ASSERT zout = `4`.
+
+*** READ TABLE table_line, structured
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         name TYPE string,
+         int  TYPE i,
+       END OF ty.
+DATA nodes TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA l_node LIKE LINE OF nodes.
+l_node-name = 'ASDF'.
+l_node-int = 2.
+READ TABLE nodes WITH KEY table_line = l_node TRANSPORTING NO FIELDS.
+zout = |{ zout }\n{ sy-subrc }|.
+INSERT l_node INTO TABLE nodes.
+READ TABLE nodes WITH KEY table_line = l_node TRANSPORTING NO FIELDS.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n4\n0|.
+
+*** FROM INTO
+DATA zout TYPE string.
+TYPES: BEGIN OF t_name_value,
+         name  TYPE string,
+         value TYPE string,
+       END OF t_name_value.
+DATA params TYPE SORTED TABLE OF t_name_value WITH UNIQUE KEY name.
+DATA row LIKE LINE OF params.
+DATA res LIKE LINE OF params.
+DATA lr_res TYPE REF TO t_name_value.
+row-name = 'foo'.
+row-value = 'hello'.
+APPEND row TO params.
+CLEAR row-value.
+READ TABLE params FROM row INTO res.
+zout = |{ zout }{ res-value }|.
+ASSERT zout = `hello`.
+
+*** FROM field symbol INTO
+DATA zout TYPE string.
+TYPES: BEGIN OF t_name_value,
+         name  TYPE string,
+         value TYPE string,
+       END OF t_name_value.
+DATA params TYPE SORTED TABLE OF t_name_value WITH UNIQUE KEY name.
+DATA row LIKE LINE OF params.
+FIELD-SYMBOLS <row> LIKE row.
+DATA res LIKE LINE OF params.
+DATA lr_res TYPE REF TO t_name_value.
+row-name = 'foo'.
+row-value = 'hello'.
+APPEND row TO params.
+CLEAR row-value.
+ASSIGN row TO <row>.
+READ TABLE params FROM <row> INTO res.
+zout = |{ zout }{ res-value }|.
+ASSERT zout = `hello`.
+
+*** field symbol FROM field symbol INTO
+DATA zout TYPE string.
+TYPES: BEGIN OF t_name_value,
+         name  TYPE string,
+         value TYPE string,
+       END OF t_name_value.
+DATA params TYPE SORTED TABLE OF t_name_value WITH UNIQUE KEY name.
+FIELD-SYMBOLS <fs> LIKE params.
+DATA row LIKE LINE OF params.
+FIELD-SYMBOLS <row> LIKE row.
+DATA res LIKE LINE OF params.
+DATA lr_res TYPE REF TO t_name_value.
+row-name = 'foo'.
+row-value = 'hello'.
+APPEND row TO params.
+CLEAR row-value.
+ASSIGN row TO <row>.
+ASSIGN params TO <fs>.
+READ TABLE <fs> FROM <row> INTO res.
+zout = |{ zout }{ res-value }|.
+ASSERT zout = `hello`.
+
+*** clike structure into string
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         name TYPE c LENGTH 10,
+       END OF ty.
+DATA keys TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row LIKE LINE OF keys.
+DATA key_name TYPE string.
+row-name = 'hello'.
+APPEND row TO keys.
+READ TABLE keys INDEX 1 INTO key_name.
+zout = |{ zout }{ key_name }|.
+ASSERT zout = `hello`.
+
+*** simple binary search, last found
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DO 5 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+READ TABLE tab WITH KEY table_line = 5 TRANSPORTING NO FIELDS BINARY SEARCH.
+ASSERT sy-subrc = 0.
+ASSERT sy-tabix = 5.
+
+*** simple binary search, middle found
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DO 5 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+READ TABLE tab WITH KEY table_line = 2 TRANSPORTING NO FIELDS BINARY SEARCH.
+ASSERT sy-subrc = 0.
+ASSERT sy-tabix = 2.
+
+*** simple binary search, not found
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DO 5 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+READ TABLE tab WITH KEY table_line = 456 TRANSPORTING NO FIELDS BINARY SEARCH.
+ASSERT sy-subrc = 8.
+
+*** binary search, find first occurrence
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         field1 TYPE i,
+         field2 TYPE i,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+DO 5 TIMES.
+  row-field1 = 5.
+  row-field2 = sy-index.
+  APPEND row TO tab.
+ENDDO.
+READ TABLE tab WITH KEY field1 = 5 TRANSPORTING NO FIELDS BINARY SEARCH.
+ASSERT sy-subrc = 0.
+zout = |{ zout }\n{ sy-tabix }|.
+ASSERT zout = |\n1|.
+
+*** COMPONENTS subrc 8
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_file,
+         path     TYPE string,
+         filename TYPE string,
+       END OF ty_file.
+TYPES ty_files_tt TYPE STANDARD TABLE OF ty_file WITH DEFAULT KEY
+      WITH UNIQUE SORTED KEY file_path COMPONENTS path filename.
+DATA ct_remote TYPE ty_files_tt.
+FIELD-SYMBOLS <ls_remote> LIKE LINE OF ct_remote.
+READ TABLE ct_remote ASSIGNING <ls_remote>
+  WITH KEY file_path COMPONENTS path = 'sdf'.
+zout = |{ zout }{ sy-subrc }|.
+ASSERT zout = `8`.
+
+*** Fieldsymbol index
+DATA mt_symbol TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+FIELD-SYMBOLS <lv_symbol> LIKE LINE OF mt_symbol.
+FIELD-SYMBOLS <lv_offset> LIKE LINE OF mt_symbol.
+APPEND 1 TO mt_symbol.
+APPEND 1 TO mt_symbol.
+READ TABLE mt_symbol INDEX 1 ASSIGNING <lv_offset>.
+ASSERT sy-subrc = 0.
+READ TABLE mt_symbol INDEX <lv_offset> + 1 ASSIGNING <lv_symbol>.
+ASSERT sy-subrc = 0.
+
+*** floated index
+DATA mt_symbol TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA lv_f TYPE f.
+FIELD-SYMBOLS <lv_offset> LIKE LINE OF mt_symbol.
+lv_f = 1.
+APPEND 1 TO mt_symbol.
+READ TABLE mt_symbol INDEX lv_f ASSIGNING <lv_offset>.
+ASSERT sy-subrc = 0.
+
+*** READ TABLE HASHED WITH TABLE KEY, non sorted sequence
+TYPES: BEGIN OF ty,
+         field1 TYPE c LENGTH 2,
+       END OF ty.
+DATA src TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1.
+DATA row TYPE ty.
+row-field1 = 'BB'.
+INSERT row INTO TABLE src.
+row-field1 = 'AA'.
+INSERT row INTO TABLE src.
+READ TABLE src WITH TABLE KEY field1 = 'AA' INTO row.
+ASSERT sy-subrc = 0.
+READ TABLE src WITH TABLE KEY field1 = 'BB' INTO row.
+ASSERT sy-subrc = 0.
+
+*** READ TABLE HASHED WITH TABLE KEY table_line
+DATA src TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA row TYPE string.
+row = 'BB'.
+INSERT row INTO TABLE src.
+row = 'AA'.
+INSERT row INTO TABLE src.
+READ TABLE src WITH TABLE KEY table_line = 'AA' INTO row.
+ASSERT sy-subrc = 0.
+READ TABLE src WITH TABLE KEY table_line = 'BB' INTO row.
+ASSERT sy-subrc = 0.
+
+*** READ TABLE HASHED WITH free key
+TYPES: BEGIN OF ty,
+         field1 TYPE c LENGTH 2,
+         field2 TYPE i,
+       END OF ty.
+DATA src TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1.
+DATA row TYPE ty.
+row-field1 = 'BB'.
+INSERT row INTO TABLE src.
+READ TABLE src WITH KEY field2 = 0 INTO row.
+ASSERT sy-subrc = 0.
+
+*** READ TABLE HASHED WITH free key overlapping primary key
+TYPES: BEGIN OF ty,
+         field1 TYPE string,
+         field2 TYPE i,
+       END OF ty.
+DATA tab TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1 field2.
+DATA row LIKE LINE OF tab.
+FIELD-SYMBOLS <fs> LIKE LINE OF tab.
+DO 2 TIMES.
+  row-field1 = |foo{ sy-index }|.
+  row-field2 = sy-index.
+  INSERT row INTO TABLE tab.
+ENDDO.
+READ TABLE tab WITH KEY
+  field1 = |foo1|
+  field2 = 1
+  ASSIGNING <fs>.
+ASSERT sy-subrc = 0.
+
+*** READ TABLE, char into string
+TYPES ty TYPE c LENGTH 10.
+DATA lt_names TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row LIKE LINE OF lt_names.
+DATA key_name TYPE string.
+row = |foo |.
+INSERT row INTO TABLE lt_names.
+read table lt_names index 1 into key_name.
+ASSERT key_name = |foo|.
+
+*** READ TABLE, structured into string
+TYPES: BEGIN OF ty,
+         foo TYPE c LENGTH 10,
+       END OF ty.
+DATA lt_names TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row LIKE LINE OF lt_names.
+DATA key_name TYPE string.
+row-foo = |foo |.
+INSERT row INTO TABLE lt_names.
+READ TABLE lt_names INDEX 1 INTO key_name.
+ASSERT key_name = |foo|.
+
+*** READ TABLE, hashed, first name
+TYPES: BEGIN OF ty_row,
+         name TYPE c LENGTH 30,
+         kind TYPE c LENGTH 1,
+       END OF ty_row.
+TYPES ty_tab TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY name.
+DATA tab TYPE ty_tab.
+DATA row LIKE LINE OF tab.
+row-name = 'FIRST_NAME'.
+INSERT row INTO TABLE tab.
+CLEAR row.
+READ TABLE tab WITH KEY name = 'FIRST_NAME' INTO row.
+ASSERT sy-subrc = 0.
+
+*** READ TABLE hashed, FROM
+TYPES: BEGIN OF ty,
+         field1 TYPE i,
+         field2 TYPE i,
+       END OF ty.
+DATA tab TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1.
+DATA row LIKE LINE OF tab.
+row-field1 = 1.
+row-field2 = 2.
+INSERT row INTO TABLE tab.
+ASSERT sy-subrc = 0.
+READ TABLE tab FROM row TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 0.
+CLEAR row-field2.
+READ TABLE tab FROM row TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 0.
+
+*** READ TABLE, secondary sorted key
+TYPES: BEGIN OF ty_data,
+         name      TYPE string,
+         full_name TYPE string,
+       END OF ty_data.
+TYPES ty_data_tt TYPE STANDARD TABLE OF ty_data WITH DEFAULT KEY
+  WITH UNIQUE SORTED KEY key_full_name COMPONENTS full_name.
+DATA lt_data TYPE ty_data_tt.
+DATA ls_data LIKE LINE OF lt_data.
+DO 9 TIMES.
+  ls_data-name = |a{ sy-index }|.
+  ls_data-full_name = |b{ sy-index }|.
+  INSERT ls_data INTO TABLE lt_data.
+ENDDO.
+DO 9 TIMES.
+  READ TABLE lt_data INTO ls_data WITH KEY key_full_name
+    COMPONENTS full_name = |b{ sy-index }|.
+  ASSERT sy-subrc = 0.
+ENDDO.
+
+*** READ TABLE, secondary sorted key, structured
+TYPES: BEGIN OF ty_item,
+         obj_type TYPE string,
+         obj_name TYPE string,
+       END OF ty_item.
+TYPES: BEGIN OF ty_edge,
+         from TYPE ty_item,
+         to   TYPE ty_item,
+       END OF ty_edge.
+DATA mt_edges TYPE STANDARD TABLE OF ty_edge WITH DEFAULT KEY
+                   WITH NON-UNIQUE SORTED KEY sec_key
+                   COMPONENTS to.
+DATA ls_row LIKE LINE OF mt_edges.
+ls_row-to-obj_type = 'a1'.
+ls_row-to-obj_name = 'a1'.
+INSERT ls_row INTO TABLE mt_edges.
+LOOP AT mt_edges INTO ls_row.
+  READ TABLE mt_edges WITH KEY sec_key COMPONENTS
+    to-obj_type = ls_row-to-obj_type
+    to-obj_name = ls_row-to-obj_name
+    TRANSPORTING NO FIELDS.
+  ASSERT sy-subrc = 0.
+ENDLOOP.
+READ TABLE mt_edges WITH KEY sec_key COMPONENTS
+  to-obj_type = 'hello'
+  to-obj_name = 'world'
+  TRANSPORTING NO FIELDS.
+ASSERT sy-subrc <> 0.
+
+*** READ TABLE, secondary sorted key, wrong sort
+TYPES: BEGIN OF ty_edge,
+         value TYPE string,
+       END OF ty_edge.
+DATA mt_edges TYPE STANDARD TABLE OF ty_edge WITH DEFAULT KEY
+                   WITH UNIQUE SORTED KEY sec_key
+                   COMPONENTS value.
+DATA ls_row LIKE LINE OF mt_edges.
+ls_row-value = 'zzz'.
+INSERT ls_row INTO TABLE mt_edges.
+ls_row-value = 'aaa'.
+INSERT ls_row INTO TABLE mt_edges.
+READ TABLE mt_edges WITH KEY sec_key COMPONENTS
+  value = 'zzz'
+  TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 0.
+READ TABLE mt_edges WITH KEY sec_key COMPONENTS
+  value = 'aaa'
+  TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 0.
+
+*** READ TABLE, secondary sorted key, wrong sort2
+TYPES: BEGIN OF ty_edge,
+         value TYPE string,
+       END OF ty_edge.
+DATA mt_edges TYPE STANDARD TABLE OF ty_edge WITH DEFAULT KEY
+                   WITH UNIQUE SORTED KEY sec_key
+                   COMPONENTS value.
+DATA ls_row LIKE LINE OF mt_edges.
+ls_row-value = 'zzz'.
+INSERT ls_row INTO TABLE mt_edges.
+ls_row-value = 'bbb'.
+INSERT ls_row INTO TABLE mt_edges.
+ls_row-value = 'aaa'.
+INSERT ls_row INTO TABLE mt_edges.
+READ TABLE mt_edges WITH KEY sec_key COMPONENTS
+  value = 'zzz'
+  TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 0.
+READ TABLE mt_edges WITH KEY sec_key COMPONENTS
+  value = 'aaa'
+  TRANSPORTING NO FIELDS.
+ASSERT sy-subrc = 0.
+
+*** READ sorted table WITH KEY, a miss past the last row is sy-subrc 8 and sy-tabix lines + 1
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_kv,
+         k TYPE string,
+         v TYPE i,
+       END OF ty_kv.
+DATA lt_s TYPE SORTED TABLE OF ty_kv WITH UNIQUE KEY k.
+DATA ls_kv TYPE ty_kv.
+ls_kv-k = `m`. ls_kv-v = 3. INSERT ls_kv INTO TABLE lt_s.
+ls_kv-k = `B`. ls_kv-v = 1. INSERT ls_kv INTO TABLE lt_s.
+ls_kv-k = `x`. ls_kv-v = 4. INSERT ls_kv INTO TABLE lt_s.
+ls_kv-k = `c`. ls_kv-v = 2. INSERT ls_kv INTO TABLE lt_s.
+READ TABLE lt_s INTO ls_kv WITH KEY k = `d`.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+READ TABLE lt_s INTO ls_kv WITH KEY k = `A`.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+READ TABLE lt_s INTO ls_kv WITH KEY k = `z`.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+READ TABLE lt_s INTO ls_kv WITH TABLE KEY k = `z`.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+READ TABLE lt_s TRANSPORTING NO FIELDS WITH KEY k = `y`.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+ASSERT zout = |\n4/3\n4/1\n8/5\n8/5\n8/5|.
+
+*** READ sorted table, two component key, a miss is sy-tabix of the row it would go before
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_ab,
+         a TYPE c LENGTH 1,
+         b TYPE c LENGTH 1,
+         v TYPE i,
+       END OF ty_ab.
+DATA lt_2 TYPE SORTED TABLE OF ty_ab WITH UNIQUE KEY a b.
+DATA ls_ab TYPE ty_ab.
+ls_ab-a = '1'. ls_ab-b = '3'. ls_ab-v = 2. INSERT ls_ab INTO TABLE lt_2.
+ls_ab-a = '1'. ls_ab-b = '1'. ls_ab-v = 1. INSERT ls_ab INTO TABLE lt_2.
+ls_ab-a = '3'. ls_ab-b = '1'. ls_ab-v = 4. INSERT ls_ab INTO TABLE lt_2.
+ls_ab-a = '2'. ls_ab-b = '2'. ls_ab-v = 3. INSERT ls_ab INTO TABLE lt_2.
+READ TABLE lt_2 INTO ls_ab WITH KEY a = '2'.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }/{ ls_ab-v }|.
+READ TABLE lt_2 INTO ls_ab WITH KEY a = '1' b = '2'.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+READ TABLE lt_2 INTO ls_ab WITH KEY a = '4'.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+READ TABLE lt_2 INTO ls_ab WITH TABLE KEY a = '2' b = '3'.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+READ TABLE lt_2 INTO ls_ab WITH KEY b = '9'.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+ASSERT zout = |\n0/3/3\n4/2\n8/5\n4/4\n4/0|.
+
+*** READ sorted table WITH KEY table_line, a miss leaves the work area
+DATA zout TYPE string.
+DATA lt_l TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lv_l TYPE string.
+INSERT `q` INTO TABLE lt_l.
+INSERT `f` INTO TABLE lt_l.
+READ TABLE lt_l INTO lv_l INDEX 1.
+READ TABLE lt_l INTO lv_l WITH KEY table_line = `g`.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }/{ lv_l }|.
+READ TABLE lt_l INTO lv_l WITH TABLE KEY table_line = `r`.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+ASSERT zout = |\n4/2/f\n8/3|.
+
+*** READ WITH KEY of a sorted secondary key, a miss is sy-subrc 4 or 8 and sy-tabix where the key would go
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         u TYPE string,
+         n TYPE i,
+       END OF ty_row.
+TYPES ty_tab TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY
+  WITH UNIQUE SORTED KEY k_u COMPONENTS u.
+DATA lt TYPE ty_tab.
+DATA ls TYPE ty_row.
+ls-u = 'u5'. ls-n = 1. APPEND ls TO lt.
+ls-u = 'u4'. ls-n = 2. APPEND ls TO lt.
+ls-u = 'u3'. ls-n = 3. APPEND ls TO lt.
+ls-u = 'u2'. ls-n = 4. APPEND ls TO lt.
+ls-u = 'u1'. ls-n = 5. APPEND ls TO lt.
+ls-u = 'u0'. ls-n = 0. APPEND ls TO lt.
+READ TABLE lt INTO ls WITH KEY k_u COMPONENTS u = 'u3'.
+zout = |{ zout }\n{ sy-subrc }/{ ls-n }/{ sy-tabix }|.
+CLEAR ls.
+READ TABLE lt INTO ls WITH KEY k_u COMPONENTS u = 'zz'.
+zout = |{ zout }\n{ sy-subrc }/{ ls-n }/{ sy-tabix }|.
+READ TABLE lt INTO ls WITH KEY k_u COMPONENTS u = 'a'.
+zout = |{ zout }\n{ sy-subrc }/{ ls-n }/{ sy-tabix }|.
+ASSERT zout = |\n0/3/4\n8/0/7\n4/0/1|.
+
+*** READ sorted table, a key part and a component outside the key, a miss
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_kv,
+         k TYPE string,
+         v TYPE i,
+       END OF ty_kv.
+DATA lt_s TYPE SORTED TABLE OF ty_kv WITH UNIQUE KEY k.
+DATA ls_kv TYPE ty_kv.
+ls_kv-k = `m`. ls_kv-v = 3. INSERT ls_kv INTO TABLE lt_s.
+ls_kv-k = `B`. ls_kv-v = 1. INSERT ls_kv INTO TABLE lt_s.
+ls_kv-k = `x`. ls_kv-v = 4. INSERT ls_kv INTO TABLE lt_s.
+ls_kv-k = `c`. ls_kv-v = 2. INSERT ls_kv INTO TABLE lt_s.
+READ TABLE lt_s INTO ls_kv WITH KEY k = `m` v = 9.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }|.
+READ TABLE lt_s INTO ls_kv WITH KEY k = `x` v = 9.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n4/3\n8|.
+
+*** READ sorted table WITH KEY, string key component found with a c value with trailing blanks
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_cache,
+         name TYPE string,
+         v    TYPE i,
+       END OF ty_cache.
+DATA lt_one TYPE SORTED TABLE OF ty_cache WITH UNIQUE KEY name.
+DATA lt_three TYPE SORTED TABLE OF ty_cache WITH UNIQUE KEY name.
+DATA lt_sec TYPE STANDARD TABLE OF ty_cache WITH DEFAULT KEY
+  WITH UNIQUE SORTED KEY by_name COMPONENTS name.
+DATA ls_c TYPE ty_cache.
+DATA lv_name TYPE c LENGTH 30.
+ls_c-name = `CX_ROOT`. ls_c-v = 1.
+INSERT ls_c INTO TABLE lt_one.
+INSERT ls_c INTO TABLE lt_three.
+INSERT ls_c INTO TABLE lt_sec.
+ls_c-name = `CX_A`. ls_c-v = 2.
+INSERT ls_c INTO TABLE lt_three.
+INSERT ls_c INTO TABLE lt_sec.
+ls_c-name = `CX_Z`. ls_c-v = 3.
+INSERT ls_c INTO TABLE lt_three.
+INSERT ls_c INTO TABLE lt_sec.
+lv_name = 'CX_ROOT'.
+CLEAR ls_c.
+READ TABLE lt_one INTO ls_c WITH KEY name = lv_name.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }/{ ls_c-v }|.
+CLEAR ls_c.
+READ TABLE lt_three INTO ls_c WITH KEY name = lv_name.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }/{ ls_c-v }|.
+CLEAR ls_c.
+READ TABLE lt_three INTO ls_c WITH TABLE KEY name = lv_name.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }/{ ls_c-v }|.
+CLEAR ls_c.
+READ TABLE lt_sec INTO ls_c WITH KEY by_name COMPONENTS name = lv_name.
+zout = |{ zout }\n{ sy-subrc }/{ sy-tabix }/{ ls_c-v }|.
+ASSERT zout = |\n0/1/1\n0/2/1\n0/2/1\n0/2/1|.
+
+*** READ TABLE WITH KEY, a string component and an f value
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         x TYPE string,
+         y TYPE i,
+       END OF ty_row.
+DATA tab TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA row TYPE ty_row.
+DATA f TYPE f.
+DATA d TYPE decfloat34.
+f = '148.5'.
+row-x = f.
+row-y = 1.
+APPEND row TO tab.
+CLEAR row.
+READ TABLE tab INTO row WITH KEY x = f.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ row-y }|.
+IF row-x = f.
+  zout = |{ zout }\nequal|.
+ENDIF.
+d = '2.68'.
+row-x = '2.68'.
+IF row-x = d.
+  zout = |{ zout }\nequal|.
+ENDIF.
+ASSERT zout = |\n0\n1\nequal\nequal|.
+
+*** READ TABLE WITH KEY primary_key COMPONENTS, and WITH TABLE KEY primary_key COMPONENTS
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, a TYPE i, b TYPE i, END OF ty.
+DATA s TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY a.
+DATA r TYPE ty.
+s = VALUE #( ( a = 1 b = 1 ) ( a = 2 b = 2 ) ).
+READ TABLE s INTO r WITH KEY primary_key COMPONENTS a = 2.
+zout = |{ zout }\n{ sy-subrc } { r-a }/{ r-b }|.
+CLEAR r.
+READ TABLE s INTO r WITH TABLE KEY primary_key COMPONENTS a = 2.
+zout = |{ zout }\n{ sy-subrc } { r-a }/{ r-b }|.
+ASSERT zout = |\n0 2/2\n0 2/2|.
+
+*** READ TABLE WITH TABLE KEY, sorted table keyed on a structure
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_item,
+         obj_type TYPE c LENGTH 4,
+         obj_name TYPE c LENGTH 10,
+       END OF ty_item.
+TYPES: BEGIN OF ty_row,
+         item     TYPE ty_item,
+         filename TYPE string,
+         name     TYPE string,
+       END OF ty_row.
+DATA tab TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY item filename.
+DATA row TYPE ty_row.
+DATA key TYPE ty_item.
+row-item-obj_type = 'CLAS'.
+row-item-obj_name = 'ZCL_C'.
+row-filename = 'zcl_c.clas.abap'.
+row-name = 'third'.
+INSERT row INTO TABLE tab.
+row-item-obj_name = 'ZCL_A'.
+row-filename = 'zcl_a.clas.abap'.
+row-name = 'first'.
+INSERT row INTO TABLE tab.
+row-item-obj_name = 'ZCL_B'.
+row-filename = 'zcl_b.clas.abap'.
+row-name = 'second'.
+INSERT row INTO TABLE tab.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row-name }|.
+ENDLOOP.
+key-obj_type = 'CLAS'.
+key-obj_name = 'ZCL_A'.
+CLEAR row.
+READ TABLE tab INTO row WITH TABLE KEY item = key filename = 'zcl_a.clas.abap'.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ row-name }|.
+ASSERT zout = |\nfirst\nsecond\nthird\n0\nfirst|.
+
+*** READ TABLE INTO wa COMPARING and TRANSPORTING
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         name TYPE c LENGTH 1,
+         qty  TYPE i,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row TYPE ty.
+row-name = 'B'. row-qty = 3. APPEND row TO tab.
+row-name = 'Z'. row-qty = 0.
+READ TABLE tab INDEX 1 INTO row TRANSPORTING qty.
+zout = |{ zout }\n{ row-name }/{ row-qty } { sy-subrc }|.
+row-qty = 7.
+READ TABLE tab INDEX 1 INTO row COMPARING qty.
+zout = |{ zout }\n{ row-name }/{ row-qty } { sy-subrc }|.
+READ TABLE tab INDEX 1 INTO row COMPARING qty TRANSPORTING name.
+zout = |{ zout }\n{ row-name }/{ row-qty } { sy-subrc }|.
+ASSERT zout = |\nZ/3 0\nB/3 2\nB/3 0|.
+
+*** READ TABLE WITH KEY converts the operand to the type of the component
+DATA zout TYPE string.
+TYPES ty_code TYPE c LENGTH 2.
+DATA tab TYPE STANDARD TABLE OF ty_code WITH DEFAULT KEY.
+DATA row TYPE ty_code.
+DATA count TYPE i.
+APPEND 'AB' TO tab.
+READ TABLE tab INTO row WITH KEY table_line = 'ABX'.
+zout = |{ zout }\n{ sy-subrc }|.
+LOOP AT tab INTO row WHERE table_line = 'ABX'.
+  count = count + 1.
+ENDLOOP.
+zout = |{ zout }\n{ count }|.
+ASSERT zout = |\n0\n0|.
+
+*** READ TABLE WITH KEY, a number compared with a text component
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         code TYPE n LENGTH 4,
+         name TYPE c LENGTH 5,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row TYPE ty.
+row-code = '0042'. row-name = 'forty'. APPEND row TO tab.
+READ TABLE tab INTO row WITH KEY code = 42.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ row-name }|.
+ASSERT zout = |\n0\nforty|.

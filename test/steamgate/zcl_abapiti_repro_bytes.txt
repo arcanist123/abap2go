@@ -1,0 +1,116 @@
+* The test methods of tools/gogen/testdata/abapiti/zcl_abapiti_repro_bytes.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. Format: test/snippets.ts.
+
+*** r1_replace_middle
+DATA lv_mem TYPE xstring.
+DATA lv_new TYPE xstring.
+lv_mem = '0011223344556677'.
+lv_new = 'AABB'.
+REPLACE SECTION OFFSET 2 LENGTH 2 OF lv_mem WITH lv_new IN BYTE MODE.
+ASSERT sy-subrc = 0.
+ASSERT lv_mem = '0011AABB44556677'.
+ASSERT xstrlen( lv_mem ) = 8.
+
+*** r2_replace_at_start
+DATA lv_mem TYPE xstring.
+DATA lv_new TYPE x LENGTH 4.
+lv_mem = '0000000000000000'.
+lv_new = '04030201'.
+REPLACE SECTION OFFSET 0 LENGTH 4 OF lv_mem WITH lv_new IN BYTE MODE.
+ASSERT lv_mem = '0403020100000000'.
+
+*** r3_replace_at_end
+DATA lv_mem TYPE xstring.
+DATA lv_new TYPE x LENGTH 4.
+lv_mem = '0000000000000000'.
+lv_new = 'DEADBEEF'.
+REPLACE SECTION OFFSET 4 LENGTH 4 OF lv_mem WITH lv_new IN BYTE MODE.
+ASSERT lv_mem = '00000000DEADBEEF'.
+ASSERT xstrlen( lv_mem ) = 8.
+
+*** r4_replace_with_zero_bytes
+    DATA lv_mem TYPE xstring.
+    DATA lv_new TYPE x LENGTH 4.
+    lv_mem = 'FFFFFFFFFFFFFFFF'.
+    lv_new = '00000000'.
+    REPLACE SECTION OFFSET 3 LENGTH 4 OF lv_mem WITH lv_new IN BYTE MODE.
+    ASSERT lv_mem = 'FFFFFF00000000FF'.
+
+*** r5_replace_one_byte_var_off
+    DATA lv_mem TYPE xstring.
+    DATA lv_b TYPE x LENGTH 1.
+    DATA lv_addr TYPE i.
+    lv_mem = '00000000'.
+    lv_b = '7F'.
+    lv_addr = 1.
+    REPLACE SECTION OFFSET lv_addr LENGTH 1 OF lv_mem WITH lv_b IN BYTE MODE.
+    lv_addr = 3.
+    REPLACE SECTION OFFSET lv_addr LENGTH 1 OF lv_mem WITH lv_b IN BYTE MODE.
+    ASSERT lv_mem = '007F007F'.
+
+*** r6_replace_out_of_range
+    DATA lv_mem TYPE xstring.
+    DATA lv_new TYPE x LENGTH 4.
+    DATA lv_raised TYPE abap_bool.
+    lv_mem = '00000000'.
+    lv_new = '11223344'.
+    TRY.
+        REPLACE SECTION OFFSET 2 LENGTH 4 OF lv_mem WITH lv_new IN BYTE MODE.
+      CATCH cx_sy_range_out_of_bounds.
+        lv_raised = abap_true.
+    ENDTRY.
+    ASSERT lv_raised = abap_true.
+    ASSERT lv_mem = '00000000'.
+
+*** f1_no_half_byte_match
+    DATA lv_mem TYPE xstring.
+    DATA lv_pat TYPE xstring.
+    lv_mem = '012345'.
+    lv_pat = '12'.
+    FIND lv_pat IN lv_mem IN BYTE MODE.
+    ASSERT sy-subrc = 4.
+
+*** f2_section_match_offset
+    DATA lv_mem TYPE xstring.
+    DATA lv_pat TYPE xstring.
+    DATA lv_off TYPE i.
+    lv_mem = 'AABBCCAABBCC'.
+    lv_pat = 'AABB'.
+    FIND lv_pat IN SECTION OFFSET 1 LENGTH 5 OF lv_mem IN BYTE MODE
+      MATCH OFFSET lv_off.
+    ASSERT sy-subrc = 0.
+    ASSERT lv_off = 3.
+
+*** f3_outside_section
+DATA lv_mem TYPE xstring.
+DATA lv_pat TYPE xstring.
+lv_mem = 'AABBCC'.
+lv_pat = 'CC'.
+FIND lv_pat IN SECTION OFFSET 0 LENGTH 2 OF lv_mem IN BYTE MODE.
+ASSERT sy-subrc = 4.
+
+*** f4_length_not_searched
+    DATA lv_mem TYPE xstring.
+    DATA lv_pat TYPE xstring.
+    DATA lv_off TYPE i.
+    lv_mem = '0102030405'.
+    lv_pat = '05'.
+    FIND lv_pat IN SECTION OFFSET 0 LENGTH 3 OF lv_mem IN BYTE MODE.
+    ASSERT sy-subrc = 4.
+    lv_pat = '03'.
+    FIND lv_pat IN SECTION OFFSET 0 LENGTH 3 OF lv_mem IN BYTE MODE
+      MATCH OFFSET lv_off.
+    ASSERT sy-subrc = 0.
+    ASSERT lv_off = 2.
+
+*** f5_find_zero_byte
+DATA lv_mem TYPE xstring.
+DATA lv_pat TYPE xstring.
+DATA lv_off TYPE i.
+lv_mem = '11002200'.
+lv_pat = '00'.
+FIND lv_pat IN lv_mem IN BYTE MODE MATCH OFFSET lv_off.
+ASSERT sy-subrc = 0.
+ASSERT lv_off = 1.

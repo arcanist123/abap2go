@@ -1,0 +1,144 @@
+* The ABAP snippets of test/expressions/length_and_offset.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Offset +1
+DATA zout TYPE string.
+DATA: bar TYPE string.
+bar = 'abc'.
+zout = |{ zout }{ bar+1 }|.
+ASSERT zout = `bc`.
+
+*** Length (1)
+DATA zout TYPE string.
+DATA: bar TYPE string.
+bar = 'abc'.
+zout = |{ zout }{ bar(1) }|.
+ASSERT zout = `a`.
+
+*** hex offset and length, reading
+DATA zout TYPE string.
+DATA x TYPE xstring.
+x = '123456'.
+zout = |{ zout }\n{ x+1 }|.
+zout = |{ zout }\n{ x(1) }|.
+ASSERT zout = |\n3456\n12|.
+
+*** source field lengths and offsets
+DATA zout TYPE string.
+DATA bar TYPE string VALUE '12345'.
+DATA len TYPE i.
+len = 2.
+zout = |{ zout }\n{ bar+len }|.
+zout = |{ zout }\n{ bar(len) }|.
+zout = |{ zout }\n{ bar+2 }|.
+zout = |{ zout }\n{ bar(2) }|.
+ASSERT zout = |\n345\n12\n345\n12|.
+
+*** xstring offset and length
+DATA zout TYPE string.
+DATA lv_a TYPE i VALUE 2.
+DATA lv_x TYPE xstring VALUE '0F0F0F'.
+lv_a = lv_a + lv_x+1(1).
+zout = |{ zout }{ lv_a }|.
+ASSERT zout = `17`.
+
+*** getOffset for field-symbols
+DATA zout TYPE string.
+DATA lv_row TYPE string.
+FIELD-SYMBOLS <lv_row> TYPE string.
+lv_row = |foobar|.
+ASSIGN lv_row TO <lv_row>.
+<lv_row> = <lv_row>(3).
+zout = |{ zout }{ <lv_row> }|.
+<lv_row> = |foobar|.
+<lv_row> = <lv_row>+3(3).
+zout = |{ zout }\n{ <lv_row> }|.
+ASSERT zout = |foo\nbar|.
+
+*** field offset and length inside string template
+DATA zout TYPE string.
+DATA text TYPE string VALUE 'HEYABAPPALOBA'.
+zout = |{ zout }{ text+3(4) }|.
+ASSERT zout = `ABAP`.
+
+*** field offset and length for date
+DATA zout TYPE string.
+DATA date type d.
+date = '19991231'.
+zout = |{ zout }{ date+0(4) }-{ date+4(2) }-{ date+6(2) }|.
+ASSERT zout = `1999-12-31`.
+
+*** field offset and length for time
+DATA zout TYPE string.
+DATA time type t.
+time = '123456'.
+zout = |{ zout }{ time+0(2) }:{ time+2(2) }:{ time+4(2) }|.
+ASSERT zout = `12:34:56`.
+
+*** length zero
+DATA foo TYPE string.
+foo = 'abc'.
+foo = foo(0).
+ASSERT foo = ''.
+
+*** ofset zero
+DATA foo TYPE string.
+foo = 'abc'.
+foo = foo+0.
+ASSERT foo = 'abc'.
+
+*** offset int set into hex
+DATA zout TYPE string.
+DATA rv_s TYPE x LENGTH 10.
+DATA lv_int TYPE i.
+lv_int = 8.
+rv_s+2(1) = lv_int.
+zout = |{ zout }\n{ rv_s }|.
+ASSERT zout = |\n00000800000000000000|.
+
+*** offset int set into hex, 16, 1
+DATA zout TYPE string.
+DATA rv_s TYPE x LENGTH 10.
+DATA lv_int TYPE i.
+lv_int = 16.
+rv_s+2(1) = lv_int.
+zout = |{ zout }\n{ rv_s }|.
+ASSERT zout = |\n00001000000000000000|.
+
+*** offset int set into hex, 16, 2
+DATA zout TYPE string.
+DATA rv_s TYPE x LENGTH 10.
+rv_s+2(1) = 16.
+zout = |{ zout }\n{ rv_s }|.
+ASSERT zout = |\n00001000000000000000|.
+
+*** Set in uninitialized area
+DATA res TYPE c LENGTH 26.
+DATA pos TYPE i.
+res+pos(1) = abap_true.
+pos = 5.
+res+pos(1) = abap_true.
+ASSERT res = 'X    X                    '.
+
+*** Dont loose spaces
+DATA row TYPE c LENGTH 10.
+row = ' * '.
+row(1) = '1'.
+ASSERT row+2(1) = space.
+
+*** hex based offset
+DATA zout TYPE string.
+DATA xstr TYPE xstring.
+DATA hex100 TYPE x LENGTH 100.
+DATA hex TYPE x LENGTH 1.
+hex = '11'.
+DO 100 TIMES.
+  CONCATENATE xstr hex INTO xstr IN BYTE MODE.
+ENDDO.
+hex100 = xstr.
+hex100+10(1) = '22'.
+hex = '0A'.
+zout = |{ zout }\n{ hex100+hex(1) }|.
+ASSERT zout = |\n22|.

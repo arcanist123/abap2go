@@ -1,0 +1,19 @@
+* The ABAP snippets of test/builtin/contains.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** sub, start, end
+DATA lv_bool TYPE abap_bool.
+lv_bool = boolc( contains( val = 'axaxa' sub = 'x' ) ).
+ASSERT lv_bool = abap_true.
+lv_bool = boolc( contains( val = 'axaxa' sub = 'b' ) ).
+ASSERT lv_bool = abap_false.
+lv_bool = boolc( contains( val = 'axaxa' start = 'a' ) ).
+ASSERT lv_bool = abap_true.
+lv_bool = boolc( contains( val = 'axaxa' start = 'b' ) ).
+ASSERT lv_bool = abap_false.
+lv_bool = boolc( contains( val = 'axaxa' end = 'a' ) ).
+ASSERT lv_bool = abap_true.
+lv_bool = boolc( contains( val = 'axaxa' end = 'b' ) ).
+ASSERT lv_bool = abap_false.

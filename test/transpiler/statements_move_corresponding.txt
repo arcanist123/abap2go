@@ -1,0 +1,321 @@
+* The ABAP snippets of test/statements/move_corresponding.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Basic
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         field TYPE i,
+       END OF ty.
+DATA bar TYPE ty.
+DATA foo TYPE ty.
+bar-field = 2.
+MOVE-CORRESPONDING bar TO foo.
+zout = |{ zout }{ foo-field }|.
+ASSERT zout = `2`.
+
+*** sub structures with more fields
+DATA zout TYPE string.
+TYPES: BEGIN OF ty1,
+         BEGIN OF sub,
+           field TYPE i,
+           more  TYPE i,
+         END OF sub,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         BEGIN OF sub,
+           field TYPE i,
+         END OF sub,
+       END OF ty2.
+DATA data1 TYPE ty1.
+DATA data2 TYPE ty2.
+data1-sub-field = 2.
+MOVE-CORRESPONDING data1 TO data2.
+zout = |{ zout }\n{ data2-sub-field }|.
+ASSERT zout = |\n2|.
+
+*** components are converted
+DATA zout TYPE string.
+TYPES: BEGIN OF ty1,
+         a TYPE c LENGTH 3,
+         b TYPE string,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         a TYPE i,
+         b TYPE c LENGTH 2,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-a = '12'.
+s1-b = |hello|.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n{ s2-a }|.
+zout = |{ zout }\n{ s2-b }|.
+ASSERT zout = |\n12\nhe|.
+
+*** target components without a source component keep their value
+DATA zout TYPE string.
+TYPES: BEGIN OF ty1,
+         a TYPE i,
+         x TYPE i,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         b TYPE i,
+         a TYPE i,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-a = 1.
+s1-x = 9.
+s2-a = 7.
+s2-b = 5.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n{ s2-a }|.
+zout = |{ zout }\n{ s2-b }|.
+ASSERT zout = |\n1\n5|.
+
+*** sub structure, target components without a source component keep their value
+DATA zout TYPE string.
+TYPES: BEGIN OF ty1,
+         BEGIN OF sub,
+           field TYPE i,
+         END OF sub,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         BEGIN OF sub,
+           field TYPE i,
+           more  TYPE i,
+         END OF sub,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-sub-field = 2.
+s2-sub-more = 3.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n{ s2-sub-field }|.
+zout = |{ zout }\n{ s2-sub-more }|.
+ASSERT zout = |\n2\n3|.
+
+*** table component is assigned as a whole
+DATA zout TYPE string.
+TYPES ty_tab TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+TYPES: BEGIN OF ty1,
+         tab TYPE ty_tab,
+         a   TYPE i,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         tab TYPE ty_tab,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-tab = VALUE #( ( 1 ) ( 2 ) ).
+s2-tab = VALUE #( ( 5 ) ).
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n{ lines( s2-tab ) }|.
+zout = |{ zout }\n{ s2-tab[ 1 ] }|.
+ASSERT zout = |\n2\n1|.
+
+*** INCLUDE TYPE components
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_inc,
+         a TYPE i,
+       END OF ty_inc.
+TYPES BEGIN OF ty1.
+INCLUDE TYPE ty_inc.
+TYPES b TYPE i.
+TYPES END OF ty1.
+TYPES: BEGIN OF ty2,
+         a TYPE i,
+         b TYPE i,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-a = 1.
+s1-b = 2.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n{ s2-a }|.
+zout = |{ zout }\n{ s2-b }|.
+CLEAR s1.
+MOVE-CORRESPONDING s2 TO s1.
+zout = |{ zout }\n{ s1-a }|.
+zout = |{ zout }\n{ s1-b }|.
+ASSERT zout = |\n1\n2\n1\n2|.
+
+*** INCLUDE TYPE with RENAMING WITH SUFFIX
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_inc,
+         a TYPE i,
+       END OF ty_inc.
+TYPES BEGIN OF ty1.
+INCLUDE TYPE ty_inc AS grp RENAMING WITH SUFFIX _x.
+TYPES END OF ty1.
+TYPES: BEGIN OF ty2,
+         a_x TYPE i,
+         a   TYPE i,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-a_x = 3.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n{ s2-a_x }|.
+zout = |{ zout }\n{ s2-a }|.
+ASSERT zout = |\n3\n0|.
+
+*** reference component
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         r TYPE REF TO i,
+       END OF ty.
+DATA s1 TYPE ty.
+DATA s2 TYPE ty.
+DATA int TYPE i VALUE 8.
+s1-r = REF #( int ).
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n{ s2-r->* }|.
+ASSERT zout = |\n8|.
+
+*** sub structure into an elementary component of the same name
+DATA zout TYPE string.
+TYPES: BEGIN OF ty1,
+         BEGIN OF sub,
+           a TYPE c LENGTH 2,
+         END OF sub,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         sub TYPE c LENGTH 2,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-sub-a = 'ab'.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n{ s2-sub }|.
+ASSERT zout = |\nab|.
+
+*** same source and target
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         a TYPE i,
+       END OF ty.
+DATA s TYPE ty.
+s-a = 4.
+MOVE-CORRESPONDING s TO s.
+zout = |{ zout }\n{ s-a }|.
+ASSERT zout = |\n4|.
+
+*** same total length, other component lengths, moved by name
+DATA zout TYPE string.
+TYPES: BEGIN OF ty1,
+         a TYPE c LENGTH 5,
+         b TYPE c LENGTH 10,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         a TYPE c LENGTH 7,
+         b TYPE c LENGTH 8,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-a = 'abcde'.
+s1-b = '0123456789'.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n[{ s2-a }][{ s2-b }]|.
+ASSERT zout = |\n[abcde][01234567]|.
+
+*** sub structures of the same total length, other component lengths
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_sub1,
+         a TYPE c LENGTH 5,
+         b TYPE c LENGTH 10,
+       END OF ty_sub1.
+TYPES: BEGIN OF ty_sub2,
+         a TYPE c LENGTH 7,
+         b TYPE c LENGTH 8,
+       END OF ty_sub2.
+TYPES: BEGIN OF ty1,
+         sub TYPE ty_sub1,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         sub TYPE ty_sub2,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-sub-a = 'abcde'.
+s1-sub-b = '0123456789'.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n[{ s2-sub-a }][{ s2-sub-b }]|.
+ASSERT zout = |\n[abcde][01234567]|.
+
+*** sub structures of the same total length without common names
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_sub1,
+         a TYPE c LENGTH 5,
+         b TYPE c LENGTH 10,
+       END OF ty_sub1.
+TYPES: BEGIN OF ty_sub2,
+         x TYPE c LENGTH 7,
+         y TYPE c LENGTH 8,
+       END OF ty_sub2.
+TYPES: BEGIN OF ty1,
+         sub TYPE ty_sub1,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         sub TYPE ty_sub2,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-sub-a = 'abcde'.
+s1-sub-b = '0123456789'.
+s2-sub-x = 'old'.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n[{ s2-sub-x }][{ s2-sub-y }]|.
+ASSERT zout = |\n[old][]|.
+
+*** sub structures with the components in another order
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_sub1,
+         a TYPE c LENGTH 5,
+         b TYPE c LENGTH 10,
+       END OF ty_sub1.
+TYPES: BEGIN OF ty_sub2,
+         b TYPE c LENGTH 8,
+         a TYPE c LENGTH 7,
+       END OF ty_sub2.
+TYPES: BEGIN OF ty1,
+         sub TYPE ty_sub1,
+       END OF ty1.
+TYPES: BEGIN OF ty2,
+         sub TYPE ty_sub2,
+       END OF ty2.
+DATA s1 TYPE ty1.
+DATA s2 TYPE ty2.
+s1-sub-a = 'abcde'.
+s1-sub-b = '0123456789'.
+MOVE-CORRESPONDING s1 TO s2.
+zout = |{ zout }\n[{ s2-sub-a }][{ s2-sub-b }]|.
+ASSERT zout = |\n[abcde][01234567]|.
+
+*** MOVE-CORRESPONDING for internal tables, one row per source row
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_src,
+         a TYPE c LENGTH 3,
+         b TYPE c LENGTH 3,
+       END OF ty_src,
+       BEGIN OF ty_dst,
+         b TYPE c LENGTH 3,
+         d TYPE c LENGTH 3,
+       END OF ty_dst.
+DATA src TYPE STANDARD TABLE OF ty_src WITH EMPTY KEY.
+DATA dst TYPE STANDARD TABLE OF ty_dst WITH EMPTY KEY.
+DATA row_src TYPE ty_src.
+DATA row_dst TYPE ty_dst.
+row_src-a = 'a1'. row_src-b = 'b1'. APPEND row_src TO src.
+row_src-a = 'a2'. row_src-b = 'b2'. APPEND row_src TO src.
+row_dst-b = 'old'. row_dst-d = 'd0'. APPEND row_dst TO dst.
+MOVE-CORRESPONDING src TO dst.
+LOOP AT dst INTO row_dst.
+  zout = |{ zout }\n{ row_dst-b }/{ row_dst-d }|.
+ENDLOOP.
+row_dst-b = 'new'. row_dst-d = 'd9'. APPEND row_dst TO dst.
+MOVE-CORRESPONDING src TO dst KEEPING TARGET LINES.
+zout = |{ zout }\n{ lines( dst ) }|.
+ASSERT zout = |\nb1/\nb2/\n5|.

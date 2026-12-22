@@ -1,0 +1,123 @@
+* The ABAP snippets of test/statements/find.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** FIND FIRST OCCURRENCE, found
+DATA zout TYPE string.
+DATA lv_offset.
+FIND FIRST OCCURRENCE OF |bar| IN |foobar| MATCH OFFSET lv_offset.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lv_offset }|.
+ASSERT zout = |\n0\n3|.
+
+*** FIND FIRST OCCURRENCE, found 2
+DATA zout TYPE string.
+DATA lv_offset.
+FIND FIRST OCCURRENCE OF |bar| IN |foobarr| MATCH OFFSET lv_offset.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lv_offset }|.
+ASSERT zout = |\n0\n3|.
+
+*** FIND FIRST OCCURRENCE, not found
+DATA zout TYPE string.
+DATA lv_offset.
+FIND FIRST OCCURRENCE OF |bar| IN |foo| MATCH OFFSET lv_offset.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n4|.
+
+*** FIND FIRST OCCURRENCE
+FIND FIRST OCCURRENCE OF 'bar' IN 'foobar'.
+ASSERT sy-subrc = 0.
+
+*** FIND ALL, MATCH COUNT
+DATA lv_count TYPE i.
+FIND ALL OCCURRENCES OF 'a' IN 'aaa' MATCH COUNT lv_count.
+ASSERT lv_count = 3.
+
+*** FIND ALL, should clear
+DATA zout TYPE string.
+DATA lv_count TYPE i.
+lv_count = 1.
+FIND ALL OCCURRENCES OF 'a' IN '123' MATCH COUNT lv_count.
+zout = |{ zout }{ lv_count }|.
+ASSERT zout = `0`.
+
+*** FIND, SECTION + BYTE MODE + MATCH OFFSET
+DATA zout TYPE string.
+DATA lv_cursor TYPE i.
+DATA lv_match TYPE i.
+CONSTANTS lc_null TYPE x VALUE '00'.
+DATA iv_data TYPE xstring.
+iv_data = '1122003344'.
+FIND FIRST OCCURRENCE OF lc_null IN SECTION OFFSET lv_cursor OF iv_data IN BYTE MODE MATCH OFFSET lv_match.
+zout = |{ zout }{ lv_match }|.
+ASSERT zout = `2`.
+
+*** FIND, more BYTE MODE
+DATA zout TYPE string.
+DATA lv_cursor TYPE i.
+DATA lv_match TYPE i.
+CONSTANTS lc_null TYPE x VALUE '00'.
+DATA iv_data TYPE xstring.
+iv_data = '1122003344'.
+DO 5 TIMES.
+  FIND FIRST OCCURRENCE OF lc_null IN SECTION OFFSET lv_cursor OF iv_data IN BYTE MODE MATCH OFFSET lv_match.
+  zout = |{ zout }\n{ sy-subrc }|.
+  zout = |{ zout }{ lv_match }|.
+  lv_cursor = lv_cursor + 1.
+ENDDO.
+ASSERT zout = |\n02\n02\n02\n42\n42|.
+
+*** FIND FIRST, not a regex!
+DATA lv_offset TYPE i.
+FIND FIRST OCCURRENCE OF '?>' IN '?>' MATCH OFFSET lv_offset.
+ASSERT lv_offset = 0.
+
+*** FIND IGNORING CASE
+DATA zout TYPE string.
+DATA lv_offset TYPE i.
+FIND FIRST OCCURRENCE OF |BAR| IN |foobar| IGNORING CASE MATCH OFFSET lv_offset.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lv_offset }|.
+ASSERT zout = |\n0\n3|.
+
+*** FIND, empty, simple
+DATA letter TYPE string.
+DATA letters TYPE string.
+letter = ''.
+letters = 'abcde'.
+FIND letter IN letters.
+ASSERT sy-subrc = 0.
+
+*** trailing blanks of character typed operands are ignored
+DATA zout TYPE string.
+DATA lv_line   TYPE string VALUE 'want 1111 no-progress'.
+DATA lv_pad    TYPE c LENGTH 10 VALUE 'want'.
+DATA lv_offset TYPE i.
+FIND FIRST OCCURRENCE OF ` ` IN lv_line MATCH OFFSET lv_offset.
+zout = |{ zout }\nliteral:  subrc={ sy-subrc } offset={ lv_offset }|.
+CLEAR lv_offset.
+FIND FIRST OCCURRENCE OF space IN lv_line MATCH OFFSET lv_offset.
+zout = |{ zout }\nspace:    subrc={ sy-subrc } offset={ lv_offset }|.
+CLEAR lv_offset.
+FIND FIRST OCCURRENCE OF lv_pad IN lv_line MATCH OFFSET lv_offset.
+zout = |{ zout }\nc(10):    subrc={ sy-subrc } offset={ lv_offset }|.
+ASSERT zout = |\nliteral:  subrc=0 offset=4\nspace:    subrc=0 offset=0\nc(10):    subrc=0 offset=0|.
+
+*** FIND IN BYTE MODE, a match starts at a byte
+DATA zout TYPE string.
+DATA hex TYPE xstring.
+DATA needle TYPE xstring.
+DATA off TYPE i.
+DATA len TYPE i.
+needle = '22'.
+hex = '3220'.
+FIND needle IN hex IN BYTE MODE.
+zout = |{ zout }\n{ sy-subrc }|.
+hex = '322220'.
+FIND needle IN hex IN BYTE MODE MATCH OFFSET off MATCH LENGTH len.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ off }|.
+zout = |{ zout }\n{ len }|.
+ASSERT zout = |\n4\n0\n1\n1|.

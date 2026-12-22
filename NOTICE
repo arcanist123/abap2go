@@ -1,0 +1,32 @@
+abap2go includes or is ported from code of the following projects, each under the MIT License. The license texts
+are in LICENSES/.
+
+- open-abap-gui (https://github.com/open-abap/open-abap-gui), Copyright (c) 2022 Heliconia Labs:
+  the classic list layout in runtime/go/abap/list.go is ported from framework/host/zcl_gg_host_list.clas.abap.
+- open-abap-core (https://github.com/open-abap/open-abap-core), Copyright (c) 2020 open-abap:
+  lib/src/if_oo_adt_classrun*.intf.abap.
+- abaplint/transpiler (https://github.com/abaplint/transpiler), Copyright (c) 2020 Lars Hvam Petersen:
+  the ABAP snippets in test/transpiler/*.txt are taken from its tests (test/builtin, expressions, operators, statements
+  and types; each file names its source), rewritten to ASSERT form.
+- open-steamgate (https://github.com/oisee/open-steamgate), Copyright (c) 2026 Alice Vinogradova and contributors:
+  the formatting of IF_OO_ADT_CLASSRUN_OUT~WRITE in runtime/go/abap/console.go follows
+  src/classrun/zcl_osd_classrun_out.clas.abap; the report build layout follows tools/gogen/osabap.mjs;
+  test/steamgate holds test methods of its ABAP Unit classes, rewritten to ASSERT form, and the classes they test (each
+  file names its source).
+
+The floating point functions of runtime/go/abap are ported from the following libraries, each under the licence its
+files name in their headers:
+
+- CORE-MATH (https://core-math.gitlabpages.inria.fr/), Copyright (c) 2022-2026 Paul Zimmermann, Alexei Sibidanov
+  and Tom Hubrecht, MIT License (LICENSES/core-math.txt): sin, cos, tan, asin, acos and atan in fcoremath.go,
+  fsincos.go and ftan.go, with their tables in fcoremath_data.go.
+- Arm optimized-routines, Copyright (c) 2018-2026 Arm Limited, MIT OR Apache-2.0 WITH LLVM-exception: pow, exp
+  and log in fpow.go, fexplog.go and their tables.
+- fdlibm of Sun Microsystems as the GNU C library 2.31 carries it, Copyright (C) 1993 by Sun Microsystems, Inc.,
+  freely granted with its notice preserved: expm1, sinh, cosh, tanh and log10 in fhyper.go.
+- IBM's decNumber library 3.68, Copyright (c) 1995-2009 International Business Machines Corporation and others,
+  ICU License (the notice in decnumber.go): exp, ln and log10 in decnumber.go.
+
+The tables of the order of texts in runtime/go/abap/textorder_data.go are generated from data files of the Unicode
+Consortium, Copyright (c) 1991-2026 Unicode, Inc., Unicode License v3 (LICENSES/unicode.txt): FractionalUCA.txt of
+ICU 76 (https://github.com/unicode-org/icu) and UnicodeData.txt of Unicode 16.0.0 (https://www.unicode.org/Public/).

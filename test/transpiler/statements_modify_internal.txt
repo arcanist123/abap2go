@@ -1,0 +1,324 @@
+* The ABAP snippets of test/statements/modify_internal.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** MODIFY internal table INDEX FROM
+DATA zout TYPE string.
+DATA result TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA dat LIKE LINE OF result.
+APPEND 2 TO result.
+MODIFY result INDEX 1 FROM 4.
+ASSERT sy-subrc = 0.
+READ TABLE result INDEX 1 INTO dat.
+zout = |{ zout }{ dat }|.
+ASSERT zout = `4`.
+
+*** MODIFY, testing references
+DATA zout TYPE string.
+DATA integers TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA int TYPE i.
+APPEND 1 TO integers.
+APPEND 2 TO integers.
+int = 3.
+MODIFY integers INDEX 1 FROM int.
+int = 4.
+MODIFY integers INDEX 2 FROM int.
+LOOP AT integers INTO int.
+  zout = |{ zout }\n{ int }|.
+ENDLOOP.
+ASSERT zout = |\n3\n4|.
+
+*** MODIFY, table key
+TYPES: BEGIN OF ty_css_var,
+         name  TYPE string,
+         value TYPE string,
+       END OF ty_css_var.
+TYPES ty_css_vars TYPE SORTED TABLE OF ty_css_var WITH UNIQUE KEY name.
+DATA lt_tab TYPE ty_css_vars.
+DATA row LIKE LINE OF lt_tab.
+row-name = 'foo'.
+row-value = 'bar'.
+MODIFY TABLE lt_tab FROM row.
+ASSERT sy-subrc = 4.
+ASSERT lines( lt_tab ) = 0.
+
+*** MODIFY, TRANSPORTING WHERE
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foo     TYPE c LENGTH 10,
+         dynpfld TYPE abap_bool,
+         bar     TYPE c LENGTH 10,
+       END OF ty.
+DATA lt_fc      TYPE STANDARD TABLE OF ty.
+DATA ls_initial TYPE ty.
+DATA ls_fc      LIKE LINE OF lt_fc.
+APPEND ls_initial TO lt_fc.
+APPEND ls_initial TO lt_fc.
+ls_fc-dynpfld = abap_true.
+MODIFY lt_fc FROM ls_fc TRANSPORTING dynpfld WHERE dynpfld = space.
+zout = |{ zout }\n{ lines( lt_fc ) }|.
+LOOP AT lt_fc INTO ls_fc.
+  ASSERT ls_fc-dynpfld = abap_true.
+ENDLOOP.
+ASSERT zout = |\n2|.
+
+*** MODIFY, loop index
+DATA zout TYPE string.
+DATA: BEGIN OF request,
+        tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY,
+        wa  TYPE string,
+      END OF request.
+DATA val TYPE string.
+val = |foo|.
+INSERT val INTO TABLE request-tab.
+LOOP AT request-tab INTO request-wa.
+  TRANSLATE request-wa TO UPPER CASE.
+  MODIFY request-tab FROM request-wa INDEX sy-tabix.
+  zout = |{ zout }\n{ request-wa }|.
+ENDLOOP.
+ASSERT zout = |\nFOO|.
+
+*** MODIFY, transporting where from
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_attribute,
+         value      TYPE string,
+         annotation TYPE string,
+       END OF ty_attribute.
+TYPES ty_attributes TYPE STANDARD TABLE OF ty_attribute WITH DEFAULT KEY.
+DATA exp_attributes TYPE ty_attributes.
+DATA attribute TYPE ty_attribute.
+FIELD-SYMBOLS <attribute> TYPE ty_attribute.
+APPEND INITIAL LINE TO exp_attributes ASSIGNING <attribute>.
+<attribute>-value      = 'value1'.
+APPEND INITIAL LINE TO exp_attributes ASSIGNING <attribute>.
+<attribute>-value      = 'value2'.
+<attribute>-annotation = 'BAR'.
+attribute-annotation = 'MOO'.
+MODIFY exp_attributes FROM attribute TRANSPORTING annotation WHERE annotation IS INITIAL.
+LOOP AT exp_attributes INTO attribute.
+  zout = |{ zout }\n{ attribute-annotation }|.
+ENDLOOP.
+ASSERT zout = |\nMOO\nBAR|.
+
+*** MODIFY TABLE, hashed
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         size TYPE i,
+       END OF ty_row.
+TYPES ty_rows TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY name.
+DATA mt_rows TYPE ty_rows.
+DATA ls_row TYPE ty_row.
+ls_row-name = 'a'.
+INSERT ls_row INTO TABLE mt_rows.
+ls_row-size = 1.
+MODIFY TABLE mt_rows FROM ls_row.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lines( mt_rows ) }|.
+CLEAR ls_row.
+READ TABLE mt_rows WITH TABLE KEY name = 'a' INTO ls_row.
+zout = |{ zout }\n{ ls_row-size }|.
+ASSERT zout = |\n0\n1\n1|.
+
+*** MODIFY TABLE, hashed, not found
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         size TYPE i,
+       END OF ty_row.
+TYPES ty_rows TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY name.
+DATA mt_rows TYPE ty_rows.
+DATA ls_row TYPE ty_row.
+ls_row-name = 'a'.
+INSERT ls_row INTO TABLE mt_rows.
+ls_row-name = 'b'.
+ls_row-size = 1.
+MODIFY TABLE mt_rows FROM ls_row.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lines( mt_rows ) }|.
+ASSERT zout = |\n4\n1|.
+
+*** MODIFY TABLE, hashed, TRANSPORTING
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name  TYPE string,
+         size  TYPE i,
+         other TYPE i,
+       END OF ty_row.
+TYPES ty_rows TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY name.
+DATA mt_rows TYPE ty_rows.
+DATA ls_row TYPE ty_row.
+ls_row-name = 'a'.
+ls_row-size = 1.
+ls_row-other = 1.
+INSERT ls_row INTO TABLE mt_rows.
+ls_row-size = 2.
+ls_row-other = 2.
+MODIFY TABLE mt_rows FROM ls_row TRANSPORTING size.
+zout = |{ zout }\n{ sy-subrc }|.
+CLEAR ls_row.
+READ TABLE mt_rows WITH TABLE KEY name = 'a' INTO ls_row.
+zout = |{ zout }\n{ ls_row-size }|.
+zout = |{ zout }\n{ ls_row-other }|.
+ASSERT zout = |\n0\n2\n1|.
+
+*** MODIFY TABLE, sorted
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         size TYPE i,
+       END OF ty_row.
+TYPES ty_rows TYPE SORTED TABLE OF ty_row WITH UNIQUE KEY name.
+DATA mt_rows TYPE ty_rows.
+DATA ls_row TYPE ty_row.
+ls_row-name = 'b'.
+INSERT ls_row INTO TABLE mt_rows.
+ls_row-name = 'a'.
+INSERT ls_row INTO TABLE mt_rows.
+ls_row-size = 1.
+MODIFY TABLE mt_rows FROM ls_row.
+zout = |{ zout }\n{ sy-subrc }|.
+LOOP AT mt_rows INTO ls_row.
+  zout = |{ zout }\n{ ls_row-name } { ls_row-size }|.
+ENDLOOP.
+ASSERT zout = |\n0\na 1\nb 0|.
+
+*** MODIFY TABLE, standard, keeps order
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         size TYPE i,
+       END OF ty_row.
+TYPES ty_rows TYPE STANDARD TABLE OF ty_row WITH NON-UNIQUE KEY name.
+DATA mt_rows TYPE ty_rows.
+DATA ls_row TYPE ty_row.
+ls_row-name = 'a'.
+APPEND ls_row TO mt_rows.
+ls_row-name = 'b'.
+APPEND ls_row TO mt_rows.
+ls_row-name = 'a'.
+ls_row-size = 1.
+MODIFY TABLE mt_rows FROM ls_row.
+zout = |{ zout }\n{ sy-subrc }|.
+LOOP AT mt_rows INTO ls_row.
+  zout = |{ zout }\n{ ls_row-name } { ls_row-size }|.
+ENDLOOP.
+ASSERT zout = |\n0\na 1\nb 0|.
+
+*** MODIFY TABLE, standard, not found
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         size TYPE i,
+       END OF ty_row.
+TYPES ty_rows TYPE STANDARD TABLE OF ty_row WITH NON-UNIQUE KEY name.
+DATA mt_rows TYPE ty_rows.
+DATA ls_row TYPE ty_row.
+ls_row-name = 'a'.
+APPEND ls_row TO mt_rows.
+ls_row-name = 'b'.
+MODIFY TABLE mt_rows FROM ls_row.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lines( mt_rows ) }|.
+ASSERT zout = |\n4\n1|.
+
+*** MODIFY TABLE, standard default key, integers
+DATA zout TYPE string.
+DATA integers TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+APPEND 1 TO integers.
+APPEND 2 TO integers.
+MODIFY TABLE integers FROM 2.
+zout = |{ zout }\n{ sy-subrc }|.
+MODIFY TABLE integers FROM 3.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lines( integers ) }|.
+ASSERT zout = |\n0\n4\n2|.
+
+*** MODIFY TABLE, standard default key, structure
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         size TYPE i,
+       END OF ty_row.
+TYPES ty_rows TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA mt_rows TYPE ty_rows.
+DATA ls_row TYPE ty_row.
+ls_row-name = 'a'.
+APPEND ls_row TO mt_rows.
+ls_row-name = 'b'.
+APPEND ls_row TO mt_rows.
+ls_row-size = 1.
+MODIFY TABLE mt_rows FROM ls_row.
+zout = |{ zout }\n{ sy-subrc }|.
+LOOP AT mt_rows INTO ls_row.
+  zout = |{ zout }\n{ ls_row-name } { ls_row-size }|.
+ENDLOOP.
+ASSERT zout = |\n0\na 0\nb 1|.
+
+*** MODIFY TABLE, field symbol to row stays assigned
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         size TYPE i,
+       END OF ty_row.
+TYPES ty_rows TYPE HASHED TABLE OF ty_row WITH UNIQUE KEY name.
+DATA mt_rows TYPE ty_rows.
+DATA ls_row TYPE ty_row.
+FIELD-SYMBOLS <ls_row> TYPE ty_row.
+ls_row-name = 'a'.
+INSERT ls_row INTO TABLE mt_rows.
+READ TABLE mt_rows WITH TABLE KEY name = 'a' ASSIGNING <ls_row>.
+ls_row-size = 1.
+MODIFY TABLE mt_rows FROM ls_row.
+zout = |{ zout }\n{ <ls_row>-size }|.
+<ls_row>-size = 2.
+CLEAR ls_row.
+READ TABLE mt_rows WITH TABLE KEY name = 'a' INTO ls_row.
+zout = |{ zout }\n{ ls_row-size }|.
+ASSERT zout = |\n1\n2|.
+
+*** MODIFY INDEX, TRANSPORTING
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name  TYPE string,
+         size  TYPE i,
+         other TYPE i,
+       END OF ty_row.
+DATA mt_rows TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA ls_row TYPE ty_row.
+ls_row-name = 'a'.
+ls_row-size = 1.
+ls_row-other = 1.
+APPEND ls_row TO mt_rows.
+ls_row-size = 2.
+ls_row-other = 2.
+MODIFY mt_rows FROM ls_row INDEX 1 TRANSPORTING size.
+zout = |{ zout }\n{ sy-subrc }|.
+CLEAR ls_row.
+READ TABLE mt_rows INDEX 1 INTO ls_row.
+zout = |{ zout }\n{ ls_row-size }|.
+zout = |{ zout }\n{ ls_row-other }|.
+ASSERT zout = |\n0\n2\n1|.
+
+*** READ TABLE FROM, standard default key, structure
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE string,
+         size TYPE i,
+       END OF ty_row.
+DATA mt_rows TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA ls_row TYPE ty_row.
+DATA ls_read TYPE ty_row.
+ls_row-name = 'a'.
+ls_row-size = 1.
+APPEND ls_row TO mt_rows.
+ls_row-name = 'b'.
+ls_row-size = 2.
+APPEND ls_row TO mt_rows.
+ls_row-size = 0.
+READ TABLE mt_rows FROM ls_row INTO ls_read.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ sy-tabix }|.
+zout = |{ zout }\n{ ls_read-size }|.
+ASSERT zout = |\n0\n2\n2|.

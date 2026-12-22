@@ -1,0 +1,28 @@
+* The test methods of tools/gogen/testdata/zcl_gogen_t_setpos.clas.testclasses.abap
+* in open-steamgate (https://github.com/oisee/open-steamgate, commit 5b53c2e01ab4), MIT License, Copyright (c) 2026
+* Alice Vinogradova and contributors; see LICENSES/open-steamgate.txt. Only those within the scope of abap2go, their
+* assertions rewritten to ASSERT. Format: test/snippets.ts.
+
+*** trailing_blanks
+DATA subject TYPE c LENGTH 4.
+subject = 'ab'.
+IF subject CN `ab`.
+  ASSERT sy-fdpos = 2.
+ELSE.
+  ASSERT 1 = 2.
+ENDIF.
+IF subject CO `ab `.
+  ASSERT sy-fdpos = 4.
+ELSE.
+  ASSERT 1 = 2.
+ENDIF.
+IF subject CA ` `.
+  ASSERT sy-fdpos = 2.
+ELSE.
+  ASSERT 1 = 2.
+ENDIF.
+IF subject NA `X`.
+  ASSERT sy-fdpos = 4.
+ELSE.
+  ASSERT 1 = 2.
+ENDIF.

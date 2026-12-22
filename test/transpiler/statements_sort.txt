@@ -1,0 +1,190 @@
+* The ABAP snippets of test/statements/sort.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Basic sort table
+DATA zout TYPE string.
+DATA: table   TYPE STANDARD TABLE OF i,
+      integer TYPE i.
+APPEND 2 TO table.
+APPEND 1 TO table.
+SORT table.
+LOOP AT table INTO integer.
+  zout = |{ zout }\n{ integer }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2|.
+
+*** Basic sort table, descending
+DATA zout TYPE string.
+DATA: table   TYPE STANDARD TABLE OF i,
+      integer TYPE i.
+APPEND 2 TO table.
+APPEND 3 TO table.
+APPEND 1 TO table.
+SORT table DESCENDING.
+LOOP AT table INTO integer.
+  zout = |{ zout }\n{ integer }|.
+ENDLOOP.
+ASSERT zout = |\n3\n2\n1|.
+
+*** SORT structure
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_structure,
+        field TYPE i,
+      END OF ty_structure.
+DATA tab TYPE STANDARD TABLE OF ty_structure WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+row-field = 2.
+APPEND row TO tab.
+row-field = 1.
+APPEND row TO tab.
+SORT tab BY field.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row-field }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2|.
+
+*** SORT BY table_line
+DATA zout TYPE string.
+DATA lt_keywords TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+APPEND 'foo' TO lt_keywords.
+APPEND 'bar' TO lt_keywords.
+SORT lt_keywords BY table_line ASCENDING.
+DATA keyword TYPE string.
+LOOP AT lt_keywords INTO keyword.
+  zout = |{ zout }\n{ keyword }|.
+ENDLOOP.
+ASSERT zout = |\nbar\nfoo|.
+
+*** SORT without BY, structure WITH DEFAULT KEY, sorts by the character-like components
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_row,
+         name TYPE c LENGTH 2,
+         n    TYPE i,
+         s    TYPE string,
+       END OF ty_row.
+DATA lt_r TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA ls TYPE ty_row.
+DATA lv_out TYPE string.
+ls-name = 'b'. ls-n = 1. ls-s = `x`. APPEND ls TO lt_r.
+ls-name = 'a'. ls-n = 3. ls-s = `y`. APPEND ls TO lt_r.
+ls-name = 'a'. ls-n = 4. ls-s = `y`. APPEND ls TO lt_r.
+ls-name = 'a'. ls-n = 5. ls-s = `y`. APPEND ls TO lt_r.
+ls-name = 'a'. ls-n = 9. ls-s = `a`. APPEND ls TO lt_r.
+ls-name = 'A'. ls-n = 2. ls-s = `z`. APPEND ls TO lt_r.
+SORT lt_r.
+LOOP AT lt_r INTO ls.
+  lv_out = lv_out && |{ ls-name }{ ls-n }{ ls-s };|.
+ENDLOOP.
+zout = |{ zout }\n{ lv_out }|.
+ASSERT zout = |\nA2z;a9a;a3y;a4y;a5y;b1x;|.
+
+*** SORT BY table_line AS TEXT, umlauts, accents, case, digits and punctuation
+DATA tab TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+DATA s TYPE string.
+DATA out TYPE string.
+tab = VALUE #( ( |b| ) ( |B| ) ( |a| ) ( |A| ) ( |Z| ) ( |ä| ) ( |Ä| ) ( |ae| ) ( |af| ) ( |ad| )
+  ( |ß| ) ( |ss| ) ( |st| ) ( |é| ) ( |e| ) ( |E| ) ( |è| ) ( |ê| ) ( |f| ) ( |1| ) ( |10| ) ( |2| )
+  ( | a| ) ( |a b| ) ( |ab| ) ( |a-b| ) ( |a_b| ) ( |a.b| ) ( |a,b| ) ( |-| ) ( |_| ) ( |.| ) ( || )
+  ( |ö| ) ( |o| ) ( |p| ) ( |ü| ) ( |u| ) ( |v| ) ( |ø| ) ( |å| ) ( |z| ) ( |ñ| ) ( |n| )
+  ( |@| ) ( |#| ) ( |'| ) ( |a'b| ) ( |aB| ) ( |Ab| ) ( |AB| ) ).
+SORT tab BY table_line AS TEXT.
+LOOP AT tab INTO s.
+  out = out && |[{ s }]|.
+ENDLOOP.
+ASSERT out = |[][ a][_][-][.]['][@][#][1][10][2][a][A][å][ä][Ä][a b][a_b][a-b][a,b][a.b][a'b][ab][aB][Ab][AB]|
+  && |[ad][ae][af][b][B][e][E][é][è][ê][f][n][ñ][o][ö][ø][p][ss][ß][st][u][ü][v][z][Z]|.
+
+*** SORT DESCENDING AS TEXT, table of strings
+DATA tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA s TYPE string.
+DATA out TYPE string.
+tab = VALUE #( ( |b| ) ( |B| ) ( |a| ) ( |A| ) ( |Z| ) ( |ä| ) ).
+SORT tab DESCENDING AS TEXT.
+LOOP AT tab INTO s.
+  out = out && s.
+ENDLOOP.
+ASSERT out = |ZBbäAa|.
+
+*** SORT AS TEXT without BY, character-like components of the default key
+TYPES: BEGIN OF ty,
+         k TYPE c LENGTH 3,
+         s TYPE string,
+         n TYPE i,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row TYPE ty.
+DATA out TYPE string.
+tab = VALUE #( ( k = 'b' s = |x| n = 2 ) ( k = 'B' s = |y| n = 1 ) ( k = 'a' s = |Y| n = 3 )
+  ( k = 'ä' s = |x| n = 1 ) ( k = 'A' s = |x| n = 2 ) ( k = 'a' s = |y| n = 1 ) ).
+SORT tab AS TEXT.
+LOOP AT tab INTO row.
+  out = out && row-k && row-s && row-n && |,|.
+ENDLOOP.
+ASSERT out = |ay1,aY3,Ax2,äx1,bx2,By1,|.
+
+*** SORT AS TEXT, per component and for the whole SORT
+TYPES: BEGIN OF ty,
+         k TYPE c LENGTH 3,
+         s TYPE string,
+         n TYPE i,
+       END OF ty.
+TYPES tt TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA tab TYPE tt.
+DATA sorted TYPE tt.
+DATA row TYPE ty.
+DATA out TYPE string.
+tab = VALUE #( ( k = 'b' s = |x| n = 2 ) ( k = 'B' s = |y| n = 1 ) ( k = 'a' s = |Y| n = 3 )
+  ( k = 'ä' s = |x| n = 1 ) ( k = 'A' s = |x| n = 2 ) ( k = 'a' s = |y| n = 1 ) ).
+sorted = tab.
+SORT sorted BY k DESCENDING AS TEXT s AS TEXT.
+CLEAR out.
+LOOP AT sorted INTO row.
+  out = out && row-k && row-s && row-n && |,|.
+ENDLOOP.
+ASSERT out = |By1,bx2,äx1,Ax2,ay1,aY3,|.
+sorted = tab.
+SORT sorted DESCENDING AS TEXT BY k s.
+CLEAR out.
+LOOP AT sorted INTO row.
+  out = out && row-k && row-s && row-n && |,|.
+ENDLOOP.
+ASSERT out = |By1,bx2,äx1,Ax2,aY3,ay1,|.
+sorted = tab.
+SORT sorted AS TEXT BY k s DESCENDING.
+CLEAR out.
+LOOP AT sorted INTO row.
+  out = out && row-k && row-s && row-n && |,|.
+ENDLOOP.
+ASSERT out = |aY3,ay1,Ax2,äx1,bx2,By1,|.
+sorted = tab.
+SORT sorted BY k s.
+CLEAR out.
+LOOP AT sorted INTO row.
+  out = out && row-k && row-s && row-n && |,|.
+ENDLOOP.
+ASSERT out = |Ax2,By1,aY3,ay1,bx2,äx1,|.
+
+*** SORT DESCENDING BY, the order of the SORT applies to components without their own
+TYPES: BEGIN OF ty,
+         k TYPE c LENGTH 3,
+         n TYPE i,
+       END OF ty.
+TYPES tt TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+DATA tab TYPE tt.
+DATA row TYPE ty.
+DATA out TYPE string.
+tab = VALUE #( ( k = 'a' n = 1 ) ( k = 'b' n = 2 ) ( k = 'a' n = 3 ) ).
+SORT tab DESCENDING BY k n.
+LOOP AT tab INTO row.
+  out = out && row-k && row-n.
+ENDLOOP.
+ASSERT out = |b2a3a1|.
+tab = VALUE #( ( k = 'a' n = 1 ) ( k = 'b' n = 2 ) ( k = 'a' n = 3 ) ).
+SORT tab DESCENDING BY k n ASCENDING.
+CLEAR out.
+LOOP AT tab INTO row.
+  out = out && row-k && row-n.
+ENDLOOP.
+ASSERT out = |b2a1a3|.

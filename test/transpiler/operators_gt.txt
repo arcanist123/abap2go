@@ -1,0 +1,71 @@
+* The ABAP snippets of test/operators/gt.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** empty xstr gt x
+DATA zout TYPE string.
+data foo type xstring.
+data bar type x length 1.
+if foo > bar.
+  zout = |{ zout }yes|.
+ELSE.
+  zout = |{ zout }no|.
+endif.
+ASSERT zout = `no`.
+
+*** GT char structured
+CONSTANTS:
+  BEGIN OF c_package_file,
+    obj_name  TYPE c LENGTH 7 VALUE 'package',
+    sep1      TYPE c LENGTH 1 VALUE '.',
+    obj_type  TYPE c LENGTH 4 VALUE 'devc',
+    sep2      TYPE c LENGTH 1 VALUE '.',
+    extension TYPE c LENGTH 3 VALUE 'xml',
+  END OF c_package_file.
+ASSERT c_package_file GT 'foo'.
+
+*** GT and LT, structure vs structure
+TYPES: BEGIN OF ty,
+         a TYPE c LENGTH 3,
+         b TYPE i,
+       END OF ty.
+DATA small TYPE ty.
+DATA big TYPE ty.
+small-a = 'AAA'.
+small-b = 5.
+big-a = 'AAA'.
+big-b = 7.
+ASSERT big > small.
+ASSERT small < big.
+ASSERT NOT small > big.
+ASSERT NOT big < small.
+ASSERT big >= small.
+ASSERT small <= big.
+ASSERT NOT small > small.
+ASSERT small >= small.
+big-a = 'AAB'.
+big-b = 1.
+ASSERT big > small.
+ASSERT small < big.
+
+*** GT and LT, nested structure
+TYPES: BEGIN OF ty_inner,
+         type TYPE c LENGTH 4,
+         name TYPE c LENGTH 10,
+       END OF ty_inner.
+TYPES: BEGIN OF ty,
+         inner TYPE ty_inner,
+         file  TYPE string,
+       END OF ty.
+DATA small TYPE ty.
+DATA big TYPE ty.
+small-inner-type = 'CLAS'.
+small-inner-name = 'ZCL_A'.
+small-file = 'z'.
+big-inner-type = 'CLAS'.
+big-inner-name = 'ZCL_B'.
+big-file = 'a'.
+ASSERT big > small.
+ASSERT small < big.
+ASSERT NOT small > big.

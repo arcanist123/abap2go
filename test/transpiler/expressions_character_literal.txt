@@ -1,0 +1,19 @@
+* The ABAP snippets of test/expressions/character_literal.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** literal of two quotes has length two
+DATA zout TYPE string.
+DATA lv TYPE string.
+lv = ''''''.
+zout = |{ zout }{ strlen( lv ) }|.
+ASSERT zout = `2`.
+
+*** REPLACE with a two-quote pattern
+DATA zout TYPE string.
+DATA lv TYPE string.
+lv = `x''y`.
+REPLACE ALL OCCURRENCES OF '''''' IN lv WITH ''''.
+zout = |{ zout }{ lv }|.
+ASSERT zout = `x'y`.

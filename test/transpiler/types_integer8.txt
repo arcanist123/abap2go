@@ -1,0 +1,618 @@
+* The ABAP snippets of test/types/integer8.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** int8
+DATA zout TYPE string.
+DATA val TYPE int8.
+val = 2.
+zout = |{ zout }{ val }|.
+ASSERT zout = `2`.
+
+*** int8 from large constant, to string
+DATA zout TYPE string.
+DATA lv_int TYPE int8.
+DATA lv_str TYPE string.
+lv_int = 9219994337134247936.
+lv_str = lv_int.
+zout = |{ zout }{ lv_str }|.
+ASSERT zout = `9219994337134247936 `.
+
+*** int8 from float
+DATA zout TYPE string.
+DATA float TYPE f.
+DATA int8 TYPE int8.
+float = 1.
+int8 = float.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n1|.
+
+*** int8 from int
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA int8 TYPE int8.
+int = 1.
+int8 = int.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n1|.
+
+*** int8 from int, plus
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA int8 TYPE int8.
+int = 1.
+int8 = int8 + int.
+zout = |{ zout }\n{ int8 }|.
+int8 = int + int8.
+zout = |{ zout }\n{ int8 }|.
+int8 = int8 + int8.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n1\n2\n4|.
+
+*** int8 from int, minus
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA int8 TYPE int8.
+int8 = 2.
+int = 1.
+int8 = int8 - int.
+zout = |{ zout }\n{ int8 }|.
+int8 = int - int8.
+zout = |{ zout }\n{ int8 }|.
+int8 = int8 - int8.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n1\n0\n0|.
+
+*** int8 from int, MOD
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA int8 TYPE int8.
+int8 = 2.
+int = 2.
+int8 = int8 MOD int.
+zout = |{ zout }\n{ int8 }|.
+int8 = 2.
+int8 = int MOD int8.
+zout = |{ zout }\n{ int8 }|.
+int8 = 2.
+int8 = int8 MOD int8.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n0\n0\n0|.
+
+*** int8 from int, mul
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA int8 TYPE int8.
+int8 = 2.
+int = 2.
+int8 = int8 * int.
+zout = |{ zout }\n{ int8 }|.
+int8 = 2.
+int8 = int * int8.
+zout = |{ zout }\n{ int8 }|.
+int8 = 2.
+int8 = int8 * int8.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n4\n4\n4|.
+
+*** int8 from int, divide
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA int8 TYPE int8.
+int8 = 2.
+int = 2.
+int8 = int8 / int.
+zout = |{ zout }\n{ int8 }|.
+int8 = 2.
+int8 = int / int8.
+zout = |{ zout }\n{ int8 }|.
+int8 = 2.
+int8 = int8 / int8.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n1\n1\n1|.
+
+*** compare, eq ints
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA int8 TYPE int8.
+IF int = int8.
+  zout = |{ zout }\nyes1|.
+ENDIF.
+IF int8 = int.
+  zout = |{ zout }\nyes2|.
+ENDIF.
+ASSERT zout = |\nyes1\nyes2|.
+
+*** compare, eq floats
+DATA zout TYPE string.
+DATA int TYPE f.
+DATA int8 TYPE int8.
+IF int = int8.
+  zout = |{ zout }\nyes1|.
+ENDIF.
+IF int8 = int.
+  zout = |{ zout }\nyes2|.
+ENDIF.
+ASSERT zout = |\nyes1\nyes2|.
+
+*** compare, le floats
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA int8 TYPE int8.
+IF int <= int8.
+  zout = |{ zout }\nyes1|.
+ENDIF.
+IF int8 <= int.
+  zout = |{ zout }\nyes2|.
+ENDIF.
+ASSERT zout = |\nyes1\nyes2|.
+
+*** into int from int8
+DATA zout TYPE string.
+DATA int TYPE i.
+DATA int8 TYPE int8.
+int8 = 2.
+int = int8.
+zout = |{ zout }{ int }|.
+ASSERT zout = `2`.
+
+*** initial
+DATA int8 TYPE int8.
+ASSERT int8 IS INITIAL.
+
+*** int8 into hex
+DATA zout TYPE string.
+DATA lv_tmp TYPE int8.
+DATA lv_hex TYPE x LENGTH 1.
+lv_tmp = 45645.
+lv_hex = lv_tmp MOD 256.
+zout = |{ zout }\n{ lv_hex }|.
+ASSERT zout = |\n4D|.
+
+*** xstr offsets
+DATA zout TYPE string.
+DATA lv_tmp TYPE int8.
+DATA lv_hex TYPE xstring.
+lv_tmp = 1.
+lv_hex = '00112233445566778899'.
+zout = |{ zout }\n{ lv_hex(lv_tmp) }|.
+zout = |{ zout }\n{ lv_hex+lv_tmp(1) }|.
+ASSERT zout = |\n00\n11|.
+
+*** int8 to hex
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+DATA lv_hex8 TYPE x LENGTH 8.
+lv_int8 = 4179443068345003452.
+lv_hex8 = lv_int8.
+zout = |{ zout }\n{ lv_hex8 }|.
+ASSERT zout = |\n3A005D53B7AC2DBC|.
+
+*** int8 to hex, minus one
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+DATA lv_hex8 TYPE x LENGTH 8.
+lv_int8 = -1.
+lv_hex8 = lv_int8.
+zout = |{ zout }\n{ lv_hex8 }|.
+ASSERT zout = |\nFFFFFFFFFFFFFFFF|.
+
+*** int8 to hex, minus two
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+DATA lv_hex8 TYPE x LENGTH 8.
+lv_int8 = -2.
+lv_hex8 = lv_int8.
+zout = |{ zout }\n{ lv_hex8 }|.
+ASSERT zout = |\nFFFFFFFFFFFFFFFE|.
+
+*** int8 to hex, one
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+DATA lv_hex8 TYPE x LENGTH 8.
+lv_int8 = 1.
+lv_hex8 = lv_int8.
+zout = |{ zout }\n{ lv_hex8 }|.
+ASSERT zout = |\n0000000000000001|.
+
+*** int8 to hex, zero
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+DATA lv_hex8 TYPE x LENGTH 8.
+lv_int8 = 0.
+lv_hex8 = lv_int8.
+zout = |{ zout }\n{ lv_hex8 }|.
+ASSERT zout = |\n0000000000000000|.
+
+*** int8 to hex, short
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+DATA lv_hex8 TYPE x LENGTH 3.
+lv_int8 = 1.
+lv_hex8 = lv_int8.
+zout = |{ zout }\n{ lv_hex8 }|.
+ASSERT zout = |\n000001|.
+
+*** int8 to hex, short, negative
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+DATA lv_hex8 TYPE x LENGTH 3.
+lv_int8 = -1.
+lv_hex8 = lv_int8.
+zout = |{ zout }\n{ lv_hex8 }|.
+ASSERT zout = |\nFFFFFF|.
+
+*** int8 to hex, short, negative, two
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+DATA lv_hex8 TYPE x LENGTH 3.
+lv_int8 = -2.
+lv_hex8 = lv_int8.
+zout = |{ zout }\n{ lv_hex8 }|.
+ASSERT zout = |\nFFFFFE|.
+
+*** hex to int, negative 128
+DATA lv_int8 TYPE int8.
+DATA lv_hex  TYPE x LENGTH 8.
+lv_hex = 'FFFFFFFFFFFFFF80'.
+lv_int8 = lv_hex.
+ASSERT lv_int8 = -128.
+
+*** hex to int, another negative
+DATA lv_int8 TYPE int8.
+DATA lv_hex  TYPE x LENGTH 8.
+lv_hex = 'FFFFFFF00FFFFF80'.
+lv_int8 = lv_hex.
+ASSERT lv_int8 = -68451041408.
+
+*** hex to int, positive 128
+DATA lv_int8 TYPE int8.
+DATA lv_hex  TYPE x LENGTH 8.
+lv_hex = '0000000000000080'.
+lv_int8 = lv_hex.
+ASSERT lv_int8 = 128.
+
+*** hex to int, short 255
+DATA lv_int8 TYPE int8.
+DATA lv_hex  TYPE x LENGTH 1.
+lv_hex = 'FF'.
+lv_int8 = lv_hex.
+ASSERT lv_int8 = 255.
+
+*** MOD, negative
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+lv_int8 = -1.
+lv_int8 = lv_int8 MOD 64.
+zout = |{ zout }\n{ lv_int8 }|.
+ASSERT zout = |\n63|.
+
+*** abs
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+lv_int8 = -1.
+lv_int8 = abs( lv_int8 ) + lv_int8.
+zout = |{ zout }\n{ lv_int8 }|.
+ASSERT zout = |\n0|.
+
+*** abs, large
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+lv_int8 = -68451041408.
+lv_int8 = abs( lv_int8 ).
+zout = |{ zout }\n{ lv_int8 }|.
+ASSERT zout = |\n68451041408|.
+
+*** abs, larger than max safe
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+lv_int8 = -9007199254740992.
+lv_int8 = abs( lv_int8 ).
+zout = |{ zout }\n{ lv_int8 }|.
+ASSERT zout = |\n9007199254740992|.
+
+*** abs, larger than max safe, positive
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+lv_int8 = 9007199254740992.
+lv_int8 = abs( lv_int8 ).
+zout = |{ zout }\n{ lv_int8 }|.
+ASSERT zout = |\n9007199254740992|.
+
+*** from packed
+DATA zout TYPE string.
+TYPES ty_uint64 TYPE p LENGTH 11 DECIMALS 0.
+DATA foo TYPE ty_uint64.
+DATA int TYPE int8.
+foo = 1000.
+int = foo.
+zout = |{ zout }\n{ foo }|.
+ASSERT zout = |\n1000|.
+
+*** min and max int4, as int8
+DATA zout TYPE string.
+DATA lv_int8 TYPE int8.
+DATA lv_max TYPE int8.
+DATA lv_min TYPE int8.
+lv_max = 2147483647.
+lv_min = -2147483648.
+lv_int8 = lv_max * lv_max.
+zout = |{ zout }\n{ lv_int8 }|.
+lv_int8 = lv_min * lv_min.
+zout = |{ zout }\n{ lv_int8 }|.
+ASSERT zout = |\n4611686014132420609\n4611686018427387904|.
+
+*** DIV rounding1
+DATA zout TYPE string.
+DATA int1 TYPE int8.
+int1 = -1.
+int1 = int1 DIV 2.
+zout = |{ zout }{ int1 }|.
+ASSERT zout = `-1`.
+
+*** DIV rounding2
+DATA zout TYPE string.
+DATA int1 TYPE int8.
+int1 = -2.
+int1 = int1 DIV 2.
+zout = |{ zout }{ int1 }|.
+ASSERT zout = `-1`.
+
+*** DIV rounding3
+DATA zout TYPE string.
+DATA int1 TYPE int8.
+int1 = -3.
+int1 = int1 DIV 2.
+zout = |{ zout }{ int1 }|.
+ASSERT zout = `-2`.
+
+*** DIV and MOD, negative divisor
+DATA d TYPE int8.
+DATA m TYPE int8.
+DATA a TYPE int8.
+a = 7.
+d = a DIV -2.
+m = a MOD -2.
+ASSERT d = -3.
+ASSERT m = 1.
+a = -7.
+d = a DIV -2.
+m = a MOD -2.
+ASSERT d = 4.
+ASSERT m = 1.
+a = -7.
+d = a DIV 2.
+m = a MOD 2.
+ASSERT d = -4.
+ASSERT m = 1.
+a = 7.
+d = a DIV -3.
+m = a MOD -3.
+ASSERT d = -2.
+ASSERT m = 1.
+a = -7.
+d = a DIV -3.
+m = a MOD -3.
+ASSERT d = 3.
+ASSERT m = 2.
+a = 11.
+d = a DIV -4.
+m = a MOD -4.
+ASSERT d = -2.
+ASSERT m = 3.
+
+*** DIV rounding1 plus
+DATA zout TYPE string.
+DATA int1 TYPE int8.
+int1 = 1.
+int1 = int1 DIV 2.
+zout = |{ zout }{ int1 }|.
+ASSERT zout = `0`.
+
+*** DIV rounding2 plus
+DATA zout TYPE string.
+DATA int1 TYPE int8.
+int1 = 2.
+int1 = int1 DIV 2.
+zout = |{ zout }{ int1 }|.
+ASSERT zout = `1`.
+
+*** DIV rounding3 plus
+DATA zout TYPE string.
+DATA int1 TYPE int8.
+int1 = 3.
+int1 = int1 DIV 2.
+zout = |{ zout }{ int1 }|.
+ASSERT zout = `1`.
+
+*** large DIV from hex
+DATA int TYPE int8.
+DATA hex8 TYPE x LENGTH 8.
+hex8 = '8000000000000001'.
+int = hex8.
+int = int DIV 1000.
+ASSERT int = -9223372036854776.
+
+*** write value
+DATA zout TYPE string.
+DATA lv_exp TYPE int8.
+lv_exp = 430656791676715017.
+zout = |{ zout }\n{ lv_exp }|.
+ASSERT zout = |\n430656791676715017|.
+
+*** int8 from packed with decimals, rounded half away from zero
+DATA zout TYPE string.
+DATA p TYPE p LENGTH 10 DECIMALS 2.
+DATA int8 TYPE int8.
+p = '2.5'.
+int8 = p.
+zout = |{ zout }\n{ int8 }|.
+p = '-2.5'.
+int8 = p.
+zout = |{ zout }\n{ int8 }|.
+p = '2.49'.
+int8 = p.
+zout = |{ zout }\n{ int8 }|.
+p = '3.5'.
+int8 = p.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n3\n-3\n2\n4|.
+
+*** int8 from packed, exact beyond the precision of a double
+DATA zout TYPE string.
+DATA p TYPE p LENGTH 16 DECIMALS 1.
+DATA int8 TYPE int8.
+p = '1234567890123456789.5'.
+int8 = p.
+zout = |{ zout }\n{ int8 }|.
+p = '-1234567890123456789.4'.
+int8 = p.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n1234567890123456790\n-1234567890123456789|.
+
+*** int8 from float with decimals, rounded half away from zero
+DATA zout TYPE string.
+DATA float TYPE f.
+DATA int8 TYPE int8.
+float = '2.5'.
+int8 = float.
+zout = |{ zout }\n{ int8 }|.
+float = '-2.5'.
+int8 = float.
+zout = |{ zout }\n{ int8 }|.
+float = '0.5'.
+int8 = float.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n3\n-3\n1|.
+
+*** int8 from decfloat34 with decimals, rounded half away from zero
+DATA zout TYPE string.
+DATA dec TYPE decfloat34.
+DATA int8 TYPE int8.
+dec = '2.5'.
+int8 = dec.
+zout = |{ zout }\n{ int8 }|.
+dec = '-2.5'.
+int8 = dec.
+zout = |{ zout }\n{ int8 }|.
+ASSERT zout = |\n3\n-3|.
+
+*** int8 to xstring
+DATA zout TYPE string.
+DATA lv_value TYPE int8.
+DATA lv_data TYPE xstring.
+lv_value = 255.
+lv_data = lv_value.
+zout = |{ zout }\n{ lv_data }|.
+ASSERT zout = |\nFF|.
+
+*** int8 compared with x: the x field is converted to int8
+DATA zout TYPE string.
+DATA i8 TYPE int8.
+DATA x8 TYPE x LENGTH 8 VALUE 'FFFFFFFFFFFFFFFE'.
+DATA x2 TYPE x LENGTH 2 VALUE 'FFFE'.
+i8 = 0.
+IF i8 > x8. zout = |{ zout }\ngt|. ELSE. zout = |{ zout }\nnot gt|. ENDIF.
+IF i8 = x8. zout = |{ zout }\neq|. ELSE. zout = |{ zout }\nnot eq|. ENDIF.
+IF i8 < x8. zout = |{ zout }\nlt|. ELSE. zout = |{ zout }\nnot lt|. ENDIF.
+IF x8 < i8. zout = |{ zout }\nx lt|. ELSE. zout = |{ zout }\nx not lt|. ENDIF.
+i8 = -2.
+IF i8 = x8. zout = |{ zout }\neq -2|. ELSE. zout = |{ zout }\nnot eq -2|. ENDIF.
+i8 = 65534.
+IF i8 = x2. zout = |{ zout }\neq x2|. ELSE. zout = |{ zout }\nnot eq x2|. ENDIF.
+i8 = 1000000000000.
+x8 = '00000000000000FF'.
+IF i8 > x8. zout = |{ zout }\ngt ff|. ELSE. zout = |{ zout }\nnot gt ff|. ENDIF.
+x8 = '7FFFFFFFFFFFFFFF'.
+i8 = 9223372036854775807.
+IF i8 = x8. zout = |{ zout }\neq max|. ELSE. zout = |{ zout }\nnot eq max|. ENDIF.
+i8 = 9223372036854775806.
+IF x8 > i8. zout = |{ zout }\nx gt|. ELSE. zout = |{ zout }\nx not gt|. ENDIF.
+ASSERT zout = |\ngt\nnot eq\nnot lt\nx lt\neq -2\neq x2\ngt ff\neq max\nx gt|.
+
+*** text to n to int8, exact above 2^53
+DATA zout TYPE string.
+DATA i8 TYPE int8.
+DATA n10 TYPE n LENGTH 10.
+DATA n20 TYPE n LENGTH 20.
+DATA c20 TYPE c LENGTH 20 VALUE '12345678901234567891'.
+n20 = '09223372036854775807'.
+zout = |{ zout }\n{ n20 }|.
+i8 = n20.
+zout = |{ zout }\n{ i8 }|.
+n20 = '00009007199254740993'.
+i8 = n20.
+zout = |{ zout }\n{ i8 }|.
+n10 = '0000000042'.
+i8 = n10.
+zout = |{ zout }\n{ i8 }|.
+n20 = c20.
+zout = |{ zout }\n{ n20 }|.
+ASSERT zout = |\n09223372036854775807\n9223372036854775807\n9007199254740993\n42\n12345678901234567891|.
+
+*** int8 to numc, the absolute value, exact
+DATA zout TYPE string.
+DATA i8 TYPE int8.
+DATA n10 TYPE n LENGTH 10.
+DATA n20 TYPE n LENGTH 20.
+i8 = -3.
+n10 = i8.
+zout = |{ zout }\n{ n10 }|.
+i8 = 9223372036854775807.
+n20 = i8.
+zout = |{ zout }\n{ n20 }|.
+i8 = 9007199254740993.
+n20 = i8.
+zout = |{ zout }\n{ n20 }|.
+ASSERT zout = |\n0000000003\n09223372036854775807\n00009007199254740993|.
+
+*** int8 to a short numc keeps the rightmost digits
+DATA zout TYPE string.
+DATA i8 TYPE int8.
+DATA n3 TYPE n LENGTH 3.
+i8 = 12345.
+n3 = i8.
+zout = |{ zout }\n{ n3 }|.
+ASSERT zout = |\n345|.
+
+*** hex to int8, the last eight bytes, two's complement
+DATA lv_xstr TYPE xstring.
+DATA lv_x2 TYPE x LENGTH 2 VALUE 'FFFE'.
+DATA lv_x9 TYPE x LENGTH 9 VALUE '0AAAAAAAAAAAAAAAAA'.
+DATA lv_x10 TYPE x LENGTH 10 VALUE 'FFFF7FFFFFFFFFFFFFFF'.
+DATA lv_int8 TYPE int8.
+lv_xstr = '0AAAAAAAAAAAAAAAAA'.
+lv_int8 = lv_xstr.
+ASSERT lv_int8 = -6148914691236517206.
+lv_xstr = 'FF0000000000000001'.
+lv_int8 = lv_xstr.
+ASSERT lv_int8 = 1.
+lv_xstr = '0102030405060708090A'.
+lv_int8 = lv_xstr.
+ASSERT lv_int8 = 217304205466536202.
+lv_xstr = 'FFFFFFFF'.
+lv_int8 = lv_xstr.
+ASSERT lv_int8 = 4294967295.
+CLEAR lv_xstr.
+lv_int8 = 5.
+lv_int8 = lv_xstr.
+ASSERT lv_int8 = 0.
+lv_int8 = lv_x2.
+ASSERT lv_int8 = 65534.
+lv_int8 = lv_x9.
+ASSERT lv_int8 = -6148914691236517206.
+lv_int8 = lv_x10.
+ASSERT lv_int8 = 9223372036854775807.
+
+*** to c too short, the right end is kept with *
+DATA zout TYPE string.
+DATA lv_a TYPE int8.
+DATA lv_c TYPE c LENGTH 4.
+lv_a = -9007199254740993.
+lv_c = lv_a.
+zout = |{ zout }\n[{ lv_c }]|.
+lv_a = 123456.
+lv_c = lv_a.
+zout = |{ zout }\n[{ lv_c }]|.
+ASSERT zout = |\n[*93-]\n[*456]|.

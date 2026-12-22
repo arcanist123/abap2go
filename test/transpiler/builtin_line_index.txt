@@ -1,0 +1,21 @@
+* The ABAP snippets of test/builtin/line_index.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** positive
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA int TYPE i.
+INSERT VALUE #( ) INTO TABLE tab.
+int = line_index( tab[ table_line = 0 ] ).
+zout = |{ zout }\n{ int }|.
+ASSERT zout = |\n1|.
+
+*** negative
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA int TYPE i.
+int = line_index( tab[ table_line = 0 ] ).
+zout = |{ zout }\n{ int }|.
+ASSERT zout = |\n0|.

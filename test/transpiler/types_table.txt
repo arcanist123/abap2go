@@ -1,0 +1,288 @@
+* The ABAP snippets of test/types/table.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Basic, non sorted
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+INSERT 1 INTO TABLE tab.
+INSERT 3 INTO TABLE tab.
+INSERT 2 INTO TABLE tab.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row }|.
+ENDLOOP.
+ASSERT zout = |\n1\n3\n2|.
+
+*** Basic, sorted
+DATA zout TYPE string.
+DATA tab TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+DATA row LIKE LINE OF tab.
+INSERT 1 INTO TABLE tab.
+INSERT 3 INTO TABLE tab.
+INSERT 2 INTO TABLE tab.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2\n3|.
+
+*** sorted, already exists
+DATA zout TYPE string.
+DATA tab TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+DATA row LIKE LINE OF tab.
+INSERT 1 INTO TABLE tab.
+zout = |{ zout }\n{ sy-subrc }|.
+INSERT 1 INTO TABLE tab.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n0\n4|.
+
+*** sorted, structured
+DATA zout TYPE string.
+TYPES: BEGIN OF type,
+         foo TYPE i,
+         bar TYPE c LENGTH 4,
+       END OF type.
+DATA tab TYPE SORTED TABLE OF type WITH UNIQUE KEY foo bar.
+DATA row LIKE LINE OF tab.
+CLEAR row.
+row-foo = 1.
+row-bar = 'BBBB'.
+INSERT row INTO TABLE tab.
+CLEAR row.
+row-foo = 1.
+row-bar = 'AAAA'.
+INSERT row INTO TABLE tab.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row-bar }|.
+ENDLOOP.
+ASSERT zout = |\nAAAA\nBBBB|.
+
+*** copying table to sorted table should sort
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA sorted TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+DATA row LIKE LINE OF tab.
+INSERT 1 INTO TABLE tab.
+INSERT 3 INTO TABLE tab.
+INSERT 2 INTO TABLE tab.
+sorted = tab.
+LOOP AT sorted INTO row.
+  zout = |{ zout }\n{ row }|.
+ENDLOOP.
+ASSERT zout = |\n1\n2\n3|.
+
+*** non-unique key
+TYPES: BEGIN OF ty_stru,
+         field1 TYPE i,
+         field2 TYPE i,
+       END OF ty_stru.
+TYPES ty_tab TYPE SORTED TABLE OF ty_stru WITH NON-UNIQUE KEY field1 field2.
+DATA lt_tab TYPE ty_tab.
+DATA ls_row TYPE ty_stru.
+ls_row-field1 = 1.
+ls_row-field2 = 1.
+INSERT ls_row INTO TABLE lt_tab.
+INSERT ls_row INTO TABLE lt_tab.
+ASSERT lines( lt_tab ) = 2.
+
+*** table, EQuals
+DATA tab1 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA tab2 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+APPEND 'hello' TO tab1.
+APPEND 'hello' TO tab2.
+ASSERT tab1 = tab2.
+
+*** table, not equals
+DATA tab1 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA tab2 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+APPEND 'hello' TO tab1.
+APPEND 'world' TO tab2.
+ASSERT tab1 <> tab2.
+
+*** copy, standard table into hashed
+TYPES:
+  BEGIN OF ty_s_data,
+    key1 TYPE string,
+  END OF ty_s_data.
+DATA: lt_table1  TYPE STANDARD TABLE OF ty_s_data,
+      lt_table6  TYPE HASHED TABLE OF ty_s_data WITH UNIQUE KEY table_line,
+      ls_table   TYPE ty_s_data,
+      lv_counter TYPE n LENGTH 2.
+DO 2 TIMES.
+  CONCATENATE 'k1' lv_counter INTO ls_table-key1.
+  APPEND ls_table TO lt_table1.
+  lv_counter = lv_counter + 1.
+ENDDO.
+lt_table6 = lt_table1.
+ASSERT lines( lt_table6 ) = 2.
+
+*** copy, sorted table line, deep key
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_item,
+         obj_type TYPE string,
+         obj_name TYPE string,
+       END OF ty_item.
+TYPES: BEGIN OF ty,
+         item TYPE ty_item,
+       END OF ty.
+DATA row TYPE ty.
+DATA normal TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA sorted TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY item-obj_type item-obj_name.
+row-item-obj_type = 'B'.
+APPEND row TO normal.
+row-item-obj_type = 'A'.
+APPEND row TO normal.
+sorted = normal.
+LOOP AT sorted INTO row.
+  zout = |{ zout }\n{ row-item-obj_type }|.
+ENDLOOP.
+ASSERT zout = |\nA\nB|.
+
+*** hashed table with table_line key
+DATA tab TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA row LIKE LINE OF tab.
+row = 'CC'.
+INSERT row INTO TABLE tab.
+row = 'CC'.
+INSERT row INTO TABLE tab.
+row = 'AA'.
+INSERT row INTO TABLE tab.
+row = 'BB'.
+INSERT row INTO TABLE tab.
+ASSERT lines( tab ) = 3.
+
+*** compare hashed tables
+DATA tab1 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA tab2 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+ASSERT tab1 = tab2.
+
+*** hashed table, sequence
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         field1 TYPE c LENGTH 2,
+         field2 TYPE i,
+       END OF ty.
+DATA tab TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1.
+DATA row LIKE LINE OF tab.
+row-field1 = 'CC'.
+INSERT row INTO TABLE tab.
+row-field1 = 'CC'.
+INSERT row INTO TABLE tab.
+row-field1 = 'AA'.
+INSERT row INTO TABLE tab.
+row-field1 = 'BB'.
+INSERT row INTO TABLE tab.
+ASSERT lines( tab ) = 3.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row-field1 }|.
+ENDLOOP.
+ASSERT zout = |\nCC\nAA\nBB|.
+
+*** hashed table, nested structured key
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         bar TYPE c LENGTH 1,
+         BEGIN OF sub,
+           foo TYPE c LENGTH 1,
+           BEGIN OF subsub,
+             foo TYPE c LENGTH 1,
+           END OF subsub,
+         END OF sub,
+       END OF ty.
+DATA tab TYPE HASHED TABLE OF ty WITH UNIQUE KEY sub.
+DATA data1 TYPE ty.
+DATA data2 TYPE ty.
+data1-sub-subsub-foo = 'A'.
+data2-sub-subsub-foo = 'B'.
+ASSERT data1 <> data2.
+INSERT data1 INTO TABLE tab.
+ASSERT sy-subrc = 0.
+INSERT data2 INTO TABLE tab.
+ASSERT sy-subrc = 0.
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\n2|.
+
+*** set hashed table
+DATA tab1 TYPE HASHED TABLE OF i WITH UNIQUE KEY table_line.
+DATA tab2 TYPE HASHED TABLE OF i WITH UNIQUE KEY table_line.
+INSERT 1 INTO TABLE tab1.
+INSERT 2 INTO TABLE tab1.
+INSERT 3 INTO TABLE tab2.
+tab2 = tab1.
+ASSERT lines( tab2 ) = 2.
+
+*** self move
+TYPES ty TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA dat TYPE ty.
+APPEND 'sdfsdfsdf' TO dat.
+dat = dat.
+ASSERT lines( dat ) = 1.
+
+*** set standard from hashed
+DATA zout TYPE string.
+DATA stab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA htab TYPE HASHED TABLE OF i WITH UNIQUE KEY table_line.
+INSERT 1 INTO TABLE htab.
+stab = htab.
+zout = |{ zout }\n{ lines( stab ) }|.
+ASSERT zout = |\n1|.
+
+*** hashed, and more references
+TYPES: BEGIN OF ty_row,
+         key   TYPE i,
+         value TYPE string,
+       END OF ty_row.
+TYPES ty_table TYPE HASHED TABLE OF ty_row
+               WITH UNIQUE KEY key.
+DATA lt_table TYPE ty_table.
+DATA ls_row   TYPE ty_row.
+DATA lr_row   TYPE REF TO ty_row.
+" First INSERT - succeeds, lr_row must reference the new row
+ls_row-key   = 1.
+ls_row-value = 'hello'.
+INSERT ls_row INTO TABLE lt_table REFERENCE INTO lr_row.
+ASSERT sy-subrc = 0.
+ASSERT lr_row IS NOT INITIAL.
+ASSERT lr_row->value = 'hello'.
+" Second INSERT with same key - must fail (sy-subrc = 4)
+" and lr_row must remain pointing to the originally inserted row
+ls_row-value = 'world'.
+INSERT ls_row INTO TABLE lt_table REFERENCE INTO lr_row.
+ASSERT sy-subrc = 4.
+ASSERT lr_row IS NOT INITIAL.
+ASSERT lr_row->value = 'hello'.
+
+*** hashed, and secondary key
+TYPES:
+  BEGIN OF ts_row,
+    id     TYPE i,
+    is_new TYPE abap_bool,
+  END OF ts_row.
+TYPES:
+  tt_rows TYPE HASHED TABLE OF ts_row
+          WITH UNIQUE KEY id
+          WITH NON-UNIQUE SORTED KEY new COMPONENTS is_new.
+DATA: lt_rows  TYPE tt_rows,
+      ls_row   TYPE ts_row,
+      lv_count TYPE i.
+ls_row-id = 1.
+ls_row-is_new = abap_true.
+INSERT ls_row INTO TABLE lt_rows.
+" First loop — builds and caches the secondary index
+LOOP AT lt_rows INTO ls_row USING KEY new WHERE is_new = abap_true.
+  lv_count += 1.
+ENDLOOP.
+ASSERT lv_count = 1.
+"passes
+" Insert a second row OUTSIDE any loop
+ls_row-id = 2.
+ls_row-is_new = abap_true.
+INSERT ls_row INTO TABLE lt_rows.
+" Second loop — STALE cache, misses the new row!
+lv_count = 0.
+LOOP AT lt_rows INTO ls_row USING KEY new WHERE is_new = abap_true.
+  lv_count += 1.
+ENDLOOP.
+ASSERT lv_count = 2.
+" BUG: gets 1, not 2

@@ -1,0 +1,30 @@
+* The ABAP snippets of test/expressions/ref.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basic
+DATA zout TYPE string.
+DATA foo TYPE i.
+DATA ref TYPE REF TO i.
+ref = REF #( foo ).
+zout = |{ zout }{ ref->* }|.
+ASSERT zout = `0`.
+
+*** structure and table
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         a TYPE i,
+       END OF ty.
+TYPES ty_tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA ls TYPE ty.
+DATA lr TYPE REF TO ty.
+DATA lt TYPE ty_tab.
+DATA lr_tab TYPE REF TO ty_tab.
+ls-a = 2.
+APPEND ls TO lt.
+lr = REF #( ls ).
+zout = |{ zout }\n{ lr->a }|.
+lr_tab = REF #( lt ).
+zout = |{ zout }\n{ lines( lr_tab->* ) }|.
+ASSERT zout = |\n2\n1|.

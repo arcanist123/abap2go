@@ -1,0 +1,53 @@
+* The ABAP snippets of test/expressions/integer_literal.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** assignment and arithmetic
+DATA zout TYPE string.
+DATA lv_int TYPE i.
+lv_int = 007.
+zout = |{ zout }\n{ lv_int }|.
+lv_int = 010 + 0.
+zout = |{ zout }\n{ lv_int }|.
+lv_int = 000.
+zout = |{ zout }\n{ lv_int }|.
+ASSERT zout = |\n7\n10\n0|.
+
+*** signed
+DATA zout TYPE string.
+DATA lv_int TYPE i.
+lv_int = -007.
+zout = |{ zout }\n{ lv_int }|.
+lv_int = - 010.
+zout = |{ zout }\n{ lv_int }|.
+lv_int = 5 - 010.
+zout = |{ zout }\n{ lv_int }|.
+lv_int = -000.
+zout = |{ zout }\n{ lv_int }|.
+ASSERT zout = |\n-7\n-10\n-5\n0|.
+
+*** DATA VALUE and CONSTANTS
+DATA zout TYPE string.
+DATA lv_int TYPE i VALUE 007.
+DATA lv_neg TYPE i VALUE -010.
+DATA lv_numc TYPE n LENGTH 3 VALUE 000.
+CONSTANTS lc_int TYPE i VALUE 010.
+CONSTANTS: BEGIN OF lc_struc,
+             field TYPE i VALUE 009,
+           END OF lc_struc.
+zout = |{ zout }\n{ lv_int }|.
+zout = |{ zout }\n{ lv_neg }|.
+zout = |{ zout }\n{ lv_numc }|.
+zout = |{ zout }\n{ lc_int }|.
+zout = |{ zout }\n{ lc_struc-field }|.
+ASSERT zout = |\n7\n-10\n000\n10\n9|.
+
+*** NUMC target
+DATA zout TYPE string.
+DATA lv_numc TYPE n LENGTH 3.
+lv_numc = 007.
+zout = |{ zout }\n{ lv_numc }|.
+lv_numc = 000.
+zout = |{ zout }\n{ lv_numc }|.
+ASSERT zout = |\n007\n000|.

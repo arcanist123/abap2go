@@ -1,0 +1,19 @@
+* The ABAP snippets of test/expressions/switch.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** lower case keywords, inferred type, integer WHEN
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_struc,
+         flag TYPE i,
+       END OF ty_struc.
+DATA ls_struc TYPE ty_struc.
+DATA lv_result TYPE c LENGTH 1.
+ls_struc-flag = 1.
+lv_result = SWITCH #( ls_struc-flag WHEN 1 then 'S' ELSE 'N').
+zout = |{ zout }\n{ lv_result }|.
+ls_struc-flag = 2.
+lv_result = SWITCH #( ls_struc-flag WHEN 1 then 'S' ELSE 'N').
+zout = |{ zout }\n{ lv_result }|.
+ASSERT zout = |\nS\nN|.

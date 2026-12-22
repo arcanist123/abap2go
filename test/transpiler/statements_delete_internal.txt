@@ -1,0 +1,389 @@
+* The ABAP snippets of test/statements/delete_internal.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Basic delete internal
+DATA table TYPE STANDARD TABLE OF i.
+APPEND 1 TO table.
+APPEND 2 TO table.
+DELETE table WHERE table_line = 1.
+ASSERT lines( table ) = 1.
+
+*** DELETE WHERE sets sy-subrc
+DATA table TYPE STANDARD TABLE OF i.
+APPEND 1 TO table.
+APPEND 2 TO table.
+DELETE table WHERE table_line = 1.
+ASSERT sy-subrc = 0.
+DELETE table WHERE table_line = 1.
+ASSERT sy-subrc = 4.
+
+*** DELETE from table INDEX 1
+DATA foo TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+APPEND 2 TO foo.
+APPEND 3 TO foo.
+DELETE foo INDEX 1.
+ASSERT lines( foo ) = 1.
+
+*** DELETE from table INDEX 2
+DATA foo TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+APPEND 2 TO foo.
+APPEND 3 TO foo.
+DELETE foo INDEX 2.
+ASSERT lines( foo ) = 1.
+
+*** Basic delete ADJACENT DUPLICATES, no deleted
+DATA table TYPE STANDARD TABLE OF i.
+APPEND 1 TO table.
+APPEND 2 TO table.
+DELETE ADJACENT DUPLICATES FROM table.
+ASSERT lines( table ) = 2.
+
+*** Basic delete ADJACENT DUPLICATES, one deleted
+DATA table TYPE STANDARD TABLE OF i.
+APPEND 1 TO table.
+APPEND 2 TO table.
+APPEND 2 TO table.
+DELETE ADJACENT DUPLICATES FROM table.
+ASSERT lines( table ) = 2.
+
+*** DELETE table FROM index TO index
+TYPES integer_table TYPE STANDARD TABLE OF i WITH EMPTY KEY.
+DATA numbers TYPE integer_table.
+numbers = VALUE integer_table( ( 1 ) ( 2 ) ( 3 ) ).
+DELETE numbers FROM 1 TO 2.
+ASSERT lines( numbers ) = 1.
+ASSERT numbers[ 1 ] = 3.
+
+*** DELETE INITIAL where IS INITIAL
+DATA lt_keywords TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+APPEND '' TO lt_keywords.
+ASSERT lines( lt_keywords ) = 1.
+DELETE lt_keywords WHERE table_line IS INITIAL.
+ASSERT lines( lt_keywords ) = 0.
+
+*** DELETE ADJACENT DUPLICATES COMPARING, 1
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_foo,
+    bar TYPE i,
+    baz TYPE i,
+  END OF ty_foo.
+DATA foo TYPE ty_foo.
+DATA footab TYPE TABLE OF ty_foo.
+DO 8 TIMES.
+  foo-bar = sy-index DIV 2.
+  foo-baz = sy-index MOD 4.
+  APPEND foo TO footab.
+ENDDO.
+SORT footab BY baz.
+DELETE ADJACENT DUPLICATES FROM footab COMPARING baz.
+LOOP AT footab INTO foo.
+  zout = |{ zout }\n{ foo-bar }{ foo-baz }|.
+ENDLOOP.
+ASSERT zout = |\n20\n01\n12\n13|.
+
+*** DELETE ADJACENT DUPLICATES COMPARING, 2
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_foo,
+    bar TYPE i,
+    baz TYPE i,
+  END OF ty_foo.
+DATA foo TYPE ty_foo.
+DATA footab TYPE TABLE OF ty_foo.
+DO 8 TIMES.
+  foo-bar = sy-index MOD 2.
+  foo-baz = sy-index DIV 4.
+  APPEND foo TO footab.
+ENDDO.
+SORT footab BY bar.
+DELETE ADJACENT DUPLICATES FROM footab COMPARING bar baz.
+LOOP AT footab INTO foo.
+  zout = |{ zout }\n{ foo-bar }{ foo-baz }|.
+ENDLOOP.
+ASSERT zout = |\n00\n01\n02\n10\n11|.
+
+*** DELETE ADJACENT DUPLICATES COMPARING ALL FIELDS
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_foo,
+    bar TYPE i,
+    baz TYPE i,
+  END OF ty_foo.
+DATA foo TYPE ty_foo.
+DATA footab TYPE TABLE OF ty_foo.
+DO 8 TIMES.
+  foo-bar = sy-index MOD 2.
+  foo-baz = sy-index DIV 4.
+  APPEND foo TO footab.
+ENDDO.
+SORT footab BY bar.
+DELETE ADJACENT DUPLICATES FROM footab COMPARING ALL FIELDS.
+LOOP AT footab INTO foo.
+  zout = |{ zout }\n{ foo-bar }{ foo-baz }|.
+ENDLOOP.
+ASSERT zout = |\n00\n01\n02\n10\n11|.
+
+*** DELETE ADJACENT DUPLICATES, empty key deletes nothing
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_row,
+    i TYPE i,
+    p TYPE p LENGTH 8 DECIMALS 2,
+  END OF ty_row.
+DATA numeric TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA empty TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+DATA row TYPE ty_row.
+APPEND row TO numeric.
+APPEND row TO numeric.
+DELETE ADJACENT DUPLICATES FROM numeric.
+zout = |{ zout }\n{ lines( numeric ) }|.
+APPEND row TO empty.
+APPEND row TO empty.
+DELETE ADJACENT DUPLICATES FROM empty.
+zout = |{ zout }\n{ lines( empty ) }|.
+ASSERT zout = |\n2\n2|.
+
+*** DELETE ADJACENT DUPLICATES, table without key definition uses default key
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_row,
+    c TYPE c LENGTH 2,
+    i TYPE i,
+  END OF ty_row.
+DATA tab TYPE TABLE OF ty_row.
+DATA row TYPE ty_row.
+APPEND row TO tab.
+row-i = 7.
+APPEND row TO tab.
+DELETE ADJACENT DUPLICATES FROM tab.
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\n1|.
+
+*** DELETE ADJACENT DUPLICATES, user defined key
+DATA zout TYPE string.
+TYPES:
+  BEGIN OF ty_row,
+    c TYPE c LENGTH 2,
+    n TYPE n LENGTH 2,
+    i TYPE i,
+  END OF ty_row.
+DATA standard TYPE STANDARD TABLE OF ty_row WITH NON-UNIQUE KEY i.
+DATA sorted TYPE SORTED TABLE OF ty_row WITH NON-UNIQUE KEY c.
+DATA whole TYPE STANDARD TABLE OF ty_row WITH NON-UNIQUE KEY table_line.
+DATA row TYPE ty_row.
+APPEND row TO standard.
+row-c = 'AB'.
+APPEND row TO standard.
+row-i = 5.
+APPEND row TO standard.
+DELETE ADJACENT DUPLICATES FROM standard.
+zout = |{ zout }\n{ lines( standard ) }|.
+CLEAR row.
+INSERT row INTO TABLE sorted.
+row-n = '01'.
+INSERT row INTO TABLE sorted.
+row-c = 'B'.
+INSERT row INTO TABLE sorted.
+DELETE ADJACENT DUPLICATES FROM sorted.
+zout = |{ zout }\n{ lines( sorted ) }|.
+CLEAR row.
+APPEND row TO whole.
+row-i = 1.
+APPEND row TO whole.
+APPEND row TO whole.
+DELETE ADJACENT DUPLICATES FROM whole.
+zout = |{ zout }\n{ lines( whole ) }|.
+ASSERT zout = |\n2\n2\n2|.
+
+*** DELETE from table line
+DATA ignore TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lv_name TYPE string.
+APPEND 'foo' TO ignore.
+lv_name = 'foo'.
+DELETE TABLE ignore FROM lv_name.
+ASSERT lines( ignore ) = 0.
+
+*** TO index
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i.
+DATA int TYPE i.
+DO 5 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+DELETE tab TO 3.
+LOOP AT tab INTO int.
+  zout = |{ zout }\n{ int }|.
+ENDLOOP.
+ASSERT zout = |\n4\n5|.
+
+*** DELETE WHERE NOT IN
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA bar TYPE RANGE OF i.
+FIELD-SYMBOLS <moo> LIKE LINE OF bar.
+APPEND INITIAL LINE TO bar ASSIGNING <moo>.
+<moo>-sign = 'I'.
+<moo>-option = 'EQ'.
+<moo>-low = 2.
+DO 4 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+DELETE tab WHERE table_line NOT IN bar.
+ASSERT lines( tab ) = 1.
+
+*** DELETE WHERE IN
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA bar TYPE RANGE OF i.
+FIELD-SYMBOLS <moo> LIKE LINE OF bar.
+APPEND INITIAL LINE TO bar ASSIGNING <moo>.
+<moo>-sign = 'I'.
+<moo>-option = 'EQ'.
+<moo>-low = 2.
+DO 4 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+DELETE tab WHERE table_line IN bar.
+ASSERT lines( tab ) = 3.
+
+*** DELETE more IN
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA bar TYPE RANGE OF i.
+FIELD-SYMBOLS <moo> LIKE LINE OF bar.
+APPEND INITIAL LINE TO bar ASSIGNING <moo>.
+<moo>-sign = 'I'.
+<moo>-option = 'EQ'.
+<moo>-low = 2.
+APPEND INITIAL LINE TO bar ASSIGNING <moo>.
+<moo>-sign = 'I'.
+<moo>-option = 'EQ'.
+<moo>-low = 4.
+DO 4 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+DELETE tab WHERE table_line NOT IN bar.
+ASSERT lines( tab ) = 2.
+
+*** DELETE TO
+DATA zout TYPE string.
+DATA lt_dists TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA lv_val LIKE LINE OF lt_dists.
+DO 10 TIMES.
+  APPEND sy-index TO lt_dists.
+ENDDO.
+DELETE lt_dists TO 5.
+ASSERT lines( lt_dists ) = 5.
+READ TABLE lt_dists INDEX 1 INTO lv_val.
+zout = |{ zout }{ lv_val }|.
+ASSERT zout = `6`.
+
+*** DELETE HASHED WHERE
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         field1 TYPE c LENGTH 2,
+         field2 TYPE c LENGTH 2,
+       END OF ty.
+DATA tab TYPE HASHED TABLE OF ty WITH UNIQUE KEY field1 field2.
+DATA row LIKE LINE OF tab.
+row-field1 = 'AA'.
+INSERT row INTO TABLE tab.
+DELETE tab WHERE field1 = 'AA'.
+zout = |{ zout }{ lines( tab ) }|.
+ASSERT zout = `0`.
+
+*** DELETE, with table key
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         foobar TYPE i,
+       END OF ty.
+TYPES ty_tt TYPE HASHED TABLE OF ty WITH UNIQUE KEY foobar.
+DATA itab TYPE ty_tt.
+DATA row LIKE LINE OF itab.
+row-foobar = 1.
+INSERT row INTO TABLE itab.
+row-foobar = 2.
+INSERT row INTO TABLE itab.
+row-foobar = 3.
+INSERT row INTO TABLE itab.
+DELETE TABLE itab WITH TABLE KEY foobar = 2.
+LOOP AT itab INTO row.
+  zout = |{ zout }\n{ row-foobar }|.
+ENDLOOP.
+ASSERT zout = |\n1\n3|.
+
+*** DELETE ranges and ADJACENT DUPLICATES set sy-subrc
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DO 5 TIMES.
+  APPEND sy-index TO tab.
+ENDDO.
+DELETE tab FROM 4 TO 2.
+zout = |{ zout }\n{ sy-subrc }|.
+DELETE tab FROM 9 TO 10.
+zout = |{ zout }\n{ sy-subrc }|.
+DELETE tab FROM 4 TO 99.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lines( tab ) }|.
+DELETE ADJACENT DUPLICATES FROM tab.
+zout = |{ zout }\n{ sy-subrc }|.
+APPEND 3 TO tab.
+DELETE ADJACENT DUPLICATES FROM tab.
+zout = |{ zout }\n{ sy-subrc }|.
+zout = |{ zout }\n{ lines( tab ) }|.
+ASSERT zout = |\n4\n4\n0\n3\n4\n0\n3|.
+
+*** DELETE TABLE FROM wa deletes only the first row with that key
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         name TYPE c LENGTH 3,
+         amount TYPE i,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row TYPE ty.
+row-name = 'A'. row-amount = 1. APPEND row TO tab.
+row-name = 'B'. row-amount = 2. APPEND row TO tab.
+row-name = 'B'. row-amount = 3. APPEND row TO tab.
+row-name = 'B'. row-amount = 9.
+DELETE TABLE tab FROM row.
+zout = |{ zout }\n{ sy-subrc }|.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row-amount }|.
+ENDLOOP.
+row-name = 'C'.
+DELETE TABLE tab FROM row.
+zout = |{ zout }\n{ sy-subrc }|.
+ASSERT zout = |\n0\n1\n3\n4|.
+
+*** DELETE TABLE FROM wa, an empty key deletes the first row
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         amount TYPE i,
+         price TYPE p LENGTH 8 DECIMALS 2,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row TYPE ty.
+row-amount = 1. APPEND row TO tab.
+row-amount = 2. APPEND row TO tab.
+row-amount = 2.
+DELETE TABLE tab FROM row.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row-amount }|.
+ENDLOOP.
+ASSERT zout = |\n2|.
+
+*** DELETE TABLE WITH TABLE KEY deletes only the first row found
+DATA zout TYPE string.
+TYPES: BEGIN OF ty,
+         name TYPE c LENGTH 3,
+         amount TYPE i,
+       END OF ty.
+DATA tab TYPE STANDARD TABLE OF ty WITH NON-UNIQUE KEY name.
+DATA row TYPE ty.
+row-name = 'B'. row-amount = 1. APPEND row TO tab.
+row-name = 'B'. row-amount = 2. APPEND row TO tab.
+DELETE TABLE tab WITH TABLE KEY name = 'B'.
+LOOP AT tab INTO row.
+  zout = |{ zout }\n{ row-amount }|.
+ENDLOOP.
+ASSERT zout = |\n2|.
