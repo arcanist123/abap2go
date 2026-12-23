@@ -27,6 +27,7 @@ import (
 type TableOf[R any] struct {
 	rows    []R
 	copy    func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
+	ends    func(*R)        // see Holding
 	collect collectIndex[R] // see collectIndex
 	loops   loopList        // the LOOPs over the table (typed_loop.go)
 	// changes counts the changes that move the rows or put them into new storage, for the check of the pointers into
@@ -137,7 +138,12 @@ func (t *TableOf[R]) Modify(row R, n int32) (int32, error) {
 		return 4, nil
 	}
 	t.collect.drop()
-	t.rows[n-1] = t.copyRow(row)
+	if t.written(&t.rows[n-1], &row) {
+		return 0, nil
+	}
+	row = t.copyRow(row)
+	t.endRow(&t.rows[n-1])
+	t.rows[n-1] = row
 	return 0, nil
 }
 
@@ -154,6 +160,7 @@ func (t *TableOf[R]) Delete(n int32) (int32, error) {
 	t.collect.drop()
 	t.loops.removed(n - 1)
 	t.moved()
+	t.endRow(&t.rows[n-1])
 	t.rows = slices.Delete(t.rows, int(n-1), int(n))
 	return 0, nil
 }
@@ -163,6 +170,7 @@ func (t *TableOf[R]) Clear() {
 	t.loops.replaced()
 	t.collect.drop()
 	t.moved()
+	t.endAll()
 	t.rows = nil
 }
 
@@ -196,7 +204,7 @@ func (t *TableOf[R]) lowerBound(key *R, compare func(a, b *R) int) int {
 
 // CopyTableOf is a copy of a table that shares nothing with it, for a new table.
 func CopyTableOf[R any](t *TableOf[R]) *TableOf[R] {
-	c := &TableOf[R]{rows: slices.Clone(t.rows), copy: t.copy}
+	c := &TableOf[R]{rows: slices.Clone(t.rows), copy: t.copy, ends: t.ends}
 	if c.copy != nil {
 		for k := range c.rows {
 			c.rows[k] = c.copy(c.rows[k])
@@ -214,6 +222,7 @@ func MoveTableOf[R any](dst, src *TableOf[R]) {
 	dst.loops.replaced()
 	dst.collect.drop()
 	dst.moved()
+	dst.endAll()
 	dst.rows = append(dst.rows[:0:0], src.rows...)
 	if dst.copy != nil {
 		for k := range dst.rows {
@@ -633,7 +642,9 @@ func RefFound[R any](t Tab[R], row *R, lock *Lock) RefOf[R] {
 }
 
 // Retype is r as a field symbol of the compatible structured type U, which has the same Go fields in the same order.
-func Retype[U, T any](r RefOf[T]) RefOf[U] { return RefOf[U]{P: (*U)(unsafe.Pointer(r.P)), Row: r.Row, Lock: r.Lock} }
+func Retype[U, T any](r RefOf[T]) RefOf[U] {
+	return RefOf[U]{P: (*U)(unsafe.Pointer(r.P)), Row: r.Row, Lock: r.Lock}
+}
 
 // Literal points at a copy of v, a literal or a constant, which a write must not change.
 func Literal[T any](v T) RefOf[T] { return RefOf[T]{P: &v, Lock: Constant} }

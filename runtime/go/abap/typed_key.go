@@ -535,6 +535,8 @@ func (k *keyIndex[R]) hashed(key *R) *R {
 }
 
 func (k *keyIndex[R]) copyRow(row R) R              { return k.t.copyRow(row) }
+func (k *keyIndex[R]) endRow(p *R)                  { k.t.endRow(p) }
+func (k *keyIndex[R]) written(p, by *R) bool        { return k.t.written(p, by) }
 func (k *keyIndex[R]) collecting() *collectIndex[R] { return &k.t.collect }
 func (k *keyIndex[R]) looping() *loopList           { return &k.loops }
 func (k *keyIndex[R]) refAt(i int32) RefOf[R]       { return k.t.refSlot(k.order.at(i)) }

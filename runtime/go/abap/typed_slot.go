@@ -56,6 +56,7 @@ type SlotTableOf[R any] struct {
 	hash    hashIndex[R]    // nil: a standard or sorted table
 	seq     *insertionOrder // a hashed table's order
 	copy    func(R) R       // the copy of a row that holds tables, nil where a Go assignment copies a row
+	ends    func(*R)        // see Holding
 	collect collectIndex[R] // see collectIndex
 	loops   loopList        // the LOOPs over the table (typed_loop.go)
 	found   int32           // the slot that slot gave last (refOf)
@@ -119,6 +120,7 @@ func (t *SlotTableOf[R]) newSlot(row R) int32 {
 // free for the next row. The last slot handed out is given back instead, which keeps the identity order.
 func (t *SlotTableOf[R]) dropSlot(s int32) {
 	*t.gen(s)++
+	t.endRow(t.slot(s))
 	var zero R
 	*t.slot(s) = zero
 	if s == t.used-1 && len(t.free) == 0 {
@@ -330,7 +332,12 @@ func (t *SlotTableOf[R]) Modify(row R, n int32) (int32, error) {
 		return 4, nil
 	}
 	t.collect.drop()
-	*t.row(n - 1) = t.copyRow(row)
+	if t.written(t.row(n-1), &row) {
+		return 0, nil
+	}
+	row = t.copyRow(row)
+	t.endRow(t.row(n - 1))
+	*t.row(n - 1) = row
 	return 0, nil
 }
 
@@ -399,6 +406,7 @@ func (t *SlotTableOf[R]) Clear() {
 	var zero R
 	for s := range t.used {
 		*t.gen(s)++
+		t.endRow(t.slot(s))
 		*t.slot(s) = zero
 	}
 	t.used, t.lines, t.free, t.pages = 0, 0, nil, nil
@@ -510,7 +518,7 @@ func NewHashedOf[R any, K comparable](key func(*R) K, copy func(R) R) *SlotTable
 
 // CopySlotTableOf is a copy of a table that shares nothing with it, for a new table.
 func CopySlotTableOf[R any](t *SlotTableOf[R]) *SlotTableOf[R] {
-	c := &SlotTableOf[R]{copy: t.copy}
+	c := &SlotTableOf[R]{copy: t.copy, ends: t.ends}
 	if t.hash != nil {
 		c.hash, c.seq = t.hash.empty(), &insertionOrder{}
 	}

@@ -38,11 +38,15 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! the references, the type it points at.
     "! A dereference dref->* is a variable whose name is that of dref and ->* (kind variable, the type that of the
     "! referenced type, dref its base source), dref->comp the component comp of it, named dref->*-comp.
-    "! reference: a variable that is an IMPORTING or CHANGING parameter of the method being lowered, passed by
-    "! reference; it names the actual parameter of the caller. Of a component, its base is such a parameter.
+    "! reference: a variable that is a parameter of the procedure being lowered, passed by reference; it names the actual parameter of the caller. Of a component, its base is such a parameter.
+    "! checked: such a parameter that keeps the row it may be, as the procedure can delete it (ty_argument).
     "! A call is the functional call of a static method (kind call): method its row of the methods, arguments the
-    "! first of the actual parameters, one for each parameter of the method in the order of its IMPORTING and CHANGING
-    "! parameters; its type is that of the RETURNING parameter.
+    "! first of the actual parameters, one for each parameter of the method in the order of its definition; its type is
+    "! that of the RETURNING parameter. target, 0 for none: the list that evaluates actual parameters before the call,
+    "! in the order written, into variables of the caller; after: the list that runs behind it, also where an exception
+    "! leaves it.
+    "! The actual parameter of an optional parameter that is not given and has no DEFAULT is a source of kind initial,
+    "! the initial value of the type of the parameter.
     "! A reference is a variable of type ref, REF TO an exception class: class its row of the classes. me is the
     "! variable me of an instance method. An attribute is the instance attribute base->name of the reference base
     "! (kind attribute): base a row of the sources, name the whole name, its type that of the attribute.
@@ -122,12 +126,14 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES component TYPE i.
       TYPES table TYPE i.
       TYPES reference TYPE abap_bool.
+      TYPES checked TYPE abap_bool.
       TYPES method TYPE i.
       TYPES arguments TYPE i.
       TYPES class TYPE i.
       TYPES target TYPE i.
       TYPES condition TYPE i.
       TYPES write TYPE abap_bool.
+      TYPES after TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -285,7 +291,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
     "!   dropped.
     "! - raise: RAISE EXCEPTION TYPE of the exception class at row class of the classes: a new instance, its
-    "!   constructor value called with the arguments (value 0 for none), raised.
+    "!   constructor called, value a call of the sources (0 for none), raised.
+    "! - parameter: variable, a parameter passed by value, is value, the actual parameter, itself: no copy is needed.
+    "!   With variable 0 there is nothing to do: the procedure reads the actual parameter through a reference.
     "! - open_dataset: OPEN DATASET value FOR INPUT, or FOR OUTPUT with new_line set, IN TEXT MODE ENCODING UTF-8
     "!   WITH UNIX LINEFEED; read_dataset: READ DATASET value INTO variable, a string variable; transfer: TRANSFER
     "!   target TO value, with new_line unless NO END OF LINE; close_dataset: CLOSE DATASET value. value is the name of
@@ -361,6 +369,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   structures, flat structures of other types, and a flat structure and an elementary data object.
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
+    "! - supplied: left IS SUPPLIED, left the parameter, a row of the arguments.
     "! - assigned: left IS ASSIGNED, left a field symbol; bound: left IS BOUND, left a data reference.
     "! - compare_ref: left op right of two data references, op = or <>.
     "! - initial: left IS INITIAL, left a row of the sources of an elementary, a structured or a table type.
@@ -405,11 +414,25 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_expressions TYPE STANDARD TABLE OF ty_expression WITH EMPTY KEY.
 
     "! An argument of a statement: source, a row of the sources; next the next argument, 0 for the last. kind: of a
-    "! parameter of a method, importing or changing; empty otherwise.
+    "! parameter of a procedure, importing, exporting or changing, for a subroutine using or changing; empty otherwise.
+    "! Of a parameter: by_value, passed by value; direct, the value itself is passed, for an elementary parameter that
+    "! is only passed in; optional; default_node, the node of its DEFAULT in the dump, 0 for none; written, the procedure may
+    "! write the actual parameter; asked, IS SUPPLIED asks for it, so that the call tells it.
+    "! checked, a call passes a row of a table, or a part of one, and the procedure can remove rows: the parameter is a field
+    "! symbol in the Go source, so that every access to a deleted row ends the program.
+    "! Of an actual parameter: supplied, whether the call gives it.
     TYPES BEGIN OF ty_argument.
       TYPES source TYPE i.
       TYPES next TYPE i.
       TYPES kind TYPE string.
+      TYPES by_value TYPE abap_bool.
+      TYPES direct TYPE abap_bool.
+      TYPES optional TYPE abap_bool.
+      TYPES default_node TYPE i.
+      TYPES written TYPE abap_bool.
+      TYPES asked TYPE abap_bool.
+      TYPES checked TYPE abap_bool.
+      TYPES supplied TYPE abap_bool.
     TYPES END OF ty_argument.
     TYPES ty_arguments TYPE STANDARD TABLE OF ty_argument WITH EMPTY KEY.
 
@@ -450,7 +473,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! without slots that single rows go into by the key, held as rows next to each other in pages (abap.PagedTableOf).
     "! size: its INITIAL SIZE,
     "! 0 for none. pointed: a field symbol points into its rows (ASSIGNING), which a write through it must not change
-    "! where they are a key of a sorted or hashed table. written: a table expression writes into its rows, or a field
+    "! where they are a key of a sorted or hashed table. looped: a loop runs over it that a field symbol, a data reference
+    "! or a parameter leads to, and the program changes a table whose rows hold it: it ends with its row. written: a table expression writes into its rows, or a field
     "! symbol or a data reference points into them whose slots pointer_slots decides by its uses, under the same check;
     "! pointed is set with it only where the pointer may be used after a change of the table.
     "!
@@ -470,6 +494,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES unique TYPE abap_bool.
       TYPES keys TYPE string.
       TYPES slots TYPE abap_bool.
+      TYPES looped TYPE abap_bool.
       TYPES paged TYPE abap_bool.
       TYPES size TYPE i.
       TYPES pointed TYPE abap_bool.
@@ -545,9 +570,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_lists TYPE STANDARD TABLE OF ty_list WITH EMPTY KEY.
 
     "! A static method of a global class, compiled because the root calls it, directly or through other methods.
-    "! class and name: upper case. parameters: the first of the chain of its IMPORTING and CHANGING parameters, in
-    "! the order of the definition, each a variable of the sources passed by reference; returning: the variable of its
-    "! RETURNING parameter, 0 for none. body: the list of its statements. instance: of the instance constructor of
+    "! class and name: upper case. parameters: the first of the chain of its parameters but RETURNING, in
+    "! the order of the definition, each a variable of the sources passed by reference; one passed by value that is no
+    "! direct one is named %in_ and its name, a move at the beginning of body copies it into the variable of its name.
+    "! preferred: the name of the PREFERRED PARAMETER, upper case. returning: the variable of its
+    "! RETURNING parameter, 0 for none. body: the list of its statements; finish: the list that passes the values of
+    "! the parameters passed by value back where no exception leaves it, 0 for none. instance: of the instance constructor of
     "! an exception class, its row of the classes, whose instance the method gets as me; 0 for a static method. A
     "! subroutine of the report is a method without a class.
     TYPES BEGIN OF ty_method.
@@ -555,8 +583,10 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES name TYPE string.
       TYPES instance TYPE i.
       TYPES parameters TYPE i.
+      TYPES preferred TYPE string.
       TYPES returning TYPE i.
       TYPES body TYPE i.
+      TYPES finish TYPE i.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
 
@@ -700,6 +730,15 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 table            TYPE i
                 path             TYPE string
       RETURNING VALUE(component) TYPE ty_component.
+
+    "! Whether a table with this source ends pointers into rows and loops when it goes: its rows, or those of a table in
+    "! them, lie in slots, or a loop runs over it (looped). For a structure whether a table in it does.
+    CLASS-METHODS ends_rows
+      IMPORTING ir          TYPE ty_ir
+                type        TYPE string
+                table       TYPE i
+                structure   TYPE i
+      RETURNING VALUE(ends) TYPE abap_bool.
 
     "! Whether a structure has a table component, at any depth.
     CLASS-METHODS has_tables
@@ -1118,6 +1157,29 @@ CLASS zabap2g_ir IMPLEMENTATION.
         size = 8.
         align = 8.
     ENDCASE.
+  ENDMETHOD.
+
+  METHOD ends_rows.
+    DATA row TYPE ty_table.
+    DATA component TYPE ty_component.
+
+    ends = abap_false.
+    IF type = `table` AND table <> 0.
+      READ TABLE ir-tables INTO row INDEX table.
+      ends = row-slots.
+      IF row-looped = abap_true.
+        ends = abap_true.
+      ENDIF.
+      IF ends = abap_false.
+        ends = ends_rows( ir = ir type = row-row_type table = row-row_table structure = row-row_structure ).
+      ENDIF.
+    ELSEIF type = `structure`.
+      LOOP AT ir-components INTO component.
+        IF component-structure = structure AND ends = abap_false.
+          ends = ends_rows( ir = ir type = component-type table = component-table structure = component-nested ).
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
   ENDMETHOD.
 
   METHOD has_tables.

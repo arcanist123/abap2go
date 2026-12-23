@@ -50,7 +50,8 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
 
 ## Where things stand (2026-12-23)
 
-- **Milestone 3 has begun**: subroutines without parameters, `STATICS` and `WRITE` in procedures compile (step 2a).
+- **Milestone 3 has begun**: subroutines and static methods compile with every kind of completely typed parameter, and
+  `STATICS` and `WRITE` in procedures (step 2).
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
 - **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
@@ -85,13 +86,17 @@ ABAP Unit, weak references, shared objects and execution safety.
 
 Steps, each with the runtime before the compiler:
 - [x] 1. the inventory and the plan (2026-12-23)
-- [ ] 2. `FORM` and parameter passing
+- [x] 2. `FORM` and parameter passing (2026-12-23)
   - [x] a. `FORM` without parameters, and the state of the session (the list, `STATICS`) (2026-12-23). Every generated
     procedure takes the program's own session type ([aot_for_abap.md](aot_for_abap.md),
     "Data-dependent differences", item 9), so that signatures change once. The statics of a procedure are behind one
     pointer, allocated on first access
-  - [ ] b. parameters of `FORM` and of static methods. A structure passed by value or returned is copied only where the
-    copy can be observed
+  - [x] b. parameters of `FORM` and of static methods (2026-12-23), [aot_for_abap.md](aot_for_abap.md), "Parameters". A
+    structure passed by value is copied only where the procedure could change it or see it change; one returned is copied
+    once, into its target, as an exception must leave the target unchanged. A method call within a calculation, as a
+    condition of its own or in the brackets of a table expression comes with step 3a. Subfields after `CHANGING` wait for
+    abaplint ([arcanist123/abaplint#320](https://github.com/arcanist123/abaplint/issues/320),
+    [arcanist123/abaplint#321](https://github.com/arcanist123/abaplint/issues/321))
 - [ ] 3. static components
   - [ ] a. local classes, static methods, a method call in every operand position
   - [ ] b. static attributes, behind one pointer per class, allocated on first access (aot_for_abap.md, the same item)

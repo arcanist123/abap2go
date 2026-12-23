@@ -182,9 +182,8 @@ the ABAP keyword documentation, and as `test/methods.test.ts` expects:
   and moved to its target only after the method has ended, so `x = m( x )` reads the old `x` throughout the call, and
   a target keeps its value when an exception leaves the method.
 - A literal or a constant is passed as a pointer to a copy (`abap.Ref`): nothing can change it. A component of a
-  structure is passed as a copy as well, which is the same as passing it by reference as long as nothing changes the
-  structure during the call; the only way the subset has to do that is a `CHANGING` actual parameter of the same call
-  naming the structure, so that call is refused. A component as a `CHANGING` actual parameter is refused too.
+  structure is passed as a pointer to the component (since 2026-12-23), as everything else the compiler takes beyond this
+  subset is described in [aot_for_abap.md](aot_for_abap.md), "Parameters".
 - A constant is compiled as its literal: `CONSTANTS name TYPE string VALUE `…`` and `TYPE i VALUE n`, of a class
   (`cls=>name`, or `name` within it) or of a method. `TYPES` of a class used by another need nothing: a data object
   carries its type in the dump.

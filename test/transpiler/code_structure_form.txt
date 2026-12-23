@@ -12,3 +12,23 @@ DATA zout TYPE string.
       PERFORM hello.
 START-OF-SELECTION.
 ASSERT zout = |\nhello|.
+*** with input
+DATA zout TYPE string.
+    FORM hello USING bar TYPE string.
+      zout = |{ zout }\n{ bar }|.
+    ENDFORM.
+    START-OF-SELECTION.
+      PERFORM hello USING 'hello'.
+START-OF-SELECTION.
+ASSERT zout = |\nhello|.
+*** CHANGING parameter
+DATA zout TYPE string.
+    FORM double CHANGING cv_val TYPE i.
+      cv_val = cv_val * 2.
+    ENDFORM.
+    START-OF-SELECTION.
+      DATA lv_int TYPE i VALUE 21.
+      PERFORM double CHANGING lv_int.
+      zout = |{ zout }\n{ lv_int }|.
+START-OF-SELECTION.
+ASSERT zout = |\n42|.

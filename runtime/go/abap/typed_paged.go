@@ -31,6 +31,7 @@ type PagedTableOf[R any] struct {
 	atStart int32
 	last    int
 	copy    func(R) R
+	ends    func(*R) // see Holding
 	collect collectIndex[R]
 	loops   loopList
 	// changes counts the changes that move the rows, for the check of the pointers into them in the cells, as in TableOf
@@ -319,7 +320,12 @@ func (t *PagedTableOf[R]) Modify(row R, n int32) (int32, error) {
 		return 4, nil
 	}
 	t.collect.drop()
-	*t.row(n - 1) = t.copyRow(row)
+	if t.written(t.row(n-1), &row) {
+		return 0, nil
+	}
+	row = t.copyRow(row)
+	t.endRow(t.row(n - 1))
+	*t.row(n - 1) = row
 	return 0, nil
 }
 
@@ -335,6 +341,7 @@ func (t *PagedTableOf[R]) Delete(n int32) (int32, error) {
 	}
 	t.collect.drop()
 	t.loops.removed(n - 1)
+	t.endRow(t.row(n - 1))
 	t.removeAt(n - 1)
 	return 0, nil
 }
@@ -344,6 +351,7 @@ func (t *PagedTableOf[R]) Clear() {
 	t.loops.replaced()
 	t.collect.drop()
 	t.moved()
+	t.endAll()
 	t.pages, t.starts, t.fresh, t.lines, t.last = nil, nil, 0, 0, 0
 }
 
@@ -403,6 +411,7 @@ func (t *PagedTableOf[R]) removeRows(gone []int32) {
 	t.collect.drop()
 	for _, at := range slices.Backward(gone) {
 		t.loops.removed(at)
+		t.endRow(t.row(at))
 	}
 	if len(gone) == 1 {
 		t.removeAt(gone[0])
@@ -432,9 +441,9 @@ func (t *PagedTableOf[R]) permute(perm []int32) {
 	t.setRows(rows)
 }
 
-func (t *PagedTableOf[R]) single(*R)         {}
-func (t *PagedTableOf[R]) adding(*R) func()  { return nil }
-func (t *PagedTableOf[R]) unlocked()         { t.loops.unlocked() }
+func (t *PagedTableOf[R]) single(*R)          {}
+func (t *PagedTableOf[R]) adding(*R) func()   { return nil }
+func (t *PagedTableOf[R]) unlocked()          { t.loops.unlocked() }
 func (t *PagedTableOf[R]) looping() *loopList { return &t.loops }
 
 // refAt is a reference to row i of t, counting from 0, which the compiler takes only where no change of the table
@@ -495,7 +504,7 @@ func (t *PagedTableOf[R]) EachRow(from, to int32, add func(*R)) { eachRow(t.row,
 
 // CopyPagedTableOf is a copy of a table that shares nothing with it, for a new table.
 func CopyPagedTableOf[R any](t *PagedTableOf[R]) *PagedTableOf[R] {
-	c := &PagedTableOf[R]{copy: t.copy}
+	c := &PagedTableOf[R]{copy: t.copy, ends: t.ends}
 	rows := t.flat()
 	if c.copy != nil {
 		for k := range rows {
@@ -520,6 +529,7 @@ func MovePagedTableOf[R any](dst, src *PagedTableOf[R]) {
 			rows[k] = dst.copy(rows[k])
 		}
 	}
+	dst.endAll()
 	dst.setRows(rows)
 }
 
