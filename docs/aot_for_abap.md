@@ -888,8 +888,9 @@ from the program.
        assumed to hold also where the access itself is not reached. So the compiler makes the pointers of these
        classes ready at the start of the procedure, which then reads each pointer once and keeps it: it is not
        replaced while the session lives.
-     - Embedding small statics in the session struct, which saves the check and one read of memory, is an
-       optimisation for later, if measurements justify it.
+     - The storage is provisional until the calls of milestone 3 are measured, with a structure of 500 fields too: only
+       speed and memory depend on it, never a result. Embedding small statics in the session struct, which saves the
+       check and one read of memory, is one alternative.
      - Not taken from gogen: its slots, looked up by number and cast from `any` at each use. They are for packages
        compiled separately; abap2go compiles the whole program at once and knows every class.
      - Sessions never share or reuse statics, not even to save the allocation for a stateless request.
