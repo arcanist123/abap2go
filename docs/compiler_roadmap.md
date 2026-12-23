@@ -74,6 +74,7 @@ In scope:
 - **exceptions**: the hierarchy of exception classes, raising, handling, cleaning up, retrying and resuming; the
   classic exceptions of methods
 - **events** of classes and interfaces with their handlers
+- **enumerated types**, and `IS REQUESTED` as `IS SUPPLIED` (added 2026-12-23)
 - **state**: static attributes, `STATICS` and class constructors belong to the session, never to a Go global
   ([aot_for_abap.md](aot_for_abap.md), "Data-dependent differences")
 
@@ -82,18 +83,32 @@ are planned as milestone 4); function modules, `PERFORM` into other programs, ma
 ABAP Unit, weak references, shared objects and execution safety.
 
 Steps, each with the runtime before the compiler:
-- [ ] 1. the inventory and the plan
-- [ ] 2. parameter passing and `FORM`. Before the first procedure is compiled this way, every generated procedure takes
-  the program's own session type ([aot_for_abap.md](aot_for_abap.md), "Data-dependent differences", item 9), so that
-  signatures change once. A structure passed by value or returned is copied only where the copy can be observed
-- [ ] 3. static methods, static attributes and the state of the session: statics behind one pointer per class and per
-  procedure with `STATICS`, allocated on first access; class constructors run where the keyword documentation puts them
-  (aot_for_abap.md, the same item)
+- [x] 1. the inventory and the plan (2026-12-23)
+- [ ] 2. `FORM` and parameter passing
+  - [ ] a. `FORM` without parameters, and the state of the session (the list, `STATICS`). Before the first procedure is
+    compiled, every generated procedure takes the program's own session type ([aot_for_abap.md](aot_for_abap.md),
+    "Data-dependent differences", item 9), so that signatures change once. The statics of a procedure are behind one
+    pointer, allocated on first access
+  - [ ] b. parameters of `FORM` and of static methods. A structure passed by value or returned is copied only where the
+    copy can be observed
+- [ ] 3. static components
+  - [ ] a. local classes, static methods, a method call in every operand position
+  - [ ] b. static attributes, behind one pointer per class, allocated on first access (aot_for_abap.md, the same item)
+  - [ ] c. class constructors, which run where the keyword documentation puts them
+  - [ ] d. enumerated types
 - [ ] 4. instances and object references
+  - [ ] a. creating objects, attributes, methods, references as operands
+  - [ ] b. instance constructors and chained calls
 - [ ] 5. inheritance and interfaces
-- [ ] 6. exceptions ([aot_for_abap.md](aot_for_abap.md), "Exceptions: a panic for class-based ones"). In the runtime:
-  handlers that run before the stack is unwound, for `CATCH BEFORE UNWIND` and `RESUME`; the classes a `TRY` catches
-  as a list created once, not at each `TRY`. In the compiler: the classic exceptions of a method as a return value
+  - [ ] a. inheritance
+  - [ ] b. interfaces and aliases
+  - [ ] c. casts and type checks
+- [ ] 6. exceptions ([aot_for_abap.md](aot_for_abap.md), "Exceptions: a panic for class-based ones")
+  - [ ] a. exception classes, raising, catching and propagation. In the runtime: the classes a `TRY` catches as a list
+    created once, not at each `TRY`
+  - [ ] b. `CLEANUP INTO`, `RESUME`, `THROW`, classic and undeclared exceptions. In the runtime: handlers that run before
+    the stack is unwound, for `CATCH BEFORE UNWIND` and `RESUME`. In the compiler: the classic exceptions of a method as
+    a return value
 - [ ] 7. events
 - [ ] 8. close: an inventory of the refusals, and every criterion below checked
 
