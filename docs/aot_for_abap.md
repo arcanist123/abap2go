@@ -875,6 +875,49 @@ from the program.
      (internal) session. Every root today runs one session per process, so nothing is wrong yet; in a root that
      serves many sessions, any of them kept as a Go global would leak between users. Decided: all of it is
      session state, passed like the user settings, never a global, before the first service root.
+     *Layout (2026-12-23, to be built with milestone 3):* the compiler generates the session type of each program, a
+     Go struct that embeds `abap.Session` and holds one pointer per class with static attributes or a class
+     constructor and one per procedure with `STATICS`. Generated procedures take a pointer to it, runtime functions a
+     pointer to the embedded `abap.Session`.
+     - A pointer is nil until the first access, which allocates the statics, sets their start values and runs the
+       class constructor, if there is one. So a class that a run does not use costs a session 8 bytes. This matters
+       because a work area of a wide database table, with hundreds of fields, takes several kilobytes even when initial.
+     - A class constructor runs immediately before a call of a static method and before an instance is created. For a
+       static attribute it runs at the start of the processing block that names it
+       ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenconstructor.htm)),
+       assumed to hold also where the access itself is not reached. So the compiler makes the pointers of these
+       classes ready at the start of the procedure, which then reads each pointer once and keeps it: it is not
+       replaced while the session lives.
+     - The storage is provisional until the calls of milestone 3 are measured, with a structure of 500 fields too: only
+       speed and memory depend on it, never a result. Embedding small statics in the session struct, which saves the
+       check and one read of memory, is one alternative.
+     - Not taken from gogen: its slots, looked up by number and cast from `any` at each use. They are for packages
+       compiled separately; abap2go compiles the whole program at once and knows every class.
+     - Sessions never share or reuse statics, not even to save the allocation for a stateless request.
+
+- **Exceptions: a panic for class-based ones, a return value for classic ones (2026-12-23, for milestone 3).** Measured
+  on a generated Go program with checked calculations, on AMD Ryzen 7 7735HS with Go 1.27.2, medians of five runs:
+
+  | | panic | returned error |
+  |---|---|---|
+  | 20 nested calls, nothing raised | 74 ns | 86 ns |
+  | a structure of 500 fields returned by value | 226 ns | 410 ns |
+  | the same written directly into the target | 96 ns | 98 ns |
+  | a `TRY`, nothing raised | 26 ns | 3 ns |
+  | raised and caught 1 call deep | 460 ns | 3 ns |
+  | raised and caught 20 calls deep | 1,840 ns | 91 ns |
+
+  Build time and program size were not measured.
+  - *Class-based exceptions* panic, as they do since the bootstrap subset. Nearly every conversion and calculation can
+    raise one, so returned errors would split each expression into checked steps, and a check the compiler forgot would
+    let the program go on with a wrong result. The normal path is no slower with a panic; a raise costs 0.5 to 2 µs.
+  - *Classic exceptions of methods* go to the direct caller only and are often normal control flow. A method that declares
+    `EXCEPTIONS` returns the number of the exception as an additional result, from which the caller sets `sy-subrc` or
+    ends the program. Other methods keep their signature.
+  - *`CATCH BEFORE UNWIND` and `RESUME`* need the handler to run while the raising procedure still exists, which a
+    `recover` is too late for. So the raise looks for the handler on the session's handler stack and calls it before
+    it panics, or goes on after `RESUME` without a panic.
+  - *Later, if measurements justify it:* a `RAISE EXCEPTION` caught in the same procedure becomes a jump.
 
 - **Unspecified but deterministic behaviour: case by case, speed first (2026-11-25).** Where the keyword
   documentation leaves a result unspecified, "behaves exactly as SAP" means any result the documentation allows,
