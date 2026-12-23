@@ -6,3 +6,24 @@
 *** hashed table initial
 DATA tab TYPE HASHED TABLE OF i WITH UNIQUE KEY table_line.
 ASSERT tab IS INITIAL.
+
+*** double NOT
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS advance RETURNING VALUE(val) TYPE abap_bool.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD advance.
+    val = abap_true.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  IF NOT ref->advance( ) IS NOT INITIAL.
+    zout = |{ zout }err|.
+  ELSE.
+    zout = |{ zout }ok|.
+  ENDIF.
+ASSERT zout = `ok`.

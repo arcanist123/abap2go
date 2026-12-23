@@ -53,6 +53,9 @@ func CheckType(t Type) error {
 		}
 		return checkTableType(t)
 	case KindRef:
+		if t.Class != "" && t.Ref == nil {
+			return nil
+		}
 		if t.Length != 0 || t.Decimals != 0 || t.Struct != nil || t.Table != nil || t.Ref == nil {
 			return fmt.Errorf("a reference with length %d and decimals %d or without a referenced type", t.Length, t.Decimals)
 		}

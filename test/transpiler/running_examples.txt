@@ -483,3 +483,86 @@ ENDCLASS.
 START-OF-SELECTION.
   lcl_logic=>m1( ).
 ASSERT zout = `2`.
+
+*** structured constant
+DATA zout TYPE string.
+CLASS lcl_foo DEFINITION.
+  PUBLIC SECTION.
+    CONSTANTS: BEGIN OF bar,
+                 field TYPE c VALUE 'A',
+               END OF bar.
+ENDCLASS.
+CLASS lcl_foo IMPLEMENTATION.
+ENDCLASS.
+zout = |{ zout }{ lcl_foo=>bar-field }|.
+ASSERT zout = `A`.
+
+*** something with references, 1
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    DATA num TYPE i.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+ENDCLASS.
+FORM bar.
+  DATA tab TYPE STANDARD TABLE OF ref to lcl_bar WITH DEFAULT KEY.
+  DATA row LIKE LINE OF tab.
+  DO 2 TIMES.
+    CLEAR row.
+    CREATE OBJECT row.
+    row->num = sy-index.
+    APPEND row TO tab.
+  ENDDO.
+  LOOP AT tab INTO row.
+    zout = |{ zout }\n{ row->num }|.
+  ENDLOOP.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM bar.
+START-OF-SELECTION.
+ASSERT zout = |\n1\n2|.
+
+*** something with references, 2
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    DATA num TYPE i.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+ENDCLASS.
+FORM bar.
+  TYPES: BEGIN OF ty_structure,
+           field TYPE REF TO lcl_bar,
+         END OF ty_structure.
+  DATA tab TYPE STANDARD TABLE OF ty_structure WITH DEFAULT KEY.
+  DATA row LIKE LINE OF tab.
+  DO 2 TIMES.
+    CLEAR row.
+    CREATE OBJECT row-field.
+    row-field->num = sy-index.
+    APPEND row TO tab.
+  ENDDO.
+  LOOP AT tab INTO row.
+    zout = |{ zout }\n{ row-field->num }|.
+  ENDLOOP.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM bar.
+START-OF-SELECTION.
+ASSERT zout = |\n1\n2|.
+
+*** access constant via instance arrow
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CONSTANTS field TYPE string VALUE 'foo'.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl_bar.
+  CREATE OBJECT ref.
+  zout = |{ zout }\n{ ref->field }|.
+  zout = |{ zout }\n{ lcl_bar=>field }|.
+ASSERT zout = |\nfoo\nfoo|.
