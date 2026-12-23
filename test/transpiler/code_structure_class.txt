@@ -200,3 +200,21 @@ ENDCLASS.
 START-OF-SELECTION.
   zout = |{ zout }{ lcl=>gs_test_data-text }|.
 ASSERT zout = `foo`.
+
+*** class constructor, set structured var
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS class_constructor.
+    CLASS-DATA: BEGIN OF bar,
+                  field TYPE string,
+                END OF bar.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD class_constructor.
+    bar-field = 'abc'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  zout = |{ zout }{ lcl_bar=>bar-field }|.
+ASSERT zout = `abc`.

@@ -875,21 +875,27 @@ from the program.
      (internal) session. Every root today runs one session per process, so nothing is wrong yet; in a root that
      serves many sessions, any of them kept as a Go global would leak between users. Decided: all of it is
      session state, passed like the user settings, never a global, before the first service root.
-     *Layout (2026-12-23; procedures with `STATICS` and classes with static attributes are built, class constructors follow):* the compiler
-     generates the session type of each program, a Go struct that embeds `abap.Session` and holds one pointer per class with static attributes or a class
-     constructor and one per procedure with `STATICS`. Generated procedures take a pointer to it, runtime functions a
+     *Layout (2026-12-23):* the compiler
+     generates the session type of each program, a Go struct that embeds `abap.Session` and holds one pointer per class with static attributes, one per
+     procedure with `STATICS` and a flag per class constructor. Generated procedures take a pointer to it, runtime functions a
      pointer to the embedded `abap.Session`.
      - The list of a report is in `abap.Session`, so a `WRITE` in any procedure continues it. The global data that a
        compiled subroutine names is in the generated struct; all other data of a report stays local to `main`.
-     - A pointer is nil until the first access, which allocates the statics, sets their start values and runs the
-       class constructor, if there is one. So a class that a run does not use costs a session 8 bytes. This matters
+     - A pointer is nil until the first access, which allocates the statics and sets their start
+       values. So a class that a run does not use costs a session 8 bytes. This matters
        because a work area of a wide database table, with hundreds of fields, takes several kilobytes even when initial.
      - A class constructor runs immediately before a call of a static method and before an instance is created. For a
        static attribute it runs at the start of the processing block that names it
        ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenconstructor.htm)),
-       assumed to hold also where the access itself is not reached. So the compiler makes the pointers of these
-       classes ready at the start of the procedure, which then reads each pointer once and keeps it: it is not
-       replaced while the session lives.
+       assumed to hold also where the access itself is not reached. So a static method of such a class asks for
+       the flag first and runs the constructor when it is not set, and a block that names static attributes does so for their
+       classes at its start. A program without a class constructor has none of these checks.
+     - The flag is set before the constructor and those of the superclasses run, as they can use the class themselves.
+     - Actual parameters are evaluated before the class constructor of the called method, default values that are
+       static attributes and copies for parameters passed by value after it.
+     - An exception that leaves a class constructor ends the program: the keyword documentation allows none to be declared,
+       as the user of a class does not know whether it is the first one. No `CATCH` around the use takes it.
+     - The pointers are read once, at the start of the procedure: a pointer is not replaced while the session lives.
      - The storage is provisional until the calls of milestone 3 are measured, with a structure of 500 fields too: only
        speed and memory depend on it, never a result. Embedding small statics in the session struct, which saves the
        check and one read of memory, is one alternative.

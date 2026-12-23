@@ -583,7 +583,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! RETURNING parameter, 0 for none. body: the list of its statements; finish: the list that passes the values of
     "! the parameters passed by value back where no exception leaves it, 0 for none. instance: of the instance constructor of
     "! an exception class, its row of the classes, whose instance the method gets as me; 0 for a static method. A
-    "! subroutine of the report is a method without a class.
+    "! subroutine of the report is a method without a class. constructed: its class or a superclass has a class
+    "! constructor, which the method runs first and before it copies its parameters.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
@@ -593,6 +594,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES returning TYPE i.
       TYPES body TYPE i.
       TYPES finish TYPE i.
+      TYPES constructed TYPE abap_bool.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
 
@@ -604,12 +606,15 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_class.
     TYPES ty_classes TYPE STANDARD TABLE OF ty_class WITH EMPTY KEY.
 
-    "! A class with static attributes that the program uses: name upper case; node its ClassDefinition in the dump, file
-    "! the row of its source.
+    "! A class with static attributes that the program uses: name upper case; key as the methods name it; node its
+    "! ClassDefinition in the dump, file the row of its source. constructor: the row of the class_constructors that using
+    "! the class runs, -1 for none, 0 as long as it is not known.
     TYPES BEGIN OF ty_class_data.
       TYPES name TYPE string.
+      TYPES key TYPE string.
       TYPES node TYPE i.
       TYPES file TYPE i.
+      TYPES constructor TYPE i.
     TYPES END OF ty_class_data.
     TYPES ty_classes_data TYPE STANDARD TABLE OF ty_class_data WITH EMPTY KEY.
 
@@ -631,6 +636,24 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES class TYPE i.
     TYPES END OF ty_class_use.
     TYPES ty_class_uses TYPE SORTED TABLE OF ty_class_use WITH UNIQUE KEY procedure class.
+
+    "! A class constructor that the program can run: class the key of its class, method its row of the methods, super the
+    "! row of the next superclass with a class constructor, which runs before it, 0 for none.
+    TYPES BEGIN OF ty_class_constructor.
+      TYPES class TYPE string.
+      TYPES method TYPE i.
+      TYPES super TYPE i.
+    TYPES END OF ty_class_constructor.
+    TYPES ty_class_constructors TYPE STANDARD TABLE OF ty_class_constructor WITH EMPTY KEY.
+
+    "! A class constructor that the statement class_start with the index place runs, unless it has run before: constructor
+    "! its row of the class_constructors, token the first use of the class, as they run in the order of the source.
+    TYPES BEGIN OF ty_class_start.
+      TYPES place TYPE i.
+      TYPES token TYPE i.
+      TYPES constructor TYPE i.
+    TYPES END OF ty_class_start.
+    TYPES ty_class_starts TYPE SORTED TABLE OF ty_class_start WITH UNIQUE KEY place token constructor.
 
     "! One root. kind: report or classrun. name: upper case. line_size: LINE-SIZE of REPORT, 0 when not given.
     "! blocks: of a report, the lists of the START-OF-SELECTION blocks in the order they run, the first one holding the
@@ -662,6 +685,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES class_data TYPE ty_classes_data.
       TYPES class_attributes TYPE ty_class_attributes.
       TYPES class_uses TYPE ty_class_uses.
+      TYPES class_constructors TYPE ty_class_constructors.
+      TYPES class_starts TYPE ty_class_starts.
+      TYPES places TYPE i.
       TYPES loops TYPE i.
       TYPES levels TYPE ty_levels.
       TYPES groupings TYPE ty_groupings.
