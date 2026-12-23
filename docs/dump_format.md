@@ -136,11 +136,11 @@ tokens of each of its statements, at the same row and column, and each of these 
 | Column | Value |
 |---|---|
 | `id` | |
-| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, `table`, `ref`, `dref`, or `other` |
-| `length` | `c` and `n` in characters, `x` and `p` in bytes; empty otherwise |
-| `decimals` | `p` only |
+| `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, `table`, `ref`, `dref`, `enum`, or `other` |
+| `length` | `c` and `n` in characters, `x` and `p` in bytes, `enum` as its base type; empty otherwise |
+| `decimals` | `p`, and `enum` as its base type |
 | `text` | `table` and `other`: abaplint's description of the type, for the message that refuses it; `ref`: the class or interface, upper case; `string`: the conversion exit of its domain, upper case (added 2026-12-22), which `same` leaves out; empty otherwise |
-| `row` | `table`: the type id of the row type; `dref`: the type id of the type referenced |
+| `row` | `table`: the type id of the row type; `dref`: the type id of the type referenced; `enum`: the type id of the base type |
 | `access` | `table` only: `standard`, `sorted` or `hashed` |
 | `unique` | `table` only: `X` for a unique primary key, empty otherwise |
 | `same` | the id of the first type that differs from this one only in its name, or in the names of the types it is built from; its own id if there is none |
@@ -157,8 +157,11 @@ SIZE`, neither of which changes the storage; `DESCRIBE TABLE … OCCURS` reads i
 A data reference, `REF TO` a complete type, is `dref` (added 2026-12-10), with the type it references in `row`;
 `REF TO data` and the other generic types are `other`. A field symbol has no type of its own: `definitions.tsv` gives
 it the type of its declaration.
+An enumerated type is `enum` (added 2026-12-23), with its base type in `row`, `i` where the declaration has none, and
+its constants in `enum_constants.tsv`. Two declarations are two types, also where their constants are the same. In the
+standard key of a table a component of an enumerated type counts as one of its base type.
 A type that is none of the kinds above is `other`, and the compiler refuses what uses it as not compiled yet. The row
-type of a table and the type of a data reference come before it in `types.tsv`.
+type of a table, the type of a data reference and the base type of an enumerated type come before it in `types.tsv`.
 Structures and table types declared with different names have a row each (since 2026-12-17), also where everything else
 is equal: `VALUE type( … )` is built in its target only if `type` is the target's own type. Equal types of one name share a row. Two
 types are the same but for their names if their `same` is equal.
@@ -215,6 +218,17 @@ key has no rows of its primary key.
 
 The secondary keys of a table type are rows one after the other, in the order of their declaration (added
 2026-12-10). Their components are in `keys.tsv`.
+
+### `enum_constants.tsv`
+
+| Column | Value |
+|---|---|
+| `enum` | a type id, of kind `enum` |
+| `name` | the name of the constant, lower case |
+| `token` | the token of the name in the declaration |
+
+The constants of an enumerated type are rows one after the other, in the order of their declaration (added 2026-12-23).
+Their values are read from the declaration, the `VALUE` of the statement the token belongs to.
 
 ## Writing and reading
 

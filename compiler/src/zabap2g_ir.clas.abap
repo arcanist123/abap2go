@@ -568,6 +568,34 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_reference.
     TYPES ty_references TYPE STANDARD TABLE OF ty_reference WITH EMPTY KEY.
 
+    "! An enumerated type that the program uses: type as the sources and the components name it, enum12:i, with the
+    "! kind of its base type behind the colon, whose length and decimals it has. A value of it is a value of the base
+    "! type.
+    TYPES BEGIN OF ty_enum.
+      TYPES type TYPE string.
+      TYPES length TYPE i.
+      TYPES decimals TYPE i.
+    TYPES END OF ty_enum.
+    TYPES ty_enums TYPE STANDARD TABLE OF ty_enum WITH EMPTY KEY.
+
+    "! A constant of the enumerated type type, the constants of a type one after the other: its name and its value, a
+    "! literal of the sources, 0 for the initial value of the base type. A constant is read as the variable %enum12_3,
+    "! the third of its type.
+    TYPES BEGIN OF ty_enum_constant.
+      TYPES type TYPE string.
+      TYPES name TYPE string.
+      TYPES value TYPE i.
+    TYPES END OF ty_enum_constant.
+    TYPES ty_enum_constants TYPE STANDARD TABLE OF ty_enum_constant WITH EMPTY KEY.
+
+    "! An enumerated structure that the program reads, as the variable %enums12: the type of its components, the
+    "! constants of the type in their order, and its structure, a row of the structures.
+    TYPES BEGIN OF ty_enum_structure.
+      TYPES type TYPE string.
+      TYPES structure TYPE i.
+    TYPES END OF ty_enum_structure.
+    TYPES ty_enum_structures TYPE STANDARD TABLE OF ty_enum_structure WITH EMPTY KEY.
+
     "! A list of statements, by its first and last statement, 0 for an empty list.
     TYPES BEGIN OF ty_list.
       TYPES first TYPE i.
@@ -679,6 +707,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES groups TYPE ty_groups.
       TYPES tables TYPE ty_tables.
       TYPES references TYPE ty_references.
+      TYPES enums TYPE ty_enums.
+      TYPES enum_constants TYPE ty_enum_constants.
+      TYPES enum_structures TYPE ty_enum_structures.
       TYPES arguments TYPE ty_arguments.
       TYPES methods TYPE ty_methods.
       TYPES classes TYPE ty_classes.

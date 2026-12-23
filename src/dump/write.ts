@@ -34,6 +34,7 @@ export function writeDump(registry: abaplint.IRegistry, dir: string): void {
   writeTable(dir, "components", ["structure", "name", "type", "group"], w.components);
   writeTable(dir, "keys", ["table", "key", "component"], w.keys);
   writeTable(dir, "secondary_keys", ["table", "name", "access", "unique"], w.secondaryKeys);
+  writeTable(dir, "enum_constants", ["enum", "name", "token"], w.enumConstants);
 }
 
 class Writer {
@@ -48,6 +49,7 @@ class Writer {
   readonly components: Row[] = [];
   readonly keys: Row[] = [];
   readonly secondaryKeys: Row[] = [];
+  readonly enumConstants: Row[] = [];
   /** Token ids by file name, row and column. */
   private readonly tokenAt = new Map<string, string>();
   /**
@@ -383,6 +385,12 @@ class Writer {
         return table;
       }
     }
+    if (type instanceof BasicTypes.EnumType) {
+      const enumerated = this.enum(type);
+      if (enumerated !== undefined) {
+        return enumerated;
+      }
+    }
     if (type instanceof BasicTypes.DataReference) {
       // a data reference to a complete type; REF TO data and the other generic types are other
       const target = this.type(type.getType());
@@ -395,6 +403,28 @@ class Writer {
       return this.typeId({ ...typeRow(type), text: type.getConversionExit()?.toUpperCase() ?? "" });
     }
     return this.typeId(typeRow(type));
+  }
+
+  /**
+   * An enumerated type: its base type first, then its row, with the length and the decimals of the base type, and the
+   * rows of its constants. Two declarations are two types, whatever their constants. undefined where the base type is
+   * not known.
+   */
+  private enum(type: abaplint.BasicTypes.EnumType): string | undefined {
+    const base = type.getBaseType();
+    const constants = type.getConstants();
+    if (base === undefined || constants.length === 0) {
+      return undefined;
+    }
+    const { kind, length, decimals } = typeRow(base);
+    if (kind === "other" || kind === "ref") {
+      return undefined;
+    }
+    const row = this.type(base);
+    return this.typeId({ kind: "enum", length, decimals, text: "", row }, typeName(type),
+      () => [key(constants[0].identifier)],
+      id => constants.forEach(c => this.enumConstants.push({ enum: id, name: c.identifier.getName().toLowerCase(),
+        token: this.tokenAt.get(key(c.identifier)) ?? "" })));
   }
 
   /**
@@ -571,7 +601,7 @@ function storageCount(type: abaplint.BasicTypes.StructureType): number {
 /**
  * The components of the standard key of a table of the row type (abenitab_standard_key): of a structured row every
  * component of type c, n, d, t, string, x or xstring at any depth of its nested structures, in their order, a-b for a
- * component of a nested structure; table_line for an elementary row and a reference; none for a row of a table type.
+ * component of a nested structure, one of an enumerated type as one of its base type; table_line for an elementary row and a reference; none for a row of a table type.
  */
 function defaultKey(row: abaplint.AbstractType): string[] {
   if (row instanceof BasicTypes.TableType) {
@@ -589,10 +619,13 @@ function defaultKey(row: abaplint.AbstractType): string[] {
       const name = prefix + c.name.toLowerCase();
       if (c.type instanceof BasicTypes.StructureType) {
         walk(c.type, name + "-");
-      } else if (c.type instanceof BasicTypes.CharacterType || c.type instanceof BasicTypes.NumericType
-          || c.type instanceof BasicTypes.DateType || c.type instanceof BasicTypes.TimeType
-          || c.type instanceof BasicTypes.StringType || c.type instanceof BasicTypes.HexType
-          || c.type instanceof BasicTypes.XStringType) {
+        continue;
+      }
+      const type = c.type instanceof BasicTypes.EnumType ? c.type.getBaseType() : c.type;
+      if (type instanceof BasicTypes.CharacterType || type instanceof BasicTypes.NumericType
+          || type instanceof BasicTypes.DateType || type instanceof BasicTypes.TimeType
+          || type instanceof BasicTypes.StringType || type instanceof BasicTypes.HexType
+          || type instanceof BasicTypes.XStringType) {
         keys.push(name);
       }
     }
