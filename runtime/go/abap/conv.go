@@ -94,6 +94,9 @@ func boxed[T any](r T, err error) (any, error) {
 // Convert converts v of type src into type dst. The error is an *Exception (catchable) or a *RuntimeError. On an
 // exception the value is nil when the target keeps its value, and otherwise the value it is left with.
 func Convert(src Type, v any, dst Type) (any, error) {
+	if src.Enum != dst.Enum && !isComposite(src.Kind) && !isComposite(dst.Kind) {
+		return convertEnum(src, v, dst, Convert)
+	}
 	if src.Kind == KindRef || dst.Kind == KindRef {
 		// a reference moves only into a reference of a compatible type; any other move is a syntax error
 		return v, nil
@@ -134,6 +137,9 @@ func Convert(src Type, v any, dst Type) (any, error) {
 	}
 	panic(fmt.Sprintf("abap: no conversion from %v", src))
 }
+
+// isComposite is true for the kinds that are not elementary.
+func isComposite(k Kind) bool { return k == KindStruct || k == KindTable || k == KindRef }
 
 // isCharacterTarget is true where utclong meets c or string, the only kinds it converts with.
 func isCharacterTarget(a, b Kind) bool {

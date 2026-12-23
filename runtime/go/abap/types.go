@@ -72,6 +72,8 @@ type Type struct {
 	Struct   *StructType
 	Table    *TableType
 	Ref      *Type
+	// Enum is set for an enumerated type, whose Kind, Length and Decimals are those of its base type
+	Enum *Enum
 }
 
 func (t Type) String() string {

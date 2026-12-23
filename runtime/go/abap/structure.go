@@ -124,7 +124,7 @@ func Compatible(a, b Type) bool {
 		return a.Kind == b.Kind && Compatible(*a.Ref, *b.Ref)
 	}
 	if a.Kind != KindStruct || b.Kind != KindStruct {
-		return a.Kind == b.Kind && a.Length == b.Length && a.Decimals == b.Decimals
+		return a.Kind == b.Kind && a.Length == b.Length && a.Decimals == b.Decimals && a.Enum == b.Enum
 	}
 	if a.Struct == b.Struct {
 		return true

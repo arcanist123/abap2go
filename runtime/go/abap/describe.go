@@ -8,6 +8,9 @@ import "slices"
 
 // TypeID is the ID DESCRIBE FIELD ... TYPE gives for a data object of type t: one character, case-sensitive.
 func TypeID(t Type) string {
+	if t.Enum != nil {
+		return "k"
+	}
 	switch t.Kind {
 	case KindC:
 		return "C"

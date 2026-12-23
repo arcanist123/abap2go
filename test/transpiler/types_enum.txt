@@ -1,0 +1,71 @@
+* The ABAP snippets of test/types/enum.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** basics
+DATA zout TYPE string.
+TYPES: BEGIN OF ENUM ty_cache_policy STRUCTURE cache_policies,
+         use_all,
+         use_none,
+       END OF ENUM ty_cache_policy STRUCTURE cache_policies.
+DATA foo TYPE ty_cache_policy.
+zout = |{ zout }\n{ cache_policies-use_all }|.
+zout = |{ zout }\n{ foo }|.
+ASSERT zout = |\nUSE_ALL\nUSE_ALL|.
+
+*** basics, in a class
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ENUM ty_foo STRUCTURE enumvalues,
+             value1,
+             value2,
+           END OF ENUM ty_foo STRUCTURE enumvalues.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  ASSERT lcl=>enumvalues-value1 = lcl=>enumvalues-value1.
+  ASSERT lcl=>enumvalues-value1 <> lcl=>enumvalues-value2.
+
+*** values of an enum in a local class are distinct
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    TYPES:
+      BEGIN OF ENUM ty_size,
+        small,
+        large,
+      END OF ENUM ty_size.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA size TYPE lcl=>ty_size.
+  IF size = lcl=>small.
+    zout = |{ zout }\ninitial is the first value|.
+  ENDIF.
+  size = lcl=>large.
+  IF size <> lcl=>small.
+    zout = |{ zout }\nlarge is not small|.
+  ENDIF.
+ASSERT zout = |\ninitial is the first value\nlarge is not small|.
+
+*** string template writes an enum value of a class as the name of its constant
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    TYPES:
+      BEGIN OF ENUM ty_size,
+        small,
+        large,
+      END OF ENUM ty_size.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA size TYPE lcl=>ty_size.
+  zout = |{ zout }\n{ size }|.
+  size = lcl=>large.
+  zout = |{ zout }\n{ size }|.
+ASSERT zout = |\nSMALL\nLARGE|.

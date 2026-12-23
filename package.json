@@ -18,7 +18,7 @@
     "classrun": "npm run build && node build/src/cli.js --input examples/classrun --root ZCL_HELLO --out out/classrun"
   },
   "dependencies": {
-    "@abaplint/core": "https://github.com/arcanist123/abaplint/releases/download/abap2go-178ddbb1d/abaplint-core.tgz"
+    "@abaplint/core": "https://github.com/arcanist123/abaplint/releases/download/abap2go-3cd101728/abaplint-core.tgz"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

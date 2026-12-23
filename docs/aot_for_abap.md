@@ -968,6 +968,15 @@ from the program.
   - *Static attributes* are data objects like all others: the lowering turns `class=>attr` into one operand before it
     looks at the statements, so every rule above holds for them without a case of their own, also when a called method changes
     one. Each generated procedure that names attributes of a class reads the pointer of the class once, at its start.
+- **Enumerated types: values of their base types (2026-12-23).** An enumerated type is stored as its base type, an `int32`
+  without `BASE TYPE`, so moves, comparisons, keys and `SORT` cost the same as for the base type and need no code of their own.
+  - The compiler keeps every enumerated type apart from its base type and from every other one, as only values of the same
+    type can be moved or compared.
+  - The names of the constants are needed only where a value becomes text, and the list of values only for `CONV` and `EXACT` into
+    the type ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenconv_constructor_enum.htm)). Both
+    are in a descriptor of the runtime, one per enumerated type. Without `VALUE` the value is the position in that list, so
+    neither needs a search.
+  - The constants are variables of the package that are set before the program starts and never changed.
 - **Unspecified but deterministic behaviour: case by case, speed first (2026-11-25).** Where the keyword
   documentation leaves a result unspecified, "behaves exactly as SAP" means any result the documentation allows,
   not what ABAP happens to produce. Unspecified behaviour is an optimisation point: the default is the fastest

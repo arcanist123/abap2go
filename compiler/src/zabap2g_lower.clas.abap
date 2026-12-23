@@ -2402,6 +2402,62 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
       RETURNING VALUE(id) TYPE i.
 
+    "! Whether the definition is an enumerated constant or an enumerated structure, declared with TYPES.
+    CLASS-METHODS is_enumerated
+      IMPORTING dump              TYPE zabap2g_dump=>ty_dump
+                definition        TYPE zabap2g_dump=>ty_definition
+      RETURNING VALUE(enumerated) TYPE abap_bool.
+
+    "! The source of an enumerated constant or an enumerated structure (is_enumerated): the variable
+    "! %enum12_3 or %enums12 (ty_enum_constant and ty_enum_structure of the IR). 0 for a type that is not compiled.
+    CLASS-METHODS enumerated
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                definition TYPE zabap2g_dump=>ty_definition
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+      RETURNING VALUE(id)  TYPE i.
+
+    "! The operand source of CONV and EXACT into the type type. An enumerated value gives its value where the type is
+    "! the base type or another enumerated type, so it is then read as a data object of the base type; any other type
+    "! takes the name of its constant. Another operand is as it is.
+    CLASS-METHODS enumerated_operand
+      IMPORTING source    TYPE i
+                type      TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! The source as a text: an enumerated value as CONV string( ) of it, the name of its constant, any other source as
+    "! it is.
+    CLASS-METHODS enumerated_text
+      IMPORTING source    TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+      RETURNING VALUE(id) TYPE i.
+
+    "! The enumerated constant that VALUE names as a component of an enumerated structure, struc-name or
+    "! class=>struc-name; 0 for any other value.
+    CLASS-METHODS enumerated_component
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The enumerated types that the lowered program names, with their constants.
+    CLASS-METHODS enumerations
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! The value of an enumerated constant by its token in the declaration: the literal behind VALUE or of the constant
+    "! it names, without VALUE the literal of number; 0 for VALUE IS INITIAL.
+    CLASS-METHODS enumerated_value
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                token     TYPE i
+                number    TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The start value of the Value node of a DATA or CONSTANTS statement other than VALUE IS INITIAL: a literal, or
     "! the literal or variable of the constant it names; 0 with a finding at the statement otherwise.
     CLASS-METHODS declared_value
@@ -4187,6 +4243,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
     slotted_structures( CHANGING ir = ir ).
+    enumerations( EXPORTING dump = dump CHANGING ir = ir context = context ).
     refuse( context ).
   ENDMETHOD.
 
@@ -4309,6 +4366,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
     slotted_structures( CHANGING ir = ir ).
+    enumerations( EXPORTING dump = dump CHANGING ir = ir context = context ).
     refuse( context ).
   ENDMETHOD.
 
@@ -4574,7 +4632,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         while_structure( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
       WHEN `Try`.
         try_structure( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
-      WHEN `Types`.
+      WHEN `Types` OR `TypeEnum`.
         " TYPES BEGIN OF ... END OF, as TYPES
         RETURN.
       WHEN `Form` OR `ClassDefinition` OR `ClassImplementation`.
@@ -10110,7 +10168,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " the type, as the dump gives it at the token of the type
     READ TABLE dump-nodes INTO row INDEX type_node.
     type = token_type( dump = dump token = row-first ).
-    CASE type-kind.
+    CASE zabap2g_dump=>base_kind( type-kind ).
       WHEN `c` OR `n` OR `x` OR `p` OR `d` OR `t` OR `i` OR `int8` OR `b` OR `s` OR `f` OR `decfloat16`
           OR `decfloat34` OR `string` OR `xstring` OR `utclong`.
       WHEN OTHERS.
@@ -10140,6 +10198,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.
+      source_id = enumerated_operand( EXPORTING source = source_id type = result-type CHANGING ir = ir ).
       IF result-value = `CONV`.
         " unlike EXACT, whose operand keeps its own length
         take_target_length( EXPORTING dump = dump node = argument value = source_id type = result-type
@@ -10189,7 +10248,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     READ TABLE dump-definitions INTO definition INDEX token-definition.
     READ TABLE dump-types INTO type INDEX definition-type.
-    CASE type-kind.
+    CASE zabap2g_dump=>base_kind( type-kind ).
       WHEN `structure`.
         source-structure = structure_type( EXPORTING dump = dump type = definition-type
                                            CHANGING ir = ir context = context ).
@@ -11072,6 +11131,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ENDIF.
         WHEN `template` OR `embedded` OR `string_function` OR `call`.
           accepted = abap_true.
+        WHEN `conversion`.
+          " a template of one enumerated value is the name of the constant
+          IF find( val = text sub = `|` ) = 0.
+            accepted = abap_true.
+          ENDIF.
       ENDCASE.
     ENDIF.
     IF accepted = abap_false.
@@ -11369,6 +11433,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF constant_node <> 0.
       id = constant( EXPORTING dump = dump statement = statement constant = constant_node
                      CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    id = enumerated_component( EXPORTING dump = dump node = value_node CHANGING ir = ir context = context ).
+    IF id <> 0.
       RETURN.
     ENDIF.
     " VALUE name or VALUE class=>name of a constant (VALUE abap_true) works as the literal after VALUE of the
@@ -14232,6 +14300,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
       separator = character_view( EXPORTING id = separator CHANGING ir = ir ).
+      separator = enumerated_text( EXPORTING source = separator CHANGING ir = ir ).
       READ TABLE ir-sources INTO operand INDEX separator.
       IF find( val = ` c n d t string ` sub = | { operand-type } | ) = -1.
         message = |{ text }: a separator of type { operand-type } is not compiled here|.
@@ -14344,6 +14413,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             failed = abap_true.
             CONTINUE.
           ENDIF.
+          part = enumerated_text( EXPORTING source = part CHANGING ir = ir ).
         ENDIF.
         formatting = zabap2g_cst=>direct_child( dump = dump node = child level = `expression`
                                                 kind = `StringTemplateFormatting` ).
@@ -14907,6 +14977,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA argument TYPE zabap2g_ir=>ty_argument.
 
     READ TABLE ir-sources INTO value INDEX part.
+    IF find( val = value-type sub = `:` ) > 0.
+      id = enumerated_text( EXPORTING source = part CHANGING ir = ir ).
+      add_part( EXPORTING part = id CHANGING ir = ir parts = parts pending = pending ).
+      RETURN.
+    ENDIF.
     IF value-kind = `literal` AND value-type = `string`.
       pending = pending && value-value.
       RETURN.
@@ -15048,7 +15123,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = character_view( EXPORTING id = id CHANGING ir = ir ).
     ENDIF.
     READ TABLE ir-sources INTO row_source INDEX id.
-    IF find( val = kinds sub = | { row_source-type } | ) = -1.
+    IF find( val = kinds sub = | { row_source-type } | ) = -1
+        AND ( byte = abap_true OR split = abap_true OR find( val = row_source-type sub = `:` ) < 0 ).
       id = 0.
       message = |{ text }: a row of type { row_source-type } is not compiled here|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
@@ -21459,6 +21535,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
           CONTINUE.
         ENDIF.
       ELSEIF find( val = texts sub = | { parameter_name } | ) <> -1 OR parameter_name = `case`.
+        value = enumerated_text( EXPORTING source = value CHANGING ir = ir ).
+        READ TABLE ir-sources INTO operand INDEX value.
         CASE operand-type.
           WHEN `c` OR `n` OR `d` OR `t` OR `string`.
           WHEN OTHERS.
@@ -21589,6 +21667,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
         EXPORTING text = |internal error in abap2go: { where }: { row-text }: variable not found|.
     ENDIF.
     READ TABLE dump-definitions INTO definition INDEX row-definition.
+    IF is_enumerated( dump = dump definition = definition ) = abap_true.
+      READ TABLE dump-types INTO type INDEX definition-type.
+      IF type-kind = `structure` AND whole = abap_false.
+        message = |{ row-text }: a structure is compiled only as a whole in moves and CLEAR yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        RETURN.
+      ENDIF.
+      id = enumerated( EXPORTING dump = dump definition = definition CHANGING ir = ir context = context ).
+      IF id = 0.
+        message = |{ row-text }: type { type-text } is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      ENDIF.
+      RETURN.
+    ENDIF.
     " a field symbol used outside the body of a LOOP AT … ASSIGNING it: the loop's pointer may be read there
     " (pointer_slots); its declaration is no use
     IF is_field_symbol( row-text ) = abap_true AND definition-token <> token.
@@ -26523,5 +26615,256 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     data( EXPORTING dump = dump node = node list = list CHANGING ir = ir context = context ).
+  ENDMETHOD.
+
+  METHOD enumerated.
+    DATA type TYPE zabap2g_dump=>ty_type.
+    DATA component TYPE zabap2g_dump=>ty_component.
+    DATA constant TYPE zabap2g_dump=>ty_enum_constant.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA structure TYPE zabap2g_ir=>ty_enum_structure.
+    DATA type_id TYPE i.
+    DATA number TYPE i.
+    DATA colon TYPE i.
+
+    id = 0.
+    type_id = definition-type.
+    READ TABLE dump-types INTO type INDEX type_id.
+    IF type-kind = `structure`.
+      source-structure = structure_type( EXPORTING dump = dump type = type_id CHANGING ir = ir context = context ).
+      IF source-structure = 0.
+        RETURN.
+      ENDIF.
+      READ TABLE dump-components INTO component WITH KEY structure = type_id.
+      READ TABLE dump-types INTO type INDEX component-type.
+      colon = find( val = type-kind sub = `:` ).
+      source-kind = `variable`.
+      source-type = `structure`.
+      source-name = |%enums{ substring( val = type-kind off = 4 len = colon - 4 ) }|.
+      structure-type = type-kind.
+      structure-structure = source-structure.
+      READ TABLE ir-enum_structures WITH KEY type = structure-type TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0.
+        APPEND structure TO ir-enum_structures.
+      ENDIF.
+      id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    colon = find( val = type-kind sub = `:` ).
+    IF colon < 0.
+      RETURN.
+    ENDIF.
+    LOOP AT dump-enum_constants INTO constant.
+      IF constant-enum <> type_id.
+        CONTINUE.
+      ENDIF.
+      number = number + 1.
+      IF constant-token = definition-token.
+        source-kind = `variable`.
+        source-type = type-kind.
+        source-length = type-length.
+        source-decimals = type-decimals.
+        source-name = |%{ substring( val = type-kind len = colon ) }_{ number }|.
+        id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD enumerations.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA reference TYPE zabap2g_ir=>ty_reference.
+    DATA type TYPE zabap2g_dump=>ty_type.
+    DATA used TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
+    DATA enum TYPE zabap2g_ir=>ty_enum.
+    DATA row TYPE zabap2g_dump=>ty_enum_constant.
+    DATA constant TYPE zabap2g_ir=>ty_enum_constant.
+    DATA type_id TYPE i.
+    DATA number TYPE i.
+
+    IF lines( dump-enum_constants ) = 0.
+      RETURN.
+    ENDIF.
+    LOOP AT ir-sources INTO source.
+      INSERT source-type INTO TABLE used.
+    ENDLOOP.
+    LOOP AT ir-components INTO component.
+      INSERT component-type INTO TABLE used.
+    ENDLOOP.
+    LOOP AT ir-tables INTO table.
+      INSERT table-row_type INTO TABLE used.
+    ENDLOOP.
+    LOOP AT ir-references INTO reference.
+      INSERT reference-type INTO TABLE used.
+    ENDLOOP.
+    LOOP AT dump-types INTO type.
+      type_id = type_id + 1.
+      IF type-same <> type_id OR find( val = type-kind sub = `:` ) < 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE used WITH TABLE KEY table_line = type-kind TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      enum-type = type-kind.
+      enum-length = type-length.
+      enum-decimals = type-decimals.
+      APPEND enum TO ir-enums.
+      number = 0.
+      LOOP AT dump-enum_constants INTO row.
+        IF row-enum = type_id.
+          constant-type = type-kind.
+          constant-name = row-name.
+          constant-value = enumerated_value( EXPORTING dump = dump token = row-token number = number
+                                             CHANGING ir = ir context = context ).
+          APPEND constant TO ir-enum_constants.
+          number = number + 1.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD enumerated_value.
+    DATA node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA value_node TYPE i.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA digits TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    id = 0.
+    node = zabap2g_cst=>token_node( dump = dump token = token ).
+    READ TABLE dump-nodes INTO row INDEX node.
+    WHILE row-level <> `statement`.
+      node = row-parent.
+      READ TABLE dump-nodes INTO row INDEX node.
+    ENDWHILE.
+    value_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Value` ).
+    IF value_node = 0.
+      digits = |{ number }|.
+      value = integer_literal( digits ).
+      id = zabap2g_ir=>add_source( EXPORTING source = value CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = value_node ).
+    text = to_upper( text ).
+    IF text = `VALUE IS INITIAL`.
+      RETURN.
+    ENDIF.
+    id = declared_value( EXPORTING dump = dump statement = node value_node = value_node
+                         CHANGING ir = ir context = context ).
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO value INDEX id.
+    IF value-kind <> `literal`.
+      message = |{ text }: only a literal or a constant that is one is compiled as VALUE of an enumerated constant yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD enumerated_operand.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA base TYPE string.
+
+    id = source.
+    READ TABLE ir-sources INTO value INDEX source.
+    base = zabap2g_dump=>base_kind( value-type ).
+    IF base = value-type OR value-type = type.
+      RETURN.
+    ENDIF.
+    IF base = type OR zabap2g_dump=>base_kind( type ) <> type.
+      value-type = base.
+      id = zabap2g_ir=>add_source( EXPORTING source = value CHANGING ir = ir ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD enumerated_text.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA result TYPE zabap2g_ir=>ty_source.
+
+    id = source.
+    IF source = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO value INDEX source.
+    IF zabap2g_dump=>base_kind( value-type ) = value-type.
+      RETURN.
+    ENDIF.
+    result-kind = `conversion`.
+    result-value = `CONV`.
+    result-type = `string`.
+    result-expression = operand_expression( EXPORTING source = source CHANGING ir = ir ).
+    id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD is_enumerated.
+    DATA type TYPE zabap2g_dump=>ty_type.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA node TYPE i.
+
+    enumerated = abap_false.
+    IF definition-token = 0 OR lines( dump-enum_constants ) = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-types INTO type INDEX definition-type.
+    IF type-kind = `structure`.
+      node = zabap2g_cst=>token_node( dump = dump token = definition-token ).
+      READ TABLE dump-nodes INTO row INDEX node.
+      WHILE row-level <> `statement` AND row-parent <> 0.
+        node = row-parent.
+        READ TABLE dump-nodes INTO row INDEX node.
+      ENDWHILE.
+      IF row-kind = `TypeEnumBegin`.
+        enumerated = abap_true.
+      ENDIF.
+    ELSEIF find( val = type-kind sub = `:` ) > 0.
+      READ TABLE dump-enum_constants WITH KEY token = definition-token TRANSPORTING NO FIELDS.
+      IF sy-subrc = 0.
+        enumerated = abap_true.
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD enumerated_component.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA name TYPE string.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA component TYPE zabap2g_dump=>ty_component.
+    DATA constant TYPE zabap2g_dump=>ty_enum_constant.
+    DATA position TYPE i.
+
+    id = 0.
+    IF lines( dump-enum_constants ) = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF row-last - row-first < 3.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-tokens INTO token INDEX row-last.
+    name = to_lower( token-text ).
+    position = row-last - 2.
+    READ TABLE dump-tokens INTO token INDEX position.
+    IF token-definition = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-definitions INTO definition INDEX token-definition.
+    READ TABLE dump-components INTO component WITH KEY structure = definition-type.
+    IF sy-subrc <> 0 OR is_enumerated( dump = dump definition = definition ) = abap_false.
+      RETURN.
+    ENDIF.
+    " the constant as a definition of its own
+    LOOP AT dump-enum_constants INTO constant WHERE enum = component-type AND name = name.
+      definition-type = constant-enum.
+      definition-token = constant-token.
+    ENDLOOP.
+    IF definition-type = component-type.
+      id = enumerated( EXPORTING dump = dump definition = definition CHANGING ir = ir context = context ).
+    ENDIF.
   ENDMETHOD.
 ENDCLASS.

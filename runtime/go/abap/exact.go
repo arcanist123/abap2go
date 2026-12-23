@@ -45,6 +45,9 @@ func ConvertExact(src Type, v any, dst Type) (any, error) {
 	if src == dst {
 		return Convert(src, v, dst)
 	}
+	if src.Enum != dst.Enum {
+		return convertEnum(src, v, dst, ConvertExact)
+	}
 	if !exactSupported(src, dst) {
 		return nil, errExactNotSup
 	}

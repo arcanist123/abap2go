@@ -79,7 +79,8 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! the file has none. row: a table type's row type, the type a data reference (dref) points at, a row of the types;
     "! access and unique: a table type's kind, standard, sorted or hashed, and whether its primary key is unique; 0, ""
     "! and abap_false for other kinds. text: of a string, its conversion exit. same: the first type that differs from it only in its name, itself where there is none
-    "! before it.
+    "! before it. An enumerated type, enum in the file, has the kind enum<same>:<kind of its base type>, as in enum12:i,
+    "! so that two enumerated types are two kinds; its length and decimals are those of its base type.
     TYPES BEGIN OF ty_type.
       TYPES kind TYPE string.
       TYPES length TYPE i.
@@ -125,6 +126,15 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_secondary_key.
     TYPES ty_secondary_keys TYPE STANDARD TABLE OF ty_secondary_key WITH EMPTY KEY.
 
+    "! A row of enum_constants.tsv: a constant of the enumerated type enum, a row of the types; its name in lower case,
+    "! and its token in the declaration. The constants of a type are rows one after the other, in their order.
+    TYPES BEGIN OF ty_enum_constant.
+      TYPES enum TYPE i.
+      TYPES name TYPE string.
+      TYPES token TYPE i.
+    TYPES END OF ty_enum_constant.
+    TYPES ty_enum_constants TYPE STANDARD TABLE OF ty_enum_constant WITH EMPTY KEY.
+
     "! The dump. references.tsv has no table of its own: it is the column definition of the tokens.
     TYPES BEGIN OF ty_dump.
       TYPES objects TYPE ty_objects.
@@ -137,6 +147,7 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES components TYPE ty_components.
       TYPES keys TYPE ty_keys.
       TYPES secondary_keys TYPE ty_secondary_keys.
+      TYPES enum_constants TYPE ty_enum_constants.
     TYPES END OF ty_dump.
 
     "! Reads the files of a dump. Raises zabap2g_cx_compiler for a missing file or column, and for a row whose id is
@@ -151,6 +162,11 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS write
       IMPORTING dump         TYPE ty_dump
       RETURNING VALUE(files) TYPE ty_files.
+
+    "! The kind of the base type of an enumerated type, enum12:i is i; any other kind as it is.
+    CLASS-METHODS base_kind
+      IMPORTING kind        TYPE string
+      RETURNING VALUE(base) TYPE string.
 
   PRIVATE SECTION.
     TYPES ty_strings TYPE STANDARD TABLE OF string WITH EMPTY KEY.
@@ -198,6 +214,10 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  dump  TYPE ty_dump.
 
     CLASS-METHODS read_secondary_keys
+      IMPORTING files TYPE ty_files
+      CHANGING  dump  TYPE ty_dump.
+
+    CLASS-METHODS read_enum_constants
       IMPORTING files TYPE ty_files
       CHANGING  dump  TYPE ty_dump.
 
@@ -302,6 +322,10 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS write_secondary_keys
       IMPORTING dump        TYPE ty_dump
       RETURNING VALUE(text) TYPE string.
+
+    CLASS-METHODS write_enum_constants
+      IMPORTING dump        TYPE ty_dump
+      RETURNING VALUE(text) TYPE string.
 ENDCLASS.
 
 CLASS zabap2g_dump IMPLEMENTATION.
@@ -317,6 +341,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
     read_components( EXPORTING files = files CHANGING dump = dump ).
     read_keys( EXPORTING files = files CHANGING dump = dump ).
     read_secondary_keys( EXPORTING files = files CHANGING dump = dump ).
+    read_enum_constants( EXPORTING files = files CHANGING dump = dump ).
   ENDMETHOD.
 
   METHOD read_objects.
@@ -590,6 +615,7 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA unique TYPE i.
     DATA same TYPE i.
     DATA type TYPE ty_type.
+    DATA base TYPE ty_type.
 
     lines = file_lines( files = files name = file ).
     columns = header( lines ).
@@ -615,6 +641,11 @@ CLASS zabap2g_dump IMPLEMENTATION.
       type-access = field( values = values position = access ).
       type-unique = field( values = values position = unique ).
       type-same = field( values = values position = same ).
+      IF type-kind = `enum`.
+        " its base type is a row before it
+        READ TABLE dump-types INTO base INDEX type-row.
+        type-kind = |enum{ type-same }:{ base-kind }|.
+      ENDIF.
       APPEND type TO dump-types.
     ENDLOOP.
   ENDMETHOD.
@@ -800,6 +831,43 @@ CLASS zabap2g_dump IMPLEMENTATION.
     text = replace( val = text sub = |\r| with = `\r` occ = 0 ).
   ENDMETHOD.
 
+  METHOD read_enum_constants.
+    CONSTANTS file TYPE string VALUE `enum_constants.tsv`.
+    DATA lines TYPE ty_strings.
+    DATA columns TYPE ty_strings.
+    DATA line TYPE string.
+    DATA values TYPE ty_strings.
+    DATA enum TYPE i.
+    DATA name TYPE i.
+    DATA token TYPE i.
+    DATA constant TYPE ty_enum_constant.
+
+    lines = file_lines( files = files name = file ).
+    columns = header( lines ).
+    DELETE lines INDEX 1.
+    enum = column( columns = columns file = file name = `enum` ).
+    name = column( columns = columns file = file name = `name` ).
+    token = column( columns = columns file = file name = `token` ).
+    LOOP AT lines INTO line.
+      SPLIT line AT |\t| INTO TABLE values.
+      constant-enum = field( values = values position = enum ).
+      constant-name = field( values = values position = name ).
+      constant-token = field( values = values position = token ).
+      APPEND constant TO dump-enum_constants.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD base_kind.
+    DATA colon TYPE i.
+
+    base = kind.
+    colon = find( val = kind sub = `:` ).
+    IF colon > 0.
+      colon = colon + 1.
+      base = kind+colon.
+    ENDIF.
+  ENDMETHOD.
+
   METHOD link.
     IF id = 0.
       CLEAR text.
@@ -851,6 +919,9 @@ CLASS zabap2g_dump IMPLEMENTATION.
     INSERT file INTO TABLE files.
     file-name = `secondary_keys.tsv`.
     file-text = write_secondary_keys( dump ).
+    INSERT file INTO TABLE files.
+    file-name = `enum_constants.tsv`.
+    file-text = write_enum_constants( dump ).
     INSERT file INTO TABLE files.
   ENDMETHOD.
 
@@ -1039,18 +1110,23 @@ CLASS zabap2g_dump IMPLEMENTATION.
     DATA value TYPE string.
     DATA row TYPE string.
     DATA access TYPE string.
+    DATA base TYPE string.
 
     line = |id\tkind\tlength\tdecimals\ttext\trow\taccess\tunique\tsame|.
     APPEND line TO lines.
     LOOP AT dump-types INTO type.
       id = id + 1.
       kind = escape( type-kind ).
+      base = base_kind( type-kind ).
+      IF base <> type-kind.
+        kind = `enum`.
+      ENDIF.
       CLEAR length.
       CLEAR decimals.
-      IF type-kind = `c` OR type-kind = `n` OR type-kind = `x` OR type-kind = `p`.
+      IF base = `c` OR base = `n` OR base = `x` OR base = `p`.
         length = link( type-length ).
       ENDIF.
-      IF type-kind = `p`.
+      IF base = `p`.
         decimals = |{ type-decimals }|.
       ENDIF.
       value = escape( type-text ).
@@ -1113,6 +1189,24 @@ CLASS zabap2g_dump IMPLEMENTATION.
     LOOP AT dump-secondary_keys INTO key.
       name = escape( key-name ).
       line = |{ key-table }\t{ name }\t{ key-access }\t{ key-unique }|.
+      APPEND line TO lines.
+    ENDLOOP.
+    text = join( lines ).
+  ENDMETHOD.
+
+  METHOD write_enum_constants.
+    DATA lines TYPE ty_strings.
+    DATA line TYPE string.
+    DATA constant TYPE ty_enum_constant.
+    DATA name TYPE string.
+    DATA token TYPE string.
+
+    line = |enum\tname\ttoken|.
+    APPEND line TO lines.
+    LOOP AT dump-enum_constants INTO constant.
+      name = escape( constant-name ).
+      token = link( constant-token ).
+      line = |{ constant-enum }\t{ name }\t{ token }|.
       APPEND line TO lines.
     ENDLOOP.
     text = join( lines ).

@@ -156,7 +156,16 @@ func Tanh(x Expr) Expr { return unary{fn: FnTanh, x: x} }
 func Ipow(base, exp Expr) Expr { return ipow{base: base, exp: exp} }
 
 // Calculate is result = e. for a result field of type dst: the value to store in it.
-func Calculate(e Expr, dst Type) (any, error) { return calculate(e, dst) }
+func Calculate(e Expr, dst Type) (any, error) {
+	if dst.Enum == nil {
+		return calculate(e, dst)
+	}
+	r, err := calculate(e, dst.base())
+	if err != nil {
+		return nil, err
+	}
+	return dst.enumValue(r)
+}
 
 // CalculateExact is EXACT dst( e ), the lossless calculation: e is calculated in decfloat34 whatever its operands,
 // any rounding of an operation raises CX_SY_CONVERSION_ROUNDING, and the result goes into dst as EXACT of a
@@ -164,6 +173,13 @@ func Calculate(e Expr, dst Type) (any, error) { return calculate(e, dst) }
 // stop the calculation: it raises CX_SY_CONVERSION_ROUNDING at the end, when neither the calculation nor the move
 // into dst raises another exception (a zero division, an overflow).
 func CalculateExact(e Expr, dst Type) (any, error) {
+	if dst.Enum != nil {
+		r, err := CalculateExact(e, dst.base())
+		if err != nil {
+			return nil, err
+		}
+		return dst.enumValue(r)
+	}
 	c := &calc{ct: CalcDecfloat34, digits: 31, exact: true}
 	n, err, _ := c.run(e)
 	if err != nil {
