@@ -1,5 +1,7 @@
 package abap
 
+import "cmp"
+
 // The bit expressions BIT-AND, BIT-OR, BIT-XOR and BIT-NOT. A byte
 // string is a Go string of its bytes. The calculation length is that of the longest operand of the whole expression:
 // every operand is padded with zero bytes on the right to it (BitPad) before any operator is applied, and the result,
@@ -44,4 +46,22 @@ func bitCombine(a, b string, op func(x, y byte) byte) string {
 		r[i] = op(a[i], b[i])
 	}
 	return string(r)
+}
+
+// CompareBits compares two byte strings, the shorter one padded with zero bytes on the right: -1, 0 or 1.
+func CompareBits(a, b string) int {
+	n := max(len(a), len(b))
+	for i := 0; i < n; i++ {
+		var x, y byte
+		if i < len(a) {
+			x = a[i]
+		}
+		if i < len(b) {
+			y = b[i]
+		}
+		if x != y {
+			return cmp.Compare(x, y)
+		}
+	}
+	return 0
 }
