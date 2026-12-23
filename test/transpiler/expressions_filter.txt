@@ -3,6 +3,24 @@
 * LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
 * test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
 
+*** basic
+DATA zout TYPE string.
+FORM foo.
+  TYPES: BEGIN OF ty,
+          field1 TYPE i,
+          field2 TYPE i,
+        END OF ty.
+  DATA tab TYPE SORTED TABLE OF ty WITH UNIQUE KEY field1.
+  INSERT VALUE #( field1 = 1 ) INTO TABLE tab.
+  INSERT VALUE #( field1 = 2 ) INTO TABLE tab.
+  DATA(res) = FILTER #( tab WHERE field1 = 2 ).
+  zout = |{ zout }\n{ lines( res ) }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo.
+START-OF-SELECTION.
+ASSERT zout = |\n1|.
+
 *** EXCEPT IN, different names
 DATA zout TYPE string.
 TYPES: BEGIN OF ty,
@@ -88,4 +106,21 @@ INSERT VALUE #( id = 2 ) INTO TABLE input.
 DATA result LIKE input.
 result = FILTER #( input EXCEPT WHERE id = 2 ).
 zout = |{ zout }\n{ lines( result ) }|.
+ASSERT zout = |\n1|.
+
+*** filter with CONV inference
+DATA zout TYPE string.
+FORM run.
+  TYPES: BEGIN OF ty,
+           field TYPE c LENGTH 10,
+         END OF ty.
+  DATA original TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY field.
+  INSERT VALUE #( ) INTO TABLE original.
+  INSERT VALUE #( field = '1' ) INTO TABLE original.
+  DATA(filtered) = FILTER #( original WHERE field <> CONV #( space ) ).
+  zout = |{ zout }\n{ lines( filtered ) }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
 ASSERT zout = |\n1|.

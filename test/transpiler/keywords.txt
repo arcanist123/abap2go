@@ -1,0 +1,28 @@
+* The ABAP snippets of test/keywords.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** class
+DATA zout TYPE string.
+DATA class TYPE x.
+class = 'AA'.
+zout = |{ zout }{ class }|.
+ASSERT zout = `AA`.
+
+*** class, case
+DATA zout TYPE string.
+DATA CLASS TYPE x.
+class = 'AA'.
+zout = |{ zout }{ class }|.
+ASSERT zout = `AA`.
+
+*** with, case
+DATA zout TYPE string.
+DATA with TYPE i.
+DATA case TYPE i.
+with = 1.
+case = 2.
+zout = |{ zout }{ with }|.
+zout = |{ zout }{ case }|.
+ASSERT zout = `12`.

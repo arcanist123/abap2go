@@ -248,6 +248,19 @@ val = |{ input ALPHA = IN }|.
 zout = |{ zout }\n{ val }|.
 ASSERT zout = |\n5|.
 
+*** ALPHA IN formatting, CONV typed
+DATA zout TYPE string.
+FORM foo.
+  TYPES ty TYPE c LENGTH 10.
+  DATA val TYPE string VALUE '5'.
+  DATA(sdf) = CONV ty( |{ val ALPHA = IN }| ).
+  zout = |{ zout }\n{ sdf }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo.
+START-OF-SELECTION.
+ASSERT zout = |\n0000000005|.
+
 *** ALPHA IN in APPEND inferred
 DATA zout TYPE string.
 TYPES: BEGIN OF row,

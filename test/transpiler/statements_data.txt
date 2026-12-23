@@ -65,6 +65,66 @@ DATA foo TYPE STANDARD TABLE OF i WITH EMPTY KEY.
 zout = |{ zout }\n{ lines( foo ) }|.
 ASSERT zout = |\n0|.
 
+*** DATA declared inside IF is visible after ENDIF
+DATA zout TYPE string.
+FORM run.
+  DATA lv_flag TYPE abap_bool VALUE abap_true.
+  IF lv_flag = abap_true.
+    DATA lv_inner TYPE string.
+    lv_inner = 'set inside IF'.
+  ENDIF.
+  zout = |{ zout }{ lv_inner }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = `set inside IF`.
+
+*** DATA declared inside an IF branch that does not run is still there
+DATA zout TYPE string.
+FORM run.
+  DATA lv_flag TYPE abap_bool.
+  IF lv_flag = abap_true.
+    DATA lv_inner TYPE i VALUE 5.
+  ENDIF.
+  zout = |{ zout }{ lv_inner }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = `5`.
+
+*** DATA declared inside a loop with no iterations is still there
+DATA zout TYPE string.
+FORM run.
+  DATA lt_empty TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+  DATA lv_row TYPE i.
+  LOOP AT lt_empty INTO lv_row.
+    DATA lv_count TYPE i VALUE 7.
+  ENDLOOP.
+  zout = |{ zout }{ lv_count }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = `7`.
+
+*** DATA declared inside a loop keeps its value across iterations
+DATA zout TYPE string.
+FORM run.
+  DO 3 TIMES.
+    IF sy-index > 0.
+      DATA lv_sum TYPE i.
+      lv_sum = lv_sum + sy-index.
+    ENDIF.
+  ENDDO.
+  zout = |{ zout }{ lv_sum }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = `6`.
+
 *** DATA inside IF on program level, value from a constant declared before
 DATA zout TYPE string.
 CONSTANTS lc_start TYPE i VALUE 3.
@@ -100,3 +160,14 @@ IF lines( itab ) > 0.
 ENDIF.
 ASSERT last = 8.
 ASSERT dbl = 16.
+
+*** inline DATA in START-OF-SELECTION is program global, FORM keeps its own
+START-OF-SELECTION.
+  DO 3 TIMES.
+    DATA(counter) = sy-index.
+  ENDDO.
+  PERFORM check.
+FORM check.
+  DATA(local) = counter * 2.
+  ASSERT local = 6.
+ENDFORM.

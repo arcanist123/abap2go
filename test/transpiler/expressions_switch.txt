@@ -3,6 +3,66 @@
 * LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
 * test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
 
+*** basic
+DATA zout TYPE string.
+FORM foo.
+  DATA(lv_name) = SWITCH string(
+    'sdf' WHEN 'sdf' THEN 'foo' WHEN 'bar' THEN 'bar' ).
+  zout = |{ zout }\n{ lv_name }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo.
+START-OF-SELECTION.
+ASSERT zout = |\nfoo|.
+
+*** fallthrough
+DATA zout TYPE string.
+FORM foo.
+  DATA(lv_name) = SWITCH string(
+    '1' WHEN 'sdf' THEN 'foo' WHEN 'bar' THEN 'bar' ).
+  zout = |{ zout }\n{ lv_name }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo.
+START-OF-SELECTION.
+ASSERT zout = |\n|.
+
+*** OR
+DATA zout TYPE string.
+FORM foo.
+  DATA(lv_name) = SWITCH string(
+    '1' WHEN 'sdf' OR '1' THEN 'foo' WHEN 'bar' THEN 'bar' ).
+  zout = |{ zout }\n{ lv_name }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo.
+START-OF-SELECTION.
+ASSERT zout = |\nfoo|.
+
+*** ELSE
+DATA zout TYPE string.
+FORM foo.
+  DATA(lv_name) = SWITCH string(
+    '1' WHEN 'sdf' THEN 'foo' WHEN 'bar' THEN 'bar' ELSE 'baz' ).
+  zout = |{ zout }\n{ lv_name }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo.
+START-OF-SELECTION.
+ASSERT zout = |\nbaz|.
+
+*** ELSE, last WHEN matches
+DATA zout TYPE string.
+FORM foo.
+  DATA(lv_name) = SWITCH string(
+    'bar' WHEN 'sdf' THEN 'foo' WHEN 'bar' THEN 'bar' ELSE 'baz' ).
+  zout = |{ zout }\n{ lv_name }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo.
+START-OF-SELECTION.
+ASSERT zout = |\nbar|.
+
 *** lower case keywords, inferred type, integer WHEN
 DATA zout TYPE string.
 TYPES: BEGIN OF ty_struc,

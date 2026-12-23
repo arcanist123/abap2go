@@ -56,6 +56,40 @@ lv_count = REDUCE i( INIT x = 0 FOR wa IN tab WHERE ( type = 'E' ) NEXT x = x + 
 zout = |{ zout }\n{ lv_count }|.
 ASSERT zout = |\n1|.
 
+*** with field symbol in FOR
+DATA zout TYPE string.
+FORM run.
+  TYPES: BEGIN OF ty,
+           count TYPE i,
+         END OF ty.
+  DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+  INSERT VALUE #( count = 1 ) INTO TABLE tab.
+  INSERT VALUE #( count = 2 ) INTO TABLE tab.
+  DATA(lv_count) = REDUCE #( INIT val = 0 FOR <wa> IN tab NEXT val = val + <wa>-count ).
+  zout = |{ zout }\n{ lv_count }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\n3|.
+
+*** with FILTER source
+DATA zout TYPE string.
+FORM run.
+  TYPES: BEGIN OF ty,
+           count TYPE i,
+         END OF ty.
+  DATA tab TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY count.
+  INSERT VALUE #( count = 1 ) INTO TABLE tab.
+  INSERT VALUE #( count = 2 ) INTO TABLE tab.
+  DATA(lv_count) = REDUCE #( INIT val = 0 FOR <wa> IN FILTER #( tab WHERE count < 5 ) NEXT val = val + <wa>-count ).
+  zout = |{ zout }\n{ lv_count }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\n3|.
+
 *** index based FOR with WHILE
 DATA zout TYPE string.
 DATA rv TYPE string.

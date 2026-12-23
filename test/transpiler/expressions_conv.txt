@@ -25,6 +25,17 @@ int = CONV ty( '123' ).
 zout = |{ zout }\n{ int }|.
 ASSERT zout = |\n123|.
 
+*** inline declaration in FORM
+DATA zout TYPE string.
+FORM run.
+  DATA(sdf) = CONV decfloat34( 1 ).
+  zout = |{ zout }\n{ sdf }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\n1|.
+
 *** CONV with LET
 DATA zout TYPE string.
 DATA lv TYPE string.

@@ -81,6 +81,26 @@ READ TABLE lt_segments INTO lv_segment INDEX 2.
 ASSERT sy-subrc = 4.
 ASSERT lv_segment = 'abc'.
 
+*** READ TABLE must set sy-tabix
+FORM run.
+  DATA table TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+  DATA row LIKE LINE OF table.
+  APPEND 1 TO table.
+  APPEND 2 TO table.
+  READ TABLE table WITH KEY table_line = 1 TRANSPORTING NO FIELDS.
+  ASSERT sy-tabix = 1.
+  READ TABLE table WITH KEY table_line = 2 TRANSPORTING NO FIELDS.
+  ASSERT sy-tabix = 2.
+  READ TABLE table INDEX 1 INTO row.
+  ASSERT sy-tabix = 1.
+  READ TABLE table INDEX 2 INTO row.
+  ASSERT sy-tabix = 2.
+  READ TABLE table INDEX 123 INTO row.
+  ASSERT sy-tabix = 0.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+
 *** READ TABLE, with table key, found
 TYPES: BEGIN OF ty_css_var,
          name  TYPE string,

@@ -90,6 +90,17 @@ foo &&= 'world'.
 zout = |{ zout }{ foo }|.
 ASSERT zout = `helloworld`.
 
+*** move with basic inline declaration on target
+DATA zout TYPE string.
+FORM foo.
+  DATA(sdf) = 2.
+  zout = |{ zout }{ sdf }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo.
+START-OF-SELECTION.
+ASSERT zout = `2`.
+
 *** partial match
 DATA zout TYPE string.
 TYPES: BEGIN OF ty1,
