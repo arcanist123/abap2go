@@ -218,3 +218,260 @@ ENDCLASS.
 START-OF-SELECTION.
   zout = |{ zout }{ lcl_bar=>bar-field }|.
 ASSERT zout = `abc`.
+
+*** Class, simple method call
+DATA zout TYPE string.
+CLASS zcl_words DEFINITION.
+  PUBLIC SECTION.
+    METHODS
+      run.
+ENDCLASS.
+CLASS zcl_words IMPLEMENTATION.
+  METHOD run.
+    zout = |{ zout }foo|.
+  ENDMETHOD.
+ENDCLASS.
+DATA foo TYPE REF TO zcl_words.
+CREATE OBJECT foo.
+foo->run( ).
+ASSERT zout = `foo`.
+
+*** Class, call method in same class
+DATA zout TYPE string.
+CLASS zcl_words DEFINITION.
+  PUBLIC SECTION.
+    METHODS:
+      run,
+      bar.
+ENDCLASS.
+CLASS zcl_words IMPLEMENTATION.
+  METHOD run.
+    bar( ).
+  ENDMETHOD.
+  METHOD bar.
+    zout = |{ zout }foo|.
+  ENDMETHOD.
+ENDCLASS.
+DATA foo TYPE REF TO zcl_words.
+CREATE OBJECT foo.
+foo->run( ).
+ASSERT zout = `foo`.
+
+*** Class, attribute
+DATA zout TYPE string.
+CLASS zcl_words DEFINITION.
+  PUBLIC SECTION.
+    DATA bar TYPE i.
+    METHODS: run.
+ENDCLASS.
+CLASS zcl_words IMPLEMENTATION.
+  METHOD run.
+    zout = |{ zout }{ bar }|.
+  ENDMETHOD.
+ENDCLASS.
+DATA foo TYPE REF TO zcl_words.
+CREATE OBJECT foo.
+foo->run( ).
+ASSERT zout = `0`.
+
+*** EXPORTING value
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    METHODS bar EXPORTING val TYPE i.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD bar.
+    val = 2.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA bar TYPE REF TO lcl_bar.
+  CREATE OBJECT bar.
+  DATA res TYPE i.
+  bar->bar( IMPORTING val = res ).
+  zout = |{ zout }{ res }|.
+ASSERT zout = `2`.
+
+*** class constant from instance method
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CONSTANTS c TYPE i VALUE 10.
+    METHODS foo.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD foo.
+    zout = |{ zout }{ c }|.
+  ENDMETHOD.
+ENDCLASS.
+  DATA bar TYPE REF TO lcl_bar.
+  CREATE OBJECT bar.
+  bar->foo( ).
+ASSERT zout = `10`.
+
+*** test refs are identical
+CLASS lcl_foo DEFINITION.
+ENDCLASS.
+CLASS lcl_foo IMPLEMENTATION.
+ENDCLASS.
+DATA ref1 TYPE REF TO lcl_foo.
+DATA ref2 TYPE REF TO lcl_foo.
+CREATE OBJECT ref1.
+ref2 = ref1.
+ASSERT ref1 = ref2.
+
+*** class constructor
+DATA zout TYPE string.
+      CLASS lcl_bar DEFINITION.
+        PUBLIC SECTION.
+          CLASS-METHODS class_constructor.
+      ENDCLASS.
+      CLASS lcl_bar IMPLEMENTATION.
+        METHOD class_constructor.
+          zout = |{ zout }hello|.
+        ENDMETHOD.
+      ENDCLASS.
+      FORM bar.
+        DATA lo_bar TYPE REF TO lcl_bar.
+        CREATE OBJECT lo_bar.
+      ENDFORM.
+      START-OF-SELECTION.
+        PERFORM bar.
+START-OF-SELECTION.
+ASSERT zout = `hello`.
+
+*** CALL METHOD
+DATA zout TYPE string.
+      CLASS lcl_bar DEFINITION.
+        PUBLIC SECTION.
+          METHODS name.
+      ENDCLASS.
+      CLASS lcl_bar IMPLEMENTATION.
+        METHOD name.
+          zout = |{ zout }\nhello|.
+        ENDMETHOD.
+      ENDCLASS.
+      START-OF-SELECTION.
+        PERFORM bar.
+      FORM bar.
+        DATA bar TYPE REF TO lcl_bar.
+        CREATE OBJECT bar.
+        CALL METHOD bar->name( ).
+        CALL METHOD bar->name.
+      ENDFORM.
+START-OF-SELECTION.
+ASSERT zout = |\nhello\nhello|.
+
+*** CALL METHOD with EXPORTING
+DATA zout TYPE string.
+      CLASS lcl_bar DEFINITION.
+        PUBLIC SECTION.
+          METHODS name IMPORTING foo TYPE i.
+      ENDCLASS.
+      CLASS lcl_bar IMPLEMENTATION.
+        METHOD name.
+          zout = |{ zout }\n{ foo }|.
+        ENDMETHOD.
+      ENDCLASS.
+      START-OF-SELECTION.
+        PERFORM bar.
+      FORM bar.
+        DATA bar TYPE REF TO lcl_bar.
+        CREATE OBJECT bar.
+        CALL METHOD bar->name( 1 ).
+        CALL METHOD bar->name( foo = 2 ).
+        CALL METHOD bar->name EXPORTING foo = 3.
+      ENDFORM.
+START-OF-SELECTION.
+ASSERT zout = |\n1\n2\n3|.
+
+*** call method, find default parameter name
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS foo IMPORTING foo TYPE i.
+    METHODS run.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+    zout = |{ zout }{ foo }|.
+  ENDMETHOD.
+  METHOD run.
+    CALL METHOD foo( 5 ) .
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO lcl.
+  CREATE OBJECT lo.
+  lo->run( ).
+ASSERT zout = `5`.
+
+*** data with value, instance
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    DATA mc_hello TYPE string READ-ONLY VALUE 'hello'.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA foo TYPE REF TO lcl.
+  CREATE OBJECT foo.
+  zout = |{ zout }{ foo->mc_hello }|.
+ASSERT zout = `hello`.
+
+*** Class, convertion char to xstring when calling method
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS foo IMPORTING xstr TYPE xstring.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+    DATA int TYPE i.
+    int = xstr(2).
+    ASSERT int = 4676.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO lcl.
+  CREATE OBJECT lo.
+  lo->foo( '1244' ).
+
+*** Class, default abap_undefined
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS use_lxe
+      IMPORTING iv_yes TYPE abap_bool DEFAULT abap_undefined.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD use_lxe.
+    ASSERT iv_yes = abap_undefined.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO lcl.
+  CREATE OBJECT lo.
+  lo->use_lxe( ).
+
+*** call method private
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS run.
+  PRIVATE SECTION.
+    METHODS moo.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    CALL METHOD moo.
+  ENDMETHOD.
+  METHOD moo.
+    zout = |{ zout }{ 2 }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  CREATE OBJECT ref.
+  ref->run( ).
+ASSERT zout = `2`.

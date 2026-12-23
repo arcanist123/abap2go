@@ -740,3 +740,30 @@ ENDCLASS.
 START-OF-SELECTION.
   DATA(res) = lcl=>sums( VALUE #( ( k = 2 v = 1 ) ( k = 1 v = 5 ) ( k = 2 v = 3 ) ) ).
   ASSERT res = `2=4;1=5;`.
+
+*** a hashed secondary key over a REF TO object component
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  TYPES: BEGIN OF ty, id TYPE i, ref TYPE REF TO lcl, END OF ty.
+  DATA tab TYPE STANDARD TABLE OF ty WITH UNIQUE HASHED KEY k COMPONENTS ref.
+  DATA ls TYPE ty.
+  DATA r1 TYPE REF TO lcl.
+  DATA r2 TYPE REF TO lcl.
+  CREATE OBJECT r1.
+  CREATE OBJECT r2.
+  ls-id = 1. ls-ref = r1. INSERT ls INTO TABLE tab.
+  ls-id = 2. ls-ref = r2. INSERT ls INTO TABLE tab.
+  LOOP AT tab INTO ls WHERE ref = r2.
+    zout = |{ zout }\n{ ls-id }|.
+  ENDLOOP.
+  READ TABLE tab INTO ls WITH TABLE KEY k COMPONENTS ref = r2.
+  zout = |{ zout }\n{ sy-subrc }|.
+  zout = |{ zout }\n{ ls-id }|.
+  READ TABLE tab INTO ls WITH TABLE KEY k COMPONENTS ref = r1.
+  zout = |{ zout }\n{ sy-subrc }|.
+  zout = |{ zout }\n{ ls-id }|.
+ASSERT zout = |\n2\n0\n2\n0\n1|.

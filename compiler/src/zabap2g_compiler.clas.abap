@@ -39,6 +39,7 @@ CLASS zabap2g_compiler IMPLEMENTATION.
     dump = zabap2g_dump=>read( files ).
     zabap2g_lower=>own_functions( CHANGING dump = dump ).
     zabap2g_lower=>static_attributes( CHANGING dump = dump ).
+    zabap2g_lower=>object_types( CHANGING dump = dump ).
     name = to_upper( root ).
     prog = find_object( dump = dump type = `PROG` name = name ).
     clas = find_object( dump = dump type = `CLAS` name = name ).

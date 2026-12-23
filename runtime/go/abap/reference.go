@@ -123,6 +123,9 @@ func checkRef(t Type, v any) error {
 			return fmt.Errorf("%v: a path that does not lead to the place", t)
 		}
 	}
+	if t.Class != "" {
+		return nil
+	}
 	if err := CheckValue(*t.Ref, r.Value()); err != nil {
 		return fmt.Errorf("the data object pointed at: %w", err)
 	}
@@ -228,7 +231,7 @@ func RefEqual(ta Type, a DataRef, tb Type, b DataRef) (bool, error) {
 		return a.place == b.place, nil
 	}
 	sameSpan := a.span == b.span || a.span != nil && b.span != nil && *a.span == *b.span
-	return a.place == b.place && sameSpan && Compatible(*ta.Ref, *tb.Ref), nil
+	return a.place == b.place && sameSpan && Compatible(ta, tb), nil
 }
 
 // appendIdentity appends to b what makes two references of one type equal by RefEqual: the place they point at and the
@@ -253,6 +256,9 @@ func refNotation(t Type, r DataRef) string {
 		return "initial"
 	case !r.Bound():
 		return "unbound"
+	}
+	if t.Class != "" {
+		return "->" + t.Class
 	}
 	return "->" + Notation(*t.Ref, r.Value())
 }

@@ -41,7 +41,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! referenced type, dref its base source), dref->comp the component comp of it, named dref->*-comp.
     "! reference: a variable that is a parameter of the procedure being lowered, passed by reference; it names the actual parameter of the caller. Of a component, its base is such a parameter.
     "! checked: such a parameter that keeps the row it may be, as the procedure can delete it (ty_argument).
-    "! A call is the functional call of a static method (kind call): method its row of the methods, arguments the
+    "! An object reference is of type dref too, its row of the references that of the class: o->* is then the object, a
+    "! structure of the instance attributes, and o->attr the component o->*-attr. me is the variable %me.
+    "! A new object, NEW class( ) and CREATE OBJECT, is of kind new, with the type of the reference; an object of a key
+    "! row that only holds the operands compared with attributes of kind holder.
+    "! A call is the functional call of a method (kind call): method its row of the methods, receiver the reference
+    "! an instance method is called with, read and checked behind the actual parameters, 0 for a static one; arguments the
     "! first of the actual parameters, one for each parameter of the method in the order of its definition; its type is
     "! that of the RETURNING parameter. target, 0 for none: the list that evaluates actual parameters before the call,
     "! in the order written, into variables of the caller; after: the list that runs behind it, also where an exception
@@ -129,6 +134,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES reference TYPE abap_bool.
       TYPES checked TYPE abap_bool.
       TYPES method TYPE i.
+      TYPES receiver TYPE i.
       TYPES arguments TYPE i.
       TYPES class TYPE i.
       TYPES target TYPE i.
@@ -558,15 +564,35 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_groupings TYPE STANDARD TABLE OF ty_grouping WITH EMPTY KEY.
 
     "! A data reference type, REF TO the type type, length, decimals, structure (a row of the structures) and table (a
-    "! row of the tables) say, as a source does.
+    "! row of the tables) say, as a source does. class: of an object reference, the row of the object_classes, whose
+    "! attributes are the structure; 0 for a data reference.
     TYPES BEGIN OF ty_reference.
       TYPES type TYPE string.
       TYPES length TYPE i.
       TYPES decimals TYPE i.
       TYPES structure TYPE i.
       TYPES table TYPE i.
+      TYPES class TYPE i.
     TYPES END OF ty_reference.
     TYPES ty_references TYPE STANDARD TABLE OF ty_reference WITH EMPTY KEY.
+
+    "! A class that the program has references to: key as the methods name it; node its ClassDefinition in the dump, file
+    "! the row of its source; structure the row of the structures with its instance attributes as components, which are
+    "! there once filled is set; reference the row of the references. created: the program creates objects of it; body
+    "! then is the list that gives the attributes of the new object %me their start values, constructor the row of the class
+    "! constructor to run before that, 0 for none.
+    TYPES BEGIN OF ty_object_class.
+      TYPES key TYPE string.
+      TYPES node TYPE i.
+      TYPES file TYPE i.
+      TYPES structure TYPE i.
+      TYPES reference TYPE i.
+      TYPES filled TYPE abap_bool.
+      TYPES created TYPE abap_bool.
+      TYPES constructor TYPE i.
+      TYPES body TYPE i.
+    TYPES END OF ty_object_class.
+    TYPES ty_object_classes TYPE STANDARD TABLE OF ty_object_class WITH EMPTY KEY.
 
     "! An enumerated type that the program uses: type as the sources and the components name it, enum12:i, with the
     "! kind of its base type behind the colon, whose length and decimals it has. A value of it is a value of the base
@@ -603,20 +629,22 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_list.
     TYPES ty_lists TYPE STANDARD TABLE OF ty_list WITH EMPTY KEY.
 
-    "! A static method of a global class, compiled because the root calls it, directly or through other methods.
+    "! A method of a class, compiled because the root calls it, directly or through other methods.
     "! class and name: upper case. parameters: the first of the chain of its parameters but RETURNING, in
     "! the order of the definition, each a variable of the sources passed by reference; one passed by value that is no
     "! direct one is named %in_ and its name, a move at the beginning of body copies it into the variable of its name.
     "! preferred: the name of the PREFERRED PARAMETER, upper case. returning: the variable of its
     "! RETURNING parameter, 0 for none. body: the list of its statements; finish: the list that passes the values of
     "! the parameters passed by value back where no exception leaves it, 0 for none. instance: of the instance constructor of
-    "! an exception class, its row of the classes, whose instance the method gets as me; 0 for a static method. A
+    "! an exception class, its row of the classes, whose instance the method gets as me; 0 for any other method. object: of
+    "! an instance method, the row of the references of its class, the type of me; 0 for a static method. A
     "! subroutine of the report is a method without a class. constructed: its class or a superclass has a class
     "! constructor, which the method runs first and before it copies its parameters.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
       TYPES instance TYPE i.
+      TYPES object TYPE i.
       TYPES parameters TYPE i.
       TYPES preferred TYPE string.
       TYPES returning TYPE i.
@@ -687,7 +715,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! blocks: of a report, the lists of the START-OF-SELECTION blocks in the order they run, the first one holding the
     "! statements before any event keyword; of a classrun (a class implementing IF_OO_ADT_CLASSRUN), one list, the
     "! body of IF_OO_ADT_CLASSRUN~MAIN. structures: the number of structured types, whose components are components.
-    "! tables: the table types. methods: the methods the root calls. classes: the exception classes. loops: the number
+    "! tables: the table types. methods: the methods the root calls. classes: the exception classes; object_classes: the classes of its objects. loops: the number
     "! of LOOP ATs, levels: their control levels. slotted: the structured types whose Go fields lie in 8-byte slots,
     "! so that a group is a structure of its type in place: those with a
     "! group, the types of groups and the types compatible with one of them.
@@ -713,6 +741,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES arguments TYPE ty_arguments.
       TYPES methods TYPE ty_methods.
       TYPES classes TYPE ty_classes.
+      TYPES object_classes TYPE ty_object_classes.
       TYPES class_data TYPE ty_classes_data.
       TYPES class_attributes TYPE ty_class_attributes.
       TYPES class_uses TYPE ty_class_uses.
@@ -786,7 +815,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A component of a flat structure in its fragment view: fragment its
     "! number, from 1; class char (c, n, d and t), byte (x), p (every p a fragment of its own), bs (b and s) or the
     "! type for the others; component its position among the elementary components, from 1, nested structures
-    "! flattened, with its name and type; the name of a component of a nested structure is its path, s-b. size: the
+    "! flattened, with its name and type, of a reference table its row of the references; the name of a component of a nested structure is its path, s-b. size: the
     "! characters of a character-like and the bytes of a byte-like component, 0 for the others; offset: the
     "! characters or bytes of its fragment before it; position: its place in its fragment, from 1.
     TYPES BEGIN OF ty_leaf.
@@ -797,6 +826,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES type TYPE string.
       TYPES length TYPE i.
       TYPES decimals TYPE i.
+      TYPES table TYPE i.
       TYPES size TYPE i.
       TYPES offset TYPE i.
       TYPES position TYPE i.
@@ -1099,6 +1129,7 @@ CLASS zabap2g_ir IMPLEMENTATION.
           leaf-type = component-type.
           leaf-length = component-length.
           leaf-decimals = component-decimals.
+          leaf-table = component-table.
           APPEND leaf TO leaves.
         ENDIF.
       ENDIF.
@@ -1128,6 +1159,9 @@ CLASS zabap2g_ir IMPLEMENTATION.
     DATA structure TYPE i.
     DATA row TYPE ty_component.
     DATA found TYPE abap_bool.
+    DATA pointee TYPE ty_reference.
+    DATA kind TYPE string.
+    DATA target TYPE i.
 
     CLEAR component.
     READ TABLE ir-tables INTO entry INDEX table.
@@ -1143,7 +1177,18 @@ CLASS zabap2g_ir IMPLEMENTATION.
     ENDIF.
     SPLIT path AT `-` INTO TABLE names.
     structure = entry-row_structure.
+    kind = entry-row_type.
+    target = entry-row_table.
     LOOP AT names INTO name.
+      " table_line->*-attr and comp->*-attr: an attribute of the object that the reference points at
+      IF name = `table_line`.
+        CONTINUE.
+      ENDIF.
+      IF name = `>*` AND kind = `dref`.
+        READ TABLE ir-references INTO pointee INDEX target.
+        structure = pointee-structure.
+        CONTINUE.
+      ENDIF.
       found = abap_false.
       LOOP AT ir-components INTO row.
         IF row-structure = structure AND row-name = name.
@@ -1157,6 +1202,8 @@ CLASS zabap2g_ir IMPLEMENTATION.
       ENDIF.
       component = row.
       structure = row-nested.
+      kind = row-type.
+      target = row-table.
     ENDLOOP.
     component-name = path.
   ENDMETHOD.
