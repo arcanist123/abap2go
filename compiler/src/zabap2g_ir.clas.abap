@@ -16,7 +16,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! components of the IR name it). value: the characters of a text literal, the decimal digits of an integer, with its sign.
     "! empty: the text field literal '', which holds one blank. name: a variable's ABAP name, lower case;
     "! .global behind it where the session holds it as a data object of the program that a subroutine names too, .static
-    "! where it is a static variable of its procedure, as x.global-comp.
+    "! where it is a static variable of its procedure, .class and the row of its class in class_data where it is a static
+    "! attribute, as x.global-comp.
     "! A substring is the subfield base+offset(sub_length) of a variable of type c, n, d, t, string, x or xstring
     "! (IRSubstring in src/ir.ts): base the variable, offset and sub_length an i literal or a variable, 0 when not
     "! given. Its type is that of the subfield, with the length known at build time: the length of base when it is
@@ -603,6 +604,34 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES END OF ty_class.
     TYPES ty_classes TYPE STANDARD TABLE OF ty_class WITH EMPTY KEY.
 
+    "! A class with static attributes that the program uses: name upper case; node its ClassDefinition in the dump, file
+    "! the row of its source.
+    TYPES BEGIN OF ty_class_data.
+      TYPES name TYPE string.
+      TYPES node TYPE i.
+      TYPES file TYPE i.
+    TYPES END OF ty_class_data.
+    TYPES ty_classes_data TYPE STANDARD TABLE OF ty_class_data WITH EMPTY KEY.
+
+    "! A static attribute that the program uses, a constant that is no literal among them: class its row of class_data,
+    "! token the one that declares it, which gives the order in the class, definition its row of the dump, body the
+    "! list with its declaration.
+    TYPES BEGIN OF ty_class_attribute.
+      TYPES class TYPE i.
+      TYPES token TYPE i.
+      TYPES definition TYPE i.
+      TYPES body TYPE i.
+    TYPES END OF ty_class_attribute.
+    TYPES ty_class_attributes TYPE STANDARD TABLE OF ty_class_attribute WITH EMPTY KEY.
+
+    "! A procedure that names a static attribute of the class: the row of the method, 0 for the blocks of the root, or
+    "! the negative row of the class whose start values name it.
+    TYPES BEGIN OF ty_class_use.
+      TYPES procedure TYPE i.
+      TYPES class TYPE i.
+    TYPES END OF ty_class_use.
+    TYPES ty_class_uses TYPE SORTED TABLE OF ty_class_use WITH UNIQUE KEY procedure class.
+
     "! One root. kind: report or classrun. name: upper case. line_size: LINE-SIZE of REPORT, 0 when not given.
     "! blocks: of a report, the lists of the START-OF-SELECTION blocks in the order they run, the first one holding the
     "! statements before any event keyword; of a classrun (a class implementing IF_OO_ADT_CLASSRUN), one list, the
@@ -630,6 +659,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES arguments TYPE ty_arguments.
       TYPES methods TYPE ty_methods.
       TYPES classes TYPE ty_classes.
+      TYPES class_data TYPE ty_classes_data.
+      TYPES class_attributes TYPE ty_class_attributes.
+      TYPES class_uses TYPE ty_class_uses.
       TYPES loops TYPE i.
       TYPES levels TYPE ty_levels.
       TYPES groupings TYPE ty_groupings.

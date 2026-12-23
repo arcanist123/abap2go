@@ -875,7 +875,7 @@ from the program.
      (internal) session. Every root today runs one session per process, so nothing is wrong yet; in a root that
      serves many sessions, any of them kept as a Go global would leak between users. Decided: all of it is
      session state, passed like the user settings, never a global, before the first service root.
-     *Layout (2026-12-23; procedures with `STATICS` are built, classes follow with milestone 3):* the compiler
+     *Layout (2026-12-23; procedures with `STATICS` and classes with static attributes are built, class constructors follow):* the compiler
      generates the session type of each program, a Go struct that embeds `abap.Session` and holds one pointer per class with static attributes or a class
      constructor and one per procedure with `STATICS`. Generated procedures take a pointer to it, runtime functions a
      pointer to the embedded `abap.Session`.
@@ -959,6 +959,9 @@ from the program.
     is a function literal at its place, so its calls are not made if ABAP does not evaluate it.
   - *Local classes* are compiled as global ones: a static method is a Go function that takes the session, which also holds the data
     objects of the program that the method sees.
+  - *Static attributes* are data objects like all others: the lowering turns `class=>attr` into one operand before it
+    looks at the statements, so every rule above holds for them without a case of their own, also when a called method changes
+    one. Each generated procedure that names attributes of a class reads the pointer of the class once, at its start.
 - **Unspecified but deterministic behaviour: case by case, speed first (2026-11-25).** Where the keyword
   documentation leaves a result unspecified, "behaves exactly as SAP" means any result the documentation allows,
   not what ABAP happens to produce. Unspecified behaviour is an optimisation point: the default is the fastest

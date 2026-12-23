@@ -50,8 +50,8 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
 
 ## Where things stand (2026-12-23)
 
-- **Milestone 3 has begun**: subroutines and static methods compile with every kind of completely typed parameter, and
-  `STATICS` and `WRITE` in procedures (step 2).
+- **Milestone 3 has begun**: subroutines and static methods compile with every kind of completely typed parameter,
+  `STATICS` and `WRITE` in procedures (step 2), static methods of local classes and static attributes (step 3).
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
 - **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
@@ -99,7 +99,8 @@ Steps, each with the runtime before the compiler:
 - [ ] 3. static components
   - [x] a. local classes, static methods, a method call in every operand position (2026-12-23),
     [aot_for_abap.md](aot_for_abap.md), "Calls as operands"
-  - [ ] b. static attributes, behind one pointer per class, allocated on first access (aot_for_abap.md, the same item)
+  - [x] b. static attributes (2026-12-23), behind one pointer per class, allocated on first access (aot_for_abap.md, the
+    same item). A class whose class constructor would run is refused until part c
   - [ ] c. class constructors, which run where the keyword documentation puts them
   - [ ] d. enumerated types
 - [ ] 4. instances and object references

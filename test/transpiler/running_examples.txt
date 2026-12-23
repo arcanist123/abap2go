@@ -461,3 +461,25 @@ ENDCLASS.
 START-OF-SELECTION.
   zout = |{ zout }{ lcl_chaining=>run( )-bar-val }|.
 ASSERT zout = `12`.
+
+*** set static attribute in other class
+DATA zout TYPE string.
+CLASS lcl_container DEFINITION.
+  PUBLIC SECTION.
+    CLASS-DATA bar TYPE i.
+ENDCLASS.
+CLASS lcl_container IMPLEMENTATION.
+ENDCLASS.
+CLASS lcl_logic DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS m1.
+ENDCLASS.
+CLASS lcl_logic IMPLEMENTATION.
+  METHOD m1.
+    lcl_container=>bar = 2.
+    zout = |{ zout }{ lcl_container=>bar }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl_logic=>m1( ).
+ASSERT zout = `2`.

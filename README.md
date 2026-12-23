@@ -11,8 +11,8 @@ dump and writes Go. For hosting (list
 processing, the console, the build layout, later the database, LUW and locks) the design follows
 [open-steamgate](https://github.com/oisee/open-steamgate).
 
-Status: early. Programs compile as a report or as an `if_oo_adt_classrun` console class, with subroutines, global classes with
-static methods, parameters of every kind, and class-based exceptions (`RAISE EXCEPTION`, `TRY`, `CATCH`). Compiled are: `DATA`, `CONSTANTS` and
+Status: early. Programs compile as a report or as an `if_oo_adt_classrun` console class, with subroutines, global and local classes with
+static methods and static attributes, parameters of every kind, and class-based exceptions (`RAISE EXCEPTION`, `TRY`, `CATCH`). Compiled are: `DATA`, `CONSTANTS` and
 `TYPES` of elementary types, structures and standard, sorted and hashed tables; moves, inline declarations `DATA( )`,
 `CONV` and `EXACT`, arithmetic, offset/length access; `IF`, `CASE`, `DO`, `WHILE`, `ASSERT`; the table statements
 `APPEND`, `INSERT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP` and `lines( )`; string templates with their format

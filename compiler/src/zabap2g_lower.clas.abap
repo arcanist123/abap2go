@@ -27,6 +27,12 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CLASS-METHODS own_functions
       CHANGING dump TYPE zabap2g_dump=>ty_dump.
 
+    "! class=>attribute stands where the name of a data object does: its three tokens become one, the nodes ClassName and
+    "! => leave the tree, and AttributeName becomes the SourceField or TargetField that a name alone has. So every
+    "! statement takes a static attribute as it takes a variable.
+    CLASS-METHODS static_attributes
+      CHANGING dump TYPE zabap2g_dump=>ty_dump.
+
   PRIVATE SECTION.
     TYPES ty_strings TYPE STANDARD TABLE OF string WITH EMPTY KEY.
 
@@ -3486,6 +3492,36 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING name         TYPE string
       RETURNING VALUE(plain) TYPE string.
 
+    "! Whether a definition is a static component of a class.
+    CLASS-METHODS is_static
+      IMPORTING definition    TYPE zabap2g_dump=>ty_definition
+      RETURNING VALUE(static) TYPE abap_bool.
+
+    "! What the name of the static attribute of this definition, a row of definitions.tsv, ends with: .class and the row of
+    "! its class. The class and the attribute are added to the IR when they are new, and so is their use by the
+    "! procedure being lowered.
+    CLASS-METHODS class_part
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                definition  TYPE i
+      CHANGING  ir          TYPE zabap2g_ir=>ty_ir
+                context     TYPE ty_context
+      RETURNING VALUE(part) TYPE string.
+
+    "! Lowers the declaration of every static attribute that the program uses.
+    CLASS-METHODS attribute_bodies
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! The text of an operand in lower case, with the name of its data object as a source of the IR has it, so that two
+    "! spellings of a static attribute are equal and a variable of the same name is another.
+    CLASS-METHODS object_text
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                ir          TYPE zabap2g_ir=>ty_ir
+                context     TYPE ty_context
+                node        TYPE i
+      RETURNING VALUE(text) TYPE string.
+
     "! Notes the variable that STATICS or STATICS BEGIN OF declares.
     CLASS-METHODS static_definition
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
@@ -3765,6 +3801,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 kind TYPE string
       EXPORTING node TYPE i
                 file TYPE i.
+
+    "! The class whose class constructor runs before the class at node, in file, is used: the class itself or a superclass;
+    "! "" for none. node is its definition or the root of its source.
+    CLASS-METHODS constructed_class
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+                file        TYPE i
+      RETURNING VALUE(name) TYPE string.
 
     "! The structure of this kind of the class name, upper case, that is node itself or stands directly below it.
     CLASS-METHODS class_structure
@@ -4096,6 +4140,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     nodes( EXPORTING dump = dump nodes = part list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
+    attribute_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     flow_close( EXPORTING ir = ir CHANGING context = context ).
     parameter_checks( EXPORTING dump = dump CHANGING ir = ir context = context ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
@@ -4206,6 +4251,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     nodes( EXPORTING dump = dump nodes = body list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
+    attribute_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     flow_close( EXPORTING ir = ir CHANGING context = context ).
     parameter_checks( EXPORTING dump = dump CHANGING ir = ir context = context ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
@@ -7263,8 +7309,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       written_text = context-written_text.
       IF target_node <> 0.
         context-written = target.
-        text = zabap2g_cst=>concat_tokens( dump = dump node = target_node ).
-        context-written_text = to_lower( text ).
+        context-written_text = object_text( dump = dump ir = ir context = context node = target_node ).
       ENDIF.
       construct( EXPORTING dump = dump statement = statement body = body target = target type = type whole = whole
                            list = list
@@ -7686,10 +7731,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF of_group = abap_true.
       " the group of the innermost FOR GROUPS or LOOP over groups around it that has the name
       loop-kind = `members`.
-      group_name = zabap2g_cst=>concat_tokens( dump = dump node = source_node ).
-      group_name = to_lower( group_name ).
+      group_name = object_text( dump = dump ir = ir context = context node = source_node ).
       LOOP AT context-loop_keys INTO loop_key.
-        IF loop_key-grouping <> 0 AND plain_name( loop_key-group ) = group_name.
+        IF loop_key-grouping <> 0 AND loop_key-group = group_name.
           loop-index = loop_key-grouping.
         ENDIF.
       ENDLOOP.
@@ -8230,10 +8274,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     " the target itself keeps its value and its rows
     inner = unparenthesized( dump = dump node = node ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
-    text = to_lower( text ).
+    text = object_text( dump = dump ir = ir context = context node = inner ).
     READ TABLE ir-sources INTO target_source INDEX target.
-    IF text = plain_name( target_source-name ) AND target_source-kind <> `substring`.
+    IF text = target_source-name AND target_source-kind <> `substring`.
       RETURN.
     ENDIF.
     IF whole = abap_true AND type <> 0 AND is_value( dump = dump node = inner ) = abap_true.
@@ -8488,10 +8531,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     same = abap_false.
     inner = unparenthesized( dump = dump node = node ).
-    text = zabap2g_cst=>concat_tokens( dump = dump node = inner ).
-    text = to_lower( text ).
+    text = object_text( dump = dump ir = ir context = context node = inner ).
     READ TABLE ir-sources INTO source INDEX target.
-    IF text = plain_name( source-name ) OR ( target = context-written AND text = context-written_text ).
+    IF text = source-name OR ( target = context-written AND text = context-written_text ).
       same = abap_true.
     ENDIF.
   ENDMETHOD.
@@ -11045,11 +11087,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     begin_kind = `DataBegin`.
     IF kind = `Statics`.
       begin_kind = `StaticBegin`.
+    ELSEIF kind = `ClassData`.
+      begin_kind = `ClassDataBegin`.
     ENDIF.
     begin = zabap2g_cst=>direct_child( dump = dump node = node level = `statement` kind = begin_kind ).
     text = zabap2g_cst=>concat_tokens( dump = dump node = begin ).
     text = to_upper( text ).
     name_node = zabap2g_cst=>first_expression( dump = dump node = begin kind = `DefinitionName` ).
+    IF name_node = 0.
+      name_node = zabap2g_cst=>first_expression( dump = dump node = begin kind = `NamespaceSimpleName` ).
+    ENDIF.
     IF name_node = 0 OR find( val = text sub = ` COMMON PART` ) <> -1 OR find( val = text sub = ` OCCURS ` ) <> -1.
       text = zabap2g_cst=>concat_tokens( dump = dump node = begin ).
       message = |{ text }: only DATA BEGIN OF name without OCCURS is compiled yet|.
@@ -11086,7 +11133,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     children = zabap2g_cst=>children( dump = dump node = node ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
-      IF row-level = `structure` AND ( row-kind = `Data` OR row-kind = `Statics` ).
+      IF row-level = `structure` AND ( row-kind = `Data` OR row-kind = `Statics` OR row-kind = `ClassData` ).
         IF data_components( EXPORTING dump = dump node = child CHANGING context = context ) = abap_false.
           compiled = abap_false.
         ENDIF.
@@ -11097,7 +11144,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       CASE row-kind.
         WHEN `DataBegin` OR `DataEnd` OR `IncludeType` OR `Comment` OR `Empty` OR `Data`
-            OR `StaticBegin` OR `StaticEnd` OR `Static`.
+            OR `StaticBegin` OR `StaticEnd` OR `Static` OR `ClassDataBegin` OR `ClassDataEnd` OR `ClassData`.
           CONTINUE.
         WHEN OTHERS.
           text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
@@ -11160,6 +11207,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
       begin_kind = `StaticBegin`.
       end_kind = `StaticEnd`.
       component_kind = `Static`.
+    ELSEIF kind = `ClassData`.
+      begin_kind = `ClassDataBegin`.
+      end_kind = `ClassDataEnd`.
+      component_kind = `ClassData`.
     ELSE.
       begin_kind = `ConstantBegin`.
       end_kind = `ConstantEnd`.
@@ -11231,6 +11282,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     id = 0.
     name_node = zabap2g_cst=>first_expression( dump = dump node = statement kind = `DefinitionName` ).
     IF name_node = 0.
+      name_node = zabap2g_cst=>first_expression( dump = dump node = statement kind = `NamespaceSimpleName` ).
+    ENDIF.
+    IF name_node = 0.
       RETURN.
     ENDIF.
     name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
@@ -11273,7 +11327,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value_tokens = 3.
       arrow = value_row-last - 1.
       READ TABLE dump-tokens INTO value_token INDEX arrow.
-      IF value_token-text = `=>`.
+      IF value_token-text = `=>` OR value_token-text IS INITIAL.
         value_tokens = 1.
       ENDIF.
     ENDIF.
@@ -15214,14 +15268,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF of_group = abap_true.
       " LOOP AT GROUP: the group of the innermost loop around it that has the name
       statement-kind = `members`.
-      group_name = zabap2g_cst=>concat_tokens( dump = dump node = source_node ).
-      group_name = to_lower( group_name ).
+      group_name = object_text( dump = dump ir = ir context = context node = source_node ).
       count = strlen( group_name ) - 3.
       IF count > 0 AND find( val = group_name sub = `->*` ) = count.
         group_name = group_name+0(count).
       ENDIF.
       LOOP AT context-loop_keys INTO loop_key.
-        IF loop_key-grouping <> 0 AND plain_name( loop_key-group ) = group_name.
+        IF loop_key-grouping <> 0 AND loop_key-group = group_name.
           statement-index = loop_key-grouping.
         ENDIF.
       ENDLOOP.
@@ -21472,6 +21525,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA helper TYPE ty_helper.
     DATA flow_type TYPE zabap2g_dump=>ty_type.
     DATA flow_use TYPE ty_flow_use.
+    DATA attribute TYPE abap_bool.
+    DATA part TYPE string.
 
     id = 0.
     READ TABLE dump-tokens INTO row INDEX token.
@@ -21561,14 +21616,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF id <> 0.
         RETURN.
       ENDIF.
-      IF declared-file <> context-file OR is_attribute( dump = dump definition = definition ) = abap_true.
+      attribute = is_attribute( dump = dump definition = definition ).
+      IF attribute = abap_false AND declared-file <> context-file.
         message = |{ row-text }: only a constant of the procedure, or one that is a literal of its own type, is compiled yet|.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.
       read_only = abap_false.
     ENDIF.
-    IF definition-token <> 0 AND is_attribute( dump = dump definition = definition ) = abap_true.
+    lower = to_lower( row-text ).
+    IF definition-token <> 0 AND reference = abap_false.
+      attribute = is_attribute( dump = dump definition = definition ).
+    ENDIF.
+    IF attribute = abap_true AND is_static( definition ) = abap_true.
+      " held by the session, whatever source declares it
+      part = class_part( EXPORTING dump = dump definition = row-definition CHANGING ir = ir context = context ).
+      lower = to_lower( definition-name ).
+      declared-file = context-file.
+    ELSEIF attribute = abap_true.
       message = |{ row-text }: an attribute is compiled only as an instance attribute through a reference, ref->attr, yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -21580,9 +21645,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     " a helper field of LET, with the type of its first declaration
-    lower = to_lower( row-text ).
     READ TABLE context-helpers INTO helper WITH TABLE KEY name = lower.
-    IF sy-subrc = 0.
+    IF sy-subrc = 0 AND part IS INITIAL.
       source = helper-source.
       IF whole = abap_true OR ( source-type <> `structure` AND source-type <> `table` ).
         id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
@@ -21636,7 +21700,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF find( val = lower sub = `!` ) = 0.
       lower = lower+1.
     ENDIF.
-    source-name = lower && session_part( definition = row-definition context = context ).
+    IF part IS INITIAL.
+      part = session_part( definition = row-definition context = context ).
+    ENDIF.
+    source-name = lower && part.
     IF by_value = abap_false.
       source-reference = reference.
     ENDIF.
@@ -22728,12 +22795,24 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA length TYPE i.
     DATA char TYPE string.
     DATA letter TYPE abap_bool.
+    DATA class TYPE string.
 
     simple = abap_false.
     length = strlen( text ).
     IF length = 0.
       RETURN.
     ENDIF.
+    " class=>attribute, one token since static_attributes
+    index = find( val = text sub = `=>` ).
+    IF index > 0.
+      class = replace( val = substring( val = text len = index ) sub = `/` with = `_` occ = 0 ).
+      index = index + 2.
+      IF is_simple_name( class ) = abap_true.
+        simple = is_simple_name( substring( val = text off = index ) ).
+      ENDIF.
+      RETURN.
+    ENDIF.
+    index = 0.
     WHILE index < length.
       char = text+index(1).
       letter = abap_false.
@@ -23486,7 +23565,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     READ TABLE ir-arguments INTO formal INDEX parameter.
     READ TABLE ir-sources INTO formal_source INDEX formal-source.
     inner = unparenthesized( dump = dump node = node ).
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    " with dref->*, a data object that is passed by reference
+    children = operand_children( dump = dump node = inner ).
     IF lines( children ) = 1.
       chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
       IF chain <> 0
@@ -23611,7 +23691,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-tokens INTO token INDEX row-first.
       IF token-definition <> 0.
         READ TABLE dump-definitions INTO definition INDEX token-definition.
-        IF find( val = definition-meta sub = `read_only` ) >= 0.
+        IF find( val = definition-meta sub = `read_only` ) >= 0
+            AND find( val = definition-meta sub = `attribute_read_only` ) < 0.
           constant = abap_true.
         ENDIF.
       ENDIF.
@@ -23849,7 +23930,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     READ TABLE ir-sources INTO given INDEX value.
-    IF passes_as( a = given b = formal_source ) = abap_true.
+    " a static attribute is passed as the value it has at the call: what the method changes in it is not seen
+    IF passes_as( a = given b = formal_source ) = abap_true AND find( val = given-name sub = `.class` ) < 0.
       id = value.
       RETURN.
     ENDIF.
@@ -24502,7 +24584,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = whole_value( EXPORTING dump = dump statement = statement node = inner CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
-    children = zabap2g_cst=>children( dump = dump node = inner ).
+    children = operand_children( dump = dump node = inner ).
     IF lines( children ) = 1.
       constant_node = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `Constant` ).
       chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
@@ -24686,6 +24768,241 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 
+  METHOD static_attributes.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA above TYPE zabap2g_dump=>ty_node.
+    DATA class_row TYPE zabap2g_dump=>ty_node.
+    DATA arrow_row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA class_token TYPE zabap2g_dump=>ty_token.
+    DATA arrow_token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA node TYPE i.
+    DATA next TYPE i.
+    DATA first TYPE i.
+
+    LOOP AT dump-nodes INTO row.
+      node = sy-tabix.
+      IF row-kind <> `AttributeName` OR row-level <> `expression` OR row-parent = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE dump-nodes INTO above INDEX row-parent.
+      READ TABLE dump-nodes INTO class_row INDEX above-first_child.
+      IF class_row-kind <> `ClassName` OR class_row-next_sibling = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE dump-nodes INTO arrow_row INDEX class_row-next_sibling.
+      READ TABLE dump-tokens INTO arrow_token INDEX arrow_row-first.
+      IF arrow_row-next_sibling <> node OR arrow_token-text <> `=>`.
+        CONTINUE.
+      ENDIF.
+      READ TABLE dump-tokens INTO token INDEX row-first.
+      IF token-definition = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE dump-definitions INTO definition INDEX token-definition.
+      IF is_static( definition ) = abap_false.
+        CONTINUE.
+      ENDIF.
+      " the two tokens in front stay in the row of tokens, empty and at the place where the joined one starts
+      first = class_row-first.
+      READ TABLE dump-tokens INTO class_token INDEX first.
+      token-text = |{ class_token-text }=>{ token-text }|.
+      token-row = class_token-row.
+      token-col = class_token-col.
+      MODIFY dump-tokens FROM token INDEX row-first.
+      class_token-text = ``.
+      MODIFY dump-tokens FROM class_token INDEX first.
+      arrow_token-text = ``.
+      arrow_token-row = class_token-row.
+      arrow_token-col = class_token-col.
+      MODIFY dump-tokens FROM arrow_token INDEX arrow_row-first.
+      IF above-kind = `FieldChain` OR above-kind = `SimpleFieldChain2`.
+        row-kind = `SourceField`.
+      ELSE.
+        row-kind = `TargetField`.
+      ENDIF.
+      MODIFY dump-nodes FROM row INDEX node.
+      " the nodes that leave the tree, which a walk over the rows below a node still meets
+      next = above-first_child.
+      WHILE next < node.
+        READ TABLE dump-nodes INTO arrow_row INDEX next.
+        arrow_row-kind = `Joined`.
+        arrow_row-first = row-first.
+        arrow_row-last = row-first.
+        MODIFY dump-nodes FROM arrow_row INDEX next.
+        next = next + 1.
+      ENDWHILE.
+      above-first_child = node.
+      MODIFY dump-nodes FROM above INDEX row-parent.
+      " the nodes that began with the class begin with the joined token
+      next = row-parent.
+      WHILE next <> 0.
+        READ TABLE dump-nodes INTO above INDEX next.
+        IF above-first <> first.
+          EXIT.
+        ENDIF.
+        above-first = row-first.
+        MODIFY dump-nodes FROM above INDEX next.
+        next = above-parent.
+      ENDWHILE.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD is_static.
+    DATA metas TYPE ty_strings.
+
+    static = abap_false.
+    SPLIT definition-meta AT `,` INTO TABLE metas.
+    READ TABLE metas WITH KEY table_line = `static` TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      static = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD class_part.
+    DATA definition_row TYPE zabap2g_dump=>ty_definition.
+    DATA attribute TYPE zabap2g_ir=>ty_class_attribute.
+    DATA class TYPE zabap2g_ir=>ty_class_data.
+    DATA use TYPE zabap2g_ir=>ty_class_use.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA node TYPE i.
+    DATA name_node TYPE i.
+
+    LOOP AT ir-class_attributes INTO attribute WHERE definition = definition.
+      use-class = attribute-class.
+    ENDLOOP.
+    IF use-class = 0.
+      READ TABLE dump-definitions INTO definition_row INDEX definition.
+      node = zabap2g_cst=>token_node( dump = dump token = definition_row-token ).
+      READ TABLE dump-nodes INTO row INDEX node.
+      WHILE row-parent <> 0 AND ( row-level <> `structure` OR row-kind <> `ClassDefinition` ).
+        node = row-parent.
+        READ TABLE dump-nodes INTO row INDEX node.
+      ENDWHILE.
+      LOOP AT ir-class_data INTO class.
+        IF class-node = node.
+          use-class = sy-tabix.
+        ENDIF.
+      ENDLOOP.
+      IF use-class = 0.
+        name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `ClassName` ).
+        class-name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+        class-node = node.
+        READ TABLE dump-tokens INTO token INDEX row-first.
+        class-file = token-file.
+        APPEND class TO ir-class_data.
+        use-class = lines( ir-class_data ).
+      ENDIF.
+      attribute-class = use-class.
+      attribute-token = definition_row-token.
+      attribute-definition = definition.
+      attribute-body = 0.
+      APPEND attribute TO ir-class_attributes.
+    ENDIF.
+    use-procedure = context-procedure.
+    INSERT use INTO TABLE ir-class_uses.
+    part = |.class{ use-class }|.
+  ENDMETHOD.
+
+  METHOD attribute_bodies.
+    DATA index TYPE i.
+    DATA attribute TYPE zabap2g_ir=>ty_class_attribute.
+    DATA class TYPE zabap2g_ir=>ty_class_data.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA found_row TYPE zabap2g_dump=>ty_node.
+    DATA node TYPE i.
+    DATA found TYPE i.
+    DATA saved_file TYPE i.
+    DATA saved_procedure TYPE i.
+    DATA saved_statics TYPE ty_definition_ids.
+    DATA constructed TYPE string.
+    DATA message TYPE string.
+
+    IF ir-class_attributes IS INITIAL.
+      RETURN.
+    ENDIF.
+    flow_close( EXPORTING ir = ir CHANGING context = context ).
+    saved_file = context-file.
+    saved_procedure = context-procedure.
+    saved_statics = context-statics.
+    CLEAR context-statics.
+    " a start value can name a constant that is an attribute itself, which is appended and lowered in turn
+    index = 1.
+    WHILE index <= lines( ir-class_attributes ).
+      READ TABLE ir-class_attributes INTO attribute INDEX index.
+      READ TABLE ir-class_data INTO class INDEX attribute-class.
+      context-file = class-file.
+      context-procedure = 0 - attribute-class.
+      " the outermost declaration, a structure for BEGIN OF
+      found = 0.
+      node = zabap2g_cst=>token_node( dump = dump token = attribute-token ).
+      WHILE node <> 0 AND node <> class-node.
+        READ TABLE dump-nodes INTO row INDEX node.
+        IF row-kind = `ClassData` OR row-kind = `Constant` OR row-kind = `Constants`.
+          found = node.
+          found_row = row.
+        ENDIF.
+        node = row-parent.
+      ENDWHILE.
+      attribute-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
+      MODIFY ir-class_attributes FROM attribute INDEX index.
+      IF found <> 0 AND found_row-kind = `ClassData`.
+        " a constant does not run the class constructor
+        constructed = constructed_class( dump = dump node = class-node file = class-file ).
+        IF constructed IS NOT INITIAL.
+          message = |{ constructed }: CLASS_CONSTRUCTOR is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = found message = message CHANGING context = context ).
+        ENDIF.
+      ENDIF.
+      IF found = 0.
+        not_compiled( EXPORTING dump = dump node = class-node
+                                message = |{ class-name }: a static attribute declared otherwise than with CLASS-DATA and CONSTANTS is not compiled yet|
+                      CHANGING context = context ).
+      ELSEIF found_row-level = `statement`.
+        data( EXPORTING dump = dump node = found list = attribute-body CHANGING ir = ir context = context ).
+      ELSEIF found_row-kind = `ClassData`.
+        data_structure( EXPORTING dump = dump node = found kind = `ClassData` list = attribute-body
+                        CHANGING ir = ir context = context ).
+      ELSE.
+        constant_structure( EXPORTING dump = dump node = found list = attribute-body
+                            CHANGING ir = ir context = context ).
+      ENDIF.
+      flow_close( EXPORTING ir = ir CHANGING context = context ).
+      index = index + 1.
+    ENDWHILE.
+    context-file = saved_file.
+    context-procedure = saved_procedure.
+    context-statics = saved_statics.
+  ENDMETHOD.
+
+  METHOD object_text.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA attribute TYPE zabap2g_ir=>ty_class_attribute.
+    DATA part TYPE string.
+    DATA length TYPE i.
+
+    text = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = node ) ).
+    READ TABLE dump-nodes INTO row INDEX node.
+    READ TABLE dump-tokens INTO token INDEX row-first.
+    IF token-definition = 0.
+      RETURN.
+    ENDIF.
+    part = session_part( definition = token-definition context = context ).
+    LOOP AT ir-class_attributes INTO attribute WHERE definition = token-definition.
+      part = |.class{ attribute-class }|.
+    ENDLOOP.
+    IF part IS INITIAL.
+      RETURN.
+    ENDIF.
+    READ TABLE dump-definitions INTO definition INDEX token-definition.
+    length = strlen( token-text ).
+    text = |{ to_lower( definition-name ) }{ part }{ substring( val = text off = length ) }|.
+  ENDMETHOD.
+
   METHOD is_built_in.
     result = is_string_function( name ).
     IF floating_point( name ) = abap_true.
@@ -24782,6 +25099,64 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD constructed_class.
+    DATA class TYPE zabap2g_dump=>ty_node.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA source TYPE zabap2g_dump=>ty_source.
+    DATA current TYPE i.
+    DATA current_file TYPE i.
+    DATA scan TYPE i.
+    DATA name_node TYPE i.
+    DATA super TYPE string.
+    DATA text TYPE string.
+    DATA steps TYPE i.
+
+    current = node.
+    current_file = file.
+    " steps ends a cycle of superclasses, which the frontend refuses anyway
+    WHILE current <> 0 AND steps < 100.
+      steps = steps + 1.
+      CLEAR name.
+      CLEAR super.
+      " the nodes below the class follow it
+      scan = current.
+      READ TABLE dump-nodes INTO class INDEX current.
+      READ TABLE dump-nodes INTO row INDEX scan.
+      WHILE sy-subrc = 0 AND row-first <= class-last AND row-first >= class-first.
+        IF row-level = `statement` AND row-kind = `ClassDefinition`.
+          name_node = zabap2g_cst=>first_expression( dump = dump node = scan kind = `ClassName` ).
+          name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+          name_node = zabap2g_cst=>first_expression( dump = dump node = scan kind = `SuperClassName` ).
+          IF name_node <> 0.
+            super = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+          ENDIF.
+        ELSEIF row-level = `statement` AND row-kind = `MethodDef`.
+          name_node = zabap2g_cst=>direct_child( dump = dump node = scan level = `expression` kind = `MethodName` ).
+          IF name_node <> 0.
+            text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+            IF text = `CLASS_CONSTRUCTOR`.
+              RETURN.
+            ENDIF.
+          ENDIF.
+        ENDIF.
+        scan = scan + 1.
+        READ TABLE dump-nodes INTO row INDEX scan.
+      ENDWHILE.
+      CLEAR name.
+      IF super IS INITIAL.
+        RETURN.
+      ENDIF.
+      " a local class of the same object hides a global one
+      READ TABLE dump-sources INTO source INDEX current_file.
+      text = |{ source-object }={ super }|.
+      class_place( EXPORTING dump = dump key = text kind = `ClassDefinition` IMPORTING node = current file = current_file ).
+      IF current = 0.
+        class_place( EXPORTING dump = dump key = super kind = `ClassDefinition` IMPORTING node = current file = current_file ).
+      ENDIF.
+    ENDWHILE.
+    CLEAR name.
   ENDMETHOD.
 
   METHOD class_methods.
@@ -25350,6 +25725,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA method_nodes TYPE ty_method_nodes.
     DATA method_node TYPE ty_method_node.
     DATA form TYPE ty_form.
+    DATA definition TYPE i.
+    DATA definition_file TYPE i.
+    DATA constructed TYPE string.
+    DATA message TYPE string.
     DATA walked TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
 
     " the bodies call more methods, which are appended to the methods and lowered in turn
@@ -25405,6 +25784,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       inner-loop_pointers = context-loop_pointers.
       IF entry-class IS NOT INITIAL.
         inner-methods = class_methods( dump = dump key = entry-class ).
+        class_place( EXPORTING dump = dump key = entry-class kind = `ClassDefinition`
+                     IMPORTING node = definition file = definition_file ).
+        constructed = constructed_class( dump = dump node = definition file = definition_file ).
+        IF constructed IS NOT INITIAL.
+          message = |{ constructed }: CLASS_CONSTRUCTOR is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = implementation message = message CHANGING context = inner ).
+        ENDIF.
       ENDIF.
       entry-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
       MODIFY ir-methods FROM entry INDEX index.
@@ -25870,7 +26256,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF value_tokens = 3.
       arrow = value_row-last - 1.
       READ TABLE dump-tokens INTO value_token INDEX arrow.
-      IF value_token-text = `=>`.
+      IF value_token-text = `=>` OR value_token-text IS INITIAL.
         value_tokens = 1.
       ENDIF.
     ENDIF.

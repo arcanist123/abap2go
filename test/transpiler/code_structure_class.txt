@@ -152,3 +152,51 @@ ENDCLASS.
 START-OF-SELECTION.
   ltcl_test=>pub( ).
 ASSERT zout = `2`.
+
+*** static method with structured constant default
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CONSTANTS: BEGIN OF defaults,
+                 height TYPE i VALUE 3,
+               END OF defaults.
+    CLASS-METHODS create
+      IMPORTING height TYPE i DEFAULT defaults-height.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD create.
+    zout = |{ zout }{ height }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl_bar=>create( ).
+ASSERT zout = `3`.
+
+*** data with value, static
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-DATA mc_hello TYPE string READ-ONLY VALUE 'hello'.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  zout = |{ zout }{ lcl=>mc_hello }|.
+ASSERT zout = `hello`.
+
+*** structured default values
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-DATA:
+      BEGIN OF gs_test_data,
+        text       TYPE string VALUE 'foo',
+        empty_text TYPE string VALUE '',
+      END OF gs_test_data.
+    CLASS-DATA bar TYPE string VALUE 'bar'.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  zout = |{ zout }{ lcl=>gs_test_data-text }|.
+ASSERT zout = `foo`.
