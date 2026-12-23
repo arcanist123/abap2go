@@ -945,6 +945,20 @@ from the program.
     inner table ends with the outer row, and a `LOOP` over it ends too. Only the table types where the program can have such
     a pointer or loop get the function.
 
+- **Calls as operands: hoisted out of the Go expression, in ABAP's order (2026-12-23).** A method can change every data
+  object the rest of the statement reads, and ABAP fixes what is read before the call and what after it. Go does not: it
+  leaves open whether `g + m()` loads `g` before or after `m`. So a call is not written into the middle of a Go expression
+  where that matters.
+  - *In a calculation* the calls, and the other operands ABAP computes in advance (table expressions, constructor
+    expressions, character-like functions), are assigned to Go variables from left to right; then the calculation reads the
+    data objects. A calculation without a call is emitted as before and costs nothing.
+  - *Once:* where the Go of a statement names an operand twice (the operand of `BETWEEN`, the position of `INSERT … INDEX`),
+    the value is taken into a variable first. The calls in the brackets of table expressions are made before the rows are
+    searched, as a search can run more often than it is written.
+  - *Only where reached:* what stands behind `AND`, `OR` or `DEFAULT`, in a branch of `COND` or as the upper bound of `BETWEEN`
+    is a function literal at its place, so its calls are not made if ABAP does not evaluate it.
+  - *Local classes* are compiled as global ones: a static method is a Go function that takes the session, which also holds the data
+    objects of the program that the method sees.
 - **Unspecified but deterministic behaviour: case by case, speed first (2026-11-25).** Where the keyword
   documentation leaves a result unspecified, "behaves exactly as SAP" means any result the documentation allows,
   not what ABAP happens to produce. Unspecified behaviour is an optimisation point: the default is the fastest

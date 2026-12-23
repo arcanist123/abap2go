@@ -33,3 +33,29 @@ ELSE.
   zout = |{ zout }\nno|.
 ENDIF.
 ASSERT zout = |\nyes|.
+
+*** call method
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS run.
+    CLASS-METHODS foo RETURNING VALUE(int) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    TYPES: BEGIN OF ty,
+             field TYPE i,
+           END OF ty.
+    DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+    INSERT VALUE #( field = 2 ) INTO TABLE tab.
+    IF line_exists( tab[ field = lcl=>foo( ) ] ).
+      zout = |{ zout }\nyes|.
+    ENDIF.
+  ENDMETHOD.
+  METHOD foo.
+    int = 2.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>run( ).
+ASSERT zout = |\nyes|.

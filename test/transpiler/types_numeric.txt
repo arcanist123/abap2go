@@ -54,3 +54,19 @@ ASSERT foo = '0'.
 DATA foo TYPE n LENGTH 2.
 foo = 'N1'.
 ASSERT foo = '01'.
+
+*** numeric, set from method
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    TYPES ty TYPE n LENGTH 3.
+    CLASS-METHODS foo IMPORTING bar TYPE ty.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+    zout = |{ zout }{ bar }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>foo( '111' ).
+ASSERT zout = `111`.

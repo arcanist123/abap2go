@@ -337,3 +337,22 @@ LOOP AT bar INTO ls_global.
   zout = |{ zout }{ ls_global-type }|.
 ENDLOOP.
 ASSERT zout = `AB`.
+
+*** fs to method
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    TYPES hex10 TYPE x LENGTH 10.
+    CLASS-METHODS foo IMPORTING bar TYPE hex10.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+    zout = |{ zout }{ bar }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  FIELD-SYMBOLS <fs> TYPE lcl=>hex10.
+  DATA foo TYPE lcl=>hex10.
+  ASSIGN foo TO <fs>.
+  lcl=>foo( <fs> ).
+ASSERT zout = `00000000000000000000`.

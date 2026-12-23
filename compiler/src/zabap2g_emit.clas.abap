@@ -590,6 +590,13 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  state TYPE ty_state
                 lines TYPE ty_strings.
 
+    "! hoist_expr behind the calls.
+    CLASS-METHODS hoist_operands
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                id    TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
     "! Adds the lines that compute the calls and string functions that are operands of an arithmetic expression to
     "! lines, from the left and from inside, each into a temporary that operand_at gives from then on.
     CLASS-METHODS hoist_calls
@@ -597,6 +604,26 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 id    TYPE i
       CHANGING  state TYPE ty_state
                 lines TYPE ty_strings.
+
+    "! The operands left and right of a comparison computed ahead: a method call before a data object is read, so the call into
+    "! a temporary first where a data object stands in front of it or a subfield, which is computed ahead too, beside it.
+    CLASS-METHODS hoist_compared
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                left  TYPE i
+                right TYPE i
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
+    "! Whether a Go expression or statement calls a method.
+    CLASS-METHODS makes_call
+      IMPORTING go            TYPE string
+      RETURNING VALUE(result) TYPE abap_bool.
+
+    "! Whether the row that a statement inserts is computed and not the value of a data object.
+    CLASS-METHODS computed_row
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                statement     TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(result) TYPE abap_bool.
 
     "! A relational expression; with subfields or functions, a function literal that computes them first, from the
     "! left. go is the relational expression, built after its operands have been computed.
@@ -2461,6 +2488,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA pointer TYPE i.
     DATA pointed TYPE ty_strings.
     DATA at TYPE string.
+    DATA early TYPE abap_bool.
 
     READ TABLE ir-sources INTO source INDEX statement-variable.
     READ TABLE ir-tables INTO table INDEX source-table.
@@ -2726,10 +2754,34 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
     ELSEIF find( val = statement-options sub = ` index` ) >= 0.
       " INSERT ... INDEX n: the position checked before the rows are taken; with a result the line number once, where
-      " the row went in
-      IF pointer <> 0.
+      " the row went in, and so a position that a method computes: the call is made once
+      CLEAR at.
+      IF pointer <> 0 OR makes_call( index ) = abap_true.
         at = index.
         index = `at`.
+      ENDIF.
+      " a row that is computed comes before the position if either calls a method; a data object is read after it
+      early = makes_call( row ).
+      LOOP AT prepare INTO line.
+        IF makes_call( line ) = abap_true.
+          early = abap_true.
+        ENDIF.
+      ENDLOOP.
+      IF early = abap_false AND makes_call( at ) = abap_true.
+        early = computed_row( ir = ir statement = statement ).
+      ENDIF.
+      line = `{`.
+      APPEND line TO lines.
+      IF early = abap_true.
+        add_lines( EXPORTING more = prepare prefix = |\t| CHANGING lines = lines ).
+        CLEAR prepare.
+        line = |\tinserted := { row }|.
+        APPEND line TO lines.
+        row = `inserted`.
+      ENDIF.
+      IF at IS NOT INITIAL.
+        line = |\tat := { at }|.
+        APPEND line TO lines.
       ENDIF.
       IF lines_of = abap_true.
         line = |abap.InsertIndexRows({ go }, { row }, { index }, { compare }, { unique })|.
@@ -2737,12 +2789,6 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |abap.InsertIndexRow({ go }, { row }, { index }, { compare }, { unique })|.
       ENDIF.
       APPEND line TO converted.
-      line = `{`.
-      APPEND line TO lines.
-      IF pointer <> 0.
-        line = |\tat := { at }|.
-        APPEND line TO lines.
-      ENDIF.
       line = |\trc := abap.IndexPosition({ go }, { index })|.
       APPEND line TO lines.
       line = |\tif rc == 0 \{|.
@@ -5380,6 +5426,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD hoist_expr.
+    " the calls first: what they change counts for every operand
+    IF has_table_function( ir = ir id = id ) = abap_true.
+      hoist_calls( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
+    ENDIF.
+    hoist_operands( EXPORTING ir = ir id = id CHANGING state = state lines = lines ).
+  ENDMETHOD.
+
+  METHOD hoist_operands.
     DATA row TYPE zabap2g_ir=>ty_expression.
 
     READ TABLE state-taken WITH TABLE KEY source = id TRANSPORTING NO FIELDS.
@@ -5391,14 +5445,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `operand` OR `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
         hoist( EXPORTING ir = ir id = row-source CHANGING state = state lines = lines ).
       WHEN `binary` OR `ipow`.
-        hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
-        hoist_expr( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
+        hoist_operands( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+        hoist_operands( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
       WHEN `unary` OR `nmax` OR `nmin`.
-        hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+        hoist_operands( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
       WHEN `round` OR `rescale` OR `argument`.
-        hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
+        hoist_operands( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
         IF row-right <> 0.
-          hoist_expr( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
+          hoist_operands( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
         ENDIF.
     ENDCASE.
   ENDMETHOD.
@@ -8670,6 +8724,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA ta TYPE string.
     DATA tb TYPE string.
     DATA rank TYPE i.
+    DATA line TYPE string.
 
     READ TABLE ir-conditions INTO row INDEX id.
     CASE row-kind.
@@ -8677,8 +8732,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         op = go_compare( row-op ).
         READ TABLE ir-sources INTO left INDEX row-left.
         READ TABLE ir-sources INTO right INDEX row-right.
-        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
-        hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        hoist_compared( EXPORTING ir = ir left = row-left right = row-right CHANGING state = state lines = hoisted ).
         IF ( left-kind = `variable` OR left-kind = `component` OR left-kind = `conversion` ) AND left-type = `f`
             AND ( right-kind = `variable` OR right-kind = `component` OR right-kind = `conversion` )
             AND right-type = `f`.
@@ -8700,12 +8754,16 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = relational( hoisted = hoisted go = go ).
       WHEN `compare_structure` OR `compare_fragments` OR `compare_field` OR `compare_table`.
         op = go_compare( row-op ).
-        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
-        hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        hoist_compared( EXPORTING ir = ir left = row-left right = row-right CHANGING state = state lines = hoisted ).
         go = structure_compare( EXPORTING ir = ir row = row op = op CHANGING state = state ).
         go = relational( hoisted = hoisted go = go ).
       WHEN `compare_calc`.
         op = go_compare( row-op ).
+        IF has_table_function( ir = ir id = row-left ) = abap_true
+            OR has_table_function( ir = ir id = row-right ) = abap_true.
+          hoist_calls( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+          hoist_calls( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        ENDIF.
         hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         hoist_expr( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
         rank = comparison_rank( ir = ir left = row-left right = row-right high = 0 ).
@@ -8721,11 +8779,30 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = relational( hoisted = hoisted go = go ).
       WHEN `between_calc`.
         " the subfields of high are computed before the comparison with low; exact as long as computing them raises
-        " nothing
+        " nothing, so not where high calls a method: then all of high comes after that comparison
+        rank = comparison_rank( ir = ir left = row-left right = row-right high = row-high ).
+        IF has_table_function( ir = ir id = row-left ) = abap_true
+            OR has_table_function( ir = ir id = row-right ) = abap_true.
+          hoist_calls( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
+          hoist_calls( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        ENDIF.
         hoist_expr( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
         hoist_expr( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        IF rank <> 0 AND has_table_function( ir = ir id = row-high ) = abap_true.
+          a = static_comparand( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
+          b = static_comparand( EXPORTING ir = ir id = row-right rank = rank CHANGING state = state ).
+          line = |bx, bl := { a }, { b }|.
+          APPEND line TO hoisted.
+          tb = compare_comparands( rank = rank a = `bx` b = `bl` op = `>=` ).
+          line = |if !{ tb } \{ return false \}|.
+          APPEND line TO hoisted.
+          hoist_expr( EXPORTING ir = ir id = row-high CHANGING state = state lines = hoisted ).
+          ta = static_comparand( EXPORTING ir = ir id = row-high rank = rank CHANGING state = state ).
+          go = compare_comparands( rank = rank a = `bx` b = ta op = `<=` ).
+          go = relational( hoisted = hoisted go = go ).
+          RETURN.
+        ENDIF.
         hoist_expr( EXPORTING ir = ir id = row-high CHANGING state = state lines = hoisted ).
-        rank = comparison_rank( ir = ir left = row-left right = row-right high = row-high ).
         IF rank <> 0.
           " the operand and low first; high only when the operand is not below low, as abap.MustBetweenCalculated
           a = static_comparand( EXPORTING ir = ir id = row-left rank = rank CHANGING state = state ).
@@ -8743,8 +8820,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         go = |abap.MustBetweenCalculated({ a }, { b }, { ta })|.
         go = relational( hoisted = hoisted go = go ).
       WHEN `operate`.
-        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
-        hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        hoist_compared( EXPORTING ir = ir left = row-left right = row-right CHANGING state = state lines = hoisted ).
         ta = type_value( EXPORTING ir = ir id = row-left CHANGING state = state ).
         a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
         tb = type_value( EXPORTING ir = ir id = row-right CHANGING state = state ).
@@ -8768,8 +8844,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
         go = relational( hoisted = hoisted go = |{ a }.Bound()| ).
       WHEN `compare_ref`.
-        hoist( EXPORTING ir = ir id = row-left CHANGING state = state lines = hoisted ).
-        hoist( EXPORTING ir = ir id = row-right CHANGING state = state lines = hoisted ).
+        hoist_compared( EXPORTING ir = ir left = row-left right = row-right CHANGING state = state lines = hoisted ).
         a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
         b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
         go = |abap.SameRef({ a }, { b })|.
@@ -9235,7 +9310,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     READ TABLE ir-expressions INTO row INDEX id.
     IF row-source <> 0.
       READ TABLE ir-sources INTO operand INDEX row-source.
-      IF operand-kind = `table_function`.
+      IF operand-kind = `table_function` OR operand-kind = `call`.
         yes = abap_true.
         RETURN.
       ENDIF.
@@ -10473,17 +10548,108 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD hoist_compared.
+    DATA a TYPE zabap2g_ir=>ty_source.
+    DATA b TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_temporary.
+    DATA line TYPE string.
+    DATA call TYPE i.
+
+    READ TABLE ir-sources INTO a INDEX left.
+    READ TABLE ir-sources INTO b INDEX right.
+    IF a-kind = `call` AND b-kind = `substring`.
+      call = left.
+    ELSEIF b-kind = `call` AND ( a-kind = `substring` OR a-kind = `variable` OR a-kind = `component`
+        OR a-kind = `attribute` OR a-kind = `system_field` ).
+      call = right.
+    ENDIF.
+    IF call <> 0.
+      line = operand_at( EXPORTING ir = ir id = call CHANGING state = state ).
+      state-count = state-count + 1.
+      entry-source = call.
+      entry-name = |fc{ state-count }|.
+      INSERT entry INTO TABLE state-temporaries.
+      line = |{ entry-name } := { line }|.
+      APPEND line TO lines.
+    ENDIF.
+    hoist( EXPORTING ir = ir id = left CHANGING state = state lines = lines ).
+    hoist( EXPORTING ir = ir id = right CHANGING state = state lines = lines ).
+  ENDMETHOD.
+
+  METHOD makes_call.
+    result = abap_false.
+    IF find( val = go sub = `(session,` ) >= 0 OR find( val = go sub = `(session)` ) >= 0.
+      result = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD computed_row.
+    DATA entry TYPE zabap2g_ir=>ty_list.
+    DATA row TYPE zabap2g_ir=>ty_statement.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA next TYPE i.
+
+    result = abap_false.
+    IF statement-value <> 0 OR statement-body = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-lists INTO entry INDEX statement-body.
+    next = entry-first.
+    WHILE next <> 0.
+      READ TABLE ir-statements INTO row INDEX next.
+      next = row-next.
+      IF row-kind = `data`.
+        CONTINUE.
+      ENDIF.
+      " anything but one move into the whole row computes it: COND an IF, VALUE its components
+      IF row-kind <> `move` OR row-expression <> 0 OR row-variable <> statement-target OR row-value = 0.
+        result = abap_true.
+      ELSE.
+        READ TABLE ir-sources INTO source INDEX row-value.
+        IF source-kind = `conversion` AND source-base <> 0.
+          READ TABLE ir-sources INTO source INDEX source-base.
+        ENDIF.
+        IF source-kind <> `variable` AND source-kind <> `component` AND source-kind <> `attribute`
+            AND source-kind <> `system_field` AND source-kind <> `substring` AND source-kind <> `literal`.
+          result = abap_true.
+        ENDIF.
+      ENDIF.
+    ENDWHILE.
+  ENDMETHOD.
+
   METHOD hoist_calls.
     DATA row TYPE zabap2g_ir=>ty_expression.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE ty_temporary.
     DATA line TYPE string.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
 
     READ TABLE ir-expressions INTO row INDEX id.
     CASE row-kind.
       WHEN `operand` OR `strlen` OR `numofchar` OR `charlen` OR `xstrlen` OR `lines`.
         READ TABLE ir-sources INTO source INDEX row-source.
-        IF source-kind = `call` OR source-kind = `string_function`.
+        IF source-kind = `string_function` AND source-name = `bit_set`.
+          " no buffered function: only a call that is its argument comes first
+          next = source-arguments.
+          WHILE next <> 0.
+            READ TABLE ir-arguments INTO argument INDEX next.
+            next = argument-next.
+            READ TABLE ir-sources INTO source INDEX argument-source.
+            IF source-kind = `call`.
+              line = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
+              state-count = state-count + 1.
+              entry-source = argument-source.
+              entry-name = |fc{ state-count }|.
+              INSERT entry INTO TABLE state-temporaries.
+              line = |{ entry-name } := { line }|.
+              APPEND line TO lines.
+            ENDIF.
+          ENDWHILE.
+          RETURN.
+        ENDIF.
+        READ TABLE state-temporaries WITH TABLE KEY source = row-source TRANSPORTING NO FIELDS.
+        IF sy-subrc <> 0 AND ( source-kind = `call` OR source-kind = `string_function` ).
           line = operand_at( EXPORTING ir = ir id = row-source CHANGING state = state ).
           state-count = state-count + 1.
           entry-source = row-source.
@@ -10492,10 +10658,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
           line = |{ entry-name } := { line }|.
           APPEND line TO lines.
         ENDIF.
-      WHEN `binary` OR `ipow`.
+      WHEN `binary` OR `ipow` OR `bit`.
         hoist_calls( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
         hoist_calls( EXPORTING ir = ir id = row-right CHANGING state = state lines = lines ).
-      WHEN `unary` OR `nmax` OR `nmin`.
+      WHEN `unary` OR `nmax` OR `nmin` OR `bit_not`.
         hoist_calls( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
       WHEN `round` OR `rescale` OR `argument`.
         hoist_calls( EXPORTING ir = ir id = row-left CHANGING state = state lines = lines ).
@@ -10526,6 +10692,26 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " the actual parameters evaluated before the call, in the order written
     IF source-target <> 0.
       block( EXPORTING ir = ir list = source-target CHANGING state = state lines = before ).
+    ENDIF.
+    IF source-method = 0.
+      " a value behind its statements (inline_value of the lowering)
+      go = operand_at( EXPORTING ir = ir id = source-base CHANGING state = state ).
+      state-temporaries = saved-temporaries.
+      state-taken = saved-taken.
+      state-held = saved-held.
+      type = `bool`.
+      IF source-type <> `bool`.
+        type = go_type( source ).
+      ENDIF.
+      line = |func() { type } \{|.
+      APPEND line TO lines.
+      add_lines( EXPORTING more = before prefix = |\t| CHANGING lines = lines ).
+      line = |\treturn { go }|.
+      APPEND line TO lines.
+      line = `}()`.
+      APPEND line TO lines.
+      go = concat_lines_of( table = lines sep = |\n| ).
+      RETURN.
     ENDIF.
     READ TABLE ir-methods INTO entry INDEX source-method.
     go = method_name( method = source-method entry = entry ).
@@ -10648,6 +10834,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     name = to_lower( |{ entry-class }_{ entry-name }| ).
     name = replace( val = name sub = `/` with = `_` occ = 0 ).
+    name = replace( val = name sub = `=` with = `_` occ = 0 ).
     go = |m{ method }_{ name }|.
   ENDMETHOD.
 
@@ -11096,7 +11283,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA line TYPE string.
 
     READ TABLE ir-sources INTO source INDEX id.
-    " the subfields first, every one before any operand is read (bit-set( ) converts its argument)
+    hoist_calls( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
+    " the subfields next, every one before any operand is read (bit-set( ) converts its argument)
     bit_subfields( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines ).
     bit_operands( EXPORTING ir = ir id = source-expression CHANGING state = state lines = lines names = names ).
     state-count = state-count + 1.

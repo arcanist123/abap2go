@@ -51,3 +51,39 @@ zout = |{ zout }\n{ lv_numc }|.
 lv_numc = 000.
 zout = |{ zout }\n{ lv_numc }|.
 ASSERT zout = |\n007\n000|.
+
+*** method call arguments, parameter defaults, VALUE #( ) and comparisons
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    TYPES ty_tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+    CLASS-METHODS double
+      IMPORTING iv_val TYPE i DEFAULT 008
+      RETURNING VALUE(rv_val) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD double.
+    rv_val = iv_val * 2.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lt_tab TYPE lcl=>ty_tab.
+  DATA lv_int TYPE i.
+  zout = |{ zout }\n{ lcl=>double( 007 ) }|.
+  zout = |{ zout }\n{ lcl=>double( ) }|.
+  lt_tab = VALUE #( ( 010 ) ( -007 ) ).
+  LOOP AT lt_tab INTO lv_int.
+    zout = |{ zout }\n{ lv_int }|.
+  ENDLOOP.
+  lv_int = 10.
+  IF lv_int = 010.
+    zout = |{ zout }\neq|.
+  ENDIF.
+  IF lv_int > 009 AND lv_int BETWEEN 008 AND 011.
+    zout = |{ zout }\ngt|.
+  ENDIF.
+  CASE lv_int.
+    WHEN 010.
+      zout = |{ zout }\ncase|.
+  ENDCASE.
+ASSERT zout = |\n14\n16\n10\n-7\neq\ngt\ncase|.

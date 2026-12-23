@@ -93,12 +93,12 @@ Steps, each with the runtime before the compiler:
     pointer, allocated on first access
   - [x] b. parameters of `FORM` and of static methods (2026-12-23), [aot_for_abap.md](aot_for_abap.md), "Parameters". A
     structure passed by value is copied only where the procedure could change it or see it change; one returned is copied
-    once, into its target, as an exception must leave the target unchanged. A method call within a calculation, as a
-    condition of its own or in the brackets of a table expression comes with step 3a. Subfields after `CHANGING` wait for
+    once, into its target, as an exception must leave the target unchanged. Subfields after `CHANGING` wait for
     abaplint ([arcanist123/abaplint#320](https://github.com/arcanist123/abaplint/issues/320),
     [arcanist123/abaplint#321](https://github.com/arcanist123/abaplint/issues/321))
 - [ ] 3. static components
-  - [ ] a. local classes, static methods, a method call in every operand position
+  - [x] a. local classes, static methods, a method call in every operand position (2026-12-23),
+    [aot_for_abap.md](aot_for_abap.md), "Calls as operands"
   - [ ] b. static attributes, behind one pointer per class, allocated on first access (aot_for_abap.md, the same item)
   - [ ] c. class constructors, which run where the keyword documentation puts them
   - [ ] d. enumerated types
@@ -155,8 +155,8 @@ Reached when:
   [arcanist123/abaplint#257](https://github.com/arcanist123/abaplint/issues/257))
 - [ ] `CATCH … INTO DATA( )`: the reference has to be declared before; it comes with exception objects (milestone 3,
   step 6)
-- [ ] table expressions with methods, refused until methods are compiled (milestone 3): one as
-  an actual parameter that a method writes, and a method call inside the brackets
+- [ ] operands refused with or without a method call: a bit expression as a side of a comparison,
+  `concat_lines_of( )` as an operand of `&&`, of a template or of a comparison
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
   `field: value, field: value` line, a table as a header row and tab-separated rows)
 - [ ] the scope pass ([aot_for_abap.md](aot_for_abap.md), "Four kinds of refusal"): the restrictions of AOT

@@ -1,0 +1,69 @@
+* The ABAP snippets of test/operators/supplied.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** IS SUPPLIED
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS moo
+      IMPORTING opt TYPE i OPTIONAL.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD moo.
+    IF opt IS SUPPLIED.
+      zout = |{ zout }\nyes|.
+    ELSE.
+      zout = |{ zout }\nno|.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
+FORM run.
+  lcl_bar=>moo( ).
+  lcl_bar=>moo( 1 ).
+  lcl_bar=>moo( opt = 1 ).
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\nno\nyes\nyes|.
+
+*** IS SUPPLIED with boolc()
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS moo
+      IMPORTING opt TYPE i OPTIONAL.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD moo.
+    IF boolc( opt IS SUPPLIED ) = abap_true.
+      zout = |{ zout }\nyes|.
+    ELSE.
+      zout = |{ zout }\nno|.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
+FORM run.
+  lcl_bar=>moo( ).
+  lcl_bar=>moo( 1 ).
+  lcl_bar=>moo( opt = 1 ).
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\nno\nyes\nyes|.
+
+*** IS NOT SUPPLIED
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS foo IMPORTING bar TYPE string OPTIONAL.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+    ASSERT bar IS NOT SUPPLIED.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>foo( ).

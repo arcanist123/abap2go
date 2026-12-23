@@ -1,0 +1,25 @@
+* The ABAP snippets of test/statements/call.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** return value
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS foo.
+    CLASS-METHODS bar RETURNING VALUE(field) TYPE string.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+    DATA field TYPE string.
+    CALL METHOD bar RECEIVING field = field.
+    zout = |{ zout }{ field }|.
+  ENDMETHOD.
+  METHOD bar.
+    field = 'helloworld'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>foo( ).
+ASSERT zout = `helloworld`.

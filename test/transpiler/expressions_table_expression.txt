@@ -203,3 +203,40 @@ tab = VALUE #( ( 7 ) ( 8 ) ( 9 ) ).
 lv_line = |{ line_index( tab[ KEY h table_line = 8 ] ) } { line_index( tab[ KEY h table_line = 5 ] ) }|.
 zout = |{ zout }{ lv_line }|.
 ASSERT zout = `-1 0`.
+
+*** with method call, for index
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS get_index RETURNING VALUE(rv_index) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD get_index.
+    rv_index = 1.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+  INSERT VALUE #( ) INTO TABLE tab.
+  zout = |{ zout }\n{ tab[ lcl=>get_index( ) ] }|.
+ASSERT zout = |\n0|.
+
+*** with method call, where
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS get RETURNING VALUE(int) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD get.
+    int = 0.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  TYPES: BEGIN OF ty,
+           field TYPE i,
+         END OF ty.
+  DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+  INSERT VALUE #( ) INTO TABLE tab.
+  zout = |{ zout }\n{ tab[ field = lcl=>get( ) ]-field }|.
+ASSERT zout = |\n0|.

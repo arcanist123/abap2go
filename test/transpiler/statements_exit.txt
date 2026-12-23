@@ -1,0 +1,20 @@
+* The ABAP snippets of test/statements/exit.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** EXIT outside of loop
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS foo RETURNING VALUE(ret) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+    ret = 2.
+    EXIT.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  zout = |{ zout }{ lcl=>foo( ) }|.
+ASSERT zout = `2`.

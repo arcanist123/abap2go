@@ -349,3 +349,59 @@ ELSE.
   zout = |{ zout }no|.
 ENDIF.
 ASSERT zout = `yes`.
+
+*** IS REQUESTED
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS moo
+      EXPORTING
+        opt TYPE i
+        sdfsdf TYPE i.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD moo.
+    IF opt IS REQUESTED.
+      zout = |{ zout }\nyes|.
+    ELSE.
+      zout = |{ zout }\nno|.
+    ENDIF.
+    IF sdfsdf IS REQUESTED.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
+FORM run.
+  DATA foo TYPE i.
+  lcl_bar=>moo( ).
+  lcl_bar=>moo( IMPORTING opt = foo ).
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\nno\nyes|.
+
+*** IS REQUESTED (2)
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS moo
+      EXPORTING opt TYPE i.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD moo.
+    IF opt IS REQUESTED.
+      zout = |{ zout }\nyes|.
+    ELSE.
+      zout = |{ zout }\nno|.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
+FORM run.
+  DATA lv_val TYPE i.
+  lcl_bar=>moo( ).
+  lcl_bar=>moo( IMPORTING opt = lv_val ).
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\nno\nyes|.

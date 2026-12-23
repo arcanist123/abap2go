@@ -718,3 +718,25 @@ LOOP AT tab INTO row GROUP BY ( k = row-k n = row-n size = GROUP SIZE ) DESCENDI
   out = out && |{ grp-k }{ grp-n }{ grp-size },|.
 ENDLOOP.
 ASSERT out = |b12,Ä11,a21,a11,/a11,a21,Ä11,b12,/Ä11,b12,a21,a11,|.
+
+*** LOOP GROUP BY in a method, inline group and member variables
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty, k TYPE i, v TYPE i, END OF ty.
+    TYPES tt TYPE STANDARD TABLE OF ty WITH EMPTY KEY.
+    CLASS-METHODS sums IMPORTING tab TYPE tt RETURNING VALUE(r) TYPE string.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD sums.
+    LOOP AT tab INTO DATA(row) GROUP BY ( k = row-k ) INTO DATA(grp).
+      DATA(sum) = 0.
+      LOOP AT GROUP grp INTO DATA(m).
+        sum = sum + m-v.
+      ENDLOOP.
+      r = r && |{ grp-k }={ sum };|.
+    ENDLOOP.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA(res) = lcl=>sums( VALUE #( ( k = 2 v = 1 ) ( k = 1 v = 5 ) ( k = 2 v = 3 ) ) ).
+  ASSERT res = `2=4;1=5;`.
