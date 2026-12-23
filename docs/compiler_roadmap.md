@@ -83,8 +83,12 @@ ABAP Unit, weak references, shared objects and execution safety.
 
 Steps, each with the runtime before the compiler:
 - [ ] 1. the inventory and the plan
-- [ ] 2. parameter passing and `FORM`
-- [ ] 3. static methods, static attributes and the state of the session
+- [ ] 2. parameter passing and `FORM`. Before the first procedure is compiled this way, every generated procedure takes
+  the program's own session type ([aot_for_abap.md](aot_for_abap.md), "Data-dependent differences", item 9), so that
+  signatures change once. A structure passed by value or returned is copied only where the copy can be observed
+- [ ] 3. static methods, static attributes and the state of the session: statics behind one pointer per class and per
+  procedure with `STATICS`, allocated on first access; class constructors run where the keyword documentation puts them
+  (aot_for_abap.md, the same item)
 - [ ] 4. instances and object references
 - [ ] 5. inheritance and interfaces
 - [ ] 6. exceptions
@@ -95,7 +99,9 @@ Reached when:
 - [ ] every operation of the milestone compiles, with ABAP's results; no "not compiled yet" finding is left for one
 - [ ] the upstream tests within the milestone are imported and run end to end
 - [ ] no state of a session is held in a Go global
-- [ ] the cost of a call is measured, and the build time of the compiler has not become worse
+- [ ] the cost of a call is measured, with elementary parameters and with a structure of 500 fields, as wide database
+  tables have: passed by reference, passed by value, returned, as a local work area and as a static attribute; and the
+  build time of the compiler has not become worse
 - [ ] the compiler is self-hosted and its seed current
 - [ ] CI passes
 

@@ -875,6 +875,24 @@ from the program.
      (internal) session. Every root today runs one session per process, so nothing is wrong yet; in a root that
      serves many sessions, any of them kept as a Go global would leak between users. Decided: all of it is
      session state, passed like the user settings, never a global, before the first service root.
+     *Layout (2026-12-23, to be built with milestone 3):* the compiler generates the session type of each program, a
+     Go struct that embeds `abap.Session` and holds one pointer per class with static attributes or a class
+     constructor and one per procedure with `STATICS`. Generated procedures take a pointer to it, runtime functions a
+     pointer to the embedded `abap.Session`.
+     - A pointer is nil until the first access, which allocates the statics, sets their start values and runs the
+       class constructor, if there is one. So a class that a run does not use costs a session 8 bytes. This matters
+       because a work area of a wide database table, with hundreds of fields, takes several kilobytes even when initial.
+     - A class constructor runs immediately before a call of a static method and before an instance is created. For a
+       static attribute it runs at the start of the processing block that names it
+       ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenconstructor.htm)),
+       assumed to hold also where the access itself is not reached. So the compiler makes the pointers of these
+       classes ready at the start of the procedure, which then reads each pointer once and keeps it: it is not
+       replaced while the session lives.
+     - Embedding small statics in the session struct, which saves the check and one read of memory, is an
+       optimisation for later, if measurements justify it.
+     - Not taken from gogen: its slots, looked up by number and cast from `any` at each use. They are for packages
+       compiled separately; abap2go compiles the whole program at once and knows every class.
+     - Sessions never share or reuse statics, not even to save the allocation for a stateless request.
 
 - **Unspecified but deterministic behaviour: case by case, speed first (2026-11-25).** Where the keyword
   documentation leaves a result unspecified, "behaves exactly as SAP" means any result the documentation allows,
