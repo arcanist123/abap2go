@@ -171,3 +171,20 @@ zout = |{ zout }\n{ time }|.
 time = '1234'.
 zout = |{ zout }\n{ time }|.
 ASSERT zout = |\n12 000\n123400|.
+
+*** negated method call
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS get_five RETURNING VALUE(rs) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD get_five.
+    rs = 5.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lv_neg TYPE i.
+  lv_neg = - lcl=>get_five( ).
+  zout = |{ zout }{ lv_neg }|.
+ASSERT zout = `-5`.

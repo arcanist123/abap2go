@@ -343,3 +343,25 @@ zout = |{ zout }\n{ lv_p STYLE = SCIENTIFIC } { lv_i STYLE = SCIENTIFIC }|.
 zout = |{ zout }\n{ lv_a STYLE = SCIENTIFIC }|.
 zout = |{ zout }\n{ lv_small STYLE = SCIENTIFIC } { lv_zero STYLE = SCIENTIFIC }|.
 ASSERT zout = |\n1.23456789E+06 1.234567E+06\n-1.234E+03\n5E-02 0E+00|.
+
+*** return structured field to string template
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_structure,
+             field TYPE string,
+           END OF ty_structure.
+    CLASS-METHODS run.
+    CLASS-METHODS method RETURNING VALUE(structure) TYPE ty_structure.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    zout = |{ zout }{ method( )-field } world|.
+  ENDMETHOD.
+  METHOD method.
+    structure-field = 'hello'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>run( ).
+ASSERT zout = `hello world`.

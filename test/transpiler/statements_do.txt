@@ -28,3 +28,29 @@ DO CONV i( times ) TIMES.
   iterations += 1.
 ENDDO.
 ASSERT iterations = 2.
+
+*** DO, early RETURN, should also reset sy-tabix
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS method1.
+    CLASS-METHODS method2.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD method1.
+    DO 2 TIMES.
+      zout = |{ zout }\n{ sy-index }|.
+      method2( ).
+      zout = |{ zout }\n{ sy-index }|.
+    ENDDO.
+  ENDMETHOD.
+  METHOD method2.
+    DO 2 TIMES.
+      zout = |{ zout }\n{ sy-index }|.
+      RETURN.
+    ENDDO.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>method1( ).
+ASSERT zout = |\n1\n1\n1\n2\n1\n2|.

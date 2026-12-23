@@ -35,3 +35,18 @@ START-OF-SELECTION.
   PERFORM foo USING 2.
 START-OF-SELECTION.
 ASSERT zout = `2`.
+
+*** method parameter
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS foo IMPORTING class TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+    zout = |{ zout }\n{ class }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>foo( 2 ).
+ASSERT zout = |\n2|.

@@ -1,0 +1,154 @@
+* The ABAP snippets of test/code_structure/class.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** early RETURN in method
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS bar RETURNING VALUE(ret) TYPE i.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD bar.
+    ret = 1.
+    RETURN.
+  ENDMETHOD.
+ENDCLASS.
+  zout = |{ zout }{ lcl_bar=>bar( ) }|.
+ASSERT zout = `1`.
+
+*** class constant from static method
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CONSTANTS c TYPE i VALUE 10.
+    CLASS-METHODS foo.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD foo.
+    zout = |{ zout }{ c }|.
+  ENDMETHOD.
+ENDCLASS.
+lcl_bar=>foo( ).
+ASSERT zout = `10`.
+
+*** determine default parameter name
+DATA zout TYPE string.
+      CLASS cl DEFINITION.
+        PUBLIC SECTION.
+          CLASS-METHODS name
+            IMPORTING
+              iv_url      TYPE string
+              iv_validate TYPE abap_bool DEFAULT abap_false.
+      ENDCLASS.
+      CLASS cl IMPLEMENTATION.
+        METHOD name.
+          zout = |{ zout }{ iv_url }|.
+        ENDMETHOD.
+      ENDCLASS.
+      FORM bar.
+        cl=>name( 'bar' ).
+      ENDFORM.
+      PERFORM bar.
+START-OF-SELECTION.
+ASSERT zout = `bar`.
+
+*** method parameter uppercase
+DATA zout TYPE string.
+      CLASS cl DEFINITION.
+        PUBLIC SECTION.
+          CLASS-METHODS name
+            IMPORTING
+              IV_URL TYPE string.
+      ENDCLASS.
+      CLASS cl IMPLEMENTATION.
+        METHOD name.
+          zout = |{ zout }\n{ iv_url }|.
+          zout = |{ zout }\n{ IV_URL }|.
+          zout = |{ zout }\n{ iV_URl }|.
+        ENDMETHOD.
+      ENDCLASS.
+      FORM bar.
+        cl=>name( 'bar' ).
+      ENDFORM.
+      PERFORM bar.
+START-OF-SELECTION.
+ASSERT zout = |\nbar\nbar\nbar|.
+
+*** constant defined in UPPER case
+DATA zout TYPE string.
+CLASS clas DEFINITION.
+  PUBLIC SECTION.
+    CONSTANTS UPPER TYPE c LENGTH 1 VALUE 'U'.
+ENDCLASS.
+CLASS clas IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  zout = |{ zout }{ clas=>upper }|.
+ASSERT zout = `U`.
+
+*** static method with constant default
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    CONSTANTS default_height TYPE i VALUE 3.
+    CLASS-METHODS create
+      IMPORTING height TYPE i DEFAULT default_height.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD create.
+    zout = |{ zout }{ height }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl_bar=>create( ).
+ASSERT zout = `3`.
+
+*** importing VALUE with set
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS run IMPORTING VALUE(foo) TYPE abap_bool DEFAULT abap_false.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    foo = abap_true.
+    ASSERT abap_true = 'X'.
+    ASSERT abap_false = ''.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>run( ).
+
+*** Class, optional
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS foo IMPORTING bar TYPE string OPTIONAL.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+    ASSERT bar IS INITIAL.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>foo( ).
+
+*** static public calling static private
+DATA zout TYPE string.
+CLASS ltcl_test DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS pub.
+  PRIVATE SECTION.
+    CLASS-METHODS pri.
+ENDCLASS.
+CLASS ltcl_test IMPLEMENTATION.
+  METHOD pub.
+    pri( ).
+  ENDMETHOD.
+  METHOD pri.
+    zout = |{ zout }{ 2 }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  ltcl_test=>pub( ).
+ASSERT zout = `2`.

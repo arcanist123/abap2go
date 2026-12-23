@@ -523,3 +523,76 @@ LOOP AT lt_rows INTO ls_row.
   zout = |{ zout }\n{ ls_row-c1-value }|.
 ENDLOOP.
 ASSERT zout = |\n1|.
+
+*** LINES OF method call, inline DATA
+DATA zout TYPE string.
+TYPES ty_tt TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+CLASS lcl_foo DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS method RETURNING VALUE(rt) TYPE ty_tt.
+ENDCLASS.
+CLASS lcl_foo IMPLEMENTATION.
+  METHOD method.
+    rt = VALUE #( ( 1 ) ( 2 ) ).
+  ENDMETHOD.
+ENDCLASS.
+FORM run.
+  DATA(tab) = VALUE ty_tt( ( LINES OF lcl_foo=>method( ) ) ).
+  LOOP AT tab INTO DATA(row).
+    zout = |{ zout }\n{ row }|.
+  ENDLOOP.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\n1\n2|.
+
+*** VALUE #( ) of a sorted table type handed straight to a method is sorted
+DATA zout TYPE string.
+TYPES: BEGIN OF ty, a TYPE i, END OF ty.
+TYPES ty_sorted TYPE SORTED TABLE OF ty WITH NON-UNIQUE KEY a.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS show IMPORTING it TYPE ty_sorted.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD show.
+    DATA r TYPE ty.
+    LOOP AT it INTO r.
+      zout = |{ zout }\n{ r-a }|.
+    ENDLOOP.
+    READ TABLE it WITH TABLE KEY a = 5 TRANSPORTING NO FIELDS.
+    zout = |{ zout }\n{ sy-subrc }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>show( VALUE ty_sorted( ( a = 5 ) ( a = 4 ) ( a = 3 ) ( a = 2 ) ( a = 1 ) ) ).
+ASSERT zout = |\n1\n2\n3\n4\n5\n0|.
+
+*** VALUE, FOR GROUPS, field symbol member, used inside a method
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_row,
+             key   TYPE c LENGTH 2,
+             value TYPE i,
+           END OF ty_row.
+    TYPES ty_rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+    TYPES ty_keys TYPE STANDARD TABLE OF ty_row-key WITH EMPTY KEY.
+    CLASS-METHODS run
+      IMPORTING it_rows        TYPE ty_rows
+      RETURNING VALUE(rt_keys) TYPE ty_keys.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD run.
+    rt_keys = VALUE #(
+      FOR GROUPS grp OF <ls_row> IN it_rows
+      GROUP BY <ls_row>-key WITHOUT MEMBERS ( grp ) ).
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lv_key TYPE c LENGTH 2.
+  LOOP AT lcl=>run( VALUE #( ( key = 'XY' value = 1 ) ( key = 'AB' value = 2 ) ( key = 'XY' value = 3 ) ) ) INTO lv_key.
+    zout = |{ zout }\n{ lv_key }|.
+  ENDLOOP.
+ASSERT zout = |\nXY\nAB|.

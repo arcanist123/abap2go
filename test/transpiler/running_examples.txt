@@ -408,3 +408,56 @@ input = |a|.
 DATA letter TYPE c LENGTH 1.
 letter = input+1.
 ASSERT letter IS INITIAL.
+
+*** concat class constant
+DATA zout TYPE string.
+CLASS moo DEFINITION.
+  PUBLIC SECTION.
+    CONSTANTS bar TYPE c VALUE '_'.
+ENDCLASS.
+CLASS moo IMPLEMENTATION.
+ENDCLASS.
+DATA str TYPE string.
+str = 'ABC' && moo=>bar && '123'.
+zout = |{ zout }{ str }|.
+ASSERT zout = `ABC_123`.
+
+*** method call, chained structure field
+DATA zout TYPE string.
+CLASS lcl_chaining DEFINITION.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_structure,
+             val TYPE i,
+           END OF ty_structure.
+    CLASS-METHODS run
+      RETURNING VALUE(struc) TYPE ty_structure.
+ENDCLASS.
+CLASS lcl_chaining IMPLEMENTATION.
+  METHOD run.
+    struc-val = 12.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  zout = |{ zout }{ lcl_chaining=>run( )-val }|.
+ASSERT zout = `12`.
+
+*** method call, chained structure field, double
+DATA zout TYPE string.
+CLASS lcl_chaining DEFINITION.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_structure,
+             BEGIN OF bar,
+               val TYPE i,
+             END OF bar,
+           END OF ty_structure.
+    CLASS-METHODS run
+      RETURNING VALUE(struc) TYPE ty_structure.
+ENDCLASS.
+CLASS lcl_chaining IMPLEMENTATION.
+  METHOD run.
+    struc-bar-val = 12.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  zout = |{ zout }{ lcl_chaining=>run( )-bar-val }|.
+ASSERT zout = `12`.

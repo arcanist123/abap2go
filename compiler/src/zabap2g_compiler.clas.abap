@@ -37,6 +37,7 @@ CLASS zabap2g_compiler IMPLEMENTATION.
     DATA ir TYPE zabap2g_ir=>ty_ir.
 
     dump = zabap2g_dump=>read( files ).
+    zabap2g_lower=>own_functions( CHANGING dump = dump ).
     name = to_upper( root ).
     prog = find_object( dump = dump type = `PROG` name = name ).
     clas = find_object( dump = dump type = `CLAS` name = name ).

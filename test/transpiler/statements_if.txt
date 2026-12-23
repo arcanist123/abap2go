@@ -34,3 +34,87 @@ IF a >= a.
   zout = |{ zout }\nsame|.
 ENDIF.
 ASSERT zout = |\nfewer rows is smaller\nfirst different row decides\nsame|.
+
+*** method conditional
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS conditional RETURNING VALUE(val) TYPE abap_bool.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD conditional.
+    val = abap_true.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  IF lcl=>conditional( ).
+    zout = |{ zout }yes|.
+  ENDIF.
+ASSERT zout = `yes`.
+
+*** method conditional, integer
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS conditional RETURNING VALUE(val) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD conditional.
+    val = 1.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  IF lcl=>conditional( ).
+    zout = |{ zout }yes|.
+  ENDIF.
+ASSERT zout = `yes`.
+
+*** method conditional, negated
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS conditional RETURNING VALUE(val) TYPE abap_bool.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD conditional.
+    val = abap_false.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  IF NOT lcl=>conditional( ).
+    zout = |{ zout }yes|.
+  ENDIF.
+ASSERT zout = `yes`.
+
+*** method conditional, negated integer
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS conditional RETURNING VALUE(val) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD conditional.
+    val = 0.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  IF NOT lcl=>conditional( ).
+    zout = |{ zout }yes|.
+  ENDIF.
+ASSERT zout = `yes`.
+
+*** not custom predicate
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS foo RETURNING VALUE(val) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  IF NOT lcl=>foo( ).
+    zout = |{ zout }\nyes|.
+  ENDIF.
+ASSERT zout = |\nyes|.
