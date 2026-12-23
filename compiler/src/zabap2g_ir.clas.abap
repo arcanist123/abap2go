@@ -14,7 +14,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! ABAP type (c, string, i, p, ..., structure), as types.tsv names it; length: that of a c, n, x or p, 0 for the
     "! others; decimals: those of a p; structure: of a structure, its row of the structures, numbered from 1 (the
     "! components of the IR name it). value: the characters of a text literal, the decimal digits of an integer, with its sign.
-    "! empty: the text field literal '', which holds one blank. name: a variable's ABAP name, lower case.
+    "! empty: the text field literal '', which holds one blank. name: a variable's ABAP name, lower case;
+    "! .global behind it where the session holds it as a data object of the program that a subroutine names too, .static
+    "! where it is a static variable of its procedure, as x.global-comp.
     "! A substring is the subfield base+offset(sub_length) of a variable of type c, n, d, t, string, x or xstring
     "! (IRSubstring in src/ir.ts): base the variable, offset and sub_length an i literal or a variable, 0 when not
     "! given. Its type is that of the subfield, with the length known at build time: the length of base when it is
@@ -546,7 +548,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! class and name: upper case. parameters: the first of the chain of its IMPORTING and CHANGING parameters, in
     "! the order of the definition, each a variable of the sources passed by reference; returning: the variable of its
     "! RETURNING parameter, 0 for none. body: the list of its statements. instance: of the instance constructor of
-    "! an exception class, its row of the classes, whose instance the method gets as me; 0 for a static method.
+    "! an exception class, its row of the classes, whose instance the method gets as me; 0 for a static method. A
+    "! subroutine of the report is a method without a class.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.

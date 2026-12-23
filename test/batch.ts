@@ -23,7 +23,8 @@ function classOf(sources: string[], numbers: number[]): { source: string; owner:
   add("CLASS zcl_probe DEFINITION PUBLIC FINAL CREATE PUBLIC.\n  PUBLIC SECTION.\n    INTERFACES if_oo_adt_classrun.");
   numbers.forEach(n => add(`    CLASS-METHODS p${n}.`, n));
   add("ENDCLASS.\nCLASS zcl_probe IMPLEMENTATION.\n  METHOD if_oo_adt_classrun~main.");
-  numbers.forEach(n => add(`    p${n}( ).\n    out->write( \`${n}\` ).`, n));
+  // each starts with the sy-subrc a program of its own has
+  numbers.forEach(n => add(`    sy-subrc = 0.\n    p${n}( ).\n    out->write( \`${n}\` ).`, n));
   add("  ENDMETHOD.");
   for (const n of numbers) {
     add(`  METHOD p${n}.\n${sources[n].trimEnd()}\n  ENDMETHOD.`, n);

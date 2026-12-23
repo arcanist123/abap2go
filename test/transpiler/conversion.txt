@@ -1,0 +1,111 @@
+* The ABAP snippets of test/conversion.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** hex value conversion
+DATA zout TYPE string.
+DATA hex TYPE x.
+DATA integer TYPE i.
+hex = 'AA'.
+integer = hex.
+zout = |{ zout }{ integer }|.
+ASSERT zout = `170`.
+
+*** hex value conversion, longer
+DATA zout TYPE string.
+DATA hex TYPE x LENGTH 4.
+DATA integer TYPE i.
+hex = 'AAAAAAAA'.
+integer = hex.
+zout = |{ zout }{ integer }|.
+ASSERT zout = `-1431655766`.
+
+*** character to string value conversion
+DATA lv_char TYPE c LENGTH 5.
+DATA lv_str TYPE string.
+lv_char = ' '.
+lv_str = lv_char.
+ASSERT lv_str = ||.
+lv_char = 'a b  '.
+lv_str = lv_char.
+ASSERT lv_str = |a b|.
+lv_char = ' b'.
+lv_str = lv_char.
+ASSERT lv_str = | b|.
+
+*** character to string value conversion 2
+DATA lv_str TYPE string.
+DATA lt_tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+APPEND ' ' TO lt_tab.
+READ TABLE lt_tab INDEX 1 INTO lv_str.
+ASSERT lv_str = ||.
+
+*** character to string value conversion 3
+DATA lv_str TYPE string.
+lv_str = ' '.
+ASSERT lv_str = ||.
+lv_str = 'a b  '.
+ASSERT lv_str = |a b|.
+lv_str = ' b'.
+ASSERT lv_str = | b|.
+
+*** empty string to int
+DATA str TYPE string.
+DATA int TYPE i.
+int = str.
+ASSERT int = 0.
+
+*** empty char to int
+DATA str TYPE c.
+DATA int TYPE i.
+int = str.
+ASSERT int = 0.
+
+*** field symbol to structure
+DATA zout TYPE string.
+TYPES: BEGIN OF bar,
+         foo TYPE i,
+       END OF bar.
+DATA data1 TYPE bar.
+DATA data2 TYPE bar.
+FIELD-SYMBOLS <fs> TYPE bar.
+ASSIGN data1 TO <fs>.
+data1-foo = 2.
+data2 = <fs>.
+zout = |{ zout }{ data2-foo }|.
+ASSERT zout = `2`.
+
+*** field symbol to i
+DATA zout TYPE string.
+DATA data1 TYPE i.
+DATA data2 TYPE i.
+FIELD-SYMBOLS <fs> TYPE i.
+ASSIGN data1 TO <fs>.
+data1 = 2.
+data2 = <fs>.
+zout = |{ zout }{ data2 }|.
+ASSERT zout = `2`.
+
+*** string to xstring, hex digits only
+DATA zout TYPE string.
+DATA lv_lower TYPE string VALUE 'abcd'.
+DATA lv_upper TYPE string VALUE 'ABCD'.
+DATA lv_text  TYPE string VALUE 'zz'.
+DATA lv_bytes TYPE xstring.
+DATA lv_back  TYPE string.
+lv_bytes = CONV xstring( lv_upper ).
+lv_back  = lv_bytes.
+zout = |{ zout }\nupper: len={ xstrlen( lv_bytes ) } back={ lv_back }|.
+lv_bytes = CONV xstring( lv_lower ).
+lv_back  = lv_bytes.
+zout = |{ zout }\nlower: len={ xstrlen( lv_bytes ) } back={ lv_back }|.
+IF CONV xstring( lv_lower ) = CONV xstring( lv_upper ).
+  zout = |{ zout }\nsame bytes|.
+ELSE.
+  zout = |{ zout }\nDIFFERENT bytes|.
+ENDIF.
+lv_bytes = CONV xstring( lv_text ).
+" not hex at all
+zout = |{ zout }\nnon hex text: len={ xstrlen( lv_bytes ) }|.
+ASSERT zout = |\nupper: len=2 back=ABCD\nlower: len=0 back=\nDIFFERENT bytes\nnon hex text: len=0|.

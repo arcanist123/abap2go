@@ -85,6 +85,8 @@ type Session struct {
 	// Country is the key SET COUNTRY chose for the formats of the session, "" for those of the user (see SetCountry).
 	Country string
 	Sy      Sy
+	// List is the basic list of the program, which WRITE writes in every procedure; nil in a program without one.
+	List *List
 	// handlers has a frame per running TRY, innermost last: the classes of its CATCH clauses (see Try).
 	handlers [][][]string
 	// loops are the LOOPs over tables of compiled code that run, innermost last (see StartLoop).

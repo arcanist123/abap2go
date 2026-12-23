@@ -875,10 +875,12 @@ from the program.
      (internal) session. Every root today runs one session per process, so nothing is wrong yet; in a root that
      serves many sessions, any of them kept as a Go global would leak between users. Decided: all of it is
      session state, passed like the user settings, never a global, before the first service root.
-     *Layout (2026-12-23, to be built with milestone 3):* the compiler generates the session type of each program, a
-     Go struct that embeds `abap.Session` and holds one pointer per class with static attributes or a class
+     *Layout (2026-12-23; procedures with `STATICS` are built, classes follow with milestone 3):* the compiler
+     generates the session type of each program, a Go struct that embeds `abap.Session` and holds one pointer per class with static attributes or a class
      constructor and one per procedure with `STATICS`. Generated procedures take a pointer to it, runtime functions a
      pointer to the embedded `abap.Session`.
+     - The list of a report is in `abap.Session`, so a `WRITE` in any procedure continues it. The global data that a
+       compiled subroutine names is in the generated struct; all other data of a report stays local to `main`.
      - A pointer is nil until the first access, which allocates the statics, sets their start values and runs the
        class constructor, if there is one. So a class that a run does not use costs a session 8 bytes. This matters
        because a work area of a wide database table, with hundreds of fields, takes several kilobytes even when initial.

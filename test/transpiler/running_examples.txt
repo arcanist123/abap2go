@@ -1,0 +1,410 @@
+* The ABAP snippets of test/running_examples.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Character field semantics
+DATA: foo TYPE c.
+foo = 'abc'.
+ASSERT foo = 'a'.
+foo = 2 + 1.
+ASSERT foo = '3'.
+ASSERT foo = 3.
+foo = 2 + '1'.
+ASSERT foo = '3'.
+ASSERT foo = 3.
+foo = 0.
+ASSERT foo = '0'.
+ASSERT foo = 0.
+foo = '0'.
+ASSERT foo = '0'.
+ASSERT foo = 0.
+foo = |0|.
+ASSERT foo = '0'.
+ASSERT foo = 0.
+
+*** Console tracks output
+DATA zout TYPE string.
+zout = |{ zout }foo|.
+ASSERT zout = `foo`.
+
+*** Locally defined structure
+TYPES: BEGIN OF ty_http,
+         body TYPE string,
+       END OF ty_http.
+DATA ls_request TYPE ty_http.
+ASSERT ls_request-body = ''.
+ls_request-body = 'foo'.
+ASSERT ls_request-body = 'foo'.
+
+*** Set structure
+TYPES: BEGIN OF ty_bar,
+    moo TYPE i,
+  END OF ty_bar.
+DATA: data1 TYPE ty_bar,
+      data2 TYPE ty_bar.
+data1-moo = 2.
+data2 = data1.
+ASSERT data2-moo = 2.
+
+*** sy-index
+DO 1 TIMES.
+    ASSERT sy-index = 1.
+    ENDDO.
+
+*** basic FIELD-SYMBOLS
+DATA da TYPE i.
+FIELD-SYMBOLS <fs> TYPE i.
+ASSIGN da TO <fs>.
+da = 1.
+ASSERT da = 1.
+ASSERT <fs> = 1.
+<fs> = 2.
+ASSERT da = 2.
+ASSERT <fs> = 2.
+
+*** basic xstring
+DATA zout TYPE string.
+DATA foo TYPE xstring.
+foo = 'AA'.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `AA`.
+
+*** xstring constant
+DATA zout TYPE string.
+CONSTANTS lc_raw TYPE xstring VALUE '48656C6C6F20576F726C64210D0A'.
+zout = |{ zout }{ lc_raw }|.
+ASSERT zout = `48656C6C6F20576F726C64210D0A`.
+
+*** basic minus
+DATA zout TYPE string.
+DATA foo TYPE i.
+foo = 5 - 2.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `3`.
+
+*** hex type
+DATA zout TYPE string.
+DATA foo TYPE x.
+foo = 1.
+zout = |{ zout }\n{ foo }|.
+foo = 20.
+zout = |{ zout }\n{ foo }|.
+foo = 'AA'.
+zout = |{ zout }\n{ foo }|.
+foo = '1234'.
+zout = |{ zout }\n{ foo }|.
+ASSERT zout = |\n01\n14\nAA\n12|.
+
+*** convert type1
+DATA zout TYPE string.
+DATA i TYPE i.
+i = '1'.
+zout = |{ zout }{ i }|.
+ASSERT zout = `1`.
+
+*** convert type2
+DATA zout TYPE string.
+DATA i TYPE i.
+DATA c TYPE c.
+i = 2.
+c = '3'.
+i = i + c.
+zout = |{ zout }{ i }|.
+ASSERT zout = `5`.
+
+*** convert type3
+DATA zout TYPE string.
+DATA foo TYPE c LENGTH 1.
+foo = 'AB'.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `A`.
+
+*** ASSERT sy-subrc = 0.
+ASSERT sy-subrc = 0.
+
+*** constant_0 should not change
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i.
+FIELD-SYMBOLS <lv_i> LIKE LINE OF tab.
+APPEND 0 TO tab.
+READ TABLE tab INDEX 1 ASSIGNING <lv_i>.
+<lv_i> = 123.
+zout = |{ zout }{ 0 }|.
+ASSERT zout = `0`.
+
+*** DO with calculation
+DATA zout TYPE string.
+  CONSTANTS lc_bar TYPE i VALUE 2.
+  DO lc_bar - 1 TIMES.
+    zout = |{ zout }bar|.
+  ENDDO.
+  DATA lv_foo TYPE i VALUE 1.
+  DO lc_bar + lv_foo TIMES.
+" 2+1=3
+    zout = |{ zout }\nfoo|.
+    lv_foo = 7.
+  ENDDO.
+ASSERT zout = |bar\nfoo\nfoo\nfoo|.
+
+*** simple PERFORM
+DATA zout TYPE string.
+FORM bar.
+  zout = |{ zout }hello|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM bar.
+START-OF-SELECTION.
+ASSERT zout = `hello`.
+
+*** javascript keyword uses as identifier
+DATA zout TYPE string.
+data if type i.
+if = 1.
+zout = |{ zout }{ if }|.
+ASSERT zout = `1`.
+
+*** javascript keyword in string template
+DATA zout TYPE string.
+zout = |{ zout }foo if bar|.
+ASSERT zout = `foo if bar`.
+
+*** int to hex
+DATA zout TYPE string.
+DATA lv_x TYPE x LENGTH 4.
+lv_x = 12345.
+zout = |{ zout }{ lv_x }|.
+ASSERT zout = `00003039`.
+
+*** hex to int
+DATA zout TYPE string.
+DATA lv_x TYPE x LENGTH 4.
+data int type i.
+lv_x = '00003039'.
+int = lv_x.
+zout = |{ zout }{ int }|.
+ASSERT zout = `12345`.
+
+*** xstring to int
+DATA zout TYPE string.
+DATA lv_x TYPE xstring.
+data int type i.
+lv_x = '00003039'.
+int = lv_x.
+zout = |{ zout }{ int }|.
+ASSERT zout = `12345`.
+
+*** simple concat via &&
+DATA zout TYPE string.
+zout = |{ zout }{ 'foo' && 'bar' }|.
+ASSERT zout = `foobar`.
+
+*** simple concat via &&, whitespace end
+DATA zout TYPE string.
+DATA lv_html TYPE string.
+    lv_html = 'foo  ' && 'bar'.
+    zout = |{ zout }{ lv_html }|.
+ASSERT zout = `foobar`.
+
+*** integer into xstring
+DATA zout TYPE string.
+DATA bar TYPE xstring.
+bar = 64.
+zout = |{ zout }{ bar }|.
+ASSERT zout = `40`.
+
+*** integer into hex
+DATA zout TYPE string.
+DATA bar TYPE x LENGTH 1.
+bar = 64.
+zout = |{ zout }{ bar }|.
+ASSERT zout = `40`.
+
+*** xstring, zero
+DATA zout TYPE string.
+DATA bar TYPE xstring.
+bar = 0.
+zout = |{ zout }{ bar }|.
+ASSERT zout = `00`.
+
+*** xstring, one + C
+DATA zout TYPE string.
+DATA bar TYPE xstring.
+bar = 1.
+zout = |{ zout }{ bar }|.
+bar = 'C'.
+zout = |{ zout }\n{ bar }|.
+ASSERT zout = |01\nC0|.
+
+*** back slash
+DATA zout TYPE string.
+zout = |{ zout }{ '\' }|.
+ASSERT zout = `\`.
+
+*** abap_true
+DATA zout TYPE string.
+zout = |{ zout }{ abap_true }|.
+ASSERT zout = `X`.
+
+*** concat vars
+DATA zout TYPE string.
+DATA lv_temp1 TYPE string.
+lv_temp1 = 'foo'.
+DATA lv_temp2 TYPE string.
+lv_temp2 = 'bar'.
+DATA rv_path TYPE string.
+rv_path = lv_temp1 && lv_temp2.
+zout = |{ zout }{ rv_path }|.
+ASSERT zout = `foobar`.
+
+*** structured constant (2)
+DATA zout TYPE string.
+CONSTANTS: BEGIN OF lc_msg,
+             field1 TYPE c VALUE '1',
+             field2 TYPE c VALUE '2',
+           END OF lc_msg.
+zout = |{ zout }\n{ lc_msg-field1 }|.
+zout = |{ zout }\n{ lc_msg-field2 }|.
+ASSERT zout = |\n1\n2|.
+
+*** negative number
+DATA zout TYPE string.
+zout = |{ zout }{ -1 }|.
+ASSERT zout = `-1`.
+
+*** add string values
+DATA lv_string1 TYPE string.
+DATA lv_string2 TYPE string.
+lv_string1 = 1.
+lv_string2 = 2.
+ASSERT lv_string1 + lv_string2 = 3.
+
+*** charcter type plus integer type
+DATA lv_val1 TYPE c LENGTH 1.
+DATA lv_val2 TYPE i.
+lv_val1 = 1.
+lv_val2 = 2.
+ASSERT lv_val1 + lv_val2 = 3.
+
+*** write numc field, initial
+DATA zout TYPE string.
+DATA foo TYPE n LENGTH 4.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `0000`.
+
+*** numc text value, int
+DATA zout TYPE string.
+DATA bar TYPE n LENGTH 10.
+bar = '1'.
+zout = |{ zout }{ bar }|.
+ASSERT zout = `0000000001`.
+
+*** concat via &
+DATA zout TYPE string.
+DATA mv_input TYPE string.
+mv_input = |hello| & |world|.
+zout = |{ zout }{ mv_input }|.
+ASSERT zout = `helloworld`.
+
+*** WRITE sy-tabix.
+DATA zout TYPE string.
+zout = |{ zout }{ sy-tabix }|.
+ASSERT zout = `0`.
+
+*** calculation inside string template
+DATA zout TYPE string.
+DATA int_1 TYPE i VALUE 4.
+DATA int_2 TYPE i VALUE 8.
+zout = |{ zout }{ int_1 } * { int_2 } = { int_1 * int_2 }|.
+ASSERT zout = `4 * 8 = 32`.
+
+*** escaping constant strings, 1
+DATA zout TYPE string.
+zout = |{ zout }'|.
+ASSERT zout = `'`.
+
+*** escaping constant strings, 2
+DATA zout TYPE string.
+zout = |{ zout }bar'moo'boo|.
+ASSERT zout = `bar'moo'boo`.
+
+*** add character field
+DATA int TYPE i.
+int = '5' + 3.
+ASSERT int = 8.
+
+*** escape constants
+CONSTANTS const TYPE string VALUE '\'.
+DATA bar TYPE string.
+bar = '\'.
+ASSERT const = bar.
+
+*** basic data reference
+DATA ref TYPE REF TO i.
+ASSERT ref IS INITIAL.
+
+*** data reference, append initial
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+DATA ref TYPE REF TO i.
+APPEND INITIAL LINE TO tab REFERENCE INTO ref.
+ref->* = 2.
+LOOP AT tab INTO row.
+  zout = |{ zout }{ row }|.
+ENDLOOP.
+ASSERT zout = `2`.
+
+*** data reference, READ TABLE REFERENCE INTO
+DATA zout TYPE string.
+TYPES: BEGIN OF ty_struc,
+         name TYPE string,
+       END OF ty_struc.
+DATA tab TYPE STANDARD TABLE OF ty_struc WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+DATA ref LIKE REF TO row.
+row-name = 'bar'.
+APPEND row TO tab.
+READ TABLE tab REFERENCE INTO ref WITH KEY name = 'bar'.
+zout = |{ zout }{ ref->name }|.
+ASSERT zout = `bar`.
+
+*** set and write numc
+DATA zout TYPE string.
+DATA foo TYPE n LENGTH 2.
+DO 2 TIMES.
+  foo = sy-index.
+  zout = |{ zout }\n{ foo }|.
+ENDDO.
+ASSERT zout = |\n01\n02|.
+
+*** numc, exeeed length with number
+DATA zout TYPE string.
+DATA foo TYPE n LENGTH 2.
+foo = 123.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `23`.
+
+*** numc, exceed length with string
+DATA zout TYPE string.
+DATA foo TYPE n LENGTH 2.
+foo = '123'.
+zout = |{ zout }{ foo }|.
+ASSERT zout = `23`.
+
+*** constants, case
+DATA zout TYPE string.
+constants PLANTS_PER_STUDENT type I value 2.
+    zout = |{ zout }{ plants_per_student }|.
+ASSERT zout = `2`.
+
+*** constants, minus one
+CONSTANTS lc_mine TYPE i VALUE -1.
+    ASSERT lc_mine = -1.
+
+*** string offset, ok
+DATA input TYPE string.
+input = |a|.
+DATA letter TYPE c LENGTH 1.
+letter = input+1.
+ASSERT letter IS INITIAL.

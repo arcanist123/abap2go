@@ -1,0 +1,10 @@
+* The ABAP snippets of test/code_structure/list_events.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 1fca6e53a039), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** simple start of selection
+DATA zout TYPE string.
+START-OF-SELECTION.
+  zout = |{ zout }hello world|.
+ASSERT zout = `hello world`.

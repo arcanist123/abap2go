@@ -48,8 +48,9 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
   exit implicitly (see [aot_for_abap.md](aot_for_abap.md), "Conversion exits: only explicit calls"). The list
   layout already ported stays: one blank between outputs, `/` starts a line, trailing blanks removed
 
-## Where things stand (2026-12-22)
+## Where things stand (2026-12-23)
 
+- **Milestone 3 has begun**: subroutines without parameters, `STATICS` and `WRITE` in procedures compile (step 2a).
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
 - **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
@@ -85,8 +86,8 @@ ABAP Unit, weak references, shared objects and execution safety.
 Steps, each with the runtime before the compiler:
 - [x] 1. the inventory and the plan (2026-12-23)
 - [ ] 2. `FORM` and parameter passing
-  - [ ] a. `FORM` without parameters, and the state of the session (the list, `STATICS`). Before the first procedure is
-    compiled, every generated procedure takes the program's own session type ([aot_for_abap.md](aot_for_abap.md),
+  - [x] a. `FORM` without parameters, and the state of the session (the list, `STATICS`) (2026-12-23). Every generated
+    procedure takes the program's own session type ([aot_for_abap.md](aot_for_abap.md),
     "Data-dependent differences", item 9), so that signatures change once. The statics of a procedure are behind one
     pointer, allocated on first access
   - [ ] b. parameters of `FORM` and of static methods. A structure passed by value or returned is copied only where the

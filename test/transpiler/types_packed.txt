@@ -84,6 +84,18 @@ tdecimal = ||.
 tdecimal = |  |.
 ASSERT tdecimal = 0.
 
+*** another, CONV
+FORM bar.
+    TYPES ty_lfimg TYPE p LENGTH 7 DECIMALS 3.
+    DATA(lv_sum) = CONV string( 0 ).
+    DATA(lv_quantity) = CONV string( '0.090' ).
+    lv_sum = lv_sum + lv_quantity.
+    DATA(lv_packed) = CONV ty_lfimg( lv_sum ).
+    ASSERT lv_packed = CONV ty_lfimg( '0.090' ).
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM bar.
+
 *** timestampl, high precision, no floating point rounding
 DATA zout TYPE string.
 DATA lv_timestampl TYPE p LENGTH 11 DECIMALS 7.
