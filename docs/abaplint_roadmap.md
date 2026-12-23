@@ -139,7 +139,8 @@ Since 2026-12-22 there is no patch on an abaplint release any more. `package.jso
 the fork: upstream `main` plus one commit per fix that upstream does not have yet. `scripts/abaplint-package.sh` compiles the
 pushed branch, attaches the package to a release of the fork, tagged `abap2go-<commit>`, and installs it from there; it runs
 no tests. While working on a fix, `scripts/abaplint-local.sh` compiles a local abaplint checkout into `node_modules` in
-seconds, and `scripts/abaplint-local.sh --restore` undoes that. A fix that upstream merges drops out when the branch is
+seconds, and `scripts/abaplint-local.sh --restore` undoes that. `npm test` does the same first if there is a checkout in
+`../abaplint-abap2go`, unless `ABAPLINT=pinned` is set; CI takes the package. A fix that upstream merges drops out when the branch is
 rebased onto upstream `main`. Where this file says that a fix is in the patch, read: on that branch.
 
 ### Two kinds of PRs
