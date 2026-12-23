@@ -12,8 +12,9 @@ type Exception struct {
 	// Attributes are the values of instance attributes, by upper-case name, of an exception the runtime raises, such
 	// as OFFSET, LENGTH and SIZE of CX_SY_RANGE_OUT_OF_BOUNDS; the instance CATCH ... INTO creates takes them.
 	Attributes map[string]any
-	// uncaught is set when the exception left a CLEANUP block: nothing catches it any more.
-	uncaught bool
+	// uncaught is where the exception was raised that nothing catches any more, as it left a CLEANUP block or a class
+	// constructor; "" for any other.
+	uncaught string
 }
 
 func (e *Exception) Error() string { return e.Class }

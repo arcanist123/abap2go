@@ -284,6 +284,11 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES statics TYPE ty_definition_ids.
       TYPES by_value TYPE ty_definition_ids.
       TYPES call_notes TYPE ty_call_notes.
+      "! whether the program has a class constructor at all; the place that runs those of the classes being used, 0 for
+      "! none; the row of the class_constructors that has started before the procedure, 0 for none
+      TYPES constructors TYPE abap_bool.
+      TYPES start TYPE i.
+      TYPES constructed TYPE i.
     TYPES END OF ty_context.
 
     "! A global class of the world and its superclass, upper case; super is "" for none.
@@ -3499,10 +3504,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! What the name of the static attribute of this definition, a row of definitions.tsv, ends with: .class and the row of
     "! its class. The class and the attribute are added to the IR when they are new, and so is their use by the
-    "! procedure being lowered.
+    "! procedure being lowered, whose place runs the class constructor. token_id: the token that names the attribute;
+    "! constant: it is a constant.
     CLASS-METHODS class_part
       IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                statement   TYPE i
                 definition  TYPE i
+                token_id    TYPE i
+                constant    TYPE abap_bool
       CHANGING  ir          TYPE zabap2g_ir=>ty_ir
                 context     TYPE ty_context
       RETURNING VALUE(part) TYPE string.
@@ -3802,13 +3811,42 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       EXPORTING node TYPE i
                 file TYPE i.
 
-    "! The class whose class constructor runs before the class at node, in file, is used: the class itself or a superclass;
-    "! "" for none. node is its definition or the root of its source.
+    "! The class whose class constructor using the class key runs last: the class itself or its next superclass that has one,
+    "! by its key, "" for none. super: the superclass of that class, "" for none.
     CLASS-METHODS constructed_class
-      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
-                node        TYPE i
-                file        TYPE i
-      RETURNING VALUE(name) TYPE string.
+      IMPORTING dump  TYPE zabap2g_dump=>ty_dump
+                key   TYPE string
+      EXPORTING owner TYPE string
+                super TYPE string.
+
+    "! The row of the class_constructors that using the class key runs, 0 for none. It is added with its method, and with
+    "! those of the superclasses, when it is new.
+    CLASS-METHODS class_constructor_of
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                key       TYPE string
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! Whether any class of the dump has a class constructor.
+    CLASS-METHODS has_constructors
+      IMPORTING dump          TYPE zabap2g_dump=>ty_dump
+      RETURNING VALUE(result) TYPE abap_bool.
+
+    "! A new place for class constructors, which the classes used from here on are added to. The statement that runs them
+    "! is appended to list, unless that is 0. Nothing in a program without a class constructor.
+    CLASS-METHODS open_place
+      IMPORTING list    TYPE i
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! Runs a class constructor, a row of the class_constructors, at the current place; token is where its class is used.
+    CLASS-METHODS start_class
+      IMPORTING constructor TYPE i
+                token       TYPE i
+      CHANGING  ir          TYPE zabap2g_ir=>ty_ir
+                context     TYPE ty_context.
 
     "! The structure of this kind of the class name, upper case, that is node itself or stands directly below it.
     CLASS-METHODS class_structure
@@ -4122,6 +4160,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     ir-kind = `report`.
     ir-name = entry-name.
+    context-constructors = has_constructors( dump ).
     subroutines( EXPORTING dump = dump root = root CHANGING context = context ).
     " each START-OF-SELECTION starts a block; the statements before the first one are a block of their own
     list = zabap2g_ir=>new_list( CHANGING ir = ir ).
@@ -4130,6 +4169,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `statement` AND row-kind = `StartOfSelection`.
+        open_place( EXPORTING list = list CHANGING ir = ir context = context ).
         nodes( EXPORTING dump = dump nodes = part list = list CHANGING ir = ir context = context ).
         CLEAR part.
         list = zabap2g_ir=>new_list( CHANGING ir = ir ).
@@ -4138,6 +4178,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         APPEND child TO part.
       ENDIF.
     ENDLOOP.
+    open_place( EXPORTING list = list CHANGING ir = ir context = context ).
     nodes( EXPORTING dump = dump nodes = part list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     attribute_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
@@ -4228,7 +4269,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     LOOP AT dump-attributes INTO attribute.
       IF attribute-object = object AND attribute-key = `METHOD`
-          AND ( attribute-value = `CONSTRUCTOR` OR attribute-value = `CLASS_CONSTRUCTOR` ).
+          AND attribute-value = `CONSTRUCTOR`.
         message = |root { entry-name }: { attribute-value } is not compiled yet|.
         add_finding( EXPORTING finding = message CHANGING context = context ).
       ENDIF.
@@ -4239,6 +4280,17 @@ CLASS zabap2g_lower IMPLEMENTATION.
     context-class = entry-name.
     list = zabap2g_ir=>new_list( CHANGING ir = ir ).
     APPEND list TO ir-blocks.
+    context-constructors = has_constructors( dump ).
+    open_place( EXPORTING list = list CHANGING ir = ir context = context ).
+    IF context-start <> 0.
+      " creating the instance runs the class constructor
+      index = class_constructor_of( EXPORTING dump = dump statement = main key = entry-name
+                                    CHANGING ir = ir context = context ).
+      IF index <> 0.
+        start_class( EXPORTING constructor = index token = 0 CHANGING ir = ir context = context ).
+        context-constructed = index.
+      ENDIF.
+    ENDIF.
     " without METHOD and ENDMETHOD
     children = zabap2g_cst=>children( dump = dump node = main ).
     count = lines( children ).
@@ -21526,6 +21578,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA flow_type TYPE zabap2g_dump=>ty_type.
     DATA flow_use TYPE ty_flow_use.
     DATA attribute TYPE abap_bool.
+    DATA constant TYPE abap_bool.
     DATA part TYPE string.
 
     id = 0.
@@ -21623,6 +21676,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
       read_only = abap_false.
+      constant = abap_true.
     ENDIF.
     lower = to_lower( row-text ).
     IF definition-token <> 0 AND reference = abap_false.
@@ -21630,7 +21684,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF attribute = abap_true AND is_static( definition ) = abap_true.
       " held by the session, whatever source declares it
-      part = class_part( EXPORTING dump = dump definition = row-definition CHANGING ir = ir context = context ).
+      part = class_part( EXPORTING dump = dump statement = statement definition = row-definition token_id = token
+                                   constant = constant
+                         CHANGING ir = ir context = context ).
       lower = to_lower( definition-name ).
       declared-file = context-file.
     ELSEIF attribute = abap_true.
@@ -22136,6 +22192,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD row_move.
+    DATA start TYPE zabap2g_ir=>ty_class_start.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA row TYPE zabap2g_ir=>ty_table.
 
@@ -22143,6 +22200,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     CASE statement-kind.
       WHEN `call` OR `raise`.
         table = -1.
+      WHEN `class_start`.
+        " a class constructor can change any table
+        LOOP AT ir-class_starts INTO start WHERE place = statement-index.
+          table = -1.
+        ENDLOOP.
       WHEN `read` OR `loop` OR `members`.
         " a work area written over, with the tables in it
         IF statement-target <> 0.
@@ -23385,6 +23447,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         calls = abap_true.
       ENDIF.
     ENDLOOP.
+    " a default value can run a class constructor, behind the actual parameters
+    IF context-constructors = abap_true.
+      calls = abap_true.
+    ENDIF.
     before = zabap2g_ir=>new_list( CHANGING ir = ir ).
     after = zabap2g_ir=>new_list( CHANGING ir = ir ).
 
@@ -23875,6 +23941,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
     DATA moved TYPE zabap2g_ir=>ty_statement.
+    DATA started TYPE zabap2g_ir=>ty_statement.
+    DATA saved_start TYPE i.
+    DATA place TYPE i.
+    DATA constructor TYPE i.
 
     READ TABLE ir-arguments INTO formal INDEX parameter.
     READ TABLE ir-sources INTO formal_source INDEX formal-source.
@@ -23898,6 +23968,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     context-class = method-class.
     CLEAR context-methods.
+    " a static attribute runs the class constructor here, not at the start of the block
+    saved_start = context-start.
+    open_place( EXPORTING list = 0 CHANGING ir = ir context = context ).
+    place = context-start.
     definition = formal-default_node.
     READ TABLE dump-nodes INTO row INDEX definition.
     WHILE row-level <> `statement`.
@@ -23920,6 +23994,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
     context-file = saved_file.
     context-class = saved_class.
     context-methods = saved_methods.
+    IF value > 0 AND place <> 0 AND method-constructed = abap_true.
+      " the class constructor of the method runs before a static attribute is read
+      READ TABLE ir-sources INTO given INDEX value.
+      IF find( val = given-name sub = `.class` ) > 0.
+        constructor = class_constructor_of( EXPORTING dump = dump statement = statement key = method-class
+                                            CHANGING ir = ir context = context ).
+        start_class( EXPORTING constructor = constructor token = 0 CHANGING ir = ir context = context ).
+      ENDIF.
+    ENDIF.
+    context-start = saved_start.
+    READ TABLE ir-class_starts WITH KEY place = place TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      started-kind = `class_start`.
+      started-index = place.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = started CHANGING ir = ir ).
+    ENDIF.
     IF value = -1.
       text = zabap2g_cst=>concat_tokens( dump = dump node = formal-default_node ).
       message = |{ parameter_name( formal_source ) }: { text }: only a literal or a constant is compiled as DEFAULT yet|.
@@ -24690,6 +24780,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     entry-class = class.
     entry-name = name.
     entry-instance = instance.
+    IF context-constructors = abap_true AND name <> `CLASS_CONSTRUCTOR`.
+      constructed_class( EXPORTING dump = dump key = class IMPORTING owner = text ).
+      IF text IS NOT INITIAL.
+        entry-constructed = abap_true.
+      ENDIF.
+    ENDIF.
     success = signature( EXPORTING dump = dump definition = definition
                          CHANGING ir = ir context = context method = entry ).
     context-file = saved_file.
@@ -24869,6 +24965,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA token TYPE zabap2g_dump=>ty_token.
     DATA node TYPE i.
     DATA name_node TYPE i.
+    DATA saved_file TYPE i.
 
     LOOP AT ir-class_attributes INTO attribute WHERE definition = definition.
       use-class = attribute-class.
@@ -24888,10 +24985,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDLOOP.
       IF use-class = 0.
         name_node = zabap2g_cst=>first_expression( dump = dump node = node kind = `ClassName` ).
+        CLEAR class.
         class-name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
         class-node = node.
         READ TABLE dump-tokens INTO token INDEX row-first.
         class-file = token-file.
+        saved_file = context-file.
+        context-file = class-file.
+        class-key = class_key( dump = dump context = context name = class-name ).
+        context-file = saved_file.
         APPEND class TO ir-class_data.
         use-class = lines( ir-class_data ).
       ENDIF.
@@ -24904,6 +25006,22 @@ CLASS zabap2g_lower IMPLEMENTATION.
     use-procedure = context-procedure.
     INSERT use INTO TABLE ir-class_uses.
     part = |.class{ use-class }|.
+    " using a constant does not run the class constructor
+    IF constant = abap_true OR context-start = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-class_data INTO class INDEX use-class.
+    IF class-constructor = 0.
+      class-constructor = class_constructor_of( EXPORTING dump = dump statement = statement key = class-key
+                                             CHANGING ir = ir context = context ).
+      IF class-constructor = 0.
+        class-constructor = -1.
+      ENDIF.
+      MODIFY ir-class_data FROM class INDEX use-class.
+    ENDIF.
+    IF class-constructor > 0.
+      start_class( EXPORTING constructor = class-constructor token = token_id CHANGING ir = ir context = context ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD attribute_bodies.
@@ -24917,13 +25035,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA saved_file TYPE i.
     DATA saved_procedure TYPE i.
     DATA saved_statics TYPE ty_definition_ids.
-    DATA constructed TYPE string.
-    DATA message TYPE string.
 
     IF ir-class_attributes IS INITIAL.
       RETURN.
     ENDIF.
     flow_close( EXPORTING ir = ir CHANGING context = context ).
+    " start values name constants only
+    context-start = 0.
     saved_file = context-file.
     saved_procedure = context-procedure.
     saved_statics = context-statics.
@@ -24948,14 +25066,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDWHILE.
       attribute-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
       MODIFY ir-class_attributes FROM attribute INDEX index.
-      IF found <> 0 AND found_row-kind = `ClassData`.
-        " a constant does not run the class constructor
-        constructed = constructed_class( dump = dump node = class-node file = class-file ).
-        IF constructed IS NOT INITIAL.
-          message = |{ constructed }: CLASS_CONSTRUCTOR is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = found message = message CHANGING context = context ).
-        ENDIF.
-      ENDIF.
       IF found = 0.
         not_compiled( EXPORTING dump = dump node = class-node
                                 message = |{ class-name }: a static attribute declared otherwise than with CLASS-DATA and CONSTANTS is not compiled yet|
@@ -25106,57 +25216,142 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA source TYPE zabap2g_dump=>ty_source.
     DATA current TYPE i.
-    DATA current_file TYPE i.
+    DATA file TYPE i.
     DATA scan TYPE i.
     DATA name_node TYPE i.
-    DATA super TYPE string.
+    DATA next TYPE string.
+    DATA found TYPE abap_bool.
     DATA text TYPE string.
     DATA steps TYPE i.
 
-    current = node.
-    current_file = file.
+    CLEAR owner.
+    CLEAR super.
+    next = key.
     " steps ends a cycle of superclasses, which the frontend refuses anyway
-    WHILE current <> 0 AND steps < 100.
+    WHILE next IS NOT INITIAL AND found = abap_false AND steps < 100.
       steps = steps + 1.
-      CLEAR name.
-      CLEAR super.
+      owner = next.
+      CLEAR next.
+      class_place( EXPORTING dump = dump key = owner kind = `ClassDefinition` IMPORTING node = current file = file ).
+      IF current = 0.
+        EXIT.
+      ENDIF.
       " the nodes below the class follow it
       scan = current.
       READ TABLE dump-nodes INTO class INDEX current.
       READ TABLE dump-nodes INTO row INDEX scan.
       WHILE sy-subrc = 0 AND row-first <= class-last AND row-first >= class-first.
         IF row-level = `statement` AND row-kind = `ClassDefinition`.
-          name_node = zabap2g_cst=>first_expression( dump = dump node = scan kind = `ClassName` ).
-          name = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
           name_node = zabap2g_cst=>first_expression( dump = dump node = scan kind = `SuperClassName` ).
           IF name_node <> 0.
-            super = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+            text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
+            " a local class of the same object hides a global one
+            READ TABLE dump-sources INTO source INDEX file.
+            next = |{ source-object }={ text }|.
+            class_place( EXPORTING dump = dump key = next kind = `ClassDefinition` IMPORTING node = name_node ).
+            IF name_node = 0.
+              next = text.
+            ENDIF.
           ENDIF.
         ELSEIF row-level = `statement` AND row-kind = `MethodDef`.
           name_node = zabap2g_cst=>direct_child( dump = dump node = scan level = `expression` kind = `MethodName` ).
           IF name_node <> 0.
             text = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ).
             IF text = `CLASS_CONSTRUCTOR`.
-              RETURN.
+              found = abap_true.
             ENDIF.
           ENDIF.
         ENDIF.
         scan = scan + 1.
         READ TABLE dump-nodes INTO row INDEX scan.
       ENDWHILE.
-      CLEAR name.
-      IF super IS INITIAL.
+    ENDWHILE.
+    IF found = abap_true.
+      super = next.
+    ELSE.
+      CLEAR owner.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD class_constructor_of.
+    DATA constructor TYPE zabap2g_ir=>ty_class_constructor.
+    DATA other TYPE zabap2g_ir=>ty_class_constructor.
+    DATA super TYPE string.
+
+    id = 0.
+    constructed_class( EXPORTING dump = dump key = key IMPORTING owner = constructor-class super = super ).
+    IF constructor-class IS INITIAL.
+      RETURN.
+    ENDIF.
+    LOOP AT ir-class_constructors INTO other.
+      IF other-class = constructor-class.
+        id = sy-tabix.
+      ENDIF.
+    ENDLOOP.
+    IF id <> 0.
+      RETURN.
+    ENDIF.
+    IF super IS NOT INITIAL.
+      constructor-super = class_constructor_of( EXPORTING dump = dump statement = statement key = super
+                                             CHANGING ir = ir context = context ).
+    ENDIF.
+    constructor-method = method_of( EXPORTING dump = dump statement = statement class = constructor-class
+                                              name = `CLASS_CONSTRUCTOR` instance = 0
+                                    CHANGING ir = ir context = context ).
+    APPEND constructor TO ir-class_constructors.
+    id = lines( ir-class_constructors ).
+  ENDMETHOD.
+
+  METHOD has_constructors.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA name_node TYPE i.
+
+    result = abap_false.
+    LOOP AT dump-nodes INTO row WHERE kind = `MethodDef`.
+      IF row-level = `statement`.
+        name_node = zabap2g_cst=>direct_child( dump = dump node = sy-tabix level = `expression` kind = `MethodName` ).
+        IF name_node <> 0
+            AND to_upper( zabap2g_cst=>concat_tokens( dump = dump node = name_node ) ) = `CLASS_CONSTRUCTOR`.
+          result = abap_true.
+          RETURN.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD open_place.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+
+    IF context-constructors = abap_false.
+      RETURN.
+    ENDIF.
+    ir-places = ir-places + 1.
+    context-start = ir-places.
+    IF list <> 0.
+      statement-kind = `class_start`.
+      statement-index = context-start.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD start_class.
+    DATA start TYPE zabap2g_ir=>ty_class_start.
+    DATA own TYPE zabap2g_ir=>ty_class_constructor.
+    DATA running TYPE i.
+
+    " the class constructor of the procedure's own class and those of its superclasses have started
+    running = context-constructed.
+    WHILE running <> 0.
+      IF running = constructor.
         RETURN.
       ENDIF.
-      " a local class of the same object hides a global one
-      READ TABLE dump-sources INTO source INDEX current_file.
-      text = |{ source-object }={ super }|.
-      class_place( EXPORTING dump = dump key = text kind = `ClassDefinition` IMPORTING node = current file = current_file ).
-      IF current = 0.
-        class_place( EXPORTING dump = dump key = super kind = `ClassDefinition` IMPORTING node = current file = current_file ).
-      ENDIF.
+      READ TABLE ir-class_constructors INTO own INDEX running.
+      running = own-super.
     ENDWHILE.
-    CLEAR name.
+    start-place = context-start.
+    start-token = token.
+    start-constructor = constructor.
+    INSERT start INTO TABLE ir-class_starts.
   ENDMETHOD.
 
   METHOD class_methods.
@@ -25631,7 +25826,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     row = parameter.
     IF row-by_value = abap_true.
       READ TABLE ir-sources INTO variable INDEX source.
-      IF ( row-kind = `importing` OR row-kind = `using` ) AND variable-type <> `structure` AND variable-type <> `table`.
+      IF ( row-kind = `importing` OR row-kind = `using` ) AND variable-type <> `structure` AND variable-type <> `table`
+          AND method-constructed = abap_false.
         row-direct = abap_true.
       ELSE.
         variable-name = |%in_{ variable-name }|.
@@ -25725,10 +25921,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA method_nodes TYPE ty_method_nodes.
     DATA method_node TYPE ty_method_node.
     DATA form TYPE ty_form.
-    DATA definition TYPE i.
-    DATA definition_file TYPE i.
-    DATA constructed TYPE string.
-    DATA message TYPE string.
+    DATA constructor TYPE i.
     DATA walked TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
 
     " the bodies call more methods, which are appended to the methods and lowered in turn
@@ -25770,6 +25963,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       inner-shared = context-shared.
       inner-by_value = context-by_value.
       inner-call_notes = context-call_notes.
+      inner-constructors = context-constructors.
       inner-structures = context-structures.
       inner-tables = context-tables.
       inner-findings = context-findings.
@@ -25784,16 +25978,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
       inner-loop_pointers = context-loop_pointers.
       IF entry-class IS NOT INITIAL.
         inner-methods = class_methods( dump = dump key = entry-class ).
-        class_place( EXPORTING dump = dump key = entry-class kind = `ClassDefinition`
-                     IMPORTING node = definition file = definition_file ).
-        constructed = constructed_class( dump = dump node = definition file = definition_file ).
-        IF constructed IS NOT INITIAL.
-          message = |{ constructed }: CLASS_CONSTRUCTOR is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = implementation message = message CHANGING context = inner ).
-        ENDIF.
       ENDIF.
       entry-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
       MODIFY ir-methods FROM entry INDEX index.
+      open_place( EXPORTING list = entry-body CHANGING ir = ir context = inner ).
+      IF inner-start <> 0 AND entry-class IS NOT INITIAL.
+        " the method starts with the class constructor of its class, where that has not run
+        constructor = class_constructor_of( EXPORTING dump = dump statement = implementation key = entry-class
+                                            CHANGING ir = ir context = inner ).
+        IF constructor <> 0 AND entry-name <> `CLASS_CONSTRUCTOR`.
+          start_class( EXPORTING constructor = constructor token = 0 CHANGING ir = ir context = inner ).
+        ENDIF.
+        inner-constructed = constructor.
+      ENDIF.
       value_parameters( EXPORTING method = index CHANGING ir = ir ).
       " without METHOD and ENDMETHOD, FORM and ENDFORM
       children = zabap2g_cst=>children( dump = dump node = implementation ).
@@ -26155,6 +26352,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     statement-class = class_type( EXPORTING dump = dump statement = node name = name
                                   CHANGING ir = ir context = context ).
     IF statement-class = 0.
+      RETURN.
+    ENDIF.
+    constructed_class( EXPORTING dump = dump key = name IMPORTING owner = owner ).
+    IF owner IS NOT INITIAL.
+      message = |{ text }: the class constructor of the exception class { owner } is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
     object = class_object( dump = dump name = name ).

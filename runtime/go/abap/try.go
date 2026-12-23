@@ -50,7 +50,7 @@ func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func(
 			return
 		}
 		e, ok := r.(*Exception)
-		if !ok || e.uncaught {
+		if !ok || e.uncaught != "" {
 			panic(r)
 		}
 		k, x = catching(catches, e.Class), e
@@ -68,24 +68,37 @@ func (s *Session) tryBlock(body func() string, catches [][]string, cleanup func(
 	return -1, nil, body()
 }
 
-// cleanup runs a CLEANUP block. The handlers of the TRYs around it do not apply inside it: an exception it does
-// not handle itself ends the program.
+// cleanup runs a CLEANUP block, if there is one.
 func (s *Session) cleanup(cleanup func()) {
-	if cleanup == nil {
-		return
+	if cleanup != nil {
+		s.closed(cleanup, " in a CLEANUP block")
 	}
+}
+
+// Construct runs a class constructor. As no user of a class knows whether it is the first one, no TRY around the use
+// catches an exception that leaves the constructor: it ends the program.
+func (s *Session) Construct(constructor func()) {
+	s.closed(constructor, " in a class constructor")
+}
+
+// closed runs a block that no exception leaves: the handlers of the TRYs around it do not apply inside it, and an
+// exception it does not handle itself ends the program. where says so in the message.
+func (s *Session) closed(block func(), where string) {
 	saved := s.handlers
 	s.handlers = nil
 	defer func() {
 		s.handlers = saved
 		if r := recover(); r != nil {
 			if e, ok := r.(*Exception); ok {
-				panic(&Exception{Class: e.Class, Object: e.Object, uncaught: true})
+				if e.uncaught == "" {
+					e = &Exception{Class: e.Class, Object: e.Object, uncaught: where}
+				}
+				panic(e)
 			}
 			panic(r)
 		}
 	}()
-	cleanup()
+	block()
 }
 
 // handled tells whether a running TRY catches class.
