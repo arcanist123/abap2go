@@ -13,9 +13,9 @@ const Usage = "usage: <program> [--user-setup <file> [--user <name>]]"
 // Run runs a compiled root in session, which it sets up for the user the command line names (the default settings
 // without arguments). The session is the one embedded in the session type of the program (docs/aot_for_abap.md,
 // "Data-dependent differences", item 9). An exception nobody catches, or a runtime error, ends the program as a
-// runtime error does in ABAP:
-// what was already written stays written, a message goes to standard error and the exit code is 1. A command line
-// or user setup that cannot be used ends it with exit code 2 before the root runs.
+// runtime error does in ABAP: what was already written stays written, also the output of a list line not yet
+// finished, a message goes to standard error and the exit code is 1. A command line or user setup that cannot be
+// used ends it with exit code 2 before the root runs.
 func Run(session *Session, root func()) {
 	user, err := sessionFromArgs(os.Args[1:])
 	if err != nil {
@@ -38,6 +38,9 @@ func run(root func(), session *Session) (err error) {
 			var rte *RuntimeError
 			if e, ok := r.(error); ok && (errors.As(e, &exc) || errors.As(e, &rte)) {
 				err = e
+				if session.List != nil {
+					session.List.End()
+				}
 				return
 			}
 			panic(r)
