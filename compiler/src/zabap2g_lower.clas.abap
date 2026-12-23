@@ -596,6 +596,34 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context       TYPE ty_context
       RETURNING VALUE(called) TYPE abap_bool.
 
+    "! The MethodCall of a Source or MethodCallChain that is a call of concat_lines_of( ), 0 for any other.
+    CLASS-METHODS concat_call
+      IMPORTING dump        TYPE zabap2g_dump=>ty_dump
+                node        TYPE i
+                context     TYPE ty_context
+      RETURNING VALUE(call) TYPE i.
+
+    "! The rows that the call of concat_lines_of( ) at call joins: a statement concat_lines in list into target where that is a
+    "! variable of type string, else, also for 0, into a new variable of type string, which is given back; 0 with a finding.
+    CLASS-METHODS joined_lines
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                call      TYPE i
+                target    TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The call of concat_lines_of( ) at call as an operand: a call without a method (inline_value); 0 with a finding.
+    CLASS-METHODS concat_operand
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                call      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! An operand of type string of a Source node; 0 with a finding at the statement for any other.
     CLASS-METHODS string_operand
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
@@ -1965,6 +1993,37 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING dump       TYPE zabap2g_dump=>ty_dump
                 node       TYPE i
       RETURNING VALUE(bit) TYPE abap_bool.
+
+    "! A comparison with a bit expression on either side, op one of = <> < > <= >= O Z M: a condition of kind compare_bits.
+    "! As a condition of WHERE, whose operands are computed once, before the first row, a comparison of the row with the
+    "! value of the bit expression in its own length. 0 with a finding at the statement when it is not compiled.
+    CLASS-METHODS bit_comparison
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                op        TYPE string
+                left      TYPE i
+                right     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! An operand of a comparison with a bit expression: the bit expression, or a single operand of type x or xstring.
+    CLASS-METHODS bit_comparand
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! What bit_comparand gives as an expression, the tree of a bit expression or an operand.
+    CLASS-METHODS bit_side
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
 
     "! The bit expression at node as a source of kind bit_expression and
     "! type xstring, its expression a tree of the operators BIT-NOT, BIT-AND, BIT-XOR and BIT-OR by their priorities;
@@ -3762,6 +3821,22 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context      TYPE ty_context
       RETURNING VALUE(value) TYPE i.
 
+    "! Whether the source id is a subfield of a string or an xstring, whose value counts as it is before a call behind it.
+    CLASS-METHODS is_text_subfield
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                id            TYPE i
+      RETURNING VALUE(result) TYPE abap_bool.
+
+    "! The subfield id once more, for a second access: the offset and the length that id reads are kept for it. id becomes
+    "! the subfield that reads them; 0 with a finding.
+    CLASS-METHODS again_subfield
+      IMPORTING dump         TYPE zabap2g_dump=>ty_dump
+                statement    TYPE i
+      CHANGING  ir           TYPE zabap2g_ir=>ty_ir
+                context      TYPE ty_context
+                id           TYPE i
+      RETURNING VALUE(again) TYPE i.
+
     "! The operand id where a method is called behind it (docs/aot_for_abap.md, "Calls as operands"): a copy of what is
     "! buffered, a table expression, a constructor expression or a function with a character-like argument; any other as it is.
     CLASS-METHODS buffered_operand
@@ -5277,6 +5352,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA between TYPE abap_bool.
     DATA value TYPE i.
     DATA bound_value TYPE i.
+    DATA again TYPE i.
+    DATA bits TYPE abap_bool.
     DATA copy TYPE zabap2g_ir=>ty_source.
     DATA called TYPE abap_bool.
     DATA saved TYPE abap_bool.
@@ -5373,8 +5450,31 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE sources INTO middle INDEX 1.
       READ TABLE sources INTO low INDEX 2.
       READ TABLE sources INTO high INDEX 3.
-      IF is_calculation( dump = dump node = middle ) = abap_true OR is_calculation( dump = dump node = low ) = abap_true
-          OR is_calculation( dump = dump node = high ) = abap_true.
+      bits = abap_false.
+      LOOP AT sources INTO child.
+        IF is_bit_expression( dump = dump node = child ) = abap_true.
+          bits = abap_true.
+        ENDIF.
+      ENDLOOP.
+      IF bits = abap_true AND context-where_row = 0.
+        saved = context-buffered.
+        IF calls_method( dump = dump node = node context = context ) = abap_true.
+          context-buffered = abap_true.
+        ENDIF.
+        condition-kind = `between_bits`.
+        condition-left = bit_side( EXPORTING dump = dump statement = statement node = middle
+                                   CHANGING ir = ir context = context ).
+        condition-right = bit_side( EXPORTING dump = dump statement = statement node = low
+                                    CHANGING ir = ir context = context ).
+        condition-high = bit_side( EXPORTING dump = dump statement = statement node = high
+                                   CHANGING ir = ir context = context ).
+        context-buffered = saved.
+        IF condition-left = 0 OR condition-right = 0 OR condition-high = 0.
+          RETURN.
+        ENDIF.
+        id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+      ELSEIF bits = abap_false AND ( is_calculation( dump = dump node = middle ) = abap_true OR is_calculation( dump = dump node = low ) = abap_true
+          OR is_calculation( dump = dump node = high ) = abap_true ).
         " the three share one calculation type
         saved = context-buffered.
         IF calls_method( dump = dump node = node context = context ) = abap_true.
@@ -5395,6 +5495,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSE.
         " operand >= low AND operand <= high: high is not evaluated when operand is less than low
         called = calls_method( dump = dump node = node context = context ).
+        IF bits = abap_true.
+          called = abap_false.
+        ENDIF.
         IF called = abap_true.
           value = whole_comparand( EXPORTING dump = dump statement = statement node = middle
                                    CHANGING ir = ir context = context ).
@@ -5402,7 +5505,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             RETURN.
           ENDIF.
           READ TABLE ir-sources INTO copy INDEX value.
-          IF copy-kind = `call`.
+          IF copy-kind = `call` OR is_text_subfield( ir = ir id = value ) = abap_true.
             bound_value = zabap2g_ir=>new_list( CHANGING ir = ir ).
             value = inline_copy( EXPORTING dump = dump statement = statement id = value list = bound_value
                                  CHANGING ir = ir context = context ).
@@ -5417,7 +5520,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
             RETURN.
           ENDIF.
           READ TABLE ir-sources INTO copy INDEX value.
-          IF copy-kind = `call`.
+          again = copy-base.
+          IF copy-kind = `substring`.
+            " its offset and length are read once, before the calls, its content by each comparison
+            again = again_subfield( EXPORTING dump = dump statement = statement
+                                    CHANGING ir = ir context = context id = value ).
+            IF again = 0.
+              RETURN.
+            ENDIF.
+          ENDIF.
+          IF copy-kind = `call` OR copy-kind = `substring`.
             " an operand that is computed, a call above all, is computed once: into a variable, which the second
             " comparison reads; a data object is read by each of them
             bound_value = whole_comparand( EXPORTING dump = dump statement = statement node = low
@@ -5432,7 +5544,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             IF bound_value = 0.
               RETURN.
             ENDIF.
-            right = in_comparison( EXPORTING dump = dump statement = statement op = `<=` a = copy-base b = bound_value
+            right = in_comparison( EXPORTING dump = dump statement = statement op = `<=` a = again b = bound_value
                                    CHANGING ir = ir context = context ).
           ELSE.
             called = abap_false.
@@ -5569,6 +5681,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA called TYPE abap_bool.
 
     id = 0.
+    IF is_bit_expression( dump = dump node = left ) = abap_true
+        OR is_bit_expression( dump = dump node = right ) = abap_true.
+      id = bit_comparison( EXPORTING dump = dump statement = statement op = op left = left right = right
+                           CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
     IF is_calculation( dump = dump node = left ) = abap_true OR is_calculation( dump = dump node = right ) = abap_true.
       " both sides are one calculation: what a call on either side changes counts for both
       saved = context-buffered.
@@ -5919,14 +6037,28 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA condition TYPE zabap2g_ir=>ty_condition.
     DATA a TYPE i.
     DATA b TYPE i.
+    DATA bits TYPE abap_bool.
 
     id = 0.
+    IF is_bit_expression( dump = dump node = left ) = abap_true
+        OR is_bit_expression( dump = dump node = right ) = abap_true.
+      bits = abap_true.
+    ENDIF.
+    IF bits = abap_true AND ( op = `O` OR op = `Z` OR op = `M` ).
+      id = bit_comparison( EXPORTING dump = dump statement = statement op = op left = left right = right
+                           CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
     IF op = `CO` OR op = `CN` OR op = `CA` OR op = `NA` OR op = `CS` OR op = `NS` OR op = `CP` OR op = `NP`.
       " a flat character-like structure on either side is a c field of its length
       a = whole_comparand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
       b = whole_comparand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
       a = character_view( EXPORTING id = a CHANGING ir = ir ).
       b = character_view( EXPORTING id = b CHANGING ir = ir ).
+    ELSEIF bits = abap_true.
+      " BYTE-CO and the like take the value of a bit expression in its own length
+      a = bit_comparand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
+      b = bit_comparand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
     ELSE.
       a = comparand( EXPORTING dump = dump statement = statement node = left CHANGING ir = ir context = context ).
       b = comparand( EXPORTING dump = dump statement = statement node = right CHANGING ir = ir context = context ).
@@ -6101,6 +6233,96 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD bit_comparand.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    IF is_bit_expression( dump = dump node = node ) = abap_true.
+      id = bit_expression( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    id = comparand( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO value INDEX id.
+    IF value-type <> `x` AND value-type <> `xstring`.
+      id = 0.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+      message = |{ text }: a bit expression is compared only with an operand of type x or xstring|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD bit_side.
+    DATA source_id TYPE i.
+    DATA value TYPE zabap2g_ir=>ty_source.
+
+    id = 0.
+    source_id = bit_comparand( EXPORTING dump = dump statement = statement node = node
+                               CHANGING ir = ir context = context ).
+    IF source_id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO value INDEX source_id.
+    IF value-kind = `bit_expression`.
+      id = value-expression.
+      RETURN.
+    ENDIF.
+    IF value-kind <> `string_function` OR value-name <> `bit_set`.
+      source_id = buffered_operand( EXPORTING dump = dump statement = statement id = source_id
+                                    CHANGING ir = ir context = context ).
+    ENDIF.
+    IF source_id <> 0.
+      id = operand_expression( EXPORTING source = source_id CHANGING ir = ir ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD bit_comparison.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA saved TYPE abap_bool.
+
+    id = 0.
+    condition-op = op.
+    IF context-where_row <> 0.
+      condition-left = bit_comparand( EXPORTING dump = dump statement = statement node = left
+                                      CHANGING ir = ir context = context ).
+      condition-right = bit_comparand( EXPORTING dump = dump statement = statement node = right
+                                       CHANGING ir = ir context = context ).
+      IF condition-left = 0 OR condition-right = 0.
+        RETURN.
+      ENDIF.
+      READ TABLE ir-sources INTO value INDEX condition-left.
+      IF op = `O` OR op = `Z` OR op = `M`.
+        condition-kind = `operate`.
+      ELSEIF value-type = `x`.
+        condition-kind = `compare_padded`.
+      ELSE.
+        condition-kind = `compare`.
+      ENDIF.
+      id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    " one calculation: what a call on either side changes counts for both
+    saved = context-buffered.
+    IF calls_method( dump = dump node = left context = context ) = abap_true
+        OR calls_method( dump = dump node = right context = context ) = abap_true.
+      context-buffered = abap_true.
+    ENDIF.
+    condition-kind = `compare_bits`.
+    condition-left = bit_side( EXPORTING dump = dump statement = statement node = left
+                               CHANGING ir = ir context = context ).
+    condition-right = bit_side( EXPORTING dump = dump statement = statement node = right
+                                CHANGING ir = ir context = context ).
+    context-buffered = saved.
+    IF condition-left = 0 OR condition-right = 0.
+      RETURN.
+    ENDIF.
+    id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD bit_expression.
@@ -13780,27 +14002,60 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD concat_lines.
-    DATA chain TYPE i.
-    DATA calls TYPE zabap2g_ir=>ty_ids.
     DATA call TYPE i.
-    DATA name_node TYPE i.
-    DATA param TYPE i.
-    DATA argument TYPE i.
-    DATA name TYPE string.
-    DATA text TYPE string.
-    DATA message TYPE string.
-    DATA table TYPE i.
-    DATA row_id TYPE i.
-    DATA separator TYPE i.
-    DATA operand TYPE zabap2g_ir=>ty_source.
-    DATA joined TYPE zabap2g_ir=>ty_source.
-    DATA declaration TYPE zabap2g_ir=>ty_statement.
-    DATA concat TYPE zabap2g_ir=>ty_statement.
+    DATA joined TYPE i.
     DATA move TYPE zabap2g_ir=>ty_statement.
-    DATA link TYPE i.
 
     called = abap_false.
-    chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
+    call = concat_call( dump = dump node = node context = context ).
+    IF call = 0.
+      RETURN.
+    ENDIF.
+    called = abap_true.
+    IF target = 0.
+      RETURN.
+    ENDIF.
+    joined = joined_lines( EXPORTING dump = dump statement = statement call = call target = target list = list
+                           CHANGING ir = ir context = context ).
+    IF joined = 0 OR joined = target.
+      RETURN.
+    ENDIF.
+    move-kind = `move`.
+    move-variable = target.
+    move-value = joined.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = move CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD concat_operand.
+    DATA list TYPE i.
+
+    list = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    id = joined_lines( EXPORTING dump = dump statement = statement call = call target = 0 list = list
+                       CHANGING ir = ir context = context ).
+    IF id <> 0.
+      id = inline_value( EXPORTING id = id list = list CHANGING ir = ir ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD concat_call.
+    DATA chain TYPE i.
+    DATA calls TYPE zabap2g_ir=>ty_ids.
+    DATA part TYPE i.
+    DATA name_node TYPE i.
+    DATA name TYPE string.
+    DATA row TYPE zabap2g_dump=>ty_node.
+
+    call = 0.
+    READ TABLE dump-nodes INTO row INDEX node.
+    chain = node.
+    IF row-kind <> `MethodCallChain`.
+      " alone, not the first operand of a chain with &&
+      calls = zabap2g_cst=>children( dump = dump node = node ).
+      IF lines( calls ) <> 1.
+        RETURN.
+      ENDIF.
+      chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `MethodCallChain` ).
+    ENDIF.
     IF chain = 0.
       RETURN.
     ENDIF.
@@ -13808,8 +14063,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF lines( calls ) <> 1.
       RETURN.
     ENDIF.
-    READ TABLE calls INTO call INDEX 1.
-    name_node = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `MethodName` ).
+    READ TABLE calls INTO part INDEX 1.
+    name_node = zabap2g_cst=>direct_child( dump = dump node = part level = `expression` kind = `MethodName` ).
     IF name_node = 0.
       RETURN.
     ENDIF.
@@ -13822,8 +14077,27 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF sy-subrc = 0.
       RETURN.
     ENDIF.
-    called = abap_true.
-    text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+    call = part.
+  ENDMETHOD.
+
+  METHOD joined_lines.
+    DATA chain TYPE i.
+    DATA param TYPE i.
+    DATA argument TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA table TYPE i.
+    DATA row_id TYPE i.
+    DATA separator TYPE i.
+    DATA operand TYPE zabap2g_ir=>ty_source.
+    DATA joined TYPE zabap2g_ir=>ty_source.
+    DATA declaration TYPE zabap2g_ir=>ty_statement.
+    DATA concat TYPE zabap2g_ir=>ty_statement.
+    DATA place TYPE i.
+    DATA link TYPE i.
+
+    id = 0.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = call ).
     param = zabap2g_cst=>first_expression( dump = dump node = call kind = `MethodCallParam` ).
     " the table by name or as the one argument
     argument = function_argument( dump = dump param = param name = `table` ).
@@ -13859,7 +14133,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         RETURN.
       ENDIF.
     ENDIF.
-    IF table = 0 OR target = 0.
+    IF table = 0.
       RETURN.
     ENDIF.
     row_id = text_row( EXPORTING dump = dump statement = statement table = table byte = abap_false split = abap_false
@@ -13869,7 +14143,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     " the rows joined into the target where it is a string, else into a string of its own, which is then moved into
     " the target: the table and sep are read before either is assigned
-    READ TABLE ir-sources INTO operand INDEX target.
+    CLEAR operand.
+    IF target <> 0.
+      READ TABLE ir-sources INTO operand INDEX target.
+    ENDIF.
     IF operand-type = `string`
         AND ( operand-kind = `variable` OR operand-kind = `component` OR operand-kind = `attribute` ).
       concat-variable = target.
@@ -13880,7 +14157,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       concat-variable = zabap2g_ir=>add_source( EXPORTING source = joined CHANGING ir = ir ).
       declaration-kind = `data`.
       declaration-variable = concat-variable.
-      zabap2g_ir=>append_statement( EXPORTING list = list statement = declaration CHANGING ir = ir ).
+      place = list.
+      IF target = 0.
+        " an operand: with the variables of the statement
+        place = context-declare.
+      ENDIF.
+      zabap2g_ir=>append_statement( EXPORTING list = place statement = declaration CHANGING ir = ir ).
     ENDIF.
     concat-kind = `concat_lines`.
     zabap2g_ir=>append_argument( EXPORTING source = table CHANGING ir = ir first = link ).
@@ -13890,12 +14172,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     concat-arguments = link.
     zabap2g_ir=>append_statement( EXPORTING list = list statement = concat CHANGING ir = ir ).
-    IF concat-variable <> target.
-      move-kind = `move`.
-      move-variable = target.
-      move-value = concat-variable.
-      zabap2g_ir=>append_statement( EXPORTING list = list statement = move CHANGING ir = ir ).
-    ENDIF.
+    id = concat-variable.
   ENDMETHOD.
 
   METHOD string_operand.
@@ -14460,6 +14737,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       id = 0.
     ENDIF.
     IF row-level = `expression` AND row-kind = `MethodCallChain`.
+      chain = concat_call( dump = dump node = node context = context ).
+      IF chain <> 0.
+        id = concat_operand( EXPORTING dump = dump statement = statement call = chain
+                             CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
       name = call_name( dump = dump node = node ).
       CASE name.
         WHEN `to_upper` OR `to_lower` OR `to_mixed` OR `from_mixed` OR `find` OR `replace` OR `cmax` OR `cmin`
@@ -19816,9 +20099,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF is_bit_expression( dump = dump node = node ) = abap_true.
-      " elsewhere, a comparison above all, the lengths follow other rules
+      " a comparison takes it before (bit_comparison); elsewhere the lengths follow other rules
       text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
-      message = |{ what } { text }: a bit expression is compiled only as the source of = yet|.
+      message = |{ what } { text }: a bit expression is compiled only as the source of = and in a comparison yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -19886,6 +20169,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
         id = bit_function( EXPORTING dump = dump statement = statement node = inner CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
+    ENDIF.
+    chain = concat_call( dump = dump node = inner context = context ).
+    IF chain <> 0.
+      id = concat_operand( EXPORTING dump = dump statement = statement call = chain
+                           CHANGING ir = ir context = context ).
+      RETURN.
     ENDIF.
     name = call_name( dump = dump node = inner ).
     IF is_string_function( name ) = abap_true.
@@ -24589,6 +24878,60 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     value = inline_value( EXPORTING id = variable list = list CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD is_text_subfield.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA base TYPE zabap2g_ir=>ty_source.
+
+    result = abap_false.
+    READ TABLE ir-sources INTO source INDEX id.
+    IF source-kind <> `substring`.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO base INDEX source-base.
+    IF base-type = `string` OR base-type = `xstring`.
+      result = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD again_subfield.
+    DATA first TYPE zabap2g_ir=>ty_source.
+    DATA second TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA list TYPE i.
+
+    again = 0.
+    READ TABLE ir-sources INTO first INDEX id.
+    second = first.
+    IF first-offset <> 0.
+      READ TABLE ir-sources INTO value INDEX first-offset.
+      IF value-kind <> `literal`.
+        list = zabap2g_ir=>new_list( CHANGING ir = ir ).
+        first-offset = inline_copy( EXPORTING dump = dump statement = statement id = first-offset list = list
+                                    CHANGING ir = ir context = context ).
+        IF first-offset = 0.
+          RETURN.
+        ENDIF.
+        READ TABLE ir-sources INTO value INDEX first-offset.
+        second-offset = value-base.
+      ENDIF.
+    ENDIF.
+    IF first-sub_length <> 0.
+      READ TABLE ir-sources INTO value INDEX first-sub_length.
+      IF value-kind <> `literal`.
+        list = zabap2g_ir=>new_list( CHANGING ir = ir ).
+        first-sub_length = inline_copy( EXPORTING dump = dump statement = statement id = first-sub_length list = list
+                                        CHANGING ir = ir context = context ).
+        IF first-sub_length = 0.
+          RETURN.
+        ENDIF.
+        READ TABLE ir-sources INTO value INDEX first-sub_length.
+        second-sub_length = value-base.
+      ENDIF.
+    ENDIF.
+    id = zabap2g_ir=>add_source( EXPORTING source = first CHANGING ir = ir ).
+    again = zabap2g_ir=>add_source( EXPORTING source = second CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD buffered_operand.

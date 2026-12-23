@@ -369,6 +369,11 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   structures, flat structures of other types, and a flat structure and an elementary data object.
     "! - compare_calc: left op right, both rows of the expressions, in one calculation type.
     "! - between_calc: left >= right AND left <= high, all three rows of the expressions, in one calculation type.
+    "! - compare_bits: left op right with a bit expression on either side, both rows of the expressions, a bit expression
+    "!   or an operand; op also O, Z or M. All operands count in the length of the longest of them.
+    "! - between_bits: left >= right AND left <= high, all three as in compare_bits: left once, in its own length, each
+    "!   comparison in the length of the longest of its operands.
+    "! - compare_padded: left op right, both rows of the sources, byte strings, the shorter padded with zero bytes.
     "! - supplied: left IS SUPPLIED, left the parameter, a row of the arguments.
     "! - assigned: left IS ASSIGNED, left a field symbol; bound: left IS BOUND, left a data reference.
     "! - compare_ref: left op right of two data references, op = or <>.

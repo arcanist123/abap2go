@@ -155,8 +155,7 @@ Reached when:
   [arcanist123/abaplint#257](https://github.com/arcanist123/abaplint/issues/257))
 - [ ] `CATCH … INTO DATA( )`: the reference has to be declared before; it comes with exception objects (milestone 3,
   step 6)
-- [ ] operands refused with or without a method call: a bit expression as a side of a comparison,
-  `concat_lines_of( )` as an operand of `&&`, of a template or of a comparison
+- [ ] a bit expression as the operand of `CASE`, in a string template and in `CONV` or `EXACT` is refused
 - [ ] `out->write( )` of structures and tables (open-steamgate's format: a structure as one
   `field: value, field: value` line, a table as a header row and tab-separated rows)
 - [ ] the scope pass ([aot_for_abap.md](aot_for_abap.md), "Four kinds of refusal"): the restrictions of AOT
