@@ -99,7 +99,9 @@ format is in [docs/user_setup.md](docs/user_setup.md).
 
 abap2go uses abaplint plus the fixes it needs that are not released yet. They are commits on the branch `abap2go` of the
 [abaplint fork](https://github.com/arcanist123/abaplint/tree/abap2go), on their way to abaplint as PRs. `npm install` takes a
-build of that branch from the fork's releases (`scripts/abaplint-package.sh` makes a new one).
+build of that branch from the fork's releases (`scripts/abaplint-package.sh` makes a new one). With a checkout of the branch in
+`../abaplint-abap2go`, its packages installed, `npm test` compiles that first and tests with it; `ABAPLINT=pinned` keeps the
+package. CI always tests with the package.
 
 ## License
 

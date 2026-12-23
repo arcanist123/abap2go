@@ -11,6 +11,7 @@
     "build": "tsc && npm run build:seed",
     "build:seed": "go -C compiler/seed build -trimpath -o ../../build/seed/ .",
     "seed": "npm run build && node scripts/seed.mjs",
+    "pretest": "node scripts/abaplint-local.mjs --test",
     "test": "npm run build && node --test \"build/test/*.test.js\" && npm run test:go",
     "test:go": "cd runtime/go && go vet ./...",
     "hello": "npm run build && node build/src/cli.js --input examples/hello --root ZHELLO --out out/hello",
