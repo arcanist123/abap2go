@@ -91,7 +91,9 @@ Steps, each with the runtime before the compiler:
   (aot_for_abap.md, the same item)
 - [ ] 4. instances and object references
 - [ ] 5. inheritance and interfaces
-- [ ] 6. exceptions
+- [ ] 6. exceptions ([aot_for_abap.md](aot_for_abap.md), "Exceptions: a panic for class-based ones"). In the runtime:
+  handlers that run before the stack is unwound, for `CATCH BEFORE UNWIND` and `RESUME`; the classes a `TRY` catches
+  as a list created once, not at each `TRY`. In the compiler: the classic exceptions of a method as a return value
 - [ ] 7. events
 - [ ] 8. close: an inventory of the refusals, and every criterion below checked
 

@@ -895,6 +895,30 @@ from the program.
        compiled separately; abap2go compiles the whole program at once and knows every class.
      - Sessions never share or reuse statics, not even to save the allocation for a stateless request.
 
+- **Exceptions: a panic for class-based ones, a return value for classic ones (2026-12-23, for milestone 3).** Measured
+  on a generated Go program with checked calculations, on AMD Ryzen 7 7735HS with Go 1.27.2, medians of five runs:
+
+  | | panic | returned error |
+  |---|---|---|
+  | 20 nested calls, nothing raised | 74 ns | 86 ns |
+  | a structure of 500 fields returned by value | 226 ns | 410 ns |
+  | the same written directly into the target | 96 ns | 98 ns |
+  | a `TRY`, nothing raised | 26 ns | 3 ns |
+  | raised and caught 1 call deep | 460 ns | 3 ns |
+  | raised and caught 20 calls deep | 1,840 ns | 91 ns |
+
+  Build time and program size were not measured.
+  - *Class-based exceptions* panic, as they do since the bootstrap subset. Nearly every conversion and calculation can
+    raise one, so returned errors would split each expression into checked steps, and a check the compiler forgot would
+    let the program go on with a wrong result. The normal path is no slower with a panic; a raise costs 0.5 to 2 µs.
+  - *Classic exceptions of methods* go to the direct caller only and are often normal control flow. A method that declares
+    `EXCEPTIONS` returns the number of the exception as an additional result, from which the caller sets `sy-subrc` or
+    ends the program. Other methods keep their signature.
+  - *`CATCH BEFORE UNWIND` and `RESUME`* need the handler to run while the raising procedure still exists, which a
+    `recover` is too late for. So the raise looks for the handler on the session's handler stack and calls it before
+    it panics, or goes on after `RESUME` without a panic.
+  - *Later, if measurements justify it:* a `RAISE EXCEPTION` caught in the same procedure becomes a jump.
+
 - **Unspecified but deterministic behaviour: case by case, speed first (2026-11-25).** Where the keyword
   documentation leaves a result unspecified, "behaves exactly as SAP" means any result the documentation allows,
   not what ABAP happens to produce. Unspecified behaviour is an optimisation point: the default is the fastest
