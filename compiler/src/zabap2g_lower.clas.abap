@@ -192,6 +192,19 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! Rows of definitions.tsv.
     TYPES ty_definition_ids TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
 
+    "! A check of a call that waits until every procedure is lowered (parameter_checks): kind literal, the parameter at
+    "! row parameter of the arguments gets a literal or a constant; result, the call at row call of the sources has a
+    "! parameter passed back by value, whose actual parameter is the source output. node and message: of the finding.
+    TYPES BEGIN OF ty_call_note.
+      TYPES kind TYPE string.
+      TYPES parameter TYPE i.
+      TYPES call TYPE i.
+      TYPES output TYPE i.
+      TYPES node TYPE i.
+      TYPES message TYPE string.
+    TYPES END OF ty_call_note.
+    TYPES ty_call_notes TYPE STANDARD TABLE OF ty_call_note WITH EMPTY KEY.
+
     "! What the lowering of one root keeps. file: the source file being lowered, its row in files.tsv. findings: what
     "! is not compiled, each once, in the order found. loops: the number of loops around the statement being lowered.
     "! methods: the methods of the class being lowered, lower case; a method hides a built-in function. structures:
@@ -211,7 +224,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! far, for pointer_slots; flow_last: the definition of the field symbol or data reference variable named last.
     "! forms: the subroutines of the report. shared: the definitions of the program's data objects that a subroutine
     "! the root reaches names; statics: those declared with STATICS in the procedure being lowered. Both live in
-    "! the session, not in the procedure (variable_of).
+    "! the session, not in the procedure (variable_of). by_value: the definitions of the parameters of the subroutines
+    "! that are passed by value; call_notes: the checks of the calls that wait.
     TYPES BEGIN OF ty_context.
       TYPES file TYPE i.
       TYPES class TYPE string.
@@ -252,6 +266,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES forms TYPE ty_forms.
       TYPES shared TYPE ty_definition_ids.
       TYPES statics TYPE ty_definition_ids.
+      TYPES by_value TYPE ty_definition_ids.
+      TYPES call_notes TYPE ty_call_notes.
     TYPES END OF ty_context.
 
     "! A global class of the world and its superclass, upper case; super is "" for none.
@@ -262,7 +278,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_classes TYPE SORTED TABLE OF ty_class WITH UNIQUE KEY name.
 
     "! An actual parameter of a call: the formal parameter it is passed to (name, upper case, "" for the one unnamed
-    "! actual parameter), its node (a Source, or a Target for CHANGING) and kind, importing or changing.
+    "! actual parameter), its node (a Source, or a Target for IMPORTING and CHANGING) and kind, that of the formal
+    "! parameter: importing, exporting or changing, for a subroutine using or changing.
     TYPES BEGIN OF ty_actual.
       TYPES name TYPE string.
       TYPES node TYPE i.
@@ -1070,6 +1087,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 children     TYPE zabap2g_ir=>ty_ids
                 index        TYPE i
       RETURNING VALUE(built) TYPE abap_bool.
+
+    "! The move statement of the result of a call into an elementary data object of another type: list takes the result
+    "! first, so that an exception of its conversion, unlike one of the procedure, ends the program.
+    CLASS-METHODS converted_result
+      IMPORTING list      TYPE i
+      CHANGING  statement TYPE zabap2g_ir=>ty_statement
+                ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context.
 
     "! The operand of CONV #( ... ), the Source node alone, without LET; 0 for any other.
     CLASS-METHODS converted_operand
@@ -3194,6 +3219,11 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING context TYPE ty_context
       CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
 
+    "! The table types (looped) that lie in rows of a table that the program removes or writes over, and that a loop
+    "! reaches through a pointer: the end of the row has to end the loop.
+    CLASS-METHODS looped_tables
+      CHANGING ir TYPE zabap2g_ir=>ty_ir.
+
     "! Whether the loop of pointer may move the rows its field symbol points at, or leave a pointer from it behind:
     "! the statements and sources its lowering added change a table of a compatible type, write a structure that holds
     "! a table as a whole, call a method, raise an exception or ASSIGN or REF the field symbol or a part of it.
@@ -3207,6 +3237,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 node      TYPE i
       RETURNING VALUE(id) TYPE i.
+
+    "! Whether a change of the rows of the table type moved can end the rows of the table type pointed: compatible types, or
+    "! tables of the type pointed in the rows of moved, at any depth.
+    CLASS-METHODS row_ends
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                pointed    TYPE i
+                moved      TYPE i
+      RETURNING VALUE(yes) TYPE abap_bool.
 
     "! What statement may do to the rows of tables: 0 nothing, -1 what the analysis cannot tell (a call, RAISE, a write
     "! of a structure that holds a table as a whole), otherwise the table type, a row of the tables of the IR, that it
@@ -3365,7 +3403,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node    TYPE i
       CHANGING  context TYPE ty_context.
 
-    "! PERFORM of a subroutine of the program without parameters: the call of a method of the IR without a class.
+    "! PERFORM of a subroutine of the program: the call of a method of the IR without a class.
     CLASS-METHODS perform_statement
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -3383,8 +3421,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context TYPE ty_context.
 
     "! The actual parameters of a call bound to the formal parameters of method, a row of the methods of the IR: one
-    "! for each, in the order of the definition, appended to the chain that starts at arguments; abap_false, with a
-    "! finding, when it is not compiled. text: the call, for the findings.
+    "! for each, in the order of the definition, as the arguments of call, with the lists target and after that they
+    "! need; abap_false, with a finding, when it is not compiled. text: the call, for the findings.
     CLASS-METHODS bind_arguments
       IMPORTING dump           TYPE zabap2g_dump=>ty_dump
                 statement      TYPE i
@@ -3393,7 +3431,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 text           TYPE string
       CHANGING  ir             TYPE zabap2g_ir=>ty_ir
                 context        TYPE ty_context
-                arguments      TYPE i
+                call           TYPE zabap2g_ir=>ty_source
       RETURNING VALUE(success) TYPE abap_bool.
 
     "! The actual parameters of the MethodCallParam param; abap_false, with a finding, for a form not compiled yet.
@@ -3412,12 +3450,199 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 kind    TYPE string
       CHANGING  actuals TYPE ty_actuals.
 
-    "! The source of an IMPORTING actual parameter: a literal, a constant, a variable or a component; 0 when it is
-    "! not compiled.
+    "! The source of an actual parameter that is a literal, a constant, a data object, a template or a chain; 0 when it
+    "! is not compiled.
     CLASS-METHODS actual_source
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 node      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The parameters of a statement Form into the method; abap_false, with a finding, when they are not compiled.
+    CLASS-METHODS form_signature
+      IMPORTING dump           TYPE zabap2g_dump=>ty_dump
+                head           TYPE i
+      CHANGING  ir             TYPE zabap2g_ir=>ty_ir
+                context        TYPE ty_context
+                method         TYPE zabap2g_ir=>ty_method
+      RETURNING VALUE(success) TYPE abap_bool.
+
+    "! Appends the parameter that the source, its variable, is in the procedure to the parameters of the method; the
+    "! rest is given by parameter.
+    CLASS-METHODS add_parameter
+      IMPORTING source    TYPE i
+                parameter TYPE zabap2g_ir=>ty_argument
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                method    TYPE zabap2g_ir=>ty_method.
+
+    "! The name of a parameter, upper case: that of its source without %in_.
+    CLASS-METHODS parameter_name
+      IMPORTING source      TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(name) TYPE string.
+
+    "! The parameters passed by value of the method at row method, at the beginning of its body: a variable with the
+    "! value passed or, for EXPORTING, the initial one; and the list that passes the values back, the last first.
+    CLASS-METHODS value_parameters
+      IMPORTING method TYPE i
+      CHANGING  ir     TYPE zabap2g_ir=>ty_ir.
+
+    "! The name, upper case, of the parameter that a single actual parameter without a name is passed to: the one
+    "! IMPORTING parameter, the preferred one or the only one that is not optional.
+    CLASS-METHODS unnamed_parameter
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                method      TYPE zabap2g_ir=>ty_method
+      RETURNING VALUE(name) TYPE string.
+
+    "! The actual parameter node for a parameter that is only passed in, the row parameter of the arguments: the data
+    "! object or the literal itself, or a variable that list gives its value converted to the type of the parameter.
+    "! calls: there are calls among the actual parameters, so that list evaluates also what could be read later.
+    CLASS-METHODS passed_value
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                parameter TYPE i
+                calls     TYPE abap_bool
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The actual parameter node, a Target or the operand of a PERFORM, for a parameter that the procedure can write:
+    "! the data object itself, or what a reference that list sets points at; a subfield by a variable that list and
+    "! after copy.
+    CLASS-METHODS passed_object
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                parameter TYPE i
+                calls     TYPE abap_bool
+                text      TYPE string
+                list      TYPE i
+                after     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The value of a parameter that the call does not give: its DEFAULT, or a source of kind initial.
+    CLASS-METHODS default_value
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                method    TYPE zabap2g_ir=>ty_method
+                parameter TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The place of an operand with a table expression, children its parts, dereferenced from a reference that list
+    "! sets: the row is searched there, once.
+    CLASS-METHODS row_place
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                statement  TYPE i
+                children   TYPE zabap2g_ir=>ty_ids
+                field_kind TYPE string
+                list       TYPE i
+      CHANGING  ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+      RETURNING VALUE(id)  TYPE i.
+
+    "! A subfield as the actual parameter of a parameter that the procedure can write: a variable that list gives the
+    "! characters of it and after moves back.
+    CLASS-METHODS passed_subfield
+      IMPORTING subfield  TYPE i
+                parameter TYPE i
+                list      TYPE i
+                after     TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! A variable of the calling procedure of the type of source, named as no ABAP name can be.
+    CLASS-METHODS argument_variable
+      IMPORTING type      TYPE zabap2g_ir=>ty_source
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! Whether a source has the very type of a parameter, so that a pointer to it is one to the parameter's type.
+    CLASS-METHODS passes_as
+      IMPORTING a           TYPE zabap2g_ir=>ty_source
+                b           TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(same) TYPE abap_bool.
+
+    "! The checks of the calls once every procedure is lowered: which parameters of the subroutines are written, whether
+    "! one of them gets a literal, and whether a result goes to a variable that a parameter is passed back to; and the
+    "! parameters passed by value whose copy nothing can observe.
+    CLASS-METHODS parameter_checks
+      IMPORTING dump    TYPE zabap2g_dump=>ty_dump
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir
+                context TYPE ty_context.
+
+    "! Finds the parameters that keep the row they are (checked of ty_argument): the actual parameter of a call may be a row
+    "! of a table or lie in one, and the procedure, or one it calls, can remove rows.
+    CLASS-METHODS row_parameters
+      IMPORTING context TYPE ty_context
+      CHANGING  ir      TYPE zabap2g_ir=>ty_ir.
+
+    "! Whether a statement can remove rows of a table. Rows that only move, by APPEND, INSERT or SORT, stay what they are.
+    CLASS-METHODS removes_rows
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                statement  TYPE zabap2g_ir=>ty_statement
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! Marks a parameter of a procedure and everything its body names of it as checked.
+    CLASS-METHODS check_parameter
+      IMPORTING context   TYPE ty_context
+                procedure TYPE i
+                parameter TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir.
+
+    "! Makes a structure passed by value, which nothing changes while the procedure runs, the actual parameter itself, as
+    "! one passed by reference is; copy is the statement that copies it.
+    CLASS-METHODS read_in_place
+      IMPORTING context   TYPE ty_context
+                procedure TYPE i
+                parameter TYPE i
+                copy      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir.
+
+    "! Whether a statement of the procedure can write the variable of that name.
+    CLASS-METHODS writes
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                context    TYPE ty_context
+                procedure  TYPE i
+                name       TYPE string
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! Whether the statement can write the variable of that name or point at it.
+    CLASS-METHODS statement_writes
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                statement  TYPE zabap2g_ir=>ty_statement
+                name       TYPE string
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! Whether nothing the procedure does can change a data object of its callers or of the program: no call, no
+    "! parameter by reference that it writes, nothing of the session, no write through a pointer.
+    CLASS-METHODS is_closed
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                context       TYPE ty_context
+                procedure     TYPE i
+      RETURNING VALUE(closed) TYPE abap_bool.
+
+    "! The name of the variable that a source is part of, "" for 0.
+    CLASS-METHODS root_name
+      IMPORTING ir          TYPE zabap2g_ir=>ty_ir
+                id          TYPE i
+      RETURNING VALUE(name) TYPE string.
+
+    "! p IS SUPPLIED, the row of the conditions: node is the Source of the parameter; 0 when it is not compiled.
+    CLASS-METHODS supplied_condition
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                node      TYPE i
+                text      TYPE string
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
@@ -3463,7 +3688,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 method         TYPE zabap2g_ir=>ty_method
       RETURNING VALUE(success) TYPE abap_bool.
 
-    "! The parameters below a MethodDefImporting or a MethodDefChanging, of that kind, appended to the method's.
+    "! The parameters below a MethodDefImporting, a MethodDefExporting or a MethodDefChanging, of that kind, appended to
+    "! the method's.
     CLASS-METHODS parameters
       IMPORTING dump           TYPE zabap2g_dump=>ty_dump
                 definition     TYPE i
@@ -3672,6 +3898,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     nodes( EXPORTING dump = dump nodes = part list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     flow_close( EXPORTING ir = ir CHANGING context = context ).
+    parameter_checks( EXPORTING dump = dump CHANGING ir = ir context = context ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
     slotted_structures( CHANGING ir = ir ).
@@ -3781,6 +4008,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     nodes( EXPORTING dump = dump nodes = body list = list CHANGING ir = ir context = context ).
     method_bodies( EXPORTING dump = dump CHANGING ir = ir context = context ).
     flow_close( EXPORTING ir = ir CHANGING context = context ).
+    parameter_checks( EXPORTING dump = dump CHANGING ir = ir context = context ).
     pointer_slots( EXPORTING context = context CHANGING ir = ir ).
     paged_rows( CHANGING ir = ir ).
     slotted_structures( CHANGING ir = ir ).
@@ -4925,6 +5153,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA operates TYPE abap_bool.
     DATA assigned TYPE abap_bool.
     DATA bound TYPE abap_bool.
+    DATA supplied TYPE abap_bool.
     DATA symbol TYPE i.
     DATA symbol_children TYPE zabap2g_ir=>ty_ids.
     DATA symbol_parts TYPE i.
@@ -4959,6 +5188,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
           assigned = abap_true.
         ELSEIF word = `BOUND`.
           bound = abap_true.
+        ELSEIF word = `SUPPLIED` OR word = `REQUESTED`.
+          supplied = abap_true.
         ELSEIF word = `NOT`.
           negated = abap_true.
         ENDIF.
@@ -5077,6 +5308,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
       IF negated = abap_true.
+        id = negate( EXPORTING condition = id nots = 1 CHANGING ir = ir ).
+      ENDIF.
+    ELSEIF lines( sources ) = 1 AND supplied = abap_true.
+      READ TABLE sources INTO left INDEX 1.
+      id = supplied_condition( EXPORTING dump = dump statement = statement node = left text = text
+                               CHANGING ir = ir context = context ).
+      IF id <> 0 AND negated = abap_true.
         id = negate( EXPORTING condition = id nots = 1 CHANGING ir = ir ).
       ENDIF.
     ELSEIF symbol <> 0 AND assigned = abap_true AND symbol_parts = 1.
@@ -10822,7 +11060,41 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     statement-options = row_options( ir = ir value = statement-value ).
+    converted_result( EXPORTING list = list CHANGING statement = statement ir = ir context = context ).
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD converted_result.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA value TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA next TYPE i.
+    DATA moved TYPE zabap2g_ir=>ty_statement.
+
+    READ TABLE ir-sources INTO target INDEX statement-variable.
+    READ TABLE ir-sources INTO value INDEX statement-value.
+    IF value-kind <> `call` OR same_type( ir = ir a = target b = value ) = abap_true OR value-type = `structure`
+        OR value-type = `table` OR value-type = `ref` OR value-type = `dref` OR target-type = `structure`
+        OR target-type = `table`
+        OR ( target-kind <> `variable` AND target-kind <> `component` ) OR is_field_symbol( target-name ) = abap_true
+        OR find( val = target-name sub = `->` ) > 0.
+      RETURN.
+    ENDIF.
+    " the target is an actual parameter of the call as well (parameter_checks)
+    next = value-arguments.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO argument INDEX next.
+      IF root_name( ir = ir id = argument-source ) = root_name( ir = ir id = statement-variable ).
+        RETURN.
+      ENDIF.
+      next = argument-next.
+    ENDWHILE.
+    moved-kind = `move`.
+    moved-variable = argument_variable( EXPORTING type = value CHANGING ir = ir context = context ).
+    moved-value = statement-value.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = moved CHANGING ir = ir ).
+    statement-value = moved-variable.
+    statement-options = ` row`.
   ENDMETHOD.
 
   METHOD converted_operand.
@@ -19216,7 +19488,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " itab[ ... ] is read everywhere and written where a result position takes it: the left of an assignment, CLEAR and
     " SET BIT, not yet as an actual parameter inside such a statement
     expressions = abap_true.
-    IF field_kind = `TargetField`.
+    IF field_kind = `TargetField` AND place <> `reference`.
       expressions = abap_false.
       READ TABLE dump-nodes INTO name_row INDEX statement.
       IF name_row-kind = `Move` OR name_row-kind = `Clear` OR name_row-kind = `SetBit`.
@@ -20346,6 +20618,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA meta TYPE string.
     DATA read_only TYPE abap_bool.
     DATA reference TYPE abap_bool.
+    DATA by_value TYPE abap_bool.
     DATA message TYPE string.
     DATA where TYPE string.
     DATA source TYPE zabap2g_ir=>ty_source.
@@ -20396,10 +20669,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT metas INTO meta.
       IF meta = `read_only`.
         read_only = abap_true.
-      ELSEIF meta = `importing` OR meta = `changing`.
+      ELSEIF meta = `importing` OR meta = `exporting` OR meta = `changing` OR meta = `form_parameter`.
         reference = abap_true.
+      ELSEIF meta = `pass_by_value`.
+        by_value = abap_true.
       ENDIF.
     ENDLOOP.
+    READ TABLE context-by_value WITH TABLE KEY table_line = row-definition TRANSPORTING NO FIELDS.
+    IF sy-subrc = 0.
+      by_value = abap_true.
+    ENDIF.
     CLEAR declared.
     IF definition-token <> 0.
       READ TABLE dump-tokens INTO declared INDEX definition-token.
@@ -20507,8 +20786,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     source-kind = `variable`.
-    source-name = to_lower( row-text ) && session_part( definition = row-definition context = context ).
-    source-reference = reference.
+    " !name is name
+    IF find( val = lower sub = `!` ) = 0.
+      lower = lower+1.
+    ENDIF.
+    source-name = lower && session_part( definition = row-definition context = context ).
+    IF by_value = abap_false.
+      source-reference = reference.
+    ENDIF.
     source-type = type-kind.
     source-length = type-length.
     source-decimals = type-decimals.
@@ -20776,6 +21061,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDLOOP.
     " READ TABLE … ASSIGNING | REFERENCE INTO and ASSIGN itab[ … ]: by the positions of the uses of the pointer
     flow_pointed( EXPORTING context = context CHANGING ir = ir ).
+    looped_tables( CHANGING ir = ir ).
     pointed = abap_false.
     LOOP AT ir-tables INTO table.
       IF table-pointed = abap_true AND table-slots = abap_false.
@@ -20806,7 +21092,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       pointed = unknown.
       LOOP AT changed INTO other.
-        IF compatible_tables( ir = ir a = index b = other ) = abap_true.
+        IF row_ends( ir = ir pointed = index moved = other ) = abap_true.
           pointed = abap_true.
         ENDIF.
       ENDLOOP.
@@ -20814,6 +21100,44 @@ CLASS zabap2g_lower IMPLEMENTATION.
         table-slots = abap_true.
         MODIFY ir-tables FROM table INDEX index.
       ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD looped_tables.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA looped TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+    DATA changed TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+    DATA index TYPE i.
+    DATA other TYPE i.
+
+    LOOP AT ir-statements INTO statement.
+      IF statement-variable = 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO source INDEX statement-variable.
+      IF source-type = `table` AND source-table <> 0.
+        IF statement-kind = `loop`.
+          IF source-reference = abap_true OR find( val = source-name sub = `<` ) = 0
+              OR find( val = source-name sub = `->` ) >= 0 OR find( val = source-name sub = `%line` ) = 0.
+            INSERT source-table INTO TABLE looped.
+          ENDIF.
+        ELSEIF removes_rows( ir = ir statement = statement ) = abap_true.
+          INSERT source-table INTO TABLE changed.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT looped INTO index.
+      LOOP AT changed INTO other.
+        IF compatible_tables( ir = ir a = index b = other ) = abap_false
+            AND row_ends( ir = ir pointed = index moved = other ) = abap_true.
+          READ TABLE ir-tables INTO table INDEX index.
+          table-looped = abap_true.
+          MODIFY ir-tables FROM table INDEX index.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
     ENDLOOP.
   ENDMETHOD.
 
@@ -20853,7 +21177,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           next = row_move( ir = ir statement = statement ).
           IF next = -1.
             RETURN.
-          ELSEIF next <> 0 AND compatible_tables( ir = ir a = pointer-table b = next ) = abap_true.
+          ELSEIF next <> 0 AND row_ends( ir = ir pointed = pointer-table moved = next ) = abap_true.
             RETURN.
           ENDIF.
       ENDCASE.
@@ -20861,15 +21185,73 @@ CLASS zabap2g_lower IMPLEMENTATION.
     moves = abap_false.
   ENDMETHOD.
 
+  METHOD row_ends.
+    DATA row TYPE zabap2g_ir=>ty_table.
+    DATA components TYPE zabap2g_ir=>ty_ids.
+    DATA structure TYPE i.
+    DATA component TYPE zabap2g_ir=>ty_component.
+    DATA position TYPE i.
+
+    IF compatible_tables( ir = ir a = pointed b = moved ) = abap_true.
+      yes = abap_true.
+      RETURN.
+    ENDIF.
+    yes = abap_false.
+    READ TABLE ir-tables INTO row INDEX moved.
+    IF row-row_type = `table`.
+      yes = row_ends( ir = ir pointed = pointed moved = row-row_table ).
+      RETURN.
+    ELSEIF row-row_type <> `structure`.
+      RETURN.
+    ENDIF.
+    APPEND row-row_structure TO components.
+    position = 1.
+    WHILE position <= lines( components ) AND yes = abap_false.
+      READ TABLE components INTO structure INDEX position.
+      position = position + 1.
+      LOOP AT ir-components INTO component.
+        IF component-structure <> structure OR yes = abap_true.
+          CONTINUE.
+        ENDIF.
+        IF component-type = `structure`.
+          APPEND component-nested TO components.
+        ELSEIF component-type = `table`.
+          yes = row_ends( ir = ir pointed = pointed moved = component-table ).
+        ENDIF.
+      ENDLOOP.
+    ENDWHILE.
+  ENDMETHOD.
+
   METHOD row_move.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_table.
 
     table = 0.
     CASE statement-kind.
       WHEN `call` OR `raise`.
         table = -1.
-      WHEN `read` OR `loop` OR `members` OR `modify` OR `describe_table` OR `assign` OR `data` OR `line_function`
-          OR `line_check` OR `written`.
+      WHEN `read` OR `loop` OR `members`.
+        " a work area written over, with the tables in it
+        IF statement-target <> 0.
+          READ TABLE ir-sources INTO source INDEX statement-target.
+          IF source-type = `table`.
+            table = source-table.
+          ELSEIF source-type = `structure`
+              AND zabap2g_ir=>has_tables( ir = ir structure = source-structure ) = abap_true.
+            table = -1.
+          ENDIF.
+        ENDIF.
+      WHEN `modify`.
+        " a row written over, with the tables in it
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        IF source-type = `table` AND source-table <> 0.
+          READ TABLE ir-tables INTO row INDEX source-table.
+          IF row-row_type = `table` OR ( row-row_type = `structure`
+              AND zabap2g_ir=>has_tables( ir = ir structure = row-row_structure ) = abap_true ).
+            table = -1.
+          ENDIF.
+        ENDIF.
+      WHEN `describe_table` OR `assign` OR `data` OR `line_function` OR `line_check` OR `written`.
       WHEN OTHERS.
         IF statement-variable <> 0.
           READ TABLE ir-sources INTO source INDEX statement-variable.
@@ -20963,6 +21345,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA source_units TYPE zabap2g_ir=>ty_ids.
     DATA assigns TYPE zabap2g_ir=>ty_ids.
     DATA named TYPE zabap2g_ir=>ty_ids.
+    DATA passed TYPE zabap2g_ir=>ty_ids.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA moves TYPE ty_flow_uses.
     DATA allowed TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
     DATA names TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
@@ -21044,6 +21428,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
         move-symbol = -1.
         move-unit = position.
         APPEND move TO moves.
+        next = source-arguments.
+        WHILE next <> 0.
+          READ TABLE ir-arguments INTO argument INDEX next.
+          APPEND argument-source TO passed.
+          next = argument-next.
+        ENDWHILE.
       ELSEIF source-kind = `variable` AND names IS NOT INITIAL.
         READ TABLE names WITH TABLE KEY table_line = source-name TRANSPORTING NO FIELDS.
         IF sy-subrc = 0.
@@ -21105,6 +21495,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
           next = source-base.
         ENDWHILE.
       ENDLOOP.
+      " what it points at passed to a procedure, which keeps no track of the row
+      LOOP AT passed INTO index.
+        READ TABLE source_units INTO position INDEX index.
+        READ TABLE context-units INTO unit INDEX position.
+        IF unit-procedure = procedure.
+          next = index.
+          WHILE next <> 0.
+            READ TABLE ir-sources INTO source INDEX next.
+            IF source-name = pointer-name OR find( val = source-name sub = prefix ) = 0.
+              escaped = abap_true.
+            ENDIF.
+            next = source-base.
+          ENDWHILE.
+        ENDIF.
+      ENDLOOP.
       " a data reference variable copied, passed or compared otherwise
       IF pointer-reference = abap_true.
         LOOP AT named INTO index.
@@ -21132,7 +21537,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
           IF unit-procedure <> procedure.
             CONTINUE.
           ENDIF.
-          IF move-symbol <> -1 AND compatible_tables( ir = ir a = pointer-table b = move-symbol ) = abap_false.
+          IF move-symbol <> -1 AND row_ends( ir = ir pointed = pointer-table moved = move-symbol ) = abap_false.
             CONTINUE.
           ENDIF.
           READ TABLE starts INTO position INDEX move-unit.
@@ -21582,7 +21987,51 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD call_statement.
     DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA parameters TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA target_node TYPE i.
+    DATA target TYPE i.
+    DATA text TYPE string.
+    DATA message TYPE string.
 
+    " RECEIVING r = target: the result is assigned as by target = m( ... )
+    parameters = zabap2g_cst=>first_expression( dump = dump node = chain kind = `MethodCallParam` ).
+    IF parameters <> 0.
+      parameters = zabap2g_cst=>direct_child( dump = dump node = parameters level = `expression` kind = `MethodParameters` ).
+    ENDIF.
+    IF parameters <> 0.
+      children = zabap2g_cst=>children( dump = dump node = parameters ).
+      LOOP AT children INTO child.
+        READ TABLE dump-nodes INTO row INDEX child.
+        IF row-level = `expression` AND row-kind = `ParameterT`.
+          target_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Target` ).
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+    IF target_node <> 0.
+      target = result_target( EXPORTING dump = dump statement = node node = target_node list = list
+                              CHANGING ir = ir context = context ).
+      statement-value = method_call( EXPORTING dump = dump statement = node chain = chain value = abap_true
+                                     CHANGING ir = ir context = context ).
+      IF target <> 0 AND statement-value <> 0.
+        statement-variable = target.
+        converted_result( EXPORTING list = list CHANGING statement = statement ir = ir context = context ).
+        IF statement-options IS NOT INITIAL.
+          statement-kind = `move`.
+          zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
+          RETURN.
+        ENDIF.
+        message = value_move( EXPORTING target = target value = statement-value list = list CHANGING ir = ir ).
+        IF message IS NOT INITIAL.
+          text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
+          message = |{ text }: { message }|.
+          not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+        ENDIF.
+      ENDIF.
+      RETURN.
+    ENDIF.
     statement-kind = `call`.
     statement-value = method_call( EXPORTING dump = dump statement = node chain = chain value = abap_false
                                    CHANGING ir = ir context = context ).
@@ -21622,6 +22071,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
           ELSEIF row-level = `structure`.
             APPEND form TO context-forms.
           ENDIF.
+        ENDIF.
+      ENDIF.
+      IF row-level = `expression` AND row-kind = `PassByValue`.
+        id = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FormParamName` ).
+        IF id <> 0.
+          READ TABLE dump-nodes INTO row INDEX id.
+          READ TABLE dump-tokens INTO token INDEX row-first.
+          INSERT token-definition INTO TABLE context-by_value.
         ENDIF.
       ENDIF.
       node = node + 1.
@@ -21704,6 +22161,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD perform_statement.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA child TYPE i.
+    DATA inner TYPE zabap2g_ir=>ty_ids.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA name TYPE string.
     DATA text TYPE string.
@@ -21714,14 +22172,40 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA entry TYPE zabap2g_ir=>ty_method.
     DATA method TYPE i.
     DATA index TYPE i.
+    DATA nodes TYPE zabap2g_ir=>ty_ids.
+    DATA other TYPE abap_bool.
+    DATA parameter TYPE zabap2g_ir=>ty_argument.
+    DATA variable TYPE zabap2g_ir=>ty_source.
+    DATA actual TYPE ty_actual.
+    DATA actuals TYPE ty_actuals.
     DATA called TYPE zabap2g_ir=>ty_source.
     DATA statement TYPE zabap2g_ir=>ty_statement.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     children = zabap2g_cst=>children( dump = dump node = node ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level = `token`.
+        name = upper_text( dump = dump node = child ).
+        IF name <> `PERFORM` AND name <> `.`.
+          other = abap_true.
+        ENDIF.
+      ELSEIF row-kind = `PerformUsing` OR row-kind = `PerformChanging`.
+        " USING and CHANGING do the same: the actual parameters go to the formal ones by their positions
+        inner = zabap2g_cst=>children( dump = dump node = child ).
+        LOOP AT inner INTO child.
+          READ TABLE dump-nodes INTO row INDEX child.
+          IF row-level = `expression`.
+            APPEND child TO nodes.
+          ENDIF.
+        ENDLOOP.
+      ELSEIF row-kind <> `FormName`.
+        other = abap_true.
+      ENDIF.
+    ENDLOOP.
     child = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FormName` ).
-    IF child = 0 OR lines( children ) <> 3.
-      message = |{ text }: only PERFORM of a subroutine of the program by its name, without parameters, is compiled yet|.
+    IF child = 0 OR other = abap_true.
+      message = |{ text }: only PERFORM of a subroutine of the program by its name, with USING and CHANGING, is compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
@@ -21743,26 +22227,41 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     IF method = 0.
-      " RAISING changes nothing yet: an exception it does not name leaves the subroutine under its own class as well,
-      " not as CX_SY_NO_HANDLER
       head = zabap2g_cst=>direct_child( dump = dump node = found level = `statement` kind = `Form` ).
-      children = zabap2g_cst=>children( dump = dump node = head ).
-      LOOP AT children INTO child.
-        READ TABLE dump-nodes INTO row INDEX child.
-        IF row-level = `expression` AND row-kind <> `FormName` AND row-kind <> `FormRaising`.
-          text = zabap2g_cst=>concat_tokens( dump = dump node = head ).
-          message = |{ text }: a subroutine with parameters is not compiled yet|.
-          not_compiled( EXPORTING dump = dump node = head message = message CHANGING context = context ).
-          RETURN.
-        ENDIF.
-      ENDLOOP.
       CLEAR entry.
       entry-name = name.
+      IF form_signature( EXPORTING dump = dump head = head
+                         CHANGING ir = ir context = context method = entry ) = abap_false.
+        RETURN.
+      ENDIF.
       APPEND entry TO ir-methods.
       method = lines( ir-methods ).
     ENDIF.
+    READ TABLE ir-methods INTO entry INDEX method.
+    index = entry-parameters.
+    LOOP AT nodes INTO child.
+      IF index = 0.
+        EXIT.
+      ENDIF.
+      READ TABLE ir-arguments INTO parameter INDEX index.
+      READ TABLE ir-sources INTO variable INDEX parameter-source.
+      actual-name = parameter_name( variable ).
+      actual-node = child.
+      actual-kind = parameter-kind.
+      APPEND actual TO actuals.
+      index = parameter-next.
+    ENDLOOP.
+    IF index <> 0 OR lines( nodes ) <> lines( actuals ).
+      message = |{ text }: another number of actual parameters than FORM { name } has is not compiled|.
+      not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
     called-kind = `call`.
     called-method = method.
+    IF bind_arguments( EXPORTING dump = dump statement = node method = method actuals = actuals text = text
+                       CHANGING ir = ir context = context call = called ) = abap_false.
+      RETURN.
+    ENDIF.
     statement-kind = `call`.
     statement-value = zabap2g_ir=>add_source( EXPORTING source = called CHANGING ir = ir ).
     zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
@@ -21781,7 +22280,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA method TYPE i.
     DATA entry TYPE zabap2g_ir=>ty_method.
     DATA actuals TYPE ty_actuals.
-    DATA arguments TYPE i.
     DATA result TYPE zabap2g_ir=>ty_source.
     DATA returning TYPE zabap2g_ir=>ty_source.
 
@@ -21822,14 +22320,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    IF bind_arguments( EXPORTING dump = dump statement = statement method = method actuals = actuals text = text
-                       CHANGING ir = ir context = context arguments = arguments ) = abap_false.
-      RETURN.
-    ENDIF.
-
     result-kind = `call`.
     result-method = method.
-    result-arguments = arguments.
+    IF bind_arguments( EXPORTING dump = dump statement = statement method = method actuals = actuals text = text
+                       CHANGING ir = ir context = context call = result ) = abap_false.
+      RETURN.
+    ENDIF.
     IF entry-returning <> 0.
       READ TABLE ir-sources INTO returning INDEX entry-returning.
       result-type = returning-type.
@@ -21844,112 +22340,1132 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD bind_arguments.
     DATA entry TYPE zabap2g_ir=>ty_method.
     DATA actual TYPE ty_actual.
+    DATA name TYPE string.
+    DATA unnamed TYPE string.
     DATA formal TYPE zabap2g_ir=>ty_argument.
     DATA formal_source TYPE zabap2g_ir=>ty_source.
-    DATA actual_id TYPE i.
-    DATA passed TYPE zabap2g_ir=>ty_source.
-    DATA importing TYPE i.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA bound TYPE zabap2g_ir=>ty_arguments.
+    DATA calls TYPE abap_bool.
+    DATA place TYPE string.
+    DATA before TYPE i.
+    DATA after TYPE i.
     DATA next TYPE i.
+    DATA id TYPE i.
+    DATA last TYPE i.
+    DATA link TYPE i.
     DATA found TYPE abap_bool.
-    DATA failed TYPE abap_bool.
-    DATA changing TYPE ty_names.
-    DATA changed TYPE ty_name.
-    DATA components TYPE zabap2g_ir=>ty_ids.
-    DATA component TYPE i.
-    DATA base TYPE zabap2g_ir=>ty_source.
+    DATA list TYPE zabap2g_ir=>ty_list.
+    DATA note TYPE ty_call_note.
     DATA message TYPE string.
 
-    success = abap_false.
+    success = abap_true.
     READ TABLE ir-methods INTO entry INDEX method.
-
-    " the IMPORTING parameters, for the one unnamed actual parameter
-    next = entry-parameters.
-    WHILE next <> 0.
-      READ TABLE ir-arguments INTO formal INDEX next.
-      IF formal-kind = `importing`.
-        importing = importing + 1.
+    unnamed = unnamed_parameter( ir = ir method = entry ).
+    place = context-place.
+    CLEAR context-place.
+    LOOP AT actuals INTO actual.
+      IF zabap2g_cst=>first_expression( dump = dump node = actual-node kind = `MethodCall` ) <> 0.
+        calls = abap_true.
       ENDIF.
-      next = formal-next.
-    ENDWHILE.
+    ENDLOOP.
+    before = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    after = zabap2g_ir=>new_list( CHANGING ir = ir ).
+
+    " the actual parameters are evaluated in the order written
+    LOOP AT actuals INTO actual.
+      name = actual-name.
+      IF name IS INITIAL.
+        name = unnamed.
+      ENDIF.
+      found = abap_false.
+      next = entry-parameters.
+      WHILE next <> 0 AND found = abap_false.
+        id = next.
+        READ TABLE ir-arguments INTO formal INDEX id.
+        READ TABLE ir-sources INTO formal_source INDEX formal-source.
+        IF formal-kind = actual-kind AND parameter_name( formal_source ) = name.
+          found = abap_true.
+        ENDIF.
+        next = formal-next.
+      ENDWHILE.
+      IF found = abap_false.
+        message = |{ text }: the actual parameter for { name } is not compiled yet|.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        success = abap_false.
+        CONTINUE.
+      ENDIF.
+      CLEAR argument.
+      argument-next = id.
+      argument-supplied = abap_true.
+      IF formal-kind = `importing` OR ( formal-kind = `using` AND formal-by_value = abap_true ).
+        argument-source = passed_value( EXPORTING dump = dump statement = statement node = actual-node parameter = id
+                                                  calls = calls list = before
+                                        CHANGING ir = ir context = context ).
+      ELSE.
+        argument-source = passed_object( EXPORTING dump = dump statement = statement node = actual-node parameter = id
+                                                   calls = calls text = text list = before after = after
+                                         CHANGING ir = ir context = context ).
+      ENDIF.
+      IF argument-source = 0.
+        success = abap_false.
+      ENDIF.
+      APPEND argument TO bound.
+    ENDLOOP.
 
     " one actual parameter for each formal parameter, in the order of the definition
-    failed = abap_false.
     next = entry-parameters.
     WHILE next <> 0.
-      READ TABLE ir-arguments INTO formal INDEX next.
-      READ TABLE ir-sources INTO formal_source INDEX formal-source.
+      id = next.
+      READ TABLE ir-arguments INTO formal INDEX id.
+      next = formal-next.
       found = abap_false.
-      LOOP AT actuals INTO actual.
-        IF actual-kind = formal-kind.
-          IF actual-name = to_upper( formal_source-name ) OR ( actual-name IS INITIAL AND importing = 1 ).
-            found = abap_true.
-            EXIT.
-          ENDIF.
+      LOOP AT bound INTO argument.
+        IF argument-next = id.
+          found = abap_true.
+          EXIT.
         ENDIF.
       ENDLOOP.
-      actual_id = 0.
       IF found = abap_false.
-        message = |{ text }: no actual parameter for { formal_source-name }, which is not compiled yet|.
-        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-      ELSEIF formal-kind = `importing`.
-        actual_id = actual_source( EXPORTING dump = dump statement = statement node = actual-node
-                                   CHANGING ir = ir context = context ).
-      ELSE.
-        actual_id = target( EXPORTING dump = dump statement = statement node = actual-node
-                            CHANGING ir = ir context = context ).
-      ENDIF.
-      IF actual_id <> 0.
-        READ TABLE ir-sources INTO passed INDEX actual_id.
-        IF formal-kind = `changing` AND passed-kind <> `variable`.
-          message = |{ text }: only a variable is compiled as the actual parameter of { formal_source-name } yet|.
+        CLEAR argument.
+        IF formal-optional = abap_false.
+          READ TABLE ir-sources INTO formal_source INDEX formal-source.
+          message = |{ text }: no actual parameter for { parameter_name( formal_source ) }, which is not compiled|.
           not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-          actual_id = 0.
-        ELSEIF passed-type <> formal_source-type OR passed-length <> formal_source-length
-            OR passed-decimals <> formal_source-decimals.
-          message = |{ text }: only an actual parameter of the type of { formal_source-name } is compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-          actual_id = 0.
-        ELSEIF passed-type = `structure`
-            AND compatible( ir = ir a = passed-structure b = formal_source-structure ) = abap_false.
-          message = |{ text }: only an actual parameter of the type of { formal_source-name } is compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-          actual_id = 0.
-        ELSEIF passed-type = `table`
-            AND compatible_tables( ir = ir a = passed-table b = formal_source-table ) = abap_false.
-          message = |{ text }: only an actual parameter of the type of { formal_source-name } is compiled yet|.
-          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-          actual_id = 0.
+        ELSE.
+          argument-source = default_value( EXPORTING dump = dump statement = statement method = entry parameter = id
+                                                     list = before
+                                           CHANGING ir = ir context = context ).
         ENDIF.
       ENDIF.
-      IF actual_id = 0.
-        failed = abap_true.
-      ELSE.
-        zabap2g_ir=>append_argument( EXPORTING source = actual_id CHANGING ir = ir first = arguments ).
-        IF formal-kind = `changing`.
-          changed-name = passed-name.
-          INSERT changed INTO TABLE changing.
-        ELSEIF passed-kind = `component`.
-          APPEND actual_id TO components.
-        ENDIF.
+      IF argument-source = 0.
+        success = abap_false.
+        CONTINUE.
       ENDIF.
-      next = formal-next.
+      link = call-arguments.
+      zabap2g_ir=>append_argument( EXPORTING source = argument-source CHANGING ir = ir first = link ).
+      call-arguments = link.
+      last = lines( ir-arguments ).
+      argument-next = 0.
+      MODIFY ir-arguments FROM argument INDEX last.
+      " a value passed back to the variable that takes the result as well (parameter_checks)
+      IF found = abap_true AND formal-by_value = abap_true AND formal-written = abap_true AND entry-returning <> 0.
+        note-kind = `result`.
+        note-call = lines( ir-arguments ).
+        note-output = argument-source.
+        note-node = statement.
+        note-message = |{ text }: the variable of the result also as the actual parameter of a parameter passed back by value is not compiled yet|.
+        APPEND note TO context-call_notes.
+      ENDIF.
     ENDWHILE.
-    IF failed = abap_true.
+    context-place = place.
+    READ TABLE ir-lists INTO list INDEX before.
+    IF list-first <> 0.
+      call-target = before.
+    ENDIF.
+    READ TABLE ir-lists INTO list INDEX after.
+    IF list-first <> 0.
+      call-after = after.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD unnamed_parameter.
+    DATA next TYPE i.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA importing TYPE i.
+    DATA needed TYPE i.
+    DATA only TYPE string.
+
+    name = method-preferred.
+    IF name IS NOT INITIAL.
       RETURN.
     ENDIF.
-    " a component is passed as a copy; that is passing by reference only while the method changes no part of its
-    " structure, which it could through a CHANGING parameter of the same call
-    LOOP AT components INTO component.
-      READ TABLE ir-sources INTO passed INDEX component.
-      READ TABLE ir-sources INTO base INDEX passed-base.
-      READ TABLE changing WITH TABLE KEY name = base-name TRANSPORTING NO FIELDS.
-      IF sy-subrc = 0.
-        message = |{ text }: a component of a structure that is also a CHANGING actual parameter is not compiled yet|.
+    next = method-parameters.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO formal INDEX next.
+      next = formal-next.
+      IF formal-kind <> `importing`.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO source INDEX formal-source.
+      importing = importing + 1.
+      name = parameter_name( source ).
+      IF formal-optional = abap_false.
+        needed = needed + 1.
+        only = name.
+      ENDIF.
+    ENDWHILE.
+    IF importing > 1.
+      name = ``.
+      IF needed = 1.
+        name = only.
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD passes_as.
+    same = abap_false.
+    IF a-type = b-type AND a-length = b-length AND a-decimals = b-decimals AND a-structure = b-structure
+        AND a-table = b-table AND a-class = b-class.
+      same = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD argument_variable.
+    DATA variable TYPE zabap2g_ir=>ty_source.
+    DATA declaration TYPE zabap2g_ir=>ty_statement.
+    DATA count TYPE i.
+
+    count = lines( ir-sources ).
+    variable-kind = `variable`.
+    variable-name = |%arg{ count }|.
+    variable-type = type-type.
+    variable-length = type-length.
+    variable-decimals = type-decimals.
+    variable-structure = type-structure.
+    variable-table = type-table.
+    id = zabap2g_ir=>add_source( EXPORTING source = variable CHANGING ir = ir ).
+    declaration-kind = `data`.
+    declaration-variable = id.
+    zabap2g_ir=>append_statement( EXPORTING list = context-declare statement = declaration CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD passed_value.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA formal_source TYPE zabap2g_ir=>ty_source.
+    DATA passed TYPE zabap2g_ir=>ty_source.
+    DATA inner TYPE i.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA chain TYPE i.
+    DATA data_object TYPE abap_bool.
+    DATA text TYPE abap_bool.
+    DATA fits TYPE abap_bool.
+    DATA literal TYPE i.
+    DATA moved TYPE zabap2g_ir=>ty_statement.
+    DATA findings TYPE i.
+
+    id = 0.
+    READ TABLE ir-arguments INTO formal INDEX parameter.
+    READ TABLE ir-sources INTO formal_source INDEX formal-source.
+    inner = unparenthesized( dump = dump node = node ).
+    children = zabap2g_cst=>children( dump = dump node = inner ).
+    IF lines( children ) = 1.
+      chain = zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `FieldChain` ).
+      IF chain <> 0
+          OR zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `Constant` ) <> 0.
+        data_object = abap_true.
+      ELSEIF zabap2g_cst=>direct_child( dump = dump node = inner level = `expression` kind = `StringTemplate` ) <> 0.
+        text = abap_true.
+      ENDIF.
+    ELSEIF chain_operator( dump = dump node = inner ) <> 0 AND is_value( dump = dump node = inner ) = abap_false.
+      text = abap_true.
+    ENDIF.
+    IF text = abap_true AND calls = abap_false AND formal_source-type = `string`.
+      data_object = abap_true.
+    ENDIF.
+    IF data_object = abap_true.
+      IF calls = abap_true AND chain <> 0
+          AND zabap2g_cst=>first_expression( dump = dump node = chain kind = `TableExpression` ) <> 0.
+        " the row that the operand has now, not what a call behind it leaves
+        children = chain_parts( dump = dump chain = chain ).
+        id = row_place( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
+                                  list = list
+                        CHANGING ir = ir context = context ).
+      ELSE.
+        id = actual_source( EXPORTING dump = dump statement = statement node = inner
+                            CHANGING ir = ir context = context ).
+      ENDIF.
+      IF id = 0.
+        RETURN.
+      ENDIF.
+      READ TABLE ir-sources INTO passed INDEX id.
+      fits = passes_as( a = passed b = formal_source ).
+      IF fits = abap_false AND passed-type = `structure` AND formal_source-type = `structure`.
+        fits = compatible( ir = ir a = passed-structure b = formal_source-structure ).
+      ENDIF.
+      IF fits = abap_true.
+        CASE passed-kind.
+          WHEN `literal` OR `variable` OR `component` OR `attribute` OR `system_field` OR `template` OR `embedded`.
+            RETURN.
+        ENDCASE.
+      ENDIF.
+      literal = id.
+    ENDIF.
+    id = argument_variable( EXPORTING type = formal_source CHANGING ir = ir context = context ).
+    IF passed-kind = `literal`.
+      " an exception of its conversion cannot be caught
+      moved-kind = `move`.
+      moved-variable = id.
+      moved-value = literal.
+      moved-options = ` row`.
+      zabap2g_ir=>append_statement( EXPORTING list = list statement = moved CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    findings = lines( context-findings ).
+    assign( EXPORTING dump = dump node = statement target_node = 0 target_id = id source_node = inner inline_node = 0
+                      operator = `=` exact = abap_false calculation = abap_false list = list
+            CHANGING ir = ir context = context ).
+    IF lines( context-findings ) > findings.
+      id = 0.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD passed_object.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA formal_source TYPE zabap2g_ir=>ty_source.
+    DATA passed TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA token TYPE zabap2g_dump=>ty_token.
+    DATA definition TYPE zabap2g_dump=>ty_definition.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA chain TYPE i.
+    DATA inline_node TYPE i.
+    DATA declare TYPE i.
+    DATA field_kind TYPE string.
+    DATA message TYPE string.
+    DATA mismatch TYPE string.
+    DATA name TYPE string.
+    DATA constant TYPE abap_bool.
+    DATA fits TYPE abap_bool.
+    DATA note TYPE ty_call_note.
+    DATA written TYPE zabap2g_ir=>ty_statement.
+
+    id = 0.
+    READ TABLE ir-arguments INTO formal INDEX parameter.
+    READ TABLE ir-sources INTO formal_source INDEX formal-source.
+    name = parameter_name( formal_source ).
+    message = |{ text }: only a data object is compiled as the actual parameter of { name } yet|.
+    mismatch = |{ text }: only an actual parameter of the type of { name } is compiled yet|.
+    note-kind = `literal`.
+    note-parameter = parameter.
+    note-node = statement.
+    note-message = |{ text }: { name }, which the subroutine can write, is compiled only with a variable as its actual parameter|.
+
+    READ TABLE dump-nodes INTO row INDEX node.
+    IF row-kind = `Target`.
+      inline_node = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `InlineData` ).
+      IF inline_node <> 0.
+        declare = context-declare.
+        id = inline_variable( EXPORTING dump = dump statement = statement node = inline_node list = declare
+                              CHANGING ir = ir context = context ).
+        IF id = 0.
+          RETURN.
+        ENDIF.
+      ELSE.
+        children = zabap2g_cst=>children( dump = dump node = node ).
+        field_kind = `TargetField`.
+      ENDIF.
+    ELSE.
+      chain = zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `FieldChain` ).
+      IF chain = 0 AND zabap2g_cst=>direct_child( dump = dump node = node level = `expression` kind = `Constant` ) = 0.
         not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
         RETURN.
       ENDIF.
+      IF chain = 0.
+        APPEND note TO context-call_notes.
+        id = passed_value( EXPORTING dump = dump statement = statement node = node parameter = parameter calls = calls
+                                     list = list
+                           CHANGING ir = ir context = context ).
+        RETURN.
+      ENDIF.
+      children = chain_parts( dump = dump chain = chain ).
+      field_kind = `SourceField`.
+      READ TABLE dump-tokens INTO token INDEX row-first.
+      IF token-definition <> 0.
+        READ TABLE dump-definitions INTO definition INDEX token-definition.
+        IF find( val = definition-meta sub = `read_only` ) >= 0.
+          constant = abap_true.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+    IF id = 0 AND zabap2g_cst=>first_expression( dump = dump node = node kind = `TableExpression` ) <> 0.
+      id = row_place( EXPORTING dump = dump statement = statement children = children field_kind = field_kind
+                                list = list
+                      CHANGING ir = ir context = context ).
+    ELSEIF id = 0 AND chain <> 0 AND to_upper( zabap2g_cst=>concat_tokens( dump = dump node = node ) ) <> `SY-SUBRC`
+        AND to_upper( zabap2g_cst=>concat_tokens( dump = dump node = node ) ) <> `SY-TABIX`.
+      id = field_chain( EXPORTING dump = dump statement = statement chain = chain whole = abap_true
+                        CHANGING ir = ir context = context ).
+      IF id = -1.
+        " another system field, which nothing can write
+        constant = abap_true.
+        id = source( EXPORTING dump = dump statement = statement node = node what = `actual parameter`
+                     CHANGING ir = ir context = context ).
+      ENDIF.
+    ELSEIF id = 0.
+      id = target( EXPORTING dump = dump statement = statement node = node CHANGING ir = ir context = context ).
+    ENDIF.
+    IF id = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO passed INDEX id.
+    IF constant = abap_true OR passed-kind = `literal`.
+      APPEND note TO context-call_notes.
+    ENDIF.
+    fits = passes_as( a = passed b = formal_source ).
+    IF fits = abap_false AND passed-type = `structure` AND formal_source-type = `structure`.
+      fits = compatible( ir = ir a = passed-structure b = formal_source-structure ).
+    ENDIF.
+    IF fits = abap_false AND passed-kind = `literal`.
+      id = passed_value( EXPORTING dump = dump statement = statement node = node parameter = parameter calls = calls
+                                   list = list
+                         CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    IF fits = abap_false.
+      not_compiled( EXPORTING dump = dump node = statement message = mismatch CHANGING context = context ).
+      id = 0.
+      RETURN.
+    ENDIF.
+    CASE passed-kind.
+      WHEN `variable` OR `component` OR `attribute` OR `system_field` OR `literal`.
+      WHEN `substring`.
+        id = passed_subfield( EXPORTING subfield = id parameter = parameter list = list after = after
+                              CHANGING ir = ir context = context ).
+        IF id = 0.
+          message = |{ text }: a subfield is compiled as the actual parameter of { name } only with a constant offset and length, by reference only of a variable that no other procedure knows, yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        ENDIF.
+        RETURN.
+      WHEN OTHERS.
+        not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+        id = 0.
+        RETURN.
+    ENDCASE.
+    " written through a field symbol or a reference: checked by the call, and the table told of it behind the call
+    IF is_field_symbol( passed-name ) = abap_true OR find( val = passed-name sub = `->*` ) > 0.
+      passed-write = abap_true.
+      MODIFY ir-sources FROM passed INDEX id.
+      written-kind = `written`.
+      written-variable = id.
+      zabap2g_ir=>append_statement( EXPORTING list = after statement = written CHANGING ir = ir ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD passed_subfield.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA formal_source TYPE zabap2g_ir=>ty_source.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA base TYPE zabap2g_ir=>ty_source.
+    DATA bound TYPE zabap2g_ir=>ty_source.
+    DATA moved TYPE zabap2g_ir=>ty_statement.
+
+    id = 0.
+    READ TABLE ir-arguments INTO formal INDEX parameter.
+    READ TABLE ir-sources INTO formal_source INDEX formal-source.
+    READ TABLE ir-sources INTO source INDEX subfield.
+    READ TABLE ir-sources INTO base INDEX source-base.
+    IF source-offset <> 0.
+      READ TABLE ir-sources INTO bound INDEX source-offset.
+      IF bound-kind <> `literal`.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    IF source-sub_length <> 0.
+      READ TABLE ir-sources INTO bound INDEX source-sub_length.
+      IF bound-kind <> `literal`.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    IF ( base-kind <> `variable` AND base-kind <> `component` ) OR is_field_symbol( base-name ) = abap_true
+        OR find( val = base-name sub = `->` ) > 0 OR find( val = base-name sub = `%` ) = 0.
+      RETURN.
+    ENDIF.
+    IF formal-by_value = abap_false AND ( base-reference = abap_true OR find( val = base-name sub = `.` ) > 0 ).
+      RETURN.
+    ENDIF.
+    id = argument_variable( EXPORTING type = formal_source CHANGING ir = ir context = context ).
+    moved-kind = `move`.
+    moved-variable = id.
+    moved-value = subfield.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = moved CHANGING ir = ir ).
+    moved-variable = subfield.
+    moved-value = id.
+    zabap2g_ir=>append_statement( EXPORTING list = after statement = moved CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD row_place.
+    DATA value TYPE i.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA type TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE zabap2g_ir=>ty_reference.
+    DATA row TYPE zabap2g_ir=>ty_reference.
+    DATA index TYPE i.
+    DATA pointed TYPE zabap2g_ir=>ty_statement.
+    DATA text TYPE string.
+    DATA message TYPE string.
+
+    id = 0.
+    context-place = `reference`.
+    value = designator( EXPORTING dump = dump statement = statement children = children field_kind = field_kind
+                                  whole = abap_true
+                        CHANGING ir = ir context = context ).
+    CLEAR context-place.
+    IF value = 0.
+      RETURN.
+    ENDIF.
+    IF value > 0.
+      READ TABLE ir-sources INTO source INDEX value.
+    ENDIF.
+    IF source-kind <> `variable` AND source-kind <> `component`.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      message = |{ text }: only a row, or a component of one, is compiled as an actual parameter with a table expression yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    " the call checks whether the row may be written, not the search
+    source-write = abap_false.
+    MODIFY ir-sources FROM source INDEX value.
+    line_pointed( EXPORTING value = value CHANGING ir = ir ).
+    entry-type = source-type.
+    entry-length = source-length.
+    entry-decimals = source-decimals.
+    entry-structure = source-structure.
+    entry-table = source-table.
+    type-type = `dref`.
+    LOOP AT ir-references INTO row.
+      index = index + 1.
+      IF row = entry.
+        type-table = index.
+        EXIT.
+      ENDIF.
     ENDLOOP.
-    success = abap_true.
+    IF type-table = 0.
+      APPEND entry TO ir-references.
+      type-table = lines( ir-references ).
+    ENDIF.
+    pointed-kind = `assign`.
+    pointed-variable = argument_variable( EXPORTING type = type CHANGING ir = ir context = context ).
+    pointed-value = value.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = pointed CHANGING ir = ir ).
+    id = dereference( EXPORTING base = pointed-variable CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD default_value.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA formal_source TYPE zabap2g_ir=>ty_source.
+    DATA result TYPE zabap2g_ir=>ty_source.
+    DATA given TYPE zabap2g_ir=>ty_source.
+    DATA definition TYPE i.
+    DATA node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA value TYPE i.
+    DATA object TYPE i.
+    DATA saved_file TYPE i.
+    DATA saved_class TYPE string.
+    DATA saved_methods TYPE ty_names.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA moved TYPE zabap2g_ir=>ty_statement.
+
+    READ TABLE ir-arguments INTO formal INDEX parameter.
+    READ TABLE ir-sources INTO formal_source INDEX formal-source.
+    IF formal-default_node = 0.
+      result-kind = `initial`.
+      result-type = formal_source-type.
+      result-length = formal_source-length.
+      result-decimals = formal_source-decimals.
+      result-structure = formal_source-structure.
+      result-table = formal_source-table.
+      id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
+    id = 0.
+    " evaluated by each call, in the class of the method
+    saved_file = context-file.
+    saved_class = context-class.
+    saved_methods = context-methods.
+    object = class_object( dump = dump name = method-class ).
+    context-file = main_file( dump = dump object = object ).
+    context-class = method-class.
+    CLEAR context-methods.
+    definition = formal-default_node.
+    READ TABLE dump-nodes INTO row INDEX definition.
+    WHILE row-level <> `statement`.
+      definition = row-parent.
+      READ TABLE dump-nodes INTO row INDEX definition.
+    ENDWHILE.
+    node = zabap2g_cst=>direct_child( dump = dump node = formal-default_node level = `expression` kind = `Constant` ).
+    IF node <> 0.
+      value = constant( EXPORTING dump = dump statement = definition constant = node
+                        CHANGING ir = ir context = context ).
+    ELSE.
+      node = zabap2g_cst=>direct_child( dump = dump node = formal-default_node level = `expression`
+                                        kind = `FieldChain` ).
+      value = -1.
+      IF node <> 0.
+        value = field_chain( EXPORTING dump = dump statement = definition chain = node whole = abap_true
+                             CHANGING ir = ir context = context ).
+      ENDIF.
+    ENDIF.
+    context-file = saved_file.
+    context-class = saved_class.
+    context-methods = saved_methods.
+    IF value = -1.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = formal-default_node ).
+      message = |{ parameter_name( formal_source ) }: { text }: only a literal or a constant is compiled as DEFAULT yet|.
+      not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    IF value = 0.
+      RETURN.
+    ENDIF.
+    READ TABLE ir-sources INTO given INDEX value.
+    IF passes_as( a = given b = formal_source ) = abap_true.
+      id = value.
+      RETURN.
+    ENDIF.
+    id = argument_variable( EXPORTING type = formal_source CHANGING ir = ir context = context ).
+    moved-kind = `move`.
+    moved-variable = id.
+    moved-value = value.
+    moved-options = ` row`.
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = moved CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD supplied_condition.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA condition TYPE zabap2g_ir=>ty_condition.
+    DATA name TYPE string.
+    DATA next TYPE i.
+    DATA message TYPE string.
+
+    id = 0.
+    name = upper_text( dump = dump node = node ).
+    name = replace( val = name sub = `!` with = `` ).
+    IF context-procedure <> 0.
+      READ TABLE ir-methods INTO entry INDEX context-procedure.
+      next = entry-parameters.
+    ENDIF.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO formal INDEX next.
+      READ TABLE ir-sources INTO source INDEX formal-source.
+      IF parameter_name( source ) = name.
+        formal-asked = abap_true.
+        MODIFY ir-arguments FROM formal INDEX next.
+        condition-kind = `supplied`.
+        condition-left = next.
+        id = zabap2g_ir=>add_condition( EXPORTING condition = condition CHANGING ir = ir ).
+        RETURN.
+      ENDIF.
+      next = formal-next.
+    ENDWHILE.
+    message = |{ text }: IS SUPPLIED is compiled only of a parameter for IMPORTING, EXPORTING or CHANGING yet|.
+    not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+  ENDMETHOD.
+
+  METHOD parameter_checks.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA output TYPE zabap2g_ir=>ty_source.
+    DATA variable TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA list TYPE zabap2g_ir=>ty_list.
+    DATA note TYPE ty_call_note.
+    DATA index TYPE i.
+    DATA next TYPE i.
+    DATA id TYPE i.
+    DATA changed TYPE abap_bool.
+    DATA name TYPE string.
+    DATA argument TYPE i.
+
+    " the parameters by reference that the subroutines write, themselves or through one they pass them to
+    changed = abap_true.
+    WHILE changed = abap_true.
+      changed = abap_false.
+      index = 0.
+      LOOP AT ir-methods INTO entry.
+        index = index + 1.
+        next = entry-parameters.
+        WHILE next <> 0 AND entry-class IS INITIAL.
+          id = next.
+          READ TABLE ir-arguments INTO formal INDEX id.
+          next = formal-next.
+          IF formal-by_value = abap_true OR formal-written = abap_true.
+            CONTINUE.
+          ENDIF.
+          READ TABLE ir-sources INTO source INDEX formal-source.
+          IF writes( ir = ir context = context procedure = index name = source-name ) = abap_true.
+            formal-written = abap_true.
+            MODIFY ir-arguments FROM formal INDEX id.
+            changed = abap_true.
+          ENDIF.
+        ENDWHILE.
+      ENDLOOP.
+    ENDWHILE.
+    LOOP AT context-call_notes INTO note.
+      IF note-kind = `literal`.
+        READ TABLE ir-arguments INTO formal INDEX note-parameter.
+        IF formal-written = abap_true.
+          not_compiled( EXPORTING dump = dump node = note-node message = note-message CHANGING context = context ).
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      " the move of the result of the call that has this argument
+      name = root_name( ir = ir id = note-output ).
+      index = 0.
+      LOOP AT ir-statements INTO statement.
+        index = index + 1.
+        IF statement-kind <> `move` OR statement-value = 0 OR root_name( ir = ir id = statement-variable ) <> name.
+          CONTINUE.
+        ENDIF.
+        READ TABLE ir-sources INTO source INDEX statement-value.
+        IF source-kind <> `call`.
+          CONTINUE.
+        ENDIF.
+        argument = source-arguments.
+        WHILE argument <> 0.
+          READ TABLE ir-sources INTO output INDEX note-output.
+          READ TABLE ir-sources INTO variable INDEX statement-variable.
+          IF argument = note-call AND variable-kind = `variable` AND variable-name = output-name
+              AND find( val = variable-name sub = `<` ) < 0 AND find( val = variable-name sub = `->` ) < 0.
+            " the very same variable: the value passed back comes last, so the result is dropped
+            statement-kind = `call`.
+            statement-variable = 0.
+            MODIFY ir-statements FROM statement INDEX index.
+          ELSEIF argument = note-call.
+            not_compiled( EXPORTING dump = dump node = note-node message = note-message CHANGING context = context ).
+          ENDIF.
+          READ TABLE ir-arguments INTO formal INDEX argument.
+          argument = formal-next.
+        ENDWHILE.
+      ENDLOOP.
+    ENDLOOP.
+    row_parameters( EXPORTING context = context CHANGING ir = ir ).
+    " a structure or a table passed by value that nothing changes while the procedure runs needs no copy
+    index = 0.
+    LOOP AT ir-methods INTO entry.
+      index = index + 1.
+      next = entry-parameters.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO formal INDEX next.
+        next = formal-next.
+        IF formal-by_value = abap_false OR formal-direct = abap_true OR formal-written = abap_true.
+          CONTINUE.
+        ENDIF.
+        READ TABLE ir-sources INTO source INDEX formal-source.
+        name = to_lower( parameter_name( source ) ).
+        IF is_closed( ir = ir context = context procedure = index ) = abap_false.
+          CONTINUE.
+        ENDIF.
+        " the copy itself is the first of the writes
+        READ TABLE ir-lists INTO list INDEX entry-body.
+        id = list-first.
+        READ TABLE ir-statements INTO statement INDEX id.
+        WHILE statement-value <> formal-source OR statement-kind <> `move`.
+          id = statement-next.
+          READ TABLE ir-statements INTO statement INDEX id.
+        ENDWHILE.
+        statement-kind = `parameter`.
+        MODIFY ir-statements FROM statement INDEX id.
+        IF writes( ir = ir context = context procedure = index name = name ) = abap_true.
+          statement-kind = `move`.
+          MODIFY ir-statements FROM statement INDEX id.
+        ELSEIF source-type = `structure`.
+          read_in_place( EXPORTING context = context procedure = index parameter = formal-source copy = id
+                         CHANGING ir = ir ).
+        ENDIF.
+      ENDWHILE.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD row_parameters.
+    DATA removers TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+    DATA unit TYPE ty_unit.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA actual TYPE zabap2g_ir=>ty_source.
+    DATA table TYPE zabap2g_ir=>ty_table.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA changed TYPE abap_bool.
+    DATA index TYPE i.
+    DATA next TYPE i.
+    DATA next_formal TYPE i.
+    DATA parameter TYPE i.
+    DATA statements TYPE i.
+    DATA sources TYPE i.
+
+    IF lines( ir-methods ) = 0.
+      RETURN.
+    ENDIF.
+    " the procedures that remove rows, themselves or through one they call
+    LOOP AT context-units INTO unit.
+      READ TABLE removers WITH TABLE KEY table_line = unit-procedure TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0.
+        index = statements + 1.
+        WHILE index <= unit-statements.
+          READ TABLE ir-statements INTO statement INDEX index.
+          IF removes_rows( ir = ir statement = statement ) = abap_true.
+            INSERT unit-procedure INTO TABLE removers.
+            EXIT.
+          ENDIF.
+          index = index + 1.
+        ENDWHILE.
+      ENDIF.
+      statements = unit-statements.
+    ENDLOOP.
+    changed = abap_true.
+    WHILE changed = abap_true.
+      changed = abap_false.
+      sources = 0.
+      LOOP AT context-units INTO unit.
+        READ TABLE removers WITH TABLE KEY table_line = unit-procedure TRANSPORTING NO FIELDS.
+        IF sy-subrc <> 0.
+          index = sources + 1.
+          WHILE index <= unit-sources.
+            READ TABLE ir-sources INTO source INDEX index.
+            IF source-kind = `call`.
+              READ TABLE removers WITH TABLE KEY table_line = source-method TRANSPORTING NO FIELDS.
+              IF sy-subrc = 0.
+                INSERT unit-procedure INTO TABLE removers.
+                changed = abap_true.
+                EXIT.
+              ENDIF.
+            ENDIF.
+            index = index + 1.
+          ENDWHILE.
+        ENDIF.
+        sources = unit-sources.
+      ENDLOOP.
+    ENDWHILE.
+    " their parameters that get a row, or a parameter of the caller that may be one
+    changed = abap_true.
+    WHILE changed = abap_true.
+      changed = abap_false.
+      index = 1.
+      WHILE index <= lines( ir-sources ).
+        READ TABLE ir-sources INTO source INDEX index.
+        index = index + 1.
+        IF source-kind <> `call`.
+          CONTINUE.
+        ENDIF.
+        READ TABLE removers WITH TABLE KEY table_line = source-method TRANSPORTING NO FIELDS.
+        IF sy-subrc <> 0.
+          CONTINUE.
+        ENDIF.
+        READ TABLE ir-methods INTO entry INDEX source-method.
+        next = source-arguments.
+        next_formal = entry-parameters.
+        WHILE next <> 0.
+          parameter = next_formal.
+          READ TABLE ir-arguments INTO argument INDEX next.
+          READ TABLE ir-arguments INTO formal INDEX parameter.
+          next = argument-next.
+          next_formal = formal-next.
+          " a copy taken at the start and not passed back needs no row
+          IF formal-checked = abap_true OR formal-direct = abap_true
+              OR ( formal-by_value = abap_true AND ( formal-kind = `importing` OR formal-kind = `using` ) ).
+            CONTINUE.
+          ENDIF.
+          READ TABLE ir-sources INTO actual INDEX argument-source.
+          IF actual-kind <> `variable` AND actual-kind <> `component`.
+            CONTINUE.
+          ENDIF.
+          IF actual-checked = abap_true OR find( val = actual-name sub = `<` ) = 0
+              OR find( val = actual-name sub = `->` ) > 0 OR find( val = actual-name sub = `%line` ) = 0.
+            check_parameter( EXPORTING context = context procedure = source-method parameter = parameter
+                             CHANGING ir = ir ).
+            changed = abap_true.
+          ENDIF.
+        ENDWHILE.
+      ENDWHILE.
+    ENDWHILE.
+    " a parameter that gets the row of a table expression points into its table
+    LOOP AT ir-sources INTO source.
+      IF source-kind <> `call`.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-methods INTO entry INDEX source-method.
+      next = source-arguments.
+      next_formal = entry-parameters.
+      WHILE next <> 0.
+        READ TABLE ir-arguments INTO argument INDEX next.
+        READ TABLE ir-arguments INTO formal INDEX next_formal.
+        next = argument-next.
+        next_formal = formal-next.
+        READ TABLE ir-sources INTO actual INDEX argument-source.
+        IF formal-checked = abap_false OR find( val = actual-name sub = `%line` ) <> 0.
+          CONTINUE.
+        ENDIF.
+        index = actual-base.
+        WHILE find( val = actual-name sub = `-` ) >= 0.
+          READ TABLE ir-sources INTO actual INDEX index.
+          index = actual-base.
+        ENDWHILE.
+        READ TABLE ir-sources INTO actual INDEX index.
+        READ TABLE ir-tables INTO table INDEX actual-table.
+        table-pointed = abap_true.
+        MODIFY ir-tables FROM table INDEX actual-table.
+      ENDWHILE.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD removes_rows.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    yes = abap_false.
+    CASE statement-kind.
+      WHEN `append` OR `insert` OR `collect` OR `sort` OR `call` OR `raise` OR `data` OR `parameter`.
+        RETURN.
+      WHEN `modify`.
+        " a row written over has other rows in its tables
+        yes = abap_true.
+      WHEN `read` OR `loop` OR `members`.
+        " the work area
+        IF statement-target <> 0.
+          READ TABLE ir-sources INTO source INDEX statement-target.
+          IF source-type = `table`.
+            yes = abap_true.
+          ELSEIF source-type = `structure`
+              AND zabap2g_ir=>has_tables( ir = ir structure = source-structure ) = abap_true.
+            yes = abap_true.
+          ENDIF.
+        ENDIF.
+      WHEN OTHERS.
+        IF row_move( ir = ir statement = statement ) <> 0.
+          yes = abap_true.
+        ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD check_parameter.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA unit TYPE ty_unit.
+    DATA component TYPE string.
+    DATA index TYPE i.
+    DATA sources TYPE i.
+
+    READ TABLE ir-arguments INTO formal INDEX parameter.
+    formal-checked = abap_true.
+    MODIFY ir-arguments FROM formal INDEX parameter.
+    READ TABLE ir-sources INTO source INDEX formal-source.
+    source-checked = abap_true.
+    MODIFY ir-sources FROM source INDEX formal-source.
+    IF formal-by_value = abap_true.
+      RETURN.
+    ENDIF.
+    component = |{ source-name }-|.
+    LOOP AT context-units INTO unit.
+      IF unit-procedure = procedure.
+        index = sources + 1.
+        WHILE index <= unit-sources.
+          READ TABLE ir-sources INTO source INDEX index.
+          IF source-reference = abap_true AND ( find( val = |{ source-name }-| sub = component ) = 0 ).
+            source-checked = abap_true.
+            MODIFY ir-sources FROM source INDEX index.
+          ENDIF.
+          index = index + 1.
+        ENDWHILE.
+      ENDIF.
+      sources = unit-sources.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD read_in_place.
+    DATA formal TYPE zabap2g_ir=>ty_source.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA list TYPE zabap2g_ir=>ty_list.
+    DATA unit TYPE ty_unit.
+    DATA component TYPE string.
+    DATA name TYPE string.
+    DATA index TYPE i.
+    DATA sources TYPE i.
+    DATA length TYPE i.
+    DATA id TYPE i.
+
+    READ TABLE ir-sources INTO formal INDEX parameter.
+    name = to_lower( parameter_name( formal ) ).
+    formal-name = name.
+    MODIFY ir-sources FROM formal INDEX parameter.
+    component = |{ name }-|.
+    length = strlen( component ).
+    LOOP AT context-units INTO unit.
+      IF unit-procedure = procedure.
+        index = sources + 1.
+        WHILE index <= unit-sources.
+          READ TABLE ir-sources INTO source INDEX index.
+          IF source-name = name OR find( val = source-name sub = component ) = 0.
+            source-reference = abap_true.
+            MODIFY ir-sources FROM source INDEX index.
+          ENDIF.
+          index = index + 1.
+        ENDWHILE.
+      ENDIF.
+      sources = unit-sources.
+    ENDLOOP.
+    " neither the variable nor the copy is left
+    READ TABLE ir-methods INTO entry INDEX procedure.
+    READ TABLE ir-lists INTO list INDEX entry-body.
+    id = list-first.
+    WHILE id <> 0.
+      READ TABLE ir-statements INTO statement INDEX id.
+      IF statement-kind = `data`.
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+      ENDIF.
+      IF id = copy OR ( statement-kind = `data` AND source-name = name ).
+        statement-kind = `parameter`.
+        statement-variable = 0.
+        MODIFY ir-statements FROM statement INDEX id.
+      ENDIF.
+      IF id = copy.
+        RETURN.
+      ENDIF.
+      id = statement-next.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD writes.
+    DATA unit TYPE ty_unit.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA index TYPE i.
+    DATA statements TYPE i.
+    DATA sources TYPE i.
+    DATA next TYPE i.
+    DATA next_formal TYPE i.
+
+    yes = abap_false.
+    LOOP AT context-units INTO unit.
+      IF unit-procedure = procedure.
+        index = statements + 1.
+        WHILE index <= unit-statements.
+          READ TABLE ir-statements INTO statement INDEX index.
+          IF statement_writes( ir = ir statement = statement name = name ) = abap_true.
+            yes = abap_true.
+            RETURN.
+          ENDIF.
+          index = index + 1.
+        ENDWHILE.
+        index = sources + 1.
+        WHILE index <= unit-sources.
+          READ TABLE ir-sources INTO source INDEX index.
+          index = index + 1.
+          IF source-kind <> `call`.
+            CONTINUE.
+          ENDIF.
+          READ TABLE ir-methods INTO entry INDEX source-method.
+          next = source-arguments.
+          next_formal = entry-parameters.
+          WHILE next <> 0.
+            READ TABLE ir-arguments INTO argument INDEX next.
+            READ TABLE ir-arguments INTO formal INDEX next_formal.
+            IF formal-written = abap_true AND root_name( ir = ir id = argument-source ) = name.
+              yes = abap_true.
+              RETURN.
+            ENDIF.
+            next = argument-next.
+            next_formal = formal-next.
+          ENDWHILE.
+        ENDWHILE.
+      ENDIF.
+      statements = unit-statements.
+      sources = unit-sources.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD statement_writes.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA argument TYPE zabap2g_ir=>ty_argument.
+    DATA ids TYPE zabap2g_ir=>ty_ids.
+    DATA id TYPE i.
+    DATA next TYPE i.
+
+    yes = abap_false.
+    CASE statement-kind.
+      WHEN `data` OR `parameter` OR `line_function` OR `line_check` OR `check` OR `assert` OR `while` OR `do` OR `exit`
+          OR `continue` OR `return` OR `retry` OR `try` OR `list_write` OR `console_write` OR `call` OR `raise`
+          OR `describe_table`.
+        RETURN.
+      WHEN `read` OR `loop` OR `members`.
+        APPEND statement-target TO ids.
+        " a field symbol or a reference to the row, through which it can be written
+        IF statement-target <> 0.
+          READ TABLE ir-sources INTO source INDEX statement-target.
+          IF source-type = `dref` OR is_field_symbol( source-name ) = abap_true.
+            APPEND statement-variable TO ids.
+          ENDIF.
+        ENDIF.
+      WHEN `move` OR `calculate` OR `clear` OR `append` OR `insert` OR `modify` OR `delete` OR `collect` OR `move_rows`
+          OR `convert_rows` OR `corresponding` OR `if` OR `case`.
+        APPEND statement-variable TO ids.
+      WHEN OTHERS.
+        APPEND statement-variable TO ids.
+        APPEND statement-value TO ids.
+        APPEND statement-target TO ids.
+        APPEND statement-label TO ids.
+        next = statement-arguments.
+        WHILE next <> 0.
+          READ TABLE ir-arguments INTO argument INDEX next.
+          APPEND argument-source TO ids.
+          next = argument-next.
+        ENDWHILE.
+    ENDCASE.
+    LOOP AT ids INTO id.
+      IF id <> 0 AND root_name( ir = ir id = id ) = name.
+        yes = abap_true.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD is_closed.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA unit TYPE ty_unit.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA next TYPE i.
+    DATA index TYPE i.
+    DATA sources TYPE i.
+
+    closed = abap_false.
+    READ TABLE ir-methods INTO entry INDEX procedure.
+    next = entry-parameters.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO formal INDEX next.
+      IF formal-written = abap_true AND formal-by_value = abap_false.
+        RETURN.
+      ENDIF.
+      next = formal-next.
+    ENDWHILE.
+    LOOP AT context-units INTO unit.
+      IF unit-procedure = procedure.
+        index = sources + 1.
+        WHILE index <= unit-sources.
+          READ TABLE ir-sources INTO source INDEX index.
+          IF source-kind = `call` OR source-write = abap_true OR find( val = source-name sub = `.` ) > 0.
+            RETURN.
+          ENDIF.
+          index = index + 1.
+        ENDWHILE.
+      ENDIF.
+      sources = unit-sources.
+    ENDLOOP.
+    closed = abap_true.
+  ENDMETHOD.
+
+  METHOD root_name.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA next TYPE i.
+
+    name = ``.
+    next = id.
+    WHILE next <> 0.
+      READ TABLE ir-sources INTO source INDEX next.
+      name = source-name.
+      next = source-base.
+    ENDWHILE.
   ENDMETHOD.
 
   METHOD actual_parameters.
@@ -21964,7 +23480,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     success = abap_true.
     text = zabap2g_cst=>concat_tokens( dump = dump node = param ).
-    message = |{ text }: only actual parameters for EXPORTING and CHANGING are compiled yet|.
+    message = |{ text }: only actual parameters for EXPORTING, IMPORTING, CHANGING and RECEIVING are compiled yet|.
     children = zabap2g_cst=>children( dump = dump node = param ).
     LOOP AT children INTO child.
       READ TABLE dump-nodes INTO row INDEX child.
@@ -21987,6 +23503,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
               keyword = upper_text( dump = dump node = child ).
             ELSEIF keyword = `EXPORTING` AND row-kind = `ParameterListS`.
               parameter_list( EXPORTING dump = dump list = child kind = `importing` CHANGING actuals = actuals ).
+            ELSEIF keyword = `IMPORTING` AND row-kind = `ParameterListT`.
+              parameter_list( EXPORTING dump = dump list = child kind = `exporting` CHANGING actuals = actuals ).
+            ELSEIF keyword = `RECEIVING` AND row-kind = `ParameterT`.
+              " call_statement moves the result
+              CONTINUE.
             ELSEIF keyword = `CHANGING` AND row-kind = `ParameterListT`.
               parameter_list( EXPORTING dump = dump list = child kind = `changing` CHANGING actuals = actuals ).
             ELSE.
@@ -22080,7 +23601,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
                                  whole = abap_true
                        CHANGING ir = ir context = context ).
       IF id = -1.
-        id = 0.
+        " a system field
+        id = source( EXPORTING dump = dump statement = statement node = inner what = `actual parameter`
+                     CHANGING ir = ir context = context ).
+        RETURN.
       ELSEIF id <> 0.
         READ TABLE ir-sources INTO passed INDEX id.
         IF passed-kind = `component` OR passed-kind = `variable` OR passed-kind = `literal`.
@@ -22094,9 +23618,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
             ENDIF.
             passed = base_source.
           ENDWHILE.
-          RETURN.
         ENDIF.
-        id = 0.
+        RETURN.
       ELSE.
         RETURN.
       ENDIF.
@@ -22250,6 +23773,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
                          CHANGING ir = ir context = context method = method ) = abap_false.
             success = abap_false.
           ENDIF.
+        WHEN `MethodDefRaising`.
+          " an exception it does not name leaves it under its own class as well
+        WHEN `MethodDefExporting`.
+          IF parameters( EXPORTING dump = dump definition = definition node = child kind = `exporting`
+                         CHANGING ir = ir context = context method = method ) = abap_false.
+            success = abap_false.
+          ENDIF.
         WHEN `MethodDefChanging`.
           IF parameters( EXPORTING dump = dump definition = definition node = child kind = `changing`
                          CHANGING ir = ir context = context method = method ) = abap_false.
@@ -22265,7 +23795,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
             success = abap_false.
           ENDIF.
         WHEN OTHERS.
-          message = |{ text }: only IMPORTING, CHANGING and RETURNING are compiled yet|.
+          message = |{ text }: only IMPORTING, EXPORTING, CHANGING, RETURNING and RAISING are compiled yet|.
           not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
           success = abap_false.
       ENDCASE.
@@ -22276,16 +23806,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA child TYPE i.
     DATA inner TYPE zabap2g_ir=>ty_ids.
+    DATA part TYPE i.
     DATA param TYPE i.
     DATA name_node TYPE i.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA name_row TYPE zabap2g_dump=>ty_node.
     DATA text TYPE string.
-    DATA message TYPE string.
     DATA source TYPE i.
-    DATA argument TYPE zabap2g_ir=>ty_argument.
-    DATA last TYPE i.
-    DATA link TYPE i.
+    DATA parameter TYPE zabap2g_ir=>ty_argument.
+    DATA preferred TYPE abap_bool.
 
     success = abap_true.
     children = zabap2g_cst=>children( dump = dump node = node ).
@@ -22293,31 +23822,41 @@ CLASS zabap2g_lower IMPLEMENTATION.
       READ TABLE dump-nodes INTO row INDEX child.
       IF row-level = `token`.
         text = upper_text( dump = dump node = child ).
-        IF text = `IMPORTING` OR text = `CHANGING`.
-          CONTINUE.
+        IF text = `PREFERRED`.
+          preferred = abap_true.
+        ELSEIF preferred = abap_true AND text <> `PARAMETER`.
+          method-preferred = replace( val = text sub = `!` with = `` ).
         ENDIF.
-      ENDIF.
-      text = zabap2g_cst=>concat_tokens( dump = dump node = child ).
-      inner = zabap2g_cst=>children( dump = dump node = child ).
-      param = 0.
-      IF row-kind = `MethodParamOptional` AND lines( inner ) = 1.
-        READ TABLE inner INTO param INDEX 1.
-      ENDIF.
-      name_node = 0.
-      IF param <> 0.
-        " by reference: the name first; VALUE( name ) passes by value
-        inner = zabap2g_cst=>children( dump = dump node = param ).
-        READ TABLE inner INTO name_node INDEX 1.
-        READ TABLE dump-nodes INTO name_row INDEX name_node.
-        IF name_row-kind <> `MethodParamName`.
-          name_node = 0.
-        ENDIF.
-      ENDIF.
-      IF name_node = 0.
-        message = |{ text }: only a parameter passed by reference, without OPTIONAL, DEFAULT or PREFERRED PARAMETER, is compiled yet|.
-        not_compiled( EXPORTING dump = dump node = definition message = message CHANGING context = context ).
-        success = abap_false.
         CONTINUE.
+      ENDIF.
+      CLEAR parameter.
+      parameter-kind = kind.
+      IF kind = `exporting`.
+        parameter-optional = abap_true.
+      ENDIF.
+      " MethodParam, in MethodParamOptional for IMPORTING and CHANGING
+      param = child.
+      IF row-kind = `MethodParamOptional`.
+        inner = zabap2g_cst=>children( dump = dump node = child ).
+        LOOP AT inner INTO part.
+          READ TABLE dump-nodes INTO row INDEX part.
+          IF row-level = `expression`.
+            param = part.
+          ELSEIF upper_text( dump = dump node = part ) = `OPTIONAL`.
+            parameter-optional = abap_true.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
+      parameter-default_node = zabap2g_cst=>first_expression( dump = dump node = param kind = `Default` ).
+      IF parameter-default_node <> 0.
+        parameter-optional = abap_true.
+      ENDIF.
+      " by reference: the name first; VALUE( name ) passes by value
+      name_node = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `MethodParamName` ).
+      READ TABLE dump-nodes INTO row INDEX param.
+      READ TABLE dump-nodes INTO name_row INDEX name_node.
+      IF row-first <> name_row-first.
+        parameter-by_value = abap_true.
       ENDIF.
       source = variable_of( EXPORTING dump = dump statement = definition token = name_row-first whole = abap_true
                             CHANGING ir = ir context = context ).
@@ -22325,14 +23864,158 @@ CLASS zabap2g_lower IMPLEMENTATION.
         success = abap_false.
         CONTINUE.
       ENDIF.
-      link = method-parameters.
-      zabap2g_ir=>append_argument( EXPORTING source = source CHANGING ir = ir first = link ).
-      method-parameters = link.
-      last = lines( ir-arguments ).
-      READ TABLE ir-arguments INTO argument INDEX last.
-      argument-kind = kind.
-      MODIFY ir-arguments FROM argument INDEX last.
+      add_parameter( EXPORTING source = source parameter = parameter CHANGING ir = ir method = method ).
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD form_signature.
+    DATA children TYPE zabap2g_ir=>ty_ids.
+    DATA child TYPE i.
+    DATA inner TYPE zabap2g_ir=>ty_ids.
+    DATA param TYPE i.
+    DATA name_node TYPE i.
+    DATA value_node TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA kind TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA source TYPE i.
+    DATA parameter TYPE zabap2g_ir=>ty_argument.
+
+    success = abap_true.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = head ).
+    children = zabap2g_cst=>children( dump = dump node = head ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level <> `expression` OR row-kind = `FormName` OR row-kind = `FormRaising`.
+        " RAISING changes nothing yet: an exception it does not name leaves the subroutine under its own class as well,
+        " not as CX_SY_NO_HANDLER
+        CONTINUE.
+      ENDIF.
+      CASE row-kind.
+        WHEN `FormUsing`.
+          kind = `using`.
+        WHEN `FormChanging`.
+          kind = `changing`.
+        WHEN OTHERS.
+          message = |{ text }: only parameters for USING and CHANGING are compiled yet|.
+          not_compiled( EXPORTING dump = dump node = head message = message CHANGING context = context ).
+          success = abap_false.
+          CONTINUE.
+      ENDCASE.
+      inner = zabap2g_cst=>children( dump = dump node = child ).
+      LOOP AT inner INTO param.
+        READ TABLE dump-nodes INTO row INDEX param.
+        IF row-level <> `expression`.
+          CONTINUE.
+        ENDIF.
+        CLEAR parameter.
+        parameter-kind = kind.
+        value_node = zabap2g_cst=>direct_child( dump = dump node = param level = `expression` kind = `PassByValue` ).
+        IF value_node <> 0.
+          parameter-by_value = abap_true.
+        ENDIF.
+        name_node = zabap2g_cst=>first_expression( dump = dump node = param kind = `FormParamName` ).
+        READ TABLE dump-nodes INTO row INDEX name_node.
+        source = variable_of( EXPORTING dump = dump statement = head token = row-first whole = abap_true
+                              CHANGING ir = ir context = context ).
+        IF source = 0.
+          success = abap_false.
+          CONTINUE.
+        ENDIF.
+        add_parameter( EXPORTING source = source parameter = parameter CHANGING ir = ir method = method ).
+      ENDLOOP.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD add_parameter.
+    DATA variable TYPE zabap2g_ir=>ty_source.
+    DATA row TYPE zabap2g_ir=>ty_argument.
+    DATA id TYPE i.
+    DATA last TYPE i.
+    DATA link TYPE i.
+
+    id = source.
+    row = parameter.
+    IF row-by_value = abap_true.
+      READ TABLE ir-sources INTO variable INDEX source.
+      IF ( row-kind = `importing` OR row-kind = `using` ) AND variable-type <> `structure` AND variable-type <> `table`.
+        row-direct = abap_true.
+      ELSE.
+        variable-name = |%in_{ variable-name }|.
+        variable-reference = abap_true.
+        id = zabap2g_ir=>add_source( EXPORTING source = variable CHANGING ir = ir ).
+      ENDIF.
+    ENDIF.
+    " what a method passes back it may write; of a parameter by reference of a subroutine the body tells it
+    IF row-kind = `exporting` OR ( row-kind = `changing` AND ( method-class IS NOT INITIAL OR row-by_value = abap_true ) ).
+      row-written = abap_true.
+    ENDIF.
+    link = method-parameters.
+    zabap2g_ir=>append_argument( EXPORTING source = id CHANGING ir = ir first = link ).
+    method-parameters = link.
+    last = lines( ir-arguments ).
+    row-source = id.
+    row-next = 0.
+    MODIFY ir-arguments FROM row INDEX last.
+  ENDMETHOD.
+
+  METHOD parameter_name.
+    name = source-name.
+    IF find( val = name sub = `%in_` ) = 0.
+      name = name+4.
+    ENDIF.
+    name = to_upper( name ).
+  ENDMETHOD.
+
+  METHOD value_parameters.
+    DATA entry TYPE zabap2g_ir=>ty_method.
+    DATA parameter TYPE zabap2g_ir=>ty_argument.
+    DATA variable TYPE zabap2g_ir=>ty_source.
+    DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA back TYPE zabap2g_ir=>ty_statements.
+    DATA next TYPE i.
+    DATA local TYPE i.
+    DATA index TYPE i.
+
+    READ TABLE ir-methods INTO entry INDEX method.
+    next = entry-parameters.
+    WHILE next <> 0.
+      READ TABLE ir-arguments INTO parameter INDEX next.
+      next = parameter-next.
+      IF parameter-by_value = abap_false OR parameter-direct = abap_true.
+        CONTINUE.
+      ENDIF.
+      READ TABLE ir-sources INTO variable INDEX parameter-source.
+      variable-name = to_lower( parameter_name( variable ) ).
+      variable-reference = abap_false.
+      local = zabap2g_ir=>add_source( EXPORTING source = variable CHANGING ir = ir ).
+      CLEAR statement.
+      statement-kind = `data`.
+      statement-variable = local.
+      zabap2g_ir=>append_statement( EXPORTING list = entry-body statement = statement CHANGING ir = ir ).
+      statement-kind = `move`.
+      IF parameter-kind <> `exporting`.
+        statement-value = parameter-source.
+        zabap2g_ir=>append_statement( EXPORTING list = entry-body statement = statement CHANGING ir = ir ).
+      ENDIF.
+      IF parameter-kind = `exporting` OR parameter-kind = `changing`.
+        statement-variable = parameter-source.
+        statement-value = local.
+        APPEND statement TO back.
+      ENDIF.
+    ENDWHILE.
+    IF lines( back ) = 0.
+      RETURN.
+    ENDIF.
+    entry-finish = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    index = lines( back ).
+    WHILE index > 0.
+      READ TABLE back INTO statement INDEX index.
+      zabap2g_ir=>append_statement( EXPORTING list = entry-finish statement = statement CHANGING ir = ir ).
+      index = index - 1.
+    ENDWHILE.
+    MODIFY ir-methods FROM entry INDEX method.
   ENDMETHOD.
 
   METHOD method_bodies.
@@ -22395,6 +24078,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       inner-instance = entry-instance.
       inner-forms = context-forms.
       inner-shared = context-shared.
+      inner-by_value = context-by_value.
+      inner-call_notes = context-call_notes.
       inner-structures = context-structures.
       inner-tables = context-tables.
       inner-findings = context-findings.
@@ -22415,6 +24100,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDLOOP.
       entry-body = zabap2g_ir=>new_list( CHANGING ir = ir ).
       MODIFY ir-methods FROM entry INDEX index.
+      value_parameters( EXPORTING method = index CHANGING ir = ir ).
       " without METHOD and ENDMETHOD, FORM and ENDFORM
       children = zabap2g_cst=>children( dump = dump node = implementation ).
       count = lines( children ).
@@ -22437,6 +24123,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       context-flow_pointers = inner-flow_pointers.
       context-escaped = inner-escaped.
       context-loop_pointers = inner-loop_pointers.
+      context-call_notes = inner-call_notes.
       index = index + 1.
     ENDWHILE.
   ENDMETHOD.
@@ -22744,8 +24431,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA object TYPE i.
     DATA attribute TYPE zabap2g_dump=>ty_attribute.
     DATA actuals TYPE ty_actuals.
-    DATA done TYPE abap_bool.
-    DATA link TYPE i.
+    DATA called TYPE zabap2g_ir=>ty_source.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     message = |{ text }: only RAISE EXCEPTION TYPE cx [EXPORTING p = a ...] is compiled yet|.
@@ -22800,14 +24486,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF statement-value = 0.
         RETURN.
       ENDIF.
-      link = statement-arguments.
-      done = bind_arguments( EXPORTING dump = dump statement = node method = statement-value actuals = actuals
-                                       text = text
-                             CHANGING ir = ir context = context arguments = link ).
-      statement-arguments = link.
-      IF done = abap_false.
+      called-kind = `call`.
+      called-method = statement-value.
+      IF bind_arguments( EXPORTING dump = dump statement = node method = statement-value actuals = actuals text = text
+                         CHANGING ir = ir context = context call = called ) = abap_false.
         RETURN.
       ENDIF.
+      statement-value = zabap2g_ir=>add_source( EXPORTING source = called CHANGING ir = ir ).
     ELSEIF lines( actuals ) > 0.
       RAISE EXCEPTION TYPE zabap2g_cx_compiler
         EXPORTING text = |internal error in abap2go: { name }: EXPORTING without an instance constructor|.

@@ -20,3 +20,13 @@ FORM delete.
 ENDFORM.
 START-OF-SELECTION.
 ASSERT zout = `deleted`.
+*** FORM name with dashes, parameters
+DATA zout TYPE string.
+DATA lv_value TYPE i.
+PERFORM top-of-page CHANGING lv_value.
+zout = |{ zout }{ lv_value }|.
+FORM top-of-page CHANGING cv_value TYPE i.
+  cv_value = 42.
+ENDFORM.
+START-OF-SELECTION.
+ASSERT zout = `42`.

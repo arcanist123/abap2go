@@ -40,7 +40,12 @@ func PutRow[R any](t Tab[R], row *R, wa R, compare func(a, b *R) int) {
 	if compare != nil && compare(row, &wa) != 0 {
 		panic(errActiveKeyViolation)
 	}
-	*row = t.copyRow(wa)
+	if t.written(row, &wa) {
+		return
+	}
+	wa = t.copyRow(wa)
+	t.endRow(row)
+	*row = wa
 }
 
 // ModifyWhere is MODIFY t FROM wa TRANSPORTING … WHERE cond: put, which takes the components named from wa, on every
@@ -131,6 +136,7 @@ func (t *TableOf[R]) removeRows(gone []int32) {
 	t.moved()
 	for _, at := range slices.Backward(gone) {
 		t.loops.removed(at)
+		t.endRow(&t.rows[at])
 	}
 	if len(gone) == 1 {
 		at := int(gone[0])

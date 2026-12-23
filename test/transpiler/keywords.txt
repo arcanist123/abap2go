@@ -26,3 +26,12 @@ case = 2.
 zout = |{ zout }{ with }|.
 zout = |{ zout }{ case }|.
 ASSERT zout = `12`.
+*** form parameter
+DATA zout TYPE string.
+FORM foo USING class TYPE i.
+  zout = |{ zout }{ class }|.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo USING 2.
+START-OF-SELECTION.
+ASSERT zout = `2`.

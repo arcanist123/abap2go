@@ -103,7 +103,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! gives loop for the row of the loops it adds. grouping: while the statement that reads the rows of a group_loop is
     "! emitted, that loop's row of the groupings. group_targets: the procedure being emitted has a loop over groups with a
     "! target of the group. procedure: the method or subroutine being emitted, its row of the methods, 0 for the
-    "! processing blocks of the root. held: the operands of IN that a Go variable holds, computed once ahead of the rows, by their
+    "! processing blocks of the root. receiver: the object that the next call is a constructor of, "" for a static
+    "! method. held: the operands of IN that a Go variable holds, computed once ahead of the rows, by their
     "! id in the sources.
     TYPES BEGIN OF ty_state.
       TYPES literals TYPE ty_literals.
@@ -125,6 +126,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES grouping TYPE i.
       TYPES group_targets TYPE abap_bool.
       TYPES procedure TYPE i.
+      TYPES receiver TYPE string.
     TYPES END OF ty_state.
 
     "! main of a program: the processing blocks of a report write the basic list, the body of a classrun the
@@ -1273,8 +1275,32 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 id        TYPE i
       RETURNING VALUE(go) TYPE string.
 
-    "! The Go call of a static method, a source of kind call: a variable is passed by reference, as a pointer,
-    "! anything else as a pointer to a copy.
+    "! One actual parameter of a call of method, the source at row id, as its parameter formal takes it.
+    CLASS-METHODS passed
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                method    TYPE zabap2g_ir=>ty_method
+                formal    TYPE zabap2g_ir=>ty_argument
+                id        TYPE i
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! value, the pointer to an actual parameter, with the row it lies in, for a parameter that keeps it.
+    CLASS-METHODS with_row
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                formal    TYPE zabap2g_ir=>ty_argument
+                id        TYPE i
+                value     TYPE string
+      CHANGING  state     TYPE ty_state
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go parameter that tells whether the call gives the parameter.
+    CLASS-METHODS supplied_name
+      IMPORTING source    TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(go) TYPE string.
+
+    "! The Go call of a procedure, a source of kind call: a data object is passed by reference, as a pointer,
+    "! anything else as a pointer to a copy, a direct parameter as its value. With lists to run before or behind the
+    "! call it is that of a function literal.
     CLASS-METHODS call
       IMPORTING ir        TYPE zabap2g_ir=>ty_ir
                 source    TYPE zabap2g_ir=>ty_source
@@ -3266,10 +3292,24 @@ CLASS zabap2g_emit IMPLEMENTATION.
             ENDIF.
           ENDLOOP.
         ENDIF.
-        line = leave( EXPORTING name = `r` depth = 0 kind = `return` loop = 0 CHANGING state = state ).
+        IF state-procedure = 0.
+          line = leave( EXPORTING name = `r` depth = 0 kind = `return` loop = 0 CHANGING state = state ).
+        ELSE.
+          " behind its last statement a procedure passes values back
+          line = leave_block( CHANGING state = state ).
+        ENDIF.
         APPEND line TO lines.
       WHEN `call`.
         line = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        APPEND line TO lines.
+      WHEN `parameter`.
+        IF statement-variable = 0.
+          RETURN.
+        ENDIF.
+        READ TABLE ir-sources INTO source INDEX statement-variable.
+        go = go_name( source ).
+        value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+        line = |{ go } = { value }|.
         APPEND line TO lines.
       WHEN `try`.
         try_statement( EXPORTING ir = ir statement = statement CHANGING state = state lines = lines ).
@@ -3320,6 +3360,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ENDIF.
       IF source-type = `structure` AND ( source-structure = target-structure
           OR zabap2g_ir=>is_flat( ir = ir structure = target-structure ) = abap_false ).
+        IF source-structure <> target-structure.
+          " a compatible type whose components have other names
+          from = go_type( target ).
+          value = |*abap.As[{ from }](abap.Ref({ value }))|.
+        ENDIF.
         go = |moveS{ target-structure }(&{ name }, { value })|.
       ELSEIF source-type = `structure`.
         " a flat structure of another type, or an elementary data object
@@ -6905,7 +6950,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSE.
       go = operand_at( EXPORTING ir = ir id = statement-variable CHANGING state = state ).
       " a table that a table expression gives is searched once, as the loop starts
-      IF find( val = table-name sub = `%line` ) = 0 OR find( val = table-name sub = `%value` ) = 0.
+      " and so is one that a field symbol, a data reference or a row passed on leads to, as they can point elsewhere or
+      " at nothing in the next pass
+      IF find( val = table-name sub = `%line` ) = 0 OR find( val = table-name sub = `%value` ) = 0
+          OR find( val = table-name sub = `<` ) = 0 OR find( val = table-name sub = `->` ) >= 0
+          OR table-checked = abap_true.
         line = |{ loop_name }Table := { go }|.
         APPEND line TO before.
         go = |{ loop_name }Table|.
@@ -8483,17 +8532,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
       RETURN.
     ENDIF.
-    " the constructor is called as a static method with the object as me, its first parameter
-    call-kind = `call`.
-    call-method = statement-value.
-    call-arguments = statement-arguments.
+    " the constructor is called as a static method with the object as me, its first parameter; RAISE leaves sy-subrc
+    " as it is
+    READ TABLE ir-sources INTO call INDEX statement-value.
+    state-receiver = `o`.
     go = call( EXPORTING ir = ir source = call CHANGING state = state ).
-    go = replace( val = go sub = `(session` with = `(session, o` ).
     line = `{`.
     APPEND line TO lines.
     line = |\to := new{ statement-class }()|.
     APPEND line TO lines.
+    line = |\tsubrc := session.Sy.Subrc|.
+    APPEND line TO lines.
     line = |\t{ go }|.
+    APPEND line TO lines.
+    line = |\tsession.Sy.Subrc = subrc|.
     APPEND line TO lines.
     line = |\tabap.Raise("{ entry-name }", o)|.
     APPEND line TO lines.
@@ -8607,6 +8659,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD condition.
     DATA row TYPE zabap2g_ir=>ty_condition.
+    DATA parameter TYPE zabap2g_ir=>ty_argument.
     DATA table TYPE zabap2g_ir=>ty_table.
     DATA left TYPE zabap2g_ir=>ty_source.
     DATA right TYPE zabap2g_ir=>ty_source.
@@ -8702,6 +8755,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
         go = |abap.MustOperate(&session.Sy, abap.Op{ op }, { ta }, { a }, { tb }, { b })|.
         go = relational( hoisted = hoisted go = go ).
+      WHEN `supplied`.
+        READ TABLE ir-arguments INTO parameter INDEX row-left.
+        READ TABLE ir-sources INTO left INDEX parameter-source.
+        go = supplied_name( left ).
       WHEN `assigned`.
         READ TABLE ir-sources INTO left INDEX row-left.
         a = symbol_name( left ).
@@ -10451,33 +10508,133 @@ CLASS zabap2g_emit IMPLEMENTATION.
   METHOD call.
     DATA entry TYPE zabap2g_ir=>ty_method.
     DATA argument TYPE zabap2g_ir=>ty_argument.
-    DATA passed TYPE zabap2g_ir=>ty_source.
+    DATA formal TYPE zabap2g_ir=>ty_argument.
+    DATA saved TYPE ty_state.
+    DATA receiver TYPE string.
+    DATA before TYPE ty_strings.
+    DATA after TYPE ty_strings.
+    DATA lines TYPE ty_strings.
     DATA next TYPE i.
+    DATA next_formal TYPE i.
     DATA value TYPE string.
     DATA type TYPE string.
+    DATA line TYPE string.
 
+    receiver = state-receiver.
+    CLEAR state-receiver.
+    saved = state.
+    " the actual parameters evaluated before the call, in the order written
+    IF source-target <> 0.
+      block( EXPORTING ir = ir list = source-target CHANGING state = state lines = before ).
+    ENDIF.
     READ TABLE ir-methods INTO entry INDEX source-method.
     go = method_name( method = source-method entry = entry ).
     go = |{ go }(session|.
+    IF receiver IS NOT INITIAL.
+      go = |{ go }, { receiver }|.
+    ENDIF.
     next = source-arguments.
+    next_formal = entry-parameters.
     WHILE next <> 0.
       READ TABLE ir-arguments INTO argument INDEX next.
-      READ TABLE ir-sources INTO passed INDEX argument-source.
-      IF passed-kind = `variable`.
-        " by reference
-        value = go_name( passed ).
-        value = |&{ value }|.
-      ELSE.
-        " a literal, a template or a chain, which nothing can change, or a component, which nothing changes during
-        " the call: a copy
-        type = go_type( passed ).
-        value = operand_at( EXPORTING ir = ir id = argument-source CHANGING state = state ).
-        value = |abap.Ref[{ type }]({ value })|.
+      READ TABLE ir-arguments INTO formal INDEX next_formal.
+      value = passed( EXPORTING ir = ir method = entry formal = formal id = argument-source CHANGING state = state ).
+      IF formal-checked = abap_true.
+        value = with_row( EXPORTING ir = ir formal = formal id = argument-source value = value
+                          CHANGING state = state ).
       ENDIF.
       go = |{ go }, { value }|.
+      IF formal-asked = abap_true.
+        value = `false`.
+        IF argument-supplied = abap_true.
+          value = `true`.
+        ENDIF.
+        go = |{ go }, { value }|.
+      ENDIF.
       next = argument-next.
+      next_formal = formal-next.
     ENDWHILE.
     go = go && `)`.
+    IF source-after <> 0.
+      block( EXPORTING ir = ir list = source-after CHANGING state = state lines = after ).
+    ENDIF.
+    " the names that before and after declare are known only in there
+    state-temporaries = saved-temporaries.
+    state-taken = saved-taken.
+    state-held = saved-held.
+    IF lines( before ) = 0 AND lines( after ) = 0.
+      RETURN.
+    ENDIF.
+    line = `func() {`.
+    IF entry-returning <> 0.
+      type = go_type( source ).
+      line = |func() { type } \{|.
+      go = |return { go }|.
+    ENDIF.
+    APPEND line TO lines.
+    add_lines( EXPORTING more = before prefix = |\t| CHANGING lines = lines ).
+    IF lines( after ) > 0.
+      line = |\tdefer func() \{|.
+      APPEND line TO lines.
+      add_lines( EXPORTING more = after prefix = |\t\t| CHANGING lines = lines ).
+      line = |\t\}()|.
+      APPEND line TO lines.
+    ENDIF.
+    line = |\t{ go }|.
+    APPEND line TO lines.
+    line = `}()`.
+    APPEND line TO lines.
+    go = concat_lines_of( table = lines sep = |\n| ).
+  ENDMETHOD.
+
+  METHOD passed.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA parameter TYPE zabap2g_ir=>ty_source.
+    DATA type TYPE string.
+    DATA function TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    READ TABLE ir-sources INTO parameter INDEX formal-source.
+    type = go_type( parameter ).
+    IF formal-direct = abap_true.
+      IF source-kind = `initial`.
+        go = go_initial( parameter ).
+      ELSE.
+        go = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+      ENDIF.
+      RETURN.
+    ENDIF.
+    IF source-kind = `initial`.
+      go = go_initial( parameter ).
+      go = |abap.Ref[{ type }]({ go })|.
+      RETURN.
+    ENDIF.
+    IF source-kind <> `variable` AND source-kind <> `component` AND source-kind <> `attribute`
+        AND source-kind <> `system_field`.
+      " a literal, a template or a chain, which nothing can change: a copy
+      go = operand_at( EXPORTING ir = ir id = id CHANGING state = state ).
+      go = |abap.Ref[{ type }]({ go })|.
+      RETURN.
+    ENDIF.
+    " by reference; through a field symbol or a reference checked as written where the procedure writes it: a method
+    " refuses the key of a table with an exception
+    source-write = formal-written.
+    IF source-kind = `system_field`.
+      go = operand( EXPORTING source = source CHANGING state = state ).
+    ELSE.
+      go = go_name( source ).
+    ENDIF.
+    IF source-write = abap_true AND method-class IS NOT INITIAL.
+      function = `.PassedD("`.
+      go = replace( val = go sub = `.DW("` with = function ).
+      function = `.Passed("`.
+      go = replace( val = go sub = `.W("` with = function ).
+    ENDIF.
+    go = |&{ go }|.
+    IF source-type = `structure` AND source-structure <> parameter-structure.
+      " a compatible type
+      go = |abap.As[{ type }]({ go })|.
+    ENDIF.
   ENDMETHOD.
 
   METHOD method_name.
@@ -10501,13 +10658,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA parameter TYPE zabap2g_ir=>ty_source.
     DATA returning TYPE zabap2g_ir=>ty_source.
-    DATA plain TYPE zabap2g_ir=>ty_source.
     DATA body TYPE ty_strings.
+    DATA inner TYPE ty_strings.
+    DATA end TYPE ty_strings.
     DATA head TYPE string.
     DATA name TYPE string.
     DATA type TYPE string.
     DATA type_value TYPE string.
-    DATA result TYPE string.
     DATA line TYPE string.
 
     LOOP AT ir-methods INTO entry.
@@ -10521,16 +10678,26 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHILE next <> 0.
         READ TABLE ir-arguments INTO argument INDEX next.
         READ TABLE ir-sources INTO parameter INDEX argument-source.
-        plain = parameter.
-        plain-reference = abap_false.
-        name = go_name( plain ).
+        parameter-reference = abap_false.
+        parameter-checked = abap_false.
+        name = go_name( parameter ).
         type = go_type( parameter ).
-        head = |{ head }, { name } *{ type }|.
+        IF argument-checked = abap_true.
+          head = |{ head }, { name } abap.RefOf[{ type }]|.
+        ELSEIF argument-direct = abap_true.
+          head = |{ head }, { name } { type }|.
+        ELSE.
+          head = |{ head }, { name } *{ type }|.
+        ENDIF.
+        IF argument-asked = abap_true.
+          head = |{ head }, { supplied_name( parameter ) } bool|.
+        ENDIF.
         next = argument-next.
       ENDWHILE.
       head = head && `)`.
       CLEAR body.
-      result = ``.
+      CLEAR inner.
+      CLEAR end.
       IF entry-returning <> 0.
         READ TABLE ir-sources INTO returning INDEX entry-returning.
         name = go_name( returning ).
@@ -10541,19 +10708,46 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |{ name } = { type_value }|.
         APPEND line TO body.
       ENDIF.
+      " what a procedure does behind its last statement, unless an exception leaves it: the values passed back, and
+      " sy-subrc, which a method sets
+      state-block_number = 0.
+      state-block_last = abap_true.
+      state-procedure = index.
+      IF entry-finish <> 0.
+        block( EXPORTING ir = ir list = entry-finish CHANGING state = state lines = end ).
+      ENDIF.
+      IF entry-class IS NOT INITIAL.
+        line = `session.Sy.Subrc = 0`.
+        APPEND line TO end.
+      ENDIF.
+      IF lines( end ) > 0.
+        state-block_number = 1.
+        state-block_last = abap_false.
+      ENDIF.
       " a RETURN, a CHECK outside a loop and an EXIT outside a loop return
       CLEAR state-loops.
       state-escape_depth = 0.
       CLEAR state-escapes.
       CLEAR state-targets.
-      state-block_number = 0.
-      state-block_last = abap_true.
       state-block_used = abap_false.
       state-group_targets = abap_false.
-      state-procedure = index.
       declarations( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
       line_functions( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
-      block( EXPORTING ir = ir list = entry-body CHANGING state = state lines = body ).
+      block( EXPORTING ir = ir list = entry-body CHANGING state = state lines = inner ).
+      IF state-block_used = abap_true.
+        line = |block{ state-block_number }:|.
+        APPEND line TO body.
+        line = `for {`.
+        APPEND line TO body.
+        line = `break`.
+        APPEND line TO inner.
+        add_lines( EXPORTING more = inner prefix = |\t| CHANGING lines = body ).
+        line = `}`.
+        APPEND line TO body.
+      ELSE.
+        add_lines( EXPORTING more = inner prefix = `` CHANGING lines = body ).
+      ENDIF.
+      add_lines( EXPORTING more = end prefix = `` CHANGING lines = body ).
       line = ``.
       APPEND line TO lines.
       line = |{ head } \{|.
@@ -10570,6 +10764,59 @@ CLASS zabap2g_emit IMPLEMENTATION.
       line = `}`.
       APPEND line TO lines.
     ENDLOOP.
+  ENDMETHOD.
+
+  METHOD with_row.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA parameter TYPE zabap2g_ir=>ty_source.
+    DATA type TYPE string.
+    DATA name TYPE string.
+    DATA place TYPE string.
+    DATA length TYPE i.
+
+    READ TABLE ir-sources INTO source INDEX id.
+    READ TABLE ir-sources INTO parameter INDEX formal-source.
+    type = go_type( parameter ).
+    go = |abap.RefOf[{ type }]\{P: { value }\}|.
+    IF source-kind <> `variable` AND source-kind <> `component`.
+      RETURN.
+    ENDIF.
+    IF find( val = source-name sub = `->` ) > 0 OR find( val = source-name sub = `<` ) = 0.
+      name = symbol_name( source ).
+    ELSEIF find( val = source-name sub = `%line` ) = 0.
+      " the row of a table expression, searched once: where it lies is asked right after the search
+      name = |{ line_name( source-name ) }()|.
+      WHILE find( val = source-name sub = `-` ) >= 0.
+        READ TABLE ir-sources INTO source INDEX source-base.
+      ENDWHILE.
+      place = operand_at( EXPORTING ir = ir id = source-base CHANGING state = state ).
+      go = replace( val = value sub = name with = `row` ).
+      go = |func() abap.RefOf[{ type }] \{ row := { name }; return abap.RefOf[{ type }]\{P: { go }, |
+        && |Row: abap.RefFound({ place }, row, nil).Row\} \}()|.
+      RETURN.
+    ELSEIF source-checked = abap_true.
+      " a parameter of the caller handed on
+      source-kind = `variable`.
+      source-reference = abap_false.
+      source-checked = abap_false.
+      length = find( val = source-name sub = `-` ).
+      IF length > 0.
+        source-name = source-name+0(length).
+      ENDIF.
+      name = go_name( source ).
+    ELSE.
+      RETURN.
+    ENDIF.
+    go = |abap.RefOf[{ type }]\{P: { value }, Row: { name }.Row\}|.
+  ENDMETHOD.
+
+  METHOD supplied_name.
+    DATA plain TYPE zabap2g_ir=>ty_source.
+
+    plain-kind = `variable`.
+    plain-name = source-name.
+    go = go_name( plain ).
+    go = |has{ go+1 }|.
   ENDMETHOD.
 
   METHOD classes.
@@ -11476,6 +11723,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         plain-kind = `component`.
       ENDIF.
       plain-reference = source-reference.
+      plain-checked = source-checked.
       go = go_name( plain ).
       RETURN.
     ENDIF.
@@ -11638,6 +11886,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         plain-kind = `component`.
       ENDIF.
       plain-reference = source-reference.
+      plain-checked = source-checked.
       base = go_name( plain ).
       position = position + 3.
       field = source-name+position.
@@ -11740,7 +11989,12 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = place && go.
     ENDIF.
     " a parameter passed by reference is a pointer to the actual parameter
-    IF source-reference = abap_true.
+    IF source-checked = abap_true AND find( val = source-name sub = `%in_` ) = 0.
+      " a value passed back
+      go = |(*{ go }.D())|.
+    ELSEIF source-checked = abap_true.
+      go = |(*{ go }.R())|.
+    ELSEIF source-reference = abap_true.
       go = |(*{ go })|.
     ENDIF.
     " a component of a nested structure: a field of each structure on its path, a-s-b as v_a.F_s.F_b
@@ -11907,6 +12161,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA copy TYPE ty_strings.
     DATA move TYPE ty_strings.
     DATA clear TYPE ty_strings.
+    DATA free TYPE ty_strings.
+    DATA ends TYPE abap_bool.
     DATA span_groups TYPE ty_strings.
     DATA span_includes TYPE ty_strings.
     DATA span TYPE string.
@@ -11954,6 +12210,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO clear.
       line = |\tw := zeroS{ number }|.
       APPEND line TO clear.
+      ends = zabap2g_ir=>ends_rows( ir = ir type = `structure` table = 0 structure = number ).
+      IF ends = abap_true.
+        line = ``.
+        APPEND line TO free.
+        line = |func freeS{ number }(v *s{ number }) \{|.
+        APPEND line TO free.
+      ENDIF.
       LOOP AT ir-components INTO component.
         IF component-structure = number.
           CLEAR source.
@@ -11979,6 +12242,14 @@ CLASS zabap2g_emit IMPLEMENTATION.
           line = |\t{ name } { type }|.
           APPEND line TO types.
           " a table component gets a new table of its own in every initial value and every copy
+          IF ends = abap_true AND zabap2g_ir=>ends_rows( ir = ir type = component-type table = component-table
+                                                         structure = component-nested ) = abap_true.
+            line = |\tfreeS{ component-nested }(&v.{ name })|.
+            IF component-type = `table`.
+              line = |\tv.{ name }.EndRows()|.
+            ENDIF.
+            APPEND line TO free.
+          ENDIF.
           IF component-type = `table`.
             line = |\tv.{ name } = newT{ component-table }()|.
             APPEND line TO init.
@@ -12065,6 +12336,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO copy.
       APPEND line TO move.
       APPEND line TO clear.
+      IF ends = abap_true.
+        APPEND line TO free.
+      ENDIF.
     ENDWHILE.
     " Go orders the initialization of these variables by their dependencies
     number = 0.
@@ -12108,6 +12382,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
     ENDLOOP.
     LOOP AT clear INTO line.
+      APPEND line TO lines.
+    ENDLOOP.
+    LOOP AT free INTO line.
       APPEND line TO lines.
     ENDLOOP.
     line = ``.
@@ -12253,6 +12530,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
       value = |abap.NewHashedOf(hashT{ number }, { copy_row })|.
     ELSE.
       value = |abap.New{ form }[{ type }]({ copy_row })|.
+    ENDIF.
+    " a row that goes takes the rows of its tables with it
+    IF zabap2g_ir=>ends_rows( ir = ir type = table-row_type table = table-row_table structure = table-row_structure )
+        = abap_true.
+      IF table-row_type = `table`.
+        value = |{ value }.Holding(func(v *{ type }) \{ (*v).EndRows() \})|.
+      ELSE.
+        value = |{ value }.Holding(freeS{ table-row_structure })|.
+      ENDIF.
     ENDIF.
     IF adding IS INITIAL.
       line = |\treturn { value }|.

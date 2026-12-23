@@ -921,6 +921,30 @@ from the program.
     it panics, or goes on after `RESUME` without a panic.
   - *Later, if measurements justify it:* a `RAISE EXCEPTION` caught in the same procedure becomes a jump.
 
+- **Parameters: a pointer to the actual parameter, a copy only where it can be observed (2026-12-23).** Subroutines and
+  static methods take every kind of completely typed parameter.
+  - *By reference* the Go function takes a pointer to the caller's data object, so that both see each other's changes, as in
+    ABAP. An elementary parameter that nothing can change during the call is passed as a value. A row given as a table expression
+    is passed as the row itself.
+  - *By value* the procedure copies the actual parameter when it starts. A structure is not copied when the procedure
+    neither changes it, nor calls anything, nor writes a parameter that could be the same data object: then it reads the
+    caller's structure in place. Values are passed back behind the last statement, never when an exception leaves the
+    procedure.
+  - *`RETURNING`* is the result of the Go function and is moved into its target after the call, one copy. Writing directly
+    into the target would show a half-built value when an exception leaves the method.
+  - *What the call converts or computes* is evaluated into variables of the caller before the call, in the order written.
+    A condition `IS SUPPLIED` costs one additional `bool` argument, only for the parameters that are asked.
+  - *Refused:* parameters of generic types and without a type, `TABLES`, an actual parameter that could only end the program
+    (a literal for a parameter that the subroutine changes), and, by reference, a subfield other than one with a constant
+    offset and length of a local variable, as Go has no pointer to a part of a string.
+  - *A row that goes during the call:* where a procedure can remove or write over rows, itself or through one it calls, a
+    parameter that gets a row or a part of one through a field symbol, a data reference or a table expression is a reference
+    that knows its row (`abap.RefOf`), and every access checks that the row is still there. The program ends instead of
+    reading memory that is no longer a row. Every other parameter is a plain pointer without a check.
+  - *Rows in rows:* a table whose rows hold tables tells them when a row goes (`Holding`), so that a pointer into such an
+    inner table ends with the outer row, and a `LOOP` over it ends too. Only the table types where the program can have such
+    a pointer or loop get the function.
+
 - **Unspecified but deterministic behaviour: case by case, speed first (2026-11-25).** Where the keyword
   documentation leaves a result unspecified, "behaves exactly as SAP" means any result the documentation allows,
   not what ABAP happens to produce. Unspecified behaviour is an optimisation point: the default is the fastest

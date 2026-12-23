@@ -21,6 +21,9 @@ type Tab[R any] interface {
 	adding(p *R) func()
 	// copyRow is a copy of a row that shares no table with it.
 	copyRow(row R) R
+	// endRow ends the rows of the tables that a row about to be deleted or written over holds (typed_end.go).
+	endRow(p *R)
+	written(p, by *R) bool
 	// insertBlock puts rows the table then owns into it as a block (TableOf.insertBlock).
 	insertBlock(rows []R, compare func(a, b *R) int, unique bool) error
 	// insertDistinct puts a row in unless it is a duplicate (typed_corresponding.go).
