@@ -786,3 +786,27 @@ READ TABLE tab INTO row WITH KEY code = 42.
 zout = |{ zout }\n{ sy-subrc }|.
 zout = |{ zout }\n{ row-name }|.
 ASSERT zout = |\n0\nforty|.
+
+*** READ TABLE percent component, method key value
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-DATA calls TYPE i.
+    CLASS-METHODS value RETURNING VALUE(result) TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD value.
+    calls = calls + 1.
+    result = 2.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  TYPES: BEGIN OF ty,
+           %field TYPE i,
+         END OF ty.
+  DATA tab TYPE HASHED TABLE OF ty WITH UNIQUE KEY %field.
+  DATA row TYPE ty.
+  row-%field = 2.
+  INSERT row INTO TABLE tab.
+  READ TABLE tab WITH TABLE KEY %field = lcl=>value( ) TRANSPORTING NO FIELDS.
+  ASSERT sy-subrc = 0.
+  ASSERT lcl=>calls = 1.
