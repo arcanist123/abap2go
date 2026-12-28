@@ -16,6 +16,8 @@ import { abapgit, dtel, run } from "./harness";
 // Without a status line the snippet must run to its end: every ASSERT holds and nothing is output. Status lines:
 //   * fails: <name>     the program ends with this runtime error or uncaught exception class
 //   * syntax error      the snippet is not valid ABAP, so the compiler must refuse it
+//   * abaplint: <issue> the released abaplint refuses or misreads the snippet: it is not run, but with ABAPLINT_GAPS=1,
+//                       where it fails as soon as it passes, until the line is removed
 //   * waits: <reason>   a statement or operand is not compiled yet; the snippet runs as a todo, so it shows when
 //                       it passes, without failing the suite
 //
@@ -32,6 +34,7 @@ export interface Snippet {
   fails: string | undefined;
   syntaxError: boolean;
   waits: string | undefined;
+  abaplint: string | undefined;
   source: string;
 }
 
@@ -52,18 +55,20 @@ export function readSnippets(): Snippet[] {
     fs.readFileSync(path.join(ROOT, file), "utf-8").split(/\r?\n/).forEach((text, i) => {
       if (text.startsWith("*** ")) {
         finish();
-        current = { file, name: text.slice(4), line: i + 1, fails: undefined, syntaxError: false, waits: undefined, source: "" };
+        current = { file, name: text.slice(4), line: i + 1, fails: undefined, syntaxError: false, waits: undefined, abaplint: undefined, source: "" };
         return;
       }
       if (current === undefined) {
         return; // the header
       }
       let m: RegExpExecArray | null;
-      if (lines.length === 0 && (m = /^\* (fails: |waits: |syntax error$)(.*)$/.exec(text)) !== null) {
+      if (lines.length === 0 && (m = /^\* (fails: |waits: |abaplint: |syntax error$)(.*)$/.exec(text)) !== null) {
         if (m[1] === "fails: ") {
           current.fails = m[2];
         } else if (m[1] === "waits: ") {
           current.waits = m[2];
+        } else if (m[1] === "abaplint: ") {
+          current.abaplint = m[2];
         } else {
           current.syntaxError = true;
         }
@@ -112,12 +117,24 @@ function check(s: Snippet, result: Outcome & { stdout?: string }): void {
   assert.equal(result.stdout ?? "", "", `${where}: output`);
 }
 
+/** Runs a snippet that waits for a release of abaplint: one that passes fails, as its status line has to go. */
+function runGap(s: Snippet, say: (line: string) => void): void {
+  const result = run("prog", s.source, undefined, packageFiles(s.file));
+  try {
+    check(s, result);
+  } catch (e) {
+    say(`still waits for abaplint, ${s.abaplint}: ${result.refused ?? (e as Error).message}`);
+    return;
+  }
+  assert.fail(`test/${s.file}:${s.line}: passes with this abaplint, remove the line "* abaplint: ${s.abaplint}"`);
+}
+
 /** Runs share k of n of the snippets: each share is a test file of its own (snippets_<k>.test.ts), run in parallel. */
 export function runSnippets(k: number, n: number): void {
   const snippets = readSnippets();
   const title = (s: Snippet) => `${s.file.replace(/\.txt$/, "")}: ${s.name}`;
   assert.equal(new Set(snippets.map(title)).size, snippets.length, "the snippet names are unique per file");
-  const plain = (s: Snippet) => s.fails === undefined && !s.syntaxError && s.waits === undefined && isMethodBody(s.source);
+  const plain = (s: Snippet) => s.fails === undefined && !s.syntaxError && s.waits === undefined && s.abaplint === undefined && isMethodBody(s.source);
 
   const programs: Snippet[][] = snippets.filter(s => !plain(s)).map(s => [s]);
   // the snippets of a file with a class share a program with each other only
@@ -134,6 +151,10 @@ export function runSnippets(k: number, n: number): void {
   for (const program of programs.filter((_, i) => i % n === k - 1)) {
     if (program.length === 1) {
       const [s] = program;
+      if (s.abaplint !== undefined) {
+        test(title(s), { skip: process.env.ABAPLINT_GAPS !== "1" && `abaplint: ${s.abaplint}` }, t => runGap(s, line => t.diagnostic(line)));
+        continue;
+      }
       test(title(s), { todo: s.waits }, () => check(s, run("prog", s.source, undefined, packageFiles(s.file))));
       continue;
     }

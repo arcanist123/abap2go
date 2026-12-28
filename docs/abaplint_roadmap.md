@@ -15,6 +15,8 @@ copy of their state. The status entries below are as they stood on 2026-11-29.
 - **Gaps in abaplint are raised as issues on the fork and not fixed from here** (2026-12-17). This replaces what the rules
   below say about fixing valid code within the milestone, in the patch and with a PR; they still decide what is raised and
   in which order it matters. A test case that such a gap affects is not run, with the issue named as the reason
+- **abap2go uses the latest released abaplint and nothing else** (2026-12-28, see "The package"): no patch, no branch and
+  no build of our own. Where this file speaks of the patch or of the branch `abap2go`, it is a record of how it was
 - ABAP behaviour is the reference, not abaplint's rules. **Classic modern ABAP is the reference**: the current
   on-premise language with its modern syntax (7.40 and later), not ABAP Cloud. The target release is abaplint's `v816`
   (2026-12-22, `v758` before): a fix has to work with that version
@@ -127,21 +129,21 @@ What is open in this file from before the decision is moved over as follows:
 
 ### Principle
 
-This section is about layer 1 fixes (see "Two layers"). A fix goes into abap2go the day it is written, through the
-patch, whether upstream has taken it or not. Upstream gets the same fixes as small PRs, one issue (or a few close
-ones) each, at the maintainer's pace. Upstream's own improvements reach abap2go with a newer release, when the pin
-moves. A layer 1 fix rarely needs another open PR; where one does, it is a waiting PR on the fork as below, so that
-the patch has it at once. Checks for invalid code are no longer waiting PRs: they go to layer 2.
+This section is about layer 1 fixes (see "Two layers"). Upstream gets them as small PRs, one issue (or a few close ones)
+each, at the maintainer's pace, and abap2go gets them with the release that has them. Until then the tests they affect are
+flagged and not run.
 
 ### The package
 
-Since 2026-12-22 there is no patch on an abaplint release any more. `package.json` names a build of the branch `abap2go` of
-the fork: upstream `main` plus one commit per fix that upstream does not have yet. `scripts/abaplint-package.sh` compiles the
-pushed branch, attaches the package to a release of the fork, tagged `abap2go-<commit>`, and installs it from there; it runs
-no tests. While working on a fix, `scripts/abaplint-local.sh` compiles a local abaplint checkout into `node_modules` in
-seconds, and `scripts/abaplint-local.sh --restore` undoes that. `npm test` does the same first if there is a checkout in
-`../abaplint-abap2go`, unless `ABAPLINT=pinned` is set; CI takes the package. A fix that upstream merges drops out when the branch is
-rebased onto upstream `main`. Where this file says that a fix is in the patch, read: on that branch.
+Since 2026-12-28 `package.json` names a release of `@abaplint/core` on npm, and abap2go compiles only what that release
+parses. This replaces the patch and, after it, the build of the fork's branch `abap2go`.
+
+- A test of valid ABAP that the release refuses or reads wrongly is written all the same and flagged with the issue on the
+  fork; it is not run. In the snippets of `test/` the flag is the status line `* abaplint: <issue>`.
+- When abaplint is released: `npm install --save-exact @abaplint/core@latest`, then run the tests with `ABAPLINT_GAPS=1`,
+  which runs the flagged ones too. One that passes fails the run until its flag is removed; the others keep theirs. The
+  flags that went are what the release brought.
+- A test that ran before and fails with the new release is a regression: it gets an issue and a flag, or the version stays.
 
 ### Two kinds of PRs
 
@@ -173,9 +175,7 @@ Waiting PRs merge cleanly into the patch after the upstream PRs, as each one con
    - branched from `main`: upstream, with the snippets and the expected behaviour in its body, and `closes #N` for
      the upstream issues it fixes. It does not link fork issues
    - branched from another PR's branch: a waiting PR on the fork with that branch as base
-5. Add the PR to the tracking issue.
-6. Put the fix on the branch `abap2go` as one commit, push it, run `scripts/abaplint-package.sh`, and commit
-   `package.json` and `package-lock.json`.
+5. Add the PR to the tracking issue. abap2go gets the fix with the release that has it.
 
 ### When a waiting PR goes up
 
@@ -187,7 +187,7 @@ Once the PR it builds on is merged upstream:
 3. Close the waiting PR with a link to the upstream one.
 4. The waiting PRs on top of it keep the same base branch name, so GitHub shows them against the rebased branch;
    rebase each one too when its diff shows more than its own change.
-5. Update the tracking issue, and regenerate the patch.
+5. Update the tracking issue.
 
 One waiting PR goes up at a time per chain, in the order listed; independent chains go up independently.
 
@@ -221,7 +221,7 @@ rules as upstream text, and closed by us when the fix is merged upstream, or as 
 
 ### Taking what is new upstream
 
-Rebase the branch `abap2go` onto upstream `main`, run abaplint's tests, push it, then run `scripts/abaplint-package.sh`.
+With the next release, see "The package".
 
 ### Working with upstream
 

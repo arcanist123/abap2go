@@ -57,7 +57,7 @@ The design follows from this:
 - `examples/` - a report and a console class
 - `test/` - end-to-end tests that build and run small programs, taken from the tests of abaplint/transpiler and
   open-steamgate
-- `scripts/` - among others, the scripts that build abaplint with the fixes that are not released yet
+- `scripts/` - the script that writes the seed
 - `docs/` - design and status:
   - [aot_for_abap.md](docs/aot_for_abap.md): the design, its guiding principle and its decisions
   - [compiler_roadmap.md](docs/compiler_roadmap.md): the next milestone and the compiler's status
@@ -97,11 +97,9 @@ format is in [docs/user_setup.md](docs/user_setup.md).
 `npm test` runs the tests and checks the Go runtime with `go vet`. After a change of the compiler's source,
 `npm run seed` writes the seed again; CI refuses a seed that does not match the source.
 
-abap2go uses abaplint plus the fixes it needs that are not released yet. They are commits on the branch `abap2go` of the
-[abaplint fork](https://github.com/arcanist123/abaplint/tree/abap2go), on their way to abaplint as PRs. `npm install` takes a
-build of that branch from the fork's releases (`scripts/abaplint-package.sh` makes a new one). With a checkout of the branch in
-`../abaplint-abap2go`, its packages installed, `npm test` compiles that first and tests with it; `ABAPLINT=pinned` keeps the
-package. CI always tests with the package.
+abap2go uses the latest released [abaplint](https://github.com/abaplint/abaplint), as published on npm, and compiles what that
+release parses. A test of valid ABAP that it does not handle yet is flagged with the issue and not run.
+`ABAPLINT_GAPS=1 npm test` runs the flagged ones too: after a move to a new release it shows which flags can go.
 
 ## License
 
