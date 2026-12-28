@@ -163,3 +163,17 @@ zout = |{ zout }\n[{ lv_c3 }]{ sy-subrc }|.
 CONCATENATE 'a' 'b' INTO lv_c3.
 zout = |{ zout }\n[{ lv_c3 }]{ sy-subrc }|.
 ASSERT zout = |\n[abc]4\n[ab]0|.
+
+*** Separated by INTF constant
+DATA zout TYPE string.
+INTERFACE lif.
+  CONSTANTS sep TYPE string VALUE '-'.
+ENDINTERFACE.
+DATA lt_version_parts TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA res TYPE string.
+FIELD-SYMBOLS <l_version_part> LIKE LINE OF lt_version_parts.
+INSERT `foo` INTO TABLE lt_version_parts.
+INSERT `bar` INTO TABLE lt_version_parts.
+CONCATENATE LINES OF lt_version_parts INTO res SEPARATED BY lif=>sep.
+zout = |{ zout }\n{ res }|.
+ASSERT zout = |\nfoo-bar|.

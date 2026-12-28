@@ -596,3 +596,12 @@ START-OF-SELECTION.
     zout = |{ zout }\n{ lv_key }|.
   ENDLOOP.
 ASSERT zout = |\nXY\nAB|.
+
+*** VALUE referring interface type
+INTERFACE lif.
+  TYPES tty TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+ENDINTERFACE.
+
+START-OF-SELECTION.
+  DATA sdf TYPE lif=>tty.
+  sdf = VALUE lif=>tty( ( 1 ) ).

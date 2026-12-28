@@ -969,8 +969,8 @@ from the program.
     looks at the statements, so every rule above holds for them without a case of their own, also when a called method changes
     one. Each generated procedure that names attributes of a class reads the pointer of the class once, at its start.
 - **Objects: a pointer to a struct per class (2026-12-23).** An object reference is one pointer of 8 bytes, and an object is a Go struct
-  with the instance attributes of its class as fields. The representation was chosen for inheritance and interfaces too; interfaces come
-  with step 5b of milestone 3. Four were benchmarked with a generated Go program (AMD Ryzen Threadripper 3970X, Go 1.27.2), medians of
+  with the instance attributes of its class as fields. The representation was chosen for inheritance and interfaces too.
+  Four were benchmarked with a generated Go program (AMD Ryzen Threadripper 3970X, Go 1.27.2), medians of
   five runs, most of which spread by 5 to 25 %:
 
   | | switch on a class number | table of functions | table, object points at itself | Go interface |
@@ -997,6 +997,15 @@ from the program.
     therefore sets the number in the object and a deferred function sets it back, only in a tree with such switches.
   - Redefinitions share one Go signature, as a switch calls them alike: what one of them needs of a parameter (`IS SUPPLIED`, the row it
     lies in) all of them get.
+  - *Interfaces (2026-12-28).* An interface reference is the same pointer of 8 bytes, to a struct that holds the class number only. All
+    classes with an interface share it as the root of their Go type, so a move from a class to its interface, also of a whole table,
+    converts nothing. A call through the interface switches on the class number among the classes that implement it, and is direct if there is one.
+  - *An attribute of an interface* is a field in the struct of each class that implements it, at another place in each. Access through the class is
+    direct. Access through the interface goes through a small generated function that returns the address of the field by the class number,
+    or reads the field directly if the program creates objects of one such class only. A static attribute exists once for each class that
+    implements the interface and is found in the same way.
+  - *Names.* A pass in front of the lowering gives each component of an interface its full name, `intf~comp`, and resolves aliases, so
+    that everything behind it knows one name for each component.
   - An object needs no number where no call has to switch: creating one of 8 bytes takes 30 ns.
     A struct without attributes gets one byte, as Go gives all empty structs the same address and `=` compares addresses.
   - *An instance method* is a Go function with the object as its last parameter, so that the reference is read and checked behind the

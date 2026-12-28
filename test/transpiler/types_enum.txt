@@ -69,3 +69,74 @@ START-OF-SELECTION.
   size = lcl=>large.
   zout = |{ zout }\n{ size }|.
 ASSERT zout = |\nSMALL\nLARGE|.
+
+*** values of an enum in a local interface are distinct
+DATA zout TYPE string.
+INTERFACE lif_role.
+  TYPES:
+    BEGIN OF ENUM ty_role,
+      dummy,
+      stub,
+      spy,
+    END OF ENUM ty_role.
+ENDINTERFACE.
+START-OF-SELECTION.
+  DATA role TYPE lif_role=>ty_role.
+  IF role = lif_role=>dummy.
+    zout = |{ zout }\ninitial is the first value|.
+  ENDIF.
+  role = lif_role=>spy.
+  IF role <> lif_role=>stub.
+    zout = |{ zout }\nspy is not stub|.
+  ENDIF.
+  IF role = lif_role=>spy.
+    zout = |{ zout }\nspy is spy|.
+  ENDIF.
+ASSERT zout = |\ninitial is the first value\nspy is not stub\nspy is spy|.
+
+*** two enums in one interface, each numbered from its first value
+DATA zout TYPE string.
+INTERFACE lif_enums.
+  TYPES:
+    BEGIN OF ENUM ty_color,
+      red,
+      green,
+    END OF ENUM ty_color.
+  TYPES:
+    BEGIN OF ENUM ty_size,
+      small,
+      large,
+    END OF ENUM ty_size.
+ENDINTERFACE.
+START-OF-SELECTION.
+  DATA size TYPE lif_enums=>ty_size.
+  IF size = lif_enums=>small.
+    zout = |{ zout }\ninitial is the first value|.
+  ENDIF.
+  size = lif_enums=>large.
+  IF size <> lif_enums=>small.
+    zout = |{ zout }\nlarge is not small|.
+  ENDIF.
+ASSERT zout = |\ninitial is the first value\nlarge is not small|.
+
+*** string template, two enums in one interface, each with its own names
+DATA zout TYPE string.
+INTERFACE lif_enums.
+  TYPES:
+    BEGIN OF ENUM ty_color,
+      red,
+      green,
+    END OF ENUM ty_color.
+  TYPES:
+    BEGIN OF ENUM ty_size,
+      small,
+      large,
+    END OF ENUM ty_size.
+ENDINTERFACE.
+START-OF-SELECTION.
+  DATA color TYPE lif_enums=>ty_color.
+  DATA size TYPE lif_enums=>ty_size.
+  color = lif_enums=>green.
+  size = lif_enums=>large.
+  zout = |{ zout }\n{ color } { size }|.
+ASSERT zout = |\nGREEN LARGE|.

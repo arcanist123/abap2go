@@ -347,6 +347,22 @@ class Writer {
       scope.getChildren().forEach(walk);
     };
     walk(spaghetti.getTop());
+    // the parameters of a method that has no implementation are in no scope
+    const parameters = (scope: abaplint.ISpaghettiScopeNode) => {
+      const data = scope.getData();
+      for (const owner of [...Object.values(data.idefs), ...Object.values(data.cdefs)]) {
+        for (const method of owner.getMethodDefinitions().getAll()) {
+          for (const parameter of method.getParameters().getAll()) {
+            const token = this.tokenAt.get(key(parameter));
+            if (token !== undefined && !this.referenced.has(token)) {
+              this.reference(token, this.definition(parameter));
+            }
+          }
+        }
+      }
+      scope.getChildren().forEach(parameters);
+    };
+    parameters(spaghetti.getTop());
   }
 
   private reference(token: string, definition: string): void {

@@ -1298,3 +1298,312 @@ START-OF-SELECTION.
   instance = NEW lcl_sub( ).
   zout = |{ zout }{ instance->get_result( ) }|.
 ASSERT zout = `SUPER`.
+
+*** class, alias field from interface, static
+DATA zout TYPE string.
+INTERFACE intf.
+  CLASS-DATA bar TYPE i.
+ENDINTERFACE.
+CLASS clas DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES intf.
+    ALIASES bar FOR intf~bar.
+    CLASS-METHODS run.
+ENDCLASS.
+CLASS clas IMPLEMENTATION.
+  METHOD run.
+    bar = 2.
+    zout = |{ zout }\n{ bar }|.
+    zout = |{ zout }\n{ intf~bar }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  clas=>run( ).
+ASSERT zout = |\n2\n2|.
+
+*** class, alias field from interface, instance
+DATA zout TYPE string.
+INTERFACE intf.
+  DATA bar TYPE i.
+ENDINTERFACE.
+CLASS clas DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES intf.
+    ALIASES bar FOR intf~bar.
+    METHODS inst.
+    CLASS-METHODS run.
+ENDCLASS.
+CLASS clas IMPLEMENTATION.
+  METHOD inst.
+    bar = 2.
+    zout = |{ zout }{ bar }|.
+  ENDMETHOD.
+  METHOD run.
+    DATA clas TYPE REF TO clas.
+    CREATE OBJECT clas.
+    clas->inst( ).
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  clas=>run( ).
+ASSERT zout = `2`.
+
+*** static method in interface
+DATA zout TYPE string.
+INTERFACE lif_test.
+  CLASS-METHODS main.
+ENDINTERFACE.
+CLASS lcl_test DEFINITION CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES lif_test.
+    CLASS-METHODS main.
+ENDCLASS.
+CLASS lcl_test IMPLEMENTATION.
+  METHOD lif_test~main.
+    zout = |{ zout }I am from interface|.
+  ENDMETHOD.
+  METHOD main.
+    zout = |{ zout }I am from class|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl_test=>lif_test~main( ).
+ASSERT zout = `I am from interface`.
+
+*** aliased redefinition
+DATA zout TYPE string.
+INTERFACE ifile.
+  METHODS getraw RETURNING VALUE(foo) TYPE string.
+ENDINTERFACE.
+CLASS abstractfile DEFINITION ABSTRACT.
+  PUBLIC SECTION.
+    INTERFACES ifile.
+    ALIASES getraw FOR ifile~getraw.
+ENDCLASS.
+CLASS abstractfile IMPLEMENTATION.
+  METHOD ifile~getraw.
+  ENDMETHOD.
+ENDCLASS.
+CLASS memoryfile DEFINITION INHERITING FROM abstractfile.
+  PUBLIC SECTION.
+    METHODS getraw REDEFINITION.
+ENDCLASS.
+CLASS memoryfile IMPLEMENTATION.
+  METHOD getraw.
+    foo = |hello|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA mf TYPE REF TO memoryfile.
+  CREATE OBJECT mf.
+  zout = |{ zout }{ mf->getraw( ) }|.
+ASSERT zout = `hello`.
+
+*** doubly implemented sub sub interface classes
+DATA zout TYPE string.
+INTERFACE lif.
+  DATA field TYPE i.
+ENDINTERFACE.
+INTERFACE subif.
+  INTERFACES lif.
+ENDINTERFACE.
+CLASS top DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+    METHODS constructor IMPORTING foo TYPE i.
+ENDCLASS.
+CLASS top IMPLEMENTATION.
+  METHOD constructor.
+    lif~field = foo.
+  ENDMETHOD.
+ENDCLASS.
+CLASS sub DEFINITION INHERITING FROM top.
+  PUBLIC SECTION.
+    INTERFACES subif.
+ENDCLASS.
+CLASS sub IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO sub.
+  CREATE OBJECT lo EXPORTING foo = 2.
+  zout = |{ zout }{ lo->lif~field }|.
+ASSERT zout = `2`.
+
+*** Class, simple method call (2)
+DATA zout TYPE string.
+INTERFACE /tst/test PUBLIC.
+  CONSTANTS test_constant TYPE string VALUE 'working'.
+ENDINTERFACE.
+CLASS /tst/cl_test DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES /tst/test.
+    ALIASES test_constant
+      FOR /tst/test~test_constant .
+    METHODS
+            run.
+ENDCLASS.
+CLASS /tst/cl_test IMPLEMENTATION.
+  METHOD run.
+    zout = |{ zout }{ test_constant }|.
+  ENDMETHOD.
+ENDCLASS.
+DATA foo TYPE REF TO /tst/cl_test.
+CREATE OBJECT foo.
+foo->run( ).
+ASSERT zout = `working`.
+
+*** Class, inherited interface alias redefinition
+INTERFACE lif_message.
+  METHODS get_text
+    RETURNING
+      VALUE(result) TYPE string.
+ENDINTERFACE.
+CLASS lcl_base DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif_message.
+    ALIASES get_text FOR lif_message~get_text.
+ENDCLASS.
+CLASS lcl_base IMPLEMENTATION.
+  METHOD lif_message~get_text.
+    result = `base text`.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_middle DEFINITION
+  INHERITING FROM lcl_base.
+ENDCLASS.
+CLASS lcl_middle IMPLEMENTATION.
+ENDCLASS.
+CLASS lcl_child DEFINITION
+  INHERITING FROM lcl_middle.
+  PUBLIC SECTION.
+    METHODS get_text REDEFINITION.
+ENDCLASS.
+CLASS lcl_child IMPLEMENTATION.
+  METHOD get_text.
+    result = `child text`.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA object TYPE REF TO lcl_child.
+  object = NEW lcl_child( ).
+  ASSERT object->get_text( ) = `child text`.
+
+*** test, alias via interface
+DATA zout TYPE string.
+INTERFACE lif_interface.
+  METHODS write_foo.
+ENDINTERFACE.
+CLASS lcl_class DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif_interface.
+    ALIASES write_foo FOR lif_interface~write_foo.
+ENDCLASS.
+CLASS lcl_class IMPLEMENTATION.
+  METHOD write_foo.
+    zout = |{ zout }\nfoo|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+DATA run TYPE REF TO lcl_class.
+CREATE OBJECT run.
+run->write_foo( ).
+run->lif_interface~write_foo( ).
+ASSERT zout = |\nfoo\nfoo|.
+
+*** constructor calling interface method
+DATA zout TYPE string.
+INTERFACE lif_bar.
+  METHODS run.
+ENDINTERFACE.
+CLASS lcl_foo DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif_bar.
+    METHODS constructor.
+ENDCLASS.
+CLASS lcl_foo IMPLEMENTATION.
+  METHOD constructor.
+    lif_bar~run( ).
+  ENDMETHOD.
+  METHOD lif_bar~run.
+    zout = |{ zout }run|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA foo TYPE REF TO lcl_foo.
+  foo = NEW lcl_foo( ).
+ASSERT zout = `run`.
+
+*** constructor calling interface method, functional
+DATA zout TYPE string.
+INTERFACE lif_bar.
+  METHODS get
+    RETURNING VALUE(rv_result) TYPE string.
+ENDINTERFACE.
+CLASS lcl_foo DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif_bar.
+    METHODS constructor.
+ENDCLASS.
+CLASS lcl_foo IMPLEMENTATION.
+  METHOD constructor.
+    DATA result TYPE string.
+    result = lif_bar~get( ).
+    zout = |{ zout }{ result }|.
+  ENDMETHOD.
+  METHOD lif_bar~get.
+    rv_result = 'got'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA foo TYPE REF TO lcl_foo.
+  foo = NEW lcl_foo( ).
+ASSERT zout = `got`.
+
+*** constructor calling aliased interface method
+DATA zout TYPE string.
+INTERFACE lif_bar.
+  METHODS run.
+ENDINTERFACE.
+CLASS lcl_foo DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif_bar.
+    ALIASES run FOR lif_bar~run.
+    METHODS constructor.
+ENDCLASS.
+CLASS lcl_foo IMPLEMENTATION.
+  METHOD constructor.
+    run( ).
+  ENDMETHOD.
+  METHOD lif_bar~run.
+    zout = |{ zout }run|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA foo TYPE REF TO lcl_foo.
+  foo = NEW lcl_foo( ).
+ASSERT zout = `run`.
+
+*** ALIASES with UPPERCASE interface name, structured constant
+DATA zout TYPE string.
+INTERFACE lif_test_aliases.
+  CONSTANTS: BEGIN OF mc_example,
+               one TYPE string VALUE 'one',
+               two TYPE string VALUE 'two',
+             END OF mc_example.
+  METHODS test.
+ENDINTERFACE.
+CLASS lcl_aliases DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif_test_aliases.
+    ALIASES mc_example FOR LIF_TEST_ALIASES~mc_example.
+ENDCLASS.
+CLASS lcl_aliases IMPLEMENTATION.
+  METHOD lif_test_aliases~test.
+    zout = |{ zout }{ mc_example-one }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo_test TYPE REF TO lif_test_aliases.
+  lo_test = NEW lcl_aliases( ).
+  lo_test->test( ).
+ASSERT zout = `one`.

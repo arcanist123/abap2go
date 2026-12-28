@@ -111,7 +111,7 @@ abaplint's, so they can change with an abaplint release, and the compiler is che
 | `meta` | abaplint's identifier meta, comma separated: `read_only`, `built-in`, `static`, ... |
 | `type` | a type id |
 
-Every data object the world declares is listed, constants and parameters included, and every built-in data object
+Every data object the world declares is listed, constants and parameters included, also those of a method without an implementation, and every built-in data object
 that a reference names. The built-in `me` and `super` of each class are definitions of their own, of a reference to
 that class and to its superclass.
 
