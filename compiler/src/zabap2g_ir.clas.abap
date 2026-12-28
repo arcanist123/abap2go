@@ -50,7 +50,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! first of the actual parameters, one for each parameter of the method in the order of its definition; its type is
     "! that of the RETURNING parameter. target, 0 for none: the list that evaluates actual parameters before the call,
     "! in the order written, into variables of the caller; after: the list that runs behind it, also where an exception
-    "! leaves it.
+    "! leaves it. dispatch: of a call that the class of the object decides, its row of the dispatches, 0 for any other.
     "! The actual parameter of an optional parameter that is not given and has no DEFAULT is a source of kind initial,
     "! the initial value of the type of the parameter.
     "! A reference is a variable of type ref, REF TO an exception class: class its row of the classes. me is the
@@ -141,6 +141,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES condition TYPE i.
       TYPES write TYPE abap_bool.
       TYPES after TYPE i.
+      TYPES dispatch TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -453,6 +454,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A component of a structured type: structure its number, name in lower case, and its type as in the sources
     "! (table: of a table component, its row of the tables; nested: of a component of type structure, the number of
     "! its structured type). The components of a structure are rows one after the other, in its order.
+    "! The attributes of a class are such components, those of the superclass first. One that a subclass declares is
+    "! named with % and the structure of that class behind it, v%5; hidden: a private one of a superclass.
     TYPES BEGIN OF ty_component.
       TYPES structure TYPE i.
       TYPES name TYPE string.
@@ -461,6 +464,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES decimals TYPE i.
       TYPES table TYPE i.
       TYPES nested TYPE i.
+      TYPES hidden TYPE abap_bool.
     TYPES END OF ty_component.
     TYPES ty_components TYPE STANDARD TABLE OF ty_component WITH EMPTY KEY.
 
@@ -582,7 +586,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! the row of its source; structure the row of the structures with its instance attributes as components, which are
     "! there once filled is set; reference the row of the references. created: the program creates objects of it; body
     "! then is the list that gives the attributes of the new object %me their start values, constructor the row of the class
-    "! constructor to run before that, 0 for none.
+    "! constructor to run before that, 0 for none. super: the row of the superclass, always in front of this one, 0 for
+    "! none; root the row of the class of that chain that has none. numbered: of a root, each object of it holds the row of its
+    "! class, which a dispatch reads.
     TYPES BEGIN OF ty_object_class.
       TYPES key TYPE string.
       TYPES node TYPE i.
@@ -593,8 +599,31 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES created TYPE abap_bool.
       TYPES constructor TYPE i.
       TYPES body TYPE i.
+      TYPES super TYPE i.
+      TYPES root TYPE i.
+      TYPES numbered TYPE abap_bool.
     TYPES END OF ty_object_class.
     TYPES ty_object_classes TYPE STANDARD TABLE OF ty_object_class WITH EMPTY KEY.
+
+    "! The calls of an instance method that subclasses can redefine, through references to one class: class the row of that
+    "! class, name the method, upper case, method its row for the class itself, statement the first such call in the dump.
+    "! only: the method that every call reaches, 0 where the class of the object decides or no method can be reached.
+    TYPES BEGIN OF ty_dispatch.
+      TYPES class TYPE i.
+      TYPES name TYPE string.
+      TYPES method TYPE i.
+      TYPES statement TYPE i.
+      TYPES only TYPE i.
+    TYPES END OF ty_dispatch.
+    TYPES ty_dispatches TYPE STANDARD TABLE OF ty_dispatch WITH EMPTY KEY.
+
+    "! The method that the dispatch reaches for an object of the class, a row of the object_classes.
+    TYPES BEGIN OF ty_dispatch_target.
+      TYPES dispatch TYPE i.
+      TYPES class TYPE i.
+      TYPES method TYPE i.
+    TYPES END OF ty_dispatch_target.
+    TYPES ty_dispatch_targets TYPE SORTED TABLE OF ty_dispatch_target WITH UNIQUE KEY dispatch class.
 
     "! An enumerated type that the program uses: type as the sources and the components name it, enum12:i, with the
     "! kind of its base type behind the colon, whose length and decimals it has. A value of it is a value of the base
@@ -641,7 +670,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! an exception class, its row of the classes, whose instance the method gets as me; 0 for any other method. object: of
     "! an instance method, the row of the references of its class, the type of me; 0 for a static method. A
     "! subroutine of the report is a method without a class. constructed: its class or a superclass has a class
-    "! constructor, which the method runs first and before it copies its parameters.
+    "! constructor, which the method runs first and before it copies its parameters. class is the one that implements the
+    "! method, declared the one that declares it with its parameters: a redefinition has those of its superclass.
+    "! abstract: it has no body. private: no subclass knows it.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
@@ -653,6 +684,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES body TYPE i.
       TYPES finish TYPE i.
       TYPES constructed TYPE abap_bool.
+      TYPES declared TYPE string.
+      TYPES abstract TYPE abap_bool.
+      TYPES private TYPE abap_bool.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
 
@@ -744,6 +778,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES methods TYPE ty_methods.
       TYPES classes TYPE ty_classes.
       TYPES object_classes TYPE ty_object_classes.
+      TYPES dispatches TYPE ty_dispatches.
+      TYPES dispatch_targets TYPE ty_dispatch_targets.
       TYPES class_data TYPE ty_classes_data.
       TYPES class_attributes TYPE ty_class_attributes.
       TYPES class_uses TYPE ty_class_uses.

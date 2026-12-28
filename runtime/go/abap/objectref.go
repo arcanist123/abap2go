@@ -15,6 +15,13 @@ type ObjectOf[T any] struct{ P *T }
 // CxRefIsInitial is the class of the exception of a method called with the initial reference.
 const CxRefIsInitial = "CX_SY_REF_IS_INITIAL"
 
+// CxDynCallIllegalMethod is the class of the exception of an abstract method called while the constructor of its class
+// runs.
+const CxDynCallIllegalMethod = "CX_SY_DYN_CALL_ILLEGAL_METHOD"
+
+// ErrIllegalMethod is raised by a call that finds no implementation for the class of the object.
+var ErrIllegalMethod = &Exception{Class: CxDynCallIllegalMethod}
+
 var (
 	errRefIsInitial = &Exception{Class: CxRefIsInitial}
 	// per the ABAP keyword documentation (abenobject_component_selector), an attribute accessed through the null
@@ -52,6 +59,14 @@ func (r ObjectOf[T]) Receiver() ObjectOf[T] {
 	}
 	return r
 }
+
+// ObjectAs is the object o as one of T: T is the struct of a subclass, whose fields begin with those of B, or the other way
+// round. The caller knows that the object is one of T, as the type of the reference says so.
+func ObjectAs[T, B any](o *B) *T { return (*T)(unsafe.Pointer(o)) }
+
+// Constructed, deferred while the constructor of a superclass runs, during which the object counts as one of that
+// class, makes it one of the class it was before, also where an exception leaves the constructor.
+func Constructed(place *int32, class int32) { *place = class }
 
 // DropObject, deferred while the constructor that CREATE OBJECT calls runs, makes the target place initial where an
 // exception leaves the constructor.

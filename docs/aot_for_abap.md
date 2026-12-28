@@ -969,8 +969,8 @@ from the program.
     looks at the statements, so every rule above holds for them without a case of their own, also when a called method changes
     one. Each generated procedure that names attributes of a class reads the pointer of the class once, at its start.
 - **Objects: a pointer to a struct per class (2026-12-23).** An object reference is one pointer of 8 bytes, and an object is a Go struct
-  with the instance attributes of its class as fields. The representation was chosen for inheritance and interfaces too, which come with
-  step 5 of milestone 3. Four were benchmarked with a generated Go program (AMD Ryzen Threadripper 3970X, Go 1.27.2), medians of
+  with the instance attributes of its class as fields. The representation was chosen for inheritance and interfaces too; interfaces come
+  with step 5b of milestone 3. Four were benchmarked with a generated Go program (AMD Ryzen Threadripper 3970X, Go 1.27.2), medians of
   five runs, most of which spread by 5 to 25 %:
 
   | | switch on a class number | table of functions | table, object points at itself | Go interface |
@@ -988,7 +988,16 @@ from the program.
   - *Chosen: the switch.* The struct of a class begins with that of its superclass, so a reference to the superclass is the same pointer.
     A call that can reach several redefinitions goes through a generated function that switches on a number in the object, which is possible because
     abap2go compiles the whole program at once and knows every class. A call that can reach one method only is a direct call.
-  - A class without subclasses and interfaces, the only kind compiled so far, needs no number: creating such an object of 8 bytes takes 30 ns.
+  - *Inheritance (2026-12-28).* All classes of an inheritance tree share one Go type for their references, a pointer to the struct
+    of the root class. So a move from a subclass to its superclass, also of a whole table, converts nothing, and an attribute that a
+    subclass declares is read through a pointer conversion without cost (`abap.ObjectAs`). The compiler looks only at classes that the
+    program creates objects of: a redefinition in any other is neither a case of a switch nor compiled.
+  - *While the constructor of a superclass runs*, the object counts as one of that superclass, per the
+    [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapcall_method_meth_super.htm). A constructor
+    therefore sets the number in the object and a deferred function sets it back, only in a tree with such switches.
+  - Redefinitions share one Go signature, as a switch calls them alike: what one of them needs of a parameter (`IS SUPPLIED`, the row it
+    lies in) all of them get.
+  - An object needs no number where no call has to switch: creating one of 8 bytes takes 30 ns.
     A struct without attributes gets one byte, as Go gives all empty structs the same address and `=` compares addresses.
   - *An instance method* is a Go function with the object as its last parameter, so that the reference is read and checked behind the
     actual parameters, in ABAP's order.
