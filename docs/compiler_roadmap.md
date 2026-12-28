@@ -83,8 +83,8 @@ In scope:
 - **state**: static attributes, `STATICS` and class constructors belong to the session, never to a Go global
   ([aot_for_abap.md](aot_for_abap.md), "Data-dependent differences")
 
-Out of scope: generic types, `CREATE DATA` and `NEW` of data objects, dynamic names and calls, `CASTING`, RTTI, references to
-reference variables (these are planned as milestone 4); function modules, macros, regular expressions, Open SQL,
+Out of scope: generic types, `CREATE DATA` and `NEW` of data objects, dynamic names and calls (`PERFORM … IF FOUND` with them), `CASTING`, RTTI, references to
+reference variables (these are planned as milestone 4); function modules, `LOAD-OF-PROGRAM`, macros, regular expressions, Open SQL,
 ABAP Unit, weak references, shared objects and execution safety.
 
 Steps, each with the runtime before the compiler:
@@ -98,16 +98,15 @@ Steps, each with the runtime before the compiler:
     structure passed by value is copied only where the procedure could change it or see it change; one returned is copied
     once, into its target, as an exception must leave the target unchanged. Subfields after
     `CHANGING` compile with a constant offset and length
-  - [ ] c. `PERFORM … IN PROGRAM` with a program named statically, the program itself or another one, also with `IF FOUND`
-    (added 2026-12-28). The names are known at build time, so the call is as static as one within the program, and the closed
-    world holds for it: the program has to be in the packages ([aot_for_abap.md](aot_for_abap.md), "The closed world"). To do:
+  - [ ] c. `PERFORM … IN PROGRAM` with the program itself or another one (added 2026-12-28). Subroutine and program are written
+    directly or as text literals, nothing else, so the call is as static as one within the program. A program or subroutine that is not in
+    the packages is a build error ([aot_for_abap.md](aot_for_abap.md), "The closed world"). To do:
     - reachability from the root into other executable programs and subroutine pools; what no call reaches is not compiled.
       Function pools come with function modules
     - the global data of each program in the session, like static attributes, and its local classes, types and subroutines
       kept apart from those of the same name in another program
-    - loading: a program is loaded at the first call into it, with the start values of its global data, and runs
-      `LOAD-OF-PROGRAM` once in a session, before the subroutine
-    - settled before compiling: what a name that is not in the packages gives, with and without `IF FOUND`
+    - a called program with a `LOAD-OF-PROGRAM` block is refused, as a root with one is: the block would run at the first call,
+      though no statement names it. Without the block, loading a program does nothing a program can see
 - [x] 3. static components (2026-12-23)
   - [x] a. local classes, static methods, a method call in every operand position (2026-12-23),
     [aot_for_abap.md](aot_for_abap.md), "Calls as operands"
