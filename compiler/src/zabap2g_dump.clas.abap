@@ -189,6 +189,7 @@ CLASS zabap2g_dump DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES implementations TYPE ty_implementations.
       TYPES aliases TYPE ty_aliases.
       TYPES interface_attributes TYPE ty_interface_attributes.
+      TYPES any_object TYPE abap_bool.
     TYPES END OF ty_dump.
 
     "! Reads the files of a dump. Raises zabap2g_cx_compiler for a missing file or column, and for a row whose id is

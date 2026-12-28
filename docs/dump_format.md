@@ -139,7 +139,7 @@ tokens of each of its statements, at the same row and column, and each of these 
 | `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, `table`, `ref`, `dref`, `enum`, or `other` |
 | `length` | `c` and `n` in characters, `x` and `p` in bytes, `enum` as its base type; empty otherwise |
 | `decimals` | `p`, and `enum` as its base type |
-| `text` | `table` and `other`: abaplint's description of the type, for the message that refuses it; `ref`: the class or interface, upper case, a local one as `<object>=<name>` with the id of the object that defines it (since 2026-12-23); `string`: the conversion exit of its domain, upper case (added 2026-12-22), which `same` leaves out; empty otherwise |
+| `text` | `table` and `other`: abaplint's description of the type, for the message that refuses it; `ref`: the class or interface, upper case, `OBJECT` for `REF TO object` (since 2026-12-28), a local one as `<object>=<name>` with the id of the object that defines it (since 2026-12-23); `string`: the conversion exit of its domain, upper case (added 2026-12-22), which `same` leaves out; empty otherwise |
 | `row` | `table`: the type id of the row type; `dref`: the type id of the type referenced; `enum`: the type id of the base type |
 | `access` | `table` only: `standard`, `sorted` or `hashed` |
 | `unique` | `table` only: `X` for a unique primary key, empty otherwise |

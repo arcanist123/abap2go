@@ -1,0 +1,22 @@
+* The ABAP snippets of test/expressions/cast.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** combined with NEW
+DATA zout TYPE string.
+INTERFACE lif.
+  METHODS stats.
+ENDINTERFACE.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD lif~stats.
+    zout = |{ zout }\nyes|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  CAST lif( NEW lcl( ) )->stats( ).
+ASSERT zout = |\nyes|.

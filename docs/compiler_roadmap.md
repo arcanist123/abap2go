@@ -52,7 +52,7 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
 
 - **Milestone 3 has begun**: subroutines and static methods compile with every kind of completely typed parameter,
   `STATICS` and `WRITE` in procedures (step 2), static methods of local classes, static attributes, class constructors and enumerated types (step 3),
-  objects with their attributes, methods and constructors, and chained calls (step 4), inheritance and interfaces (step 5).
+  objects with their attributes, methods and constructors, and chained calls (step 4), inheritance, interfaces, casts and type checks (step 5).
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
 - **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
@@ -111,17 +111,22 @@ Steps, each with the runtime before the compiler:
     without an instance constructor. A reference is a pointer to a struct per class, chosen by measurement with inheritance and
     interfaces in mind ([aot_for_abap.md](aot_for_abap.md), "Objects")
   - [x] b. instance constructors with their parameters, for `NEW` and `CREATE OBJECT`, and chained calls (2026-12-28)
-- [ ] 5. inheritance and interfaces
+- [x] 5. inheritance and interfaces (2026-12-28)
   - [x] a. inheritance (2026-12-28): redefinitions, `super->m( )`, `super->constructor( )`, abstract and final classes and methods,
     references to a subclass as references to its superclass, class constructors along the superclasses. A call that can reach
     several redefinitions switches on the class number of the object, one that can reach only one is direct
-    ([aot_for_abap.md](aot_for_abap.md), "Objects"). Casts and `IS INSTANCE OF` are step c, an exception class cannot be used
-    as an ordinary class yet
+    ([aot_for_abap.md](aot_for_abap.md), "Objects"). An exception class cannot be used as an ordinary class yet
   - [x] b. interfaces and aliases (2026-12-28): local and global interfaces, component interfaces, their methods, attributes and
     constants through an interface reference, a class or an alias, `DATA VALUES`, `DEFAULT IGNORE` and `FAIL`, abstract and final interface
     methods, references to a class as references to its interfaces, also in whole tables. A class number in the object decides where a
     call or an attribute leads ([aot_for_abap.md](aot_for_abap.md), "Objects")
-  - [ ] c. casts and type checks
+  - [x] c. casts and type checks (2026-12-28): `?=`, `CAST` as an operand, as a target and in front of a call, `IS INSTANCE OF`,
+    `CASE TYPE OF` and `REF TO object`, for classes that are no exception classes. A cast that the types already guarantee costs
+    nothing, any other one is a switch on the class number ([aot_for_abap.md](aot_for_abap.md), "Objects"). `REF TO data`
+    comes with milestone 4. Waiting for abaplint: `IS INSTANCE OF` in `WHERE`
+    ([arcanist123/abaplint#497](https://github.com/arcanist123/abaplint/issues/497)), `MOVE … ?TO`
+    ([#498](https://github.com/arcanist123/abaplint/issues/498)), `CAST type( dref )->comp`
+    ([#499](https://github.com/arcanist123/abaplint/issues/499))
 - [ ] 6. exceptions ([aot_for_abap.md](aot_for_abap.md), "Exceptions: a panic for class-based ones")
   - [ ] a. exception classes, raising, catching and propagation. In the runtime: the classes a `TRY` catches as a list
     created once, not at each `TRY`
@@ -200,7 +205,7 @@ rule cannot be refused at run time, so any gap is a wrong assignment. The generi
 RTTI, cannot ship before the rules are complete. They cover conversions, comparisons, calculations and string templates
 over the elementary kinds, structures and internal tables, and are implemented once, in `runtime/go/abap`.
 
-Left, with the milestones that need them: `IS SUPPLIED`, `IS INSTANCE OF` and arithmetic expressions as actual
+Left, with the milestones that need them: `IS SUPPLIED`, `IS INSTANCE OF` of a generic operand and arithmetic expressions as actual
 parameters come with procedures and objects.
 
 ## Data-dependent differences

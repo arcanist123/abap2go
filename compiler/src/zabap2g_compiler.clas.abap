@@ -37,6 +37,7 @@ CLASS zabap2g_compiler IMPLEMENTATION.
     DATA ir TYPE zabap2g_ir=>ty_ir.
 
     dump = zabap2g_dump=>read( files ).
+    zabap2g_lower=>casts( CHANGING dump = dump ).
     zabap2g_lower=>interfaces( CHANGING dump = dump ).
     zabap2g_lower=>own_functions( CHANGING dump = dump ).
     zabap2g_lower=>static_attributes( CHANGING dump = dump ).

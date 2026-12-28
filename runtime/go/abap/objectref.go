@@ -109,3 +109,12 @@ func genericObject(v reflect.Value) DataRef {
 	}
 	return DataRef{place: new(any)}
 }
+
+// CxMoveCast is the class of the exception of a cast to a class that the object is none of.
+const CxMoveCast = "CX_SY_MOVE_CAST_ERROR"
+
+// MoveCastError is CX_SY_MOVE_CAST_ERROR of an object of the class source cast to target, both absolute type names.
+func MoveCastError(source, target string) *Exception {
+	return &Exception{Class: CxMoveCast, Attributes: map[string]any{
+		"SOURCE_TYPENAME": FromUTF8(source), "TARGET_TYPENAME": FromUTF8(target)}}
+}

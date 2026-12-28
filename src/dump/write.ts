@@ -725,6 +725,9 @@ function typeRow(type: abaplint.AbstractType): Row {
     return row("utclong");
   } else if (type instanceof BasicTypes.ObjectReferenceType) {
     return { kind: "ref", length: "", decimals: "", text: type.getIdentifierName().toUpperCase() };
+  } else if (type instanceof BasicTypes.GenericObjectReferenceType) {
+    // REF TO object, as a reference to a class of that name
+    return { kind: "ref", length: "", decimals: "", text: "OBJECT" };
   }
   return { kind: "other", length: "", decimals: "", text: type.toText(0) };
 }

@@ -1,0 +1,97 @@
+* The ABAP snippets of test/statements/case_type.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** CASE TYPE, basic
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    DATA foo TYPE string.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo_artefact TYPE REF TO object.
+  DATA lo_lcl TYPE REF TO lcl.
+  CREATE OBJECT lo_artefact TYPE lcl.
+  CASE TYPE OF lo_artefact.
+    WHEN TYPE lcl INTO lo_lcl.
+      zout = |{ zout }{ lo_lcl->foo }|.
+      zout = |{ zout }world|.
+    WHEN OTHERS.
+      zout = |{ zout }hello|.
+  ENDCASE.
+ASSERT zout = `world`.
+
+*** CASE TYPE, WHEN TYPE without INTO, interfaces and initial references
+INTERFACE lif.
+  METHODS name RETURNING VALUE(r) TYPE string.
+ENDINTERFACE.
+CLASS lcl_a DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+ENDCLASS.
+CLASS lcl_a IMPLEMENTATION.
+  METHOD lif~name.
+    r = 'A'.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_b DEFINITION INHERITING FROM lcl_a.
+  PUBLIC SECTION.
+    METHODS lif~name REDEFINITION.
+ENDCLASS.
+CLASS lcl_b IMPLEMENTATION.
+  METHOD lif~name.
+    r = 'B'.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_c DEFINITION.
+ENDCLASS.
+CLASS lcl_c IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA obj TYPE REF TO object.
+  DATA i TYPE REF TO lif.
+  DATA initial_b TYPE REF TO lcl_b.
+  DATA res TYPE string.
+  obj = NEW lcl_b( ).
+  CASE TYPE OF obj.
+    WHEN TYPE lcl_a.
+      res = res && 'A'.
+    WHEN TYPE lcl_b.
+      res = res && 'B'.
+  ENDCASE.
+  res = res && ','.
+  CASE TYPE OF obj.
+    WHEN TYPE lcl_c INTO DATA(c).
+      res = res && 'C'.
+    WHEN TYPE lif INTO i.
+      res = res && 'I' && i->name( ).
+    WHEN OTHERS.
+      res = res && 'O'.
+  ENDCASE.
+  res = res && ','.
+  obj = NEW lcl_c( ).
+  CASE TYPE OF obj.
+    WHEN TYPE lif.
+      res = res && 'I'.
+    WHEN TYPE lcl_c.
+      res = res && 'C'.
+  ENDCASE.
+  res = res && ','.
+  CASE TYPE OF initial_b.
+    WHEN TYPE lif.
+      res = res && 'I'.
+    WHEN OTHERS.
+      res = res && 'O'.
+  ENDCASE.
+  res = res && ','.
+  CLEAR obj.
+  CASE TYPE OF obj.
+    WHEN TYPE lcl_a.
+      res = res && 'A'.
+    WHEN OTHERS.
+      res = res && 'O'.
+  ENDCASE.
+  ASSERT res = 'A,IB,C,I,O'.
