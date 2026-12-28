@@ -50,3 +50,21 @@ ENDCLASS.
 START-OF-SELECTION.
   lcl=>foo( 2 ).
 ASSERT zout = |\n2|.
+
+*** class attribute
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor.
+  PRIVATE SECTION.
+    DATA class TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD constructor.
+    zout = |{ zout }{ class }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO lcl.
+  CREATE OBJECT lo.
+ASSERT zout = `0`.

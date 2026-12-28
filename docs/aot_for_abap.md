@@ -998,6 +998,12 @@ from the program.
     needs no check. A static attribute named through a reference is checked in the same way.
   - *The target of an assignment* is found when ABAP finds it: a source that is computed goes into a Go variable first, because Go would
     evaluate the pointer on the left before the calls on the right.
+  - *An instance constructor* is a method that gets the new object. `NEW` gives a Go variable the object, calls the constructor and then hands the
+    variable on. The [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapcreate_object.htm) has `CREATE OBJECT`
+    assign the reference to its target and call the constructor afterwards, so the target is set in front of the call, and a deferred function
+    makes it initial again where an exception leaves the constructor (`abap.DropObject`).
+  - *A chained call* keeps the result of each call in a Go variable, which is the object of the next one. An attribute behind a call is
+    copied when it is reached.
   - *`table_line->attr`* in `SORT`, `WHERE` and a free key reads the attribute in the comparison itself.
   - Go's garbage collector frees objects; the order in which ABAP would is not visible to a program without weak references.
 - **Enumerated types: values of their base types (2026-12-23).** An enumerated type is stored as its base type, an `int32`

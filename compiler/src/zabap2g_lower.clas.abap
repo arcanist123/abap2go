@@ -267,6 +267,8 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       "! the work area or the key value of a statement, whose template takes nothing from the field it is moved to, as
       "! that of a key
       TYPES place TYPE string.
+      "! the variable that the next operand starts with instead of a name: it holds the result of the call in front; 0 for none
+      TYPES origin TYPE i.
       TYPES looped TYPE zabap2g_ir=>ty_ids.
       TYPES loop_keys TYPE ty_loop_keys.
       "! the target a constructor expression is built in, a source, and its text in the program, lower case: BASE and the
@@ -3446,12 +3448,17 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context.
 
-    "! A new object of the class of a reference, a row of the references: a source of kind new. text: the statement or
-    "! expression for a finding. 0 when it is not compiled.
+    "! A new object of the class of a reference, a row of the references: a source of kind new, where the class has no
+    "! instance constructor. Otherwise list gets the call of the constructor with actuals, and the source is the variable that
+    "! holds the object. target: the variable of CREATE OBJECT, which holds the object already while the constructor runs; 0 for
+    "! NEW. text: the statement or expression for a finding. 0 when it is not compiled.
     CLASS-METHODS new_object
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 reference TYPE i
+                actuals   TYPE ty_actuals
+                target    TYPE i
+                list      TYPE i
                 text      TYPE string
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
@@ -3469,7 +3476,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 node      TYPE i
       RETURNING VALUE(id) TYPE i.
 
-    "! NEW class( ) or NEW #( ), of the node NewObject.
+    "! Whether the class of a reference to an object, a row of the references, has an instance constructor of its own.
+    CLASS-METHODS has_constructor
+      IMPORTING dump       TYPE zabap2g_dump=>ty_dump
+                ir         TYPE zabap2g_ir=>ty_ir
+                reference  TYPE i
+      RETURNING VALUE(yes) TYPE abap_bool.
+
+    "! NEW class( … ) or NEW #( … ), of the node NewObject.
     CLASS-METHODS new_expression
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -3478,7 +3492,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! CREATE OBJECT oref [TYPE class].
+    "! CREATE OBJECT oref [TYPE class] [EXPORTING p = a …].
     CLASS-METHODS create_object
       IMPORTING dump    TYPE zabap2g_dump=>ty_dump
                 node    TYPE i
@@ -3517,12 +3531,14 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
-    "! The reference in front of the last -> of a method call, of the parts of its chain; 0 when it is not compiled.
+    "! The reference in front of the last -> of a method call, of the parts of its chain; 0 when it is not compiled. list
+    "! gets the calls in front of it; 0 where there is none.
     CLASS-METHODS receiver
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
                 chain     TYPE i
                 parts     TYPE zabap2g_ir=>ty_ids
+                list      TYPE i
                 text      TYPE string
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
@@ -3696,8 +3712,44 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
 
+    "! The last method call of the parts of a chain: as method_call, without a component behind it.
+    CLASS-METHODS called_method
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                chain     TYPE i
+                parts     TYPE zabap2g_ir=>ty_ids
+                value     TYPE abap_bool
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! The position of the last call of a method or NEW among the parts of a chain; 0 for none.
+    CLASS-METHODS last_call
+      IMPORTING dump            TYPE zabap2g_dump=>ty_dump
+                parts           TYPE zabap2g_ir=>ty_ids
+      RETURNING VALUE(position) TYPE i.
+
+    "! A variable that takes value, the result of a call, in list.
+    CLASS-METHODS result_variable
+      IMPORTING value     TYPE i
+                list      TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
+    "! What stands behind a call, ->attr, -comp and so on: parts, whose first one is the call, of the variable origin, which
+    "! holds the result. 0 when it is not compiled.
+    CLASS-METHODS behind_call
+      IMPORTING dump      TYPE zabap2g_dump=>ty_dump
+                statement TYPE i
+                parts     TYPE zabap2g_ir=>ty_ids
+                origin    TYPE i
+      CHANGING  ir        TYPE zabap2g_ir=>ty_ir
+                context   TYPE ty_context
+      RETURNING VALUE(id) TYPE i.
+
     "! The node of a call of a method that a Source or a Call statement consists of, or that node itself,
-    "! 0 for none.
+    "! 0 for none. NEW is one only with an attribute behind it, or as a statement.
     CLASS-METHODS call_chain
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 node      TYPE i
@@ -3783,12 +3835,15 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The actual parameters of a call bound to the formal parameters of method, a row of the methods of the IR: one
     "! for each, in the order of the definition, as the arguments of call, with the lists target and after that they
-    "! need; abap_false, with a finding, when it is not compiled. text: the call, for the findings.
+    "! need; abap_false, with a finding, when it is not compiled. text: the call, for the findings. A list that call has
+    "! already goes on. created: the statements between the actual parameters and the default values, which create the
+    "! object of a constructor; 0 for none.
     CLASS-METHODS bind_arguments
       IMPORTING dump           TYPE zabap2g_dump=>ty_dump
                 statement      TYPE i
                 method         TYPE i
                 actuals        TYPE ty_actuals
+                created        TYPE zabap2g_ir=>ty_statements
                 text           TYPE string
       CHANGING  ir             TYPE zabap2g_ir=>ty_ir
                 context        TYPE ty_context
@@ -3859,6 +3914,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The actual parameter node for a parameter that is only passed in, the row parameter of the arguments: the data
     "! object or the literal itself, or a variable that list gives its value converted to the type of the parameter.
     "! calls: there are calls among the actual parameters, so that list evaluates also what could be read later.
+    "! late: the list behind the creation of the object that a constructor gets, where a data object is read; 0 for none.
     CLASS-METHODS passed_value
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 statement TYPE i
@@ -3866,6 +3922,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 parameter TYPE i
                 calls     TYPE abap_bool
                 list      TYPE i
+                late      TYPE i
       CHANGING  ir        TYPE zabap2g_ir=>ty_ir
                 context   TYPE ty_context
       RETURNING VALUE(id) TYPE i.
@@ -4162,7 +4219,7 @@ CLASS zabap2g_lower DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 chain     TYPE i
       RETURNING VALUE(id) TYPE i.
 
-    "! The ComponentChain behind the call of a chain, m( )-comp; 0 for none.
+    "! The ComponentChain behind the call of a chain, m( )-comp, or the AttributeChain, m( )->attr; 0 for none.
     CLASS-METHODS call_component
       IMPORTING dump      TYPE zabap2g_dump=>ty_dump
                 chain     TYPE i
@@ -4491,18 +4548,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
         EXPORTING text = |root { entry-name }: METHOD if_oo_adt_classrun~main not found|.
     ENDIF.
 
-    " creating the instance runs instance constructors; none are compiled yet
     IF inherits = abap_true.
       message = |root { entry-name }: INHERITING FROM is not compiled yet|.
       add_finding( EXPORTING finding = message CHANGING context = context ).
     ENDIF.
-    LOOP AT dump-attributes INTO attribute.
-      IF attribute-object = object AND attribute-key = `METHOD`
-          AND attribute-value = `CONSTRUCTOR`.
-        message = |root { entry-name }: { attribute-value } is not compiled yet|.
-        add_finding( EXPORTING finding = message CHANGING context = context ).
-      ENDIF.
-    ENDLOOP.
 
     ir-kind = `classrun`.
     ir-name = entry-name.
@@ -14975,6 +15024,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
         READ TABLE children INTO operator INDEX position.
       ENDIF.
     ENDIF.
+    " m( )->attr or m( )-comp as the first operand
+    IF operator = 0 AND lines( children ) = 5.
+      READ TABLE children INTO first INDEX 1.
+      IF call_component( dump = dump chain = first ) <> 0.
+        READ TABLE children INTO operator INDEX 4.
+      ENDIF.
+    ENDIF.
     " & between templates concatenates them as && does
     IF operator <> 0.
       IF zabap2g_cst=>concat_tokens( dump = dump node = operator ) <> `&&`
@@ -15027,7 +15083,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
         READ TABLE children INTO operand INDEX 1.
         part = chain_operand( EXPORTING dump = dump statement = statement node = operand
                               CHANGING ir = ir context = context ).
-        READ TABLE children INTO current INDEX 3.
+        " with what stands behind a call, m( )->attr
+        position = lines( children ).
+        READ TABLE children INTO current INDEX position.
       ENDIF.
       IF part = 0.
         failed = abap_true.
@@ -20811,6 +20869,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA mode TYPE string VALUE `line`.
     DATA ahead TYPE i.
     DATA saved TYPE i.
+    DATA origin TYPE i.
+    DATA referenced TYPE abap_bool.
     DATA token TYPE zabap2g_dump=>ty_token.
     DATA definition TYPE zabap2g_dump=>ty_definition.
 
@@ -20818,6 +20878,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     " only this operand, not those in its brackets
     place = context-place.
     CLEAR context-place.
+    origin = context-origin.
+    context-origin = 0.
     CASE place.
       WHEN `assign`.
         mode = `assign`.
@@ -20829,9 +20891,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     name = zabap2g_cst=>concat_tokens( dump = dump node = field ).
     " a field symbol, <fs>, stands where a field does (SourceFieldSymbol, TargetFieldSymbol)
     symbol_kind = |{ field_kind }Symbol|.
-    IF row-level <> `expression` OR ( row-kind <> symbol_kind
-        AND ( row-kind <> field_kind OR is_simple_name( name ) = abap_false ) ).
+    IF origin = 0 AND ( row-level <> `expression` OR ( row-kind <> symbol_kind
+        AND ( row-kind <> field_kind OR is_simple_name( name ) = abap_false ) ) ).
       RETURN.
+    ENDIF.
+    referenced = abap_true.
+    IF origin = 0.
+      referenced = is_data_reference( dump = dump token = row-first ).
     ENDIF.
     " the system fields other than sy-index are other chains
     name = to_upper( name ).
@@ -20839,7 +20905,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     " ref->attribute of an object reference
-    IF lines( children ) = 3 AND is_data_reference( dump = dump token = row-first ) = abap_false.
+    IF lines( children ) = 3 AND referenced = abap_false.
       READ TABLE children INTO dash INDEX 2.
       READ TABLE children INTO name_node INDEX 3.
       dash_text = zabap2g_cst=>concat_tokens( dump = dump node = dash ).
@@ -20899,7 +20965,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       IF name_row-level = `expression` AND name_row-kind = `Dereference`
-          AND ( from > 2 OR is_data_reference( dump = dump token = row-first ) = abap_true ).
+          AND ( from > 2 OR referenced = abap_true ).
         APPEND 0 TO names.
         from = from + 1.
         CONTINUE.
@@ -20914,10 +20980,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF dash_text = `-` AND name_row-level = `expression` AND name_row-kind = `ComponentName`.
         APPEND name_node TO names.
       ELSEIF dash_text = `->` AND name_row-level = `expression` AND name_row-kind = `AttributeName`
-          AND ( from > 2 OR is_data_reference( dump = dump token = row-first ) = abap_true ).
+          AND ( from > 2 OR referenced = abap_true ).
         " right behind the name only that of a data reference: obj->attr is an attribute
         APPEND 0 TO names.
         APPEND name_node TO names.
+      ELSEIF origin <> 0 AND dash_text = `->` AND name_row-level = `expression` AND name_row-kind = `ComponentName`.
+        " the AttributeChain behind a call names what stands behind a further -> so
+        APPEND 0 TO names.
+        APPEND name_node TO names.
+      ELSEIF origin <> 0 AND dash_text = `->` AND zabap2g_cst=>concat_tokens( dump = dump node = name_node ) = `*`.
+        APPEND 0 TO names.
       ELSE.
         EXIT.
       ENDIF.
@@ -20929,8 +21001,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF from > 2.
-      id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
-                        CHANGING ir = ir context = context ).
+      IF origin <> 0.
+        id = origin.
+      ELSE.
+        id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = abap_true
+                          CHANGING ir = ir context = context ).
+      ENDIF.
       count = lines( names ).
       LOOP AT names INTO name_node.
         IF id = 0.
@@ -21024,8 +21100,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF whole = abap_true OR lines( bounds ) > 0.
         whole_field = abap_true.
       ENDIF.
-      id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = whole_field
-                        CHANGING ir = ir context = context ).
+      IF origin <> 0.
+        id = origin.
+      ELSE.
+        id = variable_of( EXPORTING dump = dump statement = statement token = row-first whole = whole_field
+                          CHANGING ir = ir context = context ).
+      ENDIF.
     ENDIF.
     " a group has no storage of its own: a move, CLEAR, FREE and
     " MOVE-CORRESPONDING write the components it spans; other statements do not take it as a target yet, nor its
@@ -22666,18 +22746,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA class TYPE zabap2g_ir=>ty_object_class.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA name TYPE string.
-    DATA message TYPE string.
     DATA constructor TYPE i.
+    DATA result TYPE zabap2g_ir=>ty_source.
+    DATA created TYPE zabap2g_ir=>ty_statements.
+    DATA step TYPE zabap2g_ir=>ty_statement.
+    DATA variable TYPE i.
 
     id = 0.
     READ TABLE ir-references INTO entry INDEX reference.
     READ TABLE ir-object_classes INTO class INDEX entry-class.
-    IF find_definition( dump = dump node = class-node name = `CONSTRUCTOR` ) <> 0.
-      name = substring_after( val = |={ class-key }| sub = `=` occ = -1 ).
-      message = |{ text }: the instance constructor of { name } is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-      RETURN.
-    ENDIF.
     object_attributes( EXPORTING dump = dump structure = class-structure CHANGING ir = ir context = context ).
     READ TABLE ir-object_classes INTO class INDEX entry-class.
     class-created = abap_true.
@@ -22694,6 +22771,58 @@ CLASS zabap2g_lower IMPLEMENTATION.
     source-type = `dref`.
     source-table = reference.
     id = zabap2g_ir=>add_source( EXPORTING source = source CHANGING ir = ir ).
+    IF has_constructor( dump = dump ir = ir reference = reference ) = abap_false.
+      IF lines( actuals ) > 0.
+        name = substring_after( val = |={ class-key }| sub = `=` occ = -1 ).
+        RAISE EXCEPTION TYPE zabap2g_cx_compiler
+          EXPORTING text = |internal error in abap2go: { text }: { name } has no instance constructor|.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    " the object, created behind the actual parameters; the target of CREATE OBJECT holds it before the default values are read
+    result-kind = `call`.
+    result-method = method_of( EXPORTING dump = dump statement = statement class = class-key name = `CONSTRUCTOR`
+                                         instance = 0
+                               CHANGING ir = ir context = context ).
+    IF result-method = 0.
+      id = 0.
+      RETURN.
+    ENDIF.
+    variable = argument_variable( EXPORTING type = source CHANGING ir = ir context = context ).
+    step-kind = `move`.
+    step-variable = variable.
+    step-value = id.
+    APPEND step TO created.
+    IF target <> 0.
+      step-kind = `object_place`.
+      step-variable = target.
+      step-value = variable.
+      APPEND step TO created.
+    ENDIF.
+    id = 0.
+    result-receiver = variable.
+    IF bind_arguments( EXPORTING dump = dump statement = statement method = result-method actuals = actuals
+                                 created = created text = text
+                       CHANGING ir = ir context = context call = result ) = abap_false.
+      RETURN.
+    ENDIF.
+    CLEAR step.
+    step-kind = `call`.
+    step-value = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
+    zabap2g_ir=>append_statement( EXPORTING list = list statement = step CHANGING ir = ir ).
+    id = variable.
+  ENDMETHOD.
+
+  METHOD has_constructor.
+    DATA entry TYPE zabap2g_ir=>ty_reference.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+
+    yes = abap_false.
+    READ TABLE ir-references INTO entry INDEX reference.
+    READ TABLE ir-object_classes INTO class INDEX entry-class.
+    IF find_definition( dump = dump node = class-node name = `CONSTRUCTOR` ) <> 0.
+      yes = abap_true.
+    ENDIF.
   ENDMETHOD.
 
   METHOD new_node.
@@ -22732,6 +22861,11 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA text TYPE string.
     DATA message TYPE string.
     DATA reference TYPE i.
+    DATA child TYPE i.
+    DATA actual TYPE ty_actual.
+    DATA actuals TYPE ty_actuals.
+    DATA list TYPE i.
+    DATA findings TYPE i.
 
     id = 0.
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
@@ -22749,8 +22883,43 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     reference = reference_type( EXPORTING dump = dump type = definition-type CHANGING ir = ir context = context ).
-    id = new_object( EXPORTING dump = dump statement = statement reference = reference text = text
+    IF has_constructor( dump = dump ir = ir reference = reference ) = abap_false.
+      id = new_object( EXPORTING dump = dump statement = statement reference = reference actuals = actuals target = 0
+                                 list = 0 text = text
+                       CHANGING ir = ir context = context ).
+      RETURN.
+    ENDIF.
+    findings = lines( context-findings ).
+    list = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    LOOP AT children INTO child.
+      READ TABLE dump-nodes INTO row INDEX child.
+      IF row-level <> `expression` OR child = type_node.
+        CONTINUE.
+      ENDIF.
+      CASE row-kind.
+        WHEN `Let`.
+          helper_fields( EXPORTING dump = dump statement = statement node = child list = list
+                         CHANGING ir = ir context = context ).
+        WHEN `ParameterListS`.
+          parameter_list( EXPORTING dump = dump list = child kind = `importing` CHANGING actuals = actuals ).
+        WHEN `Source`.
+          actual-node = child.
+          actual-kind = `importing`.
+          APPEND actual TO actuals.
+        WHEN OTHERS.
+          message = |{ text }: this form of NEW is not compiled yet|.
+          not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      ENDCASE.
+    ENDLOOP.
+    IF lines( context-findings ) > findings.
+      RETURN.
+    ENDIF.
+    id = new_object( EXPORTING dump = dump statement = statement reference = reference actuals = actuals target = 0
+                               list = list text = text
                      CHANGING ir = ir context = context ).
+    IF id <> 0.
+      id = inline_value( EXPORTING id = id list = list CHANGING ir = ir ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD create_object.
@@ -22765,6 +22934,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA message TYPE string.
     DATA reference TYPE i.
     DATA other TYPE abap_bool.
+    DATA actuals TYPE ty_actuals.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     children = zabap2g_cst=>children( dump = dump node = node ).
@@ -22779,9 +22949,12 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ELSEIF row-level = `expression` AND row-kind = `ClassName` AND key IS INITIAL.
         key = to_upper( zabap2g_cst=>concat_tokens( dump = dump node = child ) ).
         key = class_key( dump = dump context = context name = key ).
+      ELSEIF row-level = `expression` AND row-kind = `ParameterListS`.
+        parameter_list( EXPORTING dump = dump list = child kind = `importing` CHANGING actuals = actuals ).
       ELSE.
         word = upper_text( dump = dump node = child ).
-        IF row-level = `expression` OR ( word <> `CREATE` AND word <> `OBJECT` AND word <> `TYPE` AND word <> `.` ).
+        IF row-level = `expression` OR ( word <> `CREATE` AND word <> `OBJECT` AND word <> `TYPE` AND word <> `EXPORTING`
+            AND word <> `.` ).
           other = abap_true.
         ENDIF.
       ENDIF.
@@ -22799,14 +22972,16 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF other = abap_true.
-      message = |{ text }: only CREATE OBJECT oref [TYPE class] of a class without a superclass, without actual parameters, is compiled yet|.
+      message = |{ text }: only CREATE OBJECT oref [TYPE class] [EXPORTING p = a ...] of a class without a superclass is compiled yet|.
       not_compiled( EXPORTING dump = dump node = node message = message CHANGING context = context ).
       RETURN.
     ENDIF.
     statement-kind = `move`.
-    statement-value = new_object( EXPORTING dump = dump statement = node reference = reference text = text
+    statement-value = new_object( EXPORTING dump = dump statement = node reference = reference actuals = actuals
+                                            target = statement-variable list = list text = text
                                   CHANGING ir = ir context = context ).
-    IF statement-value <> 0.
+    " with a constructor its call has filled the target
+    IF statement-value <> 0 AND has_constructor( dump = dump ir = ir reference = reference ) = abap_false.
       zabap2g_ir=>append_statement( EXPORTING list = list statement = statement CHANGING ir = ir ).
     ENDIF.
   ENDMETHOD.
@@ -22892,26 +23067,43 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA own TYPE i.
     DATA rest TYPE i.
     DATA count TYPE i.
+    DATA actuals TYPE ty_actuals.
+    DATA constructed TYPE i.
+    DATA constructor TYPE abap_bool.
 
     LOOP AT ir-sources INTO source.
       IF source-name = `%me`.
         used = abap_true.
       ENDIF.
     ENDLOOP.
-    IF used = abap_false.
+    IF context-object <> 0.
+      constructor = has_constructor( dump = dump ir = ir reference = context-object ).
+    ENDIF.
+    IF used = abap_false AND constructor = abap_false.
       RETURN.
     ENDIF.
     own = own_object( EXPORTING context = context CHANGING ir = ir ).
+    statement-kind = `move`.
+    statement-variable = own.
+    context-declare = list.
+    constructed = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    statement-value = new_object( EXPORTING dump = dump statement = main reference = context-object actuals = actuals
+                                            target = 0 list = constructed text = `if_oo_adt_classrun~main`
+                                  CHANGING ir = ir context = context ).
+    context-declare = 0.
+    IF statement-value = 0.
+      RETURN.
+    ENDIF.
     " in front of the statements of the list
     READ TABLE ir-lists INTO entry INDEX list.
     rest = entry-first.
-    statement-kind = `move`.
-    statement-variable = own.
-    statement-value = new_object( EXPORTING dump = dump statement = main reference = context-object
-                                            text = `if_oo_adt_classrun~main`
-                                  CHANGING ir = ir context = context ).
-    IF statement-value = 0.
-      RETURN.
+    IF constructor = abap_true.
+      statement-value = inline_value( EXPORTING id = statement-value list = constructed CHANGING ir = ir ).
+    ENDIF.
+    IF used = abap_false.
+      " only what its constructor does
+      statement-kind = `call`.
+      statement-variable = 0.
     ENDIF.
     statement-next = rest.
     APPEND statement TO ir-statements.
@@ -22921,6 +23113,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
       entry-last = count.
     ENDIF.
     MODIFY ir-lists FROM entry INDEX list.
+    IF used = abap_false.
+      RETURN.
+    ENDIF.
     CLEAR statement.
     statement-kind = `data`.
     statement-variable = own.
@@ -22938,16 +23133,59 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA source TYPE zabap2g_ir=>ty_source.
     DATA message TYPE string.
     DATA place TYPE string.
+    DATA position TYPE i.
+    DATA part TYPE i.
+    DATA index TYPE i.
+    DATA before TYPE zabap2g_ir=>ty_ids.
+    DATA behind TYPE zabap2g_ir=>ty_ids.
+    DATA value TYPE i.
 
     place = context-place.
     CLEAR context-place.
+    children = parts.
+    count = lines( children ).
+    DELETE children INDEX count.
+    count = count - 1.
+    DELETE children INDEX count.
     READ TABLE dump-nodes INTO row INDEX chain.
-    IF row-kind = `MethodSource`.
-      children = parts.
-      count = lines( children ).
-      DELETE children INDEX count.
-      count = count - 1.
-      DELETE children INDEX count.
+    position = last_call( dump = dump parts = children ).
+    IF position <> 0.
+      " the object that a call or NEW gives, in a variable, and what stands behind it, read before the actual parameters of
+      " this call
+      LOOP AT children INTO part.
+        index = index + 1.
+        IF index <= position.
+          APPEND part TO before.
+        ENDIF.
+        IF index >= position.
+          APPEND part TO behind.
+        ENDIF.
+      ENDLOOP.
+      READ TABLE children INTO part INDEX position.
+      READ TABLE dump-nodes INTO row INDEX part.
+      IF row-kind = `NewObject`.
+        value = new_expression( EXPORTING dump = dump statement = statement node = part CHANGING ir = ir context = context ).
+      ELSE.
+        value = called_method( EXPORTING dump = dump statement = statement chain = chain parts = before value = abap_true
+                               CHANGING ir = ir context = context ).
+      ENDIF.
+      id = 0.
+      IF value <> 0.
+        id = result_variable( EXPORTING value = value list = list CHANGING ir = ir context = context ).
+        IF lines( behind ) > 1.
+          value = behind_call( EXPORTING dump = dump statement = statement parts = behind origin = id
+                               CHANGING ir = ir context = context ).
+          id = 0.
+          IF value <> 0.
+            READ TABLE ir-sources INTO source INDEX value.
+            id = value.
+            IF source-type = `dref`.
+              id = result_variable( EXPORTING value = value list = list CHANGING ir = ir context = context ).
+            ENDIF.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+    ELSEIF row-kind = `MethodSource`.
       id = designator( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
                                  whole = abap_true
                        CHANGING ir = ir context = context ).
@@ -23918,6 +24156,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA definition TYPE zabap2g_dump=>ty_definition.
     DATA type TYPE zabap2g_dump=>ty_type.
     DATA text TYPE string.
+    DATA is_statement TYPE abap_bool.
 
     id = 0.
     READ TABLE dump-nodes INTO row INDEX node.
@@ -23957,7 +24196,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF row-level = `expression`.
         children = zabap2g_cst=>children( dump = dump node = node ).
         IF lines( children ) = 3.
-          " m( )-comp
+          " m( )-comp and m( )->attr
           READ TABLE children INTO first INDEX 1.
           IF call_component( dump = dump chain = first ) = 0.
             RETURN.
@@ -23971,7 +24210,43 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF chain = 0.
       RETURN.
     ENDIF.
+    is_statement = abap_false.
+    IF row-level = `statement`.
+      is_statement = abap_true.
+    ENDIF.
     children = chain_parts( dump = dump chain = chain ).
+    position = lines( children ).
+    READ TABLE children INTO first INDEX position.
+    READ TABLE dump-nodes INTO row INDEX first.
+    IF row-kind = `NewObject`.
+      IF position = 1 AND ( is_statement = abap_true OR call_component( dump = dump chain = chain ) <> 0 ).
+        id = chain.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    READ TABLE children INTO second INDEX 1.
+    READ TABLE dump-nodes INTO row INDEX second.
+    IF position > 1 AND row-kind = `FieldChain`.
+      " not out->write( ) of a console class, which writes to the console
+      READ TABLE dump-tokens INTO token INDEX row-first.
+      IF token-definition <> 0.
+        READ TABLE dump-definitions INTO definition INDEX token-definition.
+        READ TABLE dump-types INTO type INDEX definition-type.
+        IF type-kind = `ref` AND type-text = `IF_OO_ADT_CLASSRUN_OUT`.
+          RETURN.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+    READ TABLE dump-nodes INTO row INDEX first.
+    IF position > 1 AND row-kind = `MethodCall`.
+      " a method called with the result of another call or of NEW
+      DELETE children INDEX position.
+      IF last_call( dump = dump parts = children ) <> 0.
+        id = chain.
+        RETURN.
+      ENDIF.
+      APPEND first TO children.
+    ENDIF.
     READ TABLE children INTO first INDEX 1.
     READ TABLE dump-nodes INTO row INDEX first.
     IF lines( children ) = 1 AND row-kind = `MethodCall`.
@@ -23997,15 +24272,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         id = chain.
       ENDIF.
     ELSEIF lines( children ) = 3 AND row-kind = `FieldChain`.
-      " oref->m( ), but not out->write( ) of a console class, which writes to the console
-      READ TABLE dump-tokens INTO token INDEX row-first.
-      IF token-definition <> 0.
-        READ TABLE dump-definitions INTO definition INDEX token-definition.
-        READ TABLE dump-types INTO type INDEX definition-type.
-        IF type-kind = `ref` AND type-text = `IF_OO_ADT_CLASSRUN_OUT`.
-          RETURN.
-        ENDIF.
-      ENDIF.
+      " oref->m( )
       READ TABLE children INTO second INDEX 3.
       READ TABLE dump-nodes INTO row INDEX second.
       IF row-kind = `MethodCall`.
@@ -24234,6 +24501,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA actuals TYPE ty_actuals.
     DATA called TYPE zabap2g_ir=>ty_source.
     DATA statement TYPE zabap2g_ir=>ty_statement.
+    DATA created TYPE zabap2g_ir=>ty_statements.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     children = zabap2g_cst=>children( dump = dump node = node ).
@@ -24312,7 +24580,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     called-kind = `call`.
     called-method = method.
-    IF bind_arguments( EXPORTING dump = dump statement = node method = method actuals = actuals text = text
+    IF bind_arguments( EXPORTING dump = dump statement = node method = method actuals = actuals
+                                 created = created text = text
                        CHANGING ir = ir context = context call = called ) = abap_false.
       RETURN.
     ENDIF.
@@ -24322,6 +24591,118 @@ CLASS zabap2g_lower IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD method_call.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA behind TYPE zabap2g_ir=>ty_ids.
+    DATA call TYPE i.
+    DATA position TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA component TYPE i.
+    DATA list TYPE i.
+    DATA variable TYPE i.
+    DATA path TYPE string.
+    DATA text TYPE string.
+    DATA message TYPE string.
+    DATA source TYPE zabap2g_ir=>ty_source.
+
+    parts = chain_parts( dump = dump chain = chain ).
+    position = lines( parts ).
+    READ TABLE parts INTO call INDEX position.
+    READ TABLE dump-nodes INTO row INDEX call.
+    IF row-kind = `NewObject`.
+      id = new_expression( EXPORTING dump = dump statement = statement node = call CHANGING ir = ir context = context ).
+    ELSE.
+      id = called_method( EXPORTING dump = dump statement = statement chain = chain parts = parts value = value
+                          CHANGING ir = ir context = context ).
+    ENDIF.
+    component = call_component( dump = dump chain = chain ).
+    IF id = 0 OR component = 0 OR value = abap_false.
+      RETURN.
+    ENDIF.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = chain ).
+    list = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    variable = result_variable( EXPORTING value = id list = list CHANGING ir = ir context = context ).
+    READ TABLE dump-nodes INTO row INDEX component.
+    IF row-kind = `AttributeChain`.
+      " m( )->attr: the attribute as it is now, whatever changes it later
+      READ TABLE dump-nodes INTO row INDEX chain.
+      APPEND chain TO behind.
+      APPEND row-next_sibling TO behind.
+      parts = zabap2g_cst=>children( dump = dump node = component ).
+      LOOP AT parts INTO call.
+        APPEND call TO behind.
+      ENDLOOP.
+      id = behind_call( EXPORTING dump = dump statement = statement parts = behind origin = variable
+                        CHANGING ir = ir context = context ).
+      IF id = 0.
+        RETURN.
+      ENDIF.
+      READ TABLE ir-sources INTO source INDEX id.
+      IF ( source-kind = `variable` OR source-kind = `component` ) AND source-type <> `structure`
+          AND source-type <> `table`.
+        id = inline_value( EXPORTING id = id list = list CHANGING ir = ir ).
+      ELSE.
+        id = inline_copy( EXPORTING dump = dump statement = statement id = id list = list
+                          CHANGING ir = ir context = context ).
+      ENDIF.
+      RETURN.
+    ENDIF.
+    " m( )-comp: the component of a variable that takes the result
+    path = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = component ) ).
+    id = path_source( EXPORTING base = variable path = path offset = `` length = `` CHANGING ir = ir ).
+    IF id = 0.
+      message = |{ text }-{ path }: this component of a result is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      RETURN.
+    ENDIF.
+    id = inline_value( EXPORTING id = id list = list CHANGING ir = ir ).
+  ENDMETHOD.
+
+  METHOD result_variable.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA message TYPE string.
+
+    READ TABLE ir-sources INTO source INDEX value.
+    id = argument_variable( EXPORTING type = source CHANGING ir = ir context = context ).
+    message = value_move( EXPORTING target = id value = value list = list CHANGING ir = ir ).
+    IF message IS NOT INITIAL.
+      RAISE EXCEPTION TYPE zabap2g_cx_compiler
+        EXPORTING text = |internal error in abap2go: the result of a call: { message }|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD last_call.
+    DATA part TYPE i.
+    DATA index TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+
+    position = 0.
+    LOOP AT parts INTO part.
+      index = index + 1.
+      READ TABLE dump-nodes INTO row INDEX part.
+      IF row-level = `expression` AND ( row-kind = `MethodCall` OR row-kind = `NewObject` ).
+        position = index.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD behind_call.
+    DATA message TYPE string.
+    DATA text TYPE string.
+
+    context-origin = origin.
+    id = designator( EXPORTING dump = dump statement = statement children = parts field_kind = `SourceField`
+                               whole = abap_true
+                     CHANGING ir = ir context = context ).
+    context-origin = 0.
+    IF id = -1.
+      text = zabap2g_cst=>concat_tokens( dump = dump node = statement ).
+      message = |{ text }: what stands behind this call is not compiled yet|.
+      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
+      id = 0.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD called_method.
     DATA children TYPE zabap2g_ir=>ty_ids.
     DATA call TYPE i.
     DATA class_node TYPE i.
@@ -24337,10 +24718,9 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA result TYPE zabap2g_ir=>ty_source.
     DATA returning TYPE zabap2g_ir=>ty_source.
     DATA row TYPE zabap2g_dump=>ty_node.
-    DATA component TYPE i.
     DATA list TYPE i.
-    DATA variable TYPE i.
-    DATA path TYPE string.
+    DATA inner TYPE zabap2g_ir=>ty_ids.
+    DATA created TYPE zabap2g_ir=>ty_statements.
     DATA position TYPE i.
     DATA receiver TYPE i.
     DATA object TYPE zabap2g_ir=>ty_source.
@@ -24349,7 +24729,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
     id = 0.
     text = zabap2g_cst=>concat_tokens( dump = dump node = chain ).
-    children = chain_parts( dump = dump chain = chain ).
+    children = parts.
     position = lines( children ).
     READ TABLE children INTO call INDEX position.
     position = position - 1.
@@ -24358,7 +24738,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ELSE.
       READ TABLE children INTO class_node INDEX position.
       IF zabap2g_cst=>concat_tokens( dump = dump node = class_node ) = `->`.
-        receiver = receiver( EXPORTING dump = dump statement = statement chain = chain parts = children text = text
+        " the calls in front of this one come before its actual parameters
+        inner = children.
+        DELETE inner INDEX lines( children ).
+        IF last_call( dump = dump parts = inner ) <> 0.
+          list = zabap2g_ir=>new_list( CHANGING ir = ir ).
+          result-target = list.
+        ENDIF.
+        receiver = receiver( EXPORTING dump = dump statement = statement chain = chain parts = children list = list
+                                       text = text
                              CHANGING ir = ir context = context ).
         IF receiver = 0.
           RETURN.
@@ -24373,9 +24761,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
         class = class_key( dump = dump context = context name = to_upper( class ) ).
       ENDIF.
     ENDIF.
-    READ TABLE dump-nodes INTO row INDEX chain.
-    param = call_parameters( dump = dump chain = chain ).
-    IF row-kind = `MethodSource`.
+    READ TABLE dump-nodes INTO row INDEX call.
+    IF row-kind = `MethodCall`.
+      param = zabap2g_cst=>first_expression( dump = dump node = call kind = `MethodCallParam` ).
+    ELSE.
+      param = call_parameters( dump = dump chain = chain ).
+    ENDIF.
+    IF row-kind <> `MethodCall`.
+      " CALL METHOD m, with or without brackets
       name_node = call.
     ELSE.
       name_node = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `MethodName` ).
@@ -24383,7 +24776,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
         name_node = zabap2g_cst=>direct_child( dump = dump node = call level = `expression` kind = `OwnMethodName` ).
       ENDIF.
     ENDIF.
-    IF name_node = 0 OR ( param = 0 AND row-kind <> `MethodSource` ).
+    IF name_node = 0 OR ( param = 0 AND row-kind = `MethodCall` ).
       message = |{ text }: this call is not compiled yet|.
       not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
       RETURN.
@@ -24425,7 +24818,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       " a static method, which the initial reference does not lead to either
       result-receiver = receiver.
     ENDIF.
-    IF bind_arguments( EXPORTING dump = dump statement = statement method = method actuals = actuals text = text
+    IF bind_arguments( EXPORTING dump = dump statement = statement method = method actuals = actuals
+                                 created = created text = text
                        CHANGING ir = ir context = context call = result ) = abap_false.
       RETURN.
     ENDIF.
@@ -24438,23 +24832,6 @@ CLASS zabap2g_lower IMPLEMENTATION.
       result-table = returning-table.
     ENDIF.
     id = zabap2g_ir=>add_source( EXPORTING source = result CHANGING ir = ir ).
-    component = call_component( dump = dump chain = chain ).
-    IF component = 0 OR value = abap_false.
-      RETURN.
-    ENDIF.
-    " m( )-comp: the component of a variable that takes the result
-    list = zabap2g_ir=>new_list( CHANGING ir = ir ).
-    variable = argument_variable( EXPORTING type = result CHANGING ir = ir context = context ).
-    message = value_move( EXPORTING target = variable value = id list = list CHANGING ir = ir ).
-    path = to_lower( zabap2g_cst=>concat_tokens( dump = dump node = component ) ).
-    id = path_source( EXPORTING base = variable path = path offset = `` length = `` CHANGING ir = ir ).
-    IF id = 0 OR message IS NOT INITIAL.
-      message = |{ text }-{ path }: this component of a result is not compiled yet|.
-      not_compiled( EXPORTING dump = dump node = statement message = message CHANGING context = context ).
-      id = 0.
-      RETURN.
-    ENDIF.
-    id = inline_value( EXPORTING id = id list = list CHANGING ir = ir ).
   ENDMETHOD.
 
   METHOD bind_arguments.
@@ -24478,6 +24855,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA list TYPE zabap2g_ir=>ty_list.
     DATA note TYPE ty_call_note.
     DATA message TYPE string.
+    DATA step TYPE zabap2g_ir=>ty_statement.
+    DATA late TYPE i.
 
     success = abap_true.
     READ TABLE ir-methods INTO entry INDEX method.
@@ -24485,7 +24864,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
     place = context-place.
     CLEAR context-place.
     LOOP AT actuals INTO actual.
-      IF zabap2g_cst=>first_expression( dump = dump node = actual-node kind = `MethodCall` ) <> 0.
+      IF zabap2g_cst=>first_expression( dump = dump node = actual-node kind = `MethodCall` ) <> 0
+          OR zabap2g_cst=>first_expression( dump = dump node = actual-node kind = `NewObject` ) <> 0.
         calls = abap_true.
       ENDIF.
     ENDLOOP.
@@ -24493,7 +24873,15 @@ CLASS zabap2g_lower IMPLEMENTATION.
     IF context-constructors = abap_true.
       calls = abap_true.
     ENDIF.
-    before = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    IF lines( created ) > 0.
+      " and creating the object
+      calls = abap_true.
+      late = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    ENDIF.
+    before = call-target.
+    IF before = 0.
+      before = zabap2g_ir=>new_list( CHANGING ir = ir ).
+    ENDIF.
     after = zabap2g_ir=>new_list( CHANGING ir = ir ).
 
     " the actual parameters are evaluated in the order written
@@ -24524,7 +24912,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       argument-supplied = abap_true.
       IF formal-kind = `importing` OR ( formal-kind = `using` AND formal-by_value = abap_true ).
         argument-source = passed_value( EXPORTING dump = dump statement = statement node = actual-node parameter = id
-                                                  calls = calls list = before
+                                                  calls = calls list = before late = late
                                         CHANGING ir = ir context = context ).
       ELSE.
         argument-source = passed_object( EXPORTING dump = dump statement = statement node = actual-node parameter = id
@@ -24536,6 +24924,20 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       APPEND argument TO bound.
     ENDLOOP.
+
+    LOOP AT created INTO step.
+      zabap2g_ir=>append_statement( EXPORTING list = before statement = step CHANGING ir = ir ).
+    ENDLOOP.
+    IF late <> 0.
+      READ TABLE ir-lists INTO list INDEX late.
+      next = list-first.
+      WHILE next <> 0.
+        READ TABLE ir-statements INTO step INDEX next.
+        next = step-next.
+        step-next = 0.
+        zabap2g_ir=>append_statement( EXPORTING list = before statement = step CHANGING ir = ir ).
+      ENDWHILE.
+    ENDIF.
 
     " one actual parameter for each formal parameter, in the order of the definition
     next = entry-parameters.
@@ -24668,6 +25070,13 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA literal TYPE i.
     DATA moved TYPE zabap2g_ir=>ty_statement.
     DATA findings TYPE i.
+    DATA part TYPE i.
+    DATA row TYPE zabap2g_dump=>ty_node.
+    DATA all_parts TYPE zabap2g_ir=>ty_ids.
+    DATA row_parts TYPE zabap2g_ir=>ty_ids.
+    DATA behind TYPE zabap2g_ir=>ty_ids.
+    DATA placed TYPE i.
+    DATA into TYPE i.
 
     id = 0.
     READ TABLE ir-arguments INTO formal INDEX parameter.
@@ -24694,9 +25103,29 @@ CLASS zabap2g_lower IMPLEMENTATION.
           AND zabap2g_cst=>first_expression( dump = dump node = chain kind = `TableExpression` ) <> 0.
         " the row that the operand has now, not what a call behind it leaves
         children = chain_parts( dump = dump chain = chain ).
+        IF late <> 0.
+          " only the row; what stands behind its brackets belongs to the object that the row leads to later
+          all_parts = children.
+          LOOP AT all_parts INTO part.
+            APPEND part TO row_parts.
+            READ TABLE dump-nodes INTO row INDEX part.
+            IF row-level = `expression` AND row-kind = `TableExpression`.
+              children = row_parts.
+              CLEAR behind.
+            ENDIF.
+            APPEND part TO behind.
+          ENDLOOP.
+        ENDIF.
         id = row_place( EXPORTING dump = dump statement = statement children = children field_kind = `SourceField`
                                   list = list
                         CHANGING ir = ir context = context ).
+        IF id <> 0 AND lines( behind ) > 1.
+          id = behind_call( EXPORTING dump = dump statement = statement parts = behind origin = id
+                            CHANGING ir = ir context = context ).
+        ENDIF.
+        IF late <> 0.
+          placed = id.
+        ENDIF.
       ELSE.
         id = actual_source( EXPORTING dump = dump statement = statement node = inner
                             CHANGING ir = ir context = context ).
@@ -24728,8 +25157,19 @@ CLASS zabap2g_lower IMPLEMENTATION.
       RETURN.
     ENDIF.
     findings = lines( context-findings ).
+    into = list.
+    IF late <> 0 AND chain <> 0.
+      into = late.
+    ENDIF.
+    IF placed <> 0.
+      moved-kind = `move`.
+      moved-variable = id.
+      moved-value = placed.
+      zabap2g_ir=>append_statement( EXPORTING list = late statement = moved CHANGING ir = ir ).
+      RETURN.
+    ENDIF.
     assign( EXPORTING dump = dump node = statement target_node = 0 target_id = id source_node = inner inline_node = 0
-                      operator = `=` exact = abap_false calculation = abap_false list = list
+                      operator = `=` exact = abap_false calculation = abap_false list = into
             CHANGING ir = ir context = context ).
     IF lines( context-findings ) > findings.
       id = 0.
@@ -24790,7 +25230,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
       IF chain = 0.
         APPEND note TO context-call_notes.
         id = passed_value( EXPORTING dump = dump statement = statement node = node parameter = parameter calls = calls
-                                     list = list
+                                     list = list late = 0
                            CHANGING ir = ir context = context ).
         RETURN.
       ENDIF.
@@ -24835,7 +25275,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     IF fits = abap_false AND passed-kind = `literal`.
       id = passed_value( EXPORTING dump = dump statement = statement node = node parameter = parameter calls = calls
-                                   list = list
+                                   list = list late = 0
                          CHANGING ir = ir context = context ).
       RETURN.
     ENDIF.
@@ -25684,7 +26124,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     LOOP AT children INTO child.
       name_node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `ParameterName` ).
       actual-name = zabap2g_cst=>concat_tokens( dump = dump node = name_node ).
-      actual-name = to_upper( actual-name ).
+      actual-name = to_upper( replace( val = actual-name sub = `!` with = `` ) ).
       IF kind = `importing`.
         actual-node = zabap2g_cst=>direct_child( dump = dump node = child level = `expression` kind = `Source` ).
       ELSE.
@@ -26466,6 +26906,10 @@ CLASS zabap2g_lower IMPLEMENTATION.
           RETURN.
         ENDIF.
       ENDIF.
+      IF row-kind = `NewObject` AND row-level = `expression`.
+        called = abap_true.
+        RETURN.
+      ENDIF.
       id = id + 1.
       READ TABLE dump-nodes INTO row INDEX id.
     ENDWHILE.
@@ -26588,11 +27032,21 @@ CLASS zabap2g_lower IMPLEMENTATION.
 
   METHOD call_parameters.
     DATA row TYPE zabap2g_dump=>ty_node.
+    DATA parts TYPE zabap2g_ir=>ty_ids.
+    DATA last TYPE i.
+    DATA position TYPE i.
     DATA next_row TYPE zabap2g_dump=>ty_node.
 
     READ TABLE dump-nodes INTO row INDEX chain.
     IF row-kind <> `MethodSource`.
-      id = zabap2g_cst=>first_expression( dump = dump node = chain kind = `MethodCallParam` ).
+      " of the last call of the chain
+      parts = zabap2g_cst=>children( dump = dump node = chain ).
+      last = chain.
+      position = last_call( dump = dump parts = parts ).
+      IF position <> 0.
+        READ TABLE parts INTO last INDEX position.
+      ENDIF.
+      id = zabap2g_cst=>first_expression( dump = dump node = last kind = `MethodCallParam` ).
       RETURN.
     ENDIF.
     id = 0.
@@ -26611,6 +27065,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
   METHOD call_component.
     DATA row TYPE zabap2g_dump=>ty_node.
     DATA next TYPE i.
+    DATA text TYPE string.
 
     id = 0.
     READ TABLE dump-nodes INTO row INDEX chain.
@@ -26619,12 +27074,14 @@ CLASS zabap2g_lower IMPLEMENTATION.
     ENDIF.
     next = row-next_sibling.
     READ TABLE dump-nodes INTO row INDEX next.
-    IF row-level <> `token` OR row-next_sibling = 0 OR zabap2g_cst=>concat_tokens( dump = dump node = next ) <> `-`.
+    IF row-next_sibling = 0.
       RETURN.
     ENDIF.
+    text = zabap2g_cst=>concat_tokens( dump = dump node = next ).
     next = row-next_sibling.
     READ TABLE dump-nodes INTO row INDEX next.
-    IF row-level = `expression` AND row-kind = `ComponentChain`.
+    IF row-level = `expression` AND ( ( text = `-` AND row-kind = `ComponentChain` )
+        OR ( text = `->` AND row-kind = `AttributeChain` ) ).
       id = next.
     ENDIF.
   ENDMETHOD.
@@ -27377,6 +27834,7 @@ CLASS zabap2g_lower IMPLEMENTATION.
     DATA attribute TYPE zabap2g_dump=>ty_attribute.
     DATA actuals TYPE ty_actuals.
     DATA called TYPE zabap2g_ir=>ty_source.
+    DATA created TYPE zabap2g_ir=>ty_statements.
 
     text = zabap2g_cst=>concat_tokens( dump = dump node = node ).
     message = |{ text }: only RAISE EXCEPTION TYPE cx [EXPORTING p = a ...] is compiled yet|.
@@ -27439,7 +27897,8 @@ CLASS zabap2g_lower IMPLEMENTATION.
       ENDIF.
       called-kind = `call`.
       called-method = statement-value.
-      IF bind_arguments( EXPORTING dump = dump statement = node method = statement-value actuals = actuals text = text
+      IF bind_arguments( EXPORTING dump = dump statement = node method = statement-value actuals = actuals
+                                   created = created text = text
                          CHANGING ir = ir context = context call = called ) = abap_false.
         RETURN.
       ENDIF.
