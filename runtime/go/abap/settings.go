@@ -89,6 +89,10 @@ type Session struct {
 	List *List
 	// handlers has a frame per running TRY, innermost last (see Try).
 	handlers []frame
+	// Declared is what the procedures of the program declare with RAISING; nil where it does not matter.
+	Declared *Declared
+	// places are the calls that searches for a handler met on the Go stack (placeOf).
+	places map[uintptr]place
 	// loops are the LOOPs over tables of compiled code that run, innermost last (see StartLoop).
 	loops []*TabLoop
 	// datasets are the files the session has open, by physical name (see OpenDataset).

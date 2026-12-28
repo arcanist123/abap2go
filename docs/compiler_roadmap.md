@@ -127,15 +127,18 @@ Steps, each with the runtime before the compiler:
     ([arcanist123/abaplint#497](https://github.com/arcanist123/abaplint/issues/497)), `MOVE … ?TO`
     ([#498](https://github.com/arcanist123/abaplint/issues/498)), `CAST type( dref )->comp`
     ([#499](https://github.com/arcanist123/abaplint/issues/499))
-- [ ] 6. exceptions ([aot_for_abap.md](aot_for_abap.md), "Exceptions: a panic for class-based ones")
+- [x] 6. exceptions ([aot_for_abap.md](aot_for_abap.md), "Exceptions: a panic for class-based ones")
   - [x] a. exception classes, raising, catching and propagation (2026-12-28). An exception class is compiled as every other
     class. `RAISE EXCEPTION TYPE` creates its object only where something takes it, and the classes a `TRY` catches are a list
     created once. `get_text( )` of the runtime's exceptions returns a sentence of abap2go; classes with messages or text ids are
     not supported yet ([lib/README.md](../lib/README.md)). Waiting for abaplint: `CLEANUP INTO`
     ([arcanist123/abaplint#513](https://github.com/arcanist123/abaplint/issues/513))
-  - [ ] b. `RESUME`, `THROW`, classic and undeclared exceptions. In the runtime: handlers that run before
-    the stack is unwound, for `CATCH BEFORE UNWIND` and `RESUME`. In the compiler: the classic exceptions of a method as
-    a return value
+  - [x] b. `RESUME`, `THROW`, classic and undeclared exceptions (2026-12-28). A `CATCH BEFORE UNWIND` block runs on top of the
+    stack of the raise, which `RESUME` returns to. A method with `EXCEPTIONS` takes a pointer to the number of its exception. A
+    procedure that does not declare an exception passes it on as `CX_SY_NO_HANDLER`, which costs a call nothing. Not
+    supported yet: `MESSAGE … RAISING`, `RAISE EXCEPTION … MESSAGE` and `THROW` with a message.
+    Waiting for abaplint: data objects as actual parameters of `THROW`
+    ([arcanist123/abaplint#544](https://github.com/arcanist123/abaplint/issues/544))
 - [ ] 7. events
 - [ ] 8. close: an inventory of the refusals, and every criterion below checked
 

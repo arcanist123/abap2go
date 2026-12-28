@@ -19,6 +19,12 @@ type Exception struct {
 	uncaught string
 	// own is set for a copy made for this one raise, as those of the runtime are shared: it can keep its object.
 	own bool
+	// Previous is the exception whose object is the attribute PREVIOUS of one that the runtime raises, nil for none.
+	Previous *Exception
+	// resumable tells whether RESUME can go on behind the raise.
+	resumable bool
+	// route is the way to its handler, nil until it is decided (Session.search).
+	route *route
 }
 
 func (e *Exception) Error() string { return e.Name() }
@@ -49,6 +55,12 @@ var (
 	errOverflow     = &Exception{Class: CxConversionOverflow}
 	errNoDateTime   = &Exception{Class: CxConversionNoDateTime}
 	errNotSupported = &Exception{Class: CxConversionNotSupported}
+)
+
+// The exceptions of handling exceptions: one that a procedure does not declare, and RESUME of one that is not resumable.
+const (
+	CxNoHandler      = "CX_SY_NO_HANDLER"
+	CxIllegalHandler = "CX_SY_ILLEGAL_HANDLER"
 )
 
 // The exceptions of string templates.

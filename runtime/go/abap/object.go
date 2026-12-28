@@ -3,8 +3,7 @@ package abap
 // The objects of exceptions. An exception class is a class as every other one (objectref.go); what is special is how its
 // objects travel: with the panic, and for an exception that the runtime raises only once CATCH ... INTO asks for one.
 
-// Raise is RAISE EXCEPTION of the object, an ObjectOf, of the exception class with that key; nil where no object is wanted
-// (Session.Wanted).
+// Raise raises an exception of the runtime, of the class with that key; Session.Raise is RAISE EXCEPTION.
 func Raise(class string, object any) {
 	panic(&Exception{Class: class, Object: object})
 }
