@@ -53,7 +53,8 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
 - **Milestone 3 is being closed** (step 8): subroutines and static methods compile with every kind of completely typed parameter,
   `STATICS` and `WRITE` in procedures (step 2), static methods of local classes, static attributes, class constructors and enumerated types (step 3),
   objects with their attributes, methods and constructors, and chained calls (step 4), inheritance, interfaces, casts and type checks (step 5),
-  exceptions (step 6) and events (step 7). What is left is listed at step 8.
+  exceptions (step 6) and events (step 7). What is left is step 2c, `PERFORM` into other programs, and
+  what step 8 lists.
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
 - **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
@@ -70,7 +71,7 @@ typed parameters and calls by static names.** Everything milestones 1 and 2 comp
 operands (attributes, parameters, method calls) wherever ABAP does. What does not affect the milestone is out of scope.
 
 In scope:
-- **procedures**: `FORM` and `PERFORM` within the program, and methods, with every kind of parameter, passed by
+- **procedures**: `FORM` and `PERFORM`, within the program and into other programs named statically (added 2026-12-28), and methods, with every kind of parameter, passed by
   reference and by value, optional ones and defaults included; functional calls and chains of calls as operands
 - **classes and interfaces**, local and global: instance and static components, constructors, visibility, friends,
   inheritance, abstract and final classes and methods, interfaces with aliases
@@ -83,13 +84,12 @@ In scope:
   ([aot_for_abap.md](aot_for_abap.md), "Data-dependent differences")
 
 Out of scope: generic types, `CREATE DATA` and `NEW` of data objects, dynamic names and calls, `CASTING`, RTTI, references to
-reference variables (these are planned as milestone 4); function modules, `PERFORM` into other programs (`IN PROGRAM` with the
-name of the program itself is a static call and in scope, 2026-12-28), macros, regular expressions, Open SQL,
+reference variables (these are planned as milestone 4); function modules, macros, regular expressions, Open SQL,
 ABAP Unit, weak references, shared objects and execution safety.
 
 Steps, each with the runtime before the compiler:
 - [x] 1. the inventory and the plan (2026-12-23)
-- [x] 2. `FORM` and parameter passing (2026-12-23)
+- [ ] 2. `FORM` and parameter passing
   - [x] a. `FORM` without parameters, and the state of the session (the list, `STATICS`) (2026-12-23). Every generated
     procedure takes the program's own session type ([aot_for_abap.md](aot_for_abap.md),
     "Data-dependent differences", item 9), so that signatures change once. The statics of a procedure are behind one
@@ -98,6 +98,16 @@ Steps, each with the runtime before the compiler:
     structure passed by value is copied only where the procedure could change it or see it change; one returned is copied
     once, into its target, as an exception must leave the target unchanged. Subfields after
     `CHANGING` compile with a constant offset and length
+  - [ ] c. `PERFORM … IN PROGRAM` with a program named statically, the program itself or another one, also with `IF FOUND`
+    (added 2026-12-28). The names are known at build time, so the call is as static as one within the program, and the closed
+    world holds for it: the program has to be in the packages ([aot_for_abap.md](aot_for_abap.md), "The closed world"). To do:
+    - reachability from the root into other executable programs and subroutine pools; what no call reaches is not compiled.
+      Function pools come with function modules
+    - the global data of each program in the session, like static attributes, and its local classes, types and subroutines
+      kept apart from those of the same name in another program
+    - loading: a program is loaded at the first call into it, with the start values of its global data, and runs
+      `LOAD-OF-PROGRAM` once in a session, before the subroutine
+    - settled before compiling: what a name that is not in the packages gives, with and without `IF FOUND`
 - [x] 3. static components (2026-12-23)
   - [x] a. local classes, static methods, a method call in every operand position (2026-12-23),
     [aot_for_abap.md](aot_for_abap.md), "Calls as operands"
@@ -153,7 +163,6 @@ Steps, each with the runtime before the compiler:
     - [ ] `RETURN` with an expression
     - [ ] `RAISE SHORTDUMP`. `THROW SHORTDUMP` waits for abaplint
       ([arcanist123/abaplint#577](https://github.com/arcanist123/abaplint/issues/577))
-    - [ ] `PERFORM … IN PROGRAM` with the name of the program itself
     - [ ] `CLASSNAME` and `METHODNAME` of the exceptions the runtime raises, as far as their classes have them
     - [ ] a component of a structured constant behind `VALUE`, and a `sy` field that is not compiled yet behind `DEFAULT`
     - [ ] `!name` as an actual parameter
