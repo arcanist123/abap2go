@@ -112,7 +112,11 @@ Steps, each with the runtime before the compiler:
     interfaces in mind ([aot_for_abap.md](aot_for_abap.md), "Objects")
   - [x] b. instance constructors with their parameters, for `NEW` and `CREATE OBJECT`, and chained calls (2026-12-28)
 - [ ] 5. inheritance and interfaces
-  - [ ] a. inheritance
+  - [x] a. inheritance (2026-12-28): redefinitions, `super->m( )`, `super->constructor( )`, abstract and final classes and methods,
+    references to a subclass as references to its superclass, class constructors along the superclasses. A call that can reach
+    several redefinitions switches on the class number of the object, one that can reach only one is direct
+    ([aot_for_abap.md](aot_for_abap.md), "Objects"). Casts and `IS INSTANCE OF` are step c, an exception class cannot be used
+    as an ordinary class yet
   - [ ] b. interfaces and aliases
   - [ ] c. casts and type checks
 - [ ] 6. exceptions ([aot_for_abap.md](aot_for_abap.md), "Exceptions: a panic for class-based ones")

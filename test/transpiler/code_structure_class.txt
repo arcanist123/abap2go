@@ -722,3 +722,579 @@ ENDCLASS.
 START-OF-SELECTION.
   NEW lcl( )->run( ).
 ASSERT zout = `bar`.
+
+*** call method in super class, no constructor
+DATA zout TYPE string.
+      CLASS zcl_super DEFINITION.
+        PUBLIC SECTION.
+          METHODS method.
+      ENDCLASS.
+      CLASS zcl_super IMPLEMENTATION.
+        METHOD method.
+          zout = |{ zout }{ 4 }|.
+        ENDMETHOD.
+      ENDCLASS.
+      CLASS zcl_sub DEFINITION INHERITING FROM zcl_super.
+      ENDCLASS.
+      CLASS zcl_sub IMPLEMENTATION.
+      ENDCLASS.
+      FORM run.
+        DATA sub TYPE REF TO zcl_sub.
+        CREATE OBJECT sub.
+        sub->method( ).
+      ENDFORM.
+      START-OF-SELECTION.
+        PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = `4`.
+
+*** call super in redefined method
+DATA zout TYPE string.
+      CLASS zcl_super DEFINITION.
+        PUBLIC SECTION.
+          METHODS method.
+      ENDCLASS.
+      CLASS zcl_super IMPLEMENTATION.
+        METHOD method.
+          zout = |{ zout }\nb|.
+        ENDMETHOD.
+      ENDCLASS.
+      CLASS zcl_sub DEFINITION INHERITING FROM zcl_super.
+        PUBLIC SECTION.
+          METHODS:
+            method REDEFINITION.
+      ENDCLASS.
+      CLASS zcl_sub IMPLEMENTATION.
+        METHOD method.
+          zout = |{ zout }\na|.
+          super->method( ).
+        ENDMETHOD.
+      ENDCLASS.
+      FORM run.
+        DATA sub TYPE REF TO zcl_sub.
+        CREATE OBJECT sub.
+        sub->method( ).
+      ENDFORM.
+      START-OF-SELECTION.
+        PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\na\nb|.
+
+*** another call super in redefined method
+DATA zout TYPE string.
+CLASS sup DEFINITION.
+  PUBLIC SECTION.
+    METHODS init.
+ENDCLASS.
+CLASS sup IMPLEMENTATION.
+  METHOD init.
+    zout = |{ zout }\nhello|.
+  ENDMETHOD.
+ENDCLASS.
+CLASS sub DEFINITION INHERITING FROM sup.
+  PUBLIC SECTION.
+    METHODS init REDEFINITION.
+ENDCLASS.
+CLASS sub IMPLEMENTATION.
+  METHOD init.
+    CALL METHOD super->init.
+    zout = |{ zout }\nworld|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO sub.
+  CREATE OBJECT ref.
+  ref->init( ).
+ASSERT zout = |\nhello\nworld|.
+
+*** testing initialization of variables in constructor
+DATA zout TYPE string.
+CLASS zcl_super DEFINITION.
+  PUBLIC SECTION.
+    DATA foo TYPE i.
+    METHODS constructor.
+ENDCLASS.
+CLASS zcl_super IMPLEMENTATION.
+  METHOD constructor.
+    foo = 1.
+  ENDMETHOD.
+ENDCLASS.
+CLASS zcl_sub DEFINITION INHERITING FROM zcl_super.
+  PUBLIC SECTION.
+    METHODS constructor.
+ENDCLASS.
+CLASS zcl_sub IMPLEMENTATION.
+  METHOD constructor.
+    super->constructor( ).
+    zout = |{ zout }{ foo }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA moo TYPE REF TO zcl_sub.
+  CREATE OBJECT moo.
+ASSERT zout = `1`.
+
+*** testing initialization of variables in constructor, with CALL METHOD
+DATA zout TYPE string.
+CLASS zcl_super DEFINITION.
+  PUBLIC SECTION.
+    DATA foo TYPE i.
+    METHODS constructor.
+ENDCLASS.
+CLASS zcl_super IMPLEMENTATION.
+  METHOD constructor.
+    foo = 1.
+  ENDMETHOD.
+ENDCLASS.
+CLASS zcl_sub DEFINITION INHERITING FROM zcl_super.
+  PUBLIC SECTION.
+    METHODS constructor.
+ENDCLASS.
+CLASS zcl_sub IMPLEMENTATION.
+  METHOD constructor.
+    CALL METHOD super->constructor( ).
+    zout = |{ zout }{ foo }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA moo TYPE REF TO zcl_sub.
+  CREATE OBJECT moo.
+ASSERT zout = `1`.
+
+*** testing initialization of variables in constructor, with CALL METHOD 2
+DATA zout TYPE string.
+CLASS zcl_super DEFINITION.
+  PUBLIC SECTION.
+    DATA foo TYPE i.
+    METHODS constructor.
+ENDCLASS.
+CLASS zcl_super IMPLEMENTATION.
+  METHOD constructor.
+    foo = 1.
+  ENDMETHOD.
+ENDCLASS.
+CLASS zcl_sub DEFINITION INHERITING FROM zcl_super.
+  PUBLIC SECTION.
+    METHODS constructor.
+ENDCLASS.
+CLASS zcl_sub IMPLEMENTATION.
+  METHOD constructor.
+    CALL METHOD super->constructor.
+    zout = |{ zout }{ foo }|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA moo TYPE REF TO zcl_sub.
+  CREATE OBJECT moo.
+ASSERT zout = `1`.
+
+*** should call super class constructor with identical input
+CLASS lcl_top DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor IMPORTING foo TYPE i.
+ENDCLASS.
+CLASS lcl_top IMPLEMENTATION.
+  METHOD constructor.
+    ASSERT foo IS NOT INITIAL.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_sub DEFINITION INHERITING FROM lcl_top.
+ENDCLASS.
+CLASS lcl_sub IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl_sub.
+  CREATE OBJECT ref EXPORTING foo = 2.
+
+*** constructor call, different input parameter names
+DATA zout TYPE string.
+CLASS lcl_sup DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor IMPORTING foo TYPE i.
+ENDCLASS.
+CLASS lcl_sup IMPLEMENTATION.
+  METHOD constructor.
+    zout = |{ zout }{ foo }|.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_sub DEFINITION INHERITING FROM lcl_sup.
+  PUBLIC SECTION.
+    METHODS constructor IMPORTING bar TYPE i.
+ENDCLASS.
+CLASS lcl_sub IMPLEMENTATION.
+  METHOD constructor.
+    super->constructor( bar ).
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA sub TYPE REF TO lcl_sub.
+  CREATE OBJECT sub EXPORTING bar = 2.
+ASSERT zout = `2`.
+
+*** importing VALUE with redefinition
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS foo IMPORTING VALUE(bar) TYPE abap_bool.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD foo.
+  ENDMETHOD.
+ENDCLASS.
+CLASS sub DEFINITION INHERITING FROM lcl.
+  PUBLIC SECTION.
+    METHODS foo REDEFINITION.
+ENDCLASS.
+CLASS sub IMPLEMENTATION.
+  METHOD foo.
+    bar = abap_true.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO sub.
+  CREATE OBJECT lo.
+  ASSERT abap_false = ''.
+  lo->foo( abap_false ).
+  ASSERT abap_false = ''.
+
+*** Class, private method in inheritance
+DATA zout TYPE string.
+CLASS top DEFINITION.
+  PUBLIC SECTION.
+    METHODS call_a_private_method RETURNING VALUE(result) TYPE string.
+  PRIVATE SECTION.
+    METHODS my_private_method RETURNING VALUE(result) TYPE string.
+ENDCLASS.
+CLASS top IMPLEMENTATION.
+  METHOD call_a_private_method.
+    result = my_private_method( ).
+  ENDMETHOD.
+  METHOD my_private_method.
+    result = 'TOP'.
+  ENDMETHOD.
+ENDCLASS.
+CLASS sub DEFINITION INHERITING FROM top.
+  PUBLIC SECTION.
+  PRIVATE SECTION.
+    METHODS my_private_method RETURNING VALUE(result) TYPE string.
+ENDCLASS.
+CLASS sub IMPLEMENTATION.
+  METHOD my_private_method.
+    result = 'SUB'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO sub.
+  DATA result TYPE string.
+  CREATE OBJECT lo.
+  result = lo->call_a_private_method( ).
+  zout = |{ zout }{ result }|.
+ASSERT zout = `TOP`.
+
+*** Class, private method in inheritance redefined
+DATA zout TYPE string.
+CLASS top DEFINITION.
+  PUBLIC SECTION.
+    METHODS call_a_private_method RETURNING VALUE(result) TYPE string.
+  PRIVATE SECTION.
+    METHODS my_private_method RETURNING VALUE(result) TYPE string.
+ENDCLASS.
+CLASS top IMPLEMENTATION.
+  METHOD call_a_private_method.
+    result = my_private_method( ).
+  ENDMETHOD.
+  METHOD my_private_method.
+    result = 'TOP'.
+  ENDMETHOD.
+ENDCLASS.
+CLASS sub DEFINITION INHERITING FROM top.
+  PUBLIC SECTION.
+    METHODS call_a_private_method REDEFINITION.
+  PRIVATE SECTION.
+    METHODS my_private_method RETURNING VALUE(result) TYPE string.
+ENDCLASS.
+CLASS sub IMPLEMENTATION.
+  METHOD call_a_private_method.
+    result = my_private_method( ).
+  ENDMETHOD.
+  METHOD my_private_method.
+    result = 'SUB'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO sub.
+  DATA result TYPE string.
+  CREATE OBJECT lo.
+  result = lo->call_a_private_method( ).
+  zout = |{ zout }{ result }|.
+ASSERT zout = `SUB`.
+
+*** Class, friend access to private method on inherited instance
+DATA zout TYPE string.
+CLASS lcl_friend DEFINITION DEFERRED.
+CLASS lcl_super DEFINITION FRIENDS lcl_friend.
+  PRIVATE SECTION.
+    METHODS meth.
+ENDCLASS.
+CLASS lcl_child DEFINITION INHERITING FROM lcl_super.
+ENDCLASS.
+CLASS lcl_friend DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor.
+  PRIVATE SECTION.
+    DATA mo_ref TYPE REF TO lcl_super.
+ENDCLASS.
+CLASS lcl_friend IMPLEMENTATION.
+  METHOD constructor.
+    mo_ref = NEW lcl_child( ).
+    mo_ref->meth( ).
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_super IMPLEMENTATION.
+  METHOD meth.
+    zout = |{ zout }OK|.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_child IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA friend TYPE REF TO lcl_friend.
+  friend = NEW lcl_friend( ).
+ASSERT zout = `OK`.
+
+*** multiple private attributes inherited with same name
+DATA zout TYPE string.
+CLASS top DEFINITION.
+  PUBLIC SECTION.
+    METHODS call RETURNING VALUE(result) TYPE i.
+  PRIVATE SECTION.
+    DATA foo TYPE i VALUE 2.
+ENDCLASS.
+CLASS top IMPLEMENTATION.
+  METHOD call.
+    result = foo.
+  ENDMETHOD.
+ENDCLASS.
+CLASS sub DEFINITION INHERITING FROM top.
+  PUBLIC SECTION.
+  PRIVATE SECTION.
+    DATA foo TYPE i VALUE 1.
+ENDCLASS.
+CLASS sub IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo TYPE REF TO sub.
+  CREATE OBJECT lo.
+  zout = |{ zout }{ lo->call( ) }|.
+ASSERT zout = `2`.
+
+*** super redefinition
+DATA zout TYPE string.
+CLASS lcl_super DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor.
+    METHODS get_result
+      RETURNING VALUE(rv_result) TYPE string.
+  PROTECTED SECTION.
+    METHODS hook.
+    DATA result TYPE string.
+ENDCLASS.
+CLASS lcl_sub DEFINITION INHERITING FROM lcl_super.
+  PROTECTED SECTION.
+    METHODS hook REDEFINITION.
+ENDCLASS.
+CLASS lcl_super IMPLEMENTATION.
+  METHOD constructor.
+" ABAP constructor semantics require the superclass implementation here.
+    hook( ).
+  ENDMETHOD.
+  METHOD hook.
+    result = 'SUPER'.
+  ENDMETHOD.
+  METHOD get_result.
+    rv_result = result.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_sub IMPLEMENTATION.
+  METHOD hook.
+    result = 'SUB'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA instance TYPE REF TO lcl_sub.
+  DATA actual TYPE string.
+  instance = NEW lcl_sub( ).
+  actual = instance->get_result( ).
+  zout = |{ zout }\nExpected SUPER, actual { actual }|.
+  ASSERT actual = 'SUPER'.
+ASSERT zout = |\nExpected SUPER, actual SUPER|.
+
+*** constructor calling own redefinition
+DATA zout TYPE string.
+CLASS lcl_super DEFINITION.
+  PUBLIC SECTION.
+    METHODS get_result
+      RETURNING VALUE(rv_result) TYPE string.
+  PROTECTED SECTION.
+    METHODS hook.
+    DATA result TYPE string.
+ENDCLASS.
+CLASS lcl_sub DEFINITION INHERITING FROM lcl_super.
+  PUBLIC SECTION.
+    METHODS constructor.
+  PROTECTED SECTION.
+    METHODS hook REDEFINITION.
+ENDCLASS.
+CLASS lcl_super IMPLEMENTATION.
+  METHOD hook.
+    result = 'SUPER'.
+  ENDMETHOD.
+  METHOD get_result.
+    rv_result = result.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_sub IMPLEMENTATION.
+  METHOD constructor.
+    super->constructor( ).
+" the class redefines hook itself, so its own implementation runs
+    hook( ).
+  ENDMETHOD.
+  METHOD hook.
+    result = 'SUB'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA instance TYPE REF TO lcl_sub.
+  instance = NEW lcl_sub( ).
+  zout = |{ zout }{ instance->get_result( ) }|.
+ASSERT zout = `SUB`.
+
+*** super redefinition, called via me->
+DATA zout TYPE string.
+CLASS lcl_super DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor.
+    METHODS get_result
+      RETURNING VALUE(rv_result) TYPE string.
+  PROTECTED SECTION.
+    METHODS hook.
+    DATA result TYPE string.
+ENDCLASS.
+CLASS lcl_sub DEFINITION INHERITING FROM lcl_super.
+  PROTECTED SECTION.
+    METHODS hook REDEFINITION.
+ENDCLASS.
+CLASS lcl_super IMPLEMENTATION.
+  METHOD constructor.
+" ABAP constructor semantics require the superclass implementation here.
+    me->hook( ).
+  ENDMETHOD.
+  METHOD hook.
+    result = 'SUPER'.
+  ENDMETHOD.
+  METHOD get_result.
+    rv_result = result.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_sub IMPLEMENTATION.
+  METHOD hook.
+    result = 'SUB'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA instance TYPE REF TO lcl_sub.
+  instance = NEW lcl_sub( ).
+  zout = |{ zout }{ instance->get_result( ) }|.
+ASSERT zout = `SUPER`.
+
+*** super redefinition, called via me-> in a longer chain
+DATA zout TYPE string.
+CLASS lcl_holder DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor
+      IMPORTING iv_name TYPE string.
+    METHODS name
+      RETURNING VALUE(rv_name) TYPE string.
+  PRIVATE SECTION.
+    DATA mv_name TYPE string.
+ENDCLASS.
+CLASS lcl_super DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor.
+    METHODS get_result
+      RETURNING VALUE(rv_result) TYPE string.
+  PROTECTED SECTION.
+    METHODS hook
+      RETURNING VALUE(ro_holder) TYPE REF TO lcl_holder.
+    DATA result TYPE string.
+ENDCLASS.
+CLASS lcl_sub DEFINITION INHERITING FROM lcl_super.
+  PROTECTED SECTION.
+    METHODS hook REDEFINITION.
+ENDCLASS.
+CLASS lcl_holder IMPLEMENTATION.
+  METHOD constructor.
+    mv_name = iv_name.
+  ENDMETHOD.
+  METHOD name.
+    rv_name = mv_name.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_super IMPLEMENTATION.
+  METHOD constructor.
+" only the first call in the chain is on "me", ie. the superclass hook
+    result = me->hook( )->name( ).
+  ENDMETHOD.
+  METHOD hook.
+    ro_holder = NEW lcl_holder( 'SUPER' ).
+  ENDMETHOD.
+  METHOD get_result.
+    rv_result = result.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_sub IMPLEMENTATION.
+  METHOD hook.
+    ro_holder = NEW lcl_holder( 'SUB' ).
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA instance TYPE REF TO lcl_sub.
+  instance = NEW lcl_sub( ).
+  zout = |{ zout }{ instance->get_result( ) }|.
+ASSERT zout = `SUPER`.
+
+*** super redefinition, CALL METHOD in constructor
+DATA zout TYPE string.
+CLASS lcl_super DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor.
+    METHODS get_result
+      RETURNING VALUE(rv_result) TYPE string.
+  PROTECTED SECTION.
+    METHODS hook.
+    DATA result TYPE string.
+ENDCLASS.
+CLASS lcl_sub DEFINITION INHERITING FROM lcl_super.
+  PROTECTED SECTION.
+    METHODS hook REDEFINITION.
+ENDCLASS.
+CLASS lcl_super IMPLEMENTATION.
+  METHOD constructor.
+    CALL METHOD hook.
+  ENDMETHOD.
+  METHOD hook.
+    result = 'SUPER'.
+  ENDMETHOD.
+  METHOD get_result.
+    rv_result = result.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_sub IMPLEMENTATION.
+  METHOD hook.
+    result = 'SUB'.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA instance TYPE REF TO lcl_sub.
+  instance = NEW lcl_sub( ).
+  zout = |{ zout }{ instance->get_result( ) }|.
+ASSERT zout = `SUPER`.
