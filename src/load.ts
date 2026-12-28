@@ -52,8 +52,10 @@ function format(issues: readonly abaplint.Issue[]): string {
   return issues.map(i => `${i.getFilename()}:${i.getStart().getRow()}:${i.getStart().getCol()}: ${i.getMessage()} [${i.getKey()}]`).join("\n");
 }
 
+/** The files below dir, in the same order on every system: the generated code follows it. */
 function* walk(dir: string): Generator<string> {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  for (const entry of entries) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       yield* walk(full);
