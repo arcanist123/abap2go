@@ -19,3 +19,49 @@ START-OF-SELECTION.
   ref = NEW #( ).
   zout = |{ zout }\n{ ref->foo( ) }|.
 ASSERT zout = |\n2|.
+
+*** with constructor parameter
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor IMPORTING bar TYPE i.
+    METHODS foo RETURNING VALUE(val) TYPE i.
+  PRIVATE SECTION.
+    DATA mv TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD constructor.
+    mv = bar.
+  ENDMETHOD.
+  METHOD foo.
+    val = mv.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  ref = NEW #( bar = 2 ).
+  zout = |{ zout }\n{ ref->foo( ) }|.
+ASSERT zout = |\n2|.
+
+*** with constructor parameter unnamed
+DATA zout TYPE string.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor IMPORTING bar TYPE i.
+    METHODS foo RETURNING VALUE(val) TYPE i.
+  PRIVATE SECTION.
+    DATA mv TYPE i.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD constructor.
+    mv = bar.
+  ENDMETHOD.
+  METHOD foo.
+    val = mv.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA ref TYPE REF TO lcl.
+  ref = NEW #( 2 ).
+  zout = |{ zout }\n{ ref->foo( ) }|.
+ASSERT zout = |\n2|.

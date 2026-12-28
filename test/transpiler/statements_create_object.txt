@@ -54,3 +54,105 @@ FORM foo.
 ENDFORM.
 START-OF-SELECTION.
   PERFORM foo.
+
+*** CREATE OBJECT, should create new references
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    DATA value TYPE i.
+    METHODS constructor IMPORTING val TYPE i.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD constructor.
+    value = val.
+  ENDMETHOD.
+ENDCLASS.
+FORM foo.
+  DATA ref TYPE REF TO lcl_bar.
+  DATA tab TYPE STANDARD TABLE OF REF TO lcl_bar.
+  CREATE OBJECT ref EXPORTING val = 1.
+  APPEND ref TO tab.
+  CREATE OBJECT ref EXPORTING val = 2.
+  APPEND ref TO tab.
+  LOOP AT tab INTO ref.
+    zout = |{ zout }\n{ ref->value }|.
+  ENDLOOP.
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM foo.
+START-OF-SELECTION.
+ASSERT zout = |\n1\n2|.
+
+*** CREATE OBJECT, determine correct class
+DATA zout TYPE string.
+CLASS lcl_foo DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor.
+ENDCLASS.
+CLASS lcl_foo IMPLEMENTATION.
+  METHOD constructor.
+    zout = |{ zout }world|.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    DATA foo TYPE REF TO lcl_foo.
+    METHODS constructor.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD constructor.
+    zout = |{ zout }hello|.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA bar TYPE REF TO lcl_bar.
+  CREATE OBJECT bar.
+  CREATE OBJECT bar->foo.
+ASSERT zout = `helloworld`.
+
+*** CREATE OBJECT, attribute of a method parameter
+DATA zout TYPE string.
+CLASS lcl_list_tree DEFINITION.
+  PUBLIC SECTION.
+    METHODS constructor.
+    METHODS get_value RETURNING VALUE(rv_value) TYPE i.
+ENDCLASS.
+CLASS lcl_list_tree IMPLEMENTATION.
+  METHOD constructor.
+    zout = |{ zout }tree|.
+  ENDMETHOD.
+  METHOD get_value.
+    rv_value = 42.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_base DEFINITION.
+  PUBLIC SECTION.
+    DATA go_list_tree TYPE REF TO lcl_list_tree.
+ENDCLASS.
+CLASS lcl_base IMPLEMENTATION.
+ENDCLASS.
+CLASS lcl_owner DEFINITION.
+  PUBLIC SECTION.
+    DATA go_list_tree TYPE REF TO lcl_list_tree.
+    METHODS constructor.
+ENDCLASS.
+CLASS lcl_owner IMPLEMENTATION.
+  METHOD constructor.
+    zout = |{ zout }owner|.
+  ENDMETHOD.
+ENDCLASS.
+CLASS lcl_builder DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS build IMPORTING io_owner TYPE REF TO lcl_owner.
+ENDCLASS.
+CLASS lcl_builder IMPLEMENTATION.
+  METHOD build.
+    CREATE OBJECT io_owner->go_list_tree.
+    ASSERT io_owner->go_list_tree->get_value( ) = 42.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA owner TYPE REF TO lcl_owner.
+  CREATE OBJECT owner.
+  lcl_builder=>build( owner ).
+ASSERT zout = `ownertree`.

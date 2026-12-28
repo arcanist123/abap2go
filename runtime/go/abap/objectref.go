@@ -53,6 +53,16 @@ func (r ObjectOf[T]) Receiver() ObjectOf[T] {
 	return r
 }
 
+// DropObject, deferred while the constructor that CREATE OBJECT calls runs, makes the target place initial where an
+// exception leaves the constructor.
+func DropObject[R any](place *R) {
+	if r := recover(); r != nil {
+		var initial R
+		*place = initial
+		panic(r)
+	}
+}
+
 // ByObject is a, a static attribute of the class of r named as r->attr: OBJECTS_OBJREF_NOT_ASSIGNED for the initial
 // reference, although no object is needed for it.
 func ByObject[T, A any](r ObjectOf[T], a *A) *A {

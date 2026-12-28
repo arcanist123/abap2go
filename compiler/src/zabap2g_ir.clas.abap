@@ -206,6 +206,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   no row. The options: keeping, its rows are kept; nonempty, nothing where value has no row; of the operator
     "!   CORRESPONDING build, the table it builds, held, its loops keep their positions, copied, value is a copy of variable,
     "!   mapped, with MAPPING or EXCEPT, and discard, DISCARDING DUPLICATES.
+    "! - object_place: the reference variable, the target of CREATE OBJECT, set to the new object value before its
+    "!   constructor runs, in the list target of that call; initial where an exception leaves the call.
     "! - corresponding_self: ends the program where the structures variable and value are one data object.
     "! - filter: the rows of the table value that FILTER takes become the table variable.
     "! label is a variable for a row of the table whose key is used, target one for what it is compared with:

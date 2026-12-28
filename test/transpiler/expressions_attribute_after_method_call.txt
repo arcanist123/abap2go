@@ -1,0 +1,36 @@
+* The ABAP snippets of test/expressions/attribute_after_method_call.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** method call followed by two attribute accesses
+CLASS lcl_position DEFINITION.
+  PUBLIC SECTION.
+    DATA row TYPE i.
+ENDCLASS.
+CLASS lcl_position IMPLEMENTATION.
+ENDCLASS.
+CLASS lcl_token DEFINITION.
+  PUBLIC SECTION.
+    DATA start TYPE REF TO lcl_position.
+ENDCLASS.
+CLASS lcl_token IMPLEMENTATION.
+ENDCLASS.
+CLASS lcl_node DEFINITION.
+  PUBLIC SECTION.
+    METHODS get_first_token RETURNING VALUE(result) TYPE REF TO lcl_token.
+ENDCLASS.
+CLASS lcl_node IMPLEMENTATION.
+  METHOD get_first_token.
+    CREATE OBJECT result.
+    CREATE OBJECT result->start.
+    result->start->row = 5.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  DATA lo_node TYPE REF TO lcl_node.
+  DATA lv_row TYPE i.
+  CREATE OBJECT lo_node.
+" method call followed by two attribute accesses
+  lv_row = lo_node->get_first_token( )->start->row.
+  ASSERT lv_row = 5.
