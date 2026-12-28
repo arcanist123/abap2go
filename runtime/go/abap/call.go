@@ -34,3 +34,8 @@ func (r RefOf[T]) PassedD(path string) *T {
 	}
 	return r.DW(path)
 }
+
+// Unhandled is RAISE exc of a method whose caller gives the exception no value: the program ends.
+func Unhandled(name string) *RuntimeError {
+	return &RuntimeError{Name: "RAISE_EXCEPTION", Text: "the exception " + name + " is not handled by the caller"}
+}

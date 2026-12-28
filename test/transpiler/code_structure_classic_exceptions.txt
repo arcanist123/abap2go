@@ -1,0 +1,108 @@
+* The ABAP snippets of test/code_structure/classic_exceptions.ts in abaplint/transpiler (https://github.com/abaplint/transpiler,
+* commit 642042ba), MIT License, Copyright (c) 2020 Lars Hvam Petersen; see
+* LICENSES/abaplint-transpiler.txt. Only those within the scope of abap2go. Rewritten to ASSERT form: what the source
+* test wrote is collected in zout and asserted at the end. Format: test/snippets.ts.
+
+*** Classic exceptions, class
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS send
+      EXCEPTIONS
+        http_communication_failure.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD send.
+    FIND 'foo' IN 'bar'.
+    ASSERT sy-subrc = 4.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>send(
+    EXCEPTIONS
+      http_communication_failure = 1
+      OTHERS                     = 5 ).
+  ASSERT sy-subrc = 0.
+
+*** Classic exceptions, interface
+INTERFACE lif.
+CLASS-METHODS send
+  EXCEPTIONS
+    http_communication_failure.
+ENDINTERFACE.
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    INTERFACES lif.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD lif~send.
+    FIND 'foo' IN 'bar'.
+    ASSERT sy-subrc = 4.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>lif~send(
+    EXCEPTIONS
+      http_communication_failure = 1
+      OTHERS                     = 5 ).
+  ASSERT sy-subrc = 0.
+
+*** Classic exceptions, raise
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS send
+      EXCEPTIONS
+        error.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD send.
+    RAISE error.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  lcl=>send(
+    EXCEPTIONS
+      error  = 1
+      OTHERS = 5 ).
+  ASSERT sy-subrc = 1.
+
+*** Classic exceptions, raise, inherited method
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS send
+      EXCEPTIONS
+        error.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD send.
+    RAISE error.
+  ENDMETHOD.
+ENDCLASS.
+CLASS foo DEFINITION INHERITING FROM lcl.
+ENDCLASS.
+CLASS foo IMPLEMENTATION.
+ENDCLASS.
+START-OF-SELECTION.
+  foo=>send(
+    EXCEPTIONS
+      error  = 1
+      OTHERS = 5 ).
+  ASSERT sy-subrc = 1.
+
+*** Classic exceptions, raise, CALL METHOD
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    CLASS-METHODS send
+      EXCEPTIONS
+        error.
+ENDCLASS.
+CLASS lcl IMPLEMENTATION.
+  METHOD send.
+    RAISE error.
+  ENDMETHOD.
+ENDCLASS.
+START-OF-SELECTION.
+  call method lcl=>send
+    exceptions
+      error  = 1
+      OTHERS = 5.
+  ASSERT sy-subrc = 1.

@@ -925,11 +925,18 @@ from the program.
     exception caught without `INTO` costs no object. An exception the runtime raises gets its object where a reference takes it.
   - *What a `TRY` catches* is a package variable: the classes named with all their subclasses, known when the program is built.
   - *Classic exceptions of methods* go to the direct caller only and are often normal control flow. A method that declares
-    `EXCEPTIONS` returns the number of the exception as an additional result, from which the caller sets `sy-subrc` or
-    ends the program. Other methods keep their signature.
+    `EXCEPTIONS` takes a pointer to a variable for the number of the exception as an additional last argument, from which the
+    caller sets `sy-subrc` (2026-12-28; an additional result was planned, but then a functional call would no longer be an
+    operand). It is `nil` from a caller without `EXCEPTIONS`, and `RAISE` then ends the program. Other methods keep their
+    signature.
   - *`CATCH BEFORE UNWIND` and `RESUME`* need the handler to run while the raising procedure still exists, which a
     `recover` is too late for. So the raise looks for the handler on the session's handler stack and calls it before
-    it panics, or goes on after `RESUME` without a panic.
+    it panics, or goes on after `RESUME` without a panic. An exception of the runtime, which panics at once, reaches such a
+    handler in the deferred function of the innermost `TRY`: Go runs that before it unwinds the stack.
+  - *Exceptions a procedure does not declare* become `CX_SY_NO_HANDLER` at its border, per the
+    [keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abapmethods_general.htm). What each procedure
+    declares is a table of the generated code. The raise reads the procedures it leaves from the Go stack, so a call keeps no
+    record and costs nothing; the names of the functions are kept by their addresses, as finding them is slow.
   - *Later, if measurements justify it:* a `RAISE EXCEPTION` caught in the same procedure becomes a jump.
 
 - **Parameters: a pointer to the actual parameter, a copy only where it can be observed (2026-12-23).** Subroutines and

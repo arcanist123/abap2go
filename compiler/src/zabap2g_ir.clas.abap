@@ -53,7 +53,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! leaves it. dispatch: of a call that the class of the object decides, its row of the dispatches, 0 for any other.
     "! The actual parameter of an optional parameter that is not given and has no DEFAULT is a source of kind initial,
     "! the initial value of the type of the parameter.
-    "! The object of the exception that a CATCH or CLEANUP block handles is of kind caught, a reference for INTO.
+    "! The object of the exception that a CATCH or CLEANUP block handles is of kind caught, a reference for INTO; late: of
+    "! CATCH BEFORE UNWIND, which sets IS_RESUMABLE. handled: of a call with EXCEPTIONS, the variable of type i that takes the
+    "! number of the exception that ended the method, 0 for none.
     "! A function is abs( ), sqrt( ), strlen( ), numofchar( ), charlen( ) or xstrlen( ) of a single data object as an
     "! operand of a comparison of data
     "! objects (IRFunction): expression the call, its type that of the result. A result is the operand of CASE that is
@@ -145,6 +147,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES after TYPE i.
       TYPES dispatch TYPE i.
       TYPES late TYPE abap_bool.
+      TYPES handled TYPE i.
     TYPES END OF ty_source.
     TYPES ty_sources TYPE STANDARD TABLE OF ty_source WITH EMPTY KEY.
 
@@ -178,7 +181,7 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "!   in front of each pass, or until, checked behind otherwise.
     "! - check: CHECK condition; leaves is pass in a loop, block outside one (IRCheck).
     "! - assert: ASSERT condition.
-    "! - exit, continue, return, retry: as IRExit, IRContinue, IRReturn and IRRetry.
+    "! - exit, continue, return, retry: as IRExit, IRContinue, IRReturn and IRRetry. resume: RESUME.
     "! - try: TRY with the list body, the CATCH clauses as branches and CLEANUP as otherwise (IRTry), with the
     "!   option into for CLEANUP INTO.
     "! - append: APPEND line_spec TO variable, a standard or a sorted table; insert: INSERT line_spec INTO TABLE
@@ -305,9 +308,14 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! - call: the static method call value, a call of the sources, as a statement; its RETURNING value, if any, is
     "!   dropped.
     "! - raise: RAISE EXCEPTION of the object that value, a reference of the sources, points at: of the class at row class of
-    "!   the object_classes, with 0 of the class that the object has.
+    "!   the object_classes, with 0 of the class that the object has. The option resumable is RAISE RESUMABLE; with wanted the
+    "!   object is created only where a reference takes it, with held value is initial where raise_check has raised.
     "! - raise_check: raises the exception of the class at row class of the object_classes without an object, unless a CATCH
-    "!   or CLEANUP takes it into a reference: then the statements behind it create the object.
+    "!   or CLEANUP takes it into a reference: then the statements behind it create the object. With the option resumable it
+    "!   makes variable, which would hold the object, initial, and leaves the list behind RESUME.
+    "! - raise_classic: RAISE of the exception number index of the EXCEPTIONS of the method, options its name.
+    "! - handled: sy-subrc behind a call with EXCEPTIONS, variable the handled of the call. options: for each exception of the
+    "!   method its number, a colon and the row of the sources with its value, or ! and its name where it has none.
     "! - parameter: variable, a parameter passed by value, is value, the actual parameter, itself: no copy is needed.
     "!   With variable 0 there is nothing to do: the procedure reads the actual parameter through a reference.
     "! - open_dataset: OPEN DATASET value FOR INPUT, or FOR OUTPUT with new_line set, IN TEXT MODE ENCODING UTF-8
@@ -369,13 +377,14 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! A branch of an if, a case or a try, with its list body. next: the next branch, 0 for the last. condition: that
     "! of an IF or ELSEIF; of a WHEN, the first of the comparisons operand = value of its values, chained by their
     "! next. classes: the exception classes a CATCH clause catches, by their keys, sorted and separated by commas.
-    "! into: CATCH ... INTO, which the body begins with.
+    "! into: CATCH ... INTO, which the body begins with; before: BEFORE UNWIND.
     TYPES BEGIN OF ty_branch.
       TYPES next TYPE i.
       TYPES condition TYPE i.
       TYPES body TYPE i.
       TYPES classes TYPE string.
       TYPES into TYPE abap_bool.
+      TYPES before TYPE abap_bool.
     TYPES END OF ty_branch.
     TYPES ty_branches TYPE STANDARD TABLE OF ty_branch WITH EMPTY KEY.
 
@@ -716,7 +725,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! constructor, which the method runs first and before it copies its parameters. class is the one that implements the
     "! method, declared the one that declares it with its parameters: a redefinition has those of its superclass.
     "! abstract: it has no body. private: no subclass knows it. missing: a method of an interface that the class does not
-    "! implement, ignore or fail as DEFAULT says. A method of an interface is named with it, LIF~M.
+    "! implement, ignore or fail as DEFAULT says. A method of an interface is named with it, LIF~M. raising: the keys of the
+    "! classes behind RAISING, separated by commas, resumable those with RESUMABLE; exceptions: the names behind EXCEPTIONS,
+    "! upper case, separated by commas.
     TYPES BEGIN OF ty_method.
       TYPES class TYPE string.
       TYPES name TYPE string.
@@ -731,6 +742,9 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES abstract TYPE abap_bool.
       TYPES private TYPE abap_bool.
       TYPES missing TYPE string.
+      TYPES raising TYPE string.
+      TYPES resumable TYPE string.
+      TYPES exceptions TYPE string.
     TYPES END OF ty_method.
     TYPES ty_methods TYPE STANDARD TABLE OF ty_method WITH EMPTY KEY.
 
@@ -794,6 +808,12 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! of LOOP ATs, levels: their control levels. slotted: the structured types whose Go fields lie in 8-byte slots,
     "! so that a group is a structure of its type in place: those with a
     "! group, the types of groups and the types compatible with one of them.
+    TYPES BEGIN OF ty_exception_class.
+      TYPES key TYPE string.
+      TYPES super TYPE string.
+    TYPES END OF ty_exception_class.
+    TYPES ty_exception_classes TYPE STANDARD TABLE OF ty_exception_class WITH EMPTY KEY.
+
     TYPES BEGIN OF ty_ir.
       TYPES kind TYPE string.
       TYPES name TYPE string.
@@ -832,6 +852,8 @@ CLASS zabap2g_ir DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES levels TYPE ty_levels.
       TYPES groupings TYPE ty_groupings.
       TYPES slotted TYPE ty_ids.
+      "! the exception classes by their keys, each with its superclass
+      TYPES exception_classes TYPE ty_exception_classes.
     TYPES END OF ty_ir.
 
     "! A new empty list.

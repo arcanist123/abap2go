@@ -198,7 +198,7 @@ func (k *keyIndex[R]) NextMember(m *Members, where func(*R) bool) bool {
 // exception leaves the procedure: the target keeps the key then. nil for nothing to do.
 func (ls *loopList) startGroups(s *Session, leave func()) *TabLoop {
 	l := s.newLoop()
-	*l = TabLoop{grouped: true, leave: leave, outer: ls.live(), session: s, depth: len(s.loops) - 1}
+	*l = TabLoop{grouped: true, leave: leave, outer: ls.live(), session: s, depth: len(s.loops) - 1, tabix: s.Sy.Tabix}
 	ls.inner = l
 	return l
 }
@@ -214,11 +214,11 @@ func (k *keyIndex[R]) StartGroups(s *Session, leave func()) *TabLoop {
 	return k.loops.startGroups(s, leave)
 }
 
-// StartGroups starts a loop over groups that locks no table: one WITHOUT MEMBERS, and one over the members of another
-// group, whose loop has the table locked.
+// StartGroups starts a loop over groups that locks no table: one WITHOUT MEMBERS, one over the members of another group,
+// whose loop has the table locked, and LOOP AT GROUP.
 func (s *Session) StartGroups(leave func()) *TabLoop {
 	l := s.newLoop()
-	*l = TabLoop{leave: leave, session: s, depth: len(s.loops) - 1}
+	*l = TabLoop{leave: leave, session: s, depth: len(s.loops) - 1, tabix: s.Sy.Tabix}
 	return l
 }
 

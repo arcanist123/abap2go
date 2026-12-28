@@ -30,7 +30,8 @@ type TabLoop struct {
 	ended   bool
 	outer   *TabLoop // the loop over the same table it runs in, nil for none
 	session *Session
-	depth   int // its place in the session's loops
+	depth   int   // its place in the session's loops
+	tabix   int32 // sy-tabix as it started
 }
 
 // loopList is the loops that run over a table: the innermost, and through outer the others. An insert or a delete of
@@ -115,7 +116,7 @@ func (ls *loopList) start(s *Session, from int32, hasFrom bool, step int32, hasS
 		panic(errIllegalStep)
 	}
 	l := s.newLoop()
-	*l = TabLoop{from: from, hasFrom: hasFrom, step: step, outer: ls.live(), session: s, depth: len(s.loops) - 1}
+	*l = TabLoop{from: from, hasFrom: hasFrom, step: step, outer: ls.live(), session: s, depth: len(s.loops) - 1, tabix: s.Sy.Tabix}
 	ls.inner = l
 	return l
 }
@@ -161,6 +162,15 @@ func (s *Session) endLoops(depth int, reuse bool) {
 		}
 	}
 	s.loops = s.loops[:depth]
+}
+
+// abandonLoops ends the loops from the place depth on as an exception leaves them: sy-tabix is what it was before the
+// outermost, as behind ENDLOOP.
+func (s *Session) abandonLoops(depth int) {
+	if depth < len(s.loops) {
+		s.Sy.Tabix = s.loops[depth].tabix
+	}
+	s.endLoops(depth, false)
 }
 
 // Next moves the loop to the next row it reads and reports whether there is one, for a LOOP without WHERE; lines is

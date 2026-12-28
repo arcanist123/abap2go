@@ -12,7 +12,7 @@ processing, the console, the build layout, later the database, LUW and locks) th
 [open-steamgate](https://github.com/oisee/open-steamgate).
 
 Status: early. Programs compile as a report or as an `if_oo_adt_classrun` console class, with subroutines, global and local classes with
-static and instance methods and attributes, class and instance constructors, chained calls, inheritance, interfaces with aliases, objects and references to them, casts and type checks (`CAST`, `?=`, `IS INSTANCE OF`, `CASE TYPE OF`), enumerated types, parameters of every kind, and class-based exceptions with classes of their own (`RAISE EXCEPTION`, `TRY`, `CATCH`). Compiled are: `DATA`, `CONSTANTS` and
+static and instance methods and attributes, class and instance constructors, chained calls, inheritance, interfaces with aliases, objects and references to them, casts and type checks (`CAST`, `?=`, `IS INSTANCE OF`, `CASE TYPE OF`), enumerated types, parameters of every kind, class-based exceptions with classes of their own (`RAISE EXCEPTION`, `THROW`, `TRY`, `CATCH`, `RESUME`), and classic exceptions of methods. Compiled are: `DATA`, `CONSTANTS` and
 `TYPES` of elementary types, structures and standard, sorted and hashed tables; moves, inline declarations `DATA( )`,
 `CONV` and `EXACT`, arithmetic, offset/length access; `IF`, `CASE`, `DO`, `WHILE`, `ASSERT`; the table statements
 `APPEND`, `INSERT`, `READ TABLE`, `MODIFY`, `DELETE`, `LOOP` and `lines( )`; string templates with their format

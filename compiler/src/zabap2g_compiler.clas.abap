@@ -35,6 +35,8 @@ CLASS zabap2g_compiler IMPLEMENTATION.
     DATA prog TYPE i.
     DATA clas TYPE i.
     DATA ir TYPE zabap2g_ir=>ty_ir.
+    DATA class TYPE zabap2g_dump=>ty_class_super.
+    DATA exception TYPE zabap2g_ir=>ty_exception_class.
 
     dump = zabap2g_dump=>read( files ).
     zabap2g_lower=>casts( CHANGING dump = dump ).
@@ -59,6 +61,11 @@ CLASS zabap2g_compiler IMPLEMENTATION.
     ELSE.
       ir = zabap2g_lower=>report( dump = dump object = prog ).
     ENDIF.
+    LOOP AT dump-class_supers INTO class WHERE exception = abap_true.
+      exception-key = class-key.
+      exception-super = class-super.
+      APPEND exception TO ir-exception_classes.
+    ENDLOOP.
     go = zabap2g_emit=>go( ir = ir cells = cells ).
   ENDMETHOD.
 
