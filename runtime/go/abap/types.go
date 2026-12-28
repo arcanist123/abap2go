@@ -64,7 +64,7 @@ func (k Kind) String() string {
 
 // Type is a complete type: an elementary kind with its length (characters for c and n, bytes for x and p) and, for
 // p, its decimals; or a structure with its components; or a table with its table type; or a data reference with
-// the type it references.
+// the type it references; or an object reference with the name of its class.
 type Type struct {
 	Kind     Kind
 	Length   int
@@ -72,6 +72,7 @@ type Type struct {
 	Struct   *StructType
 	Table    *TableType
 	Ref      *Type
+	Class    string
 	// Enum is set for an enumerated type, whose Kind, Length and Decimals are those of its base type
 	Enum *Enum
 }
@@ -89,6 +90,9 @@ func (t Type) String() string {
 	case KindRef:
 		if t.Ref != nil {
 			return "REF TO " + t.Ref.String()
+		}
+		if t.Class != "" {
+			return "REF TO " + t.Class
 		}
 	}
 	return t.Kind.String()

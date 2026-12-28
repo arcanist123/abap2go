@@ -402,7 +402,24 @@ class Writer {
       // the conversion exit a string has from its domain, which WRITE would call
       return this.typeId({ ...typeRow(type), text: type.getConversionExit()?.toUpperCase() ?? "" });
     }
+    if (type instanceof BasicTypes.ObjectReferenceType) {
+      return this.typeId({ ...typeRow(type), text: this.className(type) });
+    }
     return this.typeId(typeRow(type));
+  }
+
+  /**
+   * The class or interface of an object reference, upper case: the name of a global one; a local one, which hides a
+   * global one of its name, with the id of the object that defines it in front, <object>=<name>.
+   */
+  private className(type: abaplint.BasicTypes.ObjectReferenceType): string {
+    const name = type.getIdentifierName().toUpperCase();
+    const file = this.files.find(f => f.name === type.getIdentifier().getFilename());
+    const object = file === undefined ? undefined : this.objects[Number(file.object) - 1];
+    if (object === undefined || object.name === name && (object.type === "CLAS" || object.type === "INTF")) {
+      return name;
+    }
+    return `${object.id}=${name}`;
   }
 
   /**

@@ -51,7 +51,8 @@ Priority, when choosing what to pick up next (revised 2026-12-22):
 ## Where things stand (2026-12-23)
 
 - **Milestone 3 has begun**: subroutines and static methods compile with every kind of completely typed parameter,
-  `STATICS` and `WRITE` in procedures (step 2), static methods of local classes, static attributes, class constructors and enumerated types (step 3).
+  `STATICS` and `WRITE` in procedures (step 2), static methods of local classes, static attributes, class constructors and enumerated types (step 3),
+  objects with their attributes and methods (step 4a).
 - **Milestone 2 is reached** (2026-12-22): every operation on structures and internal tables in a report's
   `START-OF-SELECTION` compiles.
 - **Milestone 1 is reached** (2026-12-08): every operation on elementary fields in a report's `START-OF-SELECTION`
@@ -106,7 +107,9 @@ Steps, each with the runtime before the compiler:
   - [x] d. enumerated types (2026-12-23), values of their base types at run time ([aot_for_abap.md](aot_for_abap.md),
     "Enumerated types"). Those declared in a local interface wait for step 5
 - [ ] 4. instances and object references
-  - [ ] a. creating objects, attributes, methods, references as operands
+  - [x] a. creating objects, attributes, methods, references as operands (2026-12-23), of classes without a superclass and
+    without an instance constructor. A reference is a pointer to a struct per class, chosen by measurement with inheritance and
+    interfaces in mind ([aot_for_abap.md](aot_for_abap.md), "Objects")
   - [ ] b. instance constructors and chained calls
 - [ ] 5. inheritance and interfaces
   - [ ] a. inheritance

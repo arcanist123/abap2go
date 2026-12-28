@@ -13,3 +13,20 @@ rv_text = concat_lines_of( table = lt_rows
                            sep   = |b| ).
 zout = |{ zout }{ rv_text }|.
 ASSERT zout = `abc`.
+
+*** concat_lines_of, without sep
+DATA zout TYPE string.
+DATA tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+APPEND 'foo' TO tab.
+APPEND 'bar' TO tab.
+zout = |{ zout }{ concat_lines_of( tab ) }|.
+ASSERT zout = `foobar`.
+
+*** concat_lines_of, return object
+DATA zout TYPE string.
+DATA str TYPE string.
+DATA tab TYPE STANDARD TABLE OF string.
+APPEND 'world' TO tab.
+str = 'hello' && concat_lines_of( tab ).
+zout = |{ zout }{ str }|.
+ASSERT zout = `helloworld`.

@@ -810,3 +810,95 @@ START-OF-SELECTION.
   READ TABLE tab WITH TABLE KEY %field = lcl=>value( ) TRANSPORTING NO FIELDS.
   ASSERT sy-subrc = 0.
   ASSERT lcl=>calls = 1.
+
+*** READ TABLE calling method, should be executed once
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    DATA counter TYPE i.
+    METHODS bar RETURNING VALUE(str) TYPE string.
+    METHODS run.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD bar.
+    counter = counter + 1.
+  ENDMETHOD.
+  METHOD run.
+    DATA tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+    APPEND 'foo' TO tab.
+    APPEND 'bar' TO tab.
+    APPEND 'moo' TO tab.
+    READ TABLE tab WITH KEY table_line = bar( ) TRANSPORTING NO FIELDS.
+    zout = |{ zout }\n{ counter }|.
+  ENDMETHOD.
+ENDCLASS.
+FORM run.
+  DATA bar TYPE REF TO lcl_bar.
+  CREATE OBJECT bar.
+  bar->run( ).
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\n1|.
+
+*** ref, arrow
+TYPES: BEGIN OF bar,
+         name TYPE string,
+       END OF bar.
+TYPES ty TYPE REF TO bar.
+DATA tab TYPE STANDARD TABLE OF ty WITH DEFAULT KEY.
+DATA row LIKE LINE OF tab.
+READ TABLE tab WITH KEY table_line->name = 'hello' INTO row.
+ASSERT sy-subrc = 4.
+
+*** READ TABLE HASHED WITH instance reference
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    DATA counter TYPE i.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+ENDCLASS.
+TYPES: BEGIN OF ty_instance,
+        inst type ref to lcl_bar,
+       END OF ty_instance.
+DATA tabl TYPE HASHED TABLE OF ty_instance WITH UNIQUE KEY inst.
+DATA wa LIKE LINE OF tabl.
+DATA lo_bar1 TYPE REF TO lcl_bar.
+DATA lo_bar2 TYPE REF TO lcl_bar.
+CREATE OBJECT lo_bar1.
+lo_bar1->counter = 1.
+wa-inst = lo_bar1.
+INSERT wa INTO TABLE tabl.
+CREATE OBJECT lo_bar2.
+lo_bar1->counter = 2.
+READ TABLE tabl WITH TABLE KEY inst = lo_bar2 TRANSPORTING NO FIELDS.
+ASSERT sy-subrc <> 0.
+
+*** READ TABLE calling method, should be executed once, also if table is empty
+DATA zout TYPE string.
+CLASS lcl_bar DEFINITION.
+  PUBLIC SECTION.
+    DATA counter TYPE i.
+    METHODS bar RETURNING VALUE(str) TYPE string.
+    METHODS run.
+ENDCLASS.
+CLASS lcl_bar IMPLEMENTATION.
+  METHOD bar.
+    counter = counter + 1.
+  ENDMETHOD.
+  METHOD run.
+    DATA tab TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+    READ TABLE tab WITH KEY table_line = bar( ) TRANSPORTING NO FIELDS.
+    zout = |{ zout }\n{ counter }|.
+  ENDMETHOD.
+ENDCLASS.
+FORM run.
+  DATA bar TYPE REF TO lcl_bar.
+  CREATE OBJECT bar.
+  bar->run( ).
+ENDFORM.
+START-OF-SELECTION.
+  PERFORM run.
+START-OF-SELECTION.
+ASSERT zout = |\n1|.

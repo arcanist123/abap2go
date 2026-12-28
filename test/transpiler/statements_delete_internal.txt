@@ -387,3 +387,18 @@ LOOP AT tab INTO row.
   zout = |{ zout }\n{ row-amount }|.
 ENDLOOP.
 ASSERT zout = |\n2|.
+
+*** delete internal tab with object references
+CLASS lcl_foo DEFINITION.
+ENDCLASS.
+CLASS lcl_foo IMPLEMENTATION.
+ENDCLASS.
+DATA tab TYPE STANDARD TABLE OF REF TO lcl_foo.
+DATA ref1 TYPE REF TO lcl_foo.
+DATA ref2 TYPE REF TO lcl_foo.
+CREATE OBJECT ref1.
+APPEND ref1 TO tab.
+CREATE OBJECT ref2.
+APPEND ref2 TO tab.
+DELETE tab INDEX 2.
+ASSERT sy-subrc = 0.

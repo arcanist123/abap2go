@@ -968,6 +968,38 @@ from the program.
   - *Static attributes* are data objects like all others: the lowering turns `class=>attr` into one operand before it
     looks at the statements, so every rule above holds for them without a case of their own, also when a called method changes
     one. Each generated procedure that names attributes of a class reads the pointer of the class once, at its start.
+- **Objects: a pointer to a struct per class (2026-12-23).** An object reference is one pointer of 8 bytes, and an object is a Go struct
+  with the instance attributes of its class as fields. The representation was chosen for inheritance and interfaces too, which come with
+  step 5 of milestone 3. Four were benchmarked with a generated Go program (AMD Ryzen Threadripper 3970X, Go 1.27.2), medians of
+  five runs, most of which spread by 5 to 25 %:
+
+  | | switch on a class number | table of functions | table, object points at itself | Go interface |
+  |---|---|---|---|---|
+  | virtual call, 1 class | 1.1 ns | 2.2 ns | 2.3 ns | 2.2 ns |
+  | virtual call, 2 classes in turn | 2.3 ns | 9.6 ns | 8.1 ns | 7.5 ns |
+  | virtual call, 8 classes in turn | 9.6 ns | 10.4 ns | 9.8 ns | 9.3 ns |
+  | virtual call, 64 classes in turn | 9.7 ns | 11.6 ns | 10.3 ns | 9.5 ns |
+  | interface call, 1 class | 1.3 ns | 5.6 ns | 5.0 ns | 3.0 ns |
+  | interface call, 8 classes in turn | 10.5 ns | 13.4 ns | 10.3 ns | 10.3 ns |
+  | reading an attribute | 0.7 to 0.8 ns | 0.7 to 1.0 ns | 0.7 to 0.9 ns | 2.2 to 9.5 ns |
+  | creating an object | 54 ns, 16 bytes | 106 ns, 24 bytes | 101 ns, 32 bytes | 27 ns, 8 bytes |
+  | size of a reference | 8 bytes | 8 bytes | 8 bytes | 16 bytes |
+
+  - *Chosen: the switch.* The struct of a class begins with that of its superclass, so a reference to the superclass is the same pointer.
+    A call that can reach several redefinitions goes through a generated function that switches on a number in the object, which is possible because
+    abap2go compiles the whole program at once and knows every class. A call that can reach one method only is a direct call.
+  - A class without subclasses and interfaces, the only kind compiled so far, needs no number: creating such an object of 8 bytes takes 30 ns.
+    A struct without attributes gets one byte, as Go gives all empty structs the same address and `=` compares addresses.
+  - *An instance method* is a Go function with the object as its last parameter, so that the reference is read and checked behind the
+    actual parameters, in ABAP's order.
+  - *An attribute* `ref->attr` is a component of the dereferenced object, so every statement takes it the way it takes `dref->comp`. An
+    attribute accessed through the initial reference ends the program, a method called through it raises `CX_SY_REF_IS_INITIAL`
+    ([keyword documentation](https://help.sap.com/doc/abapdocu_758_index_htm/7.58/en-US/abenobject_component_selector.htm)). `me` is never initial and
+    needs no check. A static attribute named through a reference is checked in the same way.
+  - *The target of an assignment* is found when ABAP finds it: a source that is computed goes into a Go variable first, because Go would
+    evaluate the pointer on the left before the calls on the right.
+  - *`table_line->attr`* in `SORT`, `WHERE` and a free key reads the attribute in the comparison itself.
+  - Go's garbage collector frees objects; the order in which ABAP would is not visible to a program without weak references.
 - **Enumerated types: values of their base types (2026-12-23).** An enumerated type is stored as its base type, an `int32`
   without `BASE TYPE`, so moves, comparisons, keys and `SORT` cost the same as for the base type and need no code of their own.
   - The compiler keeps every enumerated type apart from its base type and from every other one, as only values of the same

@@ -105,7 +105,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! target of the group. procedure: the method or subroutine being emitted, its row of the methods, 0 for the
     "! processing blocks of the root. receiver: the object that the next call is a constructor of, "" for a static
     "! method. held: the operands of IN that a Go variable holds, computed once ahead of the rows, by their
-    "! id in the sources.
+    "! id in the sources. ahead: the statements a call evaluates its actual parameters in (source-target) that have been
+    "! emitted before it.
     TYPES BEGIN OF ty_state.
       TYPES literals TYPE ty_literals.
       TYPES order TYPE ty_strings.
@@ -128,6 +129,7 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       TYPES procedure TYPE i.
       TYPES receiver TYPE string.
       TYPES again TYPE ty_strings.
+      TYPES ahead TYPE i.
     TYPES END OF ty_state.
 
     "! main of a program: the processing blocks of a report write the basic list, the body of a classrun the
@@ -266,6 +268,17 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
                 statement TYPE zabap2g_ir=>ty_statement
       CHANGING  state     TYPE ty_state
                 lines     TYPE ty_strings.
+
+    "! Adds the lines of a source that is evaluated before the object is read that an attribute as the target is in: a
+    "! calculated value is held in a variable; of a call only the actual parameters are, as its result goes into the
+    "! attribute that the reference leads to just before the call. yes: lines were added, whose names are to be known
+    "! in the move only.
+    CLASS-METHODS before_object
+      IMPORTING ir         TYPE zabap2g_ir=>ty_ir
+                statement  TYPE zabap2g_ir=>ty_statement
+      CHANGING  state      TYPE ty_state
+                lines      TYPE ty_strings
+      RETURNING VALUE(yes) TYPE abap_bool.
 
     "! target = source, converted unless both have the same type.
     CLASS-METHODS move
@@ -1611,6 +1624,26 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING keys      TYPE string
       RETURNING VALUE(go) TYPE string.
 
+    "! Whether a reference type, a row of the references, is that of an object, not of a data object.
+    CLASS-METHODS is_object
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                reference     TYPE i
+      RETURNING VALUE(object) TYPE abap_bool.
+
+    "! Whether the source is an attribute of an object or lies in one: the last dereference in its name is that of an
+    "! object reference.
+    CLASS-METHODS in_object
+      IMPORTING ir            TYPE zabap2g_ir=>ty_ir
+                source        TYPE zabap2g_ir=>ty_source
+      RETURNING VALUE(object) TYPE abap_bool.
+
+    "! For each class the program creates objects of, the function newO<n>, n its row of the object_classes: a new
+    "! object with the start values of its attributes.
+    CLASS-METHODS new_objects
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+      CHANGING  state TYPE ty_state
+                lines TYPE ty_strings.
+
     "! The type a data reference type, a row of the references, points to, as an operand of that type.
     CLASS-METHODS pointee
       IMPORTING ir            TYPE zabap2g_ir=>ty_ir
@@ -1736,7 +1769,8 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! components leaves of rows of Go type type: for a sorted one keyT, for a hashed one hashT and, of several
     "! components, the type hT of its Go value.
     CLASS-METHODS key_functions
-      IMPORTING number    TYPE i
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                number    TYPE i
                 kind      TYPE string
                 type      TYPE string
                 leaves    TYPE zabap2g_ir=>ty_leaves
@@ -1796,14 +1830,16 @@ CLASS zabap2g_emit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! The Go type of the key component leaf of a hashed key or a COLLECT index, and its value in the row that the Go
     "! pointer row points at: a decfloat by its value, as DecfloatKey gives it.
     CLASS-METHODS key_part
-      IMPORTING leaf  TYPE zabap2g_ir=>ty_leaf
+      IMPORTING ir    TYPE zabap2g_ir=>ty_ir
+                leaf  TYPE zabap2g_ir=>ty_leaf
                 row   TYPE string
       CHANGING  field TYPE string
                 value TYPE string.
 
     "! The Go comparison of two values a and b of one elementary type, as a key orders them: negative, 0 or positive.
     CLASS-METHODS order_of
-      IMPORTING leaf      TYPE zabap2g_ir=>ty_leaf
+      IMPORTING ir        TYPE zabap2g_ir=>ty_ir
+                leaf      TYPE zabap2g_ir=>ty_leaf
                 a         TYPE string
                 b         TYPE string
       RETURNING VALUE(go) TYPE string.
@@ -1860,6 +1896,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     session_type( EXPORTING ir = ir CHANGING lines = body ).
     class_data( EXPORTING ir = ir CHANGING state = state lines = body ).
     class_constructors( EXPORTING ir = ir CHANGING lines = body ).
+    new_objects( EXPORTING ir = ir CHANGING state = state lines = body ).
     methods( EXPORTING ir = ir CHANGING state = state lines = body ).
     classes( EXPORTING ir = ir CHANGING lines = body ).
     enum_variables( EXPORTING ir = ir CHANGING state = state lines = body ).
@@ -2235,7 +2272,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         init = start( EXPORTING literal = value to = variable CHANGING state = state ).
       ENDIF.
       CLEAR start.
-      IF place IS INITIAL.
+      IF place IS INITIAL AND variable-kind = `variable`.
         line = |{ name } := { init }|.
         APPEND line TO start.
         line = |_ = { name }|.
@@ -2970,7 +3007,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
             ENDIF.
             value = key_access( row = `a` path = key ).
             name = key_access( row = `b` path = key ).
-            value = order_of( leaf = leaf a = value b = name ).
+            value = order_of( ir = ir leaf = leaf a = value b = name ).
             IF count = blank.
               order = |{ order }return { value }|.
             ELSE.
@@ -2981,7 +3018,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
           leaf-type = component-type.
           leaf-length = component-length.
           leaf-decimals = component-decimals.
-          order = order_of( leaf = leaf a = value b = order ).
+          leaf-table = component-table.
+          order = order_of( ir = ir leaf = leaf a = value b = order ).
           order = |return { order }|.
         ENDIF.
         type = go_type( row_type ).
@@ -3152,6 +3190,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA place_type TYPE string.
     DATA length TYPE i.
     DATA name TYPE string.
+    DATA saved TYPE ty_state.
 
     CASE statement-kind.
       WHEN `list_write`.
@@ -3169,6 +3208,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |out.Write({ value }, { from })|.
         APPEND line TO lines.
       WHEN `move`.
+        saved = state.
+        pair = before_object( EXPORTING ir = ir statement = statement CHANGING state = state lines = before ).
         line = move( EXPORTING ir = ir statement = statement CHANGING state = state ).
         IF find( val = statement-options sub = ` row` ) >= 0.
           " a whole row of a table expression, converted as into a work area: its exceptions end the program
@@ -3181,6 +3222,17 @@ CLASS zabap2g_emit IMPLEMENTATION.
             ENDIF.
             line = |abap.StatementConvert({ go }, func() \{ { line } \})|.
           ENDIF.
+        ENDIF.
+        IF pair = abap_true.
+          state-temporaries = saved-temporaries.
+          state-taken = saved-taken.
+          state-held = saved-held.
+          state-ahead = saved-ahead.
+          APPEND `{` TO lines.
+          add_lines( EXPORTING more = before prefix = |\t| CHANGING lines = lines ).
+          line = |\t{ line }|.
+          APPEND line TO lines.
+          line = `}`.
         ENDIF.
         APPEND line TO lines.
       WHEN `place`.
@@ -3635,6 +3687,42 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDCASE.
   ENDMETHOD.
 
+  METHOD before_object.
+    DATA target TYPE zabap2g_ir=>ty_source.
+    DATA source TYPE zabap2g_ir=>ty_source.
+    DATA entry TYPE ty_temporary.
+    DATA value TYPE string.
+    DATA line TYPE string.
+
+    yes = abap_false.
+    READ TABLE ir-sources INTO target INDEX statement-variable.
+    READ TABLE ir-sources INTO source INDEX statement-value.
+    IF source-kind <> `call` AND source-kind <> `template` AND source-kind <> `embedded`
+        AND source-kind <> `string_function` AND source-kind <> `truth`.
+      RETURN.
+    ENDIF.
+    IF in_object( ir = ir source = target ) = abap_false.
+      RETURN.
+    ENDIF.
+    IF source-kind = `call` AND source-method <> 0.
+      IF source-target = 0.
+        RETURN.
+      ENDIF.
+      block( EXPORTING ir = ir list = source-target CHANGING state = state lines = lines ).
+      state-ahead = source-target.
+      yes = abap_true.
+      RETURN.
+    ENDIF.
+    value = operand_at( EXPORTING ir = ir id = statement-value CHANGING state = state ).
+    state-count = state-count + 1.
+    entry-source = statement-value.
+    entry-name = |val{ state-count }|.
+    INSERT entry INTO TABLE state-held.
+    line = |{ entry-name } := { value }|.
+    APPEND line TO lines.
+    yes = abap_true.
+  ENDMETHOD.
+
   METHOD move.
     DATA target TYPE zabap2g_ir=>ty_source.
     DATA source TYPE zabap2g_ir=>ty_source.
@@ -3976,7 +4064,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ELSEIF ra-type = rb-type AND ra-length = rb-length AND ra-decimals = rb-decimals.
       leaf-type = ra-type.
       leaf-decimals = ra-decimals.
-      x = order_of( leaf = leaf a = `*x` b = `*y` ).
+      leaf-table = ra-table.
+      x = order_of( ir = ir leaf = leaf a = `*x` b = `*y` ).
       IF ra-type = `f`.
         x = `abap.CompareDataFloat(*x, *y)`.
       ENDIF.
@@ -4419,6 +4508,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
             x = |abap.CompareDecfloat(a.{ fa }, b.{ fb })|.
           WHEN `dref`.
             x = |abap.CompareRef(a.{ fa }, b.{ fb })|.
+            IF is_object( ir = ir reference = component-table ) = abap_true.
+              x = |abap.CompareObject(a.{ fa }, b.{ fb })|.
+            ENDIF.
           WHEN `structure`.
             x = comparator_name( a = component-nested b = other-nested ).
             x = |{ x }(a.{ fa }, b.{ fb })|.
@@ -7033,7 +7125,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
           leaf-type = component-type.
           leaf-length = component-length.
           leaf-decimals = component-decimals.
-          order = order_of( leaf = leaf a = a b = b ).
+          leaf-table = component-table.
+          order = order_of( ir = ir leaf = leaf a = a b = b ).
           APPEND order TO comparisons.
         ENDIF.
         IF as_text = abap_true AND component-type = `structure` AND comparator = abap_false.
@@ -7060,7 +7153,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
               field_type-type = leaf-type.
               field_type-length = leaf-length.
               field_type-decimals = leaf-decimals.
-              order = order_of( leaf = leaf a = a b = b ).
+              order = order_of( ir = ir leaf = leaf a = a b = b ).
             ENDIF.
             APPEND order TO comparisons.
             order = go_type( field_type ).
@@ -7082,7 +7175,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           LOOP AT leaves INTO leaf.
             x = key_access( row = a path = leaf-name ).
             order = key_access( row = b path = leaf-name ).
-            order = order_of( leaf = leaf a = x b = order ).
+            order = order_of( ir = ir leaf = leaf a = x b = order ).
             APPEND order TO comparisons.
           ENDLOOP.
         ENDIF.
@@ -7158,6 +7251,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         leaf-type = component-type.
         leaf-length = component-length.
         leaf-decimals = component-decimals.
+        leaf-table = component-table.
         APPEND leaf TO leaves.
       ENDIF.
       LOOP AT leaves INTO leaf.
@@ -7175,7 +7269,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           go = comparator_name( a = first b = first ).
           go = |{ go }({ x }, { y })|.
         ELSE.
-          go = order_of( leaf = leaf a = x b = y ).
+          go = order_of( ir = ir leaf = leaf a = x b = y ).
         ENDIF.
         APPEND go TO found.
       ENDLOOP.
@@ -8111,7 +8205,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
           b = key_access( row = other_base path = other_leaf-name ).
         ENDIF.
         fill = |{ fill }{ a } = { b }; |.
-        x = order_of( leaf = leaf a = a b = b ).
+        x = order_of( ir = ir leaf = leaf a = a b = b ).
         IF find( val = kind sub = `part` ) = 0.
           CASE operator.
             WHEN `eq`.
@@ -8237,6 +8331,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     leaf-type = component-type.
     leaf-length = component-length.
     leaf-decimals = component-decimals.
+    leaf-table = component-table.
     APPEND leaf TO leaves.
   ENDMETHOD.
 
@@ -8329,6 +8424,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       leaf-type = table_type-row_type.
       leaf-length = table_type-row_length.
       leaf-decimals = table_type-row_decimals.
+      leaf-table = table_type-row_table.
       APPEND leaf TO leaves.
     ENDIF.
     " the last component of the key
@@ -9124,6 +9220,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
         a = operand_at( EXPORTING ir = ir id = row-left CHANGING state = state ).
         b = operand_at( EXPORTING ir = ir id = row-right CHANGING state = state ).
         go = |abap.SameRef({ a }, { b })|.
+        READ TABLE ir-sources INTO left INDEX row-left.
+        IF is_object( ir = ir reference = left-table ) = abap_true.
+          go = |abap.SameObject({ a }, { b })|.
+        ENDIF.
         IF row-op = `<>`.
           go = |!{ go }|.
         ENDIF.
@@ -9427,6 +9527,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
 
   METHOD operand_at.
     DATA source TYPE zabap2g_ir=>ty_source.
+    DATA reference TYPE zabap2g_ir=>ty_reference.
     DATA base TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE ty_temporary.
     DATA table TYPE zabap2g_ir=>ty_table.
@@ -9450,6 +9551,13 @@ CLASS zabap2g_emit IMPLEMENTATION.
       go = temporary( id = id state = state ).
     ELSEIF source-kind = `call`.
       go = call( EXPORTING ir = ir source = source CHANGING state = state ).
+    ELSEIF source-kind = `new`.
+      READ TABLE ir-references INTO reference INDEX source-table.
+      go = |newO{ reference-class }(session)|.
+    ELSEIF source-kind = `holder`.
+      " an object of a key row (key_objects of the lowering), without the start values of its class
+      READ TABLE ir-references INTO reference INDEX source-table.
+      go = |r{ source-table }\{P: new(s{ reference-structure })\}|.
     ELSEIF source-kind = `template`.
       go = template( EXPORTING ir = ir source = source CHANGING state = state ).
     ELSEIF source-kind = `embedded`.
@@ -11137,6 +11245,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD call.
+    DATA object TYPE zabap2g_ir=>ty_source.
     DATA entry TYPE zabap2g_ir=>ty_method.
     DATA argument TYPE zabap2g_ir=>ty_argument.
     DATA formal TYPE zabap2g_ir=>ty_argument.
@@ -11155,7 +11264,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     CLEAR state-receiver.
     saved = state.
     " the actual parameters evaluated before the call, in the order written
-    IF source-target <> 0.
+    IF source-target <> 0 AND source-target <> state-ahead.
       block( EXPORTING ir = ir list = source-target CHANGING state = state lines = before ).
     ENDIF.
     IF source-method = 0.
@@ -11205,6 +11314,20 @@ CLASS zabap2g_emit IMPLEMENTATION.
       next = argument-next.
       next_formal = formal-next.
     ENDWHILE.
+    " the object behind the actual parameters, as ABAP reads and checks the reference last; a static method takes none, but
+    " its reference is checked
+    IF source-receiver <> 0 AND entry-object = 0.
+      value = operand_at( EXPORTING ir = ir id = source-receiver CHANGING state = state ).
+      line = |_ = { value }.Receiver()|.
+      APPEND line TO before.
+    ELSEIF source-receiver <> 0.
+      READ TABLE ir-sources INTO object INDEX source-receiver.
+      value = operand_at( EXPORTING ir = ir id = source-receiver CHANGING state = state ).
+      IF object-name <> `%me`.
+        value = |{ value }.Receiver()|.
+      ENDIF.
+      go = |{ go }, { value }|.
+    ENDIF.
     go = go && `)`.
     IF source-after <> 0.
       block( EXPORTING ir = ir list = source-after CHANGING state = state lines = after ).
@@ -11346,6 +11469,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
         ENDIF.
         next = argument-next.
       ENDWHILE.
+      IF entry-object <> 0.
+        head = |{ head }, v__me r{ entry-object }|.
+      ENDIF.
       head = head && `)`.
       CLEAR body.
       CLEAR inner.
@@ -11432,6 +11558,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
     type = go_type( parameter ).
     go = |abap.RefOf[{ type }]\{P: { value }\}|.
     IF source-kind <> `variable` AND source-kind <> `component`.
+      RETURN.
+    ENDIF.
+    IF in_object( ir = ir source = source ) = abap_true.
       RETURN.
     ENDIF.
     IF find( val = source-name sub = `->` ) > 0 OR find( val = source-name sub = `<` ) = 0.
@@ -12077,6 +12206,87 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD is_object.
+    DATA entry TYPE zabap2g_ir=>ty_reference.
+
+    object = abap_false.
+    READ TABLE ir-references INTO entry INDEX reference.
+    IF sy-subrc = 0 AND entry-class <> 0.
+      object = abap_true.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD in_object.
+    DATA position TYPE i.
+    DATA next TYPE i.
+    DATA base TYPE zabap2g_ir=>ty_source.
+
+    object = abap_false.
+    position = last_dereference( source-name ).
+    IF position <= 0.
+      RETURN.
+    ENDIF.
+    " the reference that is dereferenced last, among the sources this one is a part of
+    next = source-base.
+    WHILE next <> 0.
+      READ TABLE ir-sources INTO base INDEX next.
+      IF strlen( base-name ) = position.
+        IF base-type = `dref`.
+          object = is_object( ir = ir reference = base-table ).
+        ENDIF.
+        RETURN.
+      ENDIF.
+      next = base-base.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD new_objects.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
+    DATA number TYPE i.
+    DATA procedure TYPE i.
+    DATA line TYPE string.
+    DATA body TYPE ty_strings.
+
+    LOOP AT ir-object_classes INTO class.
+      number = number + 1.
+      IF class-created = abap_false.
+        CONTINUE.
+      ENDIF.
+      line = ``.
+      APPEND line TO lines.
+      line = |// newO{ number } is a new object of { substring_after( val = |={ class-key }| sub = `=` occ = -1 ) }.|.
+      APPEND line TO lines.
+      line = |func newO{ number }(session *program) r{ class-reference } \{|.
+      APPEND line TO lines.
+      CLEAR body.
+      IF class-constructor <> 0.
+        line = |if !session.constructed{ class-constructor } \{|.
+        APPEND line TO body.
+        line = |\tconstructClass{ class-constructor }(session)|.
+        APPEND line TO body.
+        line = `}`.
+        APPEND line TO body.
+      ENDIF.
+      line = |v__me := r{ class-reference }\{P: new(s{ class-structure })\}|.
+      APPEND line TO body.
+      line = |*v__me.P = initS{ class-structure }()|.
+      APPEND line TO body.
+      " behind the methods in the count of the procedures
+      procedure = lines( ir-methods ) + number.
+      class_pointers( EXPORTING ir = ir procedure = procedure CHANGING lines = body ).
+      IF class-body <> 0.
+        declarations( EXPORTING ir = ir list = class-body CHANGING state = state lines = body ).
+      ENDIF.
+      line = `session.Sy.Subrc = 0`.
+      APPEND line TO body.
+      line = `return v__me`.
+      APPEND line TO body.
+      add_lines( EXPORTING more = body prefix = |\t| CHANGING lines = lines ).
+      line = `}`.
+      APPEND line TO lines.
+    ENDLOOP.
+  ENDMETHOD.
+
   METHOD pointee.
     DATA entry TYPE zabap2g_ir=>ty_reference.
 
@@ -12346,6 +12556,10 @@ CLASS zabap2g_emit IMPLEMENTATION.
       APPEND line TO lines.
       RETURN.
     ENDIF.
+    IF in_object( ir = ir source = place ) = abap_true.
+      " an attribute is no part of a row
+      RETURN.
+    ENDIF.
     " (*fs.W("path")) or (*ref.DW("path")): the field symbol or the reference, and the path
     go = go_name( place ).
     start = 5.
@@ -12467,7 +12681,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       place = |&{ place }|.
     ENDIF.
     position = last_dereference( source-name ).
-    IF find( val = source-name sub = `<` ) <> 0 AND position < 0.
+    IF ( find( val = source-name sub = `<` ) <> 0 AND position < 0 ) OR in_object( ir = ir source = source ) = abap_true.
       go = |abap.RefOf[{ type }]\{P: { place }\}|.
       RETURN.
     ENDIF.
@@ -12544,10 +12758,25 @@ CLASS zabap2g_emit IMPLEMENTATION.
       base = go_name( plain ).
       position = position + 3.
       field = source-name+position.
+      IF find( val = field sub = `=` ) = 0.
+        " a static attribute named behind a reference: itself, after the check of the reference
+        CLEAR plain.
+        plain-kind = `variable`.
+        plain-name = field+1.
+        IF find( val = plain-name sub = `-` ) > 0.
+          plain-kind = `component`.
+        ENDIF.
+        field = go_name( plain ).
+        go = |(*abap.ByObject({ base }, &{ field }))|.
+        RETURN.
+      ENDIF.
       IF field IS NOT INITIAL.
         field = field+1.
       ENDIF.
-      IF source-write = abap_true.
+      IF plain-name = `%me`.
+        " never initial
+        go = |{ base }.P|.
+      ELSEIF source-write = abap_true.
         go = |(*{ base }.DW("{ field }"))|.
       ELSE.
         go = |(*{ base }.D())|.
@@ -12917,6 +13146,8 @@ CLASS zabap2g_emit IMPLEMENTATION.
     DATA separator TYPE string.
     DATA slotted TYPE abap_bool.
     DATA slotted_number TYPE i.
+    DATA reference TYPE zabap2g_ir=>ty_reference.
+    DATA class TYPE zabap2g_ir=>ty_object_class.
 
     IF ir-structures = 0 AND lines( ir-tables ) = 0 AND lines( ir-references ) = 0.
       RETURN.
@@ -13068,6 +13299,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
         line = |{ line }\}\}|.
       ENDIF.
       APPEND line TO lines.
+      IF components IS INITIAL.
+        " a class without attributes: Go gives objects without a size no places of their own
+        line = |\t_ byte|.
+        APPEND line TO types.
+      ENDIF.
       line = `}`.
       APPEND line TO types.
       line = |\t\}|.
@@ -13107,6 +13343,18 @@ CLASS zabap2g_emit IMPLEMENTATION.
       type_value = go_type_value( source ).
       line = ``.
       APPEND line TO types.
+      IF is_object( ir = ir reference = number ) = abap_true.
+        " an object reference: a pointer to the attributes. Its type does not describe them, as a class can refer to
+        " itself
+        READ TABLE ir-references INTO reference INDEX number.
+        READ TABLE ir-object_classes INTO class INDEX reference-class.
+        name = go_utf8( substring_after( val = |={ class-key }| sub = `=` occ = -1 ) ).
+        line = |type r{ number } = abap.ObjectOf[{ type }]|.
+        APPEND line TO types.
+        line = |\tref{ number } = abap.ObjectType({ name })|.
+        APPEND line TO lines.
+        CONTINUE.
+      ENDIF.
       line = |type r{ number } = abap.RefOf[{ type }]|.
       APPEND line TO types.
       line = |\tref{ number } = abap.RefType({ type_value })|.
@@ -13179,7 +13427,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     " the table by a secondary key: the order or the hash of the key alone
     leaves = key_leaves( ir = ir table = number ).
     IF table-base <> 0.
-      key_functions( EXPORTING number = number kind = table-kind type = type leaves = leaves
+      key_functions( EXPORTING ir = ir number = number kind = table-kind type = type leaves = leaves
                      CHANGING types = types functions = functions ).
       RETURN.
     ENDIF.
@@ -13310,7 +13558,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     APPEND line TO functions.
     line = `}`.
     APPEND line TO functions.
-    key_functions( EXPORTING number = number kind = table-kind type = type leaves = leaves
+    key_functions( EXPORTING ir = ir number = number kind = table-kind type = type leaves = leaves
                    CHANGING types = types functions = functions ).
   ENDMETHOD.
 
@@ -13336,7 +13584,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         position = position + 1.
         field = key_access( row = `a` path = leaf-name ).
         fields = key_access( row = `b` path = leaf-name ).
-        x = order_of( leaf = leaf a = field b = fields ).
+        x = order_of( ir = ir leaf = leaf a = field b = fields ).
         IF position = count.
           line = |\treturn { x }|.
           APPEND line TO functions.
@@ -13363,7 +13611,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       position = 0.
       LOOP AT leaves INTO leaf.
         position = position + 1.
-        key_part( EXPORTING leaf = leaf row = `r` CHANGING field = field value = x ).
+        key_part( EXPORTING ir = ir leaf = leaf row = `r` CHANGING field = field value = x ).
         IF count = 1.
           key_type = field.
           fields = x.
@@ -13420,6 +13668,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
         leaf-type = component-type.
         leaf-length = component-length.
         leaf-decimals = component-decimals.
+        leaf-table = component-table.
         APPEND leaf TO leaves.
       ENDIF.
     ENDLOOP.
@@ -13437,6 +13686,15 @@ CLASS zabap2g_emit IMPLEMENTATION.
     go = row.
     SPLIT path AT `-` INTO TABLE names.
     LOOP AT names INTO name.
+      " table_line->*-attr and comp->*-attr: an attribute of the object that the reference points at
+      IF name = `table_line`.
+        go = |(*{ row })|.
+        CONTINUE.
+      ENDIF.
+      IF name = `>*`.
+        go = |(*{ go }.D())|.
+        CONTINUE.
+      ENDIF.
       field = go_field( name ).
       go = |{ go }.{ field }|.
     ENDLOOP.
@@ -13462,7 +13720,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       position = position + 1.
       a = key_access( row = `a` path = leaf-name ).
       b = key_access( row = `b` path = leaf-name ).
-      x = order_of( leaf = leaf a = a b = b ).
+      x = order_of( ir = ir leaf = leaf a = a b = b ).
       IF position = count.
         go = |{ go }return { x } \}|.
       ELSE.
@@ -13498,7 +13756,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
       ELSE.
         a = key_access( row = `a` path = leaf-name ).
         b = key_access( row = `b` path = leaf-name ).
-        x = order_of( leaf = leaf a = a b = b ).
+        x = order_of( ir = ir leaf = leaf a = a b = b ).
       ENDIF.
       IF position = count.
         compare = |{ compare }return { x } \}|.
@@ -13528,7 +13786,7 @@ CLASS zabap2g_emit IMPLEMENTATION.
     count = lines( leaves ).
     LOOP AT leaves INTO leaf.
       position = position + 1.
-      key_part( EXPORTING leaf = leaf row = `r` CHANGING field = field value = value ).
+      key_part( EXPORTING ir = ir leaf = leaf row = `r` CHANGING field = field value = value ).
       IF count = 1.
         key_type = field.
         fields = value.
@@ -13564,7 +13822,11 @@ CLASS zabap2g_emit IMPLEMENTATION.
     ENDIF.
     " a reference by the place it points at, as two references of one type are equal
     IF leaf-type = `dref`.
-      value = |abap.RefKey({ value })|.
+      IF is_object( ir = ir reference = leaf-table ) = abap_true.
+        value = |abap.ObjectKey({ value })|.
+      ELSE.
+        value = |abap.RefKey({ value })|.
+      ENDIF.
       field = `abap.Place`.
     ENDIF.
   ENDMETHOD.
@@ -13656,6 +13918,9 @@ CLASS zabap2g_emit IMPLEMENTATION.
       WHEN `dref`.
         " equal or not: references have no order
         go = |abap.CompareRef({ a }, { b })|.
+        IF is_object( ir = ir reference = leaf-table ) = abap_true.
+          go = |abap.CompareObject({ a }, { b })|.
+        ENDIF.
       WHEN OTHERS.
         go = |abap.Order({ a }, { b })|.
     ENDCASE.

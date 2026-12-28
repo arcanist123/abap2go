@@ -139,7 +139,7 @@ tokens of each of its statements, at the same row and column, and each of these 
 | `kind` | `c`, `n`, `x`, `p`, `d`, `t`, `i`, `int8`, `b`, `s`, `f`, `decfloat16`, `decfloat34`, `string`, `xstring`, `utclong`, `structure`, `table`, `ref`, `dref`, `enum`, or `other` |
 | `length` | `c` and `n` in characters, `x` and `p` in bytes, `enum` as its base type; empty otherwise |
 | `decimals` | `p`, and `enum` as its base type |
-| `text` | `table` and `other`: abaplint's description of the type, for the message that refuses it; `ref`: the class or interface, upper case; `string`: the conversion exit of its domain, upper case (added 2026-12-22), which `same` leaves out; empty otherwise |
+| `text` | `table` and `other`: abaplint's description of the type, for the message that refuses it; `ref`: the class or interface, upper case, a local one as `<object>=<name>` with the id of the object that defines it (since 2026-12-23); `string`: the conversion exit of its domain, upper case (added 2026-12-22), which `same` leaves out; empty otherwise |
 | `row` | `table`: the type id of the row type; `dref`: the type id of the type referenced; `enum`: the type id of the base type |
 | `access` | `table` only: `standard`, `sorted` or `hashed` |
 | `unique` | `table` only: `X` for a unique primary key, empty otherwise |
@@ -165,7 +165,8 @@ type of a table, the type of a data reference and the base type of an enumerated
 Structures and table types declared with different names have a row each (since 2026-12-17), also where everything else
 is equal: `VALUE type( … )` is built in its target only if `type` is the target's own type. Equal types of one name share a row. Two
 types are the same but for their names if their `same` is equal.
-An object reference, `REF TO` a class or an interface, is `ref` (added 2026-12-06, for `CATCH … INTO` and `me`).
+An object reference, `REF TO` a class or an interface, is `ref` (added 2026-12-06, for `CATCH … INTO` and `me`). Local
+classes of one name in two objects are two types.
 
 Dictionary structures (`TABL` of class `INTTAB`) and table types (`TTYP`) are typed as abaplint reads their XML, as
 the types of the program are: a structure with an `.INCLUDE` with the included components in place, a table type with

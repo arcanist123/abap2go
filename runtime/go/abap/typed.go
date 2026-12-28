@@ -798,6 +798,9 @@ func genericValue(t Type, v reflect.Value) any {
 		return tab
 	case KindRef:
 		// a RefOf: what it points at as a value of its own place, in a deleted row where it is not bound
+		if t.Class != "" {
+			return genericObject(v)
+		}
 		p := v.FieldByName("P")
 		if p.IsNil() {
 			return DataRef{}
